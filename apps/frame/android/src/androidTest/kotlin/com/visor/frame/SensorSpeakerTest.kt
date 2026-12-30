@@ -10,8 +10,6 @@ import com.visor.frame.Device.waitFor
 import com.visor.frame.ui.SensorChart
 import java.io.File
 import java.io.FileOutputStream
-import org.json.JSONArray
-import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
@@ -19,16 +17,10 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class SensorSpeakerTest {
-  private fun card(id: String, entity: String, x: Int, w: Int) =
-    JSONObject().put("id", id).put("kind", "entity").put("entity", entity).put("x", x).put("y", 1).put("w", w).put("h", 2)
-
   @Before
   fun pair() {
     Device.pair()
-    val cards = JSONArray().put(card("temp", "sensor.living_temperature", 0, 6)).put(card("kitchen", "media.kitchen", 6, 8))
-    val home = JSONObject().put("id", "home").put("title", "Home").put("areaChips", false)
-      .put("pages", JSONArray().put(JSONObject().put("cards", cards)))
-    Fake.layout(JSONObject().put("scale", "standard").put("photoFit", "fill").put("tabs", JSONArray().put(home)).put("idle", JSONArray()))
+    Fake.homeTab(listOf(Fake.entityCard("sensor.living_temperature", 0, 1, 6), Fake.entityCard("media.kitchen", 6, 1, 8)))
     tapDescribed("Show today")
     waitFor("the speaker's card") { described("Kitchen speaker settings")?.isShown == true }
   }
@@ -44,8 +36,7 @@ class SensorSpeakerTest {
     Device.shell("cp ${directory.absolutePath}/$name.png /sdcard/Download/visor-contact-sheets/")
   }
 
-  private fun calls() = Fake.callsTo("media.kitchen")
-    .map { body -> body.getString("service") + (body.optJSONObject("data")?.toString() ?: "") }
+  private fun calls() = Fake.homeCalls("media.kitchen")
 
   @Test
   fun aSensorShowsTodaysStatsAndItsLongerRanges() {

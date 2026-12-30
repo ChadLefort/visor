@@ -22,7 +22,6 @@ import com.visor.frame.MainActivity
 import com.visor.frame.data.Focus
 import com.visor.frame.generated.FrameWire
 import com.visor.frame.logic.IdleFade
-import com.visor.frame.logic.KeptSlide
 import com.visor.frame.logic.PhotoFit
 import com.visor.frame.logic.PhotoBlur
 import com.visor.frame.logic.PhotoOrder
@@ -35,8 +34,12 @@ import kotlin.math.max
 data class PanelPlace(val rect: RectF, val radius: Float)
 
 private class PhotoLayer(context: Context) : View(context) {
-  var bitmap: Bitmap? = null
+  // oxlint-disable-next-line visor/comments -- BitmapFactory writes into it off the main thread
+  /** Apart from [bitmap], since [hide] stops drawing while a decode may still be writing this. */
+  var buffer: Bitmap? = null
+  var small: Bitmap? = null
 
+  var bitmap: Bitmap? = null
   var blur: Bitmap? = null
   var panels: List<PanelPlace> = emptyList()
   private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -44,6 +47,19 @@ private class PhotoLayer(context: Context) : View(context) {
 
   init {
     visibility = INVISIBLE
+  }
+
+  fun hide() {
+    visibility = INVISIBLE
+    bitmap = null
+    blur = null
+  }
+
+  fun free() {
+    buffer?.recycle()
+    buffer = null
+    small?.recycle()
+    small = null
   }
 
   // Alpha applies to the one bitmap directly when nothing inside it overlaps.
@@ -66,10 +82,9 @@ private class PhotoLayer(context: Context) : View(context) {
 
 class PhotosView(context: Context) : FrameLayout(context) {
   private val layers = arrayOf(PhotoLayer(context), PhotoLayer(context))
-  private var front = -1
-  private var buffers = arrayOfNulls<Bitmap>(2)
-  private var blurs = arrayOfNulls<Bitmap>(2)
-  private var fade: View? = null
+  private var front: PhotoLayer? = null
+  private val back get() = layers.first { it !== front }
+  private var fade: PhotoLayer? = null
 
   var panels: List<PanelPlace> = emptyList()
     set(value) {
@@ -89,20 +104,20 @@ class PhotosView(context: Context) : FrameLayout(context) {
   var emptyColor = 0
     set(value) {
       field = value
-      if (front < 0) setBackgroundColor(value)
+      if (front == null) setBackgroundColor(value)
     }
 
   init {
     for (layer in layers) addView(layer, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
   }
 
-  val alive get() = buffers.count { it != null }
+  val alive get() = layers.count { it.buffer != null }
 
   val fading get() = fade != null
 
-  val hasPhoto get() = front >= 0
+  val hasPhoto get() = front != null
 
-  val blurring get() = front >= 0 && layers[front].blur != null && panels.isNotEmpty()
+  val blurring get() = front?.blur != null && panels.isNotEmpty()
 
   private fun size(): Pair<Int, Int> = Pair(
     width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels,
@@ -111,28 +126,23 @@ class PhotosView(context: Context) : FrameLayout(context) {
 
   fun backBuffer(): Bitmap? {
     if (fade != null || busy) return null
-    val back = if (front == 0) 1 else 0
     val (w, h) = size()
-    val buffer = buffers[back]?.takeIf { it.width == w && it.height == h && !it.isRecycled }
-      ?: Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also {
-        buffers[back]?.recycle()
-        buffers[back] = it
-      }
-    busy = true
-    return buffer
+    val layer = back
+    return sized(layer.buffer, w, h).also {
+      layer.buffer = it
+      busy = true
+    }
   }
 
   fun backBlur(): Bitmap {
-    val back = if (front == 0) 1 else 0
     val (w, h) = size()
-    val sw = maxOf(1, w / PhotoBlur.DOWNSCALE)
-    val sh = maxOf(1, h / PhotoBlur.DOWNSCALE)
-    return blurs[back]?.takeIf { it.width == sw && it.height == sh && !it.isRecycled }
-      ?: Bitmap.createBitmap(sw, sh, Bitmap.Config.ARGB_8888).also {
-        blurs[back]?.recycle()
-        blurs[back] = it
-      }
+    val layer = back
+    return sized(layer.small, maxOf(1, w / PhotoBlur.DOWNSCALE), maxOf(1, h / PhotoBlur.DOWNSCALE)).also { layer.small = it }
   }
+
+  private fun sized(kept: Bitmap?, width: Int, height: Int): Bitmap =
+    kept?.takeIf { it.width == width && it.height == height && !it.isRecycled }
+      ?: Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { kept?.recycle() }
 
   fun decoded() {
     busy = false
@@ -140,13 +150,13 @@ class PhotosView(context: Context) : FrameLayout(context) {
   }
 
   fun showBack(blurred: Boolean, done: () -> Unit) {
-    val back = if (front == 0) 1 else 0
-    val incoming = layers[back]
-    incoming.bitmap = buffers[back]
-    incoming.blur = if (blurred) blurs[back] else null
+    val incoming = back
+    val old = front
+    incoming.bitmap = incoming.buffer
+    incoming.blur = if (blurred) incoming.small else null
     incoming.invalidate()
-    if (front < 0) {
-      front = back
+    if (old == null) {
+      front = incoming
       background = null
       incoming.alpha = 1f
       incoming.visibility = VISIBLE
@@ -154,7 +164,6 @@ class PhotosView(context: Context) : FrameLayout(context) {
       done()
       return
     }
-    val old = layers[front]
     incoming.bringToFront()
     incoming.alpha = 0f
     incoming.visibility = VISIBLE
@@ -164,7 +173,7 @@ class PhotosView(context: Context) : FrameLayout(context) {
         if (fade !== incoming) return@withEndAction
         fade = null
         old.visibility = INVISIBLE
-        front = back
+        front = incoming
         // tools/budgets.sh times one crossfade by this line.
         Log.d(MainActivity.TAG, "Crossfade done")
         done()
@@ -187,38 +196,27 @@ class PhotosView(context: Context) : FrameLayout(context) {
       incoming.animate().cancel()
       incoming.alpha = 1f
       fade = null
-      layers[front].visibility = INVISIBLE
-      front = layers.indexOf(incoming)
+      front?.visibility = INVISIBLE
+      front = incoming
     }
-    if (front < 0) {
+    if (front == null) {
       clear()
       return
     }
-    val back = layers[if (front == 0) 1 else 0]
-    back.visibility = INVISIBLE
-    back.bitmap = null
-    back.blur = null
+    back.hide()
     if (busy) freeBackLater = true else freeBack()
   }
 
   private fun freeBack() {
     freeBackLater = false
-    val back = if (front == 0) 1 else 0
-    buffers[back]?.recycle()
-    buffers[back] = null
-    blurs[back]?.recycle()
-    blurs[back] = null
+    back.free()
   }
 
   fun clear() {
     fade?.animate()?.cancel()
     fade = null
-    for (layer in layers) {
-      layer.visibility = INVISIBLE
-      layer.bitmap = null
-      layer.blur = null
-    }
-    front = -1
+    for (layer in layers) layer.hide()
+    front = null
     setBackgroundColor(emptyColor)
     if (busy) freeLater = true else free()
   }
@@ -226,12 +224,7 @@ class PhotosView(context: Context) : FrameLayout(context) {
   private fun free() {
     freeLater = false
     freeBackLater = false
-    for (i in buffers.indices) {
-      buffers[i]?.recycle()
-      buffers[i] = null
-      blurs[i]?.recycle()
-      blurs[i] = null
-    }
+    for (layer in layers) layer.free()
   }
 
   companion object {
@@ -337,7 +330,7 @@ class Slideshow(
   var running = false
     private set
   private var generation = 0
-  private val onScreen = KeptSlide()
+  private var onScreen: Int? = null
   private var onReady: (() -> Unit)? = null
 
   val ready get() = IdleFade.ready(running, view.hasPhoto, ids.size, api() != null)
@@ -395,7 +388,7 @@ class Slideshow(
       val kept = current?.let { ids.indexOf(it) }?.takeIf { it >= 0 }
       position = if (this.order.mode == PhotoOrder.ALBUM && kept != null) kept else this.order.first()
       last = position
-      onScreen.forget()
+      onScreen = null
     }
     if (running && changed) restart()
   }
@@ -403,7 +396,7 @@ class Slideshow(
   fun start() {
     if (running) return
     running = true
-    if (!onScreen.reusable(position, view.hasPhoto)) {
+    if (!view.hasPhoto || onScreen != position) {
       restart()
       return
     }
@@ -417,7 +410,7 @@ class Slideshow(
     running = false
     generation++
     cancelNext()
-    onScreen.forget()
+    onScreen = null
     view.clear()
     settled()
   }
@@ -431,7 +424,7 @@ class Slideshow(
   }
 
   fun redraw() {
-    if (running) restart() else onScreen.forget()
+    if (running) restart() else onScreen = null
   }
 
   fun swipe(direction: Int): Boolean {
@@ -444,7 +437,7 @@ class Slideshow(
   private fun restart() {
     generation++
     cancelNext()
-    onScreen.forget()
+    onScreen = null
     if (ids.isNotEmpty()) load()
   }
 
@@ -520,7 +513,7 @@ class Slideshow(
       return
     }
     last = if (shown == 2) order.next(position) else position
-    onScreen.shown(position)
+    onScreen = position
     view.showBack(blurred) {
       if (!running) return@showBack
       if (waiting) load() else if (ids.size > 1 && !paused) later(ms)

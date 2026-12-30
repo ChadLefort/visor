@@ -28,11 +28,7 @@ class MeterBar(private val ui: Ui) : View(ui.context) {
     paint.color = t["border-subtle"]
     rect.set(0f, 0f, width.toFloat(), height.toFloat())
     canvas.drawRoundRect(rect, radius, radius, paint)
-    paint.color = when (ServerText.tone(percent)) {
-      "danger" -> t["danger"]
-      "warning" -> t["warning"]
-      else -> t["series-first"]
-    }
+    paint.color = t[ServerText.toneToken(ServerText.tone(percent), "series-first")]
     rect.set(0f, 0f, (width * percent.coerceIn(0.0, 100.0) / 100).toFloat(), height.toFloat())
     canvas.drawRoundRect(rect, radius, radius, paint)
   }

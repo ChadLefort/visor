@@ -51,6 +51,8 @@ object ServerText {
     else -> "normal"
   }
 
+  fun toneToken(tone: String, normal: String) = if (tone == "normal") normal else tone
+
   fun temperatureCeiling(values: List<Double>): Double {
     val peak = values.maxOrNull() ?: return 100.0
     return maxOf(80.0, ceil(peak / 10.0) * 10.0 + 10.0)

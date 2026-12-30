@@ -1,6 +1,5 @@
 package com.visor.frame.calendar
 
-import android.graphics.drawable.StateListDrawable
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -17,6 +16,7 @@ import com.visor.frame.ui.Ui
 import com.visor.frame.ui.button
 import com.visor.frame.ui.iconButton
 import com.visor.frame.ui.pad
+import com.visor.frame.ui.pressable
 import com.visor.frame.ui.say
 import com.visor.frame.ui.shown
 import kotlin.math.roundToInt
@@ -349,10 +349,7 @@ class CalendarCard(private val deps: CardDeps) : CardView {
     filterButton.contentDescription = if (active) "Filter calendar, $hidden hidden" else "Filter calendar"
     val base = ui.shape(t[if (active) "accent-soft" else "panel"], 8f, t[if (active) "accent-border" else "border"])
     val pressed = ui.shape(t["surface-active"], 8f, t["border"])
-    filterButton.background = StateListDrawable().apply {
-      addState(intArrayOf(android.R.attr.state_pressed), pressed)
-      addState(intArrayOf(), base)
-    }
+    filterButton.background = pressable(base, pressed)
   }
 
   private fun paintPanelToggle(t: Tokens) {

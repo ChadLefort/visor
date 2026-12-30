@@ -351,22 +351,23 @@ class ActiveScreen(
     },
   ) { show(it) }
   private val screens = LinkedHashMap<String, TabScreen>()
-  private val light = LightDetail(ui, store, actions) { show(Screen(screen.tab)) }
-  private val climate = ClimateDetail(ui, store, actions) { show(Screen(screen.tab)) }
-  private val vacuum = VacuumDetail(ui, store, actions, { show(Screen(screen.tab)) }) { id ->
-    show(Screen(screen.tab, Detail(DetailKind.UPKEEP, id)))
-  }
-  private val upkeep = VacuumUpkeepView(ui, store, formats, actions) {
-    show(Screen(screen.tab, screen.detail?.let { Detail(DetailKind.VACUUM, it.id) }))
-  }
-  private val camera = CameraDetail(ui, store, formats, actions) { show(Screen(screen.tab)) }
-  private val cover = CoverDetail(ui, store, actions) { show(Screen(screen.tab)) }
-  private val lock = LockDetail(ui, store, actions) { show(Screen(screen.tab)) }
-  private val fan = FanDetail(ui, store, actions) { show(Screen(screen.tab)) }
-  private val sensor = SensorDetail(ui, store, actions, formats, { show(Screen(screen.tab)) }) { show(Screen(screen.tab, it)) }
-  private val media = MediaDetail(ui, store, actions) { show(Screen(screen.tab)) }
-  private val today = TodayScreens(ui, store, formats, actions, { chat -> show(Screen(screen.tab, Detail(DetailKind.CHAT, chat))) }) { show(Screen(screen.tab)) }
-  private val sheet = EntitySheet(ui, store, formats, actions) { show(Screen(screen.tab)) }
+  private val camera = CameraDetail(ui, store, formats, actions, ::back)
+  private val details = mapOf(
+    DetailKind.LIGHT to LightDetail(ui, store, actions, ::back),
+    DetailKind.CLIMATE to ClimateDetail(ui, store, actions, ::back),
+    DetailKind.VACUUM to VacuumDetail(ui, store, actions, ::back) { id -> show(Screen(screen.tab, Detail(DetailKind.UPKEEP, id))) },
+    DetailKind.UPKEEP to VacuumUpkeepView(ui, store, formats, actions) {
+      show(Screen(screen.tab, screen.detail?.let { Detail(DetailKind.VACUUM, it.id) }))
+    },
+    DetailKind.CAMERA to camera,
+    DetailKind.COVER to CoverDetail(ui, store, actions, ::back),
+    DetailKind.LOCK to LockDetail(ui, store, actions, ::back),
+    DetailKind.FAN to FanDetail(ui, store, actions, ::back),
+    DetailKind.SENSOR to SensorDetail(ui, store, actions, formats, ::back) { show(Screen(screen.tab, it)) },
+    DetailKind.MEDIA to MediaDetail(ui, store, actions, ::back),
+  )
+  private val today = TodayScreens(ui, store, formats, actions, { chat -> show(Screen(screen.tab, Detail(DetailKind.CHAT, chat))) }, ::back)
+  private val sheet = EntitySheet(ui, store, formats, actions, ::back)
   val quick = QuickSheet(ui, store, actions, quickHost)
   private val quickButton = ui.iconButton("settings", "Quick controls")
   private val seen = HashSet<String>()
@@ -386,7 +387,7 @@ class ActiveScreen(
     buildHeader()
     column.addView(header, ui.linear(ui.match(), ui.px(800 / Grid.ROWS)))
     column.addView(body, ui.linear(ui.match(), 0, 1f))
-    for (detail in listOf(light, climate, vacuum, upkeep, camera, cover, lock, fan, sensor, media) + today.screens) {
+    for (detail in details.values + today.screens) {
       body.addView(detail.view, ui.frame(ui.match(), ui.match()))
     }
     view.addView(column, ui.frame(ui.match(), ui.match()))
@@ -437,10 +438,7 @@ class ActiveScreen(
     val open = quick.shown
     quickButton.isSelected = open
     (quickButton.getChildAt(0) as? IconView)?.color = t[if (open) "accent" else "muted"]
-    quickButton.background = android.graphics.drawable.StateListDrawable().apply {
-      addState(intArrayOf(android.R.attr.state_pressed), ui.shape(t["surface-active"], 8f, t["border"]))
-      addState(intArrayOf(), if (open) ui.shape(t["accent-soft"], 8f, t["accent-border"]) else ui.shape(t["panel"], 8f, t["border"]))
-    }
+    quickButton.background = pressable(if (open) ui.shape(t["accent-soft"], 8f, t["accent-border"]) else ui.shape(t["panel"], 8f, t["border"]), ui.shape(t["surface-active"], 8f, t["border"]))
   }
 
   private fun segmentsPlace() = ui.linear(ui.wrap(), ui.wrap()).apply { leftMargin = ui.px(24) }
@@ -525,33 +523,12 @@ class ActiveScreen(
     }
     camerasOn = view.isShown
     camerasSoon()
-    light.view.shown(next.detail?.kind == DetailKind.LIGHT)
-    climate.view.shown(next.detail?.kind == DetailKind.CLIMATE)
-    vacuum.view.shown(next.detail?.kind == DetailKind.VACUUM)
-    upkeep.view.shown(next.detail?.kind == DetailKind.UPKEEP)
-    camera.view.shown(next.detail?.kind == DetailKind.CAMERA)
-    cover.view.shown(next.detail?.kind == DetailKind.COVER)
-    lock.view.shown(next.detail?.kind == DetailKind.LOCK)
-    fan.view.shown(next.detail?.kind == DetailKind.FAN)
-    sensor.view.shown(next.detail?.kind == DetailKind.SENSOR)
-    media.view.shown(next.detail?.kind == DetailKind.MEDIA)
+    for ((kind, detail) in details) detail.view.shown(next.detail?.kind == kind)
     sheet.view.shown(next.detail?.kind == DetailKind.SHEET)
     today.show(next.detail, store.screens.firstOrNull { it.id == tab }?.title ?: "Today")
     next.detail?.let {
-      when (it.kind) {
-        DetailKind.LIGHT -> light.open(it.id, it.steps)
-        DetailKind.CLIMATE -> climate.open(it.id)
-        DetailKind.VACUUM -> vacuum.open(it.id)
-        DetailKind.UPKEEP -> upkeep.open(it.id)
-        DetailKind.CAMERA -> camera.open(it.id)
-        DetailKind.COVER -> cover.open(it.id)
-        DetailKind.LOCK -> lock.open(it.id)
-        DetailKind.FAN -> fan.open(it.id)
-        DetailKind.SENSOR -> sensor.open(it.id)
-        DetailKind.MEDIA -> media.open(it.id)
-        DetailKind.SHEET -> sheet.open(it.id)
-        DetailKind.CHAT, DetailKind.EVENT, DetailKind.TODO, DetailKind.CALENDAR_ITEM, DetailKind.WEATHER, DetailKind.SERVER -> Unit
-      }
+      details[it.kind]?.open(it)
+      if (it.kind == DetailKind.SHEET) sheet.open(it.id)
     }
     val fades = view.isShown && Fades.on(ui.context)
     if (before != null && shownTab != null && before !== shownTab && fades) fadeIn(shownTab.view)
@@ -568,6 +545,8 @@ class ActiveScreen(
     times?.let { logWhenDrawn(view, it) }
     onShown()
   }
+
+  private fun back() = show(Screen(screen.tab))
 
   private fun settle(screen: View) {
     screen.animate().cancel()
@@ -602,17 +581,7 @@ class ActiveScreen(
     camera.visible(camerasOn && screen.detail?.kind == DetailKind.CAMERA)
   }
 
-  fun current(): TabView? = when {
-    screen.detail?.kind == DetailKind.LIGHT -> light
-    screen.detail?.kind == DetailKind.CLIMATE -> climate
-    screen.detail?.kind == DetailKind.VACUUM -> vacuum
-    screen.detail?.kind == DetailKind.UPKEEP -> upkeep
-    screen.detail?.kind == DetailKind.CAMERA -> camera
-    screen.detail?.kind == DetailKind.COVER -> cover
-    screen.detail?.kind == DetailKind.LOCK -> lock
-    screen.detail?.kind == DetailKind.FAN -> fan
-    screen.detail?.kind == DetailKind.SENSOR -> sensor
-    screen.detail?.kind == DetailKind.MEDIA -> media
+  fun current(): TabView? = details[screen.detail?.kind] ?: when {
     overTab(screen.detail?.kind) -> cardOver(screen.detail?.kind)?.let { card -> withCard(screen.tab?.let { screens[it] }, card) }
     screen.detail != null -> today.of(screen.detail?.kind)
     else -> screen.tab?.let { screens[it] }

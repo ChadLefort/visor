@@ -110,10 +110,7 @@ class Ui(
   fun <V : View> surface(view: V, fill: String?, radius: Float, stroke: String? = null, pressed: String? = null): V =
     bind(view) { t ->
       val base = shape(fill?.let { t[it] } ?: 0, radius, stroke?.let { t[it] })
-      view.background = if (pressed == null) base else StateListDrawable().apply {
-        addState(intArrayOf(android.R.attr.state_pressed), shape(t[pressed], radius, stroke?.let { t[it] }))
-        addState(intArrayOf(), base)
-      }
+      view.background = if (pressed == null) base else pressable(base, shape(t[pressed], radius, stroke?.let { t[it] }))
     }
 
   fun row(gap: Float = 0f, center: Boolean = true) = LinearLayout(context).apply {
@@ -134,8 +131,8 @@ class Ui(
   fun icon(name: String, size: Float = 24f, color: String = "muted", stroke: Float = 2f) =
     IconView(context, name, pxf(size), stroke).also { view -> bind(view) { view.color = it[color] } }
 
-  fun weatherIcon(condition: String, size: Float, surface: String, stroke: Float = 2f): IconView =
-    IconView(context, WeatherText.icon(condition), pxf(size), stroke).also { view ->
+  fun weatherIcon(condition: String, size: Float, surface: String): IconView =
+    IconView(context, WeatherText.icon(condition), pxf(size)).also { view ->
       view.contentDescription = WeatherText.label(condition)
       view.setTag(R.id.weather_condition, condition)
       bind(view) { paintWeather(view, it, surface) }
@@ -167,6 +164,11 @@ class Ui(
     private const val MIN_TOUCH = 48f
     private const val BODY_MIN = 16f
   }
+}
+
+fun pressable(base: Drawable, pressed: Drawable) = StateListDrawable().apply {
+  addState(intArrayOf(android.R.attr.state_pressed), pressed)
+  addState(intArrayOf(), base)
 }
 
 fun View.pad(ui: Ui, all: Float) = setPadding(ui.px(all), ui.px(all), ui.px(all), ui.px(all))

@@ -112,12 +112,10 @@ class UpdateTest {
 
   @Test
   fun eachStepSaysWhatHappensInPlainWords() {
-    assertEquals("downloading", UpdateStep.Downloading("0.0.7").state)
     assertEquals("Updating the frame to 0.0.7", UpdateStep.Waiting("0.0.7").title)
     assertTrue(UpdateStep.Waiting("0.0.7").body.contains("Tap Install"))
     assertTrue(UpdateStep.Blocked("0.0.7").body.contains("Security, and turn on Unknown sources"))
     val failed = UpdateStep.Failed("0.0.7", "Cancelled on the frame")
-    assertEquals("failed", failed.state)
     assertTrue(failed.body.startsWith("Cancelled on the frame. The frame keeps the version it has."))
   }
 }

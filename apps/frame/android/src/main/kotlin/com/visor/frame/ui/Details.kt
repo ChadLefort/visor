@@ -1,10 +1,8 @@
 package com.visor.frame.ui
 
 import android.annotation.SuppressLint
-import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.RectF
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
@@ -47,7 +45,29 @@ class DetailHeader(ui: Ui, onBack: () -> Unit, backLabel: String = "Back to Home
   }
 }
 
-class Throttle<T>(private val ms: Long = 250, private val send: (T) -> Unit) {
+abstract class EntityDetail(protected val ui: Ui, protected val store: Store, onBack: () -> Unit, gap: Float = 0f) : TabView {
+  final override val view: LinearLayout = ui.column(gap)
+  protected val header = DetailHeader(ui, onBack)
+  protected var id: String? = null
+    private set
+
+  init {
+    view.addView(header.view, ui.linear(ui.match(), ui.px(104)))
+  }
+
+  protected fun entity() = store.entity(id)
+
+  protected open fun reset() {}
+
+  open fun open(detail: Detail) {
+    if (id != detail.id) reset()
+    id = detail.id
+  }
+}
+
+private const val THROTTLE_MS = 250L
+
+class Throttle<T>(private val send: (T) -> Unit) {
   private val main = Handler(Looper.getMainLooper())
   private var last = 0L
   private var latest: T? = null
@@ -56,7 +76,7 @@ class Throttle<T>(private val ms: Long = 250, private val send: (T) -> Unit) {
 
   fun push(value: T) {
     latest = value
-    val wait = ms - (System.currentTimeMillis() - last)
+    val wait = THROTTLE_MS - (System.currentTimeMillis() - last)
     if (wait <= 0) flush() else if (!waiting) {
       waiting = true
       main.postDelayed(fire, wait)
@@ -73,11 +93,40 @@ class Throttle<T>(private val ms: Long = 250, private val send: (T) -> Unit) {
   }
 }
 
-class LightLevel(private val actions: com.visor.frame.Actions) {
+class LightDrag(private val actions: Actions, private val entity: () -> Entity?, private val redraw: (Entity) -> Unit) {
+  private var dragged: Int? = null
+  private val throttle = Throttle<Int> { level -> entity()?.let { send(it, level) } }
   private var sending = false
   private var queued: Pair<Entity, Int>? = null
 
-  fun set(entity: Entity, level: Int) {
+  val dragging get() = dragged != null
+
+  fun move(level: Int) {
+    dragged = level
+    throttle.push(level)
+    entity()?.let(redraw)
+  }
+
+  fun release() {
+    throttle.flush()
+    dragged = null
+    entity()?.let(redraw)
+  }
+
+  fun step(level: Int) {
+    val entity = entity() ?: return
+    send(entity, level)
+    redraw(entity)
+  }
+
+  fun clear() {
+    dragged = null
+  }
+
+  fun level(entity: Entity, on: Boolean, now: Long): Int = dragged
+    ?: if (on) (actions.pending.number("${entity.id}#brightness", entity.brightness, now, untilMatch = true) ?: 100.0).roundToInt() else 0
+
+  private fun send(entity: Entity, level: Int) {
     if (sending) {
       queued = entity to level
       return
@@ -87,7 +136,7 @@ class LightLevel(private val actions: com.visor.frame.Actions) {
       sending = false
       val next = queued
       queued = null
-      if (next != null) set(next.first, next.second)
+      if (next != null) send(next.first, next.second)
     }
     if (level == 0) {
       actions.home(HomeCall(entity.id, "turn_off"), entity.name, "off", entity.state, done)
@@ -102,41 +151,19 @@ class LightLevel(private val actions: com.visor.frame.Actions) {
   }
 }
 
-class LevelBar(context: Context, private val ui: Ui, private val onMove: (Int) -> Unit, private val onRelease: () -> Unit) : View(context) {
-  private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+class LevelBar(ui: Ui, drag: LightDrag) : StepBar(ui, drag) {
   private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
     textAlign = Paint.Align.CENTER
     typeface = ui.font(300)
     textSize = ui.pxf(48f)
   }
-  private val rect = RectF()
-  var level = 0
-    private set
-  var color = 0
-  private val touch = StepTouch(this, ui, { level }, onMove, onRelease)
-
-  var steps: List<Int>
-    get() = touch.steps
-    set(value) {
-      touch.steps = value
-      invalidate()
-    }
 
   init {
     contentDescription = "Brightness"
-    isClickable = true
-    ui.bind(this) { invalidate() }
   }
 
   override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
     text.textSize = minOf(ui.pxf(48f), w * 0.34f, h * 0.22f)
-  }
-
-  fun set(level: Int, color: Int) {
-    if (level == this.level && color == this.color) return
-    this.level = level
-    this.color = color
-    invalidate()
   }
 
   @SuppressLint("ClickableViewAccessibility")
@@ -177,38 +204,25 @@ internal fun Ui.section(title: String): LinearLayout = column(12f).apply {
   addView(text(18f, "muted", 600).apply { text = title })
 }
 
-class LightDetail(private val ui: Ui, private val store: Store, private val actions: Actions, onBack: () -> Unit) : TabView {
-  override val view: LinearLayout = ui.column()
-  private val header = DetailHeader(ui, onBack)
+class LightDetail(ui: Ui, store: Store, private val actions: Actions, onBack: () -> Unit) : EntityDetail(ui, store, onBack) {
   private val power = SwitchView(ui.context, ui)
   private val powerLabel = ui.text(18f, "text", 500)
-  private var dragging: Int? = null
-  private val bar = LevelBar(ui.context, ui, { level ->
-    dragging = level
-    throttle.push(level)
-    entity()?.let { renderLevel(it, System.currentTimeMillis()) }
-  }, {
-    throttle.flush()
-    dragging = null
-    entity()?.let { renderLevel(it, System.currentTimeMillis()) }
-  })
+  private val drag = LightDrag(actions, ::entity) { renderLevel(it, System.currentTimeMillis()) }
+  private val bar = LevelBar(ui, drag)
   private var whitesShown: Any? = null
   private var neighboursShown: Any? = null
-  private val throttle = Throttle<Int> { brightness(it) }
   private val whites = ui.section("Color")
   private val whiteRow = ui.row(28f)
   private val presets = ui.section("Brightness")
-  private val stepButtons = StepButtons(ui) { brightness(it) }
+  private val stepButtons = StepButtons(ui, drag::step)
   private var steps = LightSteps.DEFAULT
   private val neighbours = ui.section("Also in this room")
   private val neighbourList = ui.column(12f)
-  private var id: String? = null
 
   init {
     header.end.addView(powerLabel)
     header.end.addView(power)
     power.setOnClickListener { entity()?.let(actions::toggle) }
-    view.addView(header.view, ui.linear(ui.match(), ui.px(104)))
     val body = ui.row(48f, center = false)
     body.pad(ui, 32f, 0f, 32f, 32f)
     body.addView(bar, ui.linear(ui.px(208), ui.match()))
@@ -227,21 +241,14 @@ class LightDetail(private val ui: Ui, private val store: Store, private val acti
     view.addView(body, ui.linear(ui.match(), 0, 1f))
   }
 
-  fun open(id: String, steps: List<Int>?) {
-    if (this.id != id) dragging = null
-    this.id = id
-    this.steps = steps ?: LightSteps.DEFAULT
-    bar.steps = this.steps
+  override fun reset() = drag.clear()
+
+  override fun open(detail: Detail) {
+    super.open(detail)
+    steps = detail.steps ?: LightSteps.DEFAULT
+    bar.steps = steps
     whitesShown = null
     neighboursShown = null
-  }
-
-  private fun entity() = store.entity(id)
-
-  private val levels = LightLevel(actions)
-
-  private fun brightness(value: Int) {
-    entity()?.let { levels.set(it, value) }
   }
 
   override fun render(now: Long) {
@@ -271,8 +278,7 @@ class LightDetail(private val ui: Ui, private val store: Store, private val acti
 
   private fun renderLevel(entity: Entity, now: Long): Boolean {
     val on = Entities.isOn(actions.pending.state(entity.id, entity.state, now))
-    val held = actions.pending.number("${entity.id}#brightness", entity.brightness, now, untilMatch = true)
-    val level = dragging ?: if (on) (held ?: 100.0).roundToInt() else 0
+    val level = drag.level(entity, on, now)
     bar.set(level, Entities.bulbColor(entity))
     stepButtons.set(steps, if (on) level else null)
     return on
@@ -345,9 +351,7 @@ class LightDetail(private val ui: Ui, private val store: Store, private val acti
   }
 }
 
-class ClimateDetail(private val ui: Ui, private val store: Store, private val actions: Actions, onBack: () -> Unit) : TabView {
-  override val view: LinearLayout = ui.column()
-  private val header = DetailHeader(ui, onBack)
+class ClimateDetail(ui: Ui, store: Store, private val actions: Actions, onBack: () -> Unit) : EntityDetail(ui, store, onBack) {
   private val main = ui.column(12f).apply { gravity = Gravity.CENTER }
   private val status = ui.row(10f)
   private val statusIcon = ui.icon("flame", 24f, "muted")
@@ -361,11 +365,9 @@ class ClimateDetail(private val ui: Ui, private val store: Store, private val ac
   private val fans = ChoiceSection(ui, "Fan") { call("set_fan_mode", it) }
   private val presets = ChoiceSection(ui, "Preset") { call("set_preset_mode", it) }
   private val stats = ui.row(12f)
-  private var id: String? = null
   private val climate = ClimateTarget(actions) { render(System.currentTimeMillis()) }
 
   init {
-    view.addView(header.view, ui.linear(ui.match(), ui.px(104)))
     val body = ui.row(48f, center = false)
     body.pad(ui, 32f, 0f, 32f, 32f)
     status.addView(statusIcon)
@@ -392,12 +394,6 @@ class ClimateDetail(private val ui: Ui, private val store: Store, private val ac
     lower.setOnClickListener { entity()?.let { climate.nudge(it, -1) } }
     raise.setOnClickListener { entity()?.let { climate.nudge(it, 1) } }
   }
-
-  fun open(id: String) {
-    this.id = id
-  }
-
-  private fun entity() = store.entity(id)
 
   private fun call(service: String, mode: String) {
     val entity = entity() ?: return

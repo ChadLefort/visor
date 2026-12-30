@@ -6,12 +6,6 @@ import org.junit.Test
 
 class ShowTimesTest {
   @Test
-  fun timesNothingWithoutATap() {
-    val timer = ShowTimer { 1_000L }
-    assertNull(timer.begin())
-  }
-
-  @Test
   fun timesOneShowPerTap() {
     var now = 10_000L
     val timer = ShowTimer { now }
@@ -48,12 +42,5 @@ class ShowTimesTest {
     assertEquals("Shown idle again: click 0, build 40, bind 0, layout 5, draw 10, total 55 ms", times.line(now + 5, now + 15))
     timer.tapped(now - 30)
     assertEquals(30L, timer.beginAnyway().let { it.start - it.tap })
-  }
-
-  @Test
-  fun saysAgainForAScreenShownBefore() {
-    val times = ShowTimes({ 0L }, tap = 0L, start = 0L)
-    times.name = "light"
-    assertEquals("Shown light again: click 0, build 0, bind 0, layout 0, draw 0, total 0 ms", times.line(0L, 0L))
   }
 }

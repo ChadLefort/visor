@@ -89,11 +89,7 @@ private class ThermalBarView(private val ui: Ui, private val celsius: Double) : 
     paint.color = t["border-subtle"]
     rect.set(0f, 0f, width.toFloat(), height.toFloat())
     canvas.drawRoundRect(rect, radius, radius, paint)
-    paint.color = when (ServerText.temperatureTone(celsius)) {
-      "danger" -> t["danger"]
-      "warning" -> t["warning"]
-      else -> t["series-first"]
-    }
+    paint.color = t[ServerText.toneToken(ServerText.temperatureTone(celsius), "series-first")]
     rect.set(0f, 0f, (width * celsius.coerceIn(0.0, 100.0) / 100).toFloat(), height.toFloat())
     canvas.drawRoundRect(rect, radius, radius, paint)
   }
@@ -122,12 +118,7 @@ private class ThermalZonesPanel(private val ui: Ui) {
   }
 
   private fun zoneCell(zone: ThermalZone): LinearLayout {
-    val tone = ServerText.temperatureTone(zone.peak)
-    val valueTone = when (tone) {
-      "danger" -> "danger"
-      "warning" -> "warning"
-      else -> "text"
-    }
+    val valueTone = ServerText.toneToken(ServerText.temperatureTone(zone.peak), "text")
     return ui.column(4f).apply {
       val head = ui.row(6f)
       head.addView(ui.text(14f, "muted").name().apply { text = zone.name }, ui.linear(0, ui.wrap(), 1f))
@@ -323,11 +314,6 @@ class ServerDetail(private val ui: Ui, private val store: Store, private val for
     tempRow.shown(hasTemp)
     if (hasTemp) {
       val current = server.temperature ?: h.temperature.lastOrNull() ?: 0.0
-      val tone = when (ServerText.temperatureTone(current)) {
-        "danger" -> "danger"
-        "warning" -> "warning"
-        else -> "text"
-      }
       thermalZones.show(server.thermalZones)
       tempChart.show(
         ServerText.temperature(current),
@@ -337,7 +323,7 @@ class ServerDetail(private val ui: Ui, private val store: Store, private val for
         h.at,
         formats,
         thermal = true,
-        nowTone = tone,
+        nowTone = ServerText.toneToken(ServerText.temperatureTone(current), "text"),
       )
     }
   }

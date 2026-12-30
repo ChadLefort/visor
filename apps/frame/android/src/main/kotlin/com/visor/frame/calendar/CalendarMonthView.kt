@@ -7,23 +7,18 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.text.TextPaint
 import android.text.TextUtils
-import android.view.MotionEvent
-import android.view.SoundEffectConstants
-import android.view.View
-import android.view.ViewConfiguration
 import com.visor.frame.logic.Formats
 import com.visor.frame.theme.Tokens
 import com.visor.frame.ui.IconView
 import com.visor.frame.ui.Ui
-import kotlin.math.abs
 import kotlin.math.floor
 
 class CalendarMonthView(
   context: Context,
-  private val ui: Ui,
-  private val formats: Formats,
+  ui: Ui,
+  formats: Formats,
   private val onSelect: (day: DayKey, alreadySelected: Boolean) -> Unit,
-) : View(context) {
+) : DayGridView(context, ui, formats, headerHeight = 30f) {
   private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
   private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
   private val iconPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -38,22 +33,12 @@ class CalendarMonthView(
   private val chipTitlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG)
   private val clipPath = Path()
   private val rect = RectF()
-  private val slop = ViewConfiguration.get(context).scaledTouchSlop
 
-  private var days: List<DayKey> = emptyList()
   private var month: DayKey? = null
-  private var selected: DayKey? = null
-  private var today: DayKey? = null
   private var byDay: Map<String, List<CalendarItem>> = emptyMap()
-  private var heads = CalendarLogic.weekdayHeads(formats)
-  private var pressedIndex: Int = -1
-  private var downX = 0f
-  private var downY = 0f
 
   init {
-    isClickable = true
     contentDescription = "Month calendar"
-    ui.bind(this) { invalidate() }
   }
 
   fun set(
@@ -66,75 +51,12 @@ class CalendarMonthView(
     if (this.days == days && this.month == month && this.selected == selected && this.today == today && this.byDay == byDay) {
       return
     }
-    this.days = days
     this.month = month
-    this.selected = selected
-    this.today = today
     this.byDay = byDay
-    heads = CalendarLogic.weekdayHeads(formats)
-    pressedIndex = -1
-    invalidate()
+    show(days, selected, today)
   }
 
-  private fun headerHeight(): Float = ui.pxf(30f)
-
-  private fun cellAt(x: Float, y: Float): Int {
-    if (days.size != 42 || width <= 0 || height <= 0) return -1
-    val head = headerHeight()
-    if (y < head || x < 0f || x >= width || y >= height) return -1
-    val col = ((x / width) * 7f).toInt().coerceIn(0, 6)
-    val row = (((y - head) / (height - head)) * 6f).toInt().coerceIn(0, 5)
-    return row * 7 + col
-  }
-
-  override fun performClick(): Boolean {
-    super.performClick()
-    return true
-  }
-
-  override fun onTouchEvent(event: MotionEvent): Boolean {
-    when (event.actionMasked) {
-      MotionEvent.ACTION_DOWN -> {
-        val index = cellAt(event.x, event.y)
-        if (index < 0) return false
-        downX = event.x
-        downY = event.y
-        pressedIndex = index
-        invalidate()
-        return true
-      }
-      MotionEvent.ACTION_MOVE -> {
-        if (pressedIndex < 0) return false
-        if (abs(event.x - downX) > slop || abs(event.y - downY) > slop || cellAt(event.x, event.y) != pressedIndex) {
-          pressedIndex = -1
-          invalidate()
-          return false
-        }
-        return true
-      }
-      MotionEvent.ACTION_UP -> {
-        val index = pressedIndex
-        if (index < 0) return false
-        pressedIndex = -1
-        invalidate()
-        if (cellAt(event.x, event.y) == index) {
-          val picked = days[index]
-          playSoundEffect(SoundEffectConstants.CLICK)
-          performClick()
-          onSelect(picked, picked == selected)
-        }
-        return true
-      }
-      MotionEvent.ACTION_CANCEL -> {
-        if (pressedIndex >= 0) {
-          pressedIndex = -1
-          invalidate()
-        }
-        return false
-      }
-    }
-    return false
-  }
+  override fun picked(day: DayKey) = onSelect(day, day == selected)
 
   override fun onDraw(canvas: Canvas) {
     if (days.size != 42 || width <= 0 || height <= 0) return
@@ -143,7 +65,6 @@ class CalendarMonthView(
     val h = height.toFloat()
     val radius = ui.pxf(14f)
     val strokeW = ui.pxf(1f).coerceAtLeast(1f)
-    val head = headerHeight()
     val colW = w / 7f
     val rowH = (h - head) / 6f
 
@@ -157,7 +78,7 @@ class CalendarMonthView(
     fillPaint.color = t["panel"]
     canvas.drawRect(rect, fillPaint)
 
-    drawWeekdayHeaders(canvas, t, colW, head)
+    drawWeekdayHeaders(canvas, t, colW)
 
     for (index in 0 until 42) {
       val row = index / 7
@@ -207,7 +128,7 @@ class CalendarMonthView(
     canvas.drawRoundRect(rect, radius, radius, strokePaint)
   }
 
-  private fun drawWeekdayHeaders(canvas: Canvas, t: Tokens, colW: Float, head: Float) {
+  private fun drawWeekdayHeaders(canvas: Canvas, t: Tokens, colW: Float) {
     headerPaint.textSize = ui.pxf(12f)
     headerPaint.typeface = ui.font(600)
     headerPaint.color = t["dim"]

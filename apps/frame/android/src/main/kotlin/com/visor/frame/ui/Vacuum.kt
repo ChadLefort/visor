@@ -6,7 +6,6 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.drawable.InsetDrawable
-import android.graphics.drawable.StateListDrawable
 import android.os.SystemClock
 import android.view.Gravity
 import android.view.View
@@ -179,10 +178,7 @@ private fun Ui.routineButton(routine: Routine, inRow: Boolean, onPress: () -> Un
   bind(this) { t ->
     val fill = shape(t["panel-light"], 8f, t["border"])
     val pressed = shape(t["surface-active"], 8f, t["border"])
-    background = StateListDrawable().apply {
-      addState(intArrayOf(android.R.attr.state_pressed), InsetDrawable(pressed, 0, inset, 0, inset))
-      addState(intArrayOf(), InsetDrawable(fill, 0, inset, 0, inset))
-    }
+    background = pressable(InsetDrawable(fill, 0, inset, 0, inset), InsetDrawable(pressed, 0, inset, 0, inset))
   }
   routine.icon?.let { addView(icon(it, 20f, "text")) }
   addView(text(17f, "text", 500).name().apply { text = routine.name })
@@ -362,14 +358,12 @@ class VacuumTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Uni
 }
 
 class VacuumDetail(
-  private val ui: Ui,
-  private val store: Store,
+  ui: Ui,
+  store: Store,
   private val actions: Actions,
   onBack: () -> Unit,
   onUpkeep: (String) -> Unit,
-) : TabView {
-  override val view: LinearLayout = ui.column()
-  private val header = DetailHeader(ui, onBack)
+) : EntityDetail(ui, store, onBack) {
   private val upkeep = ui.rowButton("Upkeep")
   private val main = ui.column(12f)
   private val roomsTitle = ui.text(18f, "muted", 600).apply { text = "Rooms" }
@@ -392,7 +386,6 @@ class VacuumDetail(
   private var choiceSections = emptyMap<String, ChoiceSection>()
   private val primary = ui.button("Clean everywhere", primary = true, height = 64f, size = 19f)
   private val dock = ui.button("Dock", height = 64f, size = 19f)
-  private var id: String? = null
   private var chosen = emptyList<String>()
   private var drawing = false
   private var zone: List<Float>? = null
@@ -411,7 +404,6 @@ class VacuumDetail(
   private val roomButtons = LinkedHashMap<String, TextView>()
 
   init {
-    view.addView(header.view, ui.linear(ui.match(), ui.px(104)))
     header.end.addView(upkeep, ui.linear(ui.wrap(), ui.touch(48f)))
     upkeep.setOnClickListener { id?.let(onUpkeep) }
     val body = ui.row(48f, center = false)
@@ -464,15 +456,12 @@ class VacuumDetail(
     dock.setOnClickListener { call("return_to_base", optimistic = "returning") }
   }
 
-  fun open(id: String) {
-    if (this.id != id) {
-      chosen = emptyList()
-      drawing = false
-      zone = null
-      mapView.map = null
-      mapKey = null
-    }
-    this.id = id
+  override fun reset() {
+    chosen = emptyList()
+    drawing = false
+    zone = null
+    mapView.map = null
+    mapKey = null
   }
 
   private fun followMap(entity: Entity) {
@@ -485,8 +474,6 @@ class VacuumDetail(
       render(System.currentTimeMillis())
     }
   }
-
-  private fun entity(): Entity? = store.home?.entities?.firstOrNull { it.id == id }
 
   private fun call(service: String, mode: String? = null, areas: List<String>? = null, zone: List<Float>? = null, optimistic: String? = null) {
     val entity = entity() ?: return

@@ -152,6 +152,14 @@ class Actions(
     home(HomeCall(entity.id, if (on) "turn_off" else "turn_on"), entity.name, if (on) "off" else "on", entity.state)
   }
 
+  fun fanSpeed(entity: Entity, percent: Int) {
+    val key = "${entity.id}#percentage"
+    val mark = pending.holdNumber(key, percent.toDouble(), entity.percentage, now())
+    home(HomeCall(entity.id, "set_percentage", percentage = percent), entity.name, "on", entity.state) { ok ->
+      if (!ok) pending.drop(key, mark)
+    }
+  }
+
   private fun settle(id: String, mark: Long) {
     pending.settle(id, mark, now())
     main.postDelayed({ onPending() }, FrameWire.HOME_SETTLE_MS + 50)

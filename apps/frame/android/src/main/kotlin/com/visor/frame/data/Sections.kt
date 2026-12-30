@@ -143,7 +143,6 @@ data class Entity(
   val mediaArt: String? = null,
   /** Volume percent. */
   val volume: Double? = null,
-  val muted: Boolean? = null,
   val shuffle: Boolean? = null,
   /** `off`, `all` or `one`. */
   val repeat: String? = null,
@@ -472,7 +471,6 @@ object Sections {
       mediaSource = j.stringOrNull("mediaSource"),
       mediaArt = j.stringOrNull("mediaArt")?.takeIf { ART.matches(it) },
       volume = j.numberOrNull("volume"),
-      muted = j.booleanOrNull("muted"),
       shuffle = j.booleanOrNull("shuffle"),
       repeat = j.stringOrNull("repeat")?.takeIf { it in FrameWire.MEDIA_REPEATS },
       groupMembers = j.stringsOrNull("groupMembers") ?: emptyList(),

@@ -15,6 +15,13 @@ import com.visor.frame.ui.IconView
 import com.visor.frame.ui.Ui
 import com.visor.frame.ui.pad
 
+private data class Agenda(
+  val days: List<DayKey>,
+  val today: DayKey,
+  val byDay: Map<String, List<CalendarItem>>,
+  val loading: Boolean,
+)
+
 class CalendarAgendaView(
   private val ui: Ui,
   private val formats: Formats,
@@ -31,19 +38,11 @@ class CalendarAgendaView(
   private val expandedRuns = HashSet<String>()
   private var lastKey: Any? = null
 
-  private var currentDays: List<DayKey> = emptyList()
-  private var currentByDay: Map<String, List<CalendarItem>> = emptyMap()
-  private var currentToday: DayKey? = null
-  private var currentLoading: Boolean = false
+  private var shown: Agenda? = null
 
   init {
-    if (multiDay) {
-      ui.surface(scroll, "panel", 14f, "border-subtle")
-      content.pad(ui, 20f, 8f)
-    } else {
-      ui.surface(scroll, "panel", 14f, "border-subtle")
-      content.pad(ui, 16f, 14f)
-    }
+    ui.surface(scroll, "panel", 14f, "border-subtle")
+    if (multiDay) content.pad(ui, 20f, 8f) else content.pad(ui, 16f, 14f)
     scroll.addView(content)
     ui.bind(scroll) { lastKey = null }
   }
@@ -54,24 +53,22 @@ class CalendarAgendaView(
     byDay: Map<String, List<CalendarItem>>,
     loading: Boolean,
   ) {
-    val key = listOf(days, today, byDay, loading, HashSet(expandedRuns), ui.tokens)
+    val agenda = Agenda(days, today, byDay, loading)
+    val key = listOf(agenda, HashSet(expandedRuns), ui.tokens)
     if (key == lastKey) return
     lastKey = key
-    currentDays = days
-    currentToday = today
-    currentByDay = byDay
-    currentLoading = loading
+    shown = agenda
     rebuild()
   }
 
   private fun rebuild() {
     content.removeAllViews()
-    val today = currentToday ?: return
+    val (days, today, byDay, loading) = shown ?: return
     val t = ui.tokens
 
-    if (multiDay && !currentLoading && currentDays.all { (currentByDay[it.toString()] ?: emptyList()).isEmpty() }) {
+    if (multiDay && !loading && days.all { (byDay[it.toString()] ?: emptyList()).isEmpty() }) {
       val empty = ui.text(17f, "muted", lines = 0).apply {
-        text = "Nothing planned for these ${currentDays.size} days."
+        text = "Nothing planned for these ${days.size} days."
         gravity = Gravity.CENTER
         pad(ui, 20f, 28f)
         background = GradientDrawable().apply {
@@ -85,8 +82,8 @@ class CalendarAgendaView(
       })
     }
 
-    currentDays.forEachIndexed { index, day ->
-      val entries = currentByDay[day.toString()] ?: emptyList()
+    days.forEachIndexed { index, day ->
+      val entries = byDay[day.toString()] ?: emptyList()
       if (multiDay) {
         if (index > 0) content.addView(rule(t), ui.linear(ui.match(), ui.px(1)))
         content.addView(buildMultiDaySection(day, day == today, entries, t), ui.linear(ui.match(), ui.wrap()))
@@ -128,7 +125,7 @@ class CalendarAgendaView(
   }
 
   private fun buildItemsList(entries: List<CalendarItem>, t: Tokens): View {
-    if (currentLoading && entries.isEmpty()) {
+    if (shown?.loading == true && entries.isEmpty()) {
       return ui.text(16f, "dim").apply {
         text = "Loading events…"
         pad(ui, 0f, 10f)

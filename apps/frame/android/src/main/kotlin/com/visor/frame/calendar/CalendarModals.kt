@@ -5,8 +5,6 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.text.TextPaint
 import android.view.Gravity
-import android.view.MotionEvent
-import android.view.SoundEffectConstants
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ScrollView
@@ -101,83 +99,30 @@ class CalendarJumpModal(
 
 private class MiniMonthView(
   context: Context,
-  private val ui: Ui,
-  private val formats: Formats,
+  ui: Ui,
+  formats: Formats,
   private val onPick: (DayKey) -> Unit,
-) : View(context) {
+) : DayGridView(context, ui, formats, headerHeight = 28f) {
   private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
   private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
   private val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
-  private var days: List<DayKey> = emptyList()
   private var anchor: DayKey? = null
-  private var selected: DayKey? = null
-  private var today: DayKey? = null
-  private var heads = CalendarLogic.weekdayHeads(formats)
-  private var pressed = -1
 
   init {
-    isClickable = true
     contentDescription = "Choose a day"
-    ui.bind(this) { invalidate() }
   }
 
   fun set(anchor: DayKey, selected: DayKey, today: DayKey) {
     this.anchor = anchor
-    this.selected = selected
-    this.today = today
     val first = anchor.startOfMonth().startOfWeek()
-    this.days = List(42) { first.plusDays(it) }
-    heads = CalendarLogic.weekdayHeads(formats)
-    pressed = -1
-    invalidate()
+    show(List(42) { first.plusDays(it) }, selected, today)
   }
 
-  private fun headH() = ui.pxf(28f)
-
-  private fun cellAt(x: Float, y: Float): Int {
-    if (days.size != 42 || width <= 0 || height <= 0) return -1
-    val head = headH()
-    if (y < head || x < 0f || x >= width || y >= height) return -1
-    val col = ((x / width) * 7f).toInt().coerceIn(0, 6)
-    val row = (((y - head) / (height - head)) * 6f).toInt().coerceIn(0, 5)
-    return row * 7 + col
-  }
-
-  override fun performClick(): Boolean {
-    super.performClick()
-    return true
-  }
-
-  override fun onTouchEvent(event: MotionEvent): Boolean {
-    when (event.actionMasked) {
-      MotionEvent.ACTION_DOWN -> {
-        pressed = cellAt(event.x, event.y)
-        invalidate()
-        return pressed >= 0
-      }
-      MotionEvent.ACTION_UP -> {
-        val index = pressed
-        pressed = -1
-        invalidate()
-        if (index >= 0 && cellAt(event.x, event.y) == index) {
-          playSoundEffect(SoundEffectConstants.CLICK)
-          performClick()
-          onPick(days[index])
-        }
-        return index >= 0
-      }
-      MotionEvent.ACTION_CANCEL -> {
-        pressed = -1
-        invalidate()
-      }
-    }
-    return false
-  }
+  override fun picked(day: DayKey) = onPick(day)
 
   override fun onDraw(canvas: Canvas) {
     if (days.size != 42) return
     val t = ui.tokens
-    val head = headH()
     val colW = width / 7f
     val rowH = (height - head) / 6f
 
@@ -200,7 +145,7 @@ private class MiniMonthView(
           fillPaint.color = t["accent"]
           canvas.drawCircle(cx, cy, radius, fillPaint)
         }
-        i == pressed -> {
+        i == pressedIndex -> {
           fillPaint.color = t["surface-active"]
           canvas.drawCircle(cx, cy, radius, fillPaint)
         }
@@ -296,15 +241,8 @@ class CalendarFilterModal(
     kinds.addView(heading("Kinds"))
     for (kind in CalendarFilter.KINDS) {
       val shown = kind !in filter.hiddenKinds
-      val icon = when (kind) {
-        CalendarKind.EVENT -> "calendarDays"
-        CalendarKind.TODO -> "checkSquare"
-        CalendarKind.SNOOZED -> "alarmClock"
-        CalendarKind.RUN -> "clock"
-        else -> "calendarDays"
-      }
       val color = kindColors[kind] ?: ui.tokens["accent"]
-      kinds.addView(optionRow(kind.label, if (shown) CheckState.ON else CheckState.OFF, icon, color, true) {
+      kinds.addView(optionRow(kind.label, if (shown) CheckState.ON else CheckState.OFF, CalendarLogic.iconName(kind), color, true) {
         update(filter.withKind(kind, !shown))
       })
     }

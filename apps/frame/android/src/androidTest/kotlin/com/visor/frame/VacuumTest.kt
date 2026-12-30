@@ -9,7 +9,6 @@ import com.visor.frame.Device.text
 import com.visor.frame.Device.waitFor
 import com.visor.frame.theme.Tokens
 import com.visor.frame.ui.VacuumMapView
-import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -21,25 +20,17 @@ import org.junit.runner.RunWith
 class VacuumTest {
   private val scooter = "vacuum.roborock_s8_maxv_ultra"
 
-  private fun card(controls: Boolean = false) = JSONObject().put("id", "vac").put("kind", "entity").put("entity", scooter)
-    .put("x", 0).put("y", 1).put("w", 5).put("h", 2).apply { if (controls) put("controls", true) }
-
-  private fun showCard(card: JSONObject) {
-    val home = JSONObject().put("id", "home").put("title", "Home").put("areaChips", false)
-      .put("pages", JSONArray().put(JSONObject().put("cards", JSONArray().put(card))))
-    Fake.layout(JSONObject().put("scale", "standard").put("photoFit", "fill").put("tabs", JSONArray().put(home)).put("idle", JSONArray()))
-  }
+  private fun showCard(controls: Boolean = false) = Fake.homeTab(listOf(Fake.entityCard(scooter, 0, 1).put("controls", controls)))
 
   @Before
   fun pair() {
     Device.pair()
-    showCard(card())
+    showCard()
     tapDescribed("Show today")
     waitFor("Scooter's routines") { described("Feeding Area")?.isShown == true }
   }
 
-  private fun calls() = Fake.callsTo(scooter)
-    .map { body -> body.getString("service") + (body.optJSONObject("data")?.toString() ?: "") }
+  private fun calls() = Fake.homeCalls(scooter)
 
   @Test
   fun runsARoutineFromItsCard() {
@@ -69,7 +60,7 @@ class VacuumTest {
 
   @Test
   fun aCardSetToItsButtonsStartsStopsAndFindsTheRobot() {
-    showCard(card(controls = true))
+    showCard(controls = true)
     waitFor("Scooter's buttons") { described("Locate Scooter")?.isShown == true }
     tapDescribed("Locate Scooter")
     tapDescribed("Start Scooter")

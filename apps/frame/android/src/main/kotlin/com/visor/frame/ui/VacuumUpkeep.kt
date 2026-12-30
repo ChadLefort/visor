@@ -46,14 +46,12 @@ class PartBar(context: Context, private val ui: Ui) : View(context) {
 }
 
 class VacuumUpkeepView(
-  private val ui: Ui,
-  private val store: Store,
+  ui: Ui,
+  store: Store,
   private val formats: Formats,
   private val actions: Actions,
   onBack: () -> Unit,
-) : TabView {
-  override val view: LinearLayout = ui.column()
-  private val header = DetailHeader(ui, onBack)
+) : EntityDetail(ui, store, onBack) {
   private val missing = ui.text(18f, "muted", lines = 2)
   private val again = ui.button("Try again")
   private val columns = ui.row(32f, center = false)
@@ -73,7 +71,6 @@ class VacuumUpkeepView(
   private val history = panel("History")
   private val totals = ui.row(24f, center = false)
   private val cleans = ui.column()
-  private var id: String? = null
   private var upkeep: VacuumUpkeep? = null
   private var failed = false
   private var readFor: String? = null
@@ -89,7 +86,6 @@ class VacuumUpkeepView(
   }
 
   init {
-    view.addView(header.view, ui.linear(ui.match(), ui.px(104)))
     val body = ui.layer()
     body.setPadding(ui.px(32), 0, ui.px(32), ui.px(32))
     val note = ui.column(12f)
@@ -156,18 +152,17 @@ class VacuumUpkeepView(
     })
   }
 
-  fun open(id: String) {
-    if (this.id != id) {
-      upkeep = null
-      failed = false
-      shown = null
-      dndPending = null
-    }
-    this.id = id
-    readFor = null
+  override fun reset() {
+    upkeep = null
+    failed = false
+    shown = null
+    dndPending = null
   }
 
-  private fun entity() = store.home?.entities?.firstOrNull { it.id == id }
+  override fun open(detail: Detail) {
+    super.open(detail)
+    readFor = null
+  }
 
   private fun read(force: Boolean = false) {
     val vacuum = entity() ?: return

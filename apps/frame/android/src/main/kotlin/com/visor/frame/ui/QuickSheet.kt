@@ -399,10 +399,7 @@ class BigButton(private val ui: Ui, icon: String) {
   private fun paint(t: com.visor.frame.theme.Tokens) {
     glyph.color = t[if (on) "accent" else "muted"]
     val base = ui.shape(t[if (on) "accent-soft" else "panel-light"], 16f, t[if (on) "accent-border" else "border"])
-    view.background = android.graphics.drawable.StateListDrawable().apply {
-      addState(intArrayOf(android.R.attr.state_pressed), ui.shape(t["surface-active"], 16f, t["border"]))
-      addState(intArrayOf(), base)
-    }
+    view.background = pressable(base, ui.shape(t["surface-active"], 16f, t["border"]))
   }
 }
 

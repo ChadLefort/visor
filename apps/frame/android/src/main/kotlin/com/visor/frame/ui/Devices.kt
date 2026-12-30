@@ -120,9 +120,7 @@ private fun Ui.bigButton(icon: String, onPress: () -> Unit): Pair<LinearLayout, 
   return button to label
 }
 
-class CoverDetail(private val ui: Ui, private val store: Store, private val actions: Actions, onBack: () -> Unit) : TabView {
-  override val view: LinearLayout = ui.column()
-  private val header = DetailHeader(ui, onBack)
+class CoverDetail(ui: Ui, store: Store, private val actions: Actions, onBack: () -> Unit) : EntityDetail(ui, store, onBack) {
   private val window = CoverWindow(ui) { move(it) }
   private val side = ui.column(36f)
   private val buttons = ui.row(16f, center = false)
@@ -134,10 +132,8 @@ class CoverDetail(private val ui: Ui, private val store: Store, private val acti
     val entity = entity() ?: return@ChoiceSection
     actions.home(HomeCall(entity.id, "set_cover_tilt_position", position = it.toInt().toDouble()), entity.name)
   }
-  private var id: String? = null
 
   init {
-    view.addView(header.view, ui.linear(ui.match(), ui.px(104)))
     val body = ui.row(48f, center = false)
     body.pad(ui, 32f, 0f, 32f, 32f)
     body.addView(window, ui.linear(ui.px(420), ui.match()))
@@ -150,12 +146,6 @@ class CoverDetail(private val ui: Ui, private val store: Store, private val acti
     body.addView(side, ui.linear(0, ui.match(), 1f))
     view.addView(body, ui.linear(ui.match(), 0, 1f))
   }
-
-  fun open(id: String) {
-    this.id = id
-  }
-
-  private fun entity() = store.entity(id)
 
   private fun key(entity: Entity) = "${entity.id}#position"
 
@@ -196,9 +186,7 @@ class CoverDetail(private val ui: Ui, private val store: Store, private val acti
   }
 }
 
-class LockDetail(private val ui: Ui, private val store: Store, private val actions: Actions, onBack: () -> Unit) : TabView {
-  override val view: LinearLayout = ui.column()
-  private val header = DetailHeader(ui, onBack)
+class LockDetail(ui: Ui, store: Store, private val actions: Actions, onBack: () -> Unit) : EntityDetail(ui, store, onBack) {
   private val main = ui.column(24f).apply { gravity = Gravity.CENTER_HORIZONTAL }
   private val ring = ui.column(8f).apply { gravity = Gravity.CENTER }
   private val ringIcon = IconView(ui.context, "lock", ui.pxf(96f), 1.6f)
@@ -211,10 +199,8 @@ class LockDetail(private val ui: Ui, private val store: Store, private val actio
   private val actionText = ui.text(18f, "text", 600)
   private val note = ui.text(16f, "muted")
   private val facts = ui.row(16f, center = false)
-  private var id: String? = null
 
   init {
-    view.addView(header.view, ui.linear(ui.match(), ui.px(104)))
     val body = ui.row(48f, center = false)
     body.pad(ui, 32f, 0f, 32f, 32f)
     ring.addView(ringIcon)
@@ -235,12 +221,6 @@ class LockDetail(private val ui: Ui, private val store: Store, private val actio
       Entities.lockCall(entity)?.let { actions.home(it, entity.name) }
     }
   }
-
-  fun open(id: String) {
-    this.id = id
-  }
-
-  private fun entity() = store.entity(id)
 
   override fun render(now: Long) {
     val entity = entity()
@@ -289,9 +269,7 @@ class LockDetail(private val ui: Ui, private val store: Store, private val actio
   }
 }
 
-class FanDetail(private val ui: Ui, private val store: Store, private val actions: Actions, onBack: () -> Unit) : TabView {
-  override val view: LinearLayout = ui.column()
-  private val header = DetailHeader(ui, onBack)
+class FanDetail(ui: Ui, store: Store, private val actions: Actions, onBack: () -> Unit) : EntityDetail(ui, store, onBack) {
   private val power = SwitchView(ui.context, ui)
   private val powerLabel = ui.text(18f, "text", 500)
   private val main = ui.column(24f).apply { gravity = Gravity.CENTER_HORIZONTAL }
@@ -308,13 +286,11 @@ class FanDetail(private val ui: Ui, private val store: Store, private val action
     send(HomeCall(entityId(), "set_direction", mode = it))
   }
   private val presets = ChoiceSection(ui, "Preset", 864f) { send(HomeCall(entityId(), "set_preset_mode", mode = it)) }
-  private var id: String? = null
 
   init {
     header.end.addView(powerLabel)
     header.end.addView(power)
     power.setOnClickListener { entity()?.let(actions::toggle) }
-    view.addView(header.view, ui.linear(ui.match(), ui.px(104)))
     val body = ui.row(48f, center = false)
     body.pad(ui, 32f, 0f, 32f, 32f)
     ring.addView(ringIcon)
@@ -338,12 +314,6 @@ class FanDetail(private val ui: Ui, private val store: Store, private val action
     view.addView(body, ui.linear(ui.match(), 0, 1f))
   }
 
-  fun open(id: String) {
-    this.id = id
-  }
-
-  private fun entity() = store.entity(id)
-
   private fun entityId() = id ?: ""
 
   private fun send(call: HomeCall, optimistic: String? = null, answered: (Boolean) -> Unit = {}) {
@@ -354,11 +324,7 @@ class FanDetail(private val ui: Ui, private val store: Store, private val action
   private fun setSpeed(percent: Int) {
     val entity = entity() ?: return
     if (percent == 0) return send(HomeCall(entity.id, "turn_off"), "off")
-    val key = "${entity.id}#percentage"
-    val mark = actions.pending.holdNumber(key, percent.toDouble(), entity.percentage, System.currentTimeMillis())
-    send(HomeCall(entity.id, "set_percentage", percentage = percent), "on") { ok ->
-      if (!ok) actions.pending.drop(key, mark)
-    }
+    actions.fanSpeed(entity, percent)
     render(System.currentTimeMillis())
   }
 
@@ -434,11 +400,7 @@ class FanTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Unit) 
   }
 
   private fun setSpeed(entity: Entity, percent: Int) {
-    val key = "${entity.id}#percentage"
-    val mark = actions.pending.holdNumber(key, percent.toDouble(), entity.percentage, System.currentTimeMillis())
-    actions.home(HomeCall(entity.id, "set_percentage", percentage = percent), entity.name, "on", entity.state) { ok ->
-      if (!ok) actions.pending.drop(key, mark)
-    }
+    actions.fanSpeed(entity, percent)
     bind(entity, System.currentTimeMillis())
   }
 

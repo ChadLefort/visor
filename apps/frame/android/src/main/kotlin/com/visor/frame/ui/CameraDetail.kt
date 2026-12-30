@@ -12,14 +12,12 @@ import com.visor.frame.generated.FrameCopy
 import com.visor.frame.logic.Formats
 
 class CameraDetail(
-  private val ui: Ui,
-  private val store: Store,
+  ui: Ui,
+  store: Store,
   private val formats: Formats,
   private val actions: Actions,
   onBack: () -> Unit,
-) : TabView {
-  override val view: LinearLayout = ui.column()
-  private val header = DetailHeader(ui, onBack)
+) : EntityDetail(ui, store, onBack) {
   private val slot = FrameLayout(ui.context)
   private val lastRing = Last("Last ring", "bell")
   private val lastMotion = Last("Last motion", "wind")
@@ -27,7 +25,6 @@ class CameraDetail(
   private val todayEmpty = ui.text(17f, "muted").apply { text = FrameCopy.NOTHING_YET_TODAY }
   private val fill = Setting("Fill the frame when the doorbell rings")
   private val quiet = Setting("Quiet rings for an hour")
-  private var id: String? = null
   private var playing = false
   private var today: List<CameraEvent>? = null
   private var todayKey: Any? = null
@@ -66,7 +63,6 @@ class CameraDetail(
   }
 
   init {
-    view.addView(header.view, ui.linear(ui.match(), ui.px(104)))
     val body = ui.row(48f, center = false)
     body.pad(ui, 32f, 0f, 32f, 32f)
     ui.bind(slot) { slot.background = ui.shape(it["panel-dark"], 12f) }
@@ -101,15 +97,12 @@ class CameraDetail(
     quiet.switch.setOnClickListener { toggleQuiet() }
   }
 
-  fun open(id: String) {
-    if (this.id != id) {
-      visible(false)
-      today = null
-      todayKey = null
-      ringPending = null
-      quietPending = null
-    }
-    this.id = id
+  override fun reset() {
+    visible(false)
+    today = null
+    todayKey = null
+    ringPending = null
+    quietPending = null
   }
 
   fun visible(shown: Boolean) {

@@ -7,8 +7,6 @@ import com.visor.frame.Device.tapDescribed
 import com.visor.frame.Device.tapText
 import com.visor.frame.Device.text
 import com.visor.frame.Device.waitFor
-import org.json.JSONArray
-import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
@@ -21,20 +19,12 @@ class SheetsTest {
   @Before
   fun pair() {
     Device.pair()
-    val cards = JSONArray()
-    for ((index, id) in ids.withIndex()) {
-      cards.put(JSONObject().put("id", id).put("kind", "entity").put("entity", id).put("x", index % 3 * 5).put("y", 1 + index / 3 * 2).put("w", 5).put("h", 2))
-    }
-    val home = JSONObject().put("id", "home").put("title", "Home").put("areaChips", false).put("pages", JSONArray().put(JSONObject().put("cards", cards)))
-    Fake.layout(JSONObject().put("scale", "standard").put("photoFit", "fit").put("tabs", JSONArray().put(home)).put("idle", JSONArray()))
+    Fake.homeCards(ids)
     tapDescribed("Show today")
     waitFor("the smaller kinds' cards") { text("Coffee Maker") != null && text("Home Alarm") != null }
   }
 
   private fun capture(name: String) = Device.capture("visor-sheets", name)
-
-  private fun calls(entity: String) = Fake.callsTo(entity)
-    .map { body -> body.getString("service") + (body.optJSONObject("data")?.toString() ?: "") + (if (body.has("confirm")) " confirmed" else "") }
 
   private fun tapLast(match: (android.view.View) -> Boolean) = Device.tap { Device.views(Device.rootView()).lastOrNull { it.isShown && match(it) } }
 
@@ -50,7 +40,7 @@ class SheetsTest {
     assertEquals(emptyList<String>(), Device.smallTargets())
     capture("switch")
     tapLast { it.contentDescription?.toString() == "Coffee Maker power" }
-    Device.waitOff("the switch's call") { calls("switch.coffee") == listOf("turn_off") }
+    Device.waitOff("the switch's call") { Fake.homeCalls("switch.coffee") == listOf("turn_off") }
     waitFor("the switch off") { text("Off") != null }
     close()
   }
@@ -69,7 +59,7 @@ class SheetsTest {
     waitFor("the scene's sheet") { text("Living room, scene, 4 devices") != null && text("Living room lights") != null }
     capture("scene")
     tapLast { (it as? TextView)?.text?.toString() == "Run" }
-    Device.waitOff("the scene's call") { calls("scene.movie_night") == listOf("turn_on") }
+    Device.waitOff("the scene's call") { Fake.homeCalls("scene.movie_night") == listOf("turn_on") }
   }
 
   @Test
@@ -89,7 +79,7 @@ class SheetsTest {
     capture("alarm-asks")
     tapLast { (it as? TextView)?.text?.toString() == "Disarm" }
     Device.waitOff("the alarm's calls") {
-      calls("alarm.home") == listOf("alarm_arm_away", "alarm_disarm{\"code\":\"1234\"}", "alarm_disarm{\"code\":\"1234\"} confirmed")
+      Fake.homeCalls("alarm.home") == listOf("alarm_arm_away", "alarm_disarm{\"code\":\"1234\"}", "alarm_disarm{\"code\":\"1234\"} confirmed")
     }
     waitFor("the alarm disarmed") { described("Arm home") != null }
   }

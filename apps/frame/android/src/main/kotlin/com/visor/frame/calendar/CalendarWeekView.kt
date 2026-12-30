@@ -2,7 +2,6 @@ package com.visor.frame.calendar
 
 import android.graphics.Paint
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.StateListDrawable
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
@@ -12,6 +11,7 @@ import com.visor.frame.theme.Tokens
 import com.visor.frame.ui.IconView
 import com.visor.frame.ui.Ui
 import com.visor.frame.ui.pad
+import com.visor.frame.ui.pressable
 
 class CalendarWeekView(
   private val ui: Ui,
@@ -76,10 +76,7 @@ class CalendarWeekView(
       setColor(t["surface-active"])
       if (stroke != null) setStroke(ui.px(2), stroke)
     }
-    cell.background = StateListDrawable().apply {
-      addState(intArrayOf(android.R.attr.state_pressed), pressed)
-      addState(intArrayOf(), base)
-    }
+    cell.background = pressable(base, pressed)
     cell.setOnClickListener { onSelectDay(day, isSelected) }
 
     val weekday = ui.text(12f, "dim", 600).apply {
@@ -119,10 +116,7 @@ class CalendarWeekView(
     card.contentDescription = "${CalendarLogic.itemTime(item, formats)}, ${item.title}"
     val base = ui.shape(Tokens.withAlpha(item.color, 0.14), 6f)
     val pressed = ui.shape(Tokens.withAlpha(item.color, 0.28), 6f, item.color, 1f)
-    card.background = StateListDrawable().apply {
-      addState(intArrayOf(android.R.attr.state_pressed), pressed)
-      addState(intArrayOf(), base)
-    }
+    card.background = pressable(base, pressed)
     card.setOnClickListener {
       onSelectDay(day, false)
       onOpenItem(item)

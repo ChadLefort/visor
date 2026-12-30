@@ -84,11 +84,6 @@ class HomeLayoutTest {
 
   private fun px(dp: Float, scale: Float) = Math.round(dp * density * scale)
 
-  private fun View.screen(): Rect {
-    val at = IntArray(2).also(::getLocationOnScreen)
-    return Rect(at[0], at[1], at[0] + width, at[1] + height)
-  }
-
   private fun views(root: View): List<View> = listOf(root) + ((root as? ViewGroup)?.let { group -> (0 until group.childCount).flatMap { views(group.getChildAt(it)) } } ?: emptyList())
 
   private fun measure(scale: String, factor: Float, h: Int) {

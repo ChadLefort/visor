@@ -423,25 +423,10 @@ class LightBarCard(ui: Ui, actions: Actions, private val beside: Boolean, privat
   override val view = ui.column(12f)
   private val content = if (beside) ui.row(16f, center = false) else ui.column(16f)
   private val tile = ToggleTile(ui, actions, { screen -> onScreen(screen.copy(detail = screen.detail?.copy(steps = steps))) }, inBar = true)
-  private var dragging: Int? = null
   private var entity: Entity? = null
-  private val throttle = Throttle<Int> { level -> entity?.let { brightness(it, level) } }
-  private val bar = LevelBar(ui.context, ui, { level ->
-    dragging = level
-    throttle.push(level)
-    entity?.let { bindBar(it, System.currentTimeMillis()) }
-  }, {
-    throttle.flush()
-    dragging = null
-    entity?.let { bindBar(it, System.currentTimeMillis()) }
-  })
-
-  private val stepButtons = StepButtons(ui) { step ->
-    entity?.let {
-      levels.set(it, step)
-      bindBar(it, System.currentTimeMillis())
-    }
-  }
+  private val drag = LightDrag(actions, { entity }) { bindBar(it, System.currentTimeMillis()) }
+  private val bar = LevelBar(ui, drag)
+  private val stepButtons = StepButtons(ui, drag::step)
 
   init {
     view.pad(ui, 8f)
@@ -465,10 +450,6 @@ class LightBarCard(ui: Ui, actions: Actions, private val beside: Boolean, privat
     stepButtons.view.shown(inner >= stepButtons.least && room - ui.touch(48f) - ui.px(12) >= above)
   }
 
-  private val levels = LightLevel(actions)
-
-  private fun brightness(entity: Entity, level: Int) = levels.set(entity, level)
-
   override fun bind(entity: Entity, now: Long) {
     this.entity = entity
     val on = Entities.isOn(actions.pending.state(entity.id, entity.state, now))
@@ -481,10 +462,9 @@ class LightBarCard(ui: Ui, actions: Actions, private val beside: Boolean, privat
 
   private fun bindBar(entity: Entity, now: Long) {
     val on = Entities.isOn(actions.pending.state(entity.id, entity.state, now))
-    val held = actions.pending.number("${entity.id}#brightness", entity.brightness, now, untilMatch = true)
-    val level = dragging ?: if (on) (held ?: 100.0).toInt() else 0
+    val level = drag.level(entity, on, now)
     bar.set(level, Entities.bulbColor(entity))
     bar.contentDescription = "${entity.name} brightness"
-    stepButtons.set(steps, if (on || dragging != null) level else null)
+    stepButtons.set(steps, if (on || drag.dragging) level else null)
   }
 }

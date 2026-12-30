@@ -91,7 +91,7 @@ abstract class ListCard(
   }
 }
 
-class NeedsCard(deps: CardDeps, idle: Boolean = false, titled: Boolean = true) : ListCard(deps, "Needs you", null, idle, titled) {
+class NeedsCard(deps: CardDeps, idle: Boolean = false) : ListCard(deps, "Needs you", null, idle) {
   private val count = ui.text(14f, "warning", 500, mono = true)
   private val busy = HashSet<String>()
 

@@ -1,7 +1,5 @@
 package com.visor.frame
 
-import android.graphics.Rect
-import android.view.View
 import android.view.WindowManager
 import android.widget.ScrollView
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -58,11 +56,6 @@ class QuickControlsTest {
   private fun frame() = Device.activity?.nativeFrame ?: error("No native frame")
 
   private fun shown(label: String) = described(label) ?: error("No $label on screen")
-
-  private fun View.screen(): Rect {
-    val at = IntArray(2).also(::getLocationOnScreen)
-    return Rect(at[0], at[1], at[0] + width, at[1] + height)
-  }
 
   private fun drag(label: String, share: Float) {
     Device.settle()

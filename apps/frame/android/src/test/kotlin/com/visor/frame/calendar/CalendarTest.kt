@@ -21,7 +21,6 @@ class CalendarTest {
     val payload = CalendarData.parse(fixture())
     assertNotNull(payload)
     payload!!
-    assertEquals("UTC", payload.timeZone)
     assertEquals("This month", payload.label)
     assertTrue(payload.showsToday)
     assertEquals(CalendarRange(DayKey(2026, 11, 9), DayKey(2026, 12, 21)), payload.range)

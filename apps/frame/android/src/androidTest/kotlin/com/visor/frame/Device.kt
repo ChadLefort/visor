@@ -1,6 +1,7 @@
 package com.visor.frame
 
 import android.app.Activity
+import android.graphics.Rect
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
@@ -40,6 +41,17 @@ object Fake {
   fun push(name: String, data: JSONObject) = call("/push", JSONObject().put("name", name).put("data", data))
   fun layout(layout: JSONObject) = push("layout", layout)
 
+  fun entityCard(entity: String, x: Int, y: Int, w: Int = 5): JSONObject =
+    JSONObject().put("id", entity).put("kind", "entity").put("entity", entity).put("x", x).put("y", y).put("w", w).put("h", 2)
+
+  fun homeTab(cards: List<JSONObject>) {
+    val home = JSONObject().put("id", "home").put("title", "Home").put("areaChips", false)
+      .put("pages", JSONArray().put(JSONObject().put("cards", JSONArray(cards))))
+    layout(section("layout").put("tabs", JSONArray().put(home)))
+  }
+
+  fun homeCards(entities: List<String>) = homeTab(entities.mapIndexed { index, entity -> entityCard(entity, index % 3 * 5, 1 + index / 3 * 2) })
+
   fun homeLayout(scale: String = "standard", h: Int = 2) = call("/home-layout", JSONObject().put("scale", scale).put("h", h))
   fun pairs() = JSONObject(call("/pairs")).getInt("pairs")
   fun app(): String? = JSONObject(call("/app")).optString("app").takeIf { it.isNotEmpty() && it != "null" }
@@ -65,12 +77,20 @@ object Fake {
   fun section(name: String) = JSONObject(call("/section/$name"))
   fun photoChoices(data: JSONObject) = call("/photo-choices", JSONObject().put("data", data))
 
+  fun homeCalls(entity: String): List<String> = callsTo(entity)
+    .map { body -> body.getString("service") + (body.optJSONObject("data")?.toString() ?: "") + (if (body.has("confirm")) " confirmed" else "") }
+
   fun posted(route: String): List<JSONObject> = calls().filter { it.optString("path") == route }.map { it.getJSONObject("body") }
 
   fun setup(code: String = CODE): String {
     val json = JSONObject().put("v", 2).put("url", ORIGIN).put("fingerprint", "0".repeat(64)).put("code", code).toString()
     return android.util.Base64.encodeToString(json.toByteArray(), android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING or android.util.Base64.NO_WRAP)
   }
+}
+
+fun View.screen(): Rect {
+  val at = IntArray(2).also(::getLocationOnScreen)
+  return Rect(at[0], at[1], at[0] + width, at[1] + height)
 }
 
 object Device {

@@ -34,7 +34,7 @@ class Updater(context: Context, private val api: VisorApi, private val show: (Up
     if (push != null) return
     push = next
     current = this
-    step(UpdateStep.Downloading(next.versionName))
+    show(UpdateStep.Downloading(next.versionName))
     io.execute { fetch(next) }
   }
 
@@ -64,12 +64,11 @@ class Updater(context: Context, private val api: VisorApi, private val show: (Up
   private fun install(update: UpdatePush, apk: File) {
     when (Installer.path(context)) {
       InstallPath.BLOCKED -> {
-        apk.delete()
         main.post { finish(UpdateStep.Blocked(update.versionName)) }
         report(update, FrameWire.UPDATE_STATE_BLOCKED, "Unknown sources is off on the frame")
       }
       InstallPath.SILENT -> {
-        main.post { step(UpdateStep.Installing(update.versionName)) }
+        main.post { show(UpdateStep.Installing(update.versionName)) }
         report(update, FrameWire.UPDATE_STATE_INSTALLING)
         Installer.install(context, apk)
       }
@@ -79,7 +78,7 @@ class Updater(context: Context, private val api: VisorApi, private val show: (Up
 
   fun waiting() {
     val update = push ?: return
-    main.post { step(UpdateStep.Waiting(update.versionName)) }
+    main.post { show(UpdateStep.Waiting(update.versionName)) }
     if (!stopped) io.execute { report(update, FrameWire.UPDATE_STATE_WAITING) }
   }
 
@@ -109,8 +108,6 @@ class Updater(context: Context, private val api: VisorApi, private val show: (Up
       // Settings, Frame then shows the last step it heard; the frame still shows this one.
     }
   }
-
-  private fun step(next: UpdateStep) = show(next)
 
   private fun finish(last: UpdateStep) {
     push = null

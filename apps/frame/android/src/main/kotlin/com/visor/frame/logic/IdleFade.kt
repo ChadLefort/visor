@@ -10,17 +10,3 @@ object IdleFade {
 
   fun left(from: Float, ms: Long) = (ms * (1f - from.coerceIn(0f, 1f))).roundToLong()
 }
-
-class KeptSlide {
-  private var slide: Int? = null
-
-  fun shown(position: Int) {
-    slide = position
-  }
-
-  fun forget() {
-    slide = null
-  }
-
-  fun reusable(position: Int, onScreen: Boolean) = onScreen && slide == position
-}

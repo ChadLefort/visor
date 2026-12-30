@@ -195,16 +195,15 @@ object CalendarLogic {
     return formats.clockWithPeriod(start)
   }
 
-  fun iconName(item: CalendarItem): String {
-    if (item.isExternal && item.icon != null) return "cal:${item.icon}"
-    return when (item.kind) {
-      CalendarKind.EVENT -> "calendarDays"
-      CalendarKind.HOME -> "house"
-      CalendarKind.GOOGLE -> "calendarDays"
-      CalendarKind.TODO -> "checkSquare"
-      CalendarKind.SNOOZED -> "alarmClock"
-      CalendarKind.RUN -> "clock"
-    }
+  fun iconName(item: CalendarItem): String =
+    if (item.isExternal && item.icon != null) "cal:${item.icon}" else iconName(item.kind)
+
+  fun iconName(kind: CalendarKind): String = when (kind) {
+    CalendarKind.EVENT, CalendarKind.GOOGLE -> "calendarDays"
+    CalendarKind.HOME -> "house"
+    CalendarKind.TODO -> "checkSquare"
+    CalendarKind.SNOOZED -> "alarmClock"
+    CalendarKind.RUN -> "clock"
   }
 
   fun sourceLabel(item: CalendarItem): String =

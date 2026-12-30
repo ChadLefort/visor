@@ -1,7 +1,6 @@
 package com.visor.frame
 
 import android.os.SystemClock
-import android.util.Log
 import android.view.Choreographer
 import android.view.View
 import android.view.ViewGroup
@@ -76,18 +75,6 @@ class IdleFadeTest {
 
   private fun bareMs(frames: List<Frame>) = frames.zipWithNext().filter { !it.first.covered }.sumOf { it.second.at - it.first.at }
 
-  private fun report(name: String, start: Long, frames: List<Frame>) {
-    val firstIn = frames.firstOrNull { it.idle > 0f && it.photo }?.at?.minus(start)
-    val whole = frames.firstOrNull { it.idle == 1f && it.dashboard == 0f }?.at?.minus(start)
-    val dashboardGone = frames.firstOrNull { it.dashboard == 0f }?.at?.minus(start)
-    val partial = frames.count { it.idle > 0f && it.idle < 1f }
-    Log.i(
-      "VisorFrameTest",
-      "$name: ${frames.size} frames, bare ${bareMs(frames)} ms in ${frames.count { !it.covered }} frames, " +
-        "photo in at $firstIn ms, dashboard gone at $dashboardGone ms, idle whole at $whole ms, $partial frames part faded",
-    )
-  }
-
   private fun wake() {
     tapDescribed("Show today")
     waitFor("the dashboard whole, the photos under it let go") {
@@ -111,9 +98,7 @@ class IdleFadeTest {
   fun goesBackToThePhotosWithoutABareFrame() {
     wake()
     val kept = onMain { photos().sumOf { it.alive } }
-    val start = SystemClock.uptimeMillis()
     val frames = sampled("the photo whole", { idleWhole() && photoUp() }) { tapDescribed("Back to photos") }
-    report("Back to photos", start, frames)
     assertEquals("photo bitmaps held under the dashboard", 1, kept)
     assertEquals("ms with neither the dashboard nor a photo", 0L, bareMs(frames))
     assertTrue("the photos fade in over the dashboard", frames.any { it.idle > 0f && it.idle < 1f && it.dashboard == 1f })
@@ -127,7 +112,6 @@ class IdleFadeTest {
     photosOf("slow-${SystemClock.uptimeMillis()}")
     val start = SystemClock.uptimeMillis()
     val frames = sampled("the slow photo whole", { idleWhole() && photoUp() }) { tapDescribed("Back to photos") }
-    report("Slow photo", start, frames)
     assertEquals("ms with neither the dashboard nor a photo", 0L, bareMs(frames))
     val firstIn = frames.first { it.idle > 0f }.at - start
     assertTrue("the dashboard waited for the photo, $firstIn ms", firstIn >= 1000)
@@ -138,9 +122,7 @@ class IdleFadeTest {
     wake()
     dropPhotos()
     photosOf("missing-${SystemClock.uptimeMillis()}")
-    val start = SystemClock.uptimeMillis()
     val frames = sampled("the clock whole", ::idleWhole) { tapDescribed("Back to photos") }
-    report("No photo", start, frames)
     assertTrue("no photo", frames.none { it.photo })
     assertTrue("the clock fades in over the dashboard", frames.any { it.idle > 0f && it.idle < 1f && it.dashboard == 1f })
     assertTrue("never part of the clock's screen over nothing", frames.none { it.idle < 1f && it.dashboard < 1f && it.idle + it.dashboard > 0f })
@@ -162,7 +144,6 @@ class IdleFadeTest {
     val frames = sampled("the dashboard whole again", { opacity(dashboardView()) == 1f && opacity(idleView()) == 0f }) {
       Device.tapAt(button.first, button.second)
     }
-    report("Tap during the fade", 0, frames)
     assertEquals("ms with neither the dashboard nor a photo", 0L, bareMs(frames))
     SystemClock.sleep(1000)
     assertTrue(onMain { opacity(dashboardView()) == 1f && opacity(idleView()) == 0f && described("Back to photos")?.isShown == true })
@@ -171,9 +152,7 @@ class IdleFadeTest {
 
   @Test
   fun wakesWithoutABareFrame() {
-    val start = SystemClock.uptimeMillis()
     val frames = sampled("the dashboard whole", { opacity(dashboardView()) == 1f && opacity(idleView()) == 0f }) { tapDescribed("Show today") }
-    report("Wake", start, frames)
     assertEquals("ms with neither the dashboard nor a photo", 0L, bareMs(frames))
     assertTrue("the dashboard fades in over the photo", frames.any { it.dashboard > 0f && it.dashboard < 1f && it.idle == 1f && it.photo })
   }

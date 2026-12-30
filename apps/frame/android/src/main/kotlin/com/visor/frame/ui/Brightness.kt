@@ -2,6 +2,7 @@ package com.visor.frame.ui
 
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.RectF
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
@@ -47,6 +48,35 @@ class StepTouch(private val view: View, private val ui: Ui, private val level: (
     if (next == level()) return
     if (dragging && next in steps) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
     onMove(next)
+  }
+}
+
+abstract class StepBar(protected val ui: Ui, drag: LightDrag) : View(ui.context) {
+  protected val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+  protected val rect = RectF()
+  protected var level = 0
+    private set
+  protected var color = 0
+    private set
+  protected val touch = StepTouch(this, ui, { level }, drag::move, drag::release)
+
+  var steps: List<Int>
+    get() = touch.steps
+    set(value) {
+      touch.steps = value
+      invalidate()
+    }
+
+  init {
+    isClickable = true
+    ui.bind(this) { invalidate() }
+  }
+
+  fun set(level: Int, color: Int) {
+    if (level == this.level && color == this.color) return
+    this.level = level
+    this.color = color
+    invalidate()
   }
 }
 
@@ -116,10 +146,7 @@ class StepButtons(private val ui: Ui, private val onPick: (Int) -> Unit) {
       val button = view.getChildAt(i) as TextView
       val on = steps.getOrNull(i) == next
       button.isSelected = on
-      button.background = android.graphics.drawable.StateListDrawable().apply {
-        addState(intArrayOf(android.R.attr.state_pressed), ui.shape(t["surface-active"], 10f, t["border"]))
-        addState(intArrayOf(), if (on) ui.shape(t["accent-soft"], 10f, t["accent"]) else ui.shape(t["panel-light"], 10f, t["border"]))
-      }
+      button.background = pressable(if (on) ui.shape(t["accent-soft"], 10f, t["accent"]) else ui.shape(t["panel-light"], 10f, t["border"]), ui.shape(t["surface-active"], 10f, t["border"]))
       button.setTextColor(t[if (on) "accent" else "text"])
     }
   }

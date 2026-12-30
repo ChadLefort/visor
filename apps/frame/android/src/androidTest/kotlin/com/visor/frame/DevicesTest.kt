@@ -13,7 +13,6 @@ import com.visor.frame.ui.CoverWindow
 import com.visor.frame.ui.PhotosView
 import java.io.File
 import java.io.FileOutputStream
-import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -28,13 +27,7 @@ class DevicesTest {
   @Before
   fun pair() {
     Fake.reset()
-    val list = JSONArray()
-    cards.forEachIndexed { index, entity ->
-      list.put(JSONObject().put("id", entity).put("kind", "entity").put("entity", entity).put("x", index % 3 * 5).put("y", 1 + index / 3 * 2).put("w", 5).put("h", 2))
-    }
-    val home = JSONObject().put("id", "home").put("title", "Home").put("areaChips", false)
-      .put("pages", JSONArray().put(JSONObject().put("cards", list)))
-    Fake.layout(JSONObject(Fake.section("layout").toString()).put("tabs", JSONArray().put(home)))
+    Fake.homeCards(cards)
     Device.setup(Fake.setup())
     waitFor("the photos") { Device.views(Device.rootView()).filterIsInstance<PhotosView>().any { it.alive >= 1 } }
     tapDescribed("Show today")
@@ -55,10 +48,8 @@ class DevicesTest {
   }
 
   private fun waitForCalls(what: String, condition: (List<JSONObject>) -> Boolean) {
-    runCatching { Device.waitOff(what) { condition(homeCalls()) } }.onFailure { throw AssertionError("${it.message}; sent: ${homeCalls()}") }
+    runCatching { Device.waitOff(what) { condition(Fake.posted("/home/call")) } }.onFailure { throw AssertionError("${it.message}; sent: ${Fake.posted("/home/call")}") }
   }
-
-  private fun homeCalls() = Fake.posted("/home/call")
 
   @Test
   fun onlyTheDevicesThatDoMoreThanTheirCardOpenAScreen() {
@@ -71,7 +62,7 @@ class DevicesTest {
     tapDescribed("Speed 4")
     waitFor("the fan at its top speed") { text("Speed 4 of 4") != null }
     waitForCalls("the speed sent") { it.size == 1 }
-    assertEquals(100, homeCalls().last().getJSONObject("data").getInt("percentage"))
+    assertEquals(100, Fake.posted("/home/call").last().getJSONObject("data").getInt("percentage"))
   }
 
   @Test
@@ -83,10 +74,10 @@ class DevicesTest {
     val at = IntArray(2).also { window.getLocationOnScreen(it) }
     Device.drag(at[0] + window.width / 2f, at[1] + window.height / 2f, at[0] + window.width / 2f, at[1] + window.height * 0.3f)
     waitForCalls("the move sent") { calls -> calls.any { it.getString("service") == "set_cover_position" } }
-    assertEquals(70, homeCalls().last().getJSONObject("data").getInt("position"))
+    assertEquals(70, Fake.posted("/home/call").last().getJSONObject("data").getInt("position"))
     tapText("25%")
     waitForCalls("the second move sent") { it.size == 2 }
-    assertEquals(25, homeCalls().last().getJSONObject("data").getInt("position"))
+    assertEquals(25, Fake.posted("/home/call").last().getJSONObject("data").getInt("position"))
   }
 
   @Test
@@ -101,7 +92,7 @@ class DevicesTest {
     tapDescribed("Lock Front door")
     waitFor("the door locked, without a question") { text("Locked") != null }
     assertNull(Device.onMain { text("Lock Front door?") })
-    assertEquals(listOf("unlock", "unlock", "lock"), homeCalls().map { it.getString("service") })
+    assertEquals(listOf("unlock", "unlock", "lock"), Fake.posted("/home/call").map { it.getString("service") })
   }
 
   @Test
@@ -115,7 +106,7 @@ class DevicesTest {
     tapText("Reverse, winter")
     tapText("Sleep")
     waitForCalls("every call sent") { it.size == 4 }
-    assertEquals(listOf("set_percentage", "oscillate", "set_direction", "set_preset_mode"), homeCalls().map { it.getString("service") })
-    assertEquals(false, homeCalls()[1].getJSONObject("data").getBoolean("oscillating"))
+    assertEquals(listOf("set_percentage", "oscillate", "set_direction", "set_preset_mode"), Fake.posted("/home/call").map { it.getString("service") })
+    assertEquals(false, Fake.posted("/home/call")[1].getJSONObject("data").getBoolean("oscillating"))
   }
 }

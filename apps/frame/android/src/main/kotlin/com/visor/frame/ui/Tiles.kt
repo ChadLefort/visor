@@ -164,10 +164,7 @@ class ToggleTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Uni
     val bulb = if (on && light) Entities.bulbColor(entity) else null
     val (fill, border) = frame(on)
     ui.ground(view, listOf(t["surface-active"], fill, border)) {
-      android.graphics.drawable.StateListDrawable().apply {
-        addState(intArrayOf(android.R.attr.state_pressed), ui.shape(t["surface-active"], 16f, if (inBar) null else border))
-        addState(intArrayOf(), if (inBar) ui.shape(0, 16f) else ui.shape(fill, 16f, border))
-      }
+      pressable(if (inBar) ui.shape(0, 16f) else ui.shape(fill, 16f, border), ui.shape(t["surface-active"], 16f, if (inBar) null else border))
     }
     icon.name = iconFor(Tile.ICONS[entity.kind] ?: "bulb")
     when {
@@ -193,37 +190,7 @@ class ToggleTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Uni
 }
 
 @android.annotation.SuppressLint("ClickableViewAccessibility")
-class LightSlider(private val ui: Ui, private val onMove: (Int) -> Unit, private val onRelease: () -> Unit) : View(ui.context) {
-  private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-  private val rect = android.graphics.RectF()
-  var level = 0
-    private set
-  var color = 0
-  private val touch = StepTouch(this, ui, { level }, { next ->
-    level = next
-    invalidate()
-    onMove(next)
-  }, onRelease)
-
-  var steps: List<Int>
-    get() = touch.steps
-    set(value) {
-      touch.steps = value
-      invalidate()
-    }
-
-  init {
-    isClickable = true
-    ui.bind(this) { invalidate() }
-  }
-
-  fun set(level: Int, color: Int) {
-    if (level == this.level && color == this.color) return
-    this.level = level
-    this.color = color
-    invalidate()
-  }
-
+class LightSlider(ui: Ui, drag: LightDrag) : StepBar(ui, drag) {
   override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) =
     setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), resolveSize(ui.touch(48f), heightMeasureSpec))
 
@@ -326,10 +293,7 @@ fun Ui.squareButton(icon: String, label: String, fill: Boolean = false): FrameLa
     addView(IconView(context, icon, pxf(CardHeader.GLYPH)).also { view -> bind(view) { view.color = it["text"] } })
   }
   bind(face) { t ->
-    face.background = android.graphics.drawable.StateListDrawable().apply {
-      addState(intArrayOf(android.R.attr.state_pressed), shape(t["surface-active"], 12f))
-      addState(intArrayOf(), shape(t["panel-light"], 12f))
-    }
+    face.background = pressable(shape(t["panel-light"], 12f), shape(t["surface-active"], 12f))
   }
   face.isDuplicateParentStateEnabled = true
   val side = touch(CardHeader.BOX) - dp(ControlRow.INSET * 2)
@@ -345,10 +309,7 @@ fun Ui.rowButton(label: String, primary: Boolean = false): TextView = button(lab
     // A view takes on its background's padding, and an inset drawable's is its insets with no sides,
     // so the button's own sides are put back each time the theme draws it again.
     val (left, right) = paddingLeft to paddingRight
-    background = android.graphics.drawable.StateListDrawable().apply {
-      addState(intArrayOf(android.R.attr.state_pressed), android.graphics.drawable.InsetDrawable(pressed, 0, inset, 0, inset))
-      addState(intArrayOf(), android.graphics.drawable.InsetDrawable(fill, 0, inset, 0, inset))
-    }
+    background = pressable(android.graphics.drawable.InsetDrawable(fill, 0, inset, 0, inset), android.graphics.drawable.InsetDrawable(pressed, 0, inset, 0, inset))
     setPadding(left, 0, right, 0)
   }
 }
@@ -436,24 +397,9 @@ abstract class HeaderTile(ui: Ui, actions: Actions) : Tile(ui, actions) {
 
 class LightSliderTile(ui: Ui, actions: Actions, private val steps: List<Int>, private val buttons: Boolean, private val onScreen: (Screen) -> Unit) : HeaderTile(ui, actions) {
   override val hasScreen = true
-  private var dragging: Int? = null
-  private val levels = LightLevel(actions)
-  private val throttle = Throttle<Int> { level -> entity?.let { levels.set(it, level) } }
-  private val slider = LightSlider(ui, { level ->
-    dragging = level
-    throttle.push(level)
-    entity?.let { bindLevel(it, System.currentTimeMillis()) }
-  }, {
-    throttle.flush()
-    dragging = null
-    entity?.let { bindLevel(it, System.currentTimeMillis()) }
-  })
-  private val stepButtons = StepButtons(ui) { step ->
-    entity?.let {
-      levels.set(it, step)
-      bindLevel(it, System.currentTimeMillis())
-    }
-  }
+  private val drag = LightDrag(actions, { entity }) { bindLevel(it, System.currentTimeMillis()) }
+  private val slider = LightSlider(ui, drag)
+  private val stepButtons = StepButtons(ui, drag::step)
   override val extraWanted get() = buttons
   override val extraLeast get() = stepButtons.least
 
@@ -484,11 +430,10 @@ class LightSliderTile(ui: Ui, actions: Actions, private val steps: List<Int>, pr
 
   private fun bindLevel(entity: Entity, now: Long) {
     val on = Entities.isOn(actions.pending.state(entity.id, entity.state, now))
-    val held = actions.pending.number("${entity.id}#brightness", entity.brightness, now, untilMatch = true)
-    val level = dragging ?: if (on) (held ?: 100.0).toInt() else 0
-    slider.set(level, if (on || dragging != null) Entities.bulbColor(entity) else ui.tokens["border"])
+    val level = drag.level(entity, on, now)
+    slider.set(level, if (on || drag.dragging) Entities.bulbColor(entity) else ui.tokens["border"])
     status(if (level > 0) "$level%" else "Off")
-    stepButtons.set(steps, if (on || dragging != null) level else null)
+    stepButtons.set(steps, if (on || drag.dragging) level else null)
   }
 }
 

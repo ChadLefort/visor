@@ -123,15 +123,13 @@ class SensorChart(context: Context, private val ui: Ui, private val formats: For
 }
 
 class SensorDetail(
-  private val ui: Ui,
-  private val store: Store,
+  ui: Ui,
+  store: Store,
   private val actions: Actions,
   private val formats: Formats,
   onBack: () -> Unit,
   private val onOpen: (Detail) -> Unit,
-) : TabView {
-  override val view: LinearLayout = ui.column(20f)
-  private val header = DetailHeader(ui, onBack)
+) : EntityDetail(ui, store, onBack, gap = 20f) {
   private val reading = ui.text(110f, "text", 200)
   private val stats = ui.row(40f, center = false)
   private val ranges = Segments(ui, SensorRange.entries.map { it.name to it.label }, true) { pick(SensorRange.valueOf(it)) }
@@ -141,14 +139,12 @@ class SensorDetail(
   private val noteText = ui.text(18f, "muted")
   private val retry = ui.button("Try again")
   private val related = ui.row(12f)
-  private var id: String? = null
   private var range = SensorRange.DAY
   private var fetched: Pair<String, Series?>? = null
   private var failed: String? = null
   private var relatedShown: Any? = null
 
   init {
-    view.addView(header.view, ui.linear(ui.match(), ui.px(104)))
     val summary = ui.row(40f, center = false).apply { gravity = Gravity.BOTTOM }
     summary.pad(ui, 32f, 0f)
     summary.addView(reading)
@@ -166,17 +162,12 @@ class SensorDetail(
     view.addView(related, ui.linear(ui.match(), ui.wrap()))
   }
 
-  fun open(id: String) {
-    if (this.id != id) {
-      range = SensorRange.DAY
-      fetched = null
-      failed = null
-      relatedShown = null
-    }
-    this.id = id
+  override fun reset() {
+    range = SensorRange.DAY
+    fetched = null
+    failed = null
+    relatedShown = null
   }
-
-  private fun entity(): Entity? = store.home?.entities?.firstOrNull { it.id == id }
 
   private fun key() = "$id\n${range.name}"
 
@@ -341,9 +332,7 @@ class TrackBar(context: Context, private val ui: Ui, private val thick: Float, p
   }
 }
 
-class MediaDetail(private val ui: Ui, private val store: Store, private val actions: Actions, onBack: () -> Unit) : TabView {
-  override val view: LinearLayout = ui.column()
-  private val header = DetailHeader(ui, onBack)
+class MediaDetail(ui: Ui, store: Store, private val actions: Actions, onBack: () -> Unit) : EntityDetail(ui, store, onBack) {
   private val art = ImageView(ui.context).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
   private val artIcon = ui.icon("speaker", 96f, "dim", 1.5f)
   private val title = ui.text(30f, "text", 600)
@@ -367,7 +356,6 @@ class MediaDetail(private val ui: Ui, private val store: Store, private val acti
   private val main = Handler(Looper.getMainLooper())
   private val tick = Runnable { render(System.currentTimeMillis()) }
   private val volumes = Throttle<Int> { setVolume(it) }
-  private var id: String? = null
   private var dragging: Double? = null
   private var volumeDragging: Int? = null
   private var seek: Triple<Double, Long, Long?>? = null
@@ -377,7 +365,6 @@ class MediaDetail(private val ui: Ui, private val store: Store, private val acti
   private var speakersShown: Any? = null
 
   init {
-    view.addView(header.view, ui.linear(ui.match(), ui.px(104)))
     val body = ui.row(64f, center = false)
     body.pad(ui, 56f, 16f, 32f, 24f)
     val now = ui.column(24f)
@@ -447,20 +434,15 @@ class MediaDetail(private val ui: Ui, private val store: Store, private val acti
     layoutParams = ui.linear(ui.touch(64f), ui.touch(64f))
   }
 
-  fun open(id: String) {
-    if (this.id != id) {
-      dragging = null
-      seek = null
-      artKey = null
-      queueKey = null
-      items = emptyList()
-      speakersShown = null
-      art.setImageBitmap(null)
-    }
-    this.id = id
+  override fun reset() {
+    dragging = null
+    seek = null
+    artKey = null
+    queueKey = null
+    items = emptyList()
+    speakersShown = null
+    art.setImageBitmap(null)
   }
-
-  private fun entity(): Entity? = store.home?.entities?.firstOrNull { it.id == id }
 
   private fun call(call: HomeCall, optimistic: String? = null, done: (Boolean) -> Unit = {}) {
     val entity = entity() ?: return

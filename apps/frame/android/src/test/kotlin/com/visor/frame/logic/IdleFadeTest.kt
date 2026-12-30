@@ -34,17 +34,4 @@ class IdleFadeTest {
     assertEquals(0L, IdleFade.left(1f, 500))
     assertEquals(500L, IdleFade.left(-1f, 500))
   }
-
-  @Test
-  fun keepsTheSlideOnScreenUntilItChanges() {
-    val kept = KeptSlide()
-    assertFalse("nothing up yet", kept.reusable(0, onScreen = false))
-    assertFalse("nothing put up yet", kept.reusable(0, onScreen = true))
-    kept.shown(4)
-    assertTrue(kept.reusable(4, onScreen = true))
-    assertFalse(kept.reusable(5, onScreen = true))
-    assertFalse(kept.reusable(4, onScreen = false))
-    kept.forget()
-    assertFalse(kept.reusable(4, onScreen = true))
-  }
 }

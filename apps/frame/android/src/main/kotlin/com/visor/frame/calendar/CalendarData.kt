@@ -19,8 +19,6 @@ data class CalendarSourceInfo(
 data class CalendarSchedule(
   val id: String,
   val name: String,
-  val schedule: String,
-  val enabled: Boolean,
 )
 
 data class CalendarTodo(
@@ -80,7 +78,6 @@ data class CalendarPayload(
   val anchors: CalendarRange,
   val label: String,
   val showsToday: Boolean,
-  val timeZone: String,
   val today: String,
   val kindColors: Map<CalendarKind, Int>,
   val calendars: List<CalendarSourceInfo>,
@@ -113,7 +110,6 @@ object CalendarData {
       anchors = parseRange(anchors),
       label = j.string("label"),
       showsToday = j.booleanOrNull("showsToday") == true,
-      timeZone = j.string("timeZone"),
       today = today,
       kindColors = kindColors,
       calendars = j.listOrEmpty("calendars", ::parseSource),
@@ -149,12 +145,7 @@ object CalendarData {
   private fun parseSchedule(j: JsonFields): CalendarSchedule? {
     val id = j.stringOrNull("id")?.takeIf { it.isNotBlank() } ?: return null
     val name = j.stringOrNull("name") ?: return null
-    return CalendarSchedule(
-      id = id,
-      name = name,
-      schedule = j.stringOrNull("schedule") ?: "",
-      enabled = j.booleanOrNull("enabled") != false,
-    )
+    return CalendarSchedule(id, name)
   }
 
   private fun parseItem(j: JsonFields, kindColors: Map<CalendarKind, Int>): CalendarItem? {

@@ -115,13 +115,4 @@ sealed class UpdateStep(val versionName: String) {
       is Blocked -> "Android only installs apps from outside its store when Unknown sources is on. Open Android settings, then Security, and turn on Unknown sources. Then send the update again from Visor's Settings, Frame."
       is Failed -> "$reason. The frame keeps the version it has. Visor's Settings, Frame says so too."
     }
-
-  val state: String
-    get() = when (this) {
-      is Downloading -> FrameWire.UPDATE_STATE_DOWNLOADING
-      is Waiting -> FrameWire.UPDATE_STATE_WAITING
-      is Installing -> FrameWire.UPDATE_STATE_INSTALLING
-      is Blocked -> FrameWire.UPDATE_STATE_BLOCKED
-      is Failed -> FrameWire.UPDATE_STATE_FAILED
-    }
 }
