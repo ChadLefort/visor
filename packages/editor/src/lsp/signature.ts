@@ -89,16 +89,18 @@ export const askSignature = async (view: EditorView) => {
   return Boolean(dom);
 };
 
-const OPENS = /[(,<]$/;
+const OPENS = /[(,<]/;
 
 const watchTyping = ViewPlugin.define((view) => ({
   update: (update) => {
     const open = update.state.field(signatureTip.field, false);
 
+    const { head } = update.state.selection.main;
+
     const typed =
       update.docChanged &&
       update.transactions.some((transaction) => transaction.isUserEvent('input.type')) &&
-      OPENS.test(update.state.sliceDoc(0, update.state.selection.main.head));
+      OPENS.test(update.state.sliceDoc(head - 1, head));
 
     if (typed || (open && (update.docChanged || update.selectionSet))) {
       queueMicrotask(() => void askSignature(view));

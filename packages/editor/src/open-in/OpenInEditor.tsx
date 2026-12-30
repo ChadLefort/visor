@@ -64,9 +64,6 @@ export const EditorLaunchError: FC<EditorErrorProps> = ({ selection, launch }) =
                 Open whole project instead
               </Button>
             )}
-            <Button className="button button-quiet" onPress={dismiss}>
-              Close
-            </Button>
           </div>
         </Dialog>
       </Modal>

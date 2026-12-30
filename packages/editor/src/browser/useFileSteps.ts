@@ -23,10 +23,12 @@ export const useFileSteps = (
 ) => {
   const { navigation, surface } = useEditorHost();
 
+  const listed = new Set(tree?.files.map(({ path }) => path));
+
   const stepTo = (direction: HistoryDirection) => ({
     direction,
     from: file ?? '',
-    canOpen: (path: string) => Boolean(tree?.files.some((item) => item.path === path)),
+    canOpen: (path: string) => listed.has(path),
   });
 
   const offers = (direction: HistoryDirection) =>

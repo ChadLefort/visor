@@ -61,8 +61,8 @@ const usePreviewKeys = (session: FileSession, onClose: () => void) => {
 const useLiveText = (session: FileSession, kind: PreviewKind) =>
   useSyncExternalStore(
     (listener) => watchSession(session, listener),
-    () => (kind === 'markdown' ? (session.view?.state.doc.toString() ?? '') : ''),
-  );
+    () => (kind === 'markdown' ? session.view?.state.doc : undefined),
+  )?.toString() ?? '';
 
 const PreviewBody: FC<PreviewBodyProps> = ({ session, kind, takeFocus, onClose }) => {
   const { MarkdownPreview } = useEditorHost();

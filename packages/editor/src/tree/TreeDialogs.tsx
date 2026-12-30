@@ -30,11 +30,19 @@ type PathPromptProps = {
   title: string;
   icon: LucideIcon;
   path: string;
+  placeholder: string;
   onPath: (path: string) => void;
   onEnter: () => void;
 };
 
-const PathPrompt: FC<PathPromptProps> = ({ title, icon: Icon, path, onPath, onEnter }) => (
+const PathPrompt: FC<PathPromptProps> = ({
+  title,
+  icon: Icon,
+  path,
+  placeholder,
+  onPath,
+  onEnter,
+}) => (
   <div className="finder-prompt field-ring">
     <TextField
       className="finder-search"
@@ -48,7 +56,7 @@ const PathPrompt: FC<PathPromptProps> = ({ title, icon: Icon, path, onPath, onEn
       }}
     >
       <Icon size={17} aria-hidden="true" />
-      <Input noPasswordManager autoFocus spellCheck={false} placeholder="src/folder/file.ts" />
+      <Input noPasswordManager autoFocus spellCheck={false} placeholder={placeholder} />
     </TextField>
     <span className="finder-count">{title}</span>
   </div>
@@ -75,6 +83,7 @@ export const PathDialog: FC<PathDialogProps> = ({
         title={title}
         icon={Icon}
         path={path}
+        placeholder={forDirectory ? 'src/folder' : 'src/folder/file.ts'}
         onPath={setPath}
         onEnter={() => {
           if (ready) onConfirm(typed);
