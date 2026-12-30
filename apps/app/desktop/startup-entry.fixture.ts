@@ -9,8 +9,6 @@ import type { BackendLaunchOptions } from '../src/server/local-backend/launch';
 
 export const resolveOwnerHome = async () => homedir();
 
-export const shellProblem = () => 'failed';
-
 export const readBackendEnvironment = async () => {
   throw new Error('Fixture must not read the login shell.');
 };

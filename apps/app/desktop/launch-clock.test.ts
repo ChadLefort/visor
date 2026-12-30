@@ -26,7 +26,6 @@ test('each step keeps its first time since the launch started', () => {
   now = 1300;
   clock.mark('window');
   clock.loginShell(640);
-  clock.shellProblem('timed out');
   now = 1400;
   clock.mark('window');
 
@@ -37,6 +36,5 @@ test('each step keeps its first time since the launch started', () => {
     ],
     loginShell: 640,
     launchedAt: 1000,
-    shellProblem: 'timed out',
   });
 });

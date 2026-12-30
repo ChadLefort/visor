@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { macTest } from '@visor/app/desktop/mac-app.fixture';
 
-import { loadOwnerEnvironment, shellProblem } from './owner-environment';
+import { loadOwnerEnvironment } from './owner-environment';
 
 const roots: string[] = [];
 
@@ -95,23 +95,21 @@ test("starts the account's login shell from SHELL when no shell is given", async
 test('fails clearly without returning shell output for exit, malformed transfer, timeout and overflow', async () => {
   // Only the shell that never finishes gets a short deadline: a busy machine can take longer than
   // that just to start the others, which would then read as timed out.
-  for (const [body, problem, timeoutMs] of [
-    ["console.error('private-secret'); process.exit(7);", 'failed'],
-    ["fs.writeFileSync(OUT, 'HOME=private-secret');", 'failed'],
-    [String.raw`fs.writeFileSync(OUT, 'HOME=x\0PATH=relative\0');`, 'unusable'],
-    ['setInterval(() => {}, 1000);', 'timed out', 200],
-    ["fs.writeFileSync(OUT, 'private-secret'.repeat(1000));", 'too large'],
+  for (const [body, timeoutMs] of [
+    ["console.error('private-secret'); process.exit(7);"],
+    ["fs.writeFileSync(OUT, 'HOME=private-secret');"],
+    [String.raw`fs.writeFileSync(OUT, 'HOME=' + process.env.HOME + '\0PATH=relative\0');`],
+    ['setInterval(() => {}, 1000);', 200],
+    [
+      String.raw`fs.writeFileSync(OUT, 'HOME=' + process.env.HOME + '\0PATH=/usr/bin\0LONG=' + 'private-secret'.repeat(1000) + '\0');`,
+    ],
   ] as const) {
     const f = await fixture(body);
-    const read = loadOwnerEnvironment({ ...f, timeoutMs, maxBytes: 1024 });
 
-    await expect(read).rejects.toThrow(
+    await expect(loadOwnerEnvironment({ ...f, timeoutMs, maxBytes: 1024 })).rejects.toThrow(
       'Owner shell environment could not be loaded. Check login shell configuration.',
     );
-    expect(shellProblem(await read.catch((error: unknown) => error))).toBe(problem);
   }
-
-  expect(shellProblem(new Error('anything else'))).toBe('failed');
 });
 
 test('starts with the owner environment before imports capture it, preserving the process and dependency store', async () => {

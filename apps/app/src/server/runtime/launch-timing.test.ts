@@ -77,11 +77,3 @@ test("the line says how long after the backend's control socket answered the lau
     (await launchLine({ steps: [['backend seen', readyAt - launchedAt + 60]], launchedAt })).phases,
   ).toEndWith(", seen 60 ms after the backend's control socket answered");
 });
-
-test("a launch says why the login shell couldn't be read, and only by its known names", () => {
-  const report = (shellProblem: string) =>
-    LaunchTimingSchema.safeParse({ steps: [], shellProblem }).success;
-
-  expect(report('timed out')).toBe(true);
-  expect(report('zsh: secret-token not found')).toBe(false);
-});

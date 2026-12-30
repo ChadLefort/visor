@@ -5,28 +5,16 @@ import { lstat, realpath } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
 import { finished } from 'node:stream/promises';
 
-import {
-  SHELL_PROBLEMS,
-  SHELL_READ_MAX_BYTES,
-  SHELL_READ_TIMEOUT_MS,
-} from '@visor/shared/background/background';
-import type { ShellProblem } from '@visor/shared/background/background';
 import { accountLookupCommand, parseAccount } from '@visor/shared/profile/os-account.node';
 
 import { capture } from '~/lib/processes/capture';
 import { expandHome } from '~/server/files/paths';
 
-const failure = (problem: ShellProblem = 'failed') =>
-  Object.assign(
-    new Error('Owner shell environment could not be loaded. Check login shell configuration.'),
-    { problem },
-  );
+const SHELL_READ_TIMEOUT_MS = 15_000;
+const SHELL_READ_MAX_BYTES = 1024 * 1024;
 
-export const shellProblem = (error: unknown): ShellProblem =>
-  (error instanceof Error &&
-    'problem' in error &&
-    SHELL_PROBLEMS.find((problem) => problem === error.problem)) ||
-  'failed';
+const failure = () =>
+  new Error('Owner shell environment could not be loaded. Check login shell configuration.');
 
 export type OwnerAccount = { username: string; home: string; shell?: string };
 
@@ -178,14 +166,14 @@ const watchEnvironmentShell = (
   let size = 0;
   let failed = false;
 
-  const stop = (problem?: ShellProblem) => {
+  const stop = () => {
     failed = true;
     clearTimeout(timer);
     killShell(child);
-    reject(failure(problem));
+    reject(failure());
   };
 
-  const timer = setTimeout(() => stop('timed out'), options.timeoutMs ?? SHELL_READ_TIMEOUT_MS);
+  const timer = setTimeout(stop, options.timeoutMs ?? SHELL_READ_TIMEOUT_MS);
   const output = child.stdio.at(ENVIRONMENT_FD);
 
   if (!output || !('on' in output)) {
@@ -198,7 +186,7 @@ const watchEnvironmentShell = (
   output.on('data', (chunk: Buffer) => {
     size += chunk.length;
 
-    if (size > (options.maxBytes ?? SHELL_READ_MAX_BYTES)) stop('too large');
+    if (size > (options.maxBytes ?? SHELL_READ_MAX_BYTES)) stop();
     else chunks.push(chunk);
   });
   // oxlint-disable-next-line visor/comments -- the order Bun reports a child's exit and its output in
@@ -215,7 +203,7 @@ const watchEnvironmentShell = (
 
       const env = parseOwnerEnvironment(bytes, home);
 
-      if (!env) return reject(failure('unusable'));
+      if (!env) return reject(failure());
 
       resolve(env);
     },

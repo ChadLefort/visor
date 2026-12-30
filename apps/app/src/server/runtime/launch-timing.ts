@@ -1,5 +1,4 @@
 import { getLogger } from '@logtape/logtape';
-import { describeShellProblem, SHELL_PROBLEMS } from '@visor/shared/background/background';
 import * as z from 'zod';
 
 import { controlSocketReadyAt } from './startup-timing';
@@ -31,7 +30,6 @@ export const LaunchTimingSchema = z.strictObject({
   steps: z.array(z.tuple([z.enum(LAUNCH_STEPS), Milliseconds])).max(LAUNCH_STEPS.length),
   loginShell: Milliseconds.optional(),
   launchedAt: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
-  shellProblem: z.enum(SHELL_PROBLEMS).optional(),
 });
 
 export type LaunchTiming = z.infer<typeof LaunchTimingSchema>;
@@ -64,16 +62,8 @@ const launchSummary = (timing: LaunchTiming, readyAt?: number) => {
   };
 };
 
-export const logLaunchTiming = (timing: LaunchTiming) => {
+export const logLaunchTiming = (timing: LaunchTiming) =>
   logger.info(
     'Visor launched in {total} ms: {phases}',
     launchSummary(timing, controlSocketReadyAt()),
   );
-
-  if (timing.shellProblem) {
-    logger.warning(
-      "Visor couldn't read the login shell while the window opened ({reason}), so the backend read it itself.",
-      { reason: describeShellProblem(timing.shellProblem) },
-    );
-  }
-};

@@ -9,7 +9,7 @@ import {
   readBackendEnvironment,
   spawnDaemon,
 } from '../src/server/local-backend/launch';
-import { resolveOwnerHome, shellProblem } from '../src/server/local-backend/owner-environment';
+import { resolveOwnerHome } from '../src/server/local-backend/owner-environment';
 import { startDesktopClient } from './client';
 import { createLaunchClock } from './launch-clock';
 import { verifyBundledRuntime } from './runtime-integrity';
@@ -39,9 +39,7 @@ const checkRuntime = () => {
 
 let shellRead: Promise<unknown> = Promise.resolve();
 
-const readEnvironment = (launching: () => void) => {
-  launching();
-
+const readEnvironment = () => {
   const started = performance.now();
 
   const environment = readBackendEnvironment({ resourcesPath }).then((read) => {
@@ -51,7 +49,7 @@ const readEnvironment = (launching: () => void) => {
     return read;
   });
 
-  shellRead = environment.catch((error: unknown) => clock.shellProblem(shellProblem(error)));
+  shellRead = environment.catch(() => {});
 
   return environment;
 };
@@ -64,11 +62,9 @@ const startApplication = async (
     throw new Error('Native entry requires --no-env-file.');
   }
 
-  if (setup.running) launching();
+  launching();
 
-  const environment = setup.running ? undefined : readEnvironment(launching);
-
-  void environment?.catch(() => {});
+  const environment = setup.running ? undefined : readEnvironment();
 
   if (!setup.backend) await checkRuntime();
 
@@ -91,14 +87,11 @@ const startApplication = async (
           await checkRuntime();
 
           return spawnDaemon({
-            environment: environment ?? readEnvironment(launching),
+            environment: environment ?? readEnvironment(),
             ...(await bundledKeeper()),
           })(input);
         },
-        onSpawned: () => {
-          clock.mark('backend spawned');
-          launching();
-        },
+        onSpawned: () => clock.mark('backend spawned'),
       }),
   );
 
