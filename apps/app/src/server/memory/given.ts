@@ -15,6 +15,7 @@ import * as z from 'zod/mini';
 import { holderOf } from '~/server/chats/projects';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import type { FeatureContext } from '~/server/runtime/feature-context';
+import { createSerial } from '~/server/runtime/serialize';
 import type { ReadSettings } from '~/server/settings/repository';
 
 import { MemoryDoc } from './documents';
@@ -72,22 +73,18 @@ const entriesIn = ({ memories, waiting }: GivenState, id: string) =>
 
 const createTelling = (read: () => Promise<GivenState>) => {
   const listeners = new Set<(waiting: WaitingChange[]) => void>();
-  let telling = Promise.resolve();
+  const inTurn = createSerial();
 
   const tell = () => {
-    telling = telling
-      .then(async () => {
-        if (!listeners.size) return;
+    void inTurn(async () => {
+      if (!listeners.size) return;
 
-        const waiting = (await read()).waiting.slice(0, SENT_AT_ONCE);
+      const waiting = (await read()).waiting.slice(0, SENT_AT_ONCE);
 
-        for (const listener of listeners) listener(waiting);
-      })
-      .catch((error: unknown) => {
-        logger.warning('Couldn’t read the memory changes waiting for the owner: {error}', {
-          error,
-        });
-      });
+      for (const listener of listeners) listener(waiting);
+    }).catch((error: unknown) => {
+      logger.warning('Couldn’t read the memory changes waiting for the owner: {error}', { error });
+    });
   };
 
   return {

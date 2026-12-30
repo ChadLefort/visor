@@ -1,5 +1,3 @@
-import { open } from 'node:fs/promises';
-
 import type { LiveTool, Message } from '@visor/shared/chats/transcript';
 import { IMAGE_TYPES, MAX_IMAGE_LENGTH, MAX_IMAGES } from '@visor/shared/images/attachments';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
@@ -441,23 +439,8 @@ export const readHeadLines = async <S extends z.core.$ZodType>(
   filePath: string,
   schema: S,
   maxBytes = 16_384,
-): Promise<z.output<S>[]> => {
-  const handle = await open(filePath, 'r');
-
-  try {
-    const { size } = await handle.stat();
-    const length = Math.min(size, maxBytes);
-
-    if (length === 0) return [];
-
-    const buffer = Buffer.allocUnsafe(length);
-    const { bytesRead } = await handle.read(buffer, 0, length, 0);
-
-    return parseJsonLines(buffer.subarray(0, bytesRead).toString('utf8'), schema);
-  } finally {
-    await handle.close();
-  }
-};
+): Promise<z.output<S>[]> =>
+  parseJsonLines(await Bun.file(filePath).slice(0, maxBytes).text(), schema);
 
 export const normalizeCwd = (cwd: string) => cwd.replace(/\/+$/, '') || '/';
 

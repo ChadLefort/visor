@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { getLogger } from '@logtape/logtape';
 import { ClaudeArtifactSchema } from '@visor/shared/chats/artifacts';
 import type { ClaudeArtifact } from '@visor/shared/chats/artifacts';
+import { tryParse } from '@visor/shared/try-parse';
 import { JsonObjectSchema } from '@visor/shared/wire';
 
 import { capture } from '~/lib/processes/capture';
@@ -276,15 +277,7 @@ const parseEventLine = (line: string, state: StreamState) => {
 
   if (!trimmed) return;
 
-  let raw: unknown;
-
-  try {
-    raw = JSON.parse(trimmed);
-  } catch {
-    return;
-  }
-
-  const event = JsonObjectSchema.safeParse(raw).data;
+  const event = JsonObjectSchema.safeParse(tryParse((): unknown => JSON.parse(trimmed))).data;
 
   if (!event) return;
 

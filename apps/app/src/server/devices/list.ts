@@ -1,5 +1,6 @@
 import type { Device } from '@visor/shared/devices/devices';
 import { DeviceIdSchema } from '@visor/shared/devices/devices';
+import { tryParseJson } from '@visor/shared/try-parse';
 import * as z from 'zod/mini';
 
 const SimctlListSchema = z.object({
@@ -19,15 +20,7 @@ const SimctlListSchema = z.object({
 const IOS_RUNTIME = /SimRuntime\.iOS-(\d+)-(\d+)$/;
 
 export const parseSimulators = (output: string): Device[] => {
-  let json: unknown;
-
-  try {
-    json = JSON.parse(output);
-  } catch {
-    return [];
-  }
-
-  const parsed = SimctlListSchema.safeParse(json);
+  const parsed = SimctlListSchema.safeParse(tryParseJson(output));
 
   if (!parsed.success) return [];
 

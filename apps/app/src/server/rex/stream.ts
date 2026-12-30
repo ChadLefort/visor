@@ -2,7 +2,7 @@ import * as z from 'zod/mini';
 
 const ESC = 0x1b;
 const APC = 0x5f;
-const BACKSLASH = 0x5c;
+const TERMINATOR = Uint8Array.of(ESC, 0x5c);
 
 // oxlint-disable-next-line visor/comments
 // Rex keeps at most 64 MiB of scrollback, so a larger snapshot is sent as it stands, and a message
@@ -22,17 +22,8 @@ export type RexPart =
   | { type: 'resize'; cols: number; rows: number }
   | { type: 'exit'; code: number | undefined };
 
-const indexOf = (bytes: Uint8Array, needle: Uint8Array, from = 0) => {
-  for (
-    let at = bytes.indexOf(needle[0] ?? 0, from);
-    at !== -1;
-    at = bytes.indexOf(needle[0] ?? 0, at + 1)
-  ) {
-    if (needle.every((byte, offset) => bytes[at + offset] === byte)) return at;
-  }
-
-  return -1;
-};
+const indexOf = (bytes: Uint8Array, needle: Uint8Array, from = 0) =>
+  Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length).indexOf(needle, from);
 
 const partialTail = (bytes: Uint8Array, marker: Uint8Array) => {
   for (let length = Math.min(marker.length - 1, bytes.length); length > 0; length--) {
@@ -46,14 +37,6 @@ const partialTail = (bytes: Uint8Array, marker: Uint8Array) => {
   }
 
   return 0;
-};
-
-const terminator = (bytes: Uint8Array, from: number) => {
-  for (let at = bytes.indexOf(ESC, from); at !== -1; at = bytes.indexOf(ESC, at + 1)) {
-    if (bytes[at + 1] === BACKSLASH) return at;
-  }
-
-  return -1;
 };
 
 const parsed = (json: Uint8Array): unknown => {
@@ -110,7 +93,7 @@ export const rexStreamParser = (nonce: bigint) => {
     let at = 0;
 
     for (let start = indexOf(bytes, marker); start !== -1; start = indexOf(bytes, marker, at)) {
-      const end = terminator(bytes, start + marker.length);
+      const end = indexOf(bytes, TERMINATOR, start + marker.length);
 
       if (end === -1) break;
 

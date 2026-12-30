@@ -14,6 +14,7 @@ import { pendingQuestion } from '~/server/chats/turn-end';
 import { ownerDoc } from '~/server/database/owner-doc';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import { startBackgroundTask } from '~/server/runtime/harness';
+import { createSerial } from '~/server/runtime/serialize';
 import { unlessGone } from '~/server/workflow/documents';
 
 import { chunks, discordMarkdown } from './format';
@@ -74,7 +75,7 @@ const gatewayAbort = (error: unknown) =>
 type Connector = {
   options: ConnectorOptions;
   status: DiscordStatus;
-  conversing: Promise<unknown>;
+  inTurn: ReturnType<typeof createSerial>;
   owner?: Promise<string | undefined>;
   seen: LRUCache<string, true>;
   declined: LRUCache<string, true>;
@@ -196,15 +197,8 @@ const talk = async (connector: Connector, message: DiscordInbound, channel: stri
   );
 };
 
-const converse = (connector: Connector, message: DiscordInbound, channel: string) => {
-  const talking = connector.conversing.then(() => talk(connector, message, channel));
-
-  connector.conversing = talking.catch(() => {
-    /* The caller receives the failure; the next queued message must still run. */
-  });
-
-  return talking;
-};
+const converse = (connector: Connector, message: DiscordInbound, channel: string) =>
+  connector.inTurn(() => talk(connector, message, channel));
 
 const heard = async (options: ConnectorOptions, message: DiscordInbound) => {
   if (!message.audio) return message;
@@ -413,7 +407,7 @@ export const createDiscordConnector = (options: ConnectorOptions) => {
   const connector: Connector = {
     options,
     status: { connected: false, home: Boolean(options.homeChannel) },
-    conversing: Promise.resolve(),
+    inTurn: createSerial(),
     seen: new LRUCache({ max: REMEMBERED }),
     declined: new LRUCache({ max: REMEMBERED, ttl: STRANGER_QUIET_MS }),
   };

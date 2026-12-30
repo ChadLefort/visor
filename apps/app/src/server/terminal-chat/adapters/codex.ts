@@ -50,33 +50,16 @@ const MAX_CANDIDATES = 25;
 const codexRoot = (env: NodeJS.ProcessEnv) => join(codexDirectory(env), 'sessions');
 const codexConfigPath = (env: NodeJS.ProcessEnv) => join(codexDirectory(env), 'config.toml');
 
-const QUOTED = /^(?:"([^"]+)"|'([^']+)')/;
-
-const codexConfigValue = (raw: string, key: string): string | undefined => {
-  for (const rawLine of raw.split('\n')) {
-    const line = rawLine.trim();
-
-    if (!line || line.startsWith('#')) continue;
-
-    if (line.startsWith('[')) break;
-
-    const equals = line.indexOf('=');
-
-    if (equals < 0 || line.slice(0, equals).trim() !== key) continue;
-
-    const match = QUOTED.exec(line.slice(equals + 1).trim());
-    const value = (match?.[1] ?? match?.[2])?.trim();
-
-    if (value) return value;
-  }
-
-  return undefined;
-};
-
-const codexSettings = (raw: string) => ({
-  model: codexConfigValue(raw, 'model'),
-  thinkingLevel: codexConfigValue(raw, 'model_reasoning_effort'),
+const CodexConfigSchema = looseRecord({
+  model: LooseTextSchema,
+  model_reasoning_effort: LooseTextSchema,
 });
+
+const codexSettings = (raw: string) => {
+  const config = CodexConfigSchema.parse(Bun.TOML.parse(raw));
+
+  return { model: config.model, thinkingLevel: config.model_reasoning_effort };
+};
 
 const sortedSubdirs = async (dir: string, max: number) =>
   (await readdir(dir, { withFileTypes: true }).catch(() => []))

@@ -2,6 +2,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { LooseFlagSchema, LooseTextSchema } from '@visor/shared/wire';
+import { decodeXML } from 'entities';
 import * as z from 'zod/mini';
 
 import { attachClaudeArtifacts, linkedInReplies } from '~/server/claude-artifacts/extract';
@@ -135,13 +136,6 @@ const AgentMetaSchema = looseRecord({
 });
 
 const TASK_SUMMARY_TAG = /<summary>([\s\S]*?)<\/summary>/;
-
-const decodeXml = (text: string) =>
-  text
-    .replaceAll('&lt;', '<')
-    .replaceAll('&gt;', '>')
-    .replaceAll('&quot;', '"')
-    .replaceAll('&amp;', '&');
 
 const extractClaudeErrorText = (entry: ClaudeEntry, messageContent: unknown): string => {
   const fromBlocks = extractTextBlocks(messageContent);
@@ -277,7 +271,7 @@ const handleClaudeUser = (entry: ClaudeEntry, id: string, state: TranscriptParse
     const summary = TASK_SUMMARY_TAG.exec(rawText)?.[1]?.trim();
 
     if (summary) {
-      state.messages.push({ id: `${id}:task`, role: 'system', text: decodeXml(summary) });
+      state.messages.push({ id: `${id}:task`, role: 'system', text: decodeXML(summary) });
     }
 
     return;

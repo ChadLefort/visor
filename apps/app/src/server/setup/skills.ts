@@ -12,6 +12,7 @@ import {
   removeSkills,
   setupSkills,
 } from '@visor/shared/skills/managed-skills.node';
+import { tryParseJson } from '@visor/shared/try-parse';
 
 import { capture } from '~/lib/processes/capture';
 import type { CliCapabilitiesReader } from '~/server/cli/capabilities';
@@ -40,17 +41,7 @@ const toSkillChecks = (
   })),
 });
 
-const parseJsonLine = (stdout: string) => {
-  const line = stdout.trim().split('\n').at(-1);
-
-  if (!line) return undefined;
-
-  try {
-    return JSON.parse(line) as unknown;
-  } catch {
-    return undefined;
-  }
-};
+const parseJsonLine = (stdout: string) => tryParseJson(stdout.trim().split('\n').at(-1) ?? '');
 
 const assertInstallReport = (report: SkillActionReport) => {
   const byName = new Map(report.skills.map((skill) => [skill.name, skill]));

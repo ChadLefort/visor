@@ -8,22 +8,10 @@ const length = (size: number) => {
   return [0x80 | bytes.length, ...bytes];
 };
 
-const join = (parts: Uint8Array[]) => {
-  const out = new Uint8Array(parts.reduce((total, part) => total + part.length, 0));
-  let at = 0;
-
-  for (const part of parts) {
-    out.set(part, at);
-    at += part.length;
-  }
-
-  return out;
-};
-
 const tlv = (tag: number, ...content: Uint8Array[]) => {
-  const body = join(content);
+  const body = Buffer.concat(content);
 
-  return join([Uint8Array.of(tag, ...length(body.length)), body]);
+  return Buffer.concat([Uint8Array.of(tag, ...length(body.length)), body]);
 };
 
 export const sequence = (...items: Uint8Array[]) => tlv(0x30, ...items);
@@ -37,7 +25,7 @@ export const integer = (bytes: Uint8Array) => {
 
   const trimmed = bytes.subarray(start);
 
-  return tlv(0x02, (trimmed[0] ?? 0) & 0x80 ? join([Uint8Array.of(0), trimmed]) : trimmed);
+  return tlv(0x02, (trimmed[0] ?? 0) & 0x80 ? Buffer.concat([Uint8Array.of(0), trimmed]) : trimmed);
 };
 
 export const smallInteger = (value: number) => integer(Uint8Array.of(value));

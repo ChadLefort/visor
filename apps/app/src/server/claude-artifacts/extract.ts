@@ -8,7 +8,8 @@ import type { ClaudeArtifact } from '@visor/shared/chats/artifacts';
 import type { Message } from '@visor/shared/chats/transcript';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 import { toolOutputText } from '@visor/shared/tools/tool-output';
-import { JsonObjectSchema, MAX_PARSE_LENGTH } from '@visor/shared/wire';
+import { tryParseJson } from '@visor/shared/try-parse';
+import { JsonObjectSchema } from '@visor/shared/wire';
 
 export type DetectedClaudeArtifact = { id: string; url: string; title?: string };
 
@@ -86,24 +87,16 @@ const unquote = (raw: string) => {
   return wrapped?.[2] ?? wrapped?.[3] ?? trimmed;
 };
 
-const tryParseJson = (raw: string): unknown => {
+const parseStructure = (raw: string): unknown => {
   const trimmed = raw.trim();
 
-  if (trimmed.length > MAX_PARSE_LENGTH || (!trimmed.startsWith('{') && !trimmed.startsWith('['))) {
-    return undefined;
-  }
-
-  try {
-    return JSON.parse(trimmed);
-  } catch {
-    return undefined;
-  }
+  return /^[[{]/.test(trimmed) ? tryParseJson(trimmed) : undefined;
 };
 
 const parseTrailingJson = (line: string): unknown => {
   const brace = line.indexOf('{');
 
-  return brace === -1 ? undefined : tryParseJson(line.slice(brace));
+  return brace === -1 ? undefined : parseStructure(line.slice(brace));
 };
 
 const stripBare = ({ id, url, title }: JsonDetection): DetectedClaudeArtifact => ({
@@ -134,7 +127,7 @@ const extractFromJson = (value: unknown, depth = MAX_JSON_DEPTH): JsonDetection[
 
     if (bare) return [{ ...bare, bare: true }];
 
-    const nested = tryParseJson(value);
+    const nested = parseStructure(value);
 
     return nested !== undefined
       ? extractFromJson(nested, depth - 1).map(stripBare)
@@ -213,7 +206,7 @@ const extractFromLine = (lines: readonly string[], index: number): DetectedClaud
 
   if (!hasArtifactMarker(line)) return [];
 
-  const json = tryParseJson(line) ?? parseTrailingJson(line);
+  const json = parseStructure(line) ?? parseTrailingJson(line);
 
   if (json !== undefined) {
     const fromJson = extractFromJson(json).map(stripBare);
@@ -260,7 +253,7 @@ const extractJsonSpan = (plain: string): DetectedClaudeArtifact[] | undefined =>
 
   if (start === -1 || end <= start) return undefined;
 
-  const parsed = tryParseJson(plain.slice(start, end + 1));
+  const parsed = parseStructure(plain.slice(start, end + 1));
 
   if (parsed === undefined) return undefined;
 
@@ -275,7 +268,7 @@ const extractFromText = (raw: string): DetectedClaudeArtifact[] => {
   if (!hasArtifactMarker(raw)) return [];
 
   const plain = Bun.stripANSI(raw);
-  const whole = tryParseJson(plain);
+  const whole = parseStructure(plain);
 
   if (whole !== undefined) {
     const fromJson = extractFromJson(whole).map(stripBare);
@@ -348,7 +341,7 @@ const detectedInTools = (messages: readonly Message[], only?: ReadonlySet<string
 
     const found = extractClaudeArtifacts(
       toolOutputText(message.text),
-      rawArgs ? tryParseJson(rawArgs) : undefined,
+      rawArgs ? parseStructure(rawArgs) : undefined,
     ).filter(({ id }) => !only || only.has(id));
 
     if (found.length === 0) continue;

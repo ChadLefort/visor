@@ -7,6 +7,8 @@ import {
   scrubReport,
 } from '@visor/shared/error-reports/error-report-scrub';
 
+import { createSerial } from '~/server/runtime/serialize';
+
 import { sampleTrace, scrubSpan } from './tracing';
 import { neverInferringIp } from './transport';
 
@@ -76,7 +78,7 @@ const initOptions = (
 export const createErrorReporter = () => {
   let sentry: Sentry | undefined;
   let running = false;
-  let queue: Promise<void> = Promise.resolve();
+  const inTurn = createSerial();
 
   const start = async ({ dsn, release: version, environment, load }: Reporting) => {
     const loaded = (sentry ??= await load());
@@ -105,16 +107,13 @@ export const createErrorReporter = () => {
   };
 
   return {
-    apply: (reporting: Reporting | undefined) => {
-      queue = queue
-        .then(() => settle(reporting))
-        .catch((error: unknown) => {
+    apply: (reporting: Reporting | undefined) =>
+      inTurn(() =>
+        settle(reporting).catch((error: unknown) => {
           running = false;
           logger.warning('Error reports could not change: {error}', { error });
-        });
-
-      return queue;
-    },
+        }),
+      ),
     running: () => running,
     startSpan: ({ name, op, attributes, under }: SpanOptions): SpanHandle | undefined => {
       if (!running || !sentry) {

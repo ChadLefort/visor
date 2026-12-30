@@ -4,6 +4,7 @@ import { RequestError } from '@visor/shared/responses';
 import * as z from 'zod/mini';
 
 import type { SecretRow } from '~/server/database/secret-rows';
+import { createSerial } from '~/server/runtime/serialize';
 
 import type { CliLogin } from './cli-login';
 import { createJiraRest, JiraRefusal } from './panel';
@@ -51,7 +52,7 @@ export const openJiraLogins = async ({
   const stored = StoredLoginSchema.safeParse(kept).data;
   let current = stored && connected(stored);
   let last = LastLoginSchema.safeParse(kept).data;
-  let saving = Promise.resolve();
+  const inTurn = createSerial();
 
   const view = async (): Promise<JiraSavedLogin | undefined> => {
     if (current) {
@@ -124,13 +125,7 @@ export const openJiraLogins = async ({
     last = { url, email };
   };
 
-  const save = (input: JiraLoginUpdate, leave: Leave) => {
-    const saved = saving.then(() => change(input, leave));
-
-    saving = saved.catch(() => {});
-
-    return saved;
-  };
+  const save = (input: JiraLoginUpdate, leave: Leave) => inTurn(() => change(input, leave));
 
   return { rest: () => current?.rest, site: () => current?.login.url, view, save };
 };

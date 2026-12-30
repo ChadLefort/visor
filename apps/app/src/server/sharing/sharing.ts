@@ -582,13 +582,7 @@ const watchPublisher = (
   hostname: string,
   close: () => Promise<void>,
 ) => {
-  let ready: () => void = () => {};
-  let fail: (error: Error) => void = () => {};
-
-  const readiness = new Promise<void>((resolve, reject) => {
-    ready = resolve;
-    fail = reject;
-  });
+  const { promise: readiness, resolve: ready, reject: fail } = Promise.withResolvers<void>();
 
   const failed = (reason: string) => {
     if (session.state === 'failed' || session.state === 'closed') {

@@ -7,6 +7,7 @@ import type { PanesCommand, PanesOutput, PanesParameters } from '@visor/shared/p
 import { parseRequest, RequestError } from '@visor/shared/responses';
 
 import { admitsSessionHost, ownedSessionHost } from '~/lib/http/session-hosts.server';
+import { createSerial } from '~/server/runtime/serialize';
 
 export type PaneDelivery =
   | { outcome: 'answered'; output: PanesOutput }
@@ -121,7 +122,7 @@ const submitHostResult = (hosts: ReadonlyMap<string, Host>, session: string, inp
 
 export const createPaneHosts = ({ now = Date.now }: { now?: () => number } = {}) => {
   const hosts = new Map<string, Host>();
-  let turn: Promise<unknown> = Promise.resolve();
+  const inTurn = createSerial();
 
   return {
     connected: () => hosts.size > 0,
@@ -134,17 +135,15 @@ export const createPaneHosts = ({ now = Date.now }: { now?: () => number } = {})
     execute: (command: PanesParameters, signal?: AbortSignal): Promise<PaneDelivery> => {
       let begun = false;
 
-      const delivery = turn.then(() => {
+      const delivery = inTurn(async (): Promise<PaneDelivery> => {
         begun = true;
 
         const host = latestHost(hosts);
 
-        if (!host || signal?.aborted) return { outcome: 'unavailable' } as const;
+        if (!host || signal?.aborted) return { outcome: 'unavailable' };
 
         return sendToHost(host, command, now, signal);
       });
-
-      turn = delivery.catch(() => {});
 
       return raceQueuedAbort(delivery, () => begun, signal);
     },

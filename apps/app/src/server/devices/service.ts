@@ -3,6 +3,7 @@ import type { Device, DeviceInput, DeviceList, VideoFormat } from '@visor/shared
 import * as z from 'zod/mini';
 
 import { abortable, memoPromise } from '~/server/cache/promises';
+import { serialize } from '~/server/runtime/serialize';
 
 import { createDeviceCatalog, unavailable } from './catalog';
 import type { DeviceRunner } from './catalog';
@@ -107,8 +108,6 @@ type Attach = ReturnType<typeof createAttacher>;
  * Each holds the hub until it's done, so a viewer that has already gone can't stop it halfway.
  */
 const createKeyframeRequests = (supervisor: Pick<HubSupervisor, 'hold'>) => {
-  const queues = new Map<string, Promise<void>>();
-
   const nudge = async (hub: Hub, udid: string) => {
     const path = `/vendor/serve-sim/helper/${encodeURIComponent(udid)}/stream-settings`;
     const current = StreamSettingsSchema.parse(await (await hubFetch(hub, path)).json());
@@ -126,18 +125,11 @@ const createKeyframeRequests = (supervisor: Pick<HubSupervisor, 'hold'>) => {
   return (hub: Hub, udid: string) => {
     const release = supervisor.hold();
 
-    const queued = (queues.get(udid) ?? Promise.resolve())
-      .then(() => nudge(hub, udid))
+    void serialize(`keyframe:${udid}`, () => nudge(hub, udid))
       .catch((error: unknown) => {
         logger.warn('The simulator stream got no fresh keyframe: {error}', { error });
       })
-      .finally(() => {
-        release();
-
-        if (queues.get(udid) === queued) queues.delete(udid);
-      });
-
-    queues.set(udid, queued);
+      .finally(release);
   };
 };
 

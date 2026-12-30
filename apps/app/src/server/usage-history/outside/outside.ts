@@ -6,7 +6,9 @@ import type { AnyModel } from '@earendil-works/pi-ai';
 import { calculateCost } from '@earendil-works/pi-ai/models';
 import { getLogger } from '@logtape/logtape';
 import { errorCode, isMissing } from '@visor/shared/fs-errors';
+import { tryParse } from '@visor/shared/try-parse';
 
+import { createSerial } from '~/server/runtime/serialize';
 import { localDay } from '~/server/time/local-day';
 
 import { addResponse } from '../ledger';
@@ -19,7 +21,7 @@ import type { LoggedResponse, SessionLogs } from './session-logs';
 
 export type FindModel = (provider: string, modelId: string) => AnyModel | undefined;
 
-export type OutsideSession = { key: string; cwd: string; days: DayUsage };
+type OutsideSession = { key: string; cwd: string; days: DayUsage };
 
 type LogFile = { offset: number; read: ReturnType<SessionLogs['reader']> };
 
@@ -86,14 +88,6 @@ const readLines = async (path: string, from: number, onLine: (line: string) => v
   return offset;
 };
 
-const parsed = (line: string): unknown => {
-  try {
-    return JSON.parse(line);
-  } catch {
-    return undefined;
-  }
-};
-
 const priced = ({ usage, cost = 0 }: LoggedResponse, model: AnyModel | undefined) => {
   const whole = {
     ...usage,
@@ -149,7 +143,7 @@ const readFileOnwards = async (
   file.offset = await readLines(path, file.offset, (line) => {
     if (!agent.marks.some((mark) => line.includes(mark))) return;
 
-    for (const response of file.read(parsed(line))) {
+    for (const response of file.read(tryParse((): unknown => JSON.parse(line)))) {
       if (response.at >= since) countResponse(counted, response, find);
     }
   });
@@ -182,7 +176,7 @@ const nothing = (timeZone: string): Counted => ({
 // Visor's own Claude Code turns keep no log, so nothing read here is counted twice.
 export const createOutsideUsage = (env = process.env) => {
   let counted: Counted | undefined;
-  let latest: Promise<unknown> = Promise.resolve();
+  const inTurn = createSerial();
 
   const read = async (since: number, timeZone: string, find: FindModel) => {
     if (counted?.timeZone !== timeZone) counted = nothing(timeZone);
@@ -204,11 +198,6 @@ export const createOutsideUsage = (env = process.env) => {
     return [...current.sessions.values()];
   };
 
-  return (since: number, timeZone: string, find: FindModel): Promise<OutsideSession[]> => {
-    const next = latest.catch(() => {}).then(() => read(since, timeZone, find));
-
-    latest = next;
-
-    return next;
-  };
+  return (since: number, timeZone: string, find: FindModel) =>
+    inTurn(() => read(since, timeZone, find));
 };

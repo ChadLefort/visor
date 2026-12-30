@@ -3,12 +3,7 @@ import { APP_ICON } from '@visor/shared/navigation/web-shell';
 import { pairLink } from '@visor/shared/sharing/sharing';
 import { themeCss } from '@visor/ui/themes/css';
 
-const html = (text: string) =>
-  text
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
+const html = Bun.escapeHTML;
 
 export const PROFILE_PATH = '/phone/visor.mobileconfig';
 export const AUTHORITY_PATH = '/phone/ca.der';

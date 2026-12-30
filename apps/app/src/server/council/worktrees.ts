@@ -18,12 +18,6 @@ const GIT_TIMEOUT = 120_000;
 
 const INSTALL_TIMEOUT = 20 * 60_000;
 
-const exists = (path: string) =>
-  stat(path).then(
-    () => true,
-    () => false,
-  );
-
 const firstLine = (text: string) =>
   text
     .split('\n')
@@ -74,7 +68,7 @@ const inside = (file: string) => {
 
 const copySetupFiles = async (from: string, to: string, files: readonly string[]) => {
   for (const file of files.filter(inside)) {
-    if (!(await exists(join(from, file)))) continue;
+    if (!(await Bun.file(join(from, file)).exists())) continue;
 
     await mkdir(dirname(join(to, file)), { recursive: true });
     await copyFile(join(from, file), join(to, file), constants.COPYFILE_EXCL).catch(
@@ -133,7 +127,7 @@ const INSTALLERS = [
 
 export const installDependencies = async (path: string, signal?: AbortSignal) => {
   for (const [lockfile, command, args] of INSTALLERS) {
-    if (!(await exists(join(path, lockfile)))) continue;
+    if (!(await Bun.file(join(path, lockfile)).exists())) continue;
 
     const installer = which(command);
 

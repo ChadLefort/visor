@@ -15,6 +15,8 @@ import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
 import { errorCode, isMissing } from '@visor/shared/fs-errors';
 import { RequestError } from '@visor/shared/responses';
 
+import { serialize } from '~/server/runtime/serialize';
+
 import { withChange } from './entry-change';
 import type { EntryChange } from './entry-change';
 
@@ -127,10 +129,8 @@ export const createMemoryFiles = (directory: string, readLimits: () => Promise<M
 
   const read = (file: string) => readText(file).catch(() => '');
 
-  const queues = new Map<string, Promise<unknown>>();
-
-  const update = (file: string, change: (text: string) => string) => {
-    const next = (queues.get(file) ?? Promise.resolve()).then(async () => {
+  const update = (file: string, change: (text: string) => string) =>
+    serialize(path(file), async () => {
       const current = await readText(file);
       const text = change(current);
 
@@ -146,16 +146,6 @@ export const createMemoryFiles = (directory: string, readLimits: () => Promise<M
 
       return text;
     });
-
-    queues.set(
-      file,
-      next.catch(() => {
-        // The writer receives the failure; later writes must still reach this file.
-      }),
-    );
-
-    return next;
-  };
 
   return {
     ...rules,

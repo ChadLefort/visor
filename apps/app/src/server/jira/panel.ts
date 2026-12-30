@@ -26,6 +26,7 @@ import type {
 } from '@visor/shared/jira/jira-panel';
 import { RequestError } from '@visor/shared/responses';
 import { SUGGESTED } from '@visor/shared/search';
+import { tryParseJson } from '@visor/shared/try-parse';
 import { lenient, looseList, LooseTextSchema, ObjectOrEmptySchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
@@ -135,20 +136,12 @@ const RefusalSchema = lenient({
 const refusalReasons = (body: string) => {
   if (body.length > MAX_REFUSAL) return [];
 
-  const { errorMessages, errors } = RefusalSchema.parse(tryJson(body));
+  const { errorMessages, errors } = RefusalSchema.parse(tryParseJson(body));
 
   return [...errorMessages, ...Object.values(errors)]
     .flatMap((reason) => (reason.trim() ? [reason.trim()] : []))
     .slice(0, 3)
     .map((reason) => (reason.length > 300 ? `${reason.slice(0, 299)}…` : reason));
-};
-
-const tryJson = (body: string): unknown => {
-  try {
-    return JSON.parse(body);
-  } catch {
-    return undefined;
-  }
 };
 
 const changeFailure = (error: unknown, fallback: string) =>

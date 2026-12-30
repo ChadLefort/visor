@@ -151,6 +151,12 @@ const onBlock = async (context: Context, method: string, block: string | undefin
   );
 };
 
+const callAndFocus = async (context: Context, method: string, params: Record<string, string>) => {
+  await context.control.call(method, { session_id: context.session, ...params }, AnySchema);
+
+  return focusedNow(context);
+};
+
 const balance = async (context: Context, block: string | undefined) => {
   const window = block ? windowOf(await view(context), block) : undefined;
 
@@ -375,48 +381,19 @@ export const REX_ACTIONS: { [N in StandardRexActionName]: Entry<N> } = {
     },
   },
   'rename-session': {
-    run: async (context, { label }) => {
-      await context.control.call(
-        'session.set_label',
-        { session_id: context.session, label },
-        AnySchema,
-      );
-
-      return focusedNow(context);
-    },
+    run: (context, { label }) => callAndFocus(context, 'session.set_label', { label }),
   },
   'close-window': {
-    run: async (context, { window }) => {
-      await context.control.call(
-        'session.close_window',
-        { session_id: context.session, window_id: window },
-        AnySchema,
-      );
-
-      return focusedNow(context);
-    },
+    run: (context, { window }) =>
+      callAndFocus(context, 'session.close_window', { window_id: window }),
   },
   'rename-window': {
-    run: async (context, { window, label }) => {
-      await context.control.call(
-        'session.set_window_label',
-        { session_id: context.session, window_id: window, label },
-        AnySchema,
-      );
-
-      return focusedNow(context);
-    },
+    run: (context, { window, label }) =>
+      callAndFocus(context, 'session.set_window_label', { window_id: window, label }),
   },
   'rename-block': {
-    run: async (context, { block, label }) => {
-      await context.control.call(
-        'session.set_block_label',
-        { session_id: context.session, block_id: block, label },
-        AnySchema,
-      );
-
-      return focusedNow(context);
-    },
+    run: (context, { block, label }) =>
+      callAndFocus(context, 'session.set_block_label', { block_id: block, label }),
   },
   'move-pane': {
     run: async (context, { block, target, side }) => {
@@ -427,35 +404,17 @@ export const REX_ACTIONS: { [N in StandardRexActionName]: Entry<N> } = {
   },
   'break-out': { run: (context, { block }) => breakOut(context, block) },
   'move-session': {
-    run: async (context, { before }) => {
-      await context.control.call(
-        'session.move',
-        { session_id: context.session, ...(before ? { before_session_id: before } : {}) },
-        AnySchema,
-      );
-
-      return focusedNow(context);
-    },
+    run: (context, { before }) =>
+      callAndFocus(context, 'session.move', before ? { before_session_id: before } : {}),
   },
   'move-window': {
-    run: async (context, { window, before }) => {
-      await context.control.call(
-        'session.move_window',
-        {
-          session_id: context.session,
-          window_id: window,
-          ...(before ? { before_window_id: before } : {}),
-        },
-        AnySchema,
-      );
-
-      return focusedNow(context);
-    },
+    run: (context, { window, before }) =>
+      callAndFocus(context, 'session.move_window', {
+        window_id: window,
+        ...(before ? { before_window_id: before } : {}),
+      }),
   },
 };
-
-const run = <N extends StandardRexActionName>(context: Context, action: ActionOf<N>) =>
-  (REX_ACTIONS[action.action] as Entry<N>).run(context, action);
 
 // Rex doesn't attach the creating connection automatically, and session.view requires attachment.
 export const createSession = async (control: RexControl, launch?: AgentLaunch) => {
@@ -476,5 +435,8 @@ export const createSession = async (control: RexControl, launch?: AgentLaunch) =
   return shown;
 };
 
-export const runAction = (control: RexControl, session: string, action: StandardRexAction) =>
-  run({ control, session }, action);
+export const runAction = <N extends StandardRexActionName>(
+  control: RexControl,
+  session: string,
+  action: ActionOf<N>,
+) => (REX_ACTIONS[action.action] as Entry<N>).run({ control, session }, action);
