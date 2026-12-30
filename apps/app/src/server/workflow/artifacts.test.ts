@@ -18,13 +18,13 @@ import { loadConfig } from '~/server/runtime/config.fixture';
 import { artifactResponse, createArtifactTool } from './artifacts';
 import { ArtifactVersionDoc, BoardDoc } from './documents';
 
-const openApp = async () => {
+const openApp = async (padding = '') => {
   const root = await mkdtemp(join(tmpdir(), 'visor-artifacts-'));
   const { options, faux } = createFixtureModels();
   let step = 0;
 
-  const page = (heading: string, padding = '') =>
-    `<!doctype html><html><body><h1>${heading}</h1><img src="shot.png"><script>document.title = 'x'${padding}</script></body></html>`;
+  const page = (heading: string, script = '') =>
+    `<!doctype html><html><body><h1>${heading}</h1><img src="shot.png"><script>document.title = 'x'${script}</script></body></html>`;
 
   await mkdir(join(root, 'report'));
   await writeFile(join(root, 'report', 'index.html'), page('First'));
@@ -48,7 +48,7 @@ const openApp = async () => {
           id: 'research-report',
           title: 'Research report',
           kind: 'html',
-          content: page('Second', `\n// ${'x'.repeat(3 * 1024 * 1024)}`),
+          content: page('Second', `\n// ${padding}`),
         }),
         fauxToolCall('stage', {
           action: 'finish',
@@ -100,7 +100,7 @@ const openApp = async () => {
 };
 
 test('an agent publishes and revises an artifact the owner opens as a sandboxed page', async () => {
-  const app = await openApp();
+  const app = await openApp('x'.repeat(3 * 1024 * 1024));
   const snapshot = await app.conversations.snapshot('PROJ-9');
 
   expect(snapshot.artifacts).toMatchObject([

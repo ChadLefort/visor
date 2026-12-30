@@ -98,11 +98,12 @@ it('tells an agent in a VM whether its files are a copy, and nothing outside one
   const inside = 'You work in a VM';
 
   expect((await chatIn(undefined)).prompt).not.toContain(inside);
-  expect((await chatIn({ copy: true })).prompt).toContain(
-    `${inside} on the owner's computer. The project here is a copy.`,
-  );
-  expect((await chatIn({ copy: true })).prompt).toContain('describes that computer, not where');
-  expect((await chatIn({ copy: true })).prompt).toMatch(/only that host.*Allow button/);
+
+  const { prompt } = await chatIn({ copy: true });
+
+  expect(prompt).toContain(`${inside} on the owner's computer. The project here is a copy.`);
+  expect(prompt).toContain('describes that computer, not where');
+  expect(prompt).toMatch(/only that host.*Allow button/);
   expect((await chatIn({ copy: false })).prompt).toContain(
     "The project's files are the owner's own",
   );
