@@ -24,19 +24,17 @@ export const KEY_GROUPS = {
 export type KeyGroup = keyof typeof KEY_GROUPS;
 
 export type LeaderChain =
-  | 'Ask Visor'
+  | 'Agent'
   | 'Buffers'
   | 'Changes'
   | 'Code'
   | 'Files'
   | 'Git'
   | 'Problems'
-  | 'Review'
   | 'Run'
   | 'Search'
   | 'Tests'
   | 'Toggles'
-  | 'UI'
   | 'Windows';
 
 type KeyActionDefinition = {
@@ -377,9 +375,9 @@ const KEY_ACTIONS = {
   'leader.restart-language-server': inCode('Code', 'Restart the language server', 'Space c R'),
   'leader.undo-files': inCode('Code', 'Undo that change in every file', 'Space c u'),
   'leader.comment-file': inCode(undefined, 'Comment on this file', 'Space C'),
-  'leader.explain': inCode('Ask Visor', 'Explain this', 'Space a e'),
-  'leader.fix': inCode('Ask Visor', 'Fix this', 'Space a f'),
-  'leader.side-chats': inCode('Ask Visor', 'Reopen side chat', 'Space a s'),
+  'leader.explain': inCode('Agent', 'Explain this', 'Space a e'),
+  'leader.fix': inCode('Agent', 'Fix this', 'Space a f'),
+  'leader.side-chats': inCode('Agent', 'Reopen side chat', 'Space a s'),
   'leader.close-tab': inCode('Buffers', 'Close tab', 'Space b d'),
   'leader.other-tab': inCode('Buffers', 'Other tab', 'Space b b', 'Space `'),
   'leader.close-other-tabs': inCode('Buffers', 'Close other tabs', 'Space b o'),
@@ -397,18 +395,18 @@ const KEY_ACTIONS = {
   'leader.next-error': inCode(undefined, 'Next error', 'Space ]'),
   'leader.previous-error': inCode(undefined, 'Previous error', 'Space ['),
   'leader.send-error': inCode(undefined, 'Add this error to next message', 'Space E'),
-  'leader.word-wrap': inCode('UI', 'Toggle word wrap', 'Space u w'),
-  'leader.relative-numbers': inCode('UI', 'Toggle relative line numbers', 'Space u L'),
-  'leader.indent-guides': inCode('UI', 'Toggle indent guides', 'Space u g'),
+  'leader.word-wrap': inCode('Toggles', 'Toggle word wrap', 'Space u w'),
+  'leader.relative-numbers': inCode('Toggles', 'Toggle relative line numbers', 'Space u L'),
+  'leader.indent-guides': inCode('Toggles', 'Toggle indent guides', 'Space u g'),
   // Blame goes first, so which-key calls `g` Git, and `h` under it Changes.
   'leader.blame': inCode('Git', 'Blame this line', 'Space g B'),
   'leader.file-diff': inCode('Git', 'Open this file’s changes in the diff', 'Space g D'),
   'leader.show-change': inCode('Changes', 'Show what HEAD has here', 'Space g h p', 'Space g d'),
   'leader.revert-change': inCode('Changes', 'Revert this change', 'Space g h r'),
-  'leader.accept-review': inCode('Review', 'Accept this change', 'Space a a'),
-  'leader.reject-review': inCode('Review', 'Reject this change', 'Space a r'),
-  'leader.accept-all-review': inCode('Review', 'Accept all changes', 'Space a A'),
-  'leader.reject-all-review': inCode('Review', 'Reject all changes', 'Space a R'),
+  'leader.accept-review': inCode('Agent', 'Accept this change', 'Space a a'),
+  'leader.reject-review': inCode('Agent', 'Reject this change', 'Space a r'),
+  'leader.accept-all-review': inCode('Agent', 'Accept all changes', 'Space a A'),
+  'leader.reject-all-review': inCode('Agent', 'Reject all changes', 'Space a R'),
   'leader.keys': leader('All keys', ['Space ?']),
   'leader.composer': leader('Focus the message box', ['i']),
   'leader.back': leader('Back', ['Ctrl+o']),

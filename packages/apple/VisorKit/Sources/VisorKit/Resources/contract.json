@@ -8737,7 +8737,7 @@
           "Space a e"
         ],
         "page": "code",
-        "chain": "Ask Visor",
+        "chain": "Agent",
         "hosted": "editor"
       },
       {
@@ -8751,7 +8751,7 @@
           "Space a f"
         ],
         "page": "code",
-        "chain": "Ask Visor",
+        "chain": "Agent",
         "hosted": "editor"
       },
       {
@@ -8765,7 +8765,7 @@
           "Space a s"
         ],
         "page": "code",
-        "chain": "Ask Visor",
+        "chain": "Agent",
         "hosted": "editor"
       },
       {
@@ -9011,7 +9011,7 @@
           "Space u w"
         ],
         "page": "code",
-        "chain": "UI",
+        "chain": "Toggles",
         "hosted": "editor"
       },
       {
@@ -9025,7 +9025,7 @@
           "Space u L"
         ],
         "page": "code",
-        "chain": "UI",
+        "chain": "Toggles",
         "hosted": "editor"
       },
       {
@@ -9039,7 +9039,7 @@
           "Space u g"
         ],
         "page": "code",
-        "chain": "UI",
+        "chain": "Toggles",
         "hosted": "editor"
       },
       {
@@ -9111,7 +9111,7 @@
           "Space a a"
         ],
         "page": "code",
-        "chain": "Review",
+        "chain": "Agent",
         "hosted": "editor"
       },
       {
@@ -9125,7 +9125,7 @@
           "Space a r"
         ],
         "page": "code",
-        "chain": "Review",
+        "chain": "Agent",
         "hosted": "editor"
       },
       {
@@ -9139,7 +9139,7 @@
           "Space a A"
         ],
         "page": "code",
-        "chain": "Review",
+        "chain": "Agent",
         "hosted": "editor"
       },
       {
@@ -9153,7 +9153,7 @@
           "Space a R"
         ],
         "page": "code",
-        "chain": "Review",
+        "chain": "Agent",
         "hosted": "editor"
       },
       {

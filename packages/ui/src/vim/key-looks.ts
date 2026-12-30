@@ -39,8 +39,8 @@ export type KeyLook = { icon: LucideIcon; color: string };
 
 const look = (icon: LucideIcon, name: string): KeyLook => ({ icon, color: `var(--${name})` });
 
-const CHAINS: Partial<Record<LeaderChain, KeyLook>> = {
-  'Ask Visor': look(Bot, 'teal'),
+const CHAINS: Record<LeaderChain, KeyLook> = {
+  Agent: look(Bot, 'teal'),
   Buffers: look(File, 'blue'),
   Changes: look(Diff, 'orange'),
   Code: look(CodeXml, 'yellow'),
@@ -51,7 +51,6 @@ const CHAINS: Partial<Record<LeaderChain, KeyLook>> = {
   Search: look(Search, 'orange'),
   Tests: look(FlaskConical, 'green'),
   Toggles: look(ToggleRight, 'teal'),
-  UI: look(ToggleRight, 'teal'),
   Windows: look(Columns2, 'blue'),
 };
 
