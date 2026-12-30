@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { useApp } from '@visor/cli-shared/app/context';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { useBrowse } from '@visor/cli-shared/navigation/useBrowse';
 import { openInBrowser } from '@visor/cli-shared/process/shell';
 import { isImageReference } from '@visor/shared/images/attachments';
@@ -28,11 +28,10 @@ const openImage = async (chats: ChatBackend, image: MessageImage, index: number)
 
 export const useOpenAttachment = () => {
   const { chats } = useApp();
-  const run = useRun();
   const browse = useBrowse();
 
   return (attachment: ShownAttachment) => {
     if (attachment.kind === 'file') browse(uploadPath(attachment.id));
-    else run(() => openImage(chats, attachment.image, attachment.index));
+    else attempt(() => openImage(chats, attachment.image, attachment.index));
   };
 };

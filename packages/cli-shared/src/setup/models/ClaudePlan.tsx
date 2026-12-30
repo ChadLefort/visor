@@ -1,5 +1,5 @@
 import { useCopy } from '@visor/cli-shared/hooks/useCopy';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { Picker } from '@visor/cli-shared/popup/Picker';
 import { CLAUDE_PLAN } from '@visor/shared/setup/provider-copy';
 import { useState } from 'react';
@@ -10,7 +10,6 @@ type ClaudePlanProps = { onLeave: (done?: boolean) => void };
 
 export const ClaudePlan = ({ onLeave }: ClaudePlanProps) => {
   const copy = useCopy();
-  const run = useRun();
   const check = useCheckClaudeCode();
   const [missing, setMissing] = useState(false);
 
@@ -46,7 +45,7 @@ export const ClaudePlan = ({ onLeave }: ClaudePlanProps) => {
           label: 'Check again',
           key: 'r',
           run: () =>
-            run(async () => {
+            attempt(async () => {
               setMissing(false);
 
               if (await check()) onLeave(true);

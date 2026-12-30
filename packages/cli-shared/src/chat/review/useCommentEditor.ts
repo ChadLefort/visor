@@ -1,4 +1,4 @@
-import { useToast } from '@visor/cli-shared/components/Toast';
+import { toast } from '@visor/cli-shared/components/Toast';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { MAX_REVIEW_TEXT } from '@visor/shared/code/comments';
 import { conversationDirectory } from '@visor/shared/code/file-mentions';
@@ -10,7 +10,6 @@ import { useSendComments } from '../threads/useSendComments';
 import type { Editor } from '../window/editor';
 
 export const useCommentEditor = (ticket: Ticket) => {
-  const { toast } = useToast();
   const store = useChatStore();
   const send = useSendComments(conversationDirectory(ticket));
 

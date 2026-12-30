@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
 import { answerKey } from '@visor/cli-shared/chat/backend/query-keys';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { showPopup } from '@visor/cli-shared/popup/page-popups';
 import { Picker } from '@visor/cli-shared/popup/Picker';
 import { icons } from '@visor/cli-shared/theme/icons';
@@ -13,7 +13,6 @@ import * as z from 'zod/mini';
 const ConfirmPassword = ({ password }: { password: string }) => {
   const { chats } = useApp();
   const client = useQueryClient();
-  const run = useRun();
   const [again, setAgain] = useState('');
   const matches = again === password;
 
@@ -32,7 +31,7 @@ const ConfirmPassword = ({ password }: { password: string }) => {
           label: 'Set password',
           detail: again && !matches ? PASSWORD_MISMATCH : undefined,
           isOld: !matches,
-          run: () => run(save),
+          run: () => attempt(save),
         },
       ]}
       empty=""

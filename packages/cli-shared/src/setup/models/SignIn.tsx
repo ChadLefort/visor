@@ -1,6 +1,6 @@
 import { useApp } from '@visor/cli-shared/app/context';
 import { useCopy } from '@visor/cli-shared/hooks/useCopy';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { Picker } from '@visor/cli-shared/popup/Picker';
 import type { PickerItem } from '@visor/cli-shared/popup/Picker';
 import type { NoteLine } from '@visor/cli-shared/popup/PickerNote';
@@ -57,7 +57,6 @@ const fieldOf = (prompt: Prompt, onText: (text: string) => void) =>
 const useLinkItems = (login: ModelLoginState | undefined, name: string): PickerItem[] => {
   const { chats } = useApp();
   const copy = useCopy();
-  const run = useRun();
   const url = login?.url ?? login?.code?.verificationUri;
 
   if (!url) return [];
@@ -72,7 +71,7 @@ const useLinkItems = (login: ModelLoginState | undefined, name: string): PickerI
       id: 'open',
       label: code ? `Open ${loginCode(code, name).host}` : 'Open sign-in page',
       key: 'o',
-      run: () => run(() => chats.browse(url)),
+      run: () => attempt(() => chats.browse(url)),
     },
     { id: 'address', label: 'Copy the address', key: 'a', run: () => copy(url) },
   ];
@@ -82,7 +81,6 @@ type SignInProps = { provider: ModelProvider; onLeave: (done: boolean) => void }
 
 export const SignIn = ({ provider, onLeave }: SignInProps) => {
   const { chats } = useApp();
-  const run = useRun();
   const start = useStartLogin();
   const readAgain = useReadAgain();
   const [answer, setAnswer] = useState('');
@@ -95,14 +93,14 @@ export const SignIn = ({ provider, onLeave }: SignInProps) => {
   const leave = () => {
     onLeave(login?.status === 'done');
 
-    run(async () => {
+    attempt(async () => {
       await chats.post(API_PATHS.cancelModelLogin, {}, z.unknown());
       await readAgain(API_PATHS.setupModels, API_PATHS.availableModels, API_PATHS.chatAgent);
     });
   };
 
   const send = (value: string) =>
-    run(async () => {
+    attempt(async () => {
       await chats.post(API_PATHS.answerModelLogin, { value }, z.unknown());
       await readAgain(API_PATHS.setupModels);
     });
@@ -130,7 +128,7 @@ export const SignIn = ({ provider, onLeave }: SignInProps) => {
             id: 'key',
             label: 'Use an API key instead',
             key: 'k',
-            run: () => run(() => start(provider, 'api_key')),
+            run: () => attempt(() => start(provider, 'api_key')),
           },
         ]
       : []),
@@ -139,7 +137,7 @@ export const SignIn = ({ provider, onLeave }: SignInProps) => {
   const again = {
     id: 'again',
     label: 'Try again',
-    run: () => run(() => start(provider, login?.method)),
+    run: () => attempt(() => start(provider, login?.method)),
   };
 
   const items = {

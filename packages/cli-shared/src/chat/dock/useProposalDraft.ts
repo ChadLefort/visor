@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { useToast } from '@visor/cli-shared/components/Toast';
+import { toast } from '@visor/cli-shared/components/Toast';
 import { errorMessage } from '@visor/cli-shared/error-message';
 import { useState } from 'react';
 
@@ -22,7 +22,6 @@ export const useProposalDraft = <Edit extends object>({
   save,
   start,
 }: ProposalDraftOptions<Edit>) => {
-  const { toast } = useToast();
   const [draft, setDraft] = useState<Draft<Edit>>();
   const basis = signature(proposed);
   const settled = draft && signature(draft.edit) === basis;

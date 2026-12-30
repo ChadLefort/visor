@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
 import { useRead } from '@visor/cli-shared/chat/backend/useRead';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { RowName } from '@visor/cli-shared/page/RowName';
 import type { PageRow } from '@visor/cli-shared/page/rows';
 import { showPopup } from '@visor/cli-shared/popup/page-popups';
@@ -33,7 +33,6 @@ import { Eye } from './Eye';
 const useName = () => {
   const { chats, setup } = useApp();
   const readAgain = useReadAgain();
-  const run = useRun();
   const owner = useRead({ path: AUTH_ENDPOINTS.session, schema: SessionSchema })?.owner;
 
   const { data: git } = useQuery({
@@ -57,7 +56,8 @@ const useName = () => {
     username: owner?.username,
     fromGit: isGuess,
     save,
-    ask: () => showPopup(<AskName name={name ?? ''} onName={(next) => run(() => save(next))} />),
+    ask: () =>
+      showPopup(<AskName name={name ?? ''} onName={(next) => attempt(() => save(next))} />),
   };
 };
 

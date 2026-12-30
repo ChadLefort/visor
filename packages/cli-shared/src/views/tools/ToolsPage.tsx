@@ -2,7 +2,7 @@ import { useApp } from '@visor/cli-shared/app/context';
 import { useEntryRows } from '@visor/cli-shared/app/entries';
 import { sharedSections } from '@visor/cli-shared/app/sections';
 import type { ViewParams } from '@visor/cli-shared/app/view';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { RowName } from '@visor/cli-shared/page/RowName';
 import { RowsPage } from '@visor/cli-shared/page/RowsPage';
 import { usePopupOnArrival } from '@visor/cli-shared/page/usePopupOnArrival';
@@ -22,7 +22,6 @@ import { usePortGroup } from './ports/usePortGroup';
 
 const useRerunRow = () => {
   const hex = useHex();
-  const run = useRun();
   const { initialView } = useApp();
   const save = useSaveSettings();
 
@@ -39,7 +38,7 @@ const useRerunRow = () => {
           rest="With everything you chose still in place"
         />
       ),
-      run: () => run(() => save({ setupComplete: false, setupRerun: true })),
+      run: () => attempt(() => save({ setupComplete: false, setupRerun: true })),
     },
   ];
 };

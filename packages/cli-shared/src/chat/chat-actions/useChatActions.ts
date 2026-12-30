@@ -1,6 +1,6 @@
 import { useApp } from '@visor/cli-shared/app/context';
-import { useToast } from '@visor/cli-shared/components/Toast';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { toast } from '@visor/cli-shared/components/Toast';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import type { Command } from '@visor/cli-shared/navigation/moves';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { removeLabel } from '@visor/shared/chats/removal';
@@ -25,8 +25,6 @@ type ChatAction = Command & { id: string };
 const useQuickActions = (ticket?: Ticket) => {
   const { chats } = useApp();
   const store = useChatStore();
-  const run = useRun();
-  const { toast } = useToast();
   const key = ticket?.key ?? '';
   const pinned = useDashboardPart((data) => isPinned(data, { kind: 'item', key })) ?? false;
   const archive = useArchive(key);
@@ -35,7 +33,7 @@ const useQuickActions = (ticket?: Ticket) => {
   const now = (action: () => Promise<unknown>, done: string) => () => {
     store.getState().open();
 
-    run(async () => {
+    attempt(async () => {
       await action();
       toast(done);
     });

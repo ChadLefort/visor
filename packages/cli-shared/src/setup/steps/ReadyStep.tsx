@@ -2,7 +2,7 @@ import { useApp } from '@visor/cli-shared/app/context';
 import { useProjects } from '@visor/cli-shared/chat/backend/live';
 import { useRead } from '@visor/cli-shared/chat/backend/useRead';
 import { Line } from '@visor/cli-shared/components/Line';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import type { PageRow } from '@visor/cli-shared/page/rows';
 import { useThemeStore } from '@visor/cli-shared/theme/appearance';
 import { useHex } from '@visor/cli-shared/theme/colors';
@@ -107,7 +107,6 @@ const useSummaries = ({ settings }: StepProps['flow']): Summary[] => {
 
 const useLoginRow = (): PageRow[] => {
   const { chats } = useApp();
-  const run = useRun();
   const readAgain = useReadAgain();
   const background = useRead({ path: API_PATHS.background, schema: BackgroundStatusSchema });
 
@@ -122,7 +121,7 @@ const useLoginRow = (): PageRow[] => {
       does: enabled ? 'Turn off' : 'Turn on',
       start: <SwitchRow label="Start Visor when you log in" on={enabled} />,
       run: () =>
-        run(async () => {
+        attempt(async () => {
           await chats.post(API_PATHS.background, { enabled: !enabled }, z.unknown());
           await readAgain(API_PATHS.background);
         }),

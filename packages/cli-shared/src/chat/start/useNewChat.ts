@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
-import { useToast } from '@visor/cli-shared/components/Toast';
+import { toast } from '@visor/cli-shared/components/Toast';
 import { errorMessage } from '@visor/cli-shared/error-message';
 import { placeRequest } from '@visor/shared/chats/chat-place';
 import type { StartVm } from '@visor/shared/chats/chats';
@@ -64,7 +64,6 @@ const useStartPlace = (launch: ChatPlace) => {
 
 const useStart = () => {
   const { chats } = useApp();
-  const { toast } = useToast();
   const store = useChatStore();
 
   return useMutation({
@@ -94,7 +93,6 @@ const useSendFirst = (
   { where, links }: ReturnType<typeof useStartPlace>,
   chosen?: AgentSettings,
 ) => {
-  const { toast } = useToast();
   const store = useChatStore();
   const { mutate, isPending } = useStart();
 
@@ -138,7 +136,6 @@ const useSendFirst = (
 };
 
 export const useNewChat = (launch: ChatPlace) => {
-  const { toast } = useToast();
   const store = useChatStore();
   const startPlace = useStartPlace(launch);
   const { where, trouble } = startPlace;

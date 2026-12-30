@@ -1,6 +1,6 @@
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
-import { useToast } from '@visor/cli-shared/components/Toast';
+import { toast } from '@visor/cli-shared/components/Toast';
 import { errorMessage } from '@visor/cli-shared/error-message';
 import { useBrowse } from '@visor/cli-shared/navigation/useBrowse';
 import { useOpenLink } from '@visor/cli-shared/navigation/useOpenLink';
@@ -25,7 +25,6 @@ import { useOpenStarted } from './useOpenStarted';
 
 const useStartTicket = (ticket: string) => {
   const { chats } = useApp();
-  const { toast } = useToast();
   const client = useQueryClient();
   const openStarted = useOpenStarted();
   const { ask, isAsking, question } = useStartQuestion(ticket);

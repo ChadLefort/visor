@@ -1,4 +1,4 @@
-import { useToast } from '@visor/cli-shared/components/Toast';
+import { toast } from '@visor/cli-shared/components/Toast';
 import { todoDraft, todoDraftProblem } from '@visor/shared/todos/todo-draft';
 import type { TodoDraft } from '@visor/shared/todos/todo-draft';
 import type { Todo } from '@visor/shared/todos/todo-list';
@@ -52,7 +52,6 @@ const dueEditor = ({ title }: Todo, save: Save): Editor => ({
 
 const useSave = () => {
   const store = useChatStore();
-  const { toast } = useToast();
   const { add, change } = useTodoWrites();
 
   const added = (todo: Todo) => {

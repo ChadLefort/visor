@@ -1,7 +1,7 @@
 import { basename } from 'node:path';
 
 import { useApp } from '@visor/cli-shared/app/context';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { imageType } from '@visor/shared/images/local-images';
 
 import { removeUpload, uploadFile } from '../backend/actions';
@@ -103,7 +103,6 @@ const createAttach = (store: ChatStore, chats: ChatBackend, draftKey: string) =>
 export const useAttachments = (draftKey: string) => {
   const { chats } = useApp();
   const store = useChatStore();
-  const run = useRun();
   const attach = createAttach(store, chats, draftKey);
 
   const keep = (kept: (current: readonly DraftAttachment[]) => readonly DraftAttachment[]) => {
@@ -126,7 +125,7 @@ export const useAttachments = (draftKey: string) => {
 
     draft(draftKey, found.rest);
     keepPasted(draftKey);
-    run(
+    attempt(
       () => attach.paths(found.paths),
       () => draft(draftKey, joinDrafts(store.getState().drafts[draftKey], found.text)),
     );

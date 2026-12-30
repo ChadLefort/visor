@@ -1,5 +1,5 @@
 import { useApp } from '@visor/cli-shared/app/context';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { usePopupHost } from '@visor/cli-shared/popup/host';
 import { Picker } from '@visor/cli-shared/popup/Picker';
 import type { PickerItem } from '@visor/cli-shared/popup/Picker';
@@ -37,7 +37,6 @@ const ModelMark = ({ provider }: { provider: string }) => {
 
 const useRefusals = () => {
   const { chats } = useApp();
-  const run = useRun();
   const marks = useDashboardPart(({ modelAvailability }) => modelAvailability?.marks);
 
   const refusal = ({ provider, id }: ModelOption) => {
@@ -47,7 +46,7 @@ const useRefusals = () => {
   };
 
   const retry = ({ provider, id }: ModelOption, then: () => void) =>
-    run(async () => {
+    attempt(async () => {
       await chats.post(API_PATHS.retryModel, { provider, modelId: id }, z.unknown());
       then();
     });

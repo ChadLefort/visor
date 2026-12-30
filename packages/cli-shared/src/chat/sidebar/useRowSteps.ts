@@ -1,5 +1,5 @@
 import { useApp } from '@visor/cli-shared/app/context';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { stepPlacement } from '@visor/shared/order/order';
 import { rowChange, withRowChange } from '@visor/shared/sections/row-change';
@@ -24,7 +24,6 @@ const orderedRows = (groups: readonly ChatGroup[]) =>
 
 export const useRowSteps = (groups: readonly ChatGroup[]) => {
   const { chats } = useApp();
-  const run = useRun();
   const { read, update } = useDashboardCache();
   const ordered = orderedRows(groups);
 
@@ -39,7 +38,7 @@ export const useRowSteps = (groups: readonly ChatGroup[]) => {
 
         update((dashboard) => withRowChange(dashboard, change));
 
-        run(
+        attempt(
           () => saveRowChange(chats, change),
           () =>
             update((dashboard) => ({

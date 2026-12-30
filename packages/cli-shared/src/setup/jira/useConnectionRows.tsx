@@ -1,4 +1,4 @@
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { RowName } from '@visor/cli-shared/page/RowName';
 import type { PageRow } from '@visor/cli-shared/page/rows';
 import { usePageStore } from '@visor/cli-shared/page/store';
@@ -20,7 +20,6 @@ const whoOf = ({ site, account }: JiraConnection) =>
 
 export const useConnectionRows = (connection?: JiraConnection): PageRow[] => {
   const hex = useHex();
-  const run = useRun();
   const { pick } = usePageStore().getState();
   const save = useSaveJiraLogin();
   const connected = connection?.connected ?? false;
@@ -38,7 +37,7 @@ export const useConnectionRows = (connection?: JiraConnection): PageRow[] => {
         body={JIRA_LOGIN_COPY.disconnectAbout}
         yes={JIRA_LOGIN_COPY.disconnect}
         danger
-        onYes={() => run(() => save({ remove: true }))}
+        onYes={() => attempt(() => save({ remove: true }))}
       />,
     );
 

@@ -1,6 +1,6 @@
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
-import { useToast } from '@visor/cli-shared/components/Toast';
+import { toast } from '@visor/cli-shared/components/Toast';
 import { errorMessage } from '@visor/cli-shared/error-message';
 import { API_PATHS } from '@visor/shared/api/api-paths';
 import type { StartVm } from '@visor/shared/chats/chats';
@@ -45,7 +45,6 @@ const useRefusal = (todo: Todo) => {
 
 export const useStartTodo = (todo: Todo, work: TodoWork | undefined) => {
   const { chats } = useApp();
-  const { toast } = useToast();
   const client = useQueryClient();
   const projects = useProjects();
   const workflows = useRunWorkflows(true)?.choices ?? [];

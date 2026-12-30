@@ -12,7 +12,7 @@ import type { AppearanceClient } from '../theme/appearance';
 import type { AppDefinition } from './definition';
 import type { View } from './view';
 
-type App = {
+export type App = {
   definition: AppDefinition;
   initialView?: View;
   config: CliConfig;

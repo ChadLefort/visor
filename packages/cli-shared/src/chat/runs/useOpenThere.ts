@@ -1,5 +1,5 @@
 import { useApp } from '@visor/cli-shared/app/context';
-import { useToast } from '@visor/cli-shared/components/Toast';
+import { toast } from '@visor/cli-shared/components/Toast';
 import { API_PATHS } from '@visor/shared/api/api-paths';
 import { withQuery } from '@visor/shared/api/route-path';
 import { InstanceOnlineSchema } from '@visor/shared/link/instances';
@@ -29,7 +29,6 @@ const answers = (backend: ChatBackend, url: string) =>
 
 export const useOpenThere = () => {
   const { chats } = useApp();
-  const { toast } = useToast();
 
   return async ({ url, name }: Instance, page: string) => {
     const signedIn = await signedInPage(chats, url, page);

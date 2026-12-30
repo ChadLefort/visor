@@ -1,6 +1,6 @@
 import { Spin } from '@visor/cli-shared/components/Spin';
 import { useNow } from '@visor/cli-shared/hooks/useNow';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import type { CliColor } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
@@ -100,7 +100,6 @@ export const useCouncilPanel = ({
   colorOf,
   actions,
 }: CouncilPanelOptions): DockList | undefined => {
-  const attempt = useRun();
   const members = run?.members ?? NOBODY;
 
   const stop =

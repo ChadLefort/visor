@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { useToast } from '@visor/cli-shared/components/Toast';
+import { toast } from '@visor/cli-shared/components/Toast';
 import { errorMessage } from '@visor/cli-shared/error-message';
 import { canChangeProject } from '@visor/shared/chats/before-worktree';
 import type { Ticket } from '@visor/shared/chats/ticket';
@@ -9,7 +9,6 @@ import { ProjectPicker } from '../pickers/ProjectPicker';
 import { useChat } from '../screen/store';
 
 const useChange = <Input,>(what: string, change: (input: Input) => Promise<unknown>) => {
-  const { toast } = useToast();
   const open = useChat((state) => state.open);
 
   const { mutate } = useMutation({

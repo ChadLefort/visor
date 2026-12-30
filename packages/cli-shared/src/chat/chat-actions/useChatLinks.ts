@@ -1,6 +1,6 @@
 import { useApp } from '@visor/cli-shared/app/context';
-import { useToast } from '@visor/cli-shared/components/Toast';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { toast } from '@visor/cli-shared/components/Toast';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { chatTickets } from '@visor/shared/chats/chats';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { linksOf, ticketPulls } from '@visor/shared/home/dashboard';
@@ -12,8 +12,6 @@ import { useLinkTodoChat } from '../work/useLinkTodoChat';
 
 export const useChatLinks = (ticket: Ticket) => {
   const { chats } = useApp();
-  const { toast } = useToast();
-  const run = useRun();
   const planning = usePlanning(ticket.key);
   const linkEvent = useLinkEvent();
   const linkTodo = useLinkTodoChat();
@@ -27,14 +25,14 @@ export const useChatLinks = (ticket: Ticket) => {
   ];
 
   const change = (choice: LinkChoice, set: boolean) => {
-    if (choice.kind === 'ticket') run(() => link({ ...choice, set }));
+    if (choice.kind === 'ticket') attempt(() => link({ ...choice, set }));
     else if (choice.kind === 'todo') linkTodo(choice.item.id, ticket.key, set);
     else if (choice.kind === 'event') {
       linkEvent({ id: choice.item.id, field: 'conversationKeys', linked: ticket.key, set });
     } else if (choice.kind === 'pull') {
       if (linksOf(ticket).pulls.some(({ id, fixed }) => fixed && id === choice.url)) {
         toast('A finished part opened this pull request, so it stays linked.', 'info');
-      } else run(() => link({ kind: 'pull', url: choice.url, set }));
+      } else attempt(() => link({ kind: 'pull', url: choice.url, set }));
     }
   };
 

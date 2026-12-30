@@ -1,6 +1,6 @@
 import { useApp } from '@visor/cli-shared/app/context';
 import { useReadQuery } from '@visor/cli-shared/chat/backend/useRead';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { RowName } from '@visor/cli-shared/page/RowName';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
@@ -48,7 +48,6 @@ const aboutFolder = ({ folder, skills }: SkillChecks) =>
 
 export const SkillsStep = ({ flow }: StepProps) => {
   const { chats } = useApp();
-  const run = useRun();
   const save = useSaveSettings();
   const readAgain = useReadAgain();
   const { data, error } = useSkillChecks();
@@ -68,7 +67,7 @@ export const SkillsStep = ({ flow }: StepProps) => {
         : {
             does: checked ? 'Leave out' : 'Include',
             run: () =>
-              run(() => save({ declinedSkills: declinedSkills(declined, name, !checked) })),
+              attempt(() => save({ declinedSkills: declinedSkills(declined, name, !checked) })),
           }),
     };
   });

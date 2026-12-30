@@ -1,4 +1,4 @@
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import type { PendingMessage } from '@visor/shared/chats/transcript';
@@ -31,7 +31,6 @@ export const useQueueList = (
   width: number,
 ): DockList | undefined => {
   const hex = useHex();
-  const run = useRun();
   const takeBack = useTakeBack(key, actions);
   const left = useRowLeft(pending.map(queueRow));
 
@@ -39,7 +38,7 @@ export const useQueueList = (
 
   const sendAll =
     pending.length > 1
-      ? () => run(() => actions.sendAllNow(pending.map(({ id }) => id)))
+      ? () => attempt(() => actions.sendAllNow(pending.map(({ id }) => id)))
       : undefined;
 
   const rows = pending.map((message): DockRow => {
@@ -47,7 +46,7 @@ export const useQueueList = (
     const row = queueRow(message);
 
     const leaves = (action: () => Promise<unknown>) => () =>
-      run(async () => {
+      attempt(async () => {
         await action();
         left(row);
       });

@@ -1,7 +1,7 @@
 import { decodePasteBytes } from '@opentui/core';
 import type { PasteEvent, TextareaRenderable } from '@opentui/core';
-import { useToast } from '@visor/cli-shared/components/Toast';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { toast } from '@visor/cli-shared/components/Toast';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
 import { imageType } from '@visor/shared/images/local-images';
 import type { RefObject } from 'react';
@@ -24,8 +24,6 @@ export const TOO_LONG = `A message holds up to ${MAX_MESSAGE_LENGTH.toLocaleStri
 export const usePaste = ({ box, draftKey, takesFiles }: PasteOptions) => {
   const store = useChatStore();
   const attach = useAttachments(draftKey);
-  const run = useRun();
-  const { toast } = useToast();
 
   const insert = (current: TextareaRenderable, pasted: string, paths: readonly string[]) => {
     const { editBuffer } = current;
@@ -53,10 +51,10 @@ export const usePaste = ({ box, draftKey, takesFiles }: PasteOptions) => {
 
     if (paths?.every((path) => imageType(path))) {
       event.preventDefault();
-      run(() => attach.paths(paths));
+      attempt(() => attach.paths(paths));
     } else if (takes && pasted === '' && hasClipboardImage()) {
       event.preventDefault();
-      run(attach.clipboard);
+      attempt(attach.clipboard);
     } else if (current.plainText.length + pasted.length > MAX_MESSAGE_LENGTH) {
       event.preventDefault();
       toast(TOO_LONG, 'error');

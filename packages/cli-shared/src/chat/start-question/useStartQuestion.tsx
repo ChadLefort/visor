@@ -1,6 +1,6 @@
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
-import { useToast } from '@visor/cli-shared/components/Toast';
+import { toast } from '@visor/cli-shared/components/Toast';
 import { errorMessage } from '@visor/cli-shared/error-message';
 import { API_PATHS } from '@visor/shared/api/api-paths';
 import { withQuery } from '@visor/shared/api/route-path';
@@ -46,7 +46,6 @@ const useRunsInNow = () => {
 };
 
 const useSteps = (about: string) => {
-  const { toast } = useToast();
   const client = useQueryClient();
   const answering = useRef<AbortController>(undefined);
   const mutationKey = startQuestionKey(about);

@@ -1,6 +1,6 @@
 import { useMutation, useMutationState, useQueryClient } from '@tanstack/react-query';
 import type { Mutation, MutationState } from '@tanstack/react-query';
-import { useToast } from '@visor/cli-shared/components/Toast';
+import { toast } from '@visor/cli-shared/components/Toast';
 import { WORKTREES_KEY } from '@visor/cli-shared/features/worktrees/queries';
 import { splitFailure } from '@visor/cli-shared/features/worktrees/runs';
 import type { Failure } from '@visor/cli-shared/features/worktrees/runs';
@@ -75,7 +75,6 @@ export const useRuns = () => {
 
 export const usePerform = () => {
   const queries = useQueryClient();
-  const { toast } = useToast();
   const reread = () => queries.invalidateQueries({ queryKey: WORKTREES_KEY });
 
   return useMutation({

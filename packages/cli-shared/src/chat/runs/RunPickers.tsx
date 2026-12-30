@@ -1,4 +1,4 @@
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { Picker } from '@visor/cli-shared/popup/Picker';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import type { Run } from '@visor/shared/workflow/orchestration';
@@ -14,7 +14,6 @@ type RunPickersProps = { snapshot: ConversationSnapshot; actions: ConversationAc
 type CarryOnProps = { run: Run; actions: ConversationActions };
 
 const CarryOnPicker = ({ run, actions }: CarryOnProps) => {
-  const attempt = useRun();
   const later = run.carryOn ?? [];
 
   return (
@@ -34,7 +33,6 @@ const CarryOnPicker = ({ run, actions }: CarryOnProps) => {
 };
 
 export const RunPickers = ({ snapshot, actions }: RunPickersProps) => {
-  const attempt = useRun();
   const overlay = useChat((state) => state.overlay);
   const target = useChat((state) => state.target);
   const { split, ticket } = snapshot;

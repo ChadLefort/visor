@@ -1,5 +1,5 @@
 import { useApp } from '@visor/cli-shared/app/context';
-import { useToast } from '@visor/cli-shared/components/Toast';
+import { toast } from '@visor/cli-shared/components/Toast';
 import { errorMessage } from '@visor/cli-shared/error-message';
 import { Picker } from '@visor/cli-shared/popup/Picker';
 import { useHex } from '@visor/cli-shared/theme/colors';
@@ -36,7 +36,6 @@ const BulkMenu = ({ items }: BulkProps) => {
 
 const BulkSnooze = ({ items }: BulkProps) => {
   const { chats } = useApp();
-  const { toast } = useToast();
   const open = useChat((state) => state.open);
   const count = chatCount(items.length);
 

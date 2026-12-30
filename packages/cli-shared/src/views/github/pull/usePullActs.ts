@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
-import { useToast } from '@visor/cli-shared/components/Toast';
+import { toast } from '@visor/cli-shared/components/Toast';
 import { useGithubQueries } from '@visor/cli-shared/features/github/queries';
 import { insideRex } from '@visor/cli-shared/features/rex/rex';
 import type { PaneMove } from '@visor/cli-shared/navigation/moves';
@@ -13,7 +13,6 @@ import { usePullConfirms } from './usePullConfirms';
 
 const useDiffTab = ({ number, base }: GithubPull) => {
   const { github } = useApp();
-  const { toast } = useToast();
 
   return async () => {
     const result = await github.openDiff(number, base);

@@ -1,5 +1,5 @@
-import { useToast } from '@visor/cli-shared/components/Toast';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { toast } from '@visor/cli-shared/components/Toast';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { icons } from '@visor/cli-shared/theme/icons';
 import type { ApplyCouncil, CouncilRun } from '@visor/shared/agents/council';
 import { memberTitle } from '@visor/shared/agents/council';
@@ -59,8 +59,6 @@ export const useLandingList = ({
   branch = 'this branch',
   actions,
 }: LandingOptions): DockList | undefined => {
-  const attempt = useRun();
-  const { toast } = useToast();
   const openAgent = useChat((state) => state.openAgent);
   const [chosen, setChosen] = useState<{ run: string; id: string }>();
 

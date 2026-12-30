@@ -1,5 +1,5 @@
 import { useApp } from '@visor/cli-shared/app/context';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { API_PATHS } from '@visor/shared/api/api-paths';
 import { withQuery } from '@visor/shared/api/route-path';
 import { withChat } from '@visor/shared/todos/planning-links';
@@ -14,7 +14,6 @@ const FoundSchema = z.object({ items: z.array(TodoSchema) });
 
 export const useLinkTodoChat = () => {
   const { chats } = useApp();
-  const run = useRun();
   const todos = useTodos();
   const { change } = useTodoWrites();
 
@@ -25,7 +24,7 @@ export const useLinkTodoChat = () => {
     );
 
   return (id: string, chat: string, set: boolean) =>
-    run(async () => {
+    attempt(async () => {
       const todo = await find(id);
 
       if (!todo) throw new Error('That todo is no longer listed.');

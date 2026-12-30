@@ -1,6 +1,6 @@
 import { useApp } from '@visor/cli-shared/app/context';
 import { Hints } from '@visor/cli-shared/components/Hints';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import type { Ticket } from '@visor/shared/chats/ticket';
@@ -166,7 +166,6 @@ type InterruptsOptions = Pick<MiddleProps, 'snapshot' | 'view'> &
   Pick<InterruptOptions, 'agent' | 'editor'> & { actions: ConversationActions };
 
 const useInterrupts = ({ snapshot, view, actions, agent, editor }: InterruptsOptions) => {
-  const run = useRun();
   const { ticket, permission } = snapshot;
   const stopping = stopAction(view, actions);
   const { clear } = useAttachments(draftKeyOf({ key: ticket.key, agent: agent?.id }));
@@ -174,7 +173,7 @@ const useInterrupts = ({ snapshot, view, actions, agent, editor }: InterruptsOpt
   return {
     asking: !agent && Boolean(view.question ?? permission),
     editor,
-    stop: stopping && (() => run(stopping)),
+    stop: stopping && (() => attempt(stopping)),
     clear,
   };
 };
@@ -188,12 +187,10 @@ type DockOptions = {
 };
 
 const useDock = ({ ticket, actions, lists, member, asking }: DockOptions) => {
-  const run = useRun();
-
   useDrawn({ dock: hasRows(lists), member, asking });
 
   return {
-    approval: approvalButton(ticket, () => run(() => actions.approve(ticket.stage))),
+    approval: approvalButton(ticket, () => attempt(() => actions.approve(ticket.stage))),
     lists,
   };
 };

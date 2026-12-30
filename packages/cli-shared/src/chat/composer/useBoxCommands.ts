@@ -1,5 +1,5 @@
 import { useApp } from '@visor/cli-shared/app/context';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { KEYS_COMMAND, VIM_COMMAND } from '@visor/shared/composer/slash-commands';
 import type { SlashCommand } from '@visor/shared/composer/slash-commands';
 
@@ -10,14 +10,13 @@ import { useChatStore } from '../screen/store';
 export const useBoxCommands = (draftKey: string, leave: () => void): SlashCommand[] => {
   const { chats } = useApp();
   const store = useChatStore();
-  const run = useRun();
   const { open, setLeader } = store.getState();
   const { named } = useAttachments(draftKey);
 
-  const toggleVim = () => run(() => saveVim(chats, !store.getState().vim));
+  const toggleVim = () => attempt(() => saveVim(chats, !store.getState().vim));
 
   const attach = (path: string) =>
-    run(
+    attempt(
       () => named(path),
       () => {
         const { drafts, draft } = store.getState();

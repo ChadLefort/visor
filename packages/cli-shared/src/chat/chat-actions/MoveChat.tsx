@@ -1,6 +1,6 @@
 import { useApp } from '@visor/cli-shared/app/context';
-import { useToast } from '@visor/cli-shared/components/Toast';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { toast } from '@visor/cli-shared/components/Toast';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { Picker } from '@visor/cli-shared/popup/Picker';
 import type { Ticket } from '@visor/shared/chats/ticket';
 
@@ -12,8 +12,6 @@ type MoveChatProps = { ticket: Ticket; onLeave: () => void };
 
 export const MoveChat = ({ ticket, onLeave }: MoveChatProps) => {
   const { chats } = useApp();
-  const { toast } = useToast();
-  const run = useRun();
   const open = useChat((state) => state.open);
   const projects = useProjects();
 
@@ -31,7 +29,7 @@ export const MoveChat = ({ ticket, onLeave }: MoveChatProps) => {
         run: () => {
           open();
 
-          run(async () => {
+          attempt(async () => {
             await conversationActions(chats, ticket.key).moveToProject(path);
             toast(`Moved to ${name}.`);
           });

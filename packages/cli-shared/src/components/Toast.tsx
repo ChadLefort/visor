@@ -7,18 +7,7 @@ import { create } from 'zustand';
 
 type ToastType = 'success' | 'error' | 'info';
 
-type ToastEntry = {
-  id: number;
-  message: string;
-  type: ToastType;
-};
-
-type ToastState = {
-  nextId: number;
-  toasts: ToastEntry[];
-  toast: (message: string, type?: ToastType) => void;
-  dismiss: (id: number) => void;
-};
+type ToastEntry = { message: string; type: ToastType };
 
 const TOAST_DURATION = 2500;
 
@@ -34,36 +23,26 @@ const toastColor: Record<ToastType, CliColor> = {
   info: 'blue',
 };
 
-const useToastStore = create<ToastState>()((set, get) => ({
-  nextId: 0,
-  toasts: [],
-  toast: (message, type = 'success') => {
-    const id = get().nextId;
+const useToastStore = create<{ latest?: ToastEntry }>()(() => ({}));
 
-    set((state) => ({
-      nextId: state.nextId + 1,
-      toasts: [...state.toasts, { id, message, type }],
-    }));
+export const toast = (message: string, type: ToastType = 'success') => {
+  const latest = { message, type };
 
-    setTimeout(() => {
-      get().dismiss(id);
-    }, TOAST_DURATION);
-  },
-  dismiss: (id) => {
-    set((state) => ({ toasts: state.toasts.filter((toast) => toast.id !== id) }));
-  },
-}));
+  useToastStore.setState({ latest });
 
-export const useToast = () => ({ toast: useToastStore((state) => state.toast) });
+  setTimeout(() => {
+    if (useToastStore.getState().latest === latest) useToastStore.setState({ latest: undefined });
+  }, TOAST_DURATION);
+};
+
+export const useToast = () => ({ toast });
 
 export const ToastDisplay = () => {
   const hex = useHex();
 
-  const toasts = useToastStore((state) => state.toasts);
+  const latest = useToastStore((state) => state.latest);
 
-  useEffect(() => () => useToastStore.setState({ toasts: [] }), []);
-
-  const latest = toasts.at(-1);
+  useEffect(() => () => useToastStore.setState({ latest: undefined }), []);
 
   if (!latest) {
     return null;

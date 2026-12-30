@@ -1,5 +1,5 @@
 import { useApp } from '@visor/cli-shared/app/context';
-import { useToast } from '@visor/cli-shared/components/Toast';
+import { toast } from '@visor/cli-shared/components/Toast';
 import { getWorktreePaths } from '@visor/cli-shared/features/worktrees/git';
 import type { RoutedWorktree, ServiceRoute } from '@visor/cli-shared/features/worktrees/overview';
 import { removeWithServices, startBeside } from '@visor/cli-shared/features/worktrees/runs';
@@ -20,7 +20,6 @@ const pickServices = (services: string[], begin: (services: string[]) => void) =
 
 const useStarts = () => {
   const { managed } = useApp();
-  const { toast } = useToast();
   const perform = usePerform();
   const begin = useBegin();
   const runs = useRuns();

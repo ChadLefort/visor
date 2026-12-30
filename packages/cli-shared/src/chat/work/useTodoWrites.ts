@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
-import { useToast } from '@visor/cli-shared/components/Toast';
+import { toast } from '@visor/cli-shared/components/Toast';
 import { errorMessage } from '@visor/cli-shared/error-message';
 import { API_PATHS } from '@visor/shared/api/api-paths';
 import { withPlacedTodo } from '@visor/shared/todos/placed-todo';
@@ -30,7 +30,6 @@ export const useTodoCache = () => {
 };
 
 const useTodoWrite = () => {
-  const { toast } = useToast();
   const client = useQueryClient();
   const refreshPlanning = useRefreshPlanning();
 
@@ -52,7 +51,6 @@ const useTodoWrite = () => {
 
 export const useTodoWrites = () => {
   const { chats } = useApp();
-  const { toast } = useToast();
   const { latest, place } = useTodoCache();
   const actions = todoActions(chats);
   const mutate = useTodoWrite();

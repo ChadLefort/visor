@@ -1,5 +1,5 @@
 import { useApp } from '@visor/cli-shared/app/context';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import type { Move } from '@visor/cli-shared/navigation/moves';
 import type { CommentChange } from '@visor/shared/chats/conversation';
 import type { Ticket } from '@visor/shared/chats/ticket';
@@ -27,10 +27,9 @@ const useCommentChange = (folder: string) => {
   const { chats } = useApp();
   const { update } = useDashboardCache();
   const store = useChatStore();
-  const run = useRun();
 
   return (key: string, change: CommentChange) =>
-    run(async () => {
+    attempt(async () => {
       await changeComment(chats, key, change);
 
       if (change.action === 'dismiss') store.getState().dismissSent(folder, change.id);

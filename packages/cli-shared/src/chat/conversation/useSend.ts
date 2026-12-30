@@ -1,6 +1,6 @@
 import { useRenderer } from '@opentui/react';
-import { useToast } from '@visor/cli-shared/components/Toast';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { toast } from '@visor/cli-shared/components/Toast';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { copyText } from '@visor/cli-shared/hooks/useSelectionClipboard';
 import { useOpenLink } from '@visor/cli-shared/navigation/useOpenLink';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
@@ -42,13 +42,12 @@ const useCommandTools = (ticket: Ticket, wanted: boolean) => ({
 
 const useDeliver = (draftKey: string, ticket: Ticket) => {
   const store = useChatStore();
-  const run = useRun();
 
   return (
     { take, giveBack, carried }: Outgoing,
     action: (taken: ReturnType<Outgoing['take']>) => Promise<unknown>,
   ) =>
-    run(async () => {
+    attempt(async () => {
       const { markSent, unstash } = store.getState();
 
       await action(take());
@@ -61,8 +60,6 @@ export const useSend = (options: SendOptions) => {
   const { snapshot, agent, actions, stop, draftKey, tall, leave } = options;
   const renderer = useRenderer();
   const store = useChatStore();
-  const run = useRun();
-  const { toast } = useToast();
   const slashing = useChat((state) => (state.drafts[draftKey] ?? '').startsWith('/'));
   const tools = useCommandTools(snapshot.ticket, slashing);
 
@@ -77,7 +74,7 @@ export const useSend = (options: SendOptions) => {
           actions,
           stop,
           store,
-          run: (action) => run(action, giveBack),
+          run: (action) => attempt(action, giveBack),
           say: (message) => toast(message, 'info'),
           copy: (text) => {
             copyText(renderer, text);

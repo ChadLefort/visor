@@ -1,7 +1,7 @@
 import { TextAttributes } from '@opentui/core';
 import type { TextareaRenderable } from '@opentui/core';
 import { press } from '@visor/cli-shared/components/press';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { keyName } from '@visor/cli-shared/navigation/key-name';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
@@ -193,7 +193,6 @@ const useFirstPick = ({ choices, own, drafting }: AnswerOptions) => {
 
 const useAnswer = (options: AnswerOptions) => {
   const { choices, own, onPick, onUp } = options;
-  const run = useRun();
   const box = useRef<TextareaRenderable>(null);
   const [selected, select] = useFirstPick(options);
   const [answered, setAnswered] = useState(false);
@@ -202,7 +201,7 @@ const useAnswer = (options: AnswerOptions) => {
     if (answered) return;
 
     setAnswered(true);
-    run(action, () => setAnswered(false));
+    attempt(action, () => setAnswered(false));
   };
 
   const answer = (index: number) => {

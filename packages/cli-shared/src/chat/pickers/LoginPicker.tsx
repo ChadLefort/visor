@@ -1,4 +1,4 @@
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { Picker } from '@visor/cli-shared/popup/Picker';
 import type { PickerItem } from '@visor/cli-shared/popup/Picker';
 import { ClaudePlan } from '@visor/cli-shared/setup/models/ClaudePlan';
@@ -15,7 +15,6 @@ type LoginPickerProps = { onLeave: () => void };
 
 export const LoginPicker = ({ onLeave }: LoginPickerProps) => {
   const hex = useHex();
-  const run = useRun();
   const start = useStartLogin();
   const { data, error } = useLogins();
   const [chosen, setChosen] = useState<ModelProvider>();
@@ -37,7 +36,7 @@ export const LoginPicker = ({ onLeave }: LoginPickerProps) => {
       </span>
     ),
     run: () =>
-      run(async () => {
+      attempt(async () => {
         if (!signsItselfIn(provider)) await start(provider);
 
         setChosen(provider);

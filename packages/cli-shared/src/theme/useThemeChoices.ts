@@ -1,5 +1,5 @@
 import { useApp } from '@visor/cli-shared/app/context';
-import { useToast } from '@visor/cli-shared/components/Toast';
+import { toast } from '@visor/cli-shared/components/Toast';
 import { AUTO_THEME, autoTheme, BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
 import { useEffect } from 'react';
 
@@ -12,7 +12,6 @@ export const useThemeChoices = () => {
   const { appearance: client } = useApp();
   const appearance = useThemeStore((state) => state.appearance);
   const scheme = useThemeStore((state) => state.scheme);
-  const { toast } = useToast();
   const chosen = appearance?.theme ?? AUTO_THEME;
 
   const choices = [

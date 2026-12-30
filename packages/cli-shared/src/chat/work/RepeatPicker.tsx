@@ -1,4 +1,4 @@
-import { useToast } from '@visor/cli-shared/components/Toast';
+import { toast } from '@visor/cli-shared/components/Toast';
 import { Picker } from '@visor/cli-shared/popup/Picker';
 import { WEEK_DAYS } from '@visor/shared/crons/crons';
 import {
@@ -23,7 +23,6 @@ type DaysProps = {
 };
 
 const DaysPicker = ({ about, repeat, onChange, onLeave }: DaysProps) => {
-  const { toast } = useToast();
   const [days, setDays] = useState(repeat.days);
 
   const toggle = (day: number) => {

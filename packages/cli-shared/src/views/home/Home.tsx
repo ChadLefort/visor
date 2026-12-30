@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useAppConfig } from '@visor/cli-shared/app/context';
-import { useToast } from '@visor/cli-shared/components/Toast';
+import { toast } from '@visor/cli-shared/components/Toast';
 import { githubKey } from '@visor/cli-shared/features/github/queries';
 import { JIRA_ISSUES_KEY } from '@visor/cli-shared/features/jira/queries';
 import { WORKTREES_KEY } from '@visor/cli-shared/features/worktrees/queries';
@@ -19,7 +19,6 @@ const READ_FROM = [githubKey(), JIRA_ISSUES_KEY, WORKTREES_KEY];
 
 const HomeRows = () => {
   const client = useQueryClient();
-  const { toast } = useToast();
   const openView = useOpenView();
   const usage = useAiUsageQuery(useAppConfig().ai_usage);
 

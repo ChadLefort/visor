@@ -1,4 +1,4 @@
-import { useToast } from '@visor/cli-shared/components/Toast';
+import { toast } from '@visor/cli-shared/components/Toast';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { SPLIT_LINE_LIMIT } from '@visor/shared/workflow/orchestration';
 import type { SplitLine } from '@visor/shared/workflow/orchestration';
@@ -42,7 +42,6 @@ const readinessCell = (split: SplitDraft, { id }: SplitLine): DockCell | undefin
 };
 
 export const useSplitList = (split: SplitDraft, width: number): DockList | undefined => {
-  const { toast } = useToast();
   const open = useChat((state) => state.open);
   const edit = useChat((state) => state.edit);
   const select = useChat((state) => state.select);

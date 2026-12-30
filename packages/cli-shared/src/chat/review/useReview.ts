@@ -1,5 +1,5 @@
 import type { ScrollBoxRenderable } from '@opentui/core';
-import { useToast } from '@visor/cli-shared/components/Toast';
+import { toast } from '@visor/cli-shared/components/Toast';
 import type { Move } from '@visor/cli-shared/navigation/moves';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { REVIEW_RANGE_ERROR } from '@visor/shared/code/review';
@@ -32,7 +32,6 @@ export const useReview = ({
   reading,
   box,
 }: ReviewOptions) => {
-  const { toast } = useToast();
   const pieces = useRef<DrawnPieces>(new Map());
   const edit = useChat((state) => state.edit);
   const { comments } = useChat((state) => state.attached[ticket.key]) ?? NOTHING_ATTACHED;

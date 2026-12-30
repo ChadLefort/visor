@@ -1,5 +1,5 @@
 import type { ChatAbout } from '@visor/cli-shared/app/view';
-import { useToast } from '@visor/cli-shared/components/Toast';
+import { toast } from '@visor/cli-shared/components/Toast';
 import { errorMessage } from '@visor/cli-shared/error-message';
 import { useExit } from '@visor/cli-shared/hooks/useExit';
 import { OpenViewProvider } from '@visor/cli-shared/navigation/useOpenLink';
@@ -28,7 +28,6 @@ export const ChatView = ({ chat, about, onBack }: ChatViewProps) => {
   const [store] = useState(() => createChatStore({ key: chat, ...readChoices() }));
   const { dashboard, connection } = useLiveDashboard();
   const place = useChatPlace();
-  const { toast } = useToast();
   const vim = dashboard?.vim ?? false;
 
   useEffect(() => store.getState().setVim(vim), [store, vim]);
@@ -38,7 +37,7 @@ export const ChatView = ({ chat, about, onBack }: ChatViewProps) => {
       keepDrafts(store, (error) =>
         toast(`Your drafts can't be saved: ${errorMessage(error)}`, 'error'),
       ),
-    [store, toast],
+    [store],
   );
 
   useEffect(() => {
@@ -50,7 +49,7 @@ export const ChatView = ({ chat, about, onBack }: ChatViewProps) => {
       keepChoices(store, (error) =>
         toast(`Your choice can't be saved: ${errorMessage(error)}`, 'error'),
       ),
-    [store, toast],
+    [store],
   );
 
   const leave = () => {

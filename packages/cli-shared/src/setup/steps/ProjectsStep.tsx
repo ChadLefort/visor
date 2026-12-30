@@ -4,8 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
 import { useProjects } from '@visor/cli-shared/chat/backend/live';
 import { DirectoryPicker } from '@visor/cli-shared/chat/start/DirectoryPicker';
-import { useToast } from '@visor/cli-shared/components/Toast';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { toast } from '@visor/cli-shared/components/Toast';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { RowName } from '@visor/cli-shared/page/RowName';
 import { usePageStore } from '@visor/cli-shared/page/store';
 import { closePopup, showPopup } from '@visor/cli-shared/popup/page-popups';
@@ -54,18 +54,16 @@ const FoundRepositories = ({ folder, found, onAdd }: FoundRepositoriesProps) => 
 
 const useAdding = (known: ReadonlySet<string>) => {
   const { chats } = useApp();
-  const run = useRun();
-  const { toast } = useToast();
   const { pick } = usePageStore().getState();
 
   const add = (paths: string[]) =>
-    run(async () => {
+    attempt(async () => {
       await chats.post(API_PATHS.projects, { paths }, z.unknown());
       pick('projects', 'continue');
     });
 
   const look = (folder: string, label: string) =>
-    run(async () => {
+    attempt(async () => {
       const all = await chats.get(
         withQuery(API_PATHS.projectRepositories, { folder }),
         FoundSchema,

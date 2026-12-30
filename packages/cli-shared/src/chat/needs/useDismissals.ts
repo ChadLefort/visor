@@ -1,6 +1,6 @@
 import { useApp } from '@visor/cli-shared/app/context';
-import { useToast } from '@visor/cli-shared/components/Toast';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { toast } from '@visor/cli-shared/components/Toast';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
 import {
   activeDismissals,
@@ -17,8 +17,6 @@ import { leaderKeysTo } from '../keys/leader';
 
 export const useDismissals = () => {
   const { chats } = useApp();
-  const { toast } = useToast();
-  const run = useRun();
 
   return {
     dismissed:
@@ -26,7 +24,7 @@ export const useDismissals = () => {
         activeDismissals(needDismissals, Date.now()).map(dismissedNeed),
       ) ?? [],
     dismiss: (need: NeedsYouItem, mode: NeedDismissalMode) =>
-      run(async () => {
+      attempt(async () => {
         const options = { now: Date.now(), timeZone: localTimeZone() };
 
         await writeDismissals(chats, { add: [needDismissal(need, mode, options)] });
@@ -36,7 +34,7 @@ export const useDismissals = () => {
         );
       }),
     restore: (key: string) =>
-      run(async () => {
+      attempt(async () => {
         await writeDismissals(chats, { remove: [key] });
         toast('Restored.');
       }),

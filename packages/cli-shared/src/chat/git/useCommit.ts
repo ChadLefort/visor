@@ -1,5 +1,5 @@
 import { useApp } from '@visor/cli-shared/app/context';
-import { useToast } from '@visor/cli-shared/components/Toast';
+import { toast } from '@visor/cli-shared/components/Toast';
 import { errorMessage } from '@visor/cli-shared/error-message';
 import type { GitAction, GitStatus } from '@visor/shared/git/git';
 import { useEffect, useRef, useState } from 'react';
@@ -21,7 +21,6 @@ export const finishCommit = (store: ChatStore, chat: string) => {
 
 const useGenerate = (chat: string) => {
   const { chats } = useApp();
-  const { toast } = useToast();
   const store = useChatStore();
   const [generating, setGenerating] = useState(false);
   const asked = useRef<AbortController>(undefined);

@@ -1,6 +1,6 @@
 import { useMutation, useMutationState, useQueryClient } from '@tanstack/react-query';
 import type { Mutation } from '@tanstack/react-query';
-import { useToast } from '@visor/cli-shared/components/Toast';
+import { toast } from '@visor/cli-shared/components/Toast';
 import { errorMessage } from '@visor/cli-shared/error-message';
 import { resultData } from '@visor/cli-shared/result';
 import type { Result } from '@visor/cli-shared/result';
@@ -45,7 +45,6 @@ export const useJob = (): Job | undefined => {
 
 export const useStartJob = () => {
   const jobs = useQueryClient().getMutationCache();
-  const { toast } = useToast();
 
   const { mutate } = useMutation({
     mutationKey: JOB_KEY,

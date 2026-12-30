@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
-import { useToast } from '@visor/cli-shared/components/Toast';
+import { toast } from '@visor/cli-shared/components/Toast';
 import { githubKey } from '@visor/cli-shared/features/github/queries';
 import { Ask } from '@visor/cli-shared/popup/Ask';
 import { showPopup } from '@visor/cli-shared/popup/page-popups';
@@ -13,7 +13,6 @@ export const usePullConfirms = (pull: GithubPull) => {
   const { number, repository, head = '' } = pull;
   const { github } = useApp();
   const queries = useQueryClient();
-  const { toast } = useToast();
 
   const tell = async (done: string, work: Promise<Result>) => {
     const result = await work;

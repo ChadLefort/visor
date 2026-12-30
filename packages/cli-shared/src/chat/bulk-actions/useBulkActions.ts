@@ -1,6 +1,6 @@
 import { useRenderer } from '@opentui/react';
 import { useApp } from '@visor/cli-shared/app/context';
-import { useToast } from '@visor/cli-shared/components/Toast';
+import { toast } from '@visor/cli-shared/components/Toast';
 import { errorMessage } from '@visor/cli-shared/error-message';
 import { copyText } from '@visor/cli-shared/hooks/useSelectionClipboard';
 import type { Command } from '@visor/cli-shared/navigation/moves';
@@ -41,7 +41,6 @@ const jiraLinks = async (chats: ChatBackend, items: readonly Picked[]) => {
 type Task = { done: string; failed: string; run: () => Promise<unknown> };
 
 const useBulkRun = () => {
-  const { toast } = useToast();
   const store = useChatStore();
 
   return ({ done, failed, run }: Task) =>

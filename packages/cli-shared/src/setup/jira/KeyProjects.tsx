@@ -1,5 +1,5 @@
 import { useProjects } from '@visor/cli-shared/chat/backend/live';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { closePopup } from '@visor/cli-shared/popup/page-popups';
 import { Picker } from '@visor/cli-shared/popup/Picker';
 import { relinkedKey } from '@visor/shared/jira/jira-setup';
@@ -7,7 +7,6 @@ import { relinkedKey } from '@visor/shared/jira/jira-setup';
 import { useSaveSettings, useSetupSettings } from '../flow/settings';
 
 export const KeyProjects = ({ projectKey }: { projectKey: string }) => {
-  const run = useRun();
   const save = useSaveSettings();
   const projects = useProjects();
   const links = useSetupSettings().data?.settings.jiraProjects ?? {};
@@ -18,7 +17,7 @@ export const KeyProjects = ({ projectKey }: { projectKey: string }) => {
       ? linked.filter((each) => each !== path)
       : [...linked, path];
 
-    run(() => save({ jiraProjects: relinkedKey(links, projectKey, paths) }));
+    attempt(() => save({ jiraProjects: relinkedKey(links, projectKey, paths) }));
   };
 
   return (

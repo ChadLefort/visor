@@ -1,6 +1,6 @@
 import { useApp } from '@visor/cli-shared/app/context';
-import { useToast } from '@visor/cli-shared/components/Toast';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { toast } from '@visor/cli-shared/components/Toast';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import type { Command } from '@visor/cli-shared/navigation/moves';
 import { icons } from '@visor/cli-shared/theme/icons';
 
@@ -12,8 +12,6 @@ import { useChatTicket } from './useChatTicket';
 export const useArchive = (key?: string) => {
   const { chats } = useApp();
   const store = useChatStore();
-  const run = useRun();
-  const { toast } = useToast();
   const archived = Boolean(useChatTicket(key)?.archivedAt);
 
   const toggle = () => {
@@ -21,7 +19,7 @@ export const useArchive = (key?: string) => {
 
     store.getState().open();
 
-    run(async () => {
+    attempt(async () => {
       await setArchived(chats, { key, archived: !archived });
 
       if (archived) return toast('Back with your other chats.');

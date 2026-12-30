@@ -1,4 +1,4 @@
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { Picker } from '@visor/cli-shared/popup/Picker';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
@@ -31,7 +31,6 @@ const useStops = (project?: string) => {
 };
 
 export const CombinePicker = ({ runs, actions }: CombinePickerProps) => {
-  const attempt = useRun();
   const open = useChat((state) => state.open);
   const [unticked, setUnticked] = useState<readonly string[]>([]);
   const [stopping, setStopping] = useState(false);

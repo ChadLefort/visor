@@ -1,6 +1,6 @@
 import { useApp } from '@visor/cli-shared/app/context';
-import { useToast } from '@visor/cli-shared/components/Toast';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { toast } from '@visor/cli-shared/components/Toast';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { Picker } from '@visor/cli-shared/popup/Picker';
 import { icons } from '@visor/cli-shared/theme/icons';
 import type { Ticket } from '@visor/shared/chats/ticket';
@@ -84,14 +84,12 @@ export const SnoozePicker = ({ about, onSnooze, onLeave }: SnoozeProps) => {
 
 export const SnoozeChat = ({ ticket, onLeave }: { ticket: Ticket; onLeave: () => void }) => {
   const { chats } = useApp();
-  const { toast } = useToast();
-  const run = useRun();
   const open = useChat((state) => state.open);
 
   const snooze: SnoozeUntil = (until) => {
     open();
 
-    run(async () => {
+    attempt(async () => {
       await snoozeChat(chats, ticket.key, until);
       toast(`Snoozed until ${snoozeTimeLabel(until)}.`);
     });

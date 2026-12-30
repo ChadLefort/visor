@@ -1,6 +1,6 @@
 import type { KeyEvent, TextareaRenderable } from '@opentui/core';
-import { useToast } from '@visor/cli-shared/components/Toast';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { toast } from '@visor/cli-shared/components/Toast';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { keyName } from '@visor/cli-shared/navigation/key-name';
 import type { PaneMove } from '@visor/cli-shared/navigation/moves';
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
@@ -120,7 +120,6 @@ const useInsertKeys = ({ box, place, send, onLeave, onUp }: InsertKeysOptions) =
 type AttachMovesOptions = Pick<ComposerKeysOptions, 'box' | 'draftKey' | 'takesFiles'>;
 
 const useAttachMoves = ({ box, draftKey, takesFiles }: AttachMovesOptions) => {
-  const run = useRun();
   const { attachPasted, clipboard, removeLast } = useAttachments(draftKey);
 
   return ({ attachments, drafts, pasted }: ChatState): PaneMove[] => {
@@ -135,7 +134,7 @@ const useAttachMoves = ({ box, draftKey, takesFiles }: AttachMovesOptions) => {
     const label = last && !drafts[draftKey] ? `Remove ${attachmentKind(last)}` : undefined;
 
     return [
-      { key: 'ctrl+v', run: () => run(clipboard) },
+      { key: 'ctrl+v', run: () => attempt(clipboard) },
       ...(count ? [{ key: 'ctrl+s', label: offered, run: attachPasted }] : []),
       ...(last && atStart ? [{ key: 'backspace', label, run: removeLast }] : []),
     ];
@@ -147,7 +146,6 @@ const useSendDraft = (
   place: (next: DraftEdit) => void,
 ) => {
   const store = useChatStore();
-  const { toast } = useToast();
 
   return () => {
     const { attachments } = store.getState();

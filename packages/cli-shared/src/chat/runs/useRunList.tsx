@@ -1,5 +1,5 @@
-import { useToast } from '@visor/cli-shared/components/Toast';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { toast } from '@visor/cli-shared/components/Toast';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import type { Move, PaneMove } from '@visor/cli-shared/navigation/moves';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { worksInVm } from '@visor/shared/chats/ticket';
@@ -57,8 +57,6 @@ const useRunMoves = (
 ): ((run: Run) => PaneMove[]) => {
   const combinable = split?.combinable ?? [];
   const store = useChatStore();
-  const attempt = useRun();
-  const { toast } = useToast();
   const openRun = useOpenRun();
   const { open } = store.getState();
 

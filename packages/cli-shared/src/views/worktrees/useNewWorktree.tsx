@@ -2,7 +2,7 @@ import { join } from 'node:path';
 
 import { useApp } from '@visor/cli-shared/app/context';
 import type { ViewParams } from '@visor/cli-shared/app/view';
-import { useToast } from '@visor/cli-shared/components/Toast';
+import { toast } from '@visor/cli-shared/components/Toast';
 import { rebuildAfterInstall } from '@visor/cli-shared/features/env-tools/fresh';
 import { executeWorktreeCreate, getWorktreePaths } from '@visor/cli-shared/features/worktrees/git';
 import type { WorktreesOverview } from '@visor/cli-shared/features/worktrees/overview';
@@ -39,7 +39,6 @@ const useProfiles = () => {
 
 const useArrive = ({ fromCommand, onMade }: Omit<NewWorktreeOptions, 'overview'>) => {
   const { openShell, openVmShell } = useOpenShell();
-  const { toast } = useToast();
   const shown = useShown();
 
   return ({ path, runtime, profile }: Made) => {

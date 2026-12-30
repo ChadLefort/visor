@@ -1,7 +1,7 @@
 import { Hints } from '@visor/cli-shared/components/Hints';
 import type { Hint } from '@visor/cli-shared/components/Hints';
-import { useToast } from '@visor/cli-shared/components/Toast';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { toast } from '@visor/cli-shared/components/Toast';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import type { CliColors } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
@@ -106,8 +106,6 @@ const StartHints = ({ width }: { width: number }) => {
 
 const useStartCommands = (chat: NewChat, leave: () => void) => {
   const store = useChatStore();
-  const { toast } = useToast();
-  const run = useRun();
   const showThinking = useShowThinking();
   const { settings, choose } = chat;
   const slashing = useChat((state) => (state.drafts[NEW_CHAT_DRAFT] ?? '').startsWith('/'));
@@ -123,7 +121,7 @@ const useStartCommands = (chat: NewChat, leave: () => void) => {
     onThinking: (thinkingLevel) => {
       if (settings) choose({ ...settings, thinkingLevel });
     },
-    onShowThinking: (on) => run(() => showThinking(on)),
+    onShowThinking: (on) => attempt(() => showThinking(on)),
     say: (message) => toast(message, 'info'),
   });
 };

@@ -1,4 +1,4 @@
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { suggestedReplies } from '@visor/shared/composer/suggested-replies';
 import { useState } from 'react';
@@ -12,7 +12,6 @@ export const useOffer = (
   actions: ConversationActions,
   draft: string,
 ) => {
-  const run = useRun();
   const [dismissed, setDismissed] = useState<string>();
   const offer = suggestedReplies(messages, ticket.dismissedReplies);
 
@@ -25,7 +24,7 @@ export const useOffer = (
     dismiss: () => {
       setDismissed(offer.id);
 
-      run(
+      attempt(
         () => actions.dismissReplies(offer.id),
         () => setDismissed(undefined),
       );

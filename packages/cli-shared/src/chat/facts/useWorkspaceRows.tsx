@@ -1,6 +1,6 @@
 import { useApp } from '@visor/cli-shared/app/context';
 import { useCopy } from '@visor/cli-shared/hooks/useCopy';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { useBrowse } from '@visor/cli-shared/navigation/useBrowse';
 import { API_PATHS } from '@visor/shared/api/api-paths';
 import { canChangeProject } from '@visor/shared/chats/before-worktree';
@@ -28,7 +28,6 @@ type Change = (overlay: Overlay) => { end: string; run: () => void };
 export const useWorkspaceRows = (ticket: Ticket): PanelRow[] => {
   const { chats } = useApp();
   const copy = useCopy();
-  const run = useRun();
   const browse = useBrowse();
   const open = useChat((state) => state.open);
   const { workspace, branch, repository } = ticket;
@@ -70,7 +69,7 @@ export const useWorkspaceRows = (ticket: Ticket): PanelRow[] => {
       fact(service, '', {
         id: `phone-${service}`,
         end: 'Open on phone',
-        run: () => run(() => conversationActions(chats, ticket.key).phone(service)),
+        run: () => attempt(() => conversationActions(chats, ticket.key).phone(service)),
       }),
     ),
   ];

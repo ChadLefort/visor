@@ -1,7 +1,7 @@
 import { TextAttributes } from '@opentui/core';
 import { useAppConfig } from '@visor/cli-shared/app/context';
 import { usePane } from '@visor/cli-shared/app/pane';
-import { useToast } from '@visor/cli-shared/components/Toast';
+import { toast } from '@visor/cli-shared/components/Toast';
 import { getUsageColor } from '@visor/cli-shared/features/ai-usage/formatting';
 import type { ProviderResult, UsageLimit } from '@visor/cli-shared/features/ai-usage/types';
 import { useNow } from '@visor/cli-shared/hooks/useNow';
@@ -102,7 +102,6 @@ const useUsageRows = (usage: ReturnType<typeof useAiUsageQuery>, showMore: boole
 const UsageList = () => {
   const usage = useAiUsageQuery(useAppConfig().ai_usage);
   const [showMore, setShowMore] = useState(false);
-  const { toast } = useToast();
 
   const refresh = () => {
     if (usage.loading) return;

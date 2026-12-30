@@ -1,4 +1,4 @@
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { apiPath } from '@visor/shared/api/api-paths';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 
@@ -28,7 +28,6 @@ type OverlaysProps = {
 };
 
 export const Overlays = ({ snapshot, actions, split, council, git }: OverlaysProps) => {
-  const run = useRun();
   const overlay = useChat((state) => state.overlay);
   const { key, summary } = snapshot.ticket;
   const catalog = apiPath('chatModels', { key });
@@ -55,7 +54,7 @@ export const Overlays = ({ snapshot, actions, split, council, git }: OverlaysPro
       <AgentPickers
         current={snapshot.agent}
         catalog={catalog}
-        onChoose={(chosen) => run(() => actions.settings(chosen))}
+        onChoose={(chosen) => attempt(() => actions.settings(chosen))}
       />
     </>
   );

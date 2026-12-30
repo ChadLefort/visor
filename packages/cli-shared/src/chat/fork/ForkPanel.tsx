@@ -1,7 +1,7 @@
 import { TextAttributes } from '@opentui/core';
 import { useRenderer } from '@opentui/react';
 import { press } from '@visor/cli-shared/components/press';
-import { useToast } from '@visor/cli-shared/components/Toast';
+import { toast } from '@visor/cli-shared/components/Toast';
 import { errorMessage } from '@visor/cli-shared/error-message';
 import { copyText } from '@visor/cli-shared/hooks/useSelectionClipboard';
 import { keyName } from '@visor/cli-shared/navigation/key-name';
@@ -55,7 +55,6 @@ const actionLabel = ({ isPending, isError, isSuccess, data }: ReturnType<typeof 
 export const ForkPanel = ({ chat, name }: { chat: string; name: string }) => {
   const hex = useHex();
   const renderer = useRenderer();
-  const { toast } = useToast();
   const open = useChat((state) => state.open);
   const fork = usePiFork(chat);
   const { data, error, isPending, isSuccess, mutate } = fork;

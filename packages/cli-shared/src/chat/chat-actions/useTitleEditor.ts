@@ -1,5 +1,5 @@
-import { useToast } from '@visor/cli-shared/components/Toast';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { toast } from '@visor/cli-shared/components/Toast';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { MAX_CHAT_TITLE, RENAME_CHAT_ERROR } from '@visor/shared/chats/chats';
 import type { Ticket } from '@visor/shared/chats/ticket';
 
@@ -12,8 +12,6 @@ export const useTitleEditor = (
   { rename }: ConversationActions,
 ): Editor => {
   const store = useChatStore();
-  const { toast } = useToast();
-  const run = useRun();
 
   const keep = (title: string) =>
     store.getState().draft(draftKeyOf({ key, editing: { what: 'title' } }), title);
@@ -33,7 +31,7 @@ export const useTitleEditor = (
       }
 
       if (title && title !== summary) {
-        run(
+        attempt(
           () => rename(title),
           () => keep(title),
         );

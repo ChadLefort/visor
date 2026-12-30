@@ -9,7 +9,7 @@ import {
 import type { MutationState } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
 import { errorMessage } from '@visor/cli-shared/error-message';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { actionVerb, ASKED, runsDirectly } from '@visor/shared/git/action-words';
 import type { GitAction, GitActionRequest, GitActionResult, GitAsk } from '@visor/shared/git/git';
@@ -80,7 +80,6 @@ type AsidesOptions = Pick<Undo, 'undo' | 'dropUndo'> & {
 };
 
 const useAsides = ({ chat, toast, calls, refresh, undo, dropUndo }: AsidesOptions) => {
-  const attempt = useRun();
   const client = useQueryClient();
   const mutationKey = undoKey(chat);
 

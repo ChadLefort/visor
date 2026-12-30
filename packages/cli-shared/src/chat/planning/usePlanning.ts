@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { API_PATHS, apiPath } from '@visor/shared/api/api-paths';
 import { LinkedPlanningSchema } from '@visor/shared/todos/planning';
 
@@ -27,11 +27,10 @@ export const useRefreshPlanning = () => {
 
 export const useLinkEvent = () => {
   const { chats } = useApp();
-  const run = useRun();
   const refresh = useRefreshPlanning();
 
   return (link: Parameters<typeof linkEvent>[1]) =>
-    run(async () => {
+    attempt(async () => {
       await linkEvent(chats, link);
       await refresh();
     });

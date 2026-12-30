@@ -1,8 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
-import { useToast } from '@visor/cli-shared/components/Toast';
+import { toast } from '@visor/cli-shared/components/Toast';
 import type { Port } from '@visor/cli-shared/features/ports/ports';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { Ask } from '@visor/cli-shared/popup/Ask';
 import { showPopup } from '@visor/cli-shared/popup/page-popups';
 import { resultData } from '@visor/cli-shared/result';
@@ -17,8 +17,6 @@ const alsoUsedBy = ({ port, pid }: Port, ports: readonly Port[]) => {
 
 export const usePorts = () => {
   const { tools, config } = useApp();
-  const { toast } = useToast();
-  const run = useRun();
   const queries = useQueryClient();
   const matchers = config.process_matchers;
 
@@ -39,7 +37,7 @@ export const usePorts = () => {
   };
 
   const stop = (port: Port) =>
-    run(async () => {
+    attempt(async () => {
       await free(port);
       toast(`Port ${port.port} is free`);
     });

@@ -1,6 +1,6 @@
 import { useApp } from '@visor/cli-shared/app/context';
-import { useToast } from '@visor/cli-shared/components/Toast';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { toast } from '@visor/cli-shared/components/Toast';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { useBrowse } from '@visor/cli-shared/navigation/useBrowse';
 import { useOpenLink } from '@visor/cli-shared/navigation/useOpenLink';
 import { artifactPath } from '@visor/shared/chats/artifacts';
@@ -17,7 +17,6 @@ import type { Card } from './cards';
 export const useRetryHandOff = () => {
   const { chats } = useApp();
   const store = useChatStore();
-  const run = useRun();
   const retrying = useRef(new Set<string>());
 
   return (id: string, withoutModel?: true) => {
@@ -28,7 +27,7 @@ export const useRetryHandOff = () => {
 
     waiting.add(id);
 
-    run(() =>
+    attempt(() =>
       conversationActions(chats, key)
         .retryHandOff(id, withoutModel)
         .finally(() => waiting.delete(id)),
@@ -37,13 +36,11 @@ export const useRetryHandOff = () => {
 };
 
 export const useOpenCard = () => {
-  const { toast } = useToast();
   const store = useChatStore();
   const browse = useBrowse();
   const openLink = useOpenLink();
   const openThere = useOpenThere();
   const retry = useRetryHandOff();
-  const run = useRun();
   const findLinked = useFindLinked();
 
   const openChat = ({ key, instance }: Extract<Card, { kind: 'chat' }>['chat']) => {
@@ -51,7 +48,7 @@ export const useOpenCard = () => {
 
     if (!machine) return store.getState().openChat(key);
 
-    run(async () => {
+    attempt(async () => {
       const linked = await findLinked(machine);
 
       if (linked) await openThere(linked, keyPage(key));

@@ -1,5 +1,5 @@
 import { ThinkingPicker } from '@visor/cli-shared/chat/pickers/ThinkingPicker';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { groupRows } from '@visor/cli-shared/page/groups';
 import { RowName } from '@visor/cli-shared/page/RowName';
 import type { PageRow } from '@visor/cli-shared/page/rows';
@@ -39,7 +39,6 @@ const NONE: Pick<ModelLoginStatus, 'providers' | 'models' | 'piDefault'> = {
 const useProviderRows = (providers: readonly ModelProvider[]) => {
   const hex = useHex();
   const { pick } = usePageStore().getState();
-  const run = useRun();
   const start = useStartLogin();
 
   const leave = (done?: boolean) => {
@@ -49,7 +48,7 @@ const useProviderRows = (providers: readonly ModelProvider[]) => {
   };
 
   const signIn = (provider: ModelProvider) =>
-    run(async () => {
+    attempt(async () => {
       await start(provider);
       showPopup(<SignIn provider={provider} onLeave={leave} />);
     });
@@ -83,7 +82,6 @@ const useProviderRows = (providers: readonly ModelProvider[]) => {
 
 const useDefaultRows = ({ settings }: StepProps['flow'], logins: typeof NONE): PageRow[] => {
   const hex = useHex();
-  const run = useRun();
   const save = useSaveSettings();
   const { provider, model, thinkingLevel } = { ...settings, ...implicitModel(settings, logins) };
   const selected = logins.models.find((each) => each.provider === provider && each.id === model);
@@ -108,7 +106,7 @@ const useDefaultRows = ({ settings }: StepProps['flow'], logins: typeof NONE): P
             models={logins.models}
             chosen={selected && favoriteKey(selected)}
             onPick={(picked) =>
-              run(() =>
+              attempt(() =>
                 save({
                   provider: picked.provider,
                   model: picked.id,
@@ -138,7 +136,7 @@ const useDefaultRows = ({ settings }: StepProps['flow'], logins: typeof NONE): P
                   model={selected}
                   level={thinkingLevel}
                   onPick={(level) =>
-                    run(() =>
+                    attempt(() =>
                       save({
                         provider: selected.provider,
                         model: selected.id,

@@ -1,4 +1,4 @@
-import { useToast } from '@visor/cli-shared/components/Toast';
+import { toast } from '@visor/cli-shared/components/Toast';
 import { Picker } from '@visor/cli-shared/popup/Picker';
 
 type Place = { url: string; name: string; status: string; pickable: boolean };
@@ -28,8 +28,6 @@ export const PlaceList = ({
   onPick,
   onLeave,
 }: PlaceListProps) => {
-  const { toast } = useToast();
-
   const places = [
     ...(self
       ? [{ url: self.url, name: self.name, status: self.name === HERE ? '' : HERE, pickable: true }]

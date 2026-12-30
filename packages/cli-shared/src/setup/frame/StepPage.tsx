@@ -1,6 +1,6 @@
 import { TextAttributes } from '@opentui/core';
 import { useTerminalDimensions } from '@opentui/react';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import type { PaneMove } from '@visor/cli-shared/navigation/moves';
 import { Page } from '@visor/cli-shared/page/Page';
 import { RowList } from '@visor/cli-shared/page/RowList';
@@ -28,7 +28,6 @@ type Onward = {
 
 const useOnwardRows = (onward: readonly Onward[]): PageRow[] => {
   const hex = useHex();
-  const run = useRun();
   const [busy, setBusy] = useState<string>();
 
   return onward.map(({ id = 'continue', label, rest, busy: doing, icon, run: go }) => ({
@@ -46,7 +45,7 @@ const useOnwardRows = (onward: readonly Onward[]): PageRow[] => {
       if (busy) return;
 
       setBusy(id);
-      run(() => Promise.try(go).finally(() => setBusy(undefined)));
+      attempt(() => Promise.try(go).finally(() => setBusy(undefined)));
     },
   }));
 };

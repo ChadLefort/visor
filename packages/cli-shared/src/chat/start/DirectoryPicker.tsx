@@ -1,5 +1,5 @@
 import { useApp } from '@visor/cli-shared/app/context';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { Picker } from '@visor/cli-shared/popup/Picker';
 import { API_PATHS } from '@visor/shared/api/api-paths';
 import { withQuery } from '@visor/shared/api/route-path';
@@ -25,7 +25,6 @@ type DirectoryPickerProps = {
 
 export const DirectoryPicker = ({ onPick, onLeave }: DirectoryPickerProps) => {
   const { chats } = useApp();
-  const run = useRun();
   const [typed, setTyped] = useState(first);
 
   const { data = [], isPlaceholderData: isOld } = useSearch({
@@ -35,7 +34,7 @@ export const DirectoryPicker = ({ onPick, onLeave }: DirectoryPickerProps) => {
   });
 
   const choose = (path: string) =>
-    run(async () =>
+    attempt(async () =>
       onPick(
         await chats.get(withQuery(API_PATHS.checkFolder, { path }), DirectorySuggestionSchema),
       ),

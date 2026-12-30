@@ -1,5 +1,5 @@
-import { useToast } from '@visor/cli-shared/components/Toast';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { toast } from '@visor/cli-shared/components/Toast';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import type { Move } from '@visor/cli-shared/navigation/moves';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { APPLY_SLOT } from '@visor/shared/agents/council';
@@ -46,8 +46,6 @@ const useSeatCells = ({ colorOf, seats }: CouncilDraft) => {
 };
 
 const useCardMoves = (council: CouncilDraft, actions: ConversationActions) => {
-  const { toast } = useToast();
-  const attempt = useRun();
   const select = useChat((state) => state.select);
   const { proposal, edit, seats, setLineup, begin } = council;
   const { lineup } = edit;

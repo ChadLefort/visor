@@ -1,7 +1,7 @@
 import { useTerminalDimensions } from '@opentui/react';
 import { PaneProvider, usePane } from '@visor/cli-shared/app/pane';
 import { Hints } from '@visor/cli-shared/components/Hints';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { useViewKeyboard } from '@visor/cli-shared/hooks/useViewKeyboard';
 import { endKey } from '@visor/cli-shared/navigation/end-key';
 import { keyName } from '@visor/cli-shared/navigation/key-name';
@@ -45,11 +45,10 @@ const usePageKeys = ({ layout, hasList, onBack }: PageKeysOptions) => {
   const { focus, toggleList } = store.getState();
   const { beside, list, focused } = layout;
   const canReturn = hasList && focused === 'item' && (list || !beside);
-  const run = useRun();
 
   const toggle = () => {
     toggleList();
-    run(async () => keepListHidden(store.getState().listHidden));
+    attempt(async () => keepListHidden(store.getState().listHidden));
   };
 
   useKeysOf('page', {

@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { Picker } from '@visor/cli-shared/popup/Picker';
 import { API_PATHS } from '@visor/shared/api/api-paths';
 import { modelReference } from '@visor/shared/models/model-options';
@@ -19,7 +19,6 @@ const SettingsSchema = z.object({
 export const CommitModelPicker = () => {
   const { chats } = useApp();
   const client = useQueryClient();
-  const run = useRun();
 
   const saved = useRead({
     path: API_PATHS.settings,
@@ -41,7 +40,7 @@ export const CommitModelPicker = () => {
   const used = saved.gitCommitModel;
 
   const save = (gitCommitModel?: string) =>
-    run(() => changeSettings(chats, client, () => ({ gitCommitModel })));
+    attempt(() => changeSettings(chats, client, () => ({ gitCommitModel })));
 
   return (
     <ModelPicker

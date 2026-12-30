@@ -1,4 +1,4 @@
-import { mock } from 'bun:test';
+import { mock, onTestFinished } from 'bun:test';
 
 import type { RGBA } from '@opentui/core';
 import { MouseButtons } from '@opentui/core/testing';
@@ -19,7 +19,6 @@ import { AppShell } from './AppShell';
 import type { AppShellProps } from './AppShell';
 
 // oxlint-disable-next-line visor/comments -- pbcopy would write the owner's clipboard
-// The test window has no terminal to hand a copy to, and the clipboard is the owner's.
 void mock.module('@visor/cli-shared/hooks/useSelectionClipboard', () => ({
   copyText: () => {},
   useSelectionClipboard: () => {},
@@ -49,21 +48,7 @@ const hexOf = (color: RGBA) =>
     .join('')}`;
 
 type ShellOptions = Pick<AppShellProps, 'definition'> &
-  Partial<
-    Pick<
-      AppShellProps,
-      | 'initialView'
-      | 'chats'
-      | 'ring'
-      | 'github'
-      | 'managed'
-      | 'tools'
-      | 'usage'
-      | 'setup'
-      | 'appearance'
-      | 'onExit'
-    >
-  > & {
+  Partial<Omit<AppShellProps, 'definition' | 'config'>> & {
     width?: number;
     height?: number;
     worktree?: CliConfig['worktree'];
@@ -110,7 +95,6 @@ export const openShell = async ({
   });
 
   // oxlint-disable-next-line visor/comments -- OpenTUI throws OutputBusy for a held frame
-  // Read in the same step, before the window draws itself again and holds the frame.
   const drawn = async () => {
     let frame = '';
 
@@ -164,6 +148,18 @@ export const openShell = async ({
 
   const type = (text: string) => act(async () => setup.mockInput.typeText(text));
 
+  let left = false;
+
+  const leave = async () => {
+    if (left) return;
+
+    left = true;
+    await act(async () => setup.renderer.destroy());
+    queryClient.clear();
+  };
+
+  onTestFinished(leave);
+
   return {
     look: (way: 'focus' | 'blur') => act(async () => setup.renderer.emit(way)),
     resize: (columns: number, rows = HEIGHT) => act(async () => setup.resize(columns, rows)),
@@ -195,9 +191,6 @@ export const openShell = async ({
       await act(async () => setup.mockMouse.drag(column, row, column + text.length, row));
     },
     paste: (text: string) => act(async () => setup.mockInput.pasteBracketedText(text)),
-    leave: async () => {
-      await act(async () => setup.renderer.destroy());
-      queryClient.clear();
-    },
+    leave,
   };
 };

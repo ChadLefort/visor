@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
-import { useToast } from '@visor/cli-shared/components/Toast';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { toast } from '@visor/cli-shared/components/Toast';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { apiPath } from '@visor/shared/api/api-paths';
 import { removeTakesRuns } from '@visor/shared/chats/archive';
@@ -60,9 +60,7 @@ const useRunsToRemove = (ticket: Ticket) => {
 
 export const useRemoval = (ticket: Ticket) => {
   const { chats } = useApp();
-  const { toast } = useToast();
   const store = useChatStore();
-  const run = useRun();
   const task = useDashboardPart(({ localTasks }) => taskForRemoval(ticket, localTasks));
   const [opened] = useState(task);
   const { ready, notes, choice, body } = useRunsToRemove(ticket);
@@ -70,7 +68,7 @@ export const useRemoval = (ticket: Ticket) => {
   const removing = (action: () => Promise<string[]>) => () => {
     store.getState().open();
 
-    run(async () => {
+    attempt(async () => {
       const stayed = await action();
 
       store.getState().chatsGone([ticket.key]);

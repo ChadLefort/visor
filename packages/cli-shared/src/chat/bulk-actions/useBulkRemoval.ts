@@ -1,6 +1,6 @@
 import { useQueries } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
-import { useToast } from '@visor/cli-shared/components/Toast';
+import { toast } from '@visor/cli-shared/components/Toast';
 import { apiPath } from '@visor/shared/api/api-paths';
 import {
   bulkRemoval,
@@ -65,7 +65,6 @@ const useRunsChoices = (items: readonly Picked[]) => {
 
 const useRemoveOne = (choices: ReadonlyMap<string, RunsChoice>) => {
   const { chats } = useApp();
-  const { toast } = useToast();
 
   return async ({ ticket, task }: Picked) => {
     if (task) {
@@ -81,7 +80,6 @@ const useRemoveOne = (choices: ReadonlyMap<string, RunsChoice>) => {
 };
 
 export const useBulkRemoval = (picked: readonly Picked[]) => {
-  const { toast } = useToast();
   const store = useChatStore();
   const [opened] = useState(picked);
   const [removing, setRemoving] = useState(false);

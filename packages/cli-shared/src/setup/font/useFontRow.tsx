@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { attempt } from '@visor/cli-shared/hooks/useRun';
 import { RowName } from '@visor/cli-shared/page/RowName';
 import type { PageRow } from '@visor/cli-shared/page/rows';
 import { useHex } from '@visor/cli-shared/theme/colors';
@@ -15,7 +15,6 @@ export const useFontRow = (): PageRow[] => {
   const hex = useHex();
   const { font } = useApp().setup;
   const queryClient = useQueryClient();
-  const run = useRun();
   const [changing, setChanging] = useState(false);
 
   const { data: lacksIcons } = useQuery({
@@ -54,7 +53,7 @@ export const useFontRow = (): PageRow[] => {
         if (changing) return;
 
         setChanging(true);
-        run(() => change().finally(() => setChanging(false)));
+        attempt(() => change().finally(() => setChanging(false)));
       },
     },
   ];
