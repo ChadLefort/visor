@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 import { createStore, useStore } from 'zustand';
 
 import type { PreparedEdit } from './file-edits';
-import type { TextFile } from './session';
+import type { FileEditorStatus, TextFile } from './session';
 
 export type FileUndo = {
   others: PreparedEdit[];
@@ -27,7 +27,7 @@ export type FileDraft = {
   vim?: boolean;
   crlf?: boolean;
   mixedEndings?: boolean;
-  commenting?: { id: string; first: number; last: number; note: string; whole?: true };
+  commenting?: FileEditorStatus['commenting'];
   fileUndo?: FileUndo;
   comparing?: TextFile;
   gone?: boolean;

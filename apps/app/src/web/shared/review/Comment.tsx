@@ -22,6 +22,7 @@ type ReviewCommentEditorProps = {
   // oxlint-disable-next-line visor/comments -- Pierre unmounts annotations of files scrolled out of view
   /** For an owner that can take the box away and bring it back while its comment is still being sent. */
   isSending?: boolean;
+  sendFailure?: string;
   second?: { label: string; icon?: ReactNode; onPress: SubmitComment } | undefined;
   onCancel: () => void;
 };
@@ -97,6 +98,7 @@ export const ReviewCommentEditor: FC<ReviewCommentEditorProps> = ({
   onSave,
   target,
   isSending = false,
+  sendFailure,
   second,
   onCancel,
 }) => {
@@ -150,9 +152,9 @@ export const ReviewCommentEditor: FC<ReviewCommentEditorProps> = ({
         // stays put there rather than move out to fill the window.
         focusMode={false}
       />
-      {failure && (
+      {(failure || sendFailure) && (
         <p className="review-comment-failure" role="alert">
-          {failure}
+          {failure || sendFailure}
         </p>
       )}
       <BoxActions

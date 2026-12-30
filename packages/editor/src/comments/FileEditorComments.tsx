@@ -50,6 +50,8 @@ const EditorBox: FC<CommentsProps> = ({ session, editing }) => {
       label={`Comment on ${location}`}
       initialText={editing.note}
       isSending={isSending}
+      sendTo={editing.sendTo}
+      onSendTo={(sendTo) => session.publish({ commenting: { ...editing, sendTo } })}
       onChange={(note) => noteWriting(session, note)}
       onSave={(note) => saveComment(session, note)}
       onSend={(note, key) => sendComment(session, note, key)}

@@ -9,13 +9,15 @@ import { useSendTarget } from './useSendTarget';
 
 export const CommentEditor: EditorHost['CommentEditor'] = ({
   directory,
+  sendTo,
+  onSendTo,
   onSave,
   onSend,
   onStartChat,
   ...box
 }) => {
   const mac = useMacHost();
-  const { to, picker } = useSendTarget(directory);
+  const { to, picker } = useSendTarget(directory, sendTo, onSendTo);
   const send = (note: string) => (to ? onSend(note, to.key) : onStartChat(note));
 
   const buttons = mac

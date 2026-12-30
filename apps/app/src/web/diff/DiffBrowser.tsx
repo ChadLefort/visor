@@ -13,6 +13,7 @@ import { commentLocation, commentRange, REVIEW_RANGE_ERROR } from '@visor/shared
 import type { DiffScope } from '@visor/shared/git/diff-scopes';
 import { fileFingerprint, isTestFile, NO_LINES_TO_SHOW } from '@visor/shared/git/viewed-files';
 import { fnv1a } from '@visor/shared/hashing/fnv1a';
+import { errorText } from '@visor/ui/api';
 import { useCommands } from '@visor/ui/commands/registry';
 import { SegmentToggle } from '@visor/ui/controls/controls';
 import { slideStartColumn } from '@visor/ui/controls/disclosure-motion';
@@ -721,12 +722,15 @@ const useDiffScrollKeys = (
 const useCommentBox = (review: string) => {
   const [open, setOpen] = useState<{ review: string; comment: CodeComment }>();
   const [sending, setSending] = useState(false);
+  const [failure, setFailure] = useState('');
 
   return {
     editing: open?.review === review ? open.comment : undefined,
     setEditing: (comment: CodeComment | undefined) => setOpen(comment && { review, comment }),
     sending,
     setSending,
+    failure,
+    setFailure,
   };
 };
 
@@ -736,7 +740,7 @@ const useLineComments = (
   files: FileDiffMetadata[],
   scope: DiffScope,
   review: ReviewDraftState,
-  { editing, setEditing, sending, setSending }: CommentBox,
+  { editing, setEditing, sending, setSending, failure, setFailure }: CommentBox,
   surface?: DiffSurface,
   directory?: string,
 ) => {
@@ -785,9 +789,13 @@ const useLineComments = (
 
   const send = (sent: void | Promise<void>) => {
     setSending(true);
+    setFailure('');
 
     return Promise.resolve(sent)
-      .then(() => setEditing(undefined))
+      .then(
+        () => setEditing(undefined),
+        (error: unknown) => setFailure(errorText(error)),
+      )
       .finally(() => setSending(false));
   };
 
@@ -795,8 +803,13 @@ const useLineComments = (
     box: {
       editing,
       sending,
+      failure,
       onEdit: (comment: CodeComment | undefined) => {
-        if (!sending) setEditing(comment);
+        if (sending) return;
+
+        setEditing(comment);
+
+        if (comment?.id !== editing?.id) setFailure('');
       },
       onSend: send,
     },
@@ -1046,6 +1059,7 @@ type DraftCommentsProps = {
   review: ReviewDraftState;
   sendNow?: DiffSendNow | undefined;
   sending: boolean;
+  failure: string;
   onEdit: (comment: CodeComment | undefined) => void;
   onSend: (sent: void | Promise<void>) => Promise<void>;
 };
@@ -1058,6 +1072,7 @@ const DraftComments: FC<DraftCommentsProps> = ({
   review,
   sendNow,
   sending,
+  failure,
   onEdit,
   onSend,
 }) =>
@@ -1077,6 +1092,7 @@ const DraftComments: FC<DraftCommentsProps> = ({
           // oxlint-disable-next-line visor/comments -- Pierre unmounts annotations of files scrolled out of view
           onChange={(note) => onEdit({ ...editing, note })}
           isSending={sending}
+          sendFailure={failure}
           {...boxButtons({ sendNow, review, onEdit, onSend }, editing)}
           onCancel={() => onEdit(undefined)}
         />

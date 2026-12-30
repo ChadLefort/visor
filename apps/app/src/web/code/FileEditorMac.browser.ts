@@ -77,6 +77,29 @@ test('in the Mac app a comment can start a new chat', async ({ page, openCode })
   ]);
 });
 
+test('in the Mac app a comment keeps the chat picked for it when its file is left and opened again', async ({
+  page,
+  openCode,
+}) => {
+  await openCode(MAC);
+  await page.evaluate('twoConversations()');
+  await page.locator('.cm-line').first().click();
+  await keys(page, 'gCC');
+  await typeInBox(page, 'Split this file');
+
+  const picker = commentBox(page).getByRole('button', { name: /^Send to/ });
+
+  await picker.click();
+  await page.getByRole('option', { name: 'A new chat' }).click();
+  await expect(picker).toHaveText('A new chat');
+
+  await page.evaluate('showFile("src/other.ts")');
+  await expect(commentBox(page)).toHaveCount(0);
+  await page.evaluate('showFile("src/app.ts")');
+  await expect(picker).toHaveText('A new chat');
+  expect(await boxText(page)).toBe('Split this file');
+});
+
 test('in the Mac app a failed send keeps the box and what was written', async ({
   page,
   openCode,

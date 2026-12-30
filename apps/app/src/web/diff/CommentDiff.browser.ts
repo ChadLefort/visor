@@ -20,7 +20,11 @@ const LONG_PATCH = [
   ...Array.from({ length: 40 }, (_, index) => PATCH.replaceAll('app.ts', `b${index}.ts`)),
 ].join('');
 
-const diffBackend = async (page: Page, patch = PATCH, answered = Promise.resolve()) => {
+const diffBackend = async (
+  page: Page,
+  patch = PATCH,
+  answered: Promise<Response | void> = Promise.resolve(),
+) => {
   const asks: string[] = [];
 
   await fakeBackend(page, async (request) => {
@@ -30,9 +34,8 @@ const diffBackend = async (page: Page, patch = PATCH, answered = Promise.resolve
       const { content } = (await request.json()) as { content: string };
 
       asks.push(content);
-      await answered;
 
-      return Response.json({ ok: true });
+      return (await answered) ?? Response.json({ ok: true });
     }
 
     return pathname === '/api/tickets/DEMO-1/diff'
@@ -209,4 +212,33 @@ test('in the Mac app a diff’s comment being sent stays locked on its line unti
   await expect(box).toHaveCount(0);
   await expect(page.locator('.review-comment')).toHaveCount(4);
   expect(asks).toHaveLength(1);
+});
+
+test('in the Mac app a diff’s comment that failed while scrolled away says so on the way back', async ({
+  page,
+  openFixture,
+}) => {
+  const answer = Promise.withResolvers<Response>();
+  const asks = await diffBackend(page, LONG_PATCH, answer.promise);
+
+  await openFixture(new URL('./CommentDiff.fixture.tsx', import.meta.url), { search: '?mac' });
+
+  const box = page.locator('.review-comment-editor');
+
+  await expect(page.locator('.review-comment')).toHaveCount(3);
+  await openBox(page, 1);
+  await expect(box.locator('.cm-content')).toBeFocused();
+  await page.keyboard.type('Keep me');
+  await box.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect.poll(() => asks.length).toBe(1);
+  await scrollDiff(page, 5000);
+  await expect(box).toHaveCount(0);
+
+  const failed = page.waitForResponse('**/api/tickets/DEMO-1/messages');
+
+  answer.resolve(Response.json({ error: 'The agent is away' }, { status: 500 }));
+  await failed;
+  await scrollDiff(page, 0);
+  await expect(box.getByRole('alert')).toHaveText('The agent is away');
+  await expect(box.locator('.cm-content')).toHaveText('Keep me');
 });

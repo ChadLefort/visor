@@ -99,7 +99,14 @@ export type FileEditorStatus = {
   mode: VimModeName;
   prompt?: VimPrompt;
   pendingKeys?: PendingKeys;
-  commenting?: { id: string; first: number; last: number; note: string; whole?: true };
+  commenting?: {
+    id: string;
+    first: number;
+    last: number;
+    note: string;
+    whole?: true;
+    sendTo?: string;
+  };
   changedOnDisk: boolean;
   review?: ReviewStatus;
   gone?: boolean;
