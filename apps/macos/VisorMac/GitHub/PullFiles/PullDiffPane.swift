@@ -25,10 +25,7 @@ struct PullDiffPane: View {
       }
       .scrollIndicators(.never)
       .scrollEdgeFades(pinnedTop: model.files?.isEmpty == false ? DiffFileHeader<EmptyView>.height : 0)
-      .scrollsDiff(to: place, of: model.files ?? [], with: proxy)
-      .onChange(of: model.folded) { was, folded in
-        if let file = place.file, folded.contains(file), !was.contains(file) { proxy.scrollTo(file) }
-      }
+      .scrollsDiff(to: place, of: model.files ?? [], folded: model.folded, with: proxy)
     }
     .overlay(alignment: .top) {
       if model.files == nil, model.diff.loading {

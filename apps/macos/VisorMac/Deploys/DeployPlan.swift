@@ -321,6 +321,7 @@ private struct RecentDeploy: View {
         .padding(.bottom, Space.md)
       }
     }
+    .task { await detail.watch() }
   }
 }
 

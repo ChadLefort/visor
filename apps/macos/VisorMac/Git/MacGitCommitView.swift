@@ -106,7 +106,7 @@ struct MacGitCommitView: View {
       }
       .scrollIndicators(.never)
       .scrollEdgeFades(pinnedTop: patch.files.isEmpty ? 0 : DiffFileHeader<EmptyView>.height)
-      .scrollsDiff(to: patch.place, of: patch.files, with: proxy)
+      .scrollsDiff(to: patch.place, of: patch.files, folded: patch.folded, with: proxy)
     }
     .overlay { statusOverlay }
   }

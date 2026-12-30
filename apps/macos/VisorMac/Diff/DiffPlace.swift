@@ -7,7 +7,6 @@ final class DiffPlace {
   enum Jump: Equatable {
     case file(String)
     case hunk(String)
-    case folded(String)
   }
 
   private(set) var file: String?
@@ -28,10 +27,6 @@ final class DiffPlace {
     hunk = nil
     jump = .file(path)
   }
-
-  // oxlint-disable-next-line visor/comments -- a lazy stack keeps its offset when a section above it shrinks
-  /// Keeps a file's header on screen when its lines, scrolled partly past, fold away.
-  func folded(_ path: String) { jump = .folded(path) }
 
   func stepFile(_ offset: Int, in files: [PatchFile]) {
     guard !files.isEmpty else { return }
@@ -78,9 +73,6 @@ final class DiffPlace {
     guard let jump else { return }
 
     self.jump = nil
-
-    if case .folded = jump { return proxy.scroll(to: jump) }
-
     landing = jump
     withAnimation(.snappy) { proxy.scroll(to: jump) }
   }
@@ -100,14 +92,19 @@ extension ScrollViewProxy {
     switch jump {
     case .file(let path): scrollTo(path, anchor: .top)
     case .hunk(let id): scrollTo(id, anchor: .center)
-    case .folded(let path): scrollTo(path)
     }
   }
 }
 
 extension View {
-  func scrollsDiff(to place: DiffPlace, of files: [PatchFile], with proxy: ScrollViewProxy) -> some View {
+  func scrollsDiff(
+    to place: DiffPlace, of files: [PatchFile], folded: Set<String>, with proxy: ScrollViewProxy
+  ) -> some View {
     onChange(of: place.jump) { place.follow(proxy) }
+      // oxlint-disable-next-line visor/comments -- a lazy stack keeps its offset when the lines above it fold away
+      .onChange(of: folded) { was, folded in
+        if let file = place.file, folded.contains(file), !was.contains(file) { proxy.scrollTo(file) }
+      }
       .onScrollPhaseChange { _, phase in
         switch phase {
         case .tracking, .interacting: place.scrolled(in: files)
