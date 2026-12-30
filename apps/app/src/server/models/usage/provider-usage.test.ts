@@ -462,7 +462,6 @@ describe('Provider usage observations', () => {
   });
 
   codexProtocolTests();
-  olderInstanceTests();
   outdatedCliTests();
   readAgainTests();
   singleflightTests();
@@ -609,28 +608,6 @@ const outdatedCliTests = () => {
     });
     await usage.close();
     await rm(dir, { recursive: true, force: true });
-  });
-};
-
-const olderInstanceTests = () => {
-  test('an instance on the older usage protocol reads as having no usage, keeping the rest of its status', () => {
-    const parsed = AgentStatusSchema.parse({
-      model: {
-        provider: 'openai',
-        id: 'fixture',
-        name: 'Fixture',
-        contextWindow: 1000,
-        thinkingLevels: ['off'],
-      },
-      thinkingLevel: 'off',
-      fast: false,
-      context: { tokens: null, window: 1000, estimated: true },
-      quota: { reason: 'Pi quota is unavailable.' },
-      providerUsage: { family: 'codex', providerId: 'openai', state: 'ready' },
-    });
-
-    expect(parsed.providerUsage).toBeUndefined();
-    expect(parsed.model.provider).toBe('openai');
   });
 };
 

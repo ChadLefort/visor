@@ -75,7 +75,7 @@ type Node = {
   url: string;
   online: boolean;
   asleep?: boolean;
-  older?: boolean;
+  refusesLine?: boolean;
   lines: Set<() => void>;
   copies: Copies;
   service: ReturnType<typeof createLinkService>;
@@ -102,7 +102,7 @@ const group = () => {
       throw new TypeError('fetch failed');
     }
 
-    if (node.older && url.pathname === LINK_LINE_PATH) {
+    if (node.refusesLine && url.pathname === LINK_LINE_PATH) {
       return Response.json({ error: 'Endpoint not found.' }, { status: 404 });
     }
 
@@ -172,11 +172,11 @@ const towerUrl = 'https://visor-tower.example.com';
 const macbookUrl = 'https://pi-macbook.example.com';
 const imacUrl = 'https://pi-imac.example.com';
 
-const linkedTrio = async ({ older = false } = {}) => {
+const linkedTrio = async ({ refusesLine = false } = {}) => {
   const net = group();
   const tower = await net.add(towerUrl, 'Tower');
 
-  tower.older = older;
+  tower.refusesLine = refusesLine;
 
   const macbook = await net.add(macbookUrl, 'MacBook');
   const imac = await net.add(imacUrl, 'iMac');
@@ -498,10 +498,10 @@ test('a removed member that never heard so still loses its line', async () => {
   expect(macbook.service.view()).toMatchObject({ linked: true });
 });
 
-test('a leader on an older Visor is asked for a line once, not over and over', async () => {
+test('a leader that refuses a line is asked for one once, not over and over', async () => {
   vi.useFakeTimers();
 
-  const { calls } = await linkedTrio({ older: true });
+  const { calls } = await linkedTrio({ refusesLine: true });
 
   await pass(5 * 60_000);
   expect(calls(LINK_LINE_PATH)).toBe(2);
@@ -611,7 +611,7 @@ test('two that can never agree on a record slow down instead of trading without 
 test('with no line, a follower the leader can’t call takes its edits once it asks what the leader has on', async () => {
   vi.useFakeTimers();
 
-  const { tower, imac, calls } = await linkedTrio({ older: true });
+  const { tower, imac, calls } = await linkedTrio({ refusesLine: true });
 
   await tower.service.setSync({ todos: true });
   await pushes();

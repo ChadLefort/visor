@@ -399,25 +399,6 @@ const deferDashboard = async ({ app }: Fixture) => {
 
 const source = { key: 'PROJ-5011', summary: 'Fresh Jira summary', description: 'Source criteria' };
 
-it.each(['host', 'vm'])(
-  'rejects the old field of an older app before intake (%s)',
-  async (workspaceRuntime) => {
-    const reader = mock(async () => [source]);
-    const { request, login } = await start({ jiraReader: reader });
-    const { cookie } = await login();
-
-    const response = await request(`/api/jira/${source.key}/start`, {
-      method: 'POST',
-      headers: { Cookie: cookie },
-      body: JSON.stringify({ workspaceRuntime }),
-    });
-
-    expect(response.status).toBe(400);
-    expect((await response.json()).error).toContain('Update it');
-    expect(reader).not.toHaveBeenCalled();
-  },
-);
-
 describe('manual assigned Jira HTTP actions', () => {
   it('refreshes on request with auto intake off without changing the board or starting work', async () => {
     const reader = mock(async () => [source]);

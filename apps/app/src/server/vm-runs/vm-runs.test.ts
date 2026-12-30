@@ -351,7 +351,7 @@ test('a linked machine sees a run in this machine’s VM as it stands', async ()
   expect(listed).toMatchObject([{ state: 'waiting', waiting: 'question' }]);
 }, 60_000);
 
-test('a machine on an older Visor asks for its update, and the run isn’t started outside the VM', async () => {
+test('a run its machine turns away says why, and isn’t started outside the VM', async () => {
   const { mac, tower } = await world();
 
   peers.set(MAC, () => Response.json({ error: 'Endpoint not found.' }, { status: 404 }));
@@ -361,6 +361,6 @@ test('a machine on an older Visor asks for its update, and the run isn’t start
   await eventually(
     async () => (await tower.split.readSplit('PROJ-1'))?.runs[0]?.state === 'failed',
   );
-  expect((await tower.split.readSplit('PROJ-1'))?.runs[0]?.note).toContain('Update it');
+  expect((await tower.split.readSplit('PROJ-1'))?.runs[0]?.note).toContain('Endpoint not found.');
   expect((await itemOf(mac, run?.instance?.key ?? '')).item).toBeUndefined();
 }, 60_000);

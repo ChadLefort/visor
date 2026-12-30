@@ -124,12 +124,6 @@ export const runtimeLabel = (runtime: WorkspaceRuntime = 'host') => RUNTIME_LABE
 
 export const runsOffHost = (runtime: WorkspaceRuntime = 'host') => runtime !== 'host';
 
-export const WorkspaceRuntimeInputSchema = z.strictObject({
-  workspaceRuntime: z.optional(WorkspaceRuntimeSchema),
-});
-
-export type WorkspaceRuntimeInput = z.infer<typeof WorkspaceRuntimeInputSchema>;
-
 const ItemLinkSchema = z.object({
   kind: z.enum(['url', 'container']),
   target: z.string(),
@@ -416,10 +410,9 @@ export const WorkflowContextSchema = z.object({
 export type WorkflowContext = z.infer<typeof WorkflowContextSchema>;
 
 export const CreateTicketSchema = z.object({
-  workspaceRuntime: z.optional(WorkspaceRuntimeSchema),
   key: z.string(),
   summary: z.string(),
   description: z.string(),
 });
 
-export type CreateTicket = Omit<z.infer<typeof CreateTicketSchema>, 'workspaceRuntime'>;
+export type CreateTicket = z.infer<typeof CreateTicketSchema>;

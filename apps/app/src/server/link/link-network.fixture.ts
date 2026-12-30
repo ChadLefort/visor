@@ -48,7 +48,6 @@ export type LinkedNode = {
   values: Record<string, unknown>;
   instances: LinkMember[];
   online: boolean;
-  older?: boolean;
   items: LinkedItem[];
   needs?: NeedsYouItem[];
   chats: Record<string, FrameChatWords>;
@@ -62,7 +61,7 @@ export type LinkedNode = {
   updates: number;
   leadsUpdate?: boolean;
   received: { input: string; init?: RequestInit }[];
-  badge?: Partial<Pick<LinkMember, 'color' | 'icon'>> & { shortName?: string };
+  badge?: Partial<Pick<LinkMember, 'color' | 'icon'>>;
 };
 
 const cleanups: (() => void)[] = [];
@@ -118,7 +117,7 @@ const fetchFrom = (nodes: Map<string, LinkedNode>) =>
 
     node.received.push({ input: requestUrl, init });
 
-    if (url.pathname === LINK_LINE_PATH || (node.older && url.pathname === LINK_CHANGED_PATH)) {
+    if (url.pathname === LINK_LINE_PATH) {
       return Response.json({ error: 'Endpoint not found.' }, { status: 404 });
     }
 

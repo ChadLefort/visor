@@ -124,7 +124,7 @@ The VM's Visor runs the whole ticket, with the same engine and stages as here. T
 
 Visor 0.3.0 ran a ticket's agent here and sent its shell commands into a VM that shared the worktree. Such an item still has `workspaceRuntime: 'vm'` in its own `ItemDoc`, which nothing sets any more. `vms/runs-here.ts` holds it: before the harness resumes, a run under way is stopped, and staged work is marked blocked. After that, messages, approvals, shell commands, councils, splits and every tool call are refused with one sentence. The only way on is to remove the item and start it again. Its `WorkspaceDoc` keeps `mode: 'vm'`, so its hooks stay off and removing it deletes a VM made for it. The worktree stays on disk with its branch, commits and changes that aren't committed.
 
-An older app can still send `workspaceRuntime` when it starts a ticket. That's refused too. So is work that nobody placed, such as a chat an agent starts, in a project that runs in a VM (`requireProjectHere`).
+Work that nobody placed, such as a chat an agent starts, is refused in a project that runs in a VM (`requireProjectHere`).
 
 ## A worktree that shares a VM's folder
 

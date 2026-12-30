@@ -1,10 +1,8 @@
 import { StartTicketInputSchema } from '@visor/shared/chats/chats';
 import type { StartTicketInput } from '@visor/shared/chats/chats';
 import { CreateTicketSchema } from '@visor/shared/chats/ticket';
-import type { WorkspaceRuntimeInput } from '@visor/shared/chats/ticket';
 import { JIRA_KEY } from '@visor/shared/jira/jira-panel';
 import type { JiraBoard } from '@visor/shared/jira/jira-panel';
-import { RequestError } from '@visor/shared/responses';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import * as z from 'zod';
@@ -47,23 +45,12 @@ const assignedRefresh = async (app: AssignedJira, c: Context<ApiEnv>) => {
   return c.json(saved.filter((candidate) => !started.has(candidate.key)));
 };
 
-const refuseOldPlace = ({ workspaceRuntime }: WorkspaceRuntimeInput) => {
-  if (workspaceRuntime) {
-    throw new RequestError(
-      'invalid-request',
-      'This version of the app can’t say where a ticket runs any more. Update it, or start the ticket in Visor on your computer.',
-    );
-  }
-};
-
 const assignedStart = async (
   app: AssignedJira,
   c: Context<ApiEnv>,
   key: string,
-  { vm, ...given }: StartTicketInput,
+  { vm }: StartTicketInput,
 ) => {
-  refuseOldPlace(given);
-
   const { authorized, session } = c.var;
 
   const ticket = await startJiraTicket(app, key, {
@@ -109,11 +96,5 @@ export const createTicketAdmissionRoutes = (app: AssignedJira) =>
   new Hono<ApiEnv>().post(
     '/tickets',
     jsonBody(CreateTicketSchema, { message: 'key, summary, and description are required.' }),
-    async (c) => {
-      const { workspaceRuntime, ...ticket } = c.req.valid('json');
-
-      refuseOldPlace({ workspaceRuntime });
-
-      return c.json(await app.createTicket(ticket, c.var.session.owner), 201);
-    },
+    async (c) => c.json(await app.createTicket(c.req.valid('json'), c.var.session.owner), 201),
   );

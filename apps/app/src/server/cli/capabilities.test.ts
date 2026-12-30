@@ -72,7 +72,7 @@ test('asks the CLI once per build and reads what it offers', async () => {
   expect(await timesAsked(log)).toBe(2);
 });
 
-test('an older CLI with no probe offers nothing', async () => {
+test('a CLI with no probe offers nothing', async () => {
   useCli(await fakeCli(`echo 'Unknown command capabilities' >&2\nexit 1`));
   expect(await createCliCapabilities()()).toEqual({ status: 'missing' });
 

@@ -14,7 +14,6 @@ import { NEW_VM, VmFolderSchema } from '../vms/vm-protocol';
 import { withError } from '../wire';
 import { HandOffInputSchema } from './hand-offs';
 import { MAX_MESSAGE_LENGTH } from './messages';
-import { WorkspaceRuntimeInputSchema } from './ticket';
 
 export const MAX_CHAT_LINKS = 20;
 
@@ -145,7 +144,7 @@ export const StartVmSchema = z.optional(
 
 export type StartVm = z.infer<typeof StartVmSchema>;
 
-export const StartTicketInputSchema = z.extend(WorkspaceRuntimeInputSchema, { vm: StartVmSchema });
+export const StartTicketInputSchema = z.strictObject({ vm: StartVmSchema });
 
 export type StartTicketInput = z.infer<typeof StartTicketInputSchema>;
 

@@ -132,9 +132,7 @@ test("Mac starts nothing for a todo it lacks, holds at another version, or can't
   const serve = peers.get(MAC);
 
   peers.set(MAC, () => new Response('404 Not Found', { status: 404 }));
-  await expect(pressIn(tower, { ...todo, revision: 1 })).rejects.toThrow(
-    'Mac needs updating before it can start todos.',
-  );
+  await expect(pressIn(tower, { ...todo, revision: 1 })).rejects.toThrow('Mac turned it away');
   peers.delete(MAC);
   await expect(pressIn(tower, { ...todo, revision: 1 })).rejects.toThrow(
     "Mac doesn't answer. Try again once it's back.",
@@ -149,7 +147,7 @@ test("Mac starts nothing for a todo it lacks, holds at another version, or can't
   expect(await chatsOf(tower)).toEqual([]);
 });
 
-test('a Mac whose clock is off says why it turned the todo away, not that it needs updating', async () => {
+test('a Mac whose clock is off says why it turned the todo away', async () => {
   const { tower, mac } = await pair(checkouts);
   const todo = await onMac(tower);
 

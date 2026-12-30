@@ -34,7 +34,6 @@ export type ProviderUsageOptions = {
   ttlMs?: number;
   deadlineMs?: number;
   cacheFile?: string;
-  fallback?: Parameters<typeof createProviderUsageTransport>[1];
 };
 
 type Entry = {
@@ -433,9 +432,7 @@ export const createProviderUsage = (options: ProviderUsageOptions) => {
     ttl: options.ttlMs ?? USAGE_TTL_MS,
     transport:
       options.transport ??
-      (options.executable
-        ? createProviderUsageTransport(options.executable, options.fallback)
-        : undefined),
+      (options.executable ? createProviderUsageTransport(options.executable) : undefined),
     appReader: options.appReader,
     closed: false,
     unsaved: false,

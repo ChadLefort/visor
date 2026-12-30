@@ -942,7 +942,7 @@ test("a clone that fails on Mac says so plainly, without Mac's own paths", async
   expect(run?.note).toBe('Cloning failed: something went wrong on this instance.');
 }, 60_000);
 
-test('a part Mac turns away says why, rather than that Mac needs updating', async () => {
+test('a part Mac turns away says why', async () => {
   const { tower: home, mac: there } = await checkouts();
 
   await openMac(there);

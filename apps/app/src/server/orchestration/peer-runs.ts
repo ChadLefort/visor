@@ -313,11 +313,9 @@ const release = async (
     delete (await requireItem(tx, conversation.id)).runOf;
   }, dependencies.context);
 
-  if (!remove) return { key };
+  if (remove) await dependencies.removeConversation(key);
 
-  await dependencies.removeConversation(key);
-
-  return { key, removed: true };
+  return { key };
 };
 
 const actPending = async (
@@ -328,9 +326,7 @@ const actPending = async (
   if (request.action === 'look') return starts.lookFor(key);
 
   if (request.action === 'stop' || request.action === 'release') {
-    return (await starts.cancel(key, request.attempt))
-      ? { key, ...(request.action === 'release' && request.remove ? { removed: true } : {}) }
-      : undefined;
+    return (await starts.cancel(key, request.attempt)) ? { key } : undefined;
   }
 
   return undefined;

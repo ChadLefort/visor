@@ -155,17 +155,11 @@ test('one that was away is read again as soon as it calls', async () => {
   await stream.close();
 });
 
-test('one on an older Visor is read again once its answer is old, and telling it changes nothing', async () => {
+test('one whose word of a change was lost is read again once its answer is old', async () => {
   const { tower, macbook, advance } = await linkedTrio();
 
-  macbook.older = true;
   macbook.items = [finished];
   await tower.service.linkedNow();
-  await macbook.service.linkedNow();
-  change(tower, [finished]);
-  await settle();
-  expect(calls(macbook, LINK_CHANGED_PATH)).toBe(1);
-
   macbook.items = [];
   expect((await tower.service.linkedNow())[0]?.items).toHaveLength(1);
 

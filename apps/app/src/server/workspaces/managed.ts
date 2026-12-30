@@ -497,7 +497,7 @@ const stopReason = (error: unknown) => {
 
   const line = error.message.split('\n')[0]?.trim() ?? '';
 
-  // An older visor passes on a failed command's own output, which isn't written for the owner.
+  // oxlint-disable-next-line visor/comments -- execa's message for a failed command, not written for the owner
   if (!line || line.startsWith('Command failed')) return "The visor CLI couldn't stop them.";
 
   return /[.!?]$/.test(line) ? line : `${line}.`;

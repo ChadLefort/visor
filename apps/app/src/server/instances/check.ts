@@ -62,7 +62,7 @@ const linkOf = async (options: InstancesCheckOptions, url: string) => {
 
     return {
       link: 'accepted',
-      build: status.build ?? "an older build that doesn't say; update it",
+      build: status.build,
       ...(status.sharing ? { sharing: status.sharing } : {}),
     };
   } catch (error) {

@@ -65,9 +65,9 @@ const cancellationTests = () => {
 
     const start = Date.now();
 
-    await expect(
-      createProviderUsageTransport(executable, { timeoutMs: 100 })(request, signal()),
-    ).rejects.toThrow('Usage is unavailable.');
+    await expect(createProviderUsageTransport(executable, 100)(request, signal())).rejects.toThrow(
+      'Usage is unavailable.',
+    );
     expect(Date.now() - start).toBeLessThan(2000);
   });
 
@@ -160,27 +160,7 @@ const outdatedTests = () => {
       `process.stdout.write(${JSON.stringify(JSON.stringify({ protocolVersion: 2, ok: false, error: { code: 'INVALID_REQUEST', message: 'Invalid usage JSON request.' } }))}); process.exit(1);`,
     );
 
-  const current = () =>
-    fixture(
-      `await Bun.stdin.text(); process.stdout.write(${JSON.stringify(JSON.stringify(response))});`,
-    );
-
-  test("reads usage through the app's own visor when the one named is too old, saying so once", async () => {
-    const named = await older();
-    const app = await current();
-    const told: [string, string | undefined][] = [];
-
-    const transport = createProviderUsageTransport(named, {
-      fallback: () => app,
-      outdated: (executable, fallback) => told.push([executable, fallback]),
-    });
-
-    expect(await transport(request, signal())).toEqual(account);
-    expect(await transport(request, signal())).toEqual(account);
-    expect(told).toEqual([[named, app]]);
-  });
-
-  test('names the visor that is too old when there is no other to read usage with', async () => {
+  test('names the visor that is too old to read usage with', async () => {
     const named = await older();
 
     await expect(createProviderUsageTransport(named)(request, signal())).rejects.toBeInstanceOf(

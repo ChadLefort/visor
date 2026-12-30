@@ -124,7 +124,7 @@ export const exchangeBody = (config: LinkConfig) => ({
 });
 
 const ExchangeSchema = z.object({
-  version: z.number().optional().catch(undefined),
+  version: z.number(),
   group: z.unknown(),
   shared: z.unknown().optional(),
   member: DescriptorSchema.optional().catch(undefined),
@@ -138,11 +138,11 @@ export const parseExchange = (value: unknown) => {
     throw new RequestError('invalid-request', 'Send the linked group and shared settings.');
   }
 
-  if (parsed.data.version !== undefined && parsed.data.version > LINK_VERSION) {
+  if (parsed.data.version > LINK_VERSION) {
     throw new RequestError('unavailable', NEWER_PEER);
   }
 
-  if ((parsed.data.version ?? 0) < LINK_VERSION) {
+  if (parsed.data.version < LINK_VERSION) {
     throw new RequestError(
       'unavailable',
       'A linked instance runs an older Visor. Update it to keep them in step.',
@@ -236,28 +236,6 @@ export const post = (
   });
 };
 
-const SIGN_IN_ERROR = 'Sign in to control agents.';
-
-/**
- * A request another instance doesn't know, as an older Visor answers one: it finds no such route,
- * asks for the owner's sign-in, which a linked call never needs, or its LAN listener turns away a
- * path it doesn't know as a keyed one, with no error of Visor's own.
- */
-const unknownRequest = (
-  url: string,
-  status: number,
-  error: string | undefined,
-  name = new URL(url).host,
-) =>
-  ((status === 404 || status === 403) &&
-    (error === undefined || error === 'Endpoint not found.')) ||
-  (status === 401 && error === SIGN_IN_ERROR)
-    ? new PeerRefusedError(
-        'outdated',
-        `${name} doesn't know this request, so it may run an older Visor. Update it.`,
-      )
-    : undefined;
-
 const send = (
   state: LinkState,
   url: string,
@@ -283,10 +261,6 @@ const refusal = (
   value: unknown,
   name = new URL(url).host,
 ): RequestError => {
-  const older = unknownRequest(url, status, PeerErrorSchema.safeParse(value).data?.error, name);
-
-  if (older) return older;
-
   if (status === 401) return new PeerRefusedError('unrecognized', unrecognizedBy(name));
 
   const message = peerRefusal(url, value, name);
@@ -594,12 +568,9 @@ export const keepBundle = async (
     // Only the other instance refusing the file itself is final: it isn't this caller's, it's
     // another repository's, or it's too large. A sign-in refused while instances relink, or
     // anything else, may clear up, so the caller tries again.
-    throw (
-      (url && unknownRequest(url, response.status, error)) ||
-      new RequestError(
-        FINAL_STATUSES.has(response.status) ? 'invalid-request' : 'unavailable',
-        error ?? `${url ? new URL(url).host : 'This computer'} didn't send it.`,
-      )
+    throw new RequestError(
+      FINAL_STATUSES.has(response.status) ? 'invalid-request' : 'unavailable',
+      error ?? `${url ? new URL(url).host : 'This computer'} didn't send it.`,
     );
   }
 

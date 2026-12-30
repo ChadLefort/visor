@@ -1,9 +1,6 @@
-import { join } from 'node:path';
-
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { AgentDoc } from '@earendil-works/pi-durable';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
-import { getLogger } from '@logtape/logtape';
 import { hasAntigravityLogin, readAntigravityUsage } from '@visor/antigravity/usage';
 import type { AgentSettings } from '@visor/shared/models/model-options';
 import {
@@ -31,7 +28,6 @@ import { createProviderUsage, USAGE_TTL_MS } from '~/server/models/usage/provide
 import type { ProviderUsageSelection } from '~/server/models/usage/provider-usage';
 import { which } from '~/server/processes/search-path';
 import { requireProject } from '~/server/repositories/repositories';
-import { runningBundle } from '~/server/runtime/app-bundle';
 import type { Config } from '~/server/runtime/config';
 import { homeDirectory } from '~/server/runtime/home';
 import { serialize } from '~/server/runtime/serialize';
@@ -43,7 +39,6 @@ import {
 } from '~/server/workflow/subagents/agent-catalog';
 
 const context = BACKGROUND_CONTEXT;
-const logger = getLogger(['visor', 'models', 'usage']);
 
 type ModelReadDependencies = {
   config: Config;
@@ -70,20 +65,6 @@ export const createUsageReader = (config: Config, modelOptions?: ApplicationMode
     // Found on each read, so fixing VISOR_CLI_PATH needs no restart; Settings, Projects says why
     // it can't be used meanwhile.
     executable: () => cliExecutable(),
-    fallback: {
-      fallback: () => {
-        const { tools } = runningBundle();
-
-        return tools ? join(tools, 'visor') : undefined;
-      },
-      outdated: (executable, fallback) =>
-        logger.warn(
-          fallback
-            ? 'The visor at {executable} is older than this Visor, so usage is read through the app’s own visor at {fallback}.'
-            : 'The visor at {executable} is older than this Visor and can’t read usage; rebuild it.',
-          { executable, fallback },
-        ),
-    },
   });
 
   const accounts =

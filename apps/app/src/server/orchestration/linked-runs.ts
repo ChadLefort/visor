@@ -35,7 +35,6 @@ export const LinkedRunRequestSchema = z.discriminatedUnion('action', [
     brief: z.string().check(z.minLength(1), z.maxLength(SPLIT_BRIEF_LIMIT)),
     model: z.optional(ModelChoiceSchema),
     repository: z.optional(z.string().check(z.maxLength(300))),
-    /** What the run's branch name starts with, when it isn't `origin`; older callers leave it out. */
     stem: z.optional(z.string().check(z.regex(/^[A-Za-z0-9][A-Za-z0-9-]{0,63}$/))),
     workflow: z.optional(z.string().check(z.maxLength(40))),
     guarded: z.optional(z.literal(true)),
@@ -45,9 +44,10 @@ export const LinkedRunRequestSchema = z.discriminatedUnion('action', [
     carry: z.optional(z.object({ branch: z.string().check(z.maxLength(250)), from: KeySchema })),
   }),
   z.extend(RunRefSchema, { action: z.literal('look') }),
+  // oxlint-disable-next-line visor/comments -- what the other instance does with it
   /**
    * The conversation that started the run is gone: it stops if it still works, and stands alone, or
-   * with `remove` is removed as the owner's Remove would. Older instances only release it.
+   * with `remove` is removed as the owner's Remove would.
    */
   z.extend(RunRefSchema, { action: z.literal('release'), remove: z.optional(z.literal(true)) }),
   z.extend(RunRefSchema, {
@@ -72,7 +72,6 @@ const LinkedRunLookSchema = z.object({
   question: z.optional(z.string().check(z.maxLength(2000))),
   answer: z.optional(z.string().check(z.maxLength(20_000))),
   stage: z.optional(z.string().check(z.maxLength(200))),
-  /** The provider of the model it runs on; older instances leave it out. */
   provider: z.optional(z.string().check(z.maxLength(100))),
   branch: z.optional(z.string().check(z.maxLength(250))),
   head: z.optional(z.string().check(z.regex(OBJECT_ID))),
@@ -88,10 +87,11 @@ const LinkedRunLookSchema = z.object({
 
 export type LinkedRunLook = z.infer<typeof LinkedRunLookSchema>;
 
+// oxlint-disable-next-line visor/comments -- what the other instance answers
 /**
  * The answer to a run request: the run's key and how it stands there, or why the instance it runs
  * on refused, in plain words. A refusal is an answer, not an error, so an error can only mean the
- * instance is away or too old to know runs.
+ * instance is away.
  */
 export const LinkedRunReplySchema = z.union([
   z.object({ refused: z.string().check(z.maxLength(2000)) }),
@@ -99,8 +99,6 @@ export const LinkedRunReplySchema = z.union([
     key: KeySchema,
     path: z.optional(z.string().check(z.refine(isSafeNext))),
     look: z.optional(LinkedRunLookSchema),
-    /** It removed the run as it was asked to; older instances leave it out, having only released it. */
-    removed: z.optional(z.literal(true)),
   }),
 ]);
 

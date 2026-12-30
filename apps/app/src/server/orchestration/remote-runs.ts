@@ -31,7 +31,7 @@ export type Peers = {
 };
 
 type PeerAnswer =
-  | { kind: 'answered'; key: string; path?: string; look?: LinkedRunLook; removed?: true }
+  | { kind: 'answered'; key: string; path?: string; look?: LinkedRunLook }
   | { kind: 'refused'; reason: string }
   | { kind: 'away'; reason: string; unrecognized?: true };
 
@@ -184,11 +184,9 @@ const stayed = (run: RemoteRun, answer: PeerAnswer) => {
       : `${name} isn't answering, so ${run.title} stays there.`;
   }
 
-  if (answer.kind === 'refused') return `${name} turned it away, so ${run.title} stays there.`;
-
-  return answer.removed
-    ? undefined
-    : `${name} needs updating to remove a run, so ${run.title} stays there as a conversation of its own.`;
+  return answer.kind === 'refused'
+    ? `${name} turned it away, so ${run.title} stays there.`
+    : undefined;
 };
 
 export const releaseRemote = async (

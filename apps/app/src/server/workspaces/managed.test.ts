@@ -1032,7 +1032,7 @@ test.each([
     "Couldn't lock the worktree's managed state.",
   ],
   [
-    'older',
+    'failing',
     'cat "$(dirname "$0")/reply.json"',
     refusal(
       'Command failed with exit code 128: git rev-parse --absolute-git-dir\n\nfatal: not a git repository (or any of the parent directories): .git',

@@ -478,7 +478,7 @@ test("a run says while its instance doesn't recognize this one, and not once it 
   expect((await run())?.state).toBe('waiting');
 }, 60_000);
 
-test('Start still starts a part on an instance too old to say whether it has the repository', async () => {
+test('Start still starts a part on an instance that can’t say whether it has the repository', async () => {
   const { tower: home, mac: there } = await checkouts();
 
   await openMac(there);
@@ -503,7 +503,7 @@ test('Start still starts a part on an instance too old to say whether it has the
   expect((await tower.split.startSplit('PROJ-1', lines))?.runs[0]?.instance?.key).toBeTruthy();
 }, 30_000);
 
-test('a part whose instance is away stays startable, and one too old to know runs fails saying so', async () => {
+test('a part whose instance is away stays startable, and one that turns it away fails saying so', async () => {
   const { tower: home, mac: there } = await checkouts();
   const tower = await openTower(home);
 
@@ -524,11 +524,11 @@ test('a part whose instance is away stays startable, and one too old to know run
 
   peers.set(MAC, () => Response.json({ error: 'Endpoint not found.' }, { status: 404 }));
 
-  const old = (await tower.split.startSplit('PROJ-1'))?.runs[0];
+  const refused = (await tower.split.startSplit('PROJ-1'))?.runs[0];
 
-  expect(old).toMatchObject({
+  expect(refused).toMatchObject({
     state: 'failed',
-    note: 'Mac needs updating before it can run parts of a split.',
+    note: 'Mac turned it away: Endpoint not found.',
   });
 
   await openMac(there);
@@ -735,43 +735,6 @@ test("removing or stopping a run on an instance that doesn't recognize this one 
   expect(await tower.chats.remove('PROJ-1', { runs: true })).toEqual([
     `${UNRECOGNIZED} API part stays there.`,
   ]);
-}, 30_000);
-
-test('an instance on an older version only releases its run, and the removal says so', async () => {
-  const { tower: home, mac: there } = await checkouts();
-  const mac = await openMac(there);
-  const serve = peers.get(MAC);
-
-  if (!serve) throw new Error('Mac is not open.');
-
-  peers.set(MAC, async (request) => {
-    const body: unknown = request.method === 'POST' ? await request.clone().json() : undefined;
-
-    if (!body || typeof body !== 'object' || !('remove' in body)) return serve(request);
-
-    const { remove: _, ...older } = body;
-    const text = JSON.stringify(older);
-
-    return serve(
-      new Request(request, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', ...towerSigned(pathOf(request), text) },
-        body: text,
-      }),
-    );
-  });
-
-  const tower = await openTower(home);
-  const [run] = (await tower.split.startSplit('PROJ-1'))?.runs ?? [];
-
-  expect(await tower.chats.remove('PROJ-1', { runs: true })).toEqual([
-    'Mac needs updating to remove a run, so API part stays there as a conversation of its own.',
-  ]);
-
-  const { item } = await itemOf(mac, run?.instance?.key ?? '');
-
-  expect(item).toBeDefined();
-  expect(item?.runOf).toBeUndefined();
 }, 30_000);
 
 test('a released run never starts again as a run, nor goes with a later remove', async () => {

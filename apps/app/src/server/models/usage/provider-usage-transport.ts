@@ -1,5 +1,3 @@
-import { statSync } from 'node:fs';
-
 import {
   PROVIDER_USAGE_ANSWER_MAX_BYTES,
   PROVIDER_USAGE_ANSWER_MS,
@@ -64,48 +62,15 @@ const findExecutable = (executable: string | (() => string)) => {
   }
 };
 
-type TransportOptions = {
-  timeoutMs?: number;
-  fallback?: () => string | undefined;
-  outdated?: (executable: string, fallback: string | undefined) => void;
-};
-
 export const createProviderUsageTransport = (
   executable: string | (() => string),
-  options: TransportOptions = {},
+  timeoutMs = PROVIDER_USAGE_ANSWER_MS,
 ): ProviderUsageTransport => {
-  const outdated = new Set<string>();
-  const build = (path: string) => `${path}\0${statSync(path, { throwIfNoEntry: false })?.mtimeMs}`;
-
   return async (request, cancellation) => {
-    const signal = AbortSignal.any([
-      cancellation,
-      AbortSignal.timeout(options.timeoutMs ?? PROVIDER_USAGE_ANSWER_MS),
-    ]);
+    const signal = AbortSignal.any([cancellation, AbortSignal.timeout(timeoutMs)]);
 
     signal.throwIfAborted();
 
-    const named = findExecutable(executable);
-    const fallback = options.fallback?.();
-    const usable = fallback && fallback !== named ? fallback : undefined;
-
-    if (outdated.has(build(named))) {
-      if (usable) return runUsageCommand(usable, request, signal);
-
-      throw new OutdatedCliError(named);
-    }
-
-    try {
-      return await runUsageCommand(named, request, signal);
-    } catch (error) {
-      if (!(error instanceof OutdatedCliError)) throw error;
-
-      outdated.add(build(named));
-      options.outdated?.(named, usable);
-
-      if (!usable) throw error;
-
-      return runUsageCommand(usable, request, signal);
-    }
+    return runUsageCommand(findExecutable(executable), request, signal);
   };
 };

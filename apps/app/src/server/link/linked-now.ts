@@ -18,11 +18,11 @@ type LinkedEntry = LinkedNeedsNow[number];
 
 type Instance = LinkedEntry['instance'];
 
-// oxlint-disable-next-line visor/comments -- an instance on an older Visor sends no word of a change
+// oxlint-disable-next-line visor/comments -- why an answer is read again without word of a change
 /**
  * How long an answer stands without word from its instance. Each says when what it shares changes,
- * so this covers only what nobody says: a message that was lost, an older Visor that sends none,
- * and a todo or event that came due there without a write.
+ * so this covers only what nobody says: a message that was lost, and a todo or event that came due
+ * there without a write.
  */
 const LINKED_NOW_MS = 30_000;
 

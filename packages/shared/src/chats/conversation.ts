@@ -55,8 +55,7 @@ const AgentStatusSchema = z
     ...AgentChoiceSchema.shape,
     context: ContextSnapshotSchema,
     quota: z.object({ reason: z.string() }),
-    // An instance on another usage protocol reads as having none, rather than losing the snapshot.
-    providerUsage: z.optional(z.catch(z.optional(ProviderUsageSnapshotSchema), undefined)),
+    providerUsage: z.optional(ProviderUsageSnapshotSchema),
   })
   .check(
     z.refine(

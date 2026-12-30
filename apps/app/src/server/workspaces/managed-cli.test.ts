@@ -76,9 +76,9 @@ test('asks visor which provider serves a repository, since visor decides', async
   expect(await Bun.file(join(directory, 'args')).text()).toBe('managed provider\n');
   expect(await Bun.file(join(directory, 'stdin')).json()).toEqual({ sourceRepo: '/repo' });
 
-  const older = await fakeCli('{"ok":false,"error":"Usage: managed <services|prepare>"}');
+  const refusing = await fakeCli('{"ok":false,"error":"No provider serves it."}');
 
-  await expect(managedProvider('/repo', older)).rejects.toThrow(ManagedError);
+  await expect(managedProvider('/repo', refusing)).rejects.toThrow(ManagedError);
 });
 
 test('remove sends the workspace and returns its removal acknowledgement', async () => {

@@ -56,21 +56,7 @@ const failure = (reply: () => Response) =>
     (error: unknown) => (error as Error).message,
   );
 
-test('an older Visor that lacks a request says to update it, as a certificate problem says so', async () => {
-  const older =
-    "mac.example.test doesn't know this request, so it may run an older Visor. Update it.";
-
-  expect(
-    await failure(() => Response.json({ error: 'Endpoint not found.' }, { status: 404 })),
-  ).toBe(older);
-  expect(await failure(() => new Response('Not found', { status: 404 }))).toBe(older);
-  expect(
-    await failure(() => Response.json({ error: 'Sign in to control agents.' }, { status: 401 })),
-  ).toBe(older);
-  expect(await failure(() => new Response('LAN sharing request rejected.', { status: 403 }))).toBe(
-    older,
-  );
-
+test('a call that fails says why in plain words', async () => {
   expect(
     await failure(() => Response.json({ error: 'Unknown linked instance.' }, { status: 401 })),
   ).toBe(
@@ -94,7 +80,7 @@ test('an older Visor that lacks a request says to update it, as a certificate pr
   ).toBe("mac.example.test isn't answering.");
 });
 
-test('a refusal says whether the other instance is older, took issue with the request, or said no', async () => {
+test('a refusal says whether the other instance took issue with the request, knows this one, or said no', async () => {
   const refusedWith = (status: number, said: string) =>
     call(
       replying(() => Response.json({ error: said }, { status })),
@@ -103,7 +89,7 @@ test('a refusal says whether the other instance is older, took issue with the re
       {},
     ).catch((error: unknown) => error);
 
-  expect(await refusedWith(404, 'Endpoint not found.')).toMatchObject({ kind: 'outdated' });
+  expect(await refusedWith(404, 'That chat isn’t shown.')).toMatchObject({ kind: 'refused' });
   expect(await refusedWith(400, 'Name the run and what to do.')).toMatchObject({ kind: 'invalid' });
   expect(await refusedWith(401, 'Unknown linked instance.')).toMatchObject({
     kind: 'unrecognized',

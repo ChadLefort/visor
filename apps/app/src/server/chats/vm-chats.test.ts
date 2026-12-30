@@ -430,16 +430,6 @@ test('only a linked machine starts chats in a VM, and only in one this machine l
   expect(vm.posted(GUEST_CHATS_PATH)).toEqual([]);
 });
 
-test('a machine on an older Visor asks for its update', async () => {
-  const { mention } = await world(TOWER);
-
-  peers.set(MAC, () => Response.json({ error: 'Endpoint not found.' }, { status: 404 }));
-  expect(await mention('request-audit')).toMatchObject({
-    status: 'failed',
-    error: expect.stringContaining('Update it'),
-  });
-});
-
 test('hand_off starts a chat in a VM of a machine that’s linked to nothing', async () => {
   const { mac: folder } = await checkouts();
   const vm = createFakeVm(folder);

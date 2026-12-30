@@ -168,7 +168,7 @@ test('a reply that reached the owner where they asked goes to linked instances o
   ]);
 });
 
-test("reads a linked item without an origin, as older instances send, and one it doesn't know as missing", () => {
+test("reads a linked item without an origin, and an origin it doesn't know as missing", () => {
   const item = {
     key: 'chat-1',
     summary: 'Release',

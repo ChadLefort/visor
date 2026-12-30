@@ -79,8 +79,7 @@ export const PeerErrorSchema = z.object({ error: z.string().max(300) });
 export const peerRefusal = (url: string, value: unknown, name = new URL(url).host) =>
   PeerErrorSchema.safeParse(value).data?.error ?? `${name} didn't take the link request.`;
 
-// oxlint-disable-next-line visor/comments -- an older Visor answers an action it doesn't know as `invalid`, and only a path it doesn't know as `outdated`
-export type PeerRefusedKind = 'outdated' | 'invalid' | 'unrecognized' | 'refused';
+export type PeerRefusedKind = 'invalid' | 'unrecognized' | 'refused';
 
 export class PeerRefusedError extends RequestError {
   constructor(
@@ -103,7 +102,6 @@ export const unrecognizedBy = (name: string) =>
 type Refused = { name: string; reason: string; work: string };
 
 const SAYS: Record<PeerRefusedKind, (refused: Refused) => string> = {
-  outdated: ({ name, work }) => `${name} needs updating before it can ${work}.`,
   invalid: ({ name, reason, work }) =>
     `${name} turned it away: ${reason} It may need updating to ${work}.`,
   unrecognized: ({ name }) => unrecognizedBy(name),

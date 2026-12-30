@@ -176,10 +176,10 @@ test('joining takes the group’s settings and keeps its own where the group has
   });
 });
 
-test("an instance's badge reaches the others, and a short name from older code is dropped", async () => {
+test("an instance's badge reaches the others", async () => {
   const { tower, macbook, imac } = await linkedTrio();
 
-  macbook.badge = { icon: 'apple', shortName: 'LM' };
+  macbook.badge = { icon: 'apple' };
   await macbook.tick();
   await tower.tick();
   await imac.tick();
@@ -368,7 +368,7 @@ test('linked peers read sessions, with shared reads and offline peers saying so'
   ]);
 });
 
-test("a peer's own Needs you rows come with what it has on now, and an older one's are none", async () => {
+test("a peer's own Needs you rows come with what it has on now, and one that's away has none", async () => {
   const { tower, macbook } = await linkedTrio();
 
   const review: NeedsYouItem = {
