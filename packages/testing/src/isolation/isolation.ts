@@ -107,9 +107,13 @@ const startsRealBackend = (command: readonly string[]) => {
 
 const ROOT = fileURLToPath(new URL('../../../..', import.meta.url));
 
-// The guard's own looks at files, taken as this module loads, before `guardFiles` wraps node:fs
-// for the tests, so the guard never refuses itself.
-const own = { realpath: realpathSync, stat: statSync, exists: existsSync };
+// oxlint-disable-next-line visor/comments -- taken as this module loads, before `guardFiles` wraps node:fs or a test mocks Bun.which, so the guard never refuses itself
+const own = {
+  realpath: realpathSync,
+  stat: statSync,
+  exists: existsSync,
+  which: Bun.which.bind(Bun),
+};
 
 const canonical = (path: string) => {
   try {
@@ -174,7 +178,7 @@ const executableOf = (command: readonly string[], env: Env, cwd?: string) => {
 
   if (name.includes('/')) return resolve(cwd ?? process.cwd(), name);
 
-  return Bun.which(name, { PATH: env.PATH ?? '', cwd }) ?? name;
+  return own.which(name, { PATH: env.PATH ?? '', cwd }) ?? name;
 };
 
 const spawnProblems = (command: readonly string[], env: Env, realHome: string, cwd?: string) => {
@@ -211,7 +215,7 @@ const spawnProblems = (command: readonly string[], env: Env, realHome: string, c
   }
 
   for (const name of ON_PATH) {
-    const found = Bun.which(name, { PATH: env.PATH ?? '' });
+    const found = own.which(name, { PATH: env.PATH ?? '' });
 
     if (found && !isStandIn(found)) {
       problems.push(`gave a child a PATH where ${name} is the real ${found}`);
@@ -310,7 +314,7 @@ const carriedFrom = (env: Env): Carried => {
 
 const realToolIn = (directory: string) =>
   ON_PATH.some((name) => {
-    const found = Bun.which(name, { PATH: directory });
+    const found = own.which(name, { PATH: directory });
 
     return found !== null && !isStandIn(found);
   });
