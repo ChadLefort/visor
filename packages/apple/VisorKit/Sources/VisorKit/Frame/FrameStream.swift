@@ -219,8 +219,6 @@ public struct FrameLive: Sendable, Equatable {
     self.servers = servers
   }
 
-  public var firstPhotoId: String? { photos?.photos.first?.id }
-
   public mutating func apply(_ event: ServerSentEvent) -> Bool {
     guard let data = event.data.data(using: .utf8) else { return false }
 

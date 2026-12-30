@@ -115,7 +115,7 @@ struct WorkView: View {
     .onChange(of: app.dashboard?.projects) { moves.settle() }
     .onChange(of: app.dashboard.map(RowMoves.Ordering.init)) { rows.settle($1) }
     .conversationSelection(.work, shown: listed?.shown(folds, showAll: showAll) ?? [], picked: $picked)
-    .conversationSearch("Search work", text: $query, enabled: app.selecting != .work)
+    .searchInBar("Search work", text: $query, enabled: app.selecting != .work)
     .toolbar {
       if app.selecting != .work, (listed?.menu ?? []).showsMenu(chosen: chosen) {
         ToolbarItem(placement: .barTrailing) {

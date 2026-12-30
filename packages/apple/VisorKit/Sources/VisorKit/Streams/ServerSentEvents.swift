@@ -71,31 +71,6 @@ public struct ServerSentEventParser: Sendable {
     return events
   }
 
-  public mutating func feed<Bytes: Sequence>(_ bytes: Bytes) -> [ServerSentEvent]
-  where Bytes.Element == UInt8 {
-    if let data = bytes as? Data { return feed(data) }
-
-    var events: [ServerSentEvent] = []
-
-    for byte in bytes {
-      if byte == 0x0A, lastWasCR {
-        lastWasCR = false
-
-        continue
-      }
-
-      lastWasCR = byte == 0x0D
-
-      if byte == 0x0A || byte == 0x0D {
-        if let event = endLine() { events.append(event) }
-      } else {
-        line.append(byte)
-      }
-    }
-
-    return events
-  }
-
   private mutating func endLine() -> ServerSentEvent? {
     let text = String(decoding: line, as: UTF8.self)
 

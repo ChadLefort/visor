@@ -1,4 +1,4 @@
-public enum HistoryStepDirection: Sendable, Equatable {
+public enum HistoryDirection: Sendable, Equatable {
   case back
   case forward
 }
@@ -45,7 +45,7 @@ public struct HistoryStack<Spot: Hashable> {
   }
 
   public func plan(
-    _ direction: HistoryStepDirection,
+    _ direction: HistoryDirection,
     fallbackSpot: Spot,
     pageCanGoBack: Bool = false,
     pageCanGoForward: Bool = false
@@ -106,7 +106,7 @@ public struct HistoryStack<Spot: Hashable> {
   }
 
   private func pagePlan(
-    _ direction: HistoryStepDirection, at spot: Spot, canGoBack: Bool, canGoForward: Bool
+    _ direction: HistoryDirection, at spot: Spot, canGoBack: Bool, canGoForward: Bool
   ) -> HistoryStep<Spot>? {
     switch direction {
     case .back where canGoBack:

@@ -1,9 +1,9 @@
 import VisorKit
 
 extension GhostSamples {
-  static let containers: [ContainerItem] = containerReadings.map { ContainerItem(fleet: $0) }
+  static let containers: [ContainerItem] = containerReadings.compactMap { ContainerItem($0) }
 
-  private static let containerReadings: [FleetContainer] = decode(
+  private static let containerReadings: [ServerContainer] = decode(
     (0..<8).map { index in
       let name = ["postgres", "media-server", "reverse-proxy", "cache"][index % 4]
 

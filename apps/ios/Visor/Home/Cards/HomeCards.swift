@@ -493,20 +493,12 @@ struct ContainersCard: View {
                 Text("\(String(format: "%.1f", container.cpu))%").font(.mono(13)).foregroundStyle(Palette.orange)
               }
             }, title: container.name,
-            detail:
-              "\(container.system) · \(Int64(container.memory).formatted(.byteCount(style: .memory)))"
+            detail: [container.system, Int64(container.memory).formatted(.byteCount(style: .memory))].compactMap(\.self)
+              .joined(separator: " · ")
           )
 
-          if let systemId = container.systemId {
-            NavigationLink(
-              value: Route.container(
-                systemId: systemId, systemName: container.system,
-                ref: container.containerId ?? container.name, containerId: container.containerId,
-                name: container.name)
-            ) {
-              row
-            }
-            .buttonStyle(.plain)
+          if let item = ContainerItem(container) {
+            NavigationLink(value: item.route) { row }.buttonStyle(.plain)
           } else {
             row
           }

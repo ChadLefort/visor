@@ -390,11 +390,7 @@ final class PictureLightbox {
   func setWindowButtonsVisible(_ visible: Bool, in window: NSWindow?) {
     guard let window else { return }
 
-    let buttons = [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton].compactMap {
-      window.standardWindowButton($0)
-    }
-
-    for button in buttons {
+    for button in WindowLights.buttons(in: window) {
       button.alphaValue = visible ? 1 : 0
       button.isEnabled = visible
     }

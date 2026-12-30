@@ -42,17 +42,17 @@ struct JiraIssueView: View {
     .task(id: key) { await page.watch(app) }
     .sheet(isPresented: $moving) {
       if let detail {
-        JiraMoveSheet(key: key, status: detail.issue.status, board: page.board) {}
+        JiraMoveSheet(key: key, status: detail.issue.status, board: page.board)
       }
     }
     .sheet(isPresented: $assigning) {
       if let detail {
-        JiraAssigneeSheet(detail: detail) {}
+        JiraAssigneeSheet(detail: detail)
       }
     }
     .sheet(isPresented: $describing) {
       if let detail {
-        JiraDescriptionSheet(key: key, description: detail.description) {}
+        JiraDescriptionSheet(key: key, description: detail.description)
       }
     }
   }

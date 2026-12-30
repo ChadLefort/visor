@@ -28,40 +28,13 @@ public struct ContainerSystemRef: Decodable, Sendable, Hashable, Identifiable {
   public let podman: Bool?
 }
 
-public struct FleetContainer: Decodable, Sendable, Hashable, Identifiable {
-  public let containerId: String?
-  public let name: String
-  public let image: String?
-  public let status: String?
-  public let health: ContainerHealth?
-  public let ports: String?
-  public let updatable: Bool?
-  public let updatedAt: String?
-  public let cpu: Double
-  public let memory: Double
-  public let recv: Double
-  public let sent: Double
-  public let systemId: String
-  public let system: String
-
-  public var id: String { "\(systemId)/\(containerId ?? name)" }
-
-  public var ref: String { containerId ?? name }
-
-  enum CodingKeys: String, CodingKey {
-    case containerId = "id"
-    case name, image, status, health, ports, updatable, updatedAt
-    case cpu, memory, recv, sent, systemId, system
-  }
-}
-
 public struct ContainersOverview: Decodable, Sendable, Hashable {
   public let connected: Bool
   public let url: String?
   public let readAt: String?
   public let error: String?
   public let systems: [ContainerSystemRef]
-  public let containers: [FleetContainer]
+  public let containers: [ServerContainer]
 }
 
 public struct ContainerDetail: Decodable, Sendable, Hashable {
@@ -69,7 +42,7 @@ public struct ContainerDetail: Decodable, Sendable, Hashable {
   public let readAt: String?
   public let range: String?
   public let system: ContainerSystemRef
-  public let container: ServerDetail.Container
+  public let container: ServerContainer
   public let series: ContainerSeries
 }
 
@@ -86,18 +59,14 @@ public struct ContainerInspect: Decodable, Sendable, Hashable {
     public let running: Bool?
     public let paused: Bool?
     public let restarting: Bool?
-    public let oomKilled: Bool?
     public let exitCode: Int?
     public let startedAt: String?
-    public let finishedAt: String?
     public let restartCount: Int?
     public let health: String?
-    public let failingStreak: Int?
   }
 
   public struct RestartPolicy: Decodable, Sendable, Hashable {
     public let name: String?
-    public let maxRetries: Int?
   }
 
   public struct Network: Decodable, Sendable, Hashable, Identifiable {
@@ -136,7 +105,6 @@ public struct ContainerInspect: Decodable, Sendable, Hashable {
     public let id: String
     public let name: String?
     public let image: String?
-    public let imageId: String?
     public let created: String?
     public let platform: String?
     public let state: State?

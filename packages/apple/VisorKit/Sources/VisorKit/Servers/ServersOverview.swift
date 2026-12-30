@@ -12,6 +12,35 @@ public enum ContainerHealth: String, OpenEnum, Sendable, CaseIterable {
   public init(unknown: String) { self = .none }
 }
 
+public struct ServerContainer: Decodable, Sendable, Hashable, Identifiable {
+  public let containerId: String?
+  public let name: String
+  public let image: String?
+  public let status: String?
+  public let health: ContainerHealth?
+  public let ports: String?
+  public let updatable: Bool?
+  public let updatedAt: String?
+  public let cpu: Double
+  // oxlint-disable-next-line visor/comments -- the unit Beszel's readings arrive in
+  /// Bytes in use.
+  public let memory: Double
+  public let recv: Double?
+  public let sent: Double?
+  // oxlint-disable-next-line visor/comments -- the server names itself once in its own details
+  /// Nil in one server's own details, which name the server once.
+  public let system: String?
+  public let systemId: String?
+
+  public var id: String { "\(systemId ?? system ?? "")/\(containerId ?? name)" }
+
+  enum CodingKeys: String, CodingKey {
+    case containerId = "id"
+    case name, image, status, health, ports, updatable, updatedAt
+    case cpu, memory, recv, sent, system, systemId
+  }
+}
+
 public struct ServersOverview: Decodable, Sendable, Hashable {
   public struct Usage: Decodable, Sendable, Hashable {
     public let used: Double
@@ -84,7 +113,6 @@ public struct ServersOverview: Decodable, Sendable, Hashable {
     public let cores: Int?
     public let memoryPercent: Double
     public let memory: Usage?
-    public let memoryCache: Double?
     public let swap: Usage?
     public let diskPercent: Double
     public let disk: Usage?
@@ -96,47 +124,16 @@ public struct ServersOverview: Decodable, Sendable, Hashable {
     public let gpus: [GPU]?
     public let containers: Int?
     public let unhealthyContainers: Int?
-    public let updatableContainers: Int?
     public let podman: Bool?
     public let services: Services?
     public let updates: Updates?
-    public let hostname: String?
     public let kernel: String?
-    public let arch: String?
     public let os: String?
-    public let cpuModel: String?
     public let agent: String?
     // oxlint-disable-next-line visor/comments -- the unit Beszel's readings arrive in
     /// Seconds since it booted.
     public let uptime: Double?
     public let spark: [[Double]]?
-  }
-
-  public struct Container: Decodable, Sendable, Hashable, Identifiable {
-    public let containerId: String?
-    public let name: String
-    public let image: String?
-    public let status: String?
-    public let health: ContainerHealth?
-    public let ports: String?
-    public let updatable: Bool?
-    public let updatedAt: String?
-    public let cpu: Double
-    // oxlint-disable-next-line visor/comments -- the unit Beszel's readings arrive in
-    /// Bytes in use.
-    public let memory: Double
-    public let recv: Double?
-    public let sent: Double?
-    public let system: String
-    public let systemId: String?
-
-    public var id: String { "\(systemId ?? system)/\(containerId ?? name)" }
-
-    enum CodingKeys: String, CodingKey {
-      case containerId = "id"
-      case name, image, status, health, ports, updatable, updatedAt
-      case cpu, memory, recv, sent, system, systemId
-    }
   }
 
   public struct Notice: Decodable, Sendable, Hashable, Identifiable {
@@ -156,7 +153,7 @@ public struct ServersOverview: Decodable, Sendable, Hashable {
   // oxlint-disable-next-line visor/comments -- older servers omit notices
   /// Nil from a Visor older than the server-worded warnings.
   public let notices: [Notice]?
-  public let containers: [Container]?
+  public let containers: [ServerContainer]?
 }
 
 public struct ServerDetail: Decodable, Sendable, Hashable {
@@ -179,34 +176,11 @@ public struct ServerDetail: Decodable, Sendable, Hashable {
     public let load: [Double]?
   }
 
-  public struct Container: Decodable, Sendable, Hashable, Identifiable {
-    public let containerId: String?
-    public let name: String
-    public let image: String?
-    public let status: String?
-    public let health: ContainerHealth?
-    public let ports: String?
-    public let updatable: Bool?
-    public let updatedAt: String?
-    public let cpu: Double
-    public let memory: Double
-    public let recv: Double?
-    public let sent: Double?
-
-    public var id: String { containerId ?? name }
-
-    enum CodingKeys: String, CodingKey {
-      case containerId = "id"
-      case name, image, status, health, ports, updatable, updatedAt
-      case cpu, memory, recv, sent
-    }
-  }
-
   public let url: String
   public let readAt: String?
   public let range: String?
   public let system: ServersOverview.System
   public let series: Series
-  public let containers: [Container]
+  public let containers: [ServerContainer]
   public let containerSeries: ContainerHistory?
 }

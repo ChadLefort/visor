@@ -176,7 +176,7 @@ struct TalkListener: View {
       .padding(.top, Self.above)
       .padding(.bottom, Self.below)
       .frame(minWidth: Self.narrowest)
-      .listenerGlass(radius: Space.xl)
+      .glassPanel(radius: Space.xl)
       .frame(width: Self.widestCapsule)
       .transition(.opacity)
   }
@@ -187,7 +187,7 @@ struct TalkListener: View {
       .padding(.top, Self.overlap + 11)
       .padding(.bottom, 14)
       .frame(minWidth: Self.narrowest, minHeight: Self.above + Self.row + Self.below, alignment: .leading)
-      .listenerGlass(radius: radius)
+      .glassPanel(radius: radius)
       .frame(width: Self.widestCard)
       .transition(.opacity)
   }
@@ -301,11 +301,5 @@ private struct Shimmer: View {
         }
       }
     }
-  }
-}
-
-extension View {
-  fileprivate func listenerGlass(radius: CGFloat) -> some View {
-    glassPanel(radius: radius)
   }
 }

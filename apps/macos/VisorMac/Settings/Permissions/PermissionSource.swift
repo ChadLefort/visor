@@ -3,21 +3,9 @@ import AppKit
 import UserNotifications
 import VisorKit
 
-protocol PermissionSource {
+struct LivePermissions {
   // oxlint-disable-next-line visor/comments -- status reads never prompt, except the backend's first local network probe
   /// Status reads never prompt, except the backend's Local Network check, whose first probe is what makes macOS ask.
-  func states(of permissions: [Permission], client: VisorClient?) async throws -> [String: PermissionState]
-  func ask(_ permission: Permission) async
-  func guide(_ permission: Permission, reopens: Bool, closed: @escaping () -> Void)
-  func endGuide()
-  func bringVisorBack()
-}
-
-enum PermissionSources {
-  static let current: any PermissionSource = LivePermissions()
-}
-
-private struct LivePermissions: PermissionSource {
   func states(of permissions: [Permission], client: VisorClient?) async throws -> [String: PermissionState] {
     var states = [
       Permission.notifications: Self.state(await UNUserNotificationCenter.current().notificationSettings()),

@@ -178,8 +178,6 @@ public struct FrameLayout: Codable, Sendable, Equatable {
   public var photoFit: String
   public var panelOpacity: Int?
   public var panelBlur: Int?
-
-  public func addingTab() -> FrameLayout { FrameEditor.addTab(self) }
 }
 
 public struct FrameSettingsView: Codable, Sendable, Equatable {

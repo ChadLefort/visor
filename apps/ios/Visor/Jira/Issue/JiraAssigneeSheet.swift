@@ -5,7 +5,6 @@ struct JiraAssigneeSheet: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss
   let detail: JiraIssueDetail
-  let onAssigned: () async -> Void
   @State private var query = ""
   @State private var search = Resource<[JiraPerson]>()
   @State private var saving = false
@@ -77,7 +76,6 @@ struct JiraAssigneeSheet: View {
 
     guard assigned != nil else { return }
 
-    await onAssigned()
     dismiss()
   }
 }

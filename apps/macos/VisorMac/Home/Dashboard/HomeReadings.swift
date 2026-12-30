@@ -227,13 +227,13 @@ struct ContainersCard: View {
     }
   }
 
-  private func row(_ container: ServersOverview.Container) -> some View {
+  private func row(_ container: ServerContainer) -> some View {
     HomeRow(title: container.name) {
-      inspected?.wrappedValue = ContainerItem(overview: container)
+      inspected?.wrappedValue = ContainerItem(container)
     } leading: {
       Circle().fill(ServerState.healthColor(container.health ?? .none)).frame(width: 7, height: 7)
     } trailing: {
-      Text("\(container.system) · \(ServerText.bytes(container.memory))")
+      Text([container.system, ServerText.bytes(container.memory)].compactMap(\.self).joined(separator: " · "))
       Text(ServerText.containerCPU(container.cpu)).font(.mono(.caption)).foregroundStyle(Palette.text)
     }
     .disabled(container.systemId == nil || inspected == nil)

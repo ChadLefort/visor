@@ -12,7 +12,7 @@ import Testing
     + "event: exit\ndata: {}\n\n"
 
   #expect(
-    parser.feed(Array(stream.utf8)).compactMap(RexConnection.output(from:)) == [
+    parser.feed(Data(stream.utf8)).compactMap(RexConnection.output(from:)) == [
       .snapshot(Data("GHOSTSNP".utf8)), .resize(columns: 120, rows: 40), .data(Data("ls\r\n".utf8)), .exit,
     ])
 }

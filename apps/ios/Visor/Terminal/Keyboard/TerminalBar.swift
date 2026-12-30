@@ -114,16 +114,16 @@ extension View {
   }
 }
 
-private struct IconKey<Glyph: View>: View {
+private struct IconKey: View {
   let title: String
+  let symbol: String
   var active = false
   let round: Bool
   let action: () -> Void
-  @ViewBuilder let glyph: () -> Glyph
 
   var body: some View {
     Button(action: action) {
-      glyph()
+      Image(systemName: symbol)
         .font(.system(size: round ? 15 : 14, weight: .medium))
         .foregroundStyle(active ? Palette.accent : Palette.text)
         .frame(width: round ? keySize : 34, height: keySize)
@@ -132,12 +132,6 @@ private struct IconKey<Glyph: View>: View {
     .buttonStyle(.plain)
     .accessibilityLabel(title)
     .sensoryFeedback(.selection, trigger: active)
-  }
-}
-
-extension IconKey where Glyph == Image {
-  init(title: String, symbol: String, active: Bool = false, round: Bool, action: @escaping () -> Void) {
-    self.init(title: title, active: active, round: round, action: action) { Image(systemName: symbol) }
   }
 }
 

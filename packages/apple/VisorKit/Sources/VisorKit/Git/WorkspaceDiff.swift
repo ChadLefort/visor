@@ -8,7 +8,6 @@ public struct WorkspaceDiff: Decodable, Sendable, Hashable {
   public let branch: String?
   public let baseBranch: String?
   public let untracked: [String]?
-  public let capturedAt: String?
 
   public static let branchScope = "branch"
 }

@@ -23,9 +23,7 @@ struct ServerContainersSection<Row: View>: View {
 
   var body: some View {
     if !detail.containers.isEmpty {
-      let allItems = detail.containers.map {
-        ContainerItem(systemId: detail.system.id, systemName: detail.system.name, container: $0)
-      }
+      let allItems = detail.containers.compactMap { ContainerItem($0, on: detail.system) }
       let filtered = narrowing.apply(allItems)
       let limit = ServerText.busyContainerLimit
       let shown = (showsAll || narrowing.narrows) ? filtered : Array(filtered.prefix(limit))

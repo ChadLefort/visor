@@ -71,7 +71,6 @@ public struct SkillCheck: Decodable, Sendable, Hashable, Identifiable {
   public let description: String
   public let installed: Bool
   public let status: Status?
-  public let cliName: String?
   public let error: String?
 
   public var isBlocked: Bool { status == .unreadable || (status == .foreign && !installed) }

@@ -43,7 +43,6 @@ public struct GitOperation: Decodable, Sendable, Hashable {
 public struct GitStatus: Decodable, Sendable, Hashable {
   public let branch: String?
   public let head: String?
-  public let defaultBranch: String?
   public let upstream: GitDistance?
   public let main: GitDistance?
   public let remotes: [String]
@@ -264,10 +263,6 @@ public struct GitAction: Codable, Sendable, Hashable {
 public struct GitHunk: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let header: String
-  public let oldStart: Int
-  public let oldLines: Int
-  public let newStart: Int
-  public let newLines: Int
   public let text: String
 }
 
@@ -277,8 +272,6 @@ public struct GitFileDiff: Decodable, Sendable, Hashable {
   public let head: String
   public let hunks: [GitHunk]
   public let binary: Bool
-
-  public func hunkAsPatch(_ hunk: GitHunk) -> String { "\(head)\n\(hunk.text)\n" }
 }
 
 public struct GitCommit: Decodable, Sendable, Hashable, Identifiable {
@@ -410,7 +403,7 @@ public enum CommitMentions {
 
 struct GitContract: Decodable, Sendable {
   struct Routes: Decodable, Sendable {
-    let status, file, graph, refs, authors, commit, commitFile, preview, action, undo, ask, commitMessage,
+    let status, graph, refs, authors, commit, commitFile, preview, action, undo, ask, commitMessage,
       resolve: Route
   }
 
@@ -474,10 +467,6 @@ extension VisorClient {
   }
 
   public func gitStatus(_ target: GitTarget) async throws -> GitStatus { try await git(\.status, target) }
-
-  public func gitFileDiff(_ target: GitTarget, path: String, side: String) async throws -> GitFileDiff {
-    try await git(\.file, target, [("path", path), ("side", side)])
-  }
 
   public func gitCommit(_ target: GitTarget, id: String) async throws -> GitCommit {
     try await git(\.commit, target, [("id", id)])

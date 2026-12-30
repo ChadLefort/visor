@@ -9,7 +9,7 @@ struct ContainerTable: View {
   @State private var narrowing = ContainerNarrowing()
 
   var body: some View {
-    let items = fleet.containers.map(ContainerItem.init(fleet:))
+    let items = fleet.containers.compactMap { ContainerItem($0) }
     let shown = narrowing.apply(items)
 
     VStack(alignment: .leading, spacing: Space.md) {

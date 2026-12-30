@@ -140,7 +140,7 @@ struct ServersView: View {
         Section { StaleReadings(error: error, retry: refresh) }.listRowBackground(Palette.panel)
       }
 
-      let allItems = fleet.containers.map(ContainerItem.init(fleet:))
+      let allItems = fleet.containers.compactMap { ContainerItem($0) }
       let shown = narrowing.apply(allItems)
       let busiest = shown.map(\.cpu).max() ?? 1
 

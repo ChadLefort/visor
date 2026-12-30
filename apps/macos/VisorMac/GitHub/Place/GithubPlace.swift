@@ -157,8 +157,6 @@ struct GithubView: View {
       Group {
         if list.tab == .actions {
           ResourceStatus(resource: list.runsRead(app.queries), failure: "Can't read GitHub", ghosted: true)
-        } else if list.tab == .all {
-          ResourceStatus(resource: list.overviewRead(app.queries), failure: "Can't read GitHub", ghosted: true)
         } else {
           ResourceStatus(resource: list.overviewRead(app.queries), failure: "Can't read GitHub", ghosted: true)
         }

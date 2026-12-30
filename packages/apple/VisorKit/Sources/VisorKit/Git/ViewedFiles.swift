@@ -69,36 +69,3 @@ public enum ViewedFiles {
     return kept
   }
 }
-
-public enum DiffScopes {
-  public static var defaultScope: String { Contract.shared.git.diffScopes.defaultScope }
-  public static var named: [String] { Contract.shared.git.diffScopes.named }
-
-  public static func fullLabel(for scope: String) -> String {
-    if let label = Contract.shared.git.diffScopes.labels[scope]?.full { return label }
-
-    if scope.hasPrefix("commit:") {
-      let id = String(scope.dropFirst("commit:".count))
-
-      return "Against \(String(id.prefix(7)))"
-    }
-
-    return scope
-  }
-
-  public static func shortLabel(for scope: String) -> String {
-    if let label = Contract.shared.git.diffScopes.labels[scope]?.short { return label }
-
-    if scope.hasPrefix("commit:") {
-      let id = String(scope.dropFirst("commit:".count))
-
-      return String(id.prefix(7))
-    }
-
-    return scope
-  }
-
-  public static func options(including current: String) -> [String] {
-    named.contains(current) ? named : named + [current]
-  }
-}

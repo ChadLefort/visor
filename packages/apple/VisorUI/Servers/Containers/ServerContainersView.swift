@@ -45,9 +45,11 @@ struct ContainerItem: Identifiable, Hashable {
       systemId: systemId, systemName: systemName, ref: ref, containerId: containerId, name: name)
   }
 
-  init(systemId: String, systemName: String, container: ServerDetail.Container) {
+  init?(_ container: ServerContainer, on system: ServersOverview.System? = nil) {
+    guard let systemId = system?.id ?? container.systemId else { return nil }
+
     self.systemId = systemId
-    self.systemName = systemName
+    systemName = system?.name ?? container.system ?? systemId
     containerId = container.containerId
     name = container.name
     image = container.image
@@ -59,40 +61,6 @@ struct ContainerItem: Identifiable, Hashable {
     memory = container.memory
     recv = container.recv ?? 0
     sent = container.sent ?? 0
-  }
-
-  init?(overview container: ServersOverview.Container) {
-    guard let system = container.systemId else { return nil }
-
-    systemId = system
-    systemName = container.system
-    containerId = container.containerId
-    name = container.name
-    image = container.image
-    status = container.status
-    health = container.health ?? .none
-    ports = container.ports
-    updatable = container.updatable == true
-    cpu = container.cpu
-    memory = container.memory
-    recv = container.recv ?? 0
-    sent = container.sent ?? 0
-  }
-
-  init(fleet: FleetContainer) {
-    systemId = fleet.systemId
-    systemName = fleet.system
-    containerId = fleet.containerId
-    name = fleet.name
-    image = fleet.image
-    status = fleet.status
-    health = fleet.health ?? .none
-    ports = fleet.ports
-    updatable = fleet.updatable == true
-    cpu = fleet.cpu
-    memory = fleet.memory
-    recv = fleet.recv
-    sent = fleet.sent
   }
 
   static func filterAndSort(

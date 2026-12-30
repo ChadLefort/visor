@@ -149,12 +149,12 @@
         let (from, to) = (stops[max(next - 1, 0)], stops[next])
         let along = to.0 > from.0 ? min(max((elapsed - from.0) / (to.0 - from.0), 0), 1) : 1
 
-        drawer.benchDrag(from: start, by: from.1 + (to.1 - from.1) * along - start)
+        drawer.drag(from: start, by: from.1 + (to.1 - from.1) * along - start)
 
         return elapsed < 4
       }
 
-      drawer.benchEndDrag()
+      drawer.endDrag()
 
       return sample
     }

@@ -7,7 +7,6 @@ struct JiraMoveSheet: View {
   let key: String
   let status: String
   let board: JiraBoardModel
-  let onMoved: () async -> Void
   private var transitions: Cached<[JiraTransition]> { app.queries[JiraService.transitions(of: key)] }
   @State private var moving: String?
 
@@ -66,7 +65,6 @@ struct JiraMoveSheet: View {
 
     guard moved != nil else { return }
 
-    await onMoved()
     dismiss()
   }
 }

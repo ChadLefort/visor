@@ -96,7 +96,7 @@ private func saved(_ text: String, error: Bool = false) throws -> SavedArtifact?
   #expect(ClaudeArtifact(id: "bad", title: "Bad", url: "http://claude.ai/artifact/bad").destination == nil)
 }
 
-@Test func decodesTerminalChatArtifactsAndPreservesThemAcrossModelChange() throws {
+@Test func keepsTheLatestOfATerminalChatsArtifacts() throws {
   let json = """
     {"harness":"claude","mark":"claude-code","name":"Claude Code","interrupt":"escape","sessionId":"s1",
      "artifacts":[{"id":"abc123","title":"Latest title","url":"https://claude.ai/artifact/abc123"}],
@@ -105,11 +105,9 @@ private func saved(_ text: String, error: Bool = false) throws -> SavedArtifact?
      "tools":[],"hasEarlier":false,"candidates":[],"state":"ready","revision":2}
     """
   let snapshot = try JSONDecoder().decode(TerminalChatSnapshot.self, from: Data(json.utf8))
-  let updated = snapshot.withModel("claude-opus-4-6")
 
   #expect(snapshot.latestArtifacts["abc123"]?.title == "Latest title")
-  #expect(updated.artifacts == snapshot.artifacts)
-  #expect(updated.messages.first?.artifacts?.first?.id == "abc123")
+  #expect(snapshot.messages.first?.artifacts?.first?.id == "abc123")
 }
 
 @Test func resolvesLatestConversationClaudeArtifactsAndSupportsCodeArtifactPath() throws {

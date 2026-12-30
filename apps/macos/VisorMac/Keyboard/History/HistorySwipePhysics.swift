@@ -1,10 +1,8 @@
 import CoreGraphics
 import Foundation
+import VisorKit
 
-enum HistoryDirection: Equatable {
-  case back
-  case forward
-
+extension HistoryDirection {
   var sign: CGFloat { self == .back ? 1 : -1 }
 }
 

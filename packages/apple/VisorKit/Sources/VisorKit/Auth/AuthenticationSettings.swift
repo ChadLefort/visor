@@ -44,15 +44,12 @@ public struct SingleSignOnStatus: Decodable, Sendable, Hashable {
   public let enabled: Bool
   public let linked: Bool
   public let displayName: String
-  public let issuerUrl: String
   public let boundEmail: String?
-  public let boundAt: Double?
 }
 
 public struct PasskeySummary: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let name: String?
-  public let deviceType: String
   public let backedUp: Bool
   public let createdAt: Double?
 }

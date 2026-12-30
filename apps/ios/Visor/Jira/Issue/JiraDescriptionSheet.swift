@@ -5,15 +5,13 @@ struct JiraDescriptionSheet: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss
   let key: String
-  let onSaved: () async -> Void
   @State private var base: String
   @State private var text: String
   @State private var saving = false
   @State private var discarding = false
 
-  init(key: String, description: String, onSaved: @escaping () async -> Void) {
+  init(key: String, description: String) {
     self.key = key
-    self.onSaved = onSaved
     _base = State(initialValue: description)
     _text = State(initialValue: description)
   }
@@ -74,6 +72,5 @@ struct JiraDescriptionSheet: View {
     guard saved != nil else { return }
 
     dismiss()
-    await onSaved()
   }
 }

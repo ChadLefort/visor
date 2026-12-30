@@ -20,8 +20,8 @@ struct ConversationPane: View {
   private var scroll: TranscriptScroll { chat.scroll }
 
   var body: some View {
-    vimHost.scroll = { (scroll.owner as? any TranscriptShowing)?.scroll(by: $0) }
-    vimHost.leave = { (scroll.owner as? any TranscriptShowing)?.focusTranscript() }
+    vimHost.scroll = { (scroll.owner as? TranscriptController)?.scroll(by: $0) }
+    vimHost.leave = { (scroll.owner as? TranscriptController)?.focusTranscript() }
 
     return Color.clear
       .background {

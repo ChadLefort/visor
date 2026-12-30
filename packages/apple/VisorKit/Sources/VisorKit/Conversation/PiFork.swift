@@ -30,7 +30,6 @@ public enum PiForkResult: Decodable, Sendable, Hashable {
 }
 
 public struct PiForkCommand: Decodable, Sendable, Hashable {
-  public let forkId: String
   public let cwd: String
   public let command: String
 }

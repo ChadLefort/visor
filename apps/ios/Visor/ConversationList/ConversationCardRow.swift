@@ -18,15 +18,6 @@ struct ConversationRowLabel: View {
   }
 }
 
-extension View {
-  func conversationSearch(_ prompt: String, text: Binding<String>, enabled: Bool) -> some View {
-    searchInBar(prompt, text: text, enabled: enabled)
-  }
-}
-
-// oxlint-disable-next-line visor/comments
-/// A conversation in a card list. While its list is picking, a tap picks it instead of opening it and the swipes
-/// step aside.
 struct ConversationCardRow<Label: View>: View {
   @Environment(AppModel.self) private var app
   let item: Ticket

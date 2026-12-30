@@ -50,8 +50,8 @@ final class History {
 
   struct Move {
     struct Pictures {
-      let from: HistorySnapshotKey.Kind
-      let to: HistorySnapshotKey.Kind
+      let from: HistorySnapshotSpot<Spot>
+      let to: HistorySnapshotSpot<Spot>
     }
 
     let pictures: Pictures?
@@ -70,17 +70,16 @@ final class History {
   func saw(_ spot: Spot) { stack.saw(spot) }
 
   func move(_ direction: HistoryDirection, page: PageHistory?, among tabs: [Place]) -> Move? {
-    let stepDirection: HistoryStepDirection = direction == .back ? .back : .forward
     guard
       let step = stack.plan(
-        stepDirection,
+        direction,
         fallbackSpot: navigation.spot(among: tabs),
         pageCanGoBack: page?.canGoBack ?? false,
         pageCanGoForward: page?.canGoForward ?? false)
     else { return nil }
 
     let withinPage = step.action == .pageBack || step.action == .pageForward
-    let pictures = Move.Pictures(from: snapshotKind(step.from), to: snapshotKind(step.to))
+    let pictures = Move.Pictures(from: step.from, to: step.to)
 
     return Move(pictures: page?.web != nil && withinPage ? nil : pictures) { [self] in
       let destination = stack.commit(step)
@@ -100,13 +99,6 @@ final class History {
   }
 
   func forget() { stack.forget() }
-
-  private func snapshotKind(_ spot: HistorySnapshotSpot<Spot>) -> HistorySnapshotKey.Kind {
-    switch spot {
-    case .spot(let value): .spot(value)
-    case .pageSub(let value, let depth): .pageSub(value, depth)
-    }
-  }
 }
 
 private struct HistoryRecorder: ViewModifier {

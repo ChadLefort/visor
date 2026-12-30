@@ -4,13 +4,8 @@ import Foundation
 import VisorKit
 
 struct HistorySnapshotKey: Hashable {
-  enum Kind: Hashable {
-    case spot(History.Spot)
-    case pageSub(History.Spot, Int)
-  }
-
   let pane: PaneID
-  let kind: Kind
+  let spot: HistorySnapshotSpot<History.Spot>
 }
 
 struct HistorySnapshot {

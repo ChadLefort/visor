@@ -132,9 +132,7 @@ private struct ServerContainers: View {
   @State private var narrowing = ContainerNarrowing()
 
   var body: some View {
-    let items = detail.containers.map {
-      ContainerItem(systemId: detail.system.id, systemName: detail.system.name, container: $0)
-    }
+    let items = detail.containers.compactMap { ContainerItem($0, on: detail.system) }
     let shown = narrowing.apply(items)
 
     ServerPanel(title: "Containers", note: "\(items.count) running") {

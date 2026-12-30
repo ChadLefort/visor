@@ -144,7 +144,7 @@ struct ContainerDetailView: View {
 }
 
 private struct ContainerPills: View {
-  let container: ServerDetail.Container
+  let container: ServerContainer
 
   var body: some View {
     let health = container.health ?? .none
@@ -173,7 +173,7 @@ private struct ContainerPills: View {
 }
 
 private struct ContainerStats: View {
-  let container: ServerDetail.Container
+  let container: ServerContainer
 
   var body: some View {
     statCell(label: "CPU", value: ServerText.containerCPU(container.cpu))

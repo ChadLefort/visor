@@ -78,7 +78,7 @@ struct PhoneFrameScreensView: View {
 
           if layout.tabs.count < FrameRules.server.limits.tabs {
             Button("Add tab", systemImage: "plus") {
-              model.change(FrameSettingsUpdate(layout: layout.addingTab()), done: "Tab added.", app)
+              model.change(FrameSettingsUpdate(layout: FrameEditor.addTab(layout)), done: "Tab added.", app)
             }
           }
         }

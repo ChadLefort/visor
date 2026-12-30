@@ -55,7 +55,7 @@ final class CEFRuntime {
       UnsafePointer<CChar>, UnsafePointer<CChar>, UnsafePointer<CChar>, UnsafePointer<CChar>, UnsafePointer<CChar>,
       Bool, Bool
     ) -> Int32
-  typealias ShutdownFn = @convention(c) () -> Void
+  typealias FlushCookiesFn = @convention(c) () -> Void
   typealias CreatePrivateContextFn = @convention(c) () -> UnsafeMutableRawPointer?
   typealias ReleaseContextFn = @convention(c) (UnsafeMutableRawPointer?) -> Void
   typealias ClearStorageFn = @convention(c) (UnsafeMutableRawPointer?) -> Void
@@ -86,17 +86,15 @@ final class CEFRuntime {
 
   var onSwipeSpent: ((HistoryDirection) -> Void)?
 
-  private var dylib: UnsafeMutableRawPointer?
   private(set) var started = false
   private var privateContexts: [String: HeldContext] = [:]
   private var terminateObserver: NSObjectProtocol?
 
   private var fnInit: InitFn?
-  private var fnShutdown: ShutdownFn?
   private var fnCreatePrivateContext: CreatePrivateContextFn?
   private var fnReleaseContext: ReleaseContextFn?
   private var fnClearStorage: ClearStorageFn?
-  private var fnFlushCookies: ShutdownFn?
+  private var fnFlushCookies: FlushCookiesFn?
   private var fnCreateBrowser: CreateBrowserFn?
   private var fnNavigate: NavigateFn?
   private var fnGoBack: VoidTabFn?
@@ -161,7 +159,6 @@ final class CEFRuntime {
       return false
     }
 
-    dylib = handle
     loadBridgeSymbols(handle)
 
     guard let fnInit else { return false }
@@ -330,7 +327,6 @@ final class CEFRuntime {
 
   private func loadBridgeSymbols(_ handle: UnsafeMutableRawPointer) {
     fnInit = loadSymbol(handle, "visor_cef_init")
-    fnShutdown = loadSymbol(handle, "visor_cef_shutdown")
     fnCreatePrivateContext = loadSymbol(handle, "visor_cef_create_private_context")
     fnReleaseContext = loadSymbol(handle, "visor_cef_release_context")
     fnClearStorage = loadSymbol(handle, "visor_cef_clear_storage")

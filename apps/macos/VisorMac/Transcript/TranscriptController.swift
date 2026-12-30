@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import VisorKit
 
-final class TranscriptController: NSViewController, TranscriptShowing {
+final class TranscriptController: NSViewController, TranscriptScrolling {
   static let earlierRowID = "earlier"
   static let slice = 0.0025
 
@@ -337,7 +337,7 @@ final class TranscriptController: NSViewController, TranscriptShowing {
         owed = 0
       }
 
-      let outcome = fillRange(nearby(), mustMeasure: visibleMargin(), budgetStart: budgetStart)
+      let outcome = fillRange(around(0.5), mustMeasure: visibleMargin(), budgetStart: budgetStart)
 
       hitBudget = outcome.deferred
       changed = outcome.changed
@@ -359,13 +359,6 @@ final class TranscriptController: NSViewController, TranscriptShowing {
     let margin: CGFloat = 180
 
     return rows.indexes(from: viewport.minY - insets.top - margin, to: viewport.maxY - insets.top + margin)
-  }
-
-  private func nearby() -> Range<Int> {
-    let viewport = list.contentView.bounds
-    let reach = viewport.height * 0.5
-
-    return rows.indexes(from: viewport.minY - insets.top - reach, to: viewport.maxY - insets.top + reach)
   }
 
   private func fillRange(
@@ -453,7 +446,7 @@ final class TranscriptController: NSViewController, TranscriptShowing {
 
   private func nextUnmeasured() -> Int? {
     let ahead = around(4)
-    let shown = nearby()
+    let shown = around(0.5)
     let middle = (shown.lowerBound + shown.upperBound) / 2
 
     return ahead.filter { ids[$0] != Self.earlierRowID && !rows.hasHeight(ids[$0], across: across) }
@@ -562,7 +555,7 @@ extension TranscriptController {
     guard view.window == nil || resting, placed else { return }
 
     let started = CACurrentMediaTime()
-    var unneeded = TranscriptTrim.unneeded(pool.built, at: indexByID, near: nearby(), holding: holding)[...]
+    var unneeded = TranscriptTrim.unneeded(pool.built, at: indexByID, near: around(0.5), holding: holding)[...]
 
     while CACurrentMediaTime() - started < Self.slice {
       if let id = unneeded.popFirst() { pool.release(id) } else if !pool.releaseParked() { return }

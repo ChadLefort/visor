@@ -86,7 +86,7 @@ final class PaneDrag {
   // oxlint-disable-next-line visor/comments -- SwiftUI keeps sending a gesture's changes after Escape
   /// SwiftUI keeps reporting a gesture until the button comes up, so one cancelled with Escape stays cancelled
   /// until then, and its release drops nothing.
-  @ObservationIgnored private var cancelled = false
+  @ObservationIgnored private(set) var isCancelled = false
 
   init(store: PaneStore, app: AppModel) {
     self.store = store
@@ -97,12 +97,10 @@ final class PaneDrag {
     clear()
   }
 
-  var isCancelled: Bool { cancelled }
-
   var carries: Bool { item != nil || lifted != nil }
 
   func track(_ item: PaneDragItem, at pointer: CGPoint, from start: CGPoint? = nil) {
-    guard !cancelled else { return }
+    guard !isCancelled else { return }
 
     if settling != nil { settling = nil }
 
@@ -194,17 +192,17 @@ final class PaneDrag {
       beginSettle(item: held, from: current, to: start, dropped: false)
     }
 
-    cancelled = false
+    isCancelled = false
     clear()
   }
 
   func release() {
-    let held = cancelled ? nil : item
+    let held = isCancelled ? nil : item
     let current = pointer
     let targetDrop = drop
     let start = origin
 
-    cancelled = false
+    isCancelled = false
 
     if let held {
       switch land(held) {
@@ -331,7 +329,7 @@ final class PaneDrag {
       beginSettle(item: held, from: current, to: start, dropped: false)
     }
 
-    cancelled = true
+    isCancelled = true
     clear()
   }
 

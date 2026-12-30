@@ -653,8 +653,6 @@ public struct EditorChoice: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let name: String
   public let description: String?
-  public let remoteOverSsh: Bool
-  public let remoteNeeds: String?
 
   public static var all: [EditorChoice] { Contract.shared.editors.choices }
 

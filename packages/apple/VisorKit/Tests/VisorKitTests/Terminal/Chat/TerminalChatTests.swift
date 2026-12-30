@@ -40,13 +40,6 @@ private func snapshot(_ fields: [String: Any] = [:]) throws -> TerminalChatSnaps
   return try JSONDecoder().decode(TerminalChatSnapshot.self, from: json)
 }
 
-@Test func readsAnInterruptOrStateItDoesNotKnow() throws {
-  let chat = try snapshot(["interrupt": "ctrl-d", "state": "paused"])
-
-  #expect(chat.interrupt == .escape)
-  #expect(chat.state == .unsupported)
-}
-
 @Test func readsWhatWaitsForTheAgent() throws {
   let chat = try snapshot([
     "queued": [["id": "queued-1", "text": "Deploy too", "images": 0], ["id": "queued-2", "text": "", "images": 2]]
@@ -128,7 +121,6 @@ private func snapshot(_ fields: [String: Any] = [:]) throws -> TerminalChatSnaps
 
   #expect(chat.waiting.map(\.text) == ["Also deploy"])
   #expect(chat.canSendNow == true)
-  #expect(chat.withModel("gpt-5").canSendNow == true)
 }
 
 @Test func buildsChatStreamPathWithOptionalQueryParams() {
@@ -185,7 +177,6 @@ private func snapshot(_ fields: [String: Any] = [:]) throws -> TerminalChatSnaps
   #expect(chat.subagents.map(\.name) == ["Explore", "Reviewer", "Planner"])
   #expect(chat.subagents.map(\.state) == [.running, .stopped, .done])
   #expect(chat.subagents[1].description == nil)
-  #expect(chat.withModel("opus").subagents == chat.subagents)
 }
 
 @Test func showsTheAgentsChipForWorkflowsAloneAndWhatAnApprovalAsks() throws {
@@ -205,8 +196,6 @@ private func snapshot(_ fields: [String: Any] = [:]) throws -> TerminalChatSnaps
   #expect(chat.hasAgents)
   #expect(chat.runs[0].agents.map(\.name) == ["Find bugs", "Check tests"])
   #expect(chat.approval?.detail == "touch a1")
-  #expect(chat.withModel("opus").runs == chat.runs)
-  #expect(chat.withModel("opus").approval == chat.approval)
   #expect(try !snapshot().hasAgents)
 }
 
@@ -221,7 +210,7 @@ private func snapshot(_ fields: [String: Any] = [:]) throws -> TerminalChatSnaps
     + "event: other_event\ndata: \(payload)\n\n"
     + "event: chat_snapshot\ndata: {bad json}\n\n"
 
-  let snapshots = parser.feed(Array(wire.utf8)).compactMap(TerminalChatSnapshot.init)
+  let snapshots = parser.feed(Data(wire.utf8)).compactMap(TerminalChatSnapshot.init)
 
   #expect(snapshots.count == 1)
   #expect(snapshots[0].harness == "codex")

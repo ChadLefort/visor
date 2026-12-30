@@ -7,7 +7,7 @@ import Testing
 @Test func readsAShellsStream() {
   var parser = ServerSentEventParser()
   let events = parser.feed(
-    Array("event: data\ndata: \"\\u001b[32mok\\u001b[0m\\r\\n\"\n\n: ping\n\nevent: exit\ndata: {}\n\n".utf8))
+    Data("event: data\ndata: \"\\u001b[32mok\\u001b[0m\\r\\n\"\n\n: ping\n\nevent: exit\ndata: {}\n\n".utf8))
 
   #expect(
     events.compactMap { ShellConnection.output(from: $0, opening: false) } == [

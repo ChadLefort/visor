@@ -478,8 +478,8 @@ final class HistorySwipe {
     guard let (pane, move) = PaneStore.shared.step(direction, from: model) else { return nil }
 
     return Step(
-      pane: pane.id, currentKey: move.pictures.map { HistorySnapshotKey(pane: pane.id, kind: $0.from) },
-      destinationKey: move.pictures.map { HistorySnapshotKey(pane: pane.id, kind: $0.to) }, commit: move.take)
+      pane: pane.id, currentKey: move.pictures.map { HistorySnapshotKey(pane: pane.id, spot: $0.from) },
+      destinationKey: move.pictures.map { HistorySnapshotKey(pane: pane.id, spot: $0.to) }, commit: move.take)
   }
 
   private func runCommit(_ step: Step) {
@@ -603,7 +603,7 @@ extension HistorySwipe {
   fileprivate func spotKey(of model: PaneModel) -> HistorySnapshotKey {
     let spot = model.history.current ?? model.navigation.spot(among: PaneStore.shared.app.tabs)
 
-    return HistorySnapshotKey(pane: model.id, kind: .spot(spot))
+    return HistorySnapshotKey(pane: model.id, spot: .spot(spot))
   }
 }
 

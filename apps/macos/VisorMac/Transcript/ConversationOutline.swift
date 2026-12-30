@@ -3,12 +3,6 @@ import QuartzCore
 import SwiftUI
 import VisorKit
 
-protocol TranscriptShowing: TranscriptScrolling {
-  func show(_ id: String)
-  func scroll(by motion: VimMotion)
-  func focusTranscript()
-}
-
 struct ConversationOutlineRail: View {
   let model: ConversationModel
   let scroll: TranscriptScroll
@@ -312,7 +306,7 @@ final class OutlineTicksView: NSView {
   }
 
   private func select(_ id: String) {
-    (scroll?.owner as? any TranscriptShowing)?.show(id)
+    (scroll?.owner as? TranscriptController)?.show(id)
   }
 
   private func updateHover(at windowPoint: NSPoint) {

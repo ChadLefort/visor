@@ -283,7 +283,7 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
   public let agentId: String?
   public let agents: [TerminalChatAgent]?
   public let workflows: [TerminalChatWorkflow]?
-  public let model: String?
+  public private(set) var model: String?
   public let availableModels: [TerminalChatModel]?
   public let context: AgentStatus.Context?
   public let providerUsage: ProviderUsage?
@@ -384,14 +384,11 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
   public func runs(_ choice: TerminalChatModel) -> Bool { model == choice.id || model == choice.label }
 
   public func withModel(_ nextModel: String?) -> TerminalChatSnapshot {
-    TerminalChatSnapshot(
-      harness: harness, mark: mark, name: name, interrupt: interrupt, status: status, promptId: promptId,
-      error: error, sessionId: sessionId, agentId: agentId, agents: agents, workflows: workflows,
-      model: nextModel, availableModels: availableModels, context: context, providerUsage: providerUsage,
-      thinkingLevel: thinkingLevel, question: question, approval: approval, messages: messages,
-      artifacts: artifacts, queued: queued, canSendNow: canSendNow, tools: tools,
-      hasEarlier: hasEarlier,
-      candidates: candidates, state: state, revision: revision)
+    var next = self
+
+    next.model = nextModel
+
+    return next
   }
 
   public static var compactCommand: String {

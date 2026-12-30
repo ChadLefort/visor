@@ -20,8 +20,6 @@ final class DrawerWidths {
     @ObservationIgnored private var dragStart: Double?
     @ObservationIgnored fileprivate var onChange: (() -> Void)?
 
-    fileprivate var dragging: Bool { isDragging }
-
     fileprivate init(_ key: String, _ limits: SidebarLimits.Side) {
       let saved = UserDefaults.standard.object(forKey: key) == nil ? nil : UserDefaults.standard.double(forKey: key)
 
@@ -30,7 +28,7 @@ final class DrawerWidths {
       opening = limits.clamp(saved ?? limits.default)
     }
 
-    fileprivate func drag(from shown: Double, by distance: Double) {
+    func drag(from shown: Double, by distance: Double) {
       let start = dragStart ?? shown
 
       if !isDragging { isDragging = true }
@@ -39,7 +37,7 @@ final class DrawerWidths {
       onChange?()
     }
 
-    fileprivate func endDrag() {
+    func endDrag() {
       isDragging = false
       dragStart = nil
       save()
@@ -194,7 +192,7 @@ private struct SlidingDetailsDrawer<DrawerContent: View>: ViewModifier {
             opacity: still ? (slideOpen ? 1 : 0) : 1,
             animated: !still,
             interactive: slideOpen,
-            syncContent: isPresented && !sliding && !drawer.dragging,
+            syncContent: isPresented && !sliding && !drawer.isDragging,
             onSettled: { open in
               guard open == isPresented else { return }
 
@@ -318,16 +316,6 @@ private struct SlidingDetailsDrawer<DrawerContent: View>: ViewModifier {
     withTransaction(transaction) { reserved = next }
   }
 }
-
-#if DEBUG
-  extension DrawerWidths.Drawer {
-    // oxlint-disable-next-line visor/comments -- called by the bench scripted drag
-    /// The bench's scripted drag of the handle, `distance` from where it took hold.
-    func benchDrag(from shown: Double, by distance: Double) { drag(from: shown, by: distance) }
-
-    func benchEndDrag() { endDrag() }
-  }
-#endif
 
 struct DrawerHandle: View {
   static let width: CGFloat = 12

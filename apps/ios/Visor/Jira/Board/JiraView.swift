@@ -24,7 +24,7 @@ struct JiraView: View {
       .overlay { overlay }
       .task(id: "\(page.model.choice) \(page.boards(app) != nil)") { await page.watch(app) }
       .sheet(item: $moving) { issue in
-        JiraMoveSheet(key: issue.key, status: issue.status, board: page.model) {}
+        JiraMoveSheet(key: issue.key, status: issue.status, board: page.model)
       }
       .sheet(isPresented: $choosingBoard) {
         JiraBoardsSheet(current: board?.id, saved: page.boards(app)) { id in

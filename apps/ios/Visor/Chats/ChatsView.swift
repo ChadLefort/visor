@@ -122,7 +122,7 @@ struct ChatsView: View {
       }
     }
     .onChange(of: app.dashboard.map(RowMoves.Ordering.init)) { moves.settle($1) }
-    .conversationSearch("Search chats", text: $query, enabled: app.selecting != .chats)
+    .searchInBar("Search chats", text: $query, enabled: app.selecting != .chats)
     .conversationSelection(.chats, shown: listed?.shown(folds, showAll: showAll) ?? [], picked: $picked)
     .toolbar {
       if app.selecting != .chats {

@@ -8,10 +8,8 @@ final class PermissionsModel {
   private(set) var checking = false
   private(set) var problem: String?
   private(set) var guided: String?
-  @ObservationIgnored private let source: any PermissionSource
+  @ObservationIgnored private let source = LivePermissions()
   @ObservationIgnored private var watch: Task<Void, Never>?
-
-  init(source: any PermissionSource = PermissionSources.current) { self.source = source }
 
   func refresh(_ permissions: [Permission], client: VisorClient?) async {
     checking = true
