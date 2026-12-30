@@ -573,9 +573,12 @@ test('a pane that never appears leaves no browser behind, and says what to do', 
   try {
     await expect(
       browsers.open('item-a', `${site}/login`, AbortSignal.timeout(5000)),
-    ).rejects.toThrow(
-      'Open this chat in the Visor window, or set a Chrome debugging address in Settings, Browser.',
-    );
+    ).rejects.toMatchObject({
+      code: 'unavailable',
+      message: expect.stringContaining(
+        'Open this chat in the Visor window, or set a Chrome debugging address in Settings, Browser.',
+      ),
+    });
     expect(browsers.get('item-a')).toBeUndefined();
   } finally {
     clock.mockRestore();

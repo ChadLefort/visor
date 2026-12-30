@@ -3,7 +3,7 @@ import { BACKEND_PORT, BOOTSTRAP_PORT } from '@visor/shared/network';
 import { system32 } from './system32';
 
 const PORTS = [BOOTSTRAP_PORT, BACKEND_PORT].map((port) => `:${port}`);
-const LOOK_EVERY_MS = 250;
+const LOOK_EVERY_MS = 1000;
 const LONGEST_WAIT_MS = 5 * 60_000;
 
 const holdsVisorPort = (connections: string) =>

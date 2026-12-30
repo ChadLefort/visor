@@ -2,6 +2,7 @@ import { getLogger } from '@logtape/logtape';
 import { desktopBrowserMarker } from '@visor/shared/browser/browser-marker';
 import { DESKTOP_DEBUG_PORT } from '@visor/shared/build/desktop-runtime';
 import type { BrowserFrameInput } from '@visor/shared/chats/conversation';
+import { RequestError } from '@visor/shared/responses';
 import { LRUCache } from 'lru-cache';
 
 import { fetchPageIcon } from '~/server/images/remote-image';
@@ -56,7 +57,11 @@ const listTargets = async (
   signal: AbortSignal,
 ): Promise<Target[]> => (await transport.listTargets(signal)).map(toTarget);
 
-export class PaneMissing extends Error {}
+export class PaneMissing extends RequestError {
+  constructor(message: string) {
+    super('unavailable', message);
+  }
+}
 
 const startHistory = async (target: Target, signal: AbortSignal) => {
   try {
