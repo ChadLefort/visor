@@ -1,7 +1,7 @@
-import { access } from 'node:fs/promises';
-
 import { getLogger } from '@logtape/logtape';
 import { RequestError } from '@visor/shared/responses';
+
+import { exists } from '~/server/files/exists';
 
 import { discoverLanAddress } from './lan-address';
 import { certificateHostname, sharingTlsFiles } from './rules';
@@ -22,12 +22,6 @@ export type ListenerOptions = {
   discoverAddress?: () => Promise<string>;
   exists?: (path: string) => Promise<boolean>;
 };
-
-const exists = (path: string) =>
-  access(path).then(
-    () => true,
-    () => false,
-  );
 
 export const createListener = (options: ListenerOptions) => {
   const tls = sharingTlsFiles(options.root);

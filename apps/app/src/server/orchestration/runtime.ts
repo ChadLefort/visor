@@ -235,7 +235,6 @@ export const createOrchestration = (options: OrchestrationOptions) => {
     readSettings,
     projectDirectories: directories,
     forgetAnswers: instances.forget,
-    checkModel: (model) => chosenAgentSettings(modelState, model),
     requireModelForVm: (model) => requireModelForVm(modelState, model),
     agentFor: (model) => chosenAgentSettings(modelState, model),
     startChat,

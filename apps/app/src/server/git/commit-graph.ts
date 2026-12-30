@@ -1,6 +1,6 @@
-import { access } from 'node:fs/promises';
-
 import { getLogger } from '@logtape/logtape';
+
+import { exists } from '~/server/files/exists';
 
 import type { Git } from './run';
 
@@ -8,12 +8,6 @@ const logger = getLogger(['visor', 'git', 'commit-graph']);
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WRITE_TIMEOUT_MS = 30 * 60 * 1000;
-
-const exists = (path: string) =>
-  access(path).then(
-    () => true,
-    () => false,
-  );
 
 const gitPath = async (git: Git, path: string) =>
   (await git.read(['rev-parse', '--path-format=absolute', '--git-path', path])).trim();

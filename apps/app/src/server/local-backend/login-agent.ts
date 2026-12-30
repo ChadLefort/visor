@@ -1,4 +1,4 @@
-import { mkdir, readdir, readFile, realpath, rm, stat } from 'node:fs/promises';
+import { mkdir, readdir, readFile, realpath, rm } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 
 import type { BackgroundStatus } from '@visor/shared/background/background';
@@ -14,6 +14,7 @@ import * as z from 'zod/mini';
 
 import { capture } from '~/lib/processes/capture';
 import { profileDirectories, sharedProfilePaths } from '~/server/database/profile-paths';
+import { exists } from '~/server/files/exists';
 
 import { appBundle } from '../runtime/app-bundle';
 import { defaultBackendResources, parseDaemonArguments } from './arguments';
@@ -233,12 +234,6 @@ const agentFormat = (platform: string, systemctl: Systemctl): AgentFormat =>
         contents: loginAgentPlist,
         root: plistRoot,
       };
-
-const exists = (path: string) =>
-  stat(path).then(
-    () => true,
-    () => false,
-  );
 
 // oxlint-disable-next-line visor/comments -- macOS names a login item after its program's file
 // The program named Visor, so macOS doesn't call the item bun. The app's has the app's launcher keep

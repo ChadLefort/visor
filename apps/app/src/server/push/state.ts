@@ -11,6 +11,7 @@ import type {
 } from '@visor/shared/notifications/push';
 
 import type { SecretRow } from '~/server/database/secret-rows';
+import type { RateLimit } from '~/server/runtime/rate-limit';
 import type { createSerial } from '~/server/runtime/serialize';
 
 import type { createActivitySync } from './activity-sync';
@@ -55,7 +56,7 @@ export type PushState = {
   activities: ReturnType<typeof createActivitySync>;
   renewals: ReturnType<typeof createRenewals>;
   config: PushConfig;
-  relayLimits: Map<string, () => boolean>;
+  relayLimits: Pick<RateLimit, 'take'>;
   polling: boolean;
   listening: boolean;
   read?: { commits: number; held: string; looked: string; until: number };

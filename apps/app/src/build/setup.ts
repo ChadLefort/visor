@@ -1,10 +1,11 @@
-import { access, chmod, mkdir } from 'node:fs/promises';
+import { chmod, mkdir } from 'node:fs/promises';
 import { homedir, userInfo } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
 import { $ } from 'bun';
 
 import { sharedProfilePaths } from '../server/database/profile-paths';
+import { exists } from '../server/files/exists';
 import { which } from '../server/processes/search-path';
 import { parseSetupArguments, setupHelp } from './setup-arguments';
 import type { SetupOptions } from './setup-arguments';
@@ -19,12 +20,6 @@ import {
 const REPO = resolve(import.meta.dir, '../../../..');
 const APP = join(REPO, 'apps/app');
 const PROFILE = sharedProfilePaths();
-
-const exists = (path: string) =>
-  access(path).then(
-    () => true,
-    () => false,
-  );
 
 const step = (label: string) => console.log(`\n• ${label}`);
 

@@ -21,7 +21,7 @@ import { parseRequest, RequestError } from '@visor/shared/responses';
 import { isRexNoticePath } from '@visor/shared/rex/rex';
 import { maskSecrets } from '@visor/shared/secret-text';
 
-import { createRateLimit } from '~/server/runtime/rate-limit';
+import { createKeyedRateLimit } from '~/server/runtime/rate-limit';
 import { createSerial } from '~/server/runtime/serialize';
 
 import { createActivitySync } from './activity-sync';
@@ -244,11 +244,7 @@ const relay = async (state: PushState, url: string, sent: RelayedNotice) => {
 
   if (!instance) return false;
 
-  const allowed = state.relayLimits.get(instance.url) ?? createRateLimit(RELAYED_PER_MINUTE);
-
-  state.relayLimits.set(instance.url, allowed);
-
-  if (!allowed()) {
+  if (!state.relayLimits.take(instance.url)) {
     throw new RequestError('unavailable', 'Too many notifications. Try again in a minute.');
   }
 
@@ -349,7 +345,7 @@ const initialState = (options: PushOptions): PushState => {
       noticesShown: [],
       noticesCleared: [],
     },
-    relayLimits: new Map(),
+    relayLimits: createKeyedRateLimit({ limit: RELAYED_PER_MINUTE }),
     quietTurn: createSerial(),
     heard: new Map(),
     listeners: new Set(),

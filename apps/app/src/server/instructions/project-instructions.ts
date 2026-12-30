@@ -11,6 +11,7 @@ import { refuseIgnored } from '~/server/code/files/code-access';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { canonicalPath } from '~/server/files/access';
 import type { Confinement, FileReach } from '~/server/files/confinement';
+import { exists } from '~/server/files/exists';
 import { readOwnedItem } from '~/server/workflow/documents';
 
 const logger = getLogger(['visor', 'instructions']);
@@ -41,12 +42,6 @@ const ProjectInstructionsDoc = defineDoc<{ nested: string[] }>({
 const isFile = (path: string) =>
   stat(path).then(
     (info) => info.isFile(),
-    () => false,
-  );
-
-const exists = (path: string) =>
-  stat(path).then(
-    () => true,
     () => false,
   );
 

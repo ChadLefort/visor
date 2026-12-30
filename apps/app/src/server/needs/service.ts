@@ -8,6 +8,7 @@ import type { JiraBoard, JiraIssue } from '@visor/shared/jira/jira-panel';
 import { sidebarLayout, viewById, viewShown } from '@visor/shared/navigation/views';
 import { needsRevision } from '@visor/shared/needs-you/needs-you-rows';
 import type { Needs } from '@visor/shared/needs-you/needs-you-rows';
+import { QUERY_TIMING } from '@visor/shared/streams/query-timing';
 import type { Todo } from '@visor/shared/todos/todo-list';
 
 import { createPromiseCache, within } from '~/server/cache/promises';
@@ -43,9 +44,6 @@ export type NeedsDependencies = {
   waitMs?: number;
 };
 
-// As often as the web's own reads of them refresh, since each is a gh process or a Jira search.
-const PULLS_FRESH = 30_000;
-const ISSUES_FRESH = 60_000;
 const WAIT_MS = 2000;
 // The time a linked instance gives this one to say what it has on now, less room for the trip.
 const SHARE_MS = BRIEF_CALL_MS - 1500;
@@ -236,8 +234,8 @@ export const createNeeds = (dependencies: NeedsDependencies) => {
   const timing = { now, waitMs: dependencies.waitMs ?? WAIT_MS };
   const landed = { landed: dependencies.changed };
   const linked = sharedRead(dependencies.linked, 0, timing, { alwaysWait: true });
-  const pulls = sharedRead(dependencies.pulls, PULLS_FRESH, timing, landed);
-  const issues = sharedRead(dependencies.issues, ISSUES_FRESH, timing, landed);
+  const pulls = sharedRead(dependencies.pulls, QUERY_TIMING.githubPulls.fresh, timing, landed);
+  const issues = sharedRead(dependencies.issues, QUERY_TIMING.jiraAssigned.fresh, timing, landed);
 
   const reads = { pulls: pulls.read, issues: issues.read };
 

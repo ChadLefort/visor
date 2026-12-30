@@ -76,7 +76,7 @@ it('deletes a local task only for a signed-in owner, from this origin, at its cu
   expect((await request('/api/local-tasks/PROJ-123/delete', cookie, { revision: 0 })).status).toBe(
     404,
   );
-  expect((await request(deleting, cookie)).status).toBe(405);
+  expect((await request(deleting, cookie)).status).toBe(404);
   expect((await request(`${deleting}?status=done`, cookie, { revision: 0 })).status).toBe(400);
   expect((await request(deleting, cookie, { revision: 0, force: true })).status).toBe(400);
   expect((await request(deleting, cookie, { revision: 1 })).status).toBe(409);

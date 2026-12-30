@@ -9,6 +9,7 @@ import type {
 import { AGENT_MCP_SERVER } from '@visor/shared/tools/agent-mcp';
 import * as z from 'zod/mini';
 
+import { memoPromise } from '~/server/cache/promises';
 import { startupBuild } from '~/server/runtime/startup-timing';
 
 import { createClientRequests } from './client-requests';
@@ -32,13 +33,7 @@ const importMcpServer = async () => {
 
 type McpServerModule = Awaited<ReturnType<typeof importMcpServer>>['server'];
 
-let mcpServerModule: ReturnType<typeof importMcpServer> | undefined;
-
-const loadMcpServer = () =>
-  (mcpServerModule ??= importMcpServer().catch((error: unknown) => {
-    mcpServerModule = undefined;
-    throw error;
-  }));
+const loadMcpServer = memoPromise(importMcpServer);
 
 export type McpToolResult = {
   content: CallToolResult['content'];

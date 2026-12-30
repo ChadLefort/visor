@@ -55,7 +55,6 @@ export type SplitDependencies = FeatureContext & {
   engine: () => Engine;
   readSettings: () => Promise<SettingsValues>;
   projectDirectories: () => Promise<string[]>;
-  checkModel: (model: ModelChoice) => Promise<unknown>;
   requireModelForVm: (model: ModelChoice | undefined) => Promise<void>;
   agentFor: (model: ModelChoice) => Promise<AgentSettings>;
   startChat: StartChat;
@@ -97,7 +96,7 @@ export const readSplit = async (dependencies: SplitDependencies, key: string) =>
     : undefined;
 };
 
-const checkSplitLines = async (
+export const checkSplitLines = async (
   dependencies: SplitDependencies,
   item: StoredItem,
   lines: readonly SplitLine[],
@@ -108,7 +107,7 @@ const checkSplitLines = async (
     {
       settings: await dependencies.readSettings(),
       projects: await dependencies.projectDirectories(),
-      checkModel: dependencies.checkModel,
+      agentFor: dependencies.agentFor,
       requireModelForVm: dependencies.requireModelForVm,
       peers: dependencies.peers,
       ...(item.sourceRepo ? { repository: item.sourceRepo } : {}),

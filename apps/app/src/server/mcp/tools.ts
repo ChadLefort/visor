@@ -2,7 +2,8 @@ import type { ConversationId, JsonObject, ToolRegistration } from '@earendil-wor
 import { mcpCallAllowed, mcpEntry } from '@visor/shared/tools/agent-mcp';
 import { byToolOrder, toolActions } from '@visor/shared/tools/tool-catalog';
 
-import type { McpSession, McpTool, McpToolResult } from './agent-mcp';
+import type { McpSession, McpTool } from './agent-mcp';
+import { failure } from './gate';
 import type { McpGate } from './gate';
 import type { McpIdentity } from './tokens';
 
@@ -40,11 +41,6 @@ const withActions = (schema: McpTool['inputSchema'], actions: readonly string[] 
 const onlyActions = (name: string, actions: readonly string[]) =>
   `This token's tier lets ${name} take only ${actions.map((action) => `\`${action}\``).join(', ')} as its action.`;
 
-const refusedAction = (name: string, actions: readonly string[]): McpToolResult => ({
-  content: [{ type: 'text', text: onlyActions(name, actions) }],
-  isError: true,
-});
-
 const describedFor = (
   { name, description }: Described['tool'],
   actions: readonly string[] | undefined,
@@ -56,10 +52,7 @@ const describedFor = (
 const allowed = (actions: readonly string[] | undefined, args: JsonObject) =>
   !actions || (typeof args.action === 'string' && actions.includes(args.action));
 
-const REFUSED_WRITE: McpToolResult = {
-  content: [{ type: 'text', text: "This token's tier can't write files. Leave out `path`." }],
-  isError: true,
-};
+const REFUSED_WRITE = failure("This token's tier can't write files. Leave out `path`.");
 
 const refusal = (
   name: string,
@@ -67,7 +60,7 @@ const refusal = (
   args: JsonObject,
   identity: McpIdentity,
 ) => {
-  if (!allowed(actions, args)) return refusedAction(name, actions ?? []);
+  if (!allowed(actions, args)) return failure(onlyActions(name, actions ?? []));
 
   return mcpCallAllowed(name, args, identity.tier) ? undefined : REFUSED_WRITE;
 };

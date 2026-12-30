@@ -1,4 +1,4 @@
-import { access, realpath, stat } from 'node:fs/promises';
+import { realpath, stat } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 
 import type { Context } from '@earendil-works/chord/context';
@@ -13,6 +13,7 @@ import type { SettingsValues } from '@visor/shared/settings/settings';
 
 import { worktreeDirectoryOf } from '~/server/chats/projects';
 import { profilePaths } from '~/server/database/profile-paths';
+import { exists } from '~/server/files/exists';
 import { captureGit } from '~/server/processes/git';
 import { givenPaths } from '~/server/project-files/in-vm';
 import { listWorktrees } from '~/server/repositories/worktrees';
@@ -59,12 +60,6 @@ const gitOutput = async (cwd: string, args: string[]) => {
 
   return result?.ok ? result.stdout.trim() : undefined;
 };
-
-const exists = (path: string) =>
-  access(path).then(
-    () => true,
-    () => false,
-  );
 
 // oxlint-disable-next-line visor/comments
 // visor keeps a worktree's managed state in its Git directory, so without one the CLI can't find or stop anything.

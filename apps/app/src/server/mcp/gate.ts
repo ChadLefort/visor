@@ -63,7 +63,7 @@ const toMcp = ({ structuredOutput, isError, diagnostics }: CallResult): McpToolR
   isError,
 });
 
-const failure = (message: string): McpToolResult => ({
+export const failure = (message: string): McpToolResult => ({
   content: [{ type: 'text', text: message }],
   isError: true,
 });

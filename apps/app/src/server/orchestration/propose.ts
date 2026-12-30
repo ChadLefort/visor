@@ -12,10 +12,10 @@ import type { StoredItem } from '~/server/workflow/documents';
 import { itemWorkflow } from '~/server/workflow/item-workflow';
 
 import { SplitDoc } from './documents';
-import { checkLines, lineIds, parseLines } from './lines';
+import { lineIds, parseLines } from './lines';
 import type { MoveDependencies } from './move';
 import type { Peers } from './remote-runs';
-import { checkStops } from './split';
+import { checkSplitLines, checkStops } from './split';
 
 const MODEL_FORMAT =
   'Name a model as provider/model or provider/model:level, like anthropic/claude-opus-5-6:high.';
@@ -129,18 +129,7 @@ export const proposeSplit = async (
   const lines = linesOf(dependencies.peers, parts, used);
   const item = await readyToPropose(dependencies, api, lines, context);
 
-  await checkLines(
-    lines,
-    {
-      settings: await dependencies.readSettings(),
-      projects: await dependencies.projectDirectories(),
-      checkModel: dependencies.checkModel,
-      requireModelForVm: dependencies.requireModelForVm,
-      peers: dependencies.peers,
-      repository: item.sourceRepo,
-    },
-    used,
-  );
+  await checkSplitLines(dependencies, item, lines, used);
   await api.commit(async (tx) => {
     await requireItem(tx, api.conversationId);
 

@@ -1,9 +1,10 @@
-import { readFile, stat } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import type { GitFileChange, GitOperation, GitStatus } from '@visor/shared/git/git';
 import { LRUCache } from 'lru-cache';
 
+import { exists } from '~/server/files/exists';
 import { defaultBranch } from '~/server/workspaces/git-policy';
 
 import { gitIn, READ_TIMEOUT_MS, readFilterOverrides } from './run';
@@ -100,12 +101,6 @@ const parseStatus = (output: string): Entries => {
 
 const counted = (changes: GitFileChange[], counts: Counts) =>
   changes.map((change) => ({ ...change, ...counts.get(change.path) }));
-
-const exists = (path: string) =>
-  stat(path).then(
-    () => true,
-    () => false,
-  );
 
 const text = (path: string) =>
   readFile(path, 'utf8').then(

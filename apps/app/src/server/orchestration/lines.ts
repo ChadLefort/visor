@@ -15,7 +15,7 @@ import type { Peers } from './remote-runs';
 export type LineChecks = {
   settings: Pick<SettingsValues, 'workflow' | 'workflows' | 'orchestrator'>;
   projects: readonly string[];
-  checkModel: (model: ModelChoice) => Promise<unknown>;
+  agentFor: (model: ModelChoice) => Promise<unknown>;
   requireModelForVm: (model: ModelChoice | undefined) => Promise<void>;
   peers: Pick<Peers, 'other' | 'identity'>;
   repository?: string;
@@ -43,7 +43,7 @@ const remoteProblem = async (
 };
 
 const hereProblem = async (line: SplitLine, checks: LineChecks) => {
-  const { settings, checkModel, repository } = checks;
+  const { settings, agentFor, repository } = checks;
   const choices = workflowChoices(settings);
 
   if (line.workflow && !choices.some((choice) => choice.id === line.workflow)) {
@@ -60,7 +60,7 @@ const hereProblem = async (line: SplitLine, checks: LineChecks) => {
     return `"${line.title}" has no project, so it can only follow a workflow that changes no files.`;
   }
 
-  if (line.model) await checkModel(line.model);
+  if (line.model) await agentFor(line.model);
 
   return undefined;
 };

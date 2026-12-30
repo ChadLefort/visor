@@ -1,4 +1,4 @@
-import { readFile, stat } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
 import { SKILL_COMMAND } from '@visor/shared/skills/skill-block';
@@ -6,17 +6,12 @@ import { chatHarnessForProgram, terminalMenu } from '@visor/shared/terminal/term
 import type { TerminalChatHarness, TerminalMenuItem } from '@visor/shared/terminal/terminal-chat';
 
 import type { KnownDirectory } from '~/server/code/directories';
+import { exists } from '~/server/files/exists';
 import { claudeDirectory, codexDirectory, homeDirectory, piAgentDir } from '~/server/runtime/home';
 import { readSkills } from '~/server/skills/catalog';
 import { createStampedScanCache } from '~/server/skills/stamped-scan';
 
 type Named = { name: string; description: string };
-
-const exists = (path: string) =>
-  stat(path).then(
-    () => true,
-    () => false,
-  );
 
 const upToRepo = async (cwd: string) => {
   const directories: string[] = [];

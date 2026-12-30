@@ -60,7 +60,7 @@ const propose = (item: Record<string, unknown>, part: Record<string, unknown> = 
   const dependencies = {
     readSettings: async () => ({ workflow: DEFAULT_WORKFLOW, orchestrator: true }),
     projectDirectories: async () => [],
-    checkModel: async () => undefined,
+    agentFor: async () => undefined,
     peers: {
       other,
       named: namedBy(other),

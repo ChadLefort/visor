@@ -132,7 +132,7 @@ import { linkedItems, runsInVms, standingsIn } from '~/server/link/items';
 import { createPairing } from '~/server/link/pairing';
 import type { LinkService } from '~/server/link/service';
 import { createBackground } from '~/server/local-backend/background';
-import { localTaskActions } from '~/server/local-tasks/runtime';
+import { createLocalTaskActions } from '~/server/local-tasks/actions';
 import { createMcpAccess } from '~/server/mcp/access';
 import { createMcpChats } from '~/server/mcp/chats';
 import { createMemoryMcpClientRows } from '~/server/mcp/client-rows';
@@ -1685,6 +1685,11 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
     conversationKeys,
     archivedReuse,
     vmVisors,
+    localTasks: createLocalTaskActions({
+      ...late,
+      readSettings: core.readSettings,
+      owner: options.owner,
+    }),
     ...instances,
     ...surfaces,
   };
@@ -1731,7 +1736,7 @@ const memoryOf = (core: ApplicationCore, parts: ApplicationParts) =>
     review: core.memoryReview,
   });
 
-const keptOnDisk = (core: ApplicationCore) => {
+const keptOnDisk = (core: ApplicationCore, parts: ApplicationParts) => {
   const paths = profilePaths(core.config.database);
 
   const backups = createBackupService({
@@ -1746,7 +1751,7 @@ const keptOnDisk = (core: ApplicationCore) => {
     rows: core.options.storageRows,
     paths,
     backups: async () => (await backups.view()).backups,
-    removeChat: localTaskActions(core).removeConversation,
+    removeChat: parts.localTasks.removeConversation,
   });
 
   return { backups, storage };
@@ -1851,7 +1856,7 @@ const createApplicationReads = (
     push: parts.push,
     link: parts.link,
     sharing: parts.sharing,
-    ...keptOnDisk(core),
+    ...keptOnDisk(core, parts),
     pairing: parts.pairing,
     linkedChats: core.linkedChats,
     remoteChats: core.remoteChats,
@@ -2024,8 +2029,7 @@ const createApplicationActions = (
   };
 
   const { readSettings, options } = core;
-  const { browser, projects } = parts;
-  const localTasks = localTaskActions(core);
+  const { browser, localTasks, projects } = parts;
   const directoryRules = ownerDirectoryRules(options);
   const chatOptions = ownerChatOptions(core, parts, directoryRules);
 
