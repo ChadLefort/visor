@@ -17,15 +17,12 @@ enum ProseLook {
     static let body = Font.body
     static let table = Font.subheadline
     static let tool = Font.subheadline.weight(.medium)
-    static let toolLines = false
-    static let toolHeight: CGFloat = 0
     static let toolPad: (batch: CGFloat, call: CGFloat) = (12, 11)
     static let namesVisor = false
     static var assistantName: Font { ChatFont.caption.weight(.semibold) }
     static var assistantNameColor: Color { Palette.muted }
     static let toolRadius: CGFloat = 14
     static var toolEdge: Color { Palette.borderSubtle }
-    static var cardEdge: Color { .clear }
     static let inlineCode: CGFloat = 15
     static let avatarGap: CGFloat = 12
     static let avatar: CGFloat = 26
@@ -57,7 +54,6 @@ enum ProseLook {
     static let body = Font.system(size: em(.body))
     static let table = Font.system(size: em(.subheadline))
     static let tool = Font.desk(.row)
-    static let toolLines = true
     static let toolHeight: CGFloat = 34
     static let toolPad: (batch: CGFloat, call: CGFloat) = (6, 8)
     static let namesVisor = true
@@ -65,7 +61,6 @@ enum ProseLook {
     static var assistantNameColor: Color { Palette.text }
     static let toolRadius: CGFloat = 12
     static var toolEdge: Color { Palette.text.opacity(0.06) }
-    static var cardEdge: Color { toolEdge }
     static let inlineCode: CGFloat = 13.5
     static let avatarGap: CGFloat = 16
     static let avatar: CGFloat = 30

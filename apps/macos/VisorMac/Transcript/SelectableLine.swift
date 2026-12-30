@@ -105,7 +105,7 @@ struct SelectableLine: NSViewRepresentable {
 
       if view.selectedRange().length > 0 { view.setSelectedRange(NSRange(location: 0, length: 0)) }
 
-      layout.delegate = spec.text.hasChips ? glyphs : nil
+      layout.delegate = spec.text.has(.markdownMention) ? glyphs : nil
       storage.setAttributedString(spec.text)
       shown = spec.text
       fits = [:]

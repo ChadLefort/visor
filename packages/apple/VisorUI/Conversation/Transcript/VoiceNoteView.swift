@@ -75,15 +75,8 @@ final class ClipPlayback: NSObject, AVAudioPlayerDelegate {
 
   nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
     Task { @MainActor in
-      self.ticker?.cancel()
-      self.ticker = nil
-      self.isPlaying = false
+      self.pause()
       self.position = 0
-
-      if Self.playing === self {
-        Self.playing = nil
-        AudioSession.end(.voiceNote)
-      }
     }
   }
 }

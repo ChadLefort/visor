@@ -71,32 +71,13 @@ nonisolated struct PictureBox: Sendable {
 @MainActor
 final class MediaStore {
   static let shared = MediaStore()
-  private let pictures: NSCache<NSString, PlatformImage> = {
-    let cache = NSCache<NSString, PlatformImage>()
-
-    #if os(macOS)
-      cache.countLimit = 128
-      cache.totalCostLimit = 128 * 1024 * 1024
-    #else
-      cache.countLimit = 32
-      cache.totalCostLimit = 24 * 1024 * 1024
-    #endif
-
-    return cache
-  }()
-  private let previews: NSCache<NSString, PlatformImage> = {
-    let cache = NSCache<NSString, PlatformImage>()
-
-    #if os(macOS)
-      cache.countLimit = 64
-      cache.totalCostLimit = 32 * 1024 * 1024
-    #else
-      cache.countLimit = 24
-      cache.totalCostLimit = 8 * 1024 * 1024
-    #endif
-
-    return cache
-  }()
+  #if os(macOS)
+    private let pictures = cache(count: 128, megabytes: 128)
+    private let previews = cache(count: 64, megabytes: 32)
+  #else
+    private let pictures = cache(count: 32, megabytes: 24)
+    private let previews = cache(count: 24, megabytes: 8)
+  #endif
   private var sizes: [String: CGSize] = [:]
 
   private init() {
@@ -104,6 +85,15 @@ final class MediaStore {
       self?.pictures.removeAllObjects()
       self?.previews.removeAllObjects()
     }
+  }
+
+  private static func cache(count: Int, megabytes: Int) -> NSCache<NSString, PlatformImage> {
+    let cache = NSCache<NSString, PlatformImage>()
+
+    cache.countLimit = count
+    cache.totalCostLimit = megabytes * 1024 * 1024
+
+    return cache
   }
 
   private func name(_ picture: Picture, _ client: VisorClient?) -> String {

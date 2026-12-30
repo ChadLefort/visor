@@ -203,47 +203,48 @@ extension CodeHighlight {
   }
 }
 
-struct ShikiCodeText: View {
+struct CodeColors<Content: View>: View {
   @Environment(AppModel.self) private var app
   @Environment(\.mediaClient) private var mediaClient
+  let request: CodeHighlight.Request
+  let fontSize: CGFloat
+  @ViewBuilder let content: (ColoredCode?) -> Content
+  @State private var loaded: (key: String, code: ColoredCode)?
+
+  var body: some View {
+    let client = mediaClient.client(or: app.client)
+    let key =
+      "\(client?.server.origin.absoluteString ?? ""):\(request.path ?? ""):\(request.language ?? ""):\(ThemeStore.shared.theme.syntax ?? ""):\(request.text.hashValue)"
+    let colorable = !request.text.isEmpty && (request.path != nil || request.language != nil)
+    let code =
+      (loaded?.key == key ? loaded?.code : nil)
+      ?? (colorable ? Highlighter.cachedColored(request, client: client, fontSize: fontSize) : nil)
+
+    content(code)
+      .task(id: key) {
+        guard colorable, Highlighter.cachedColored(request, client: client, fontSize: fontSize) == nil,
+          let code = await Highlighter.colored(request, client: client, fontSize: fontSize)
+        else { return }
+
+        loaded = (key, code)
+      }
+  }
+}
+
+struct ShikiCodeText: View {
   let text: String
   var path: String?
   var language: String?
   var fontSize: CGFloat = 13
   var weight: Font.Weight = .regular
-  @State private var loaded: (key: String, text: AttributedString)?
 
   var body: some View {
-    let targetClient = mediaClient.client(or: app.client)
     let request = CodeHighlight.Request(text: text, path: path, language: language)
-    let taskKey =
-      "\(targetClient?.server.origin.absoluteString ?? ""):\(path ?? ""):\(language ?? ""):\(ThemeStore.shared.theme.syntax ?? ""):\(text.hashValue)"
-    let shown =
-      (loaded?.key == taskKey ? loaded?.text : nil)
-      ?? (path != nil || language != nil
-        ? Highlighter.cachedColored(request, client: targetClient, fontSize: fontSize)?.document : nil)
 
-    Group {
-      if let shown {
-        Text(shown)
-      } else {
-        Text(request.shown)
-      }
+    CodeColors(request: request, fontSize: fontSize) { code in
+      Text(code?.document ?? AttributedString(request.shown))
     }
     .font(.mono(fontSize, weight: weight))
     .foregroundStyle(Palette.text)
-    .task(id: taskKey) {
-      guard path != nil || language != nil else {
-        loaded = nil
-
-        return
-      }
-
-      if Highlighter.cachedColored(request, client: targetClient, fontSize: fontSize) != nil { return }
-
-      if let colored = await Highlighter.colored(request, client: targetClient, fontSize: fontSize) {
-        loaded = (taskKey, colored.document)
-      }
-    }
   }
 }

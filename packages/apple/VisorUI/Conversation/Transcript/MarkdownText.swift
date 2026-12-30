@@ -26,7 +26,7 @@ struct MarkdownText: View {
       VStack(alignment: .leading, spacing: 0) {
         ForEach(Array(blocks.enumerated()), id: \.offset) { index, block in
           MarkdownBlockView(block: block, commits: commits, reveal: typed?.reveal(index), images: images, hugs: hugs)
-            .padding(.top, index == 0 ? 0 : Self.gap(after: blocks[index - 1], before: block))
+            .padding(.top, index == 0 ? 0 : MarkdownProse.gap(after: blocks[index - 1], before: block))
         }
 
         if let typed, !typed.blocks.contains(where: \.cursor) {
@@ -86,10 +86,6 @@ struct MarkdownText: View {
 
   private func commits(_ read: MarkdownRead) -> [String: String] {
     read.mentions.isEmpty ? [:] : links?.ids ?? [:]
-  }
-
-  static func gap(after previous: MarkdownBlock, before block: MarkdownBlock) -> CGFloat {
-    MarkdownProse.gap(after: previous, before: block)
   }
 
   private nonisolated(unsafe) static let inlineCache: NSCache<NSString, CachedInline> = {
@@ -195,8 +191,6 @@ struct MarkdownText: View {
   private nonisolated static func parse(
     _ line: String, commits: [String: String], style: MarkdownStyle
   ) -> AttributedString {
-    if commits.isEmpty && isPlainInline(line) { return AttributedString(line) }
-
     var text = InlineMarkdown.read(line)
 
     for run in text.runs where run.inlinePresentationIntent?.contains(.code) == true {

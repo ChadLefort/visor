@@ -194,19 +194,6 @@ nonisolated final class TableCells: @unchecked Sendable {
     return (storage, layout, container)
   }
 
-  private static func hasChips(_ text: NSAttributedString) -> Bool {
-    var found = false
-
-    text.enumerateAttribute(.backgroundColor, in: NSRange(location: 0, length: text.length)) { color, _, stop in
-      guard color != nil else { return }
-
-      found = true
-      stop.pointee = true
-    }
-
-    return found
-  }
-
   private static func measured(_ text: NSAttributedString, in size: CGSize) -> CGRect {
     #if os(macOS)
       text.boundingRect(with: size, options: options)
@@ -256,7 +243,7 @@ nonisolated final class TableCells: @unchecked Sendable {
 
           // oxlint-disable-next-line visor/comments -- NSAttributedString draws a background as a bare square
           // A string drawn by itself has square backgrounds, so a cell with code goes through the layout that rounds them.
-          if Self.hasChips(text) {
+          if text.has(.backgroundColor) {
             let (storage, layout, container) = Self.laid(text, width: room.width)
             let glyphs = layout.glyphRange(for: container)
 

@@ -246,7 +246,7 @@ private struct TypedReply: View {
   private static func gap(after last: MarkdownBlock?, before first: MarkdownBlock?) -> CGFloat {
     guard let last, let first else { return 0 }
 
-    return MarkdownText.gap(after: last, before: first)
+    return MarkdownProse.gap(after: last, before: first)
   }
 }
 

@@ -2,23 +2,16 @@ import SwiftUI
 import VisorKit
 
 struct DiffLines: View {
-  @Environment(AppModel.self) private var app
-  @Environment(\.mediaClient) private var mediaClient
   let lines: [ToolPresentation.DiffLine]
   var path: String?
-  @State private var loaded: (key: String, lines: [AttributedString])?
 
   var body: some View {
-    let source = lines.map(\.text).joined(separator: "\n")
-    let targetClient = mediaClient.client(or: app.client)
-    let request = CodeHighlight.Request(text: source, path: path)
-    let taskKey =
-      "\(targetClient?.server.origin.absoluteString ?? ""):\(path ?? ""):\(ThemeStore.shared.theme.syntax ?? ""):\(source.hashValue)"
-    let colored =
-      (loaded?.key == taskKey ? loaded?.lines : nil)
-      ?? (path != nil && !source.isEmpty
-        ? Highlighter.cachedColored(request, client: targetClient, fontSize: 13)?.lines : nil)
+    CodeColors(request: .init(text: lines.map(\.text).joined(separator: "\n"), path: path), fontSize: 13) { code in
+      rows(colored: code?.lines)
+    }
+  }
 
+  private func rows(colored: [AttributedString]?) -> some View {
     VStack(alignment: .leading, spacing: 0) {
       ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
         let marker = line.kind == .added ? "+ " : line.kind == .removed ? "- " : "  "
@@ -43,18 +36,5 @@ struct DiffLines: View {
       }
     }
     .clipShape(.rect(cornerRadius: 8))
-    .task(id: taskKey) {
-      guard path != nil, !source.isEmpty else {
-        loaded = nil
-
-        return
-      }
-
-      if Highlighter.cachedColored(request, client: targetClient, fontSize: 13) != nil { return }
-
-      if let fetched = await Highlighter.colored(request, client: targetClient, fontSize: 13) {
-        loaded = (taskKey, fetched.lines)
-      }
-    }
   }
 }

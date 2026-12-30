@@ -153,10 +153,10 @@ nonisolated final class MentionChip: NSObject, @unchecked Sendable {
 }
 
 extension NSAttributedString {
-  var hasChips: Bool {
+  nonisolated func has(_ key: Key) -> Bool {
     var found = false
 
-    enumerateAttribute(.markdownMention, in: NSRange(location: 0, length: length)) { value, _, stop in
+    enumerateAttribute(key, in: NSRange(location: 0, length: length)) { value, _, stop in
       if value != nil {
         found = true
         stop.pointee = true

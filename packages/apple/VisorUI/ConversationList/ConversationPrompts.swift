@@ -100,6 +100,16 @@ private struct ConversationPromptPresenter: View {
   }
 }
 
+extension Binding<ConversationPrompt?> {
+  fileprivate func showing(_ which: ConversationPrompt, for item: Ticket?) -> Binding<Bool> {
+    Binding<Bool>(
+      get: { item != nil && wrappedValue == which },
+      set: { shown in
+        if !shown, wrappedValue == which { wrappedValue = nil }
+      })
+  }
+}
+
 private struct ConversationPrompts: ViewModifier {
   @Environment(AppModel.self) private var app
   let item: Ticket?
@@ -107,21 +117,13 @@ private struct ConversationPrompts: ViewModifier {
   let removed: () -> Void
   @State private var deleting: LocalTask?
 
-  private func showing(_ which: ConversationPrompt) -> Binding<Bool> {
-    Binding(
-      get: { item != nil && prompt == which },
-      set: { shown in
-        if !shown, prompt == which { prompt = nil }
-      })
-  }
-
   func body(content: Content) -> some View {
     content
       .onChange(of: prompt) { _, next in
         deleting = next == .deleteTask ? item.flatMap { app.dashboard?.localTask($0.key) } : nil
       }
       .confirmationDialog(
-        item.map(RemovalWords.title) ?? "", isPresented: showing(.remove), titleVisibility: .visible
+        item.map(RemovalWords.title) ?? "", isPresented: $prompt.showing(.remove, for: item), titleVisibility: .visible
       ) {
         if let item {
           Button("Remove", role: .destructive) {
@@ -133,7 +135,8 @@ private struct ConversationPrompts: ViewModifier {
         Text(item.map { RemovalWords.outcome([$0]) } ?? "")
       }
       .confirmationDialog(
-        "Delete local task?", isPresented: showing(.deleteTask), titleVisibility: .visible, presenting: deleting
+        "Delete local task?", isPresented: $prompt.showing(.deleteTask, for: item), titleVisibility: .visible,
+        presenting: deleting
       ) { task in
         if app.dashboard?.localTask(task.id)?.revision == task.revision {
           Button("Delete local task", role: .destructive) {
@@ -148,7 +151,7 @@ private struct ConversationPrompts: ViewModifier {
           Text(Sentences.shared.taskChanged)
         }
       }
-      .sheet(isPresented: showing(.removeWithRuns)) {
+      .sheet(isPresented: $prompt.showing(.removeWithRuns, for: item)) {
         if let item { RemoveWithRunsSheet(item: item, removed: removed) }
       }
   }
@@ -159,22 +162,14 @@ private struct AnchoredConversationPrompts: ViewModifier {
   let item: Ticket?
   @Binding var prompt: ConversationPrompt?
 
-  private func showing(_ which: ConversationPrompt) -> Binding<Bool> {
-    Binding(
-      get: { item != nil && prompt == which },
-      set: { shown in
-        if !shown, prompt == which { prompt = nil }
-      })
-  }
-
   func body(content: Content) -> some View {
     content
-      .choiceSheet(isPresented: showing(.rename), arrowEdge: .top) {
+      .choiceSheet(isPresented: $prompt.showing(.rename, for: item), arrowEdge: .top) {
         if let item {
           InputSheet("Rename chat", text: item.summary, placeholder: "Title") { app.rename(item.key, to: $0) }
         }
       }
-      .choiceSheet(isPresented: showing(.snooze), arrowEdge: .top) {
+      .choiceSheet(isPresented: $prompt.showing(.snooze, for: item), arrowEdge: .top) {
         if let item { SnoozeTimePicker(key: item.key) }
       }
   }

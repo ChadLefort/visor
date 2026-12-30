@@ -232,19 +232,12 @@ final class MentionSearch {
 
     let prefix = name + ":"
 
-    if prefix == rules.workflowPrefix {
-      let wanted = MentionQuery.squash(level)
+    let wanted = MentionQuery.squash(level)
+    let matches = { wanted.isEmpty || MentionQuery.squash($0).contains(wanted) }
 
-      return workflowOptions(
-        matches: { wanted.isEmpty || MentionQuery.squash($0).contains(wanted) }, prefix: rules.workflowPrefix)
-    }
+    if prefix == rules.workflowPrefix { return workflowOptions(matches: matches, prefix: prefix) }
 
-    if prefix == rules.councilPrefix {
-      let wanted = MentionQuery.squash(level)
-
-      return councilOptions(
-        matches: { wanted.isEmpty || MentionQuery.squash($0).contains(wanted) }, prefix: rules.councilPrefix)
-    }
+    if prefix == rules.councilPrefix { return councilOptions(matches: matches, prefix: prefix) }
 
     let handle = name.lowercased()
     let chats = remote.filter { MentionHandle.of($0.instance.name) == handle }

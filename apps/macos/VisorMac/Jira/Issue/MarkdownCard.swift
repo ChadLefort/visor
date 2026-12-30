@@ -41,7 +41,7 @@ struct MarkdownCard<Heading: View>: View {
   }
 
   private func gap(_ blocks: [MarkdownBlock], above index: Int) -> CGFloat {
-    MarkdownText.gap(after: blocks[index - 1], before: blocks[index])
+    MarkdownProse.gap(after: blocks[index - 1], before: blocks[index])
   }
 
   private static var header: CGFloat { 49 }

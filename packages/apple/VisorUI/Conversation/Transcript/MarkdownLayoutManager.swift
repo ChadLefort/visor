@@ -87,18 +87,17 @@ nonisolated final class MarkdownLayoutManager: NSLayoutManager {
   }
 
   override func drawBackground(forGlyphRange glyphsToShow: NSRange, at origin: CGPoint) {
-    if let storage = textStorage, let context = TranscriptPlatform.drawingContext {
-      let characters = characterRange(forGlyphRange: glyphsToShow, actualGlyphRange: nil)
+    let context = TranscriptPlatform.drawingContext
+    let characters = characterRange(forGlyphRange: glyphsToShow, actualGlyphRange: nil)
 
+    if let storage = textStorage, let context {
       drawCodeBlocks(in: storage, characters: characters, origin: origin, context: context)
       drawCodeChips(in: storage, characters: characters, origin: origin, context: context)
     }
 
     super.drawBackground(forGlyphRange: glyphsToShow, at: origin)
 
-    guard let storage = textStorage, let context = TranscriptPlatform.drawingContext else { return }
-
-    let characters = characterRange(forGlyphRange: glyphsToShow, actualGlyphRange: nil)
+    guard let storage = textStorage, let context else { return }
 
     drawQuotes(in: storage, characters: characters, origin: origin, context: context)
     drawTaskCheckboxes(in: storage, characters: characters, origin: origin, context: context)

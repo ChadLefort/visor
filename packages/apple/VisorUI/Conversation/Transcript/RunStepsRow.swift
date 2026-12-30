@@ -4,8 +4,6 @@ import VisorKit
 struct RunStepsRow: View {
   @Environment(ConversationModel.self) private var model
   @Environment(TranscriptRowState.self) private var rows
-  @Environment(\.accessibilityReduceMotion) private var still
-  @Environment(\.rowChange) private var change
   let run: TimelineRun
 
   private var key: String { "run:\(run.id)" }
@@ -16,7 +14,7 @@ struct RunStepsRow: View {
     let working = !run.ended && (live || model.working && !model.hasPartial)
 
     VStack(alignment: .leading, spacing: 18) {
-      Button(action: toggle) {
+      RowFoldButton(key: key) {
         HStack(spacing: 10) {
           if working {
             LoadingRing(size: .small)
@@ -37,10 +35,7 @@ struct RunStepsRow: View {
             .rotationEffect(.degrees(open ? 90 : 0))
         }
         .toolBatchHeader()
-        .contentShape(.rect)
       }
-      .buttonStyle(.plain)
-      .accessibilityValue(open ? "Expanded" : "Collapsed")
       .underAssistant()
       .padding(.leading, -ToolBatchView.inset)
 
@@ -48,11 +43,4 @@ struct RunStepsRow: View {
     }
   }
 
-  private func toggle() {
-    if let change, !still {
-      change { rows.toggle(key) }
-    } else {
-      withAnimation(Motion.unfold(still: still)) { rows.toggle(key) }
-    }
-  }
 }

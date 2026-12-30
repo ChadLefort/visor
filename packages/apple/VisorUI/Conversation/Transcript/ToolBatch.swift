@@ -23,35 +23,9 @@ struct ToolBatchView: View {
     let motion = Motion.unfold(still: still)
 
     VStack(alignment: .leading, spacing: 0) {
-      Button {
-        if let change, !still {
-          change { rows.toggle(key) }
-        } else {
-          withAnimation(motion) { rows.toggle(key) }
-        }
-      } label: {
+      RowFoldButton(key: key) {
         HStack(spacing: 10) {
-          if ProseLook.toolLines, let call = single {
-            ToolCallLine(call: call)
-          } else {
-            if calls.contains(where: \.running) {
-              LoadingRing(size: .small)
-            } else if calls.contains(where: \.failed) {
-              Image(systemName: "xmark").foregroundStyle(Palette.red)
-            } else {
-              Image(systemName: "checkmark").foregroundStyle(Palette.green)
-            }
-
-            Text(calls.contains(where: \.running) ? Timeline.workingSummary(calls) : Timeline.summary(calls))
-              .font(ProseLook.tool)
-              .lineLimit(1)
-              .layoutPriority(1)
-              .animation(motion) { $0.foregroundStyle(expanded ? Palette.text : Palette.muted) }
-
-            if ProseLook.toolLines, let detail {
-              Text(detail).font(.mono(12.5)).foregroundStyle(Palette.dim).lineLimit(1).truncationMode(.middle)
-            }
-          }
+          header(expanded: expanded, motion: motion)
 
           Spacer(minLength: 0)
 
@@ -61,10 +35,7 @@ struct ToolBatchView: View {
             .animation(motion) { $0.rotationEffect(.degrees(expanded ? 90 : 0)) }
         }
         .toolBatchHeader()
-        .contentShape(.rect)
       }
-      .buttonStyle(.plain)
-      .accessibilityValue(expanded ? "Expanded" : "Collapsed")
 
       if expanded { unfolded }
     }
@@ -79,18 +50,66 @@ struct ToolBatchView: View {
     .padding(.leading, -Self.inset)
   }
 
-  private var single: ToolCall? { calls.count == 1 ? calls.first : nil }
+  #if os(macOS)
+    private var single: ToolCall? { calls.count == 1 ? calls.first : nil }
 
-  @ViewBuilder private var unfolded: some View {
-    #if os(macOS)
-      if ProseLook.toolLines, let call = single {
+    @ViewBuilder private func header(expanded: Bool, motion: Animation?) -> some View {
+      if let call = single {
+        ToolCallLine(call: call)
+      } else {
+        summary(expanded: expanded, motion: motion)
+
+        if let detail {
+          Text(detail).font(.mono(12.5)).foregroundStyle(Palette.dim).lineLimit(1).truncationMode(.middle)
+        }
+      }
+    }
+
+    @ViewBuilder private var unfolded: some View {
+      if let call = single {
         ToolInline(call: call) { rows.show(call, in: model, onAsk: onAsk) }.transition(unfolding(0))
       } else {
         rowsUnfolded
       }
-    #else
-      rowsUnfolded
-    #endif
+    }
+
+    private var detail: String? {
+      let shown = calls.map(ToolPresentationCache.of)
+      var subjects: [String] = []
+
+      for subject in shown.map({ $0.command ?? $0.subject }) where !subject.isEmpty && !subjects.contains(subject) {
+        subjects.append(subject)
+      }
+
+      let added = shown.map(\.added).reduce(0, +)
+      let removed = shown.map(\.removed).reduce(0, +)
+      let parts = [subjects.joined(separator: ", "), added + removed > 0 ? "+\(added) −\(removed)" : ""]
+        .filter { !$0.isEmpty }
+
+      return parts.isEmpty ? nil : parts.joined(separator: "  ")
+    }
+  #else
+    private func header(expanded: Bool, motion: Animation?) -> some View {
+      summary(expanded: expanded, motion: motion)
+    }
+
+    private var unfolded: some View { rowsUnfolded }
+  #endif
+
+  @ViewBuilder private func summary(expanded: Bool, motion: Animation?) -> some View {
+    if calls.contains(where: \.running) {
+      LoadingRing(size: .small)
+    } else if calls.contains(where: \.failed) {
+      Image(systemName: "xmark").foregroundStyle(Palette.red)
+    } else {
+      Image(systemName: "checkmark").foregroundStyle(Palette.green)
+    }
+
+    Text(calls.contains(where: \.running) ? Timeline.workingSummary(calls) : Timeline.summary(calls))
+      .font(ProseLook.tool)
+      .lineLimit(1)
+      .layoutPriority(1)
+      .animation(motion) { $0.foregroundStyle(expanded ? Palette.text : Palette.muted) }
   }
 
   private var rowsUnfolded: some View {
@@ -99,33 +118,13 @@ struct ToolBatchView: View {
         Divider().overlay(Palette.borderSubtle)
 
         #if os(macOS)
-          if ProseLook.toolLines {
-            CallFold(call: call, onAsk: onAsk)
-          } else {
-            ToolCallRow(call: call).onTapGesture { rows.show(call, in: model, onAsk: onAsk) }
-          }
+          CallFold(call: call, onAsk: onAsk)
         #else
           ToolCallRow(call: call).onTapGesture { rows.show(call, in: model, onAsk: onAsk) }
         #endif
       }
       .transition(unfolding(index))
     }
-  }
-
-  private var detail: String? {
-    let shown = calls.map(ToolPresentationCache.of)
-    var subjects: [String] = []
-
-    for subject in shown.map({ $0.command ?? $0.subject }) where !subject.isEmpty && !subjects.contains(subject) {
-      subjects.append(subject)
-    }
-
-    let added = shown.map(\.added).reduce(0, +)
-    let removed = shown.map(\.removed).reduce(0, +)
-    let parts = [subjects.joined(separator: ", "), added + removed > 0 ? "+\(added) −\(removed)" : ""]
-      .filter { !$0.isEmpty }
-
-    return parts.isEmpty ? nil : parts.joined(separator: "  ")
   }
 
   private func unfolding(_ index: Int) -> AnyTransition {
@@ -154,8 +153,6 @@ extension View {
   private struct CallFold: View {
     @Environment(TranscriptRowState.self) private var rows
     @Environment(ConversationModel.self) private var model: ConversationModel?
-    @Environment(\.accessibilityReduceMotion) private var still
-    @Environment(\.rowChange) private var change
     let call: ToolCall
     var onAsk: ((String) -> Void)?
 
@@ -163,7 +160,7 @@ extension View {
       let open = rows.isOpen(key)
 
       VStack(alignment: .leading, spacing: 0) {
-        Button(action: toggle) {
+        RowFoldButton(key: key) {
           HStack(spacing: 10) {
             ToolCallLine(call: call)
 
@@ -174,24 +171,13 @@ extension View {
           }
           .padding(.horizontal, 14)
           .padding(.vertical, ProseLook.toolPad.call)
-          .contentShape(.rect)
         }
-        .buttonStyle(.plain)
-        .accessibilityValue(open ? "Expanded" : "Collapsed")
 
         if open { ToolInline(call: call) { rows.show(call, in: model, onAsk: onAsk) } }
       }
     }
 
     private var key: String { "call:\(call.id)" }
-
-    private func toggle() {
-      if let change, !still {
-        change { rows.toggle(key) }
-      } else {
-        withAnimation(Motion.unfold(still: still)) { rows.toggle(key) }
-      }
-    }
   }
 #endif
 

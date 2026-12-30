@@ -253,20 +253,32 @@ struct StandaloneTool: View {
   var body: some View {
     if let result = call.result, let note = VoiceNote(ToolPresentation.readable(result.text)) {
       VoiceNoteView(note: note).underAssistant()
-    } else if !ProseLook.toolLines, (call.result?.images ?? []).isEmpty {
+    } else {
+      #if os(macOS)
+        batch
+      #else
+        if (call.result?.images ?? []).isEmpty { row } else { batch }
+      #endif
+    }
+  }
+
+  #if !os(macOS)
+    private var row: some View {
       ToolCallRow(call: call)
         .onTapGesture { rows.show(call, in: model, onAsk: onAsk) }
         .background(Palette.panel, in: .rect(cornerRadius: ProseLook.toolRadius))
         .overlay(RoundedRectangle(cornerRadius: ProseLook.toolRadius).stroke(ProseLook.toolEdge))
         .underAssistant()
-    } else {
-      VStack(alignment: .leading, spacing: 4) {
-        if let images = call.result?.images, !images.isEmpty {
-          Pictures(pictures: images.map(Picture.attached)).underAssistant()
-        }
+    }
+  #endif
 
-        ToolBatchView(calls: [call], onAsk: onAsk)
+  private var batch: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      if let images = call.result?.images, !images.isEmpty {
+        Pictures(pictures: images.map(Picture.attached)).underAssistant()
       }
+
+      ToolBatchView(calls: [call], onAsk: onAsk)
     }
   }
 }
@@ -356,137 +368,73 @@ struct ToolCallRow: View {
   }
 }
 
-struct StageReportCard: View {
-  let report: StageReport
-  let ticket: Ticket?
-
-  var body: some View {
-    if ProseLook.toolLines { StageReportLine(report: report, ticket: ticket) } else { card }
-  }
-
-  private var card: some View {
-    let stage = report.stage.map { ticket?.stageName($0) ?? $0 } ?? "Stage"
-
-    return VStack(alignment: .leading, spacing: 8) {
-      Label("\(stage) \(report.outcome)", systemImage: report.blocked ? "exclamationmark.circle" : "flag")
-        .font(ChatFont.subheadline.weight(.semibold))
-        .foregroundStyle(report.blocked ? Palette.red : Palette.accent)
-
-      if let summary = report.summary {
-        MarkdownText(text: summary)
-      }
-    }
-    .padding(14)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .panel(radius: 14)
-    .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(ProseLook.cardEdge))
-    .underAssistant()
-  }
-}
-
-#if !os(macOS)
-  struct ToolCallLine: View {
-    let call: ToolCall
+#if os(macOS)
+  struct StageReportCard: View {
+    @Environment(TranscriptRowState.self) private var rows
+    let report: StageReport
+    let ticket: Ticket?
 
     var body: some View {
-      let shown = ToolPresentationCache.of(call)
+      let open = rows.isOpen(key)
+      let stage = report.stage.map { ticket?.stageName($0) ?? $0 } ?? ""
+      let summary = report.summary.map { " · " + $0.replacingOccurrences(of: "`", with: "") } ?? ""
 
-      HStack(spacing: 10) {
-        Group {
-          if call.running {
-            LoadingRing(size: .mini)
-          } else if shown.command != nil {
-            Text(">_").font(.mono(13, weight: .semibold)).tracking(-1)
-              .foregroundStyle(call.failed ? Palette.red : Palette.cyan)
-          } else {
-            Image(systemName: shown.icon).foregroundStyle(call.failed ? Palette.red : Palette.dim)
+      VStack(alignment: .leading, spacing: 8) {
+        RowFoldButton(key: key) {
+          HStack(spacing: 10) {
+            Image(systemName: report.blocked ? "exclamationmark.circle" : "flag")
+              .font(ChatFont.footnote)
+              .foregroundStyle(report.blocked ? Palette.red : Palette.dim)
+              .frame(width: 16)
+
+            Text(ToolCatalog.label("stage", action: "finish") ?? "").font(ProseLook.tool).foregroundStyle(Palette.muted)
+              .fixedSize()
+            Text(stage).font(.mono(13.5, weight: .medium)).foregroundStyle(Palette.text).fixedSize()
+            Text("Reported outcome: " + report.outcome + summary).font(.mono(12.5)).foregroundStyle(Palette.dim)
+              .lineLimit(1)
+
+            Spacer(minLength: 0)
+
+            Image(systemName: "chevron.right")
+              .font(ChatFont.caption.weight(.semibold))
+              .foregroundStyle(Palette.dim)
+              .rotationEffect(.degrees(open ? 90 : 0))
           }
-        }
-        .font(ChatFont.footnote)
-        .frame(width: 16)
-
-        if let command = shown.command {
-          Text(command).font(.mono(14)).foregroundStyle(Palette.text).lineLimit(1).truncationMode(.tail)
-        } else {
-          Text(shown.label).font(ProseLook.tool).foregroundStyle(Palette.muted).lineLimit(1).fixedSize()
-          Text(shown.subject).font(.mono(14)).foregroundStyle(shown.path == nil ? Palette.text : Palette.cyan)
-            .lineLimit(1).truncationMode(shown.path == nil ? .tail : .middle)
+          .padding(.trailing, 14)
+          .frame(minHeight: ProseLook.toolHeight)
         }
 
-        if call.failed {
-          Text("Failed").font(ChatFont.footnote).foregroundStyle(Palette.red).fixedSize().help(shown.note)
-        } else if !shown.note.isEmpty {
-          Text(shown.note).font(ChatFont.footnote).foregroundStyle(Palette.red).lineLimit(1)
-        }
+        if open, let text = report.summary { MarkdownText(text: text).padding(.leading, 26) }
+      }
+      .underAssistant()
+    }
 
-        Spacer(minLength: 0)
+    private var key: String { "report:\(report.stage ?? ""):\(report.summary ?? "")" }
+  }
+#else
+  struct StageReportCard: View {
+    let report: StageReport
+    let ticket: Ticket?
 
-        if shown.added + shown.removed > 0 {
-          HStack(spacing: 6) {
-            if shown.added > 0 { Text("+\(shown.added)").foregroundStyle(Palette.green) }
-            if shown.removed > 0 { Text("−\(shown.removed)").foregroundStyle(Palette.red) }
-          }
-          .font(.mono(13))
-          .fixedSize()
+    var body: some View {
+      let stage = report.stage.map { ticket?.stageName($0) ?? $0 } ?? "Stage"
+
+      VStack(alignment: .leading, spacing: 8) {
+        Label("\(stage) \(report.outcome)", systemImage: report.blocked ? "exclamationmark.circle" : "flag")
+          .font(ChatFont.subheadline.weight(.semibold))
+          .foregroundStyle(report.blocked ? Palette.red : Palette.accent)
+
+        if let summary = report.summary {
+          MarkdownText(text: summary)
         }
       }
+      .padding(14)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .panel(radius: 14)
+      .underAssistant()
     }
   }
 #endif
-
-private struct StageReportLine: View {
-  @Environment(TranscriptRowState.self) private var rows
-  @Environment(\.accessibilityReduceMotion) private var still
-  @Environment(\.rowChange) private var change
-  let report: StageReport
-  let ticket: Ticket?
-
-  var body: some View {
-    let open = rows.isOpen(key)
-    let stage = report.stage.map { ticket?.stageName($0) ?? $0 } ?? ""
-    let summary = report.summary.map { " · " + $0.replacingOccurrences(of: "`", with: "") } ?? ""
-
-    VStack(alignment: .leading, spacing: 8) {
-      Button {
-        if let change, !still {
-          change { rows.toggle(key) }
-        } else {
-          withAnimation(Motion.unfold(still: still)) { rows.toggle(key) }
-        }
-      } label: {
-        HStack(spacing: 10) {
-          Image(systemName: report.blocked ? "exclamationmark.circle" : "flag")
-            .font(ChatFont.footnote)
-            .foregroundStyle(report.blocked ? Palette.red : Palette.dim)
-            .frame(width: 16)
-
-          Text(ToolCatalog.label("stage", action: "finish") ?? "").font(ProseLook.tool).foregroundStyle(Palette.muted)
-            .fixedSize()
-          Text(stage).font(.mono(13.5, weight: .medium)).foregroundStyle(Palette.text).fixedSize()
-          Text("Reported outcome: " + report.outcome + summary).font(.mono(12.5)).foregroundStyle(Palette.dim)
-            .lineLimit(1)
-
-          Spacer(minLength: 0)
-
-          Image(systemName: "chevron.right")
-            .font(ChatFont.caption.weight(.semibold))
-            .foregroundStyle(Palette.dim)
-            .rotationEffect(.degrees(open ? 90 : 0))
-        }
-        .padding(.trailing, 14)
-        .frame(minHeight: ProseLook.toolHeight)
-        .contentShape(.rect)
-      }
-      .buttonStyle(.plain)
-      .accessibilityValue(open ? "Expanded" : "Collapsed")
-
-      if open, let text = report.summary { MarkdownText(text: text).padding(.leading, 26) }
-    }
-    .underAssistant()
-  }
-
-  private var key: String { "report:\(report.stage ?? ""):\(report.summary ?? "")" }
-}
 
 struct ToolSheet: View {
   let call: ToolCall
