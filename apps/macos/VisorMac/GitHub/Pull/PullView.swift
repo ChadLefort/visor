@@ -28,11 +28,7 @@ struct PullView: View {
   @State private var expanded = false
   @AppStorage(DiffLayout.pullKey) private var layout = DiffLayout.unified
 
-  init(repository: String, number: Int) {
-    self.init(repository: repository, number: number, tab: .conversation)
-  }
-
-  init(repository: String, number: Int, tab: Tab) {
+  init(repository: String, number: Int, tab: Tab = .conversation) {
     self.repository = repository
     self.number = number
     _model = State(initialValue: PullFilesModel(repository, number))

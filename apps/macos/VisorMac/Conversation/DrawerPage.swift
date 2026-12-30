@@ -47,27 +47,12 @@ struct DrawerPage<Actions: View, Content: View, Footer: View>: View {
   }
 }
 
-extension DrawerPage where Actions == EmptyView, Footer == EmptyView {
-  init(_ title: String, subtitle: String? = nil, @ViewBuilder content: () -> Content) {
-    self.init(title, subtitle: subtitle, actions: { EmptyView() }, content: content, footer: { EmptyView() })
-  }
-}
-
 extension DrawerPage where Footer == EmptyView {
   init(
     _ title: String, subtitle: String? = nil, @ViewBuilder actions: () -> Actions,
     @ViewBuilder content: () -> Content
   ) {
     self.init(title, subtitle: subtitle, actions: actions, content: content, footer: { EmptyView() })
-  }
-}
-
-extension DrawerPage where Actions == EmptyView {
-  init(
-    _ title: String, subtitle: String? = nil, @ViewBuilder content: () -> Content,
-    @ViewBuilder footer: () -> Footer
-  ) {
-    self.init(title, subtitle: subtitle, actions: { EmptyView() }, content: content, footer: footer)
   }
 }
 

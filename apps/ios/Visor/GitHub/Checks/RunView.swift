@@ -7,7 +7,6 @@ struct RunView: View {
   @Environment(\.openURL) private var openURL
   let repository: String
   let id: Int
-  @State private var run = Resource<GithubRunDetail>()
   @State private var rerun: Rerun?
   @State private var rerunning = false
   @State private var log: GithubJob?
@@ -39,9 +38,7 @@ struct RunView: View {
     .overlay { ResourceStatus(resource: run, failure: "Can't read this run", ghosted: true) }
     .ringRefreshable { await load() }
     .task(id: detail?.run.state) {
-      await run.poll(app.client, every: RunPoll.running, while: detail?.run.state == .running) { _ in
-        try await app.queries.fetch(GitHubService.run(repository, id))
-      }
+      await run.poll(every: RunPoll.running, while: detail?.run.state == .running)
     }
     .sheet(item: $log) { job in JobLogSheet(repository: repository, job: job) }
   }
@@ -152,19 +149,12 @@ struct RunView: View {
   }
 
   private func confirmingRerun(_ control: some View, of job: GithubJob?) -> some View {
-    control.confirmationDialog(
-      rerun?.question ?? "Re-run?",
-      isPresented: Binding(get: { rerun != nil && rerun?.onlyJob?.id == job?.id }, set: { if !$0 { rerun = nil } }),
-      titleVisibility: .visible,
-      presenting: rerun
-    ) { choice in
-      Button(choice.title) { Task { await start(choice) } }
-      Button("Cancel", role: .cancel) {}
-    } message: { choice in
-      Text(choice.warning(workflow: detail?.run.workflow))
-    }
+    control.confirmsRerun(
+      Binding(get: { rerun?.onlyJob?.id == job?.id ? rerun : nil }, set: { rerun = $0 }),
+      workflow: detail?.run.workflow, start: start)
   }
 
+  private var run: Cached<GithubRunDetail> { app.queries[GitHubService.run(repository, id)] }
   private var detail: GithubRunDetail? { run.value }
 
   private func start(_ choice: Rerun) async {
@@ -176,9 +166,7 @@ struct RunView: View {
     if await app.start(choice, repository: repository, run: id) { await load() }
   }
 
-  private func load() async {
-    await run.load(app.client) { _ in try await app.queries.fetch(GitHubService.run(repository, id)) }
-  }
+  private func load() async { await run.refresh() }
 }
 
 private struct JobLogSheet: View {

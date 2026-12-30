@@ -72,8 +72,7 @@ struct LocalBackendErrorView: View {
   }
 
   private func copyPath() {
-    NSPasteboard.general.clearContents()
-    NSPasteboard.general.setString(failure.logPath, forType: .string)
+    Clipboard.copy(failure.logPath)
     copied = true
     Task {
       try? await Task.sleep(for: .seconds(1.5))

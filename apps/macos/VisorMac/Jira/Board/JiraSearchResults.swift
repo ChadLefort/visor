@@ -89,7 +89,7 @@ struct JiraSearchResults<Top: View>: View {
 
   private func rows(_ issues: [JiraIssue], linked: Set<String>) -> some View {
     ForEach(Array(issues.enumerated()), id: \.element.id) { index, issue in
-      JiraMoveAnchor(issue: issue, board: page.model, moved: {}) { move in
+      JiraMoveAnchor(issue: issue, board: page.model) { move in
         JiraSearchRow(
           issue: issue, stage: page.model.stage(issue.status, issue.statusCategory, app.queries),
           linked: linked.contains(issue.key)

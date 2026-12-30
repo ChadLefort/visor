@@ -38,12 +38,6 @@ struct MacAgentPill: View {
     return rest > 0 ? "+\(rest)" : nil
   }
 
-  private var accessibilityText: String {
-    running.isEmpty
-      ? "\(agents.count) subagent\(agents.count == 1 ? "" : "s")"
-      : "\(running.count) subagent\(running.count == 1 ? "" : "s") working"
-  }
-
   var body: some View {
     if agents.count == 1, let only = agents.first {
       Button {
@@ -53,7 +47,7 @@ struct MacAgentPill: View {
       }
       .buttonStyle(.plain)
       .help("Open \(only.name)")
-      .accessibilityLabel(accessibilityText)
+      .accessibilityLabel(agents.spoken)
     } else {
       Button {
         menuOpen.toggle()
@@ -62,7 +56,7 @@ struct MacAgentPill: View {
       }
       .buttonStyle(.plain)
       .help("Subagents")
-      .accessibilityLabel(accessibilityText)
+      .accessibilityLabel(agents.spoken)
       .anchoredPopover(isPresented: $menuOpen, arrowEdge: .bottom) {
         SubagentList(agents: agents, open: onOpen) { menuOpen = false }
       }

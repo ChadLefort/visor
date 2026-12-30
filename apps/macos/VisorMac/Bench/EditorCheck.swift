@@ -147,7 +147,6 @@
       } catch {
         entry["ok"] = false
         entry["error"] = error.localizedDescription
-        CodeSession.dumpAll()
         _ = try? await probe.content(in: window.contentView?.bounds ?? .zero)
         try? await recover()
       }

@@ -1,39 +1,24 @@
 import SwiftUI
 
-struct DrawerCard<Content: View, Accessory: View>: View {
+struct DrawerCard<Content: View>: View {
   let title: String
-  var symbol: String?
-  @ViewBuilder let accessory: Accessory
   @ViewBuilder let content: Content
 
-  init(
-    _ title: String, symbol: String? = nil, @ViewBuilder accessory: () -> Accessory,
-    @ViewBuilder content: () -> Content
-  ) {
+  init(_ title: String, @ViewBuilder content: () -> Content) {
     self.title = title
-    self.symbol = symbol
-    self.accessory = accessory()
     self.content = content()
   }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      HStack(spacing: Space.xs) {
-        if let symbol { Image(systemName: symbol).font(.system(size: 12)).foregroundStyle(Palette.muted) }
-
-        Text(title)
-          .font(.desk(.caption, weight: .semibold))
-          .tracking(0.5)
-          .textCase(.uppercase)
-          .foregroundStyle(Palette.muted)
-          .accessibilityAddTraits(.isHeader)
-
-        Spacer(minLength: 0)
-
-        accessory.font(.desk(.caption)).buttonStyle(.borderless).foregroundStyle(Palette.accent)
-      }
-      .padding(.top, Space.md)
-      .padding(.bottom, Space.xs)
+      Text(title)
+        .font(.desk(.caption, weight: .semibold))
+        .tracking(0.5)
+        .textCase(.uppercase)
+        .foregroundStyle(Palette.muted)
+        .accessibilityAddTraits(.isHeader)
+        .padding(.top, Space.md)
+        .padding(.bottom, Space.xs)
 
       content
     }
@@ -42,12 +27,6 @@ struct DrawerCard<Content: View, Accessory: View>: View {
     .padding(.bottom, Space.sm)
     .frame(maxWidth: .infinity, alignment: .leading)
     .boardCard()
-  }
-}
-
-extension DrawerCard where Accessory == EmptyView {
-  init(_ title: String, symbol: String? = nil, @ViewBuilder content: () -> Content) {
-    self.init(title, symbol: symbol, accessory: { EmptyView() }, content: content)
   }
 }
 

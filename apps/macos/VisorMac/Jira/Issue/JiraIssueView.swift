@@ -357,7 +357,7 @@ struct JiraIssueHeading<Actions: View>: View {
 
   var body: some View {
     DetailHeading(title: issue.summary) {
-      JiraStatusMenu(key: issue.key, status: issue.status, board: board) {}
+      JiraStatusMenu(key: issue.key, status: issue.status, board: board)
       Text(issue.type)
       Text(issue.key).font(.mono(.row))
 
@@ -441,7 +441,6 @@ private struct JiraStatusMenu: View {
   let key: String
   let status: String
   let board: JiraBoardModel
-  let moved: () async -> Void
   @State private var open = false
 
   var body: some View {
@@ -465,10 +464,7 @@ private struct JiraStatusMenu: View {
     .fixedSize()
     .accessibilityLabel("Status: \(status). Change status")
     .anchoredPopover(isPresented: $open, arrowEdge: .bottom) {
-      JiraMoves(key: key, status: status, board: board) {
-        open = false
-        await moved()
-      }
+      JiraMoves(key: key, status: status, board: board) { open = false }
     }
   }
 }

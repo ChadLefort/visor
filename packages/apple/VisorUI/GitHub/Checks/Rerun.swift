@@ -54,3 +54,20 @@ extension AppModel {
     return started != nil
   }
 }
+
+extension View {
+  func confirmsRerun(
+    _ rerun: Binding<Rerun?>, workflow: String?, start: @escaping (Rerun) async -> Void
+  ) -> some View {
+    confirmationDialog(
+      rerun.wrappedValue?.question ?? "Re-run?",
+      isPresented: Binding(get: { rerun.wrappedValue != nil }, set: { if !$0 { rerun.wrappedValue = nil } }),
+      titleVisibility: .visible, presenting: rerun.wrappedValue
+    ) { choice in
+      Button(choice.title) { Task { await start(choice) } }
+      Button("Cancel", role: .cancel) {}
+    } message: { choice in
+      Text(choice.warning(workflow: workflow))
+    }
+  }
+}

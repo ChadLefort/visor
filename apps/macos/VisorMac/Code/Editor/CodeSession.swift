@@ -488,15 +488,6 @@ final class CodeSession {
     webHost = nil
   }
 
-  #if DEBUG
-    func dumpState(label: String) {
-      CodeLog.notice(
-        "dump [\(label)] dir=\(directory?.name ?? "none") ready=\(editor.ready) tabsReported=\(editor.tabsReported) tabs=\(editor.tabs.count) active=\(editor.active ?? "none") pending=\(pending ?? "none") opening=\(opening ?? "none") restore=\(restore ?? "none") dialog=\(editor.dialog) unavail=\(editor.unavailable?.path ?? "none") problem=\(editor.problem ?? "none") recoveries=\(recoveries) \(webHost?.dumped ?? "no-webHost")"
-      )
-      webHost?.describe(reason: "dump", activePath: editor.active)
-    }
-  #endif
-
   private func updateVisibleRows() {
     visibleRows = files.value?.rows(browsing) ?? []
   }

@@ -11,7 +11,6 @@ struct JiraColumn: View {
   let chosen: String?
   let onOpen: (JiraIssue) -> Void
   let model: JiraBoardModel
-  let onMoved: () async -> Void
   let onRefresh: @MainActor () async -> Void
   let onLift: (JiraIssue) -> Void
   let onDrop: ([String]) -> Void
@@ -37,7 +36,7 @@ struct JiraColumn: View {
             JiraBoardCard(
               issue: issue, column: column, board: board, linked: linked.contains(issue.key),
               visor: runs[issue.key], chosen: chosen == issue.key, lifted: drag.lifted?.key == issue.key,
-              model: model, open: { onOpen(issue) }, moved: onMoved
+              model: model, open: { onOpen(issue) }
             )
             .id(issue.key)
             .draggable(issue.key) {
@@ -156,13 +155,12 @@ private struct JiraBoardCard: View {
   let lifted: Bool
   let model: JiraBoardModel
   let open: () -> Void
-  let moved: () async -> Void
   @Environment(VimFocus.self) private var vimFocus
   @Environment(\.vimArea) private var area
   @State private var hovered = false
 
   var body: some View {
-    JiraMoveAnchor(issue: issue, board: model, moved: moved) { move in card(move: move) }
+    JiraMoveAnchor(issue: issue, board: model) { move in card(move: move) }
   }
 
   private func card(move: @escaping () -> Void) -> some View {

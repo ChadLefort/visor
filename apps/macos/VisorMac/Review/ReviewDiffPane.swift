@@ -23,14 +23,7 @@ struct ReviewDiffPane: View {
       .onChange(of: model.folder, initial: true) { _, folder in
         if let folder { review.openComments(in: folder) }
       }
-      .alert(
-        "Couldn't open the editor",
-        isPresented: Binding(get: { editorFailure != nil }, set: { _ in editorFailure = nil })
-      ) {
-        Button("OK", role: .cancel) {}
-      } message: {
-        Text(editorFailure ?? "")
-      }
+      .editorFailureAlert($editorFailure)
       .task(id: model.ticket?.updatedAt) { await review.load(model.client) }
   }
 
@@ -71,13 +64,7 @@ struct ReviewDiffPane: View {
 
     let path = file.path
 
-    return {
-      Task {
-        do { try await ExternalEditor.open(client: client, folder: folder, path: path) } catch {
-          editorFailure = ExternalEditor.message(error)
-        }
-      }
-    }
+    return { ExternalEditor.open(client: client, folder: folder, path: path, failure: $editorFailure) }
   }
 
   @ViewBuilder private var status: some View {

@@ -19,7 +19,7 @@ final class DockMenu: NSObject {
     menu.addItem(newChat)
 
     if available, let dashboard = app.dashboard {
-      let recent = Self.recentChats(from: dashboard)
+      let recent = dashboard.conversations.filter { !$0.isArchived }.newestFirst.prefix(Self.recentLimit)
 
       if !recent.isEmpty {
         menu.addItem(.separator())
@@ -36,32 +36,6 @@ final class DockMenu: NSObject {
     }
 
     return menu
-  }
-
-  static func recentChats(from dashboard: Dashboard, limit: Int = recentLimit) -> [Ticket] {
-    var seen = Set<String>()
-    var ordered: [Ticket] = []
-
-    func append(_ ticket: Ticket?) {
-      guard let ticket, !ticket.isArchived, seen.insert(ticket.key).inserted else { return }
-
-      ordered.append(ticket)
-    }
-
-    for ticket in dashboard.running { append(ticket) }
-
-    if let sections = dashboard.sections {
-      let chatsFirst = sections.filter { $0.id == Dashboard.Section.chats }
-      let rest = sections.filter { $0.id != Dashboard.Section.chats }
-
-      for section in chatsFirst + rest {
-        for key in section.keys { append(dashboard.conversation(key)) }
-      }
-    }
-
-    for ticket in dashboard.conversations { append(ticket) }
-
-    return Array(ordered.prefix(limit))
   }
 
   private static func label(for ticket: Ticket) -> String {

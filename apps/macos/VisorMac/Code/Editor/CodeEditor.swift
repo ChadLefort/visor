@@ -88,14 +88,7 @@ private struct CodeEditor: View {
         if session.git != nil { gitTool }
       }
     }
-    .alert(
-      "Couldn't open the editor",
-      isPresented: Binding(get: { editorProblem != nil }, set: { if !$0 { editorProblem = nil } })
-    ) {
-      Button("OK", role: .cancel) {}
-    } message: {
-      Text(editorProblem ?? "")
-    }
+    .editorFailureAlert($editorProblem)
     .task(id: app.client?.server.origin) {
       await session.show(directory, file: file, line: line, client: app.client)
       if pushed { dismiss() }
@@ -300,13 +293,7 @@ private struct CodeEditor: View {
   private func openInEditor(_ path: String?) {
     guard let client = app.client, let folder = session.directory?.path else { return }
 
-    Task {
-      do {
-        try await ExternalEditor.open(client: client, folder: folder, path: path)
-      } catch {
-        editorProblem = ExternalEditor.message(error)
-      }
-    }
+    ExternalEditor.open(client: client, folder: folder, path: path, failure: $editorProblem)
   }
 
   private func leave(_ page: URL) {

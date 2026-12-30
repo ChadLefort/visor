@@ -83,7 +83,6 @@ final class CodeWebViewHost {
     EditorWindowLook.clear(web)
     #if DEBUG
       web.isInspectable = true
-      CodeFaults.watch(web)
     #endif
     self.web = web
 
@@ -167,14 +166,6 @@ final class CodeWebViewHost {
   func takeFocus() {
     web.window?.makeFirstResponder(web)
   }
-
-  #if DEBUG
-    var dumped: String {
-      let frame = "\(Int(web.frame.width))x\(Int(web.frame.height))"
-
-      return "\(web.label) \(web.whereabouts) frame=\(frame) loading=\(web.isLoading) \(web.cover)"
-    }
-  #endif
 
   func teardown() {
     watching.removeAll()

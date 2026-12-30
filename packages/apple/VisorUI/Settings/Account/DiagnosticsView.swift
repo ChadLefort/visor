@@ -101,12 +101,7 @@ struct DiagnosticsView: View {
     do {
       let text = try await Task.detached { try LogExport.collect(minutes: selected) }.value
 
-      #if canImport(UIKit)
-        UIPasteboard.general.string = text
-      #elseif canImport(AppKit)
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(text, forType: .string)
-      #endif
+      Clipboard.copy(text)
       status = "Copied diagnostics to the clipboard."
     } catch {
       Log.diagnostics.error("collect failed: \(Log.errorType(error), privacy: .public)")

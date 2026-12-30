@@ -95,7 +95,7 @@ struct RouteScreen: View {
       }
     case .pullFiles(let repository, let number):
       GhostFirst(title: repository) {
-        PullFilesView(repository: repository, number: number)
+        PullView(repository: repository, number: number, tab: .files)
       } ghost: {
         PullGhost(repository: repository, number: number, tab: .files)
       }

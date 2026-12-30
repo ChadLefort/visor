@@ -203,16 +203,13 @@ private struct RunMark: View {
   @Environment(\.windowVisibility) private var window
   let repository: String
   let runId: Int
-  @State private var run = Resource<GithubRunDetail>()
 
   var body: some View {
+    let run = app.queries[GitHubService.run(repository, runId)]
+
     CheckGlyph(state: run.value?.run.state ?? .none, size: 12)
       .task(id: run.value?.run.state) {
-        await run.poll(
-          app.client, every: RunPoll.running, while: run.value?.run.state == .running, seen: window.seen
-        ) { _ in
-          try await app.queries.fetch(GitHubService.run(repository, runId))
-        }
+        await run.poll(every: RunPoll.running, while: run.value?.run.state == .running, seen: window.seen)
       }
   }
 }
@@ -280,10 +277,10 @@ private struct RecentDeploy: View {
   @Environment(AppModel.self) private var app
   let run: DeployRun
   let options: DeployOptions
-  @State private var detail = Resource<GithubRunDetail>()
   @State private var open = false
 
   private var repository: String { deployRunRepository(run.url, fallback: options.repo) }
+  private var detail: Cached<GithubRunDetail> { app.queries[GitHubService.run(repository, run.runId)] }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -332,9 +329,7 @@ private struct RecentDeploy: View {
         .padding(.bottom, Space.md)
       }
     }
-    .task {
-      await detail.load(app.client) { _ in try await app.queries.fetch(GitHubService.run(repository, run.runId)) }
-    }
+    .task { await detail.watch() }
   }
 }
 

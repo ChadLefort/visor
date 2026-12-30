@@ -29,7 +29,7 @@ struct SubagentList: View {
           } lead: {
             SubagentBadge(agent: agent, side: 22)
           } trailing: {
-            statusMark(agent)
+            SubagentStatusMark(agent: agent)
           }
           .itemActions {
             Button("Open", systemImage: "sidebar.right") { choose(agent) }
@@ -58,8 +58,23 @@ struct SubagentList: View {
       })
   }
 
-  @ViewBuilder
-  private func statusMark(_ agent: StageAgent) -> some View {
+  private func choose(_ agent: StageAgent) {
+    close()
+    open(agent)
+  }
+
+  private static func detail(_ agent: StageAgent) -> String {
+    let preview = agent.running ? agent.assignment : (agent.summary ?? agent.assignment)
+    let firstLine = String(preview.prefix { !$0.isNewline })
+
+    return [agent.statusLabel, firstLine].filter { !$0.isEmpty }.joined(separator: " · ")
+  }
+}
+
+struct SubagentStatusMark: View {
+  let agent: StageAgent
+
+  var body: some View {
     if agent.running {
       LoadingRing(size: .small, tint: Palette.named(agent.tone))
     } else if agent.blocked {
@@ -71,17 +86,5 @@ struct SubagentList: View {
         .font(.system(size: 13, weight: .bold))
         .foregroundStyle(Palette.accent)
     }
-  }
-
-  private func choose(_ agent: StageAgent) {
-    close()
-    open(agent)
-  }
-
-  private static func detail(_ agent: StageAgent) -> String {
-    let preview = agent.running ? agent.assignment : (agent.summary ?? agent.assignment)
-    let firstLine = String(preview.prefix { !$0.isNewline })
-
-    return [agent.statusLabel, firstLine].filter { !$0.isEmpty }.joined(separator: " · ")
   }
 }

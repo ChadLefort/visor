@@ -104,11 +104,12 @@ private struct CheckDetail: View {
   let repository: String
   let check: GithubCheck
   let changed: () async -> Void
-  @State private var run = Resource<GithubRunDetail>()
   @State private var rerun: Rerun?
   @State private var reads = 0
 
-  private var job: GithubJob? { run.value?.jobs.first { $0.id == check.jobId } }
+  private var run: Cached<GithubRunDetail>? { check.runId.map { app.queries[GitHubService.run(repository, $0)] } }
+  private var detail: GithubRunDetail? { run?.value }
+  private var job: GithubJob? { detail?.jobs.first { $0.id == check.jobId } }
 
   var body: some View {
     ScrollView {
@@ -125,24 +126,18 @@ private struct CheckDetail: View {
             .padding(JobSteps.side)
         } else if let job {
           JobSteps(repository: repository, job: job).id(reads).padding(.vertical, Space.xs)
-        } else if run.loading {
+        } else if run?.loading == true {
           RunJobsGhost().padding(JobSteps.side)
         }
       }
     }
     .scrollIndicators(.automatic)
     .scrollEdgeFades()
-    .overlay { ResourceStatus(resource: run, failure: "Can't read this check's run", ghosted: true) }
-    .task { await load() }
-    .confirmationDialog(
-      rerun?.question ?? "Re-run?", isPresented: Binding(get: { rerun != nil }, set: { if !$0 { rerun = nil } }),
-      titleVisibility: .visible, presenting: rerun
-    ) { choice in
-      Button(choice.title) { Task { await start(choice) } }
-      Button("Cancel", role: .cancel) {}
-    } message: { choice in
-      Text(choice.warning(workflow: run.value?.run.workflow ?? check.workflow))
+    .overlay {
+      if let run { ResourceStatus(resource: run, failure: "Can't read this check's run", ghosted: true) }
     }
+    .task { await run?.watch() }
+    .confirmsRerun($rerun, workflow: detail?.run.workflow ?? check.workflow, start: start)
   }
 
   private var heading: some View {
@@ -161,16 +156,16 @@ private struct CheckDetail: View {
         if let runId = check.runId {
           Button {
             reads += 1
-            Task { await load() }
+            Task { await run?.refresh() }
           } label: {
             Label("Refresh log", systemImage: "arrow.triangle.2.circlepath").quietAction()
           }
-          .disabled(run.loading)
+          .disabled(run?.loading == true)
 
           Menu {
             if let job { Button(Rerun.job(job).title, systemImage: "arrow.clockwise") { rerun = .job(job) } }
             Button(Rerun.failed.title, systemImage: "arrow.counterclockwise") { rerun = .failed }
-              .disabled(run.value?.failed != true)
+              .disabled(detail?.failed != true)
             Button(Rerun.all.title, systemImage: "arrow.clockwise") { rerun = .all }
           } label: {
             HStack(spacing: Space.xs) {
@@ -183,7 +178,7 @@ private struct CheckDetail: View {
           .menuStyle(.button)
           .menuIndicator(.hidden)
           .fixedSize()
-          .disabled(run.value == nil || run.value?.run.state == .running)
+          .disabled(detail == nil || detail?.run.state == .running)
 
           Button {
             app.path.append(.run(repository, runId))
@@ -201,19 +196,13 @@ private struct CheckDetail: View {
     }
   }
 
-  private func load() async {
-    guard let runId = check.runId else { return }
-
-    await run.load(app.client) { _ in try await app.queries.fetch(GitHubService.run(repository, runId)) }
-  }
-
   private func start(_ choice: Rerun) async {
     rerun = nil
 
     guard let runId = check.runId else { return }
 
     if await app.start(choice, repository: repository, run: runId) {
-      await load()
+      await run?.refresh()
       await changed()
     }
   }

@@ -145,8 +145,8 @@ struct CodeFinderHeader: View {
       folderOpen.toggle()
     } label: {
       HStack(spacing: Space.xs) {
-        directoryMark(current)
-        Text(directoryName(current))
+        DirectoryMark(directory: current, size: 14)
+        Text(app.directoryName(current))
           .font(.desk(.caption, weight: .medium))
           .foregroundStyle(Palette.text)
           .lineLimit(1)
@@ -169,12 +169,12 @@ struct CodeFinderHeader: View {
 
         ForEach(directories) { item in
           PopoverRow(
-            directoryName(item), detail: item.detail, selected: item.path == current.path,
+            app.directoryName(item), detail: item.detail, selected: item.path == current.path,
             highlighted: folderKeyed == item.path
           ) {
             pickDirectory(item.path)
           } lead: {
-            directoryMark(item)
+            DirectoryMark(directory: item, size: 14)
           }
         }
       }
@@ -188,18 +188,5 @@ struct CodeFinderHeader: View {
     if let match = directories.first(where: { $0.path == path }) {
       onDirectory(match)
     }
-  }
-
-  @ViewBuilder
-  private func directoryMark(_ directory: CodeDirectory) -> some View {
-    if let project = app.knownProject(at: directory.projectPath) {
-      ProjectIcon(project: project, size: 14)
-    } else {
-      Image(systemName: "book.closed").font(.system(size: 12)).foregroundStyle(Palette.muted)
-    }
-  }
-
-  private func directoryName(_ directory: CodeDirectory) -> String {
-    directory.mainCheckout == nil ? app.knownProject(at: directory.path)?.name ?? directory.name : directory.name
   }
 }

@@ -293,7 +293,7 @@ private struct ChecklistAgentRow: View {
           .foregroundStyle(Palette.dim)
           .fixedSize()
 
-        statusMark
+        SubagentStatusMark(agent: agent)
 
         Image(systemName: "chevron.right")
           .font(.system(size: 11, weight: .semibold))
@@ -322,19 +322,5 @@ private struct ChecklistAgentRow: View {
     let lead = agent.background == true && agent.running ? "Background" : (agent.running ? nil : agent.statusLabel)
 
     return [lead, firstLine].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: " · ")
-  }
-
-  @ViewBuilder private var statusMark: some View {
-    if agent.running {
-      LoadingRing(size: .small, tint: Palette.named(agent.tone))
-    } else if agent.blocked {
-      Image(systemName: "exclamationmark.circle")
-        .font(.system(size: 14, weight: .medium))
-        .foregroundStyle(Palette.red)
-    } else {
-      Image(systemName: "checkmark")
-        .font(.system(size: 13, weight: .bold))
-        .foregroundStyle(Palette.accent)
-    }
   }
 }

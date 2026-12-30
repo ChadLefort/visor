@@ -173,6 +173,16 @@ enum ExternalEditor {
     try await EditorLaunch(target: target, origin: client.server.origin).run()
   }
 
+  static func open(client: VisorClient, folder: String, path: String? = nil, failure: Binding<String?>) {
+    Task {
+      do {
+        try await open(client: client, folder: folder, path: path)
+      } catch {
+        failure.wrappedValue = message(error)
+      }
+    }
+  }
+
   static func reaches(_ folder: String?) -> Bool { folder.map(RunsIn.isInVm) == false }
 
   static func message(_ error: any Error) -> String {
@@ -201,6 +211,16 @@ enum ExternalEditor {
     let local = ProcessInfo.processInfo.hostName.lowercased().trimmingSuffix(".local")
 
     return name == local || name == "\(local).local"
+  }
+}
+
+extension View {
+  func editorFailureAlert(_ failure: Binding<String?>) -> some View {
+    alert("Couldn't open the editor", isPresented: failure.shown()) {
+      Button("OK", role: .cancel) {}
+    } message: {
+      Text(failure.wrappedValue ?? "")
+    }
   }
 }
 

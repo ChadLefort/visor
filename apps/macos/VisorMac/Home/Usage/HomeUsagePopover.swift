@@ -37,13 +37,11 @@ struct HomeUsagePopover: View {
     }
   }
 
-  private var sections: [(entry: HomeUsageLimit, account: ProviderUsage.Account)] {
+  private var sections: [(entry: HomeUsageLimit, usage: ProviderUsage)] {
     let all = app.catalog.usage.value ?? []
 
     return HomeUsageLimit.tightest(app).compactMap { entry in
-      guard let account = all.first(where: { $0.providerId == entry.provider })?.account else { return nil }
-
-      return (entry, account)
+      all.first { $0.providerId == entry.provider && $0.account != nil }.map { (entry, $0) }
     }
   }
 
@@ -54,7 +52,7 @@ struct HomeUsagePopover: View {
     if !providers.isEmpty {
       VStack(alignment: .leading, spacing: Space.sm) {
         ForEach(providers, id: \.entry.provider) { item in
-          ProviderLimitGroup(entry: item.entry, account: item.account) { open(item.entry.provider) }
+          ProviderLimitGroup(entry: item.entry, usage: item.usage) { open(item.entry.provider) }
         }
       }
       .padding(.horizontal, Space.xs)
@@ -94,14 +92,15 @@ struct HomeUsagePopover: View {
       }
       .padding(.horizontal, Space.xs)
 
-      VStack(alignment: .leading, spacing: 6) {
-        HStack {
-          Text("Weekly").font(.desk(.row))
-          Spacer(minLength: Space.xs)
-          Text("50%").font(.mono(.body, weight: .semibold))
+      VStack(alignment: .leading, spacing: 5) {
+        HStack(spacing: 10) {
+          Text("Weekly").font(.desk(.row)).frame(width: 144, alignment: .leading)
+          SegmentedBar(fraction: 0.5, tint: Palette.border)
+          Text("50%").font(.mono(.row, weight: .medium)).frame(width: 56, alignment: .trailing)
         }
-        SegmentedBar(fraction: 0.5, tint: Palette.border)
-        Text("Resets Mon 3:25 PM").font(.desk(.caption))
+        .frame(minHeight: 21)
+
+        Text("Resets Mon 3:25 PM").font(.desk(.body)).frame(minHeight: 20)
       }
       .padding(.horizontal, Space.md)
       .padding(.vertical, Space.sm)
@@ -113,20 +112,17 @@ struct HomeUsagePopover: View {
 
 private struct ProviderLimitGroup: View {
   let entry: HomeUsageLimit
-  let account: ProviderUsage.Account
+  let usage: ProviderUsage
   let open: () -> Void
 
   var body: some View {
-    let windows = account.limits ?? []
-    let readings = account.readings ?? []
-
     VStack(alignment: .leading, spacing: Space.xs) {
       Button(action: open) {
         HStack(spacing: Space.xs) {
           ProviderMark(provider: entry.provider, size: 16)
           Text(entry.label).font(.desk(.row, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(1)
           Spacer(minLength: Space.xs)
-          if let name = account.accountName {
+          if let name = usage.account?.accountName {
             Text(name).font(.desk(.caption)).foregroundStyle(Palette.dim).lineLimit(1)
           }
         }
@@ -137,78 +133,10 @@ private struct ProviderLimitGroup: View {
       .buttonStyle(HoverRowStyle())
       .accessibilityAddTraits(.isHeader)
 
-      VStack(alignment: .leading, spacing: 0) {
-        ForEach(Array(windows.enumerated()), id: \.offset) { index, limit in
-          if index > 0 { hairline }
-          PopoverLimitWindow(limit: limit)
-        }
-
-        ForEach(Array(readings.enumerated()), id: \.offset) { index, reading in
-          if !windows.isEmpty || index > 0 { hairline }
-          HStack(alignment: .firstTextBaseline) {
-            Text(reading.label).font(.desk(.row)).foregroundStyle(Palette.text)
-            Spacer(minLength: Space.xs)
-            Text(reading.valueLabel).font(.mono(.body, weight: .semibold)).foregroundStyle(Palette.text)
-          }
-          .padding(.horizontal, Space.md)
-          .padding(.vertical, Space.sm)
-        }
-
-        if let banked = account.banked {
-          if !windows.isEmpty || !readings.isEmpty { hairline }
-          Text(banked.label)
-            .font(.mono(.caption))
-            .foregroundStyle(Palette.muted)
-            .padding(.horizontal, Space.md)
-            .padding(.vertical, Space.sm)
-        }
-      }
-      .background(Palette.text.opacity(0.05), in: .rect(cornerRadius: Space.sm, style: .continuous))
+      UsageLimitRows(usage: usage)
+        .padding(.horizontal, Space.md)
+        .padding(.vertical, Space.sm)
+        .background(Palette.text.opacity(0.05), in: .rect(cornerRadius: Space.sm, style: .continuous))
     }
-  }
-
-  private var hairline: some View {
-    Rectangle().fill(Palette.text.opacity(0.08)).frame(height: 1).padding(.horizontal, Space.md)
-  }
-}
-
-private struct PopoverLimitWindow: View {
-  let limit: ProviderUsage.Limit
-
-  var body: some View {
-    let tint = RingChip.usage(limit.percentage)
-
-    VStack(alignment: .leading, spacing: 6) {
-      HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
-        HStack(spacing: 6) {
-          Image(systemName: limit.window.symbol).font(.system(size: 12)).foregroundStyle(Palette.muted).frame(
-            width: 14)
-          Text(limit.windowName).font(.desk(.row)).foregroundStyle(Palette.text).lineLimit(1)
-        }
-
-        Spacer(minLength: Space.xs)
-
-        if let percent = limit.percentage {
-          Text(UsagePercent.text(percent)).font(.mono(.body, weight: .semibold)).foregroundStyle(tint)
-        } else {
-          Text("Not reported").font(.desk(.body)).foregroundStyle(Palette.muted)
-        }
-      }
-
-      if let percent = limit.percentage {
-        SegmentedBar(fraction: percent / 100, tint: tint).accessibilityHidden(true)
-      }
-
-      VStack(alignment: .leading, spacing: 2) {
-        Text(limit.resets)
-        if let amount = limit.amountLabel { Text(amount) }
-      }
-      .font(.desk(.caption))
-      .foregroundStyle(Palette.dim)
-      .lineLimit(1)
-    }
-    .padding(.horizontal, Space.md)
-    .padding(.vertical, 10)
-    .accessibilityElement(children: .combine)
   }
 }

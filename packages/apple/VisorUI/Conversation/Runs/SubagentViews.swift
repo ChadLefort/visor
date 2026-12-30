@@ -37,6 +37,16 @@ struct SubagentBadge: View {
   }
 }
 
+extension [StageAgent] {
+  var spoken: String {
+    let running = count(where: \.running)
+
+    return running == 0
+      ? "\(count) subagent\(count == 1 ? "" : "s")"
+      : "\(running) subagent\(running == 1 ? "" : "s") working"
+  }
+}
+
 struct ConversationAgentPill: View {
   let agents: [StageAgent]
   let onOpen: (StageAgent) -> Void
@@ -52,7 +62,7 @@ struct ConversationAgentPill: View {
           pillLabel(trailing: "chevron.right")
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(accessibilityText)
+        .accessibilityLabel(agents.spoken)
       } else {
         Menu {
           Section("Subagents") {
@@ -68,7 +78,7 @@ struct ConversationAgentPill: View {
         } label: {
           pillLabel(trailing: "chevron.down")
         }
-        .accessibilityLabel(accessibilityText)
+        .accessibilityLabel(agents.spoken)
       }
     #endif
   }
@@ -88,12 +98,6 @@ struct ConversationAgentPill: View {
       guard agents.count > 1 else { return nil }
 
       return featured != nil ? "+\(agents.count - 1)" : "\(agents.count)"
-    }
-
-    private var accessibilityText: String {
-      running.isEmpty
-        ? "\(agents.count) subagent\(agents.count == 1 ? "" : "s")"
-        : "\(running.count) subagent\(running.count == 1 ? "" : "s") working"
     }
 
     private func pillLabel(trailing: String) -> some View {

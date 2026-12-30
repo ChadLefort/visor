@@ -6,7 +6,7 @@ struct JiraMoves: View {
   let key: String
   let status: String
   let board: JiraBoardModel
-  let moved: () async -> Void
+  let close: () -> Void
   private var transitions: Cached<[JiraTransition]> { app.queries[JiraService.transitions(of: key)] }
   @State private var moving: String?
   @State private var keyed: String?
@@ -54,24 +54,20 @@ struct JiraMoves: View {
     let done: Void? = await app.attempt(
       "Couldn't move \(key) to \(move.status)", JiraService.move(key, by: move, shown: shown))
 
-    if done != nil { await moved() }
+    if done != nil { close() }
   }
 }
 
 struct JiraMoveAnchor<Content: View>: View {
   let issue: JiraIssue
   let board: JiraBoardModel
-  let moved: () async -> Void
   @ViewBuilder let content: (_ move: @escaping () -> Void) -> Content
   @State private var open = false
 
   var body: some View {
     content { open = true }
       .anchoredPopover(isPresented: $open, arrowEdge: .trailing) {
-        JiraMoves(key: issue.key, status: issue.status, board: board) {
-          open = false
-          await moved()
-        }
+        JiraMoves(key: issue.key, status: issue.status, board: board) { open = false }
       }
   }
 }

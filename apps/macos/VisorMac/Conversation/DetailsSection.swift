@@ -2,7 +2,6 @@ import SwiftUI
 
 struct DetailsSection<Content: View, Accessory: View>: View {
   let title: String
-  var symbol: String?
   var count: Int?
   var ruled: Bool
   @ViewBuilder let accessory: Accessory
@@ -10,12 +9,11 @@ struct DetailsSection<Content: View, Accessory: View>: View {
   @State private var open: Bool
 
   init(
-    _ title: String, symbol: String? = nil, count: Int? = nil, open: Bool = true, ruled: Bool = true,
+    _ title: String, count: Int? = nil, open: Bool = true, ruled: Bool = true,
     @ViewBuilder accessory: () -> Accessory,
     @ViewBuilder content: () -> Content
   ) {
     self.title = title
-    self.symbol = symbol
     self.count = count
     self.ruled = ruled
     self.accessory = accessory()
@@ -55,10 +53,10 @@ struct DetailsSection<Content: View, Accessory: View>: View {
 
 extension DetailsSection where Accessory == EmptyView {
   init(
-    _ title: String, symbol: String? = nil, count: Int? = nil, open: Bool = true, ruled: Bool = true,
+    _ title: String, count: Int? = nil, open: Bool = true, ruled: Bool = true,
     @ViewBuilder content: () -> Content
   ) {
     self.init(
-      title, symbol: symbol, count: count, open: open, ruled: ruled, accessory: { EmptyView() }, content: content)
+      title, count: count, open: open, ruled: ruled, accessory: { EmptyView() }, content: content)
   }
 }

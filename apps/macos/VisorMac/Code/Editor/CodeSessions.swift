@@ -67,17 +67,4 @@ extension CodeSession {
 
     _ = webView(url: url, client: client, editor: editor, environment: EnvironmentValues()) { _ in }
   }
-
-  #if DEBUG
-    static func dumpAll() {
-      let entries: [(String, CodeSession)] =
-        byPane.map { ("pane:\($0.key)", $0.value) } + (spare.map { [("spare", $0)] } ?? [])
-
-      CodeLog.notice("dump: \(entries.count) session(s)")
-
-      for (label, session) in entries {
-        session.dumpState(label: label)
-      }
-    }
-  #endif
 }

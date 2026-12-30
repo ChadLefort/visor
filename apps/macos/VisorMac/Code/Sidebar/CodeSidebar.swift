@@ -44,14 +44,7 @@ struct CodeSidebar: View {
       }
     }
     .padding(.horizontal, SidebarSectionInsets.pane)
-    .alert(
-      "Couldn't open the editor",
-      isPresented: Binding(get: { editorProblem != nil }, set: { if !$0 { editorProblem = nil } })
-    ) {
-      Button("OK", role: .cancel) {}
-    } message: {
-      Text(editorProblem ?? "")
-    }
+    .editorFailureAlert($editorProblem)
     .onChange(of: session.editor.active) { if let active = session.editor.active { session.reveal(active) } }
     .task(id: session.directory?.path) {
       async let files: Void = session.followFiles(app.client, in: window)
@@ -173,13 +166,7 @@ struct CodeSidebar: View {
   private func openInEditor(_ path: String?) {
     guard let client = app.client, let folder = session.directory?.path else { return }
 
-    Task {
-      do {
-        try await ExternalEditor.open(client: client, folder: folder, path: path)
-      } catch {
-        editorProblem = ExternalEditor.message(error)
-      }
-    }
+    ExternalEditor.open(client: client, folder: folder, path: path, failure: $editorProblem)
   }
 }
 
@@ -209,6 +196,26 @@ struct CodeSidebarGhost: View {
   }
 }
 
+struct DirectoryMark: View {
+  @Environment(AppModel.self) private var app
+  let directory: CodeDirectory?
+  let size: CGFloat
+
+  var body: some View {
+    if let project = app.knownProject(at: directory?.projectPath) {
+      ProjectIcon(project: project, size: size)
+    } else {
+      Image(systemName: "book.closed").font(.system(size: (size * 0.83).rounded())).foregroundStyle(Palette.muted)
+    }
+  }
+}
+
+extension AppModel {
+  func directoryName(_ directory: CodeDirectory) -> String {
+    directory.mainCheckout == nil ? knownProject(at: directory.path)?.name ?? directory.name : directory.name
+  }
+}
+
 private struct DirectorySwitcher: View {
   @Environment(AppModel.self) private var app
   let session: CodeSession
@@ -227,10 +234,10 @@ private struct DirectorySwitcher: View {
       open.toggle()
     } label: {
       HStack(spacing: 10) {
-        mark(session.directory)
+        DirectoryMark(directory: session.directory, size: 16)
 
         VStack(alignment: .leading, spacing: 1) {
-          Text(session.directory.map(name) ?? "Choose a directory").font(.desk(.row, weight: .semibold))
+          Text(session.directory.map(app.directoryName) ?? "Choose a directory").font(.desk(.row, weight: .semibold))
             .foregroundStyle(Palette.text)
 
           if let detail = session.directory?.detail {
@@ -259,12 +266,12 @@ private struct DirectorySwitcher: View {
 
         ForEach(directories) { directory in
           PopoverRow(
-            name(directory), detail: directory.detail, selected: directory.path == session.directory?.path,
+            app.directoryName(directory), detail: directory.detail, selected: directory.path == session.directory?.path,
             highlighted: keyed == directory.path
           ) {
             pick(directory.path)
           } lead: {
-            mark(directory)
+            DirectoryMark(directory: directory, size: 16)
           }
         }
 
@@ -281,19 +288,6 @@ private struct DirectorySwitcher: View {
       .popoverKeys(
         directories.map(\.path) + (offersEditor ? [Self.editor] : []), highlighted: $keyed, choose: pick)
     }
-  }
-
-  @ViewBuilder
-  private func mark(_ directory: CodeDirectory?) -> some View {
-    if let project = app.knownProject(at: directory?.projectPath) {
-      ProjectIcon(project: project, size: 16)
-    } else {
-      Image(systemName: "book.closed").font(.system(size: 13)).foregroundStyle(Palette.muted)
-    }
-  }
-
-  private func name(_ directory: CodeDirectory) -> String {
-    directory.mainCheckout == nil ? app.knownProject(at: directory.path)?.name ?? directory.name : directory.name
   }
 
   private func pick(_ row: String) {

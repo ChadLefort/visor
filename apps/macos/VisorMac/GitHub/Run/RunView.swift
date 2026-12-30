@@ -32,15 +32,7 @@ struct RunView: View {
     .task(id: detail?.run.state) {
       await run.poll(every: RunPoll.running, while: detail?.run.state == .running, seen: window.seen)
     }
-    .confirmationDialog(
-      rerun?.question ?? "Re-run?", isPresented: Binding(get: { rerun != nil }, set: { if !$0 { rerun = nil } }),
-      titleVisibility: .visible, presenting: rerun
-    ) { choice in
-      Button(choice.title) { Task { await start(choice) } }
-      Button("Cancel", role: .cancel) {}
-    } message: { choice in
-      Text(choice.warning(workflow: detail?.run.workflow))
-    }
+    .confirmsRerun($rerun, workflow: detail?.run.workflow, start: start)
   }
 
   private var run: Cached<GithubRunDetail> { app.queries[GitHubService.run(repository, id)] }

@@ -184,7 +184,6 @@ struct JiraView: View {
                 place: place, column: item, board: board, drag: drag, linked: linked, runs: runs, chosen: cursor,
                 onOpen: { open($0.key) },
                 model: page.model,
-                onMoved: {},
                 onRefresh: { await page.refresh(app) },
                 onLift: { page.lift($0, app) },
                 onDrop: { keys in

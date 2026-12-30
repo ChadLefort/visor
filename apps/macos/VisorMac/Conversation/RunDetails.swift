@@ -33,13 +33,7 @@ struct RunDetails: View {
 
       _ = await (planned, missed)
     }
-    .alert(
-      "Couldn't open the editor", isPresented: Binding(get: { editorFailure != nil }, set: { _ in editorFailure = nil })
-    ) {
-      Button("OK", role: .cancel) {}
-    } message: {
-      Text(editorFailure ?? "")
-    }
+    .editorFailureAlert($editorFailure)
   }
 
   private func read<Value>(_ query: Query<Value>) -> Cached<Value>? {
@@ -52,7 +46,7 @@ struct RunDetails: View {
   private var sections: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
-        DetailsSection(ticket.isChat ? "Chat details" : "Ticket details", symbol: "list.clipboard", ruled: false) {
+        DetailsSection(ticket.isChat ? "Chat details" : "Ticket details", ruled: false) {
           VStack(alignment: .leading, spacing: 0) { details }
         }
 
@@ -61,7 +55,7 @@ struct RunDetails: View {
         RunProgress(addRun: addRun)
 
         if let next {
-          DetailsSection("Next", symbol: "arrow.forward.circle") {
+          DetailsSection("Next") {
             Text(next).lineSpacing(2).foregroundStyle(Palette.text).padding(.bottom, Space.xxs)
           }
         }
@@ -70,7 +64,7 @@ struct RunDetails: View {
 
         artifacts
 
-        DetailsSection("Linked", symbol: "link") {
+        DetailsSection("Linked") {
           ForEach(pages.linked) { item in
             Button {
               if let page = item.page { app.path.append(page) } else if let url = item.url { openURL(url) }
@@ -118,11 +112,7 @@ struct RunDetails: View {
         model.instance == nil
       {
         Button("Open in editor", systemImage: "square.and.pencil") {
-          Task {
-            do { try await ExternalEditor.open(client: client, folder: folder) } catch {
-              editorFailure = ExternalEditor.message(error)
-            }
-          }
+          ExternalEditor.open(client: client, folder: folder, failure: $editorFailure)
         }
       }
 
@@ -269,7 +259,7 @@ struct RunDetails: View {
     let claude = model.claudeArtifacts
 
     if !artifacts.isEmpty || !claude.isEmpty {
-      DetailsSection("Artifacts", symbol: "doc.richtext") {
+      DetailsSection("Artifacts") {
         ForEach(artifacts) { item in
           Button {
             artifact = item
@@ -307,7 +297,7 @@ private struct StageResults: View {
   let ticket: Ticket
 
   var body: some View {
-    DetailsSection("Stage results", symbol: "doc.badge.ellipsis", count: ticket.results.count, open: false) {
+    DetailsSection("Stage results", count: ticket.results.count, open: false) {
       if ticket.results.isEmpty {
         Text("No stage results yet.").foregroundStyle(Palette.muted).drawerRow()
       } else {
@@ -403,7 +393,7 @@ private struct SessionSection: View {
   let misses: CacheMisses?
 
   var body: some View {
-    DetailsSection("Session", symbol: "cpu") {
+    DetailsSection("Session") {
       VStack(alignment: .leading, spacing: Space.md) {
         HStack(spacing: Space.md) {
           if let cost = usage.costLabel { stat("dollarsign.circle", "Cost", cost, note: "At API prices") }
@@ -502,7 +492,7 @@ private struct PlanningCard: View {
   let planning: LinkedPlanning
 
   var body: some View {
-    DetailsSection("Todos and events", symbol: "calendar.badge.checkmark") {
+    DetailsSection("Todos and events") {
       ForEach(planning.todos, id: \.id) { todo in
         Button {
           app.path.append(.todos)

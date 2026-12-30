@@ -161,13 +161,9 @@ enum InstanceStatus: Equatable {
 
   var spoken: String {
     switch self {
-    case .connected: "Connected"
-    case .online: "Online"
-    case .connecting(let text): text
-    case .stopped: "Stopped"
     case .offline(let date?): "Offline, last seen \(date.compactAgo)"
-    case .offline(nil): "Offline"
     case .error(let message): "Error, \(message)"
+    default: label
     }
   }
 

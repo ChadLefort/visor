@@ -13,7 +13,7 @@ struct RunProgress: View {
     let runs = model.split?.runs ?? []
 
     if !agents.isEmpty {
-      DetailsSection("Subagents", symbol: "person.2") {
+      DetailsSection("Subagents") {
         Text(agents.contains(where: \.running) ? "\(agents.filter(\.running).count) working" : "\(agents.count)")
           .foregroundStyle(Palette.dim)
       } content: {
@@ -39,7 +39,7 @@ struct RunProgress: View {
     if !todos.isEmpty { Checklist(todos: todos, agents: agents) }
 
     if !runs.isEmpty {
-      DetailsSection("Runs", symbol: "square.stack.3d.up") {
+      DetailsSection("Runs") {
         Text(Run.count(runs)).foregroundStyle(Palette.dim)
       } content: {
         RunList(runs: runs)
@@ -72,7 +72,7 @@ struct Checklist: View {
     let done = todos.filter(\.done)
     let open = todos.filter(\.working) + todos.filter { !$0.done && !$0.working }
 
-    DetailsSection("Checklist", symbol: "checklist") {
+    DetailsSection("Checklist") {
       Text("\(done.count) of \(todos.count) done").foregroundStyle(Palette.dim)
     } content: {
       Capsule().fill(Palette.borderSubtle).frame(height: 4)
