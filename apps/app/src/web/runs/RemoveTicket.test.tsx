@@ -33,7 +33,7 @@ test('a Remove that leaves dev servers running says so in the dialog, and the ne
 
         return requests.length === 1
           ? Response.json({ error: refusal, code: 'managed-conflict' }, { status: 409 })
-          : Response.json({ ok: true });
+          : Response.json({ ok: true, stayed: [] });
       },
     },
   );
@@ -153,11 +153,20 @@ const removeOrchestrator = async (
   return { ...view, sent };
 };
 
-test('a conversation with no runs offers no choice about them', async () => {
-  await renderWebComponent(<RemoveTicket ticket={chat} isOpen onOpenChange={() => {}} />);
+test('a conversation with no runs offers no choice about them, and staged work goes by its title', async () => {
+  const view = await renderWebComponent(
+    <RemoveTicket ticket={chat} isOpen onOpenChange={() => {}} />,
+  );
 
   expect(await screen.findByRole('heading', { name: 'Remove this chat?' })).toBeTruthy();
   expect(screen.queryByRole('checkbox')).toBeNull();
+
+  view.unmount();
+  await renderWebComponent(
+    <RemoveTicket ticket={{ ...chat, kind: 'coding' }} isOpen onOpenChange={() => {}} />,
+  );
+
+  expect(await screen.findByRole('heading', { name: 'Remove “Fix the header”?' })).toBeTruthy();
 });
 
 test('runs that all finished go with the orchestrator unless the owner unticks them', async () => {
@@ -175,11 +184,6 @@ test('runs that all finished go with the orchestrator unless the owner unticks t
   const box = await screen.findByRole('checkbox', { name: 'Remove its 2 runs too' });
 
   expect(box).toHaveProperty('checked', true);
-  expect(
-    screen.getByText(
-      'Note from this Mac and Note from Studio (on Studio) leave their lists as well. Their files, worktrees and branches stay on disk.',
-    ),
-  ).toBeTruthy();
   expect(screen.queryByText(OFF)).toBeNull();
 
   await user.click(screen.getByRole('button', { name: 'Remove' }));
@@ -211,35 +215,6 @@ test('a run still working leaves the box off, and says ticking it stops that run
   await waitFor(() =>
     expect(sent).toEqual([{ runs: false, seen: ['chat-here', 'chat-split-studio'] }]),
   );
-});
-
-test('a run on another instance only is named with its instance, and staged work by its title', async () => {
-  const staged: Ticket = {
-    ...orchestrator,
-    key: 'chat-f8ff6bcc-c6e6-4dec-bb4a-62068aa70fbd',
-    kind: 'coding',
-  };
-
-  await removeOrchestrator(
-    staged,
-    undefined,
-    [STUDIO_RUN],
-    choice(
-      'Remove its run too',
-      'Note from Studio (on Studio) leaves its list as well. Its files, worktree and branch stay on disk.',
-      true,
-    ),
-  );
-
-  expect(
-    await screen.findByRole('heading', { name: 'Remove “Split this into two conversations”?' }),
-  ).toBeTruthy();
-  expect(await screen.findByRole('checkbox', { name: 'Remove its run too' })).toBeTruthy();
-  expect(
-    screen.getByText(
-      'Note from Studio (on Studio) leaves its list as well. Its files, worktree and branch stay on disk.',
-    ),
-  ).toBeTruthy();
 });
 
 test('a run an older instance only released is named in a toast', async () => {

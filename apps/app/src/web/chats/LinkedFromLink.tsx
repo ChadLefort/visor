@@ -7,7 +7,6 @@ import { Button } from 'react-aria-components';
 
 import { InstanceUnanswered } from '~/web/instances/InstanceUnanswered';
 import { LinkedInstanceMark } from '~/web/instances/LinkedInstanceMark';
-import { switchInstance } from '~/web/instances/useInstances';
 import { useOpenOnInstance } from '~/web/instances/useOpenOnInstance';
 
 export const LinkedFromLink: FC<{ from: LinkedFrom }> = ({ from: { instance, chat } }) => {
@@ -18,7 +17,7 @@ export const LinkedFromLink: FC<{ from: LinkedFrom }> = ({ from: { instance, cha
 
   const openOrigin = () => {
     if (machine) {
-      void open(instance.name, () => switchInstance(machine, chat.path, instance.name));
+      void open({ instance: { url: machine, name: instance.name }, page: chat.path });
     } else history.push(chat.path);
   };
 

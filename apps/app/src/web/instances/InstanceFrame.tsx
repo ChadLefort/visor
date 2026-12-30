@@ -56,16 +56,20 @@ const useResumeInstance = (instances: Instances) => {
   }, [instances]);
 };
 
-const useDropRemovedFrames = (mounted: readonly string[], instances: Instances, ready: boolean) => {
+const useDropRemovedFrames = (
+  frames: Readonly<Record<string, FramedInstance>>,
+  instances: Instances,
+  ready: boolean,
+) => {
   useEffect(() => {
     if (!ready) return;
 
     const listed = new Set(instances.map((instance) => instance.url));
 
-    for (const url of mounted) {
+    for (const url of Object.keys(frames)) {
       if (!listed.has(url)) dropInstance(url);
     }
-  }, [mounted, instances, ready]);
+  }, [frames, instances, ready]);
 };
 
 const useHostOutOfReach = (container: RefObject<HTMLDivElement | null>, covered: boolean) => {
@@ -240,14 +244,14 @@ const FrameSlot: FC<FrameSlotProps> = ({
 
 export const InstanceFrame: FC = () => {
   const framedState = useFramedState();
-  const { active, mounted, frames } = framedState;
+  const { active, frames } = framedState;
   const { listed: instances, ready } = useListedInstancesState();
   const switching = useSwitchingInstance();
   const container = useRef<HTMLDivElement>(null);
   const insets = useRef<HTMLDivElement>(null);
 
   useResumeInstance(instances);
-  useDropRemovedFrames(mounted, instances, ready);
+  useDropRemovedFrames(frames, instances, ready);
 
   const displayed = displayedFrameUrl(framedState);
   const covered = displayed !== null;
@@ -258,7 +262,7 @@ export const InstanceFrame: FC = () => {
 
   useHostOutOfReach(container, covered);
 
-  const entries = mounted.flatMap((url) => (frames[url] ? [frames[url]] : []));
+  const entries = Object.values(frames);
 
   if (!entries.length && !switching) return null;
 

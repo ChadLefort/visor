@@ -9,7 +9,6 @@ import type { FC } from 'react';
 import { Button } from 'react-aria-components';
 
 import { InstanceUnanswered } from '~/web/instances/InstanceUnanswered';
-import { switchInstance } from '~/web/instances/useInstances';
 import { useOpenOnInstance } from '~/web/instances/useOpenOnInstance';
 
 import { useMentionSources } from '../mentions/useMentionSources';
@@ -31,9 +30,10 @@ export const StartedChatCard: FC<StartedChatCardProps> = ({ chat }) => {
 
   const open = () => {
     if (instance && machine) {
-      void elsewhere.open(instance.name, () =>
-        switchInstance(machine, conversationPage('chat', chat.key), instance.name),
-      );
+      void elsewhere.open({
+        instance: { url: machine, name: instance.name },
+        page: conversationPage('chat', chat.key),
+      });
     } else void navigate({ to: ITEM_PATHS.chat, params: { key: chat.key } });
   };
 

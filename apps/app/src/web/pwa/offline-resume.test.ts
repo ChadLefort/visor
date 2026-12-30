@@ -33,3 +33,7 @@ it("keeps the offline page's resume check no laxer than the app's", () => {
     if (resumeAppPage(page) === '/') expect(offlinePage(page)).toBe('/');
   }
 });
+
+it('embeds no function, whose source a compiled backend loses', () => {
+  expect(safePage.match(/=>|function/g)).toEqual(['=>']);
+});

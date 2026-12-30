@@ -9,6 +9,9 @@ import { useState } from 'react';
 import type { FC } from 'react';
 import { DropZone, isTextDropItem, Link as AriaLink, useDragAndDrop } from 'react-aria-components';
 
+import { useRememberHeights } from '~/web/shared/remembered-heights';
+
+import { cardHeights } from './board-shape';
 import { BoardCardList, BoardMoveControls } from './BoardColumn';
 import { JiraStatus, JiraStatusDot } from './JiraStatus';
 import { PersonAvatar } from './PersonAvatar';
@@ -124,11 +127,15 @@ export const JiraStack: FC<JiraStackProps> = ({
   const board = useJiraBoard();
   const dragAndDropHooks = useCardDrag(pending, onDrag);
   const prefetch = usePrefetchMoves(issues);
+  const [stack, setStack] = useState<HTMLDivElement | null>(null);
   const [first] = column.lanes;
   const chip = (issue: JiraIssue) => first !== undefined && !onLane(board, first, issue);
 
+  useRememberHeights(cardHeights(board, column.title), stack, { items: '[data-board-card]' });
+
   return (
     <div
+      ref={setStack}
       className="jira-stack"
       onPointerDown={(event) => prefetch(event.target)}
       onFocus={(event) => prefetch(event.target, '.board-move-controls')}

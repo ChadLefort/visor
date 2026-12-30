@@ -18,7 +18,7 @@ import { JiraIcon } from '@visor/ui/marks/BrandIcons';
 import { listOf, listValue } from '@visor/ui/search-params';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Link2 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FC } from 'react';
 import { ToggleButton, Toolbar } from 'react-aria-components';
 import { flushSync } from 'react-dom';
@@ -35,17 +35,10 @@ import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 import { showBacklog, useBacklogShown } from './board-choice';
 import { useRereadBoard } from './board-queries';
-import {
-  boardKey,
-  FIRST_BOARD,
-  rememberBoard,
-  rememberCardHeights,
-  useBoardShape,
-} from './board-shape';
+import { boardKey, FIRST_BOARD, rememberBoard, useBoardShape } from './board-shape';
 import type { BoardShape } from './board-shape';
 import { BoardColumn, BoardColumns } from './BoardColumn';
 import { BoardPicker } from './BoardPicker';
-import { useCardHeights } from './card-heights';
 import { statusChange, usePendingIssueChanges, useStatusMoves } from './issue-changes';
 import {
   BacklogCountBone,
@@ -257,17 +250,7 @@ export const JiraView: FC = () => {
       className={`page page-wide jira-page${tab === 'search' ? '' : ' jira-page-board'}`}
       aria-labelledby="jira-title"
     >
-      <JiraHeader
-        tab={tab}
-        search={search}
-        onSearch={view.setSearch}
-        filter={view.filter}
-        onFilter={view.setFilter}
-        fetching={query.isFetching}
-        onRefresh={() => {
-          void query.refetch();
-        }}
-      />
+      <JiraHeader view={view} />
       <JiraToolbar view={view} />
       {tab === 'search' && query.isFetching && !query.data && <SearchSkeleton />}
       {query.error && <QueryErrorNotice query={query} />}
@@ -287,11 +270,13 @@ export const JiraView: FC = () => {
 
 const BoardArea: FC<{ view: JiraViewState }> = ({ view }) => {
   const { board, subtasks, loading } = view;
+  const lanes = useJiraBoard();
 
   return (
     <>
       {loading && (
         <JiraBoardSkeleton
+          board={lanes}
           columns={view.columns.map((column) => ({
             title: column.title,
             heading: <ColumnHeading column={column} />,
@@ -316,35 +301,14 @@ const BoardArea: FC<{ view: JiraViewState }> = ({ view }) => {
 const JiraToolbar: FC<{ view: JiraViewState }> = ({ view }) => (
   <Toolbar className="jira-toolbar" aria-label="Jira board" {...{ [VIM.pane]: true }}>
     <JiraTabs tab={view.tab} />
-    {view.tab !== 'search' && (
-      <BoardFilters
-        reading={view.loading ? (view.shape ?? FIRST_BOARD) : undefined}
-        backlog={view.backlog}
-        people={view.people}
-        assignees={view.assignees}
-        onAssignees={view.setAssignees}
-        types={view.types}
-        type={view.type}
-        onType={view.setType}
-        onClear={view.clearFilters}
-      />
-    )}
+    {view.tab !== 'search' && <BoardFilters view={view} />}
   </Toolbar>
 );
 
-type JiraHeaderProps = {
-  tab: JiraViewState['tab'];
-  search: string;
-  onSearch: (search: string) => void;
-  filter: string;
-  onFilter: (filter: string) => void;
-  fetching: boolean;
-  onRefresh: () => void;
-};
-
-type JiraSearchFieldProps = Pick<JiraHeaderProps, 'search' | 'onSearch'>;
-
-const JiraSearchField: FC<JiraSearchFieldProps> = ({ search, onSearch }) => {
+const JiraSearchField: FC<{ search: string; onSearch: (search: string) => void }> = ({
+  search,
+  onSearch,
+}) => {
   const board = useJiraBoard();
   const [draft, setDraft] = useState<{ search: string; value: string }>();
 
@@ -369,38 +333,34 @@ const JiraSearchField: FC<JiraSearchFieldProps> = ({ search, onSearch }) => {
   );
 };
 
-const JiraHeader: FC<JiraHeaderProps> = ({
-  tab,
-  search,
-  onSearch,
-  filter,
-  onFilter,
-  fetching,
-  onRefresh,
-}) => {
-  return (
-    <header className="page-header">
-      <div className="page-title">
-        <JiraIcon size={24} colored />
-        <h1 id="jira-title">Jira</h1>
-        <BoardPicker />
-      </div>
-      <div className="page-actions">
-        {tab === 'search' ? (
-          <JiraSearchField search={search} onSearch={onSearch} />
-        ) : (
-          <PageSearch
-            label="Filter the board"
-            placeholder="Filter the board"
-            value={filter}
-            onChange={onFilter}
-          />
-        )}
-        <RefreshButton label="Refresh" fetching={fetching} onRefresh={onRefresh} />
-      </div>
-    </header>
-  );
-};
+const JiraHeader: FC<{ view: JiraViewState }> = ({ view }) => (
+  <header className="page-header">
+    <div className="page-title">
+      <JiraIcon size={24} colored />
+      <h1 id="jira-title">Jira</h1>
+      <BoardPicker />
+    </div>
+    <div className="page-actions">
+      {view.tab === 'search' ? (
+        <JiraSearchField search={view.search} onSearch={view.setSearch} />
+      ) : (
+        <PageSearch
+          label="Filter the board"
+          placeholder="Filter the board"
+          value={view.filter}
+          onChange={view.setFilter}
+        />
+      )}
+      <RefreshButton
+        label="Refresh"
+        fetching={view.query.isFetching}
+        onRefresh={() => {
+          void view.query.refetch();
+        }}
+      />
+    </div>
+  </header>
+);
 
 const JiraTabs: FC<{ tab: JiraViewState['tab'] }> = ({ tab }) => (
   <PageTabs label="Jira views" current={tab ?? 'board'}>
@@ -451,81 +411,51 @@ const BacklogToggle: FC<BacklogToggleProps> = ({ backlog: { shown, count, onShow
   </ToggleButton>
 );
 
-type BoardFiltersProps = {
-  reading?: BoardShape;
-  backlog?: Backlog;
-  people: JiraViewState['people'];
-  assignees: string[];
-  onAssignees: (assignees: string[]) => void;
-  types: JiraViewState['types'];
-  type: string[];
-  onType: (type: string[]) => void;
-  onClear: () => void;
+const BoardFilters: FC<{ view: JiraViewState }> = ({ view }) => {
+  const { backlog, type, assignees } = view;
+  const reading = view.loading ? (view.shape ?? FIRST_BOARD) : undefined;
+
+  return (
+    <div className="jira-filters" role="group" aria-label="Board filters">
+      {backlog && <BacklogToggle backlog={backlog} reading={reading} />}
+      {reading ? <BoardFilterBones shape={reading} /> : <PeopleFilters view={view} />}
+      <ClearFilters active={type.length > 0 || assignees.length > 0} onClear={view.clearFilters} />
+    </div>
+  );
 };
 
-const BoardFilters: FC<BoardFiltersProps> = ({
-  reading,
-  backlog,
-  people,
-  assignees,
-  onAssignees,
-  types,
-  type,
-  onType,
-  onClear,
-}) => (
-  <div className="jira-filters" role="group" aria-label="Board filters">
-    {backlog && <BacklogToggle backlog={backlog} reading={reading} />}
-    {reading && <BoardFilterBones shape={reading} />}
-    {!reading && (
-      <PeopleFilters
-        people={people}
-        assignees={assignees}
-        onAssignees={onAssignees}
-        types={types}
-        type={type}
-        onType={onType}
+const PeopleFilters: FC<{ view: JiraViewState }> = ({ view }) => {
+  const { assignees } = view;
+
+  return (
+    <>
+      <FilterSelect
+        label="Issue type"
+        all="All types"
+        options={view.types}
+        value={view.type}
+        onChange={view.setType}
       />
-    )}
-    <ClearFilters active={type.length > 0 || assignees.length > 0} onClear={onClear} />
-  </div>
-);
-
-type PeopleFiltersProps = Omit<BoardFiltersProps, 'reading' | 'backlog' | 'onClear'>;
-
-const PeopleFilters: FC<PeopleFiltersProps> = ({
-  people,
-  assignees,
-  onAssignees,
-  types,
-  type,
-  onType,
-}) => (
-  <>
-    <FilterSelect
-      label="Issue type"
-      all="All types"
-      options={types}
-      value={type}
-      onChange={onType}
-    />
-    <span className="jira-filters-divider" aria-hidden="true" />
-    {people.map(({ id, person }) => (
-      <ToggleButton
-        key={id}
-        className="filter-chip filter-chip-person"
-        isSelected={assignees.includes(id)}
-        onChange={(selected) =>
-          onAssignees(selected ? [...assignees, id] : assignees.filter((item) => item !== id))
-        }
-        aria-label={person?.name ?? UNASSIGNED}
-      >
-        <PersonAvatar person={person} size={26} />
-        <span className="filter-chip-name">{chipName(person)}</span>
-      </ToggleButton>
-    ))}
-  </>
-);
+      <span className="jira-filters-divider" aria-hidden="true" />
+      {view.people.map(({ id, person }) => (
+        <ToggleButton
+          key={id}
+          className="filter-chip filter-chip-person"
+          isSelected={assignees.includes(id)}
+          onChange={(selected) =>
+            view.setAssignees(
+              selected ? [...assignees, id] : assignees.filter((item) => item !== id),
+            )
+          }
+          aria-label={person?.name ?? UNASSIGNED}
+        >
+          <PersonAvatar person={person} size={26} />
+          <span className="filter-chip-name">{chipName(person)}</span>
+        </ToggleButton>
+      ))}
+    </>
+  );
+};
 
 type JiraBoardProps = {
   issues: JiraIssue[];
@@ -565,17 +495,9 @@ const JiraBoard: FC<JiraBoardProps> = ({ issues, shown, hidden, linked, move }) 
     column.lanes.some((lane) => onLane(board, lane, issue));
 
   const columns = columnsOf(board, hidden);
-  const drawn = useRef<HTMLDivElement>(null);
-
-  useCardHeights(drawn, (heights) =>
-    rememberCardHeights(
-      boardKey(board),
-      Object.fromEntries(columns.map(({ title }, index) => [title, heights[index] ?? []])),
-    ),
-  );
 
   return (
-    <BoardColumns ref={drawn}>
+    <BoardColumns>
       {columns.map((column) => {
         const held = shown.filter(inColumn(column));
 

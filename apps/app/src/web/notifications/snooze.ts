@@ -22,19 +22,6 @@ const showSnoozed = (client: QueryClient, { key, snoozedUntil }: SnoozeAnswer) =
     snoozedUntil ? { ...item, snoozedUntil } : item,
   );
 
-export const useSnoozeConversation = () => {
-  const client = useQueryClient();
-
-  return useMutation({
-    mutationFn: snoozeOne,
-    onSuccess: (answer) => {
-      showSnoozed(client, answer);
-
-      return refreshDashboard(client, { streamed: true });
-    },
-  });
-};
-
 export const useSnoozeConversations = () => {
   const client = useQueryClient();
 

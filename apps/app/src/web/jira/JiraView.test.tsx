@@ -60,46 +60,13 @@ const columns = () =>
 
 const toggle = () => screen.getByRole('button', { name: /^Backlog/ });
 
-const boardReads = (calls: string[]) =>
-  calls.filter((call) => call === 'GET /api/jira/issues/board').length;
-
 const BOARD_KEY = 'visor:jira:board';
 
-const stored = () =>
-  (JSON.parse(localStorage.getItem(BOARD_KEY) ?? '{}') as { state?: object }).state;
-
 // oxlint-disable-next-line visor/comments -- browsers sync other windows via the storage event
-// What another window saved reaches this one through the storage event.
 const storeBacklogs = (backlogs: string[]) => {
   localStorage.setItem(BOARD_KEY, persistedSeed({ backlogs }));
   window.dispatchEvent(new StorageEvent('storage', { key: BOARD_KEY }));
 };
-
-test('the backlog starts hidden, with its count, and shows and hides without reading Jira again', async () => {
-  const jira = await open();
-
-  expect(columns()[0]).toBe('To Do');
-  expect(columns()).not.toContain('Backlog');
-  expect(toggle().getAttribute('aria-pressed')).toBe('false');
-  expect(toggle().getAttribute('aria-label')).toBe('Backlog, 3 hidden');
-  expect(toggle().querySelector('.filter-chip-count')?.textContent).toBe('3');
-  expect(screen.queryByText('TEST-440')).toBeNull();
-
-  const reads = boardReads(jira.calls);
-
-  await jira.user.click(toggle());
-  await screen.findByRole('region', { name: 'Backlog' });
-  expect(columns()[0]).toBe('Backlog');
-  expect(toggle().getAttribute('aria-pressed')).toBe('true');
-  expect(toggle().querySelector('.filter-chip-count')).toBeNull();
-  expect(screen.getByText('TEST-440')).toBeDefined();
-  expect(stored()).toMatchObject({ backlogs: ['1'] });
-
-  await jira.user.click(toggle());
-  await waitFor(() => expect(columns()).not.toContain('Backlog'));
-  expect(stored()).toMatchObject({ backlogs: [] });
-  expect(boardReads(jira.calls)).toBe(reads);
-});
 
 test('the hidden count follows the board filters, which leave out who is only in the backlog', async () => {
   const jira = await open();

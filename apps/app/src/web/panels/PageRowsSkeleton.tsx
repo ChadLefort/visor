@@ -4,11 +4,6 @@ import type { FC } from 'react';
 import './assets/panels.css';
 import './assets/page-skeletons.css';
 
-type PageRowsSkeletonProps = {
-  label: string;
-  groups?: number[];
-};
-
 const RowSkeleton = ({ index }: { index: number }) => (
   <li style={wave(index)}>
     <span className="page-row">
@@ -32,22 +27,20 @@ const RowSkeleton = ({ index }: { index: number }) => (
   </li>
 );
 
-export const PageRowsSkeleton: FC<PageRowsSkeletonProps> = ({ label, groups = [3, 1] }) => (
-  <div className="page-skeleton" {...skeleton(label)}>
-    {groups.map((rows, group) => (
-      <section key={group} className="page-card">
-        <header className="page-card-heading">
-          <Bone width={16} height={16} className="bone-icon" />
-          <span className="mono">
-            <Bone width={group ? 130 : 170} />
-          </span>
-        </header>
-        <ul className="page-rows">
-          {range(rows).map((row) => (
-            <RowSkeleton key={row} index={group * 3 + row} />
-          ))}
-        </ul>
-      </section>
-    ))}
+export const PageRowsSkeleton: FC = () => (
+  <div className="page-skeleton" {...skeleton('Opening')}>
+    <section className="page-card">
+      <header className="page-card-heading">
+        <Bone width={16} height={16} className="bone-icon" />
+        <span className="mono">
+          <Bone width={170} />
+        </span>
+      </header>
+      <ul className="page-rows">
+        {range(4).map((row) => (
+          <RowSkeleton key={row} index={row} />
+        ))}
+      </ul>
+    </section>
   </div>
 );

@@ -6,7 +6,7 @@ import { AlarmClockOff } from 'lucide-react';
 import type { FC } from 'react';
 
 import { ConversationList } from '~/web/conversation-list/ConversationList';
-import { useSnoozeConversation } from '~/web/notifications/snooze';
+import { useSnoozeConversations } from '~/web/notifications/snooze';
 import { useSectionFold } from '~/web/preferences/useSectionFold';
 import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 import { SectionHeading } from '~/web/shared/SectionToggle';
@@ -16,7 +16,7 @@ import { LinkedRow } from './LinkedRow';
 import { LocalRow } from './PriorityList';
 
 const Unsnooze: FC<{ item: Ticket }> = ({ item }) => {
-  const snooze = useSnoozeConversation();
+  const snooze = useSnoozeConversations();
 
   return (
     <span className="row-trailing" title={`Snoozed until ${displayTime(item.snoozedUntil ?? '')}`}>
@@ -26,7 +26,7 @@ const Unsnooze: FC<{ item: Ticket }> = ({ item }) => {
         onPress={() =>
           mutateWithRetry(
             snooze.mutate,
-            { key: item.key, seconds: null },
+            [{ key: item.key, seconds: null }],
             `Couldn't unsnooze ${item.summary}`,
           )
         }

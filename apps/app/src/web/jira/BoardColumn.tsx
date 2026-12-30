@@ -2,16 +2,14 @@ import { Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { GripVertical, MoreHorizontal } from 'lucide-react';
-import type { FC, Key, ReactNode, Ref } from 'react';
+import type { FC, Key, ReactNode } from 'react';
 import { Button, GridList, GridListItem, Menu, MenuItem, MenuTrigger } from 'react-aria-components';
 import type { DragAndDropHooks } from 'react-aria-components';
 
 import './assets/board.css';
 
-type BoardColumnsProps = { ref?: Ref<HTMLDivElement>; children: ReactNode };
-
-export const BoardColumns: FC<BoardColumnsProps> = ({ ref, children }) => (
-  <div ref={ref} className="board-columns jira-board" {...{ [VIM.columns]: true }}>
+export const BoardColumns: FC<{ children: ReactNode }> = ({ children }) => (
+  <div className="board-columns jira-board" {...{ [VIM.columns]: true }}>
     {children}
   </div>
 );

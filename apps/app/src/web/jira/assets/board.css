@@ -152,13 +152,6 @@
   border-color: var(--border-strong);
 }
 
-.board-card h3 {
-  margin: 0;
-  font-size: var(--text-md);
-  font-weight: 600;
-  line-height: 1.4;
-}
-
 .board-card-id {
   color: var(--dim);
   font-size: var(--text-xs);

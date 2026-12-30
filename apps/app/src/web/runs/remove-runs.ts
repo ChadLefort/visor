@@ -16,16 +16,19 @@ export const removableRunsOptions = (key: string) =>
     select: ({ runs, choice }) => ({ keys: runs.map((run) => run.key), choice }),
   });
 
-export const useRemovableRuns = (key: string) => useQuery(removableRunsOptions(key));
+export const useRemovableRuns = (key: string, enabled: boolean) =>
+  useQuery({ ...removableRunsOptions(key), enabled });
 
-export const removeWithRuns = (key: string, body: { runs: boolean; seen: string[] }) =>
+type RemoveBody = { runs?: boolean; seen?: string[] };
+
+export const removeWithRuns = (key: string, body: RemoveBody) =>
   post(apiPath('removeChat', { key }), RemovedSchema, body);
 
 export const useRemoveWithRuns = (key: string) => {
   const client = useQueryClient();
 
   return useMutation({
-    mutationFn: (body: { runs: boolean; seen: string[] }) => removeWithRuns(key, body),
+    mutationFn: (body: RemoveBody) => removeWithRuns(key, body),
     onSuccess: ({ stayed }) => {
       if (stayed.length) toast.warning(stayed.join(' '));
     },

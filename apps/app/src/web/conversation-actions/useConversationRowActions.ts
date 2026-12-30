@@ -6,7 +6,7 @@ import { use, useState } from 'react';
 import { archiveMenuItem, useArchiveConversations } from '~/web/archive/archive';
 import { useDashboardPart } from '~/web/data/dashboard';
 import { usePrefetchSnapshot } from '~/web/data/snapshots';
-import { snoozeMenuItem, useSnoozeConversation } from '~/web/notifications/snooze';
+import { snoozeMenuItem, useSnoozeConversations } from '~/web/notifications/snooze';
 import { moveMenuItems } from '~/web/order/order-drag';
 import { pinMenuItem, useSetPin } from '~/web/pins/hooks';
 import { leaveConversation } from '~/web/router/workspace-state';
@@ -17,7 +17,7 @@ export const useConversationRowActions = (ticket: Ticket) => {
   const [snoozing, setSnoozing] = useState(false);
   const prefetch = usePrefetchSnapshot(ticket.key);
   const setPin = useSetPin();
-  const snooze = useSnoozeConversation();
+  const snooze = useSnoozeConversations();
   const archive = useArchiveConversations();
   const order = use(RowOrderContext);
   const pin = { kind: 'item', key: ticket.key } as const;
@@ -36,7 +36,12 @@ export const useConversationRowActions = (ticket: Ticket) => {
     task: row?.task,
     prefetch,
     pin: pinMenuItem(Boolean(row?.pinned), pin, setPin.mutate),
-    snoozeItem: snoozeMenuItem(ticket, snooze.mutate, () => setSnoozing(true), snooze.isPending),
+    snoozeItem: snoozeMenuItem(
+      ticket,
+      (request) => snooze.mutate([request]),
+      () => setSnoozing(true),
+      snooze.isPending,
+    ),
     archiveItem: archiveMenuItem(ticket, archive.mutate, archive.isPending),
     move: moveMenuItems(order?.step(ticket.key)),
     onRemoved: () => leaveConversation(ticket.key),

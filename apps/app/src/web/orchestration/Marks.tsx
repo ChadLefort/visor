@@ -6,7 +6,6 @@ import { Button } from 'react-aria-components';
 
 import { InstanceUnanswered } from '~/web/instances/InstanceUnanswered';
 import { LinkedInstanceMark } from '~/web/instances/LinkedInstanceMark';
-import { switchInstance } from '~/web/instances/useInstances';
 import { useOpenOnInstance } from '~/web/instances/useOpenOnInstance';
 import { useSelectedTicket } from '~/web/router/workspace-state';
 
@@ -30,9 +29,10 @@ export const RunOfLink: FC<{ runOf: NonNullable<Ticket['runOf']> }> = ({ runOf }
       return;
     }
 
-    const path = instance.path ?? conversationPage('work', runOf.key);
-
-    void elsewhere.open(instance.name, () => switchInstance(instance.url, path, instance.name));
+    void elsewhere.open({
+      instance,
+      page: instance.path ?? conversationPage('work', runOf.key),
+    });
   };
 
   return (

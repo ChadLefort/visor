@@ -1,7 +1,13 @@
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { lazy, Suspense, useState } from 'react';
 import type { FC } from 'react';
 
-import type { RemoveTicketProps } from './RemoveConfirm';
+export type RemoveTicketProps = {
+  ticket: Ticket;
+  isOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+  onRemoved?: (key: string) => void;
+};
 
 const RemoveDialog = lazy(() =>
   import('./RemoveDialog').then((module) => ({ default: module.RemoveDialog })),

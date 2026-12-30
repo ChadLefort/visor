@@ -3,7 +3,7 @@ import { machineOf } from '../link/vm-address';
 import { conversationPage, itemPage } from '../navigation/web-shell';
 import type { RemoteItem } from './priority';
 
-type RemotePlace = { instance: { url: string; name: string }; page: string };
+export type RemotePlace = { instance: { url: string; name: string }; page: string };
 
 export const waitingPlace = ({ instance, chat }: RemoteWaiting): RemotePlace => ({
   instance: { url: machineOf(instance.url), name: instance.name },

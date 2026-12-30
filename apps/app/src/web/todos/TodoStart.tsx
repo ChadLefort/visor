@@ -1,4 +1,5 @@
 import type { Ticket } from '@visor/shared/chats/ticket';
+import { keyPage } from '@visor/shared/navigation/web-shell';
 import { workWords } from '@visor/shared/todos/start-words';
 import type { GoingWork } from '@visor/shared/todos/start-words';
 import type { Todo, TodoWork } from '@visor/shared/todos/todo-list';
@@ -13,7 +14,6 @@ import { InstanceUnanswered } from '~/web/instances/InstanceUnanswered';
 import { LinkedInstanceMark } from '~/web/instances/LinkedInstanceMark';
 import { useOpenOnInstance } from '~/web/instances/useOpenOnInstance';
 
-import { openThere } from './open-there';
 import { useHeldByOther } from './start-hold';
 import { useInstanceNames, useStartPlan, useStartPress } from './start-hooks';
 import type { TodoState } from './todo-state';
@@ -85,7 +85,10 @@ const ProgressChip: FC<ProgressChipProps> = ({ progress, conversations, onSelect
         aria-label={`${label}: open ${conversation?.summary ?? 'its conversation'}`}
         onPress={() =>
           on
-            ? void there.open(name(on), () => openThere(on, progress.key, name(on)))
+            ? void there.open({
+                instance: { url: on, name: name(on) },
+                page: keyPage(progress.key),
+              })
             : onSelect(progress.key)
         }
       >

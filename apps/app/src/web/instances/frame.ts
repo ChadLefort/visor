@@ -19,6 +19,7 @@ export type FramedInstance = {
   src: string;
   page: string;
   opened: number;
+  used: number;
   state: 'loading' | 'ready' | 'offline';
   navigates: boolean;
   cover: boolean;
@@ -28,9 +29,7 @@ export type FramedInstance = {
 type FrameStoreState = {
   active: string | null;
   previous: string | null;
-  // oxlint-disable-next-line visor/comments -- browsers reload an iframe whose sibling DOM order changes
-  mounted: string[];
-  recent: string[];
+  // oxlint-disable-next-line visor/comments -- frames render in insertion order, since browsers reload an iframe whose sibling DOM order changes
   frames: Record<string, FramedInstance>;
   opened: number;
 };
@@ -38,8 +37,6 @@ type FrameStoreState = {
 const EMPTY_STATE: FrameStoreState = {
   active: null,
   previous: null,
-  mounted: [],
-  recent: [],
   frames: {},
   opened: 0,
 };
@@ -55,55 +52,25 @@ export const useFramedInstance = (): FramedInstance | null =>
 
 export const useFramedState = () => useStore(current);
 
-const dropUnready = (
-  frames: Record<string, FramedInstance>,
-  mounted: string[],
-  recent: string[],
-  keep?: string,
-) => {
-  const kept: Record<string, FramedInstance> = {};
+type Frames = FrameStoreState['frames'];
 
-  for (const [key, entry] of Object.entries(frames)) {
-    if (key === keep || entry.state === 'ready') kept[key] = entry;
-  }
+const dropUnready = (frames: Frames, keep?: string): Frames =>
+  Object.fromEntries(
+    Object.entries(frames).filter(([key, entry]) => key === keep || entry.state === 'ready'),
+  );
 
-  return {
-    frames: kept,
-    mounted: mounted.filter((key) => key in kept),
-    recent: recent.filter((key) => key in kept),
-  };
+const trimWarm = (frames: Frames, keep: readonly (string | null)[]): Frames => {
+  const excess = Math.max(0, Object.keys(frames).length - MAX_WARM_FRAMES);
+
+  const oldest = new Set(
+    Object.values(frames)
+      .filter(({ url }) => !keep.includes(url))
+      .sort((a, b) => a.used - b.used)
+      .slice(0, excess),
+  );
+
+  return Object.fromEntries(Object.entries(frames).filter(([, entry]) => !oldest.has(entry)));
 };
-
-const trimWarm = (
-  frames: Record<string, FramedInstance>,
-  mounted: string[],
-  recent: string[],
-  keep: readonly (string | null)[],
-) => {
-  const protectedKeys = new Set(keep.filter((key): key is string => key !== null));
-  const trimmed = { ...frames };
-  let nextRecent = [...recent];
-
-  while (Object.keys(trimmed).length > MAX_WARM_FRAMES) {
-    const oldest = nextRecent.find((key) => !protectedKeys.has(key));
-
-    if (!oldest) break;
-
-    delete trimmed[oldest];
-    nextRecent = nextRecent.filter((key) => key !== oldest);
-  }
-
-  return {
-    frames: trimmed,
-    mounted: mounted.filter((key) => key in trimmed),
-    recent: nextRecent,
-  };
-};
-
-const touchRecent = (recent: string[], url: string) => [
-  ...recent.filter((key) => key !== url),
-  url,
-];
 
 const warmFrameCovers = (entry: FramedInstance | null) =>
   entry !== null && (entry.state !== 'loading' || entry.cover);
@@ -122,11 +89,11 @@ export const useFrameCoversHost = () =>
 const openEntry = (url: string, src: string, { cover }: { cover: boolean }) => {
   frame.setState((state) => {
     const opened = state.opened + 1;
-    const cleaned = dropUnready(state.frames, state.mounted, state.recent, url);
+    const cleaned = dropUnready(state.frames, url);
     const shownBefore = displayedFrameUrl(state);
 
     const previous =
-      !cover && shownBefore && shownBefore !== url && cleaned.frames[shownBefore]?.state === 'ready'
+      !cover && shownBefore && shownBefore !== url && cleaned[shownBefore]?.state === 'ready'
         ? shownBefore
         : null;
 
@@ -135,18 +102,14 @@ const openEntry = (url: string, src: string, { cover }: { cover: boolean }) => {
       src,
       page: resumeAppPage(src),
       opened,
+      used: opened,
       state: 'loading',
       navigates: false,
       cover,
     };
 
-    const mounted = cleaned.mounted.includes(url) ? cleaned.mounted : [...cleaned.mounted, url];
-    const recent = touchRecent(cleaned.recent, url);
-
-    const trimmed = trimWarm({ ...cleaned.frames, [url]: entry }, mounted, recent, [url, previous]);
-
     return {
-      ...trimmed,
+      frames: trimWarm({ ...cleaned, [url]: entry }, [url, previous]),
       active: url,
       previous,
       opened,
@@ -168,11 +131,11 @@ const scheduleTimeout = (url: string, opening: number) => {
 
 export const showInstance = (url: string | null, page = '/') => {
   if (!url) {
-    frame.setState((state) => {
-      const cleaned = dropUnready(state.frames, state.mounted, state.recent);
-
-      return { ...state, ...cleaned, active: null, previous: null };
-    });
+    frame.setState((state) => ({
+      frames: dropUnready(state.frames),
+      active: null,
+      previous: null,
+    }));
     rememberInstance(null);
 
     return;
@@ -194,8 +157,6 @@ export const dropInstance = (url: string) => {
       ...state,
       active: state.active === url ? null : state.active,
       previous: state.previous === url ? null : state.previous,
-      mounted: state.mounted.filter((key) => key !== url),
-      recent: state.recent.filter((key) => key !== url),
       frames,
     };
   });
@@ -269,22 +230,20 @@ export const activateWarmInstance = (url: string, explicitPage?: string): void =
 
     if (entry?.state !== 'ready') return state;
 
-    const cleaned = dropUnready(state.frames, state.mounted, state.recent, url);
     const seq = state.opened + 1;
 
     const nextEntry: FramedInstance = {
       ...entry,
+      used: seq,
       cover: false,
       ...(target ? { page: target, pendingNavigation: { page: target, seq } } : {}),
     };
 
     return {
-      ...cleaned,
       active: url,
       previous: null,
       opened: seq,
-      recent: touchRecent(cleaned.recent, url),
-      frames: { ...cleaned.frames, [url]: nextEntry },
+      frames: { ...dropUnready(state.frames, url), [url]: nextEntry },
     };
   });
   rememberInstance(url, target ?? existing.page);

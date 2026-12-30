@@ -11,7 +11,7 @@ import '@visor/ui/assets/styles/components.css';
 import { ContextMenuProvider, useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { Button } from 'react-aria-components';
 
-import { snoozeMenuItem, useSnoozeConversation } from './snooze';
+import { snoozeMenuItem, useSnoozeConversations } from './snooze';
 import { SnoozeDialog } from './SnoozeDialog';
 
 const viewport = document.createElement('meta');
@@ -22,7 +22,7 @@ document.head.append(viewport);
 
 const Fixture = () => {
   const openMenu = useContextMenu();
-  const snooze = useSnoozeConversation();
+  const snooze = useSnoozeConversations();
   const [open, setOpen] = useState(false);
 
   return (
@@ -33,7 +33,11 @@ const Fixture = () => {
         onContextMenu={(event) =>
           openMenu?.(event, [
             [
-              snoozeMenuItem({ key: 'chat-fixture' }, snooze.mutate, () => setOpen(true)),
+              snoozeMenuItem(
+                { key: 'chat-fixture' },
+                (request) => snooze.mutate([request]),
+                () => setOpen(true),
+              ),
               { id: 'nested', label: 'More', items: [{ id: 'child', label: 'Nested action' }] },
             ],
           ])

@@ -2,7 +2,6 @@ import { machineOf } from '@visor/shared/link/vm-address';
 import { conversationPage } from '@visor/shared/navigation/web-shell';
 import type { Run } from '@visor/shared/workflow/orchestration';
 
-import { switchInstance } from '~/web/instances/useInstances';
 import { useOpenOnInstance } from '~/web/instances/useOpenOnInstance';
 import { useSelectedTicket } from '~/web/router/workspace-state';
 import { useIsLinked } from '~/web/settings/instances/link-hooks';
@@ -31,11 +30,9 @@ export const useOpenRun = () => {
 
     if (!linked(machine)) return;
 
-    const path = instance.path ?? (instance.key && conversationPage('work', instance.key));
+    const page = instance.path ?? (instance.key && conversationPage('work', instance.key));
 
-    if (path) {
-      void elsewhere.open(instance.name, () => switchInstance(machine, path, instance.name));
-    }
+    if (page) void elsewhere.open({ instance: { url: machine, name: instance.name }, page });
   };
 
   return { open, canOpen, opening: elsewhere.opening, unanswered: elsewhere.unanswered };

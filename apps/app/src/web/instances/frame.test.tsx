@@ -435,14 +435,13 @@ it('keeps a warm frame visible while a cold peer loads behind it', () => {
     displayedFrameUrl({
       active: studio,
       previous: mac,
-      mounted: [mac, studio],
-      recent: [mac, studio],
       frames: {
         [mac]: {
           url: mac,
           src: '/chat/mac-1',
           page: '/chat/mac-1',
           opened: 1,
+          used: 1,
           state: 'ready',
           navigates: true,
           cover: false,
@@ -452,6 +451,7 @@ it('keeps a warm frame visible while a cold peer loads behind it', () => {
           src: '/chat/studio-1',
           page: '/chat/studio-1',
           opened: 2,
+          used: 2,
           state: 'loading',
           navigates: false,
           cover: false,

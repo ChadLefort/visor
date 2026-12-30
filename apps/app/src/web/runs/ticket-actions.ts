@@ -10,7 +10,7 @@ import { conversation, keyed } from '~/web/data/conversations';
 import { refreshDashboard } from '~/web/data/update-dashboard';
 
 type TicketAction =
-  | { action: 'stop' | 'open-browser' | 'stop-browser' | 'remove' }
+  | { action: 'stop' | 'open-browser' | 'stop-browser' }
   | { action: 'approve'; stage: string }
   | { action: 'send-now'; id: string }
   | { action: 'send-all-now'; ids: string[] }
@@ -49,8 +49,6 @@ const failureTitle = (command: TicketAction) => {
       return "Couldn't open the browser";
     case 'stop-browser':
       return "Couldn't close the browser";
-    case 'remove':
-      return "Couldn't remove the chat";
     case 'send-now':
       return "Couldn't send the message now";
     case 'send-all-now':
@@ -61,8 +59,6 @@ const failureTitle = (command: TicketAction) => {
       return "Couldn't compact the chat";
   }
 };
-
-export const removeConversation = (key: string) => call(send(key, { action: 'remove' }));
 
 export const useTicketAction = (key: string, { toastFailures = false } = {}) => {
   const client = useQueryClient();

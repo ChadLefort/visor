@@ -1144,7 +1144,7 @@ for (const width of [1280, 390]) {
     await expect
       .poll(() =>
         page.evaluate(() => {
-          const kept = localStorage.getItem('visor:jira:board-shapes') ?? '';
+          const kept = localStorage.getItem('visor:skeletons:heights') ?? '';
 
           const heights = [...document.querySelectorAll('[data-board-card]')].map(
             (card) => Math.round(Number.parseFloat(getComputedStyle(card).height) * 100) / 100,

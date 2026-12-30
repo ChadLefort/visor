@@ -15,7 +15,6 @@ import { refreshDashboard } from '~/web/data/update-dashboard';
 import { deleteLocalTask } from '~/web/local-tasks/hooks';
 import { leaveConversation } from '~/web/router/workspace-state';
 import { removableRunsOptions, removeWithRuns } from '~/web/runs/remove-runs';
-import { removeConversation } from '~/web/runs/ticket-actions';
 
 type RemoveSelectedProps = {
   items: readonly Picked[];
@@ -25,9 +24,7 @@ type RemoveSelectedProps = {
 const removeOne = async ({ ticket, task }: Picked, runs?: RunsChoice) => {
   if (task) return deleteLocalTask(task.id, { revision: task.revision });
 
-  if (!runs) return removeConversation(ticket.key);
-
-  const { stayed } = await removeWithRuns(ticket.key, runs);
+  const { stayed } = await removeWithRuns(ticket.key, runs ?? {});
 
   if (stayed.length) toast.warning(stayed.join(' '));
 };

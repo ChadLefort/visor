@@ -21,7 +21,7 @@ export const RoutePending: FC = () => (
         </h1>
       </div>
     </header>
-    <PageRowsSkeleton label="Opening" groups={[4]} />
+    <PageRowsSkeleton />
   </div>
 );
 

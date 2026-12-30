@@ -1,10 +1,10 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { priorityItems } from '@visor/shared/needs-you/priority';
 import type { RemoteItem } from '@visor/shared/needs-you/priority';
 
-import { attentionDetail, attentionPlace, openRemote } from './attention';
+import { attentionDetail, attentionPlace } from './attention';
 
 const chat: Ticket = {
   key: 'chat-1',
@@ -47,13 +47,7 @@ test("a chat whose chat on another instance waits on the owner is one row, sayin
   expect(attentionDetail(asking)).toBe('GLaDOS asks a question');
 });
 
-const page = globalThis as { window?: unknown };
-
-afterEach(() => {
-  delete page.window;
-});
-
-test('on another instance, that chat is still one row saying who is waiting, and opens the question', async () => {
+test('on another instance, that chat is still one row saying who is waiting', () => {
   const remoteWaiting = {
     instance: { url: 'https://glados.example.test', name: 'GLaDOS' },
     chat: { key: 'chat-remote', summary: 'Run the audit' },
@@ -74,17 +68,6 @@ test('on another instance, that chat is still one row saying who is waiting, and
 
   expect(priorityItems({ tickets: [item] }).waiting).toEqual([item]);
   expect(attentionDetail(item)).toBe('GLaDOS asks a question');
-
-  const opened: string[] = [];
-
-  page.window = { visorDesktop: { instances: [] }, open: (url: string) => opened.push(url) };
-
-  expect(await openRemote(item, (url) => url === remoteWaiting.instance.url)).toBe(true);
-  expect(await openRemote(item, () => false)).toBe(true);
-  expect(opened).toEqual([
-    'https://glados.example.test/chat/chat-remote',
-    'https://macbook.example.test/chat/chat-1',
-  ]);
 });
 
 test('an item names its place by a ticket key only, never a local task or chat id', () => {

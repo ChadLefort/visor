@@ -1,5 +1,6 @@
 import { linkedRowKey } from '@visor/shared/needs-you/listed-needs';
 import type { RemoteItem } from '@visor/shared/needs-you/priority';
+import { remotePlace } from '@visor/shared/needs-you/remote-place';
 import { StatusIcon } from '@visor/ui/feedback/ui';
 import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
 import { InstanceMark } from '@visor/ui/marks/InstanceMark';
@@ -16,7 +17,6 @@ import { RunRows, RunsPill } from '~/web/orchestration/RunFold';
 import { useLinkedRunFold } from '~/web/orchestration/useRunFold';
 import { useIsLinked } from '~/web/settings/instances/link-hooks';
 
-import { openRemote, remoteInstanceName } from './attention';
 import { AttentionIcon } from './AttentionIcon';
 
 type LinkedRowProps = {
@@ -65,7 +65,7 @@ export const LinkedRow: FC<LinkedRowProps> = ({ item, onSelect }) => {
         {...{ [VIM.item]: true }}
         data-trailing
         isDisabled={opening}
-        onAction={() => void open(remoteInstanceName(item, linked), () => openRemote(item, linked))}
+        onAction={() => void open(remotePlace(item, linked))}
       >
         <ConversationRowContent
           header={

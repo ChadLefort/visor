@@ -9,6 +9,7 @@ import type {
   DismissedNeed,
   NeedDismissalMode,
 } from '@visor/shared/needs-you/needs-you-dismissals';
+import { waitingPlace } from '@visor/shared/needs-you/remote-place';
 import type { Project } from '@visor/shared/projects/projects';
 import { reflow } from '@visor/ui/controls/disclosure-motion';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
@@ -27,7 +28,6 @@ import { SectionHeading } from '~/web/shared/SectionToggle';
 import type { NeedsShape } from '~/web/shell/sidebar-shape';
 import { SkeletonMore, SkeletonRows } from '~/web/shell/SidebarListSkeleton';
 
-import { openRemoteWaiting } from './attention';
 import { DismissedNeeds } from './DismissedNeeds';
 import { LinkedRow } from './LinkedRow';
 import { NeedsYouRow } from './NeedsYouRow';
@@ -213,11 +213,7 @@ const PriorityRow: FC<LocalRowProps> = ({ item, onSelect, ...row }) => {
       onSelect={(key) => {
         if (waiting && !machineOf(waiting.instance.url)) onSelect(waiting.chat.key);
         else if (waiting) {
-          void open(
-            waiting.instance.name,
-            () => openRemoteWaiting(waiting),
-            () => onSelect(key),
-          );
+          void open(waitingPlace(waiting), () => onSelect(key));
         } else onSelect(key);
       }}
       notice={<InstanceUnanswered name={unanswered} />}
