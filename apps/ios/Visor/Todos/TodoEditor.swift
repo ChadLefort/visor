@@ -28,7 +28,9 @@ struct TodoEditor: View {
       .navigationTitle(draft.todo.done ? "Done" : "Todo")
       .inlineBarTitle()
       .toolbar {
-        ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { close() } }
+        ToolbarItem(placement: .barClose) {
+          DiscardButton(changed: draft.changed) { Label("Close", systemImage: "xmark") }
+        }
         ToolbarItem(placement: .barConfirm) {
           Button("Save", systemImage: "checkmark") {
             draft.save(app)
@@ -38,6 +40,7 @@ struct TodoEditor: View {
           .disabled(!draft.savable)
         }
       }
+      .interactiveDismissDisabled(draft.changed)
       .todoDraft(draft)
     }
   }

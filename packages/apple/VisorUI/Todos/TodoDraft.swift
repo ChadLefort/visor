@@ -28,6 +28,8 @@ final class TodoDraft {
 
   var savable: Bool { !title.trimmingCharacters(in: .whitespaces).isEmpty }
 
+  var changed: Bool { edited != TodoDraft(todo: todo).edited }
+
   var zone: TimeZone { todo.timeZone.flatMap(TimeZone.init(identifier:)) ?? .current }
 
   var edited: [String: JSONValue] {
@@ -45,7 +47,6 @@ final class TodoDraft {
 
   private func startWork(_ app: AppModel) async -> TodoStarted? {
     let body = edited
-    let changed = body != todo.edit(title: todo.title, notes: todo.notes, due: todo.due)
 
     starting = true
 

@@ -13,6 +13,7 @@ import type {
   MemoryOverview,
   MemoryReviewInput,
   MemoryReviewView,
+  MemorySettings,
   MemorySwitch,
 } from '@visor/shared/agents/memory';
 import type { Project } from '@visor/shared/projects/projects';
@@ -115,16 +116,18 @@ const readOverview = async (options: MemoryActionOptions): Promise<MemoryOvervie
   };
 };
 
+const readFiles = async (files: MemoryStore): Promise<MemorySettings> => ({
+  ...(await files.readAll()),
+  folder: files.folder,
+  limits: {
+    soul: await files.limit('soul'),
+    memory: await files.limit('memory'),
+    user: await files.limit('user'),
+  },
+});
+
 const fileActions = (files: MemoryStore) => ({
-  read: async () => ({
-    ...(await files.readAll()),
-    folder: files.folder,
-    limits: {
-      soul: await files.limit('soul'),
-      memory: await files.limit('memory'),
-      user: await files.limit('user'),
-    },
-  }),
+  read: () => readFiles(files),
   save: async (input: Partial<MemoryFiles>) => {
     try {
       for (const file of ['soul', 'memory', 'user'] as const) {
@@ -138,7 +141,7 @@ const fileActions = (files: MemoryStore) => ({
       throw invalid(error, 'Memory could not be saved.');
     }
 
-    return files.readAll();
+    return readFiles(files);
   },
 });
 

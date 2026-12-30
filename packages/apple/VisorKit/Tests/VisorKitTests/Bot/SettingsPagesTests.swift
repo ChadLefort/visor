@@ -38,9 +38,3 @@ func aCapturedSettingsPageDecodes(_ page: CapturedSettingsPage) throws {
   #expect(!memory.text(.soul).isEmpty)
   #expect(memory.limit(.soul) == 8000)
 }
-
-@Test func readsWhatSavingAPersonaFileAnswers() throws {
-  let saved = try decoded(#"{"soul":"Be kind","memory":"","user":""}"#, as: MemoryFiles.self)
-
-  #expect(saved.text(.soul) == "Be kind")
-}

@@ -12,6 +12,7 @@ final class EventDraft {
   var target: String
   var linking = false
   private var links: VisorEvent.Links
+  private var untouched: [String: JSONValue] = [:]
   private(set) var saving = false
 
   init(event: VisorEvent?, day: Date, calendar: String?) {
@@ -23,6 +24,7 @@ final class EventDraft {
     reminder = event?.reminder.flatMap(EventReminder.init)
     target = calendar ?? "pi"
     links = event?.links ?? VisorEvent.Links()
+    untouched = edited
   }
 
   var heading: String { event == nil ? "New event" : "Edit event" }
@@ -31,6 +33,14 @@ final class EventDraft {
 
   var savable: Bool {
     !title.trimmingCharacters(in: .whitespaces).isEmpty && times.problem == nil && !saving
+  }
+
+  var changed: Bool { edited != untouched }
+
+  private var edited: [String: JSONValue] {
+    VisorEvent.edit(
+      event, title: title, notes: notes, location: location, allDay: times.allDay, start: times.start, end: times.end,
+      links: links, reminder: reminder)
   }
 
   func reminderChoices(fallback: String?) -> [(value: EventReminder?, name: String)] {
@@ -56,9 +66,7 @@ final class EventDraft {
     guard savable else { return false }
 
     let google = google(app)
-    let body = VisorEvent.edit(
-      event, title: title, notes: notes, location: location, allDay: times.allDay, start: times.start, end: times.end,
-      links: links, reminder: reminder)
+    let body = edited
 
     saving = true
 

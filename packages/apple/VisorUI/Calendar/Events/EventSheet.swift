@@ -146,7 +146,7 @@ private struct EventDeletion: ViewModifier {
           .inlineBarTitle()
           .toolbar {
             ToolbarItem(placement: .barClose) {
-              Button("Close", systemImage: "xmark") { close() }.disabled(draft.saving)
+              DiscardButton(changed: draft.changed) { Label("Close", systemImage: "xmark") }.disabled(draft.saving)
             }
             ToolbarItem(placement: .barConfirm) {
               Button("Save", systemImage: "checkmark", action: save)
@@ -155,6 +155,7 @@ private struct EventDeletion: ViewModifier {
             }
           }
       }
+      .interactiveDismissDisabled(draft.saving || draft.changed)
       .sheet(isPresented: $draft.linking) { EventLinkPicker(draft: draft) }
     }
 

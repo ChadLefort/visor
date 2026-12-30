@@ -95,6 +95,7 @@ test("chats without a project get the persona and the bot's memory, and project 
   expect(await app.memory.save({ soul: 'You are PotatOS, dry and exact.' })).toMatchObject({
     soul: 'You are PotatOS, dry and exact.',
     user: 'Their dog is named Fig.',
+    limits: (await app.memory.read()).limits,
   });
 
   const second = await app.chats.createChat({ content: 'Hello again.', mode: 'folder' }, OWNER);
