@@ -120,6 +120,8 @@ test('Calendars lists each source’s calendars with a Show switch, and where ne
   expect(select.getOptions().map((option) => option.textContent)).toEqual(['Visor', 'Agent']);
   await select.toggleOptionSelection({ option: 'Agent' });
   await waitFor(() => expect(value().newEventCalendar).toBe('google:agent@example.com'));
+  await select.toggleOptionSelection({ option: 'Visor' });
+  await waitFor(() => expect(value().newEventCalendar).toBeUndefined());
 });
 
 test('each other calendar takes its own color and icon, and Default hands them back to Visor', async () => {

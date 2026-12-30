@@ -110,7 +110,7 @@ const NewEventsField: FC<NewEventsFieldProps> = ({ calendars, value, onChange, d
       label="New events go to"
       items={writable.map(({ key, name }) => ({ id: key, name }))}
       value={value.newEventCalendar && chosen ? value.newEventCalendar : 'pi'}
-      onChange={(newEventCalendar) => onChange({ newEventCalendar })}
+      onChange={(key) => onChange({ newEventCalendar: key === 'pi' ? undefined : key })}
       isDisabled={disabled || writable.length < 2}
       loading={!calendars}
     />
