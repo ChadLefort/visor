@@ -21,7 +21,7 @@ private struct GitDestinations: ViewModifier {
       let content = content.shownOnTop(git.opening == nil)
     #endif
 
-    content.navigationDestination(item: Binding(get: { git.opening }, set: { git.opening = $0 })) { opening in
+    content.pushesPage(for: Binding(get: { git.opening }, set: { git.opening = $0 })) { opening in
       if let client {
         Group {
           switch opening {

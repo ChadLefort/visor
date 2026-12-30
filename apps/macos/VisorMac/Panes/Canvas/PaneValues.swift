@@ -5,7 +5,6 @@ extension EnvironmentValues {
   @Entry var paneModel: PaneModel?
   @Entry var paneFocused = true
   @Entry var paneDepth = 0
-  @Entry var placeBehind = false
 }
 
 extension View {
