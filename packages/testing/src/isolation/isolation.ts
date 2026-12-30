@@ -37,6 +37,7 @@ const REAL_TOOLS: Record<string, string> = {
   glab: 'GitLab',
   op: '1Password',
   docker: 'Docker',
+  devvm: "the owner's VMs",
   visor: 'the installed Visor',
   security: 'the keychain',
   ssh: 'SSH keys and hosts',
@@ -62,7 +63,19 @@ const REAL_TOOLS: Record<string, string> = {
 
 // Found on a child's PATH, these reach a real service; the system's own tools, security, ssh,
 // open and the rest, are on every PATH, so those count only when started outright.
-const ON_PATH = ['gh', 'jira', 'glab', 'op', 'docker', 'visor', 'rex', 'claude', 'codex', 'pi'];
+const ON_PATH = [
+  'gh',
+  'jira',
+  'glab',
+  'op',
+  'docker',
+  'devvm',
+  'visor',
+  'rex',
+  'claude',
+  'codex',
+  'pi',
+];
 
 // The backend daemon looks up the OS account and enters its login shell, real home and all, unless
 // it's told it already has its environment, and the backend CLI's `start` launches it that way. Both
