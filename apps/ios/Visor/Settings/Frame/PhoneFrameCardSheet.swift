@@ -358,7 +358,6 @@ struct PhoneFrameIconPickerSheet: View {
         }
         .padding(16)
       }
-      .screenBackground()
       .searchable(text: $query, prompt: "Search icons")
       .navigationTitle("Icon")
       .inlineBarTitle()
