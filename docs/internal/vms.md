@@ -153,7 +153,7 @@ A skipped `pre-push` includes Git LFS's, so a push from here doesn't upload LFS 
 
 `vms/devvm.ts` in `packages/cli-shared` runs every devvm command, and needs devvm 0.2.2.
 
-- `host`, `stop`, `restart`, `update`, `rm` and `desktop` get the path of the VM's folder, so they work from anywhere. devvm's other commands take no VM, so they run in the folder.
+- `host`, `stop`, `restart`, `update` and `rm` get the path of the VM's folder, so they work from anywhere. devvm's other commands take no VM, so they run in the folder.
 - A VM whose folder is gone, or on a disk that isn't connected, has `missing` in the list. devvm won't start it and deletes one with its own copy only with `--no-clone-check`, because its commits have nowhere to go. Visor never passes that flag. It refuses and gives the command to run in a terminal, where devvm asks first.
 - devvm lists a VM with its name alone when it didn't finish making it, or can't read its `vm.json`. Only for the second does it print a warning, which names the file. `listVms` leaves both out. But when a caller asks about certain `folders`, one of them has no VM in the list, and devvm couldn't read one, it refuses with devvm's warning, because that VM could be the missing one. `findVm`, in the CLI and in the server, always asks that way. So no chat, removal or setup takes such a VM for a deleted one. Making a VM doesn't ask, and leaves it to devvm.
 - With `"whole":true`, `visor vm list` lists those VMs too, with an empty `folder`. Forgetting the passwords and ports of deleted VMs needs only names, so it asks that way.

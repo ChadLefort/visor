@@ -33,7 +33,7 @@ A [wall frame](/docs/frame/overview/) displays pinned devices on its [Home tab](
 
 ## Disconnect
 
-Open **Home Assistant** under Bot, Connectors, choose **Disconnect** and confirm. The iPhone app can't disconnect it. Disconnecting leaves **Voice** on, so turn it off there too if you no longer want Home Assistant to start chats.
+Open **Home Assistant** under Bot, Connectors, choose **Disconnect** and confirm. On iPhone, it's in **Settings**, **Connectors**. Disconnecting leaves **Voice** on, so turn it off there too if you no longer want Home Assistant to start chats.
 
 ## When it fails
 
