@@ -104,32 +104,18 @@ private struct CodeEditor: View {
   }
 
   private func editorBody(_ editor: EditorBridge) -> some View {
-    let bodyBranch: String =
-      if pushed {
-        "pushed"
-      } else if let client = app.client, let shown = session.directory,
-        CodeSession.page(client, directory: shown.path, file: session.opening) != nil
-      {
-        "editorPage"
-      } else if app.client == nil {
-        "disconnected"
-      } else if session.directories.value?.isEmpty == true {
-        "noDirectories"
-      } else if session.directories.loading {
-        "loadingDirectories"
-      } else {
-        "directoryStatus"
-      }
+    let page = app.client.flatMap { client in
+      session.directory.flatMap { CodeSession.page(client, directory: $0.path, file: session.opening) }
+    }
     let answered = editor.ready || editor.tabsReported || editor.problem != nil
-    let waits = bodyBranch == "loadingDirectories" || bodyBranch == "editorPage" && !answered
+    let listing = app.client != nil && session.directories.loading && session.directories.value?.isEmpty != true
+    let waits = !pushed && (page == nil ? listing : !answered)
 
     return Group {
       if pushed {
         Color.clear
-      } else if let client = app.client, let shown = session.directory,
-        let url = CodeSession.page(client, directory: shown.path, file: session.opening)
-      {
-        editorPage(editor, url: url, client: client, directory: shown)
+      } else if let client = app.client, let shown = session.directory, let page {
+        editorPage(editor, url: page, client: client, directory: shown)
       } else if app.client == nil {
         ContentUnavailableView("Not connected", systemImage: "network.slash")
       } else if session.directories.value?.isEmpty == true {
@@ -141,11 +127,6 @@ private struct CodeEditor: View {
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .overlay { if waits { EditorGhost() } }
-    .onChange(of: bodyBranch, initial: true) { _, next in
-      CodeLog.info(
-        "bodyBranch=\(next) pushed=\(pushed) \(session.sessionLabel) pane=\(pane.map { String(describing: $0.id) } ?? "nil") docked=\(paneStore.docked.id) dir=\(session.directory?.name ?? "none")"
-      )
-    }
   }
 
   private func editorPage(
@@ -160,25 +141,10 @@ private struct CodeEditor: View {
       covered
       ? editor.unavailable.flatMap { $0.path == editor.active && session.lists($0.path) != false ? $0 : nil } : nil
     let shown = alive && !unpicked && unreadable == nil
-    let branch =
-      if unpicked {
-        "PickFile"
-      } else if unreadable != nil {
-        "CannotPreview"
-      } else if !alive && editor.problem == nil {
-        "EditorGhost"
-      } else {
-        "editor"
-      }
 
     return CodeWebView(session: session, url: url, client: client, editor: editor, leave: leave)
       .id("\(ObjectIdentifier(editor)) \(attempt)")
       .opacity(shown ? 1 : 0)
-      .onChange(of: branch, initial: true) { _, next in
-        CodeLog.branch(
-          next, active: editor.active, pending: session.pending, ready: editor.ready,
-          tabsReported: editor.tabsReported, visible: shown)
-      }
       .overlay {
         if unpicked {
           PickFile(shortcut: shortcut(.findFiles)) { CodeFinderState.shared.show(.files) }

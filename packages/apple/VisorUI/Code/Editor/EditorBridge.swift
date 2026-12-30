@@ -239,8 +239,6 @@ final class EditorBridge {
   /// Asks the page, with arguments rather than script text, so nothing written can run.
   @discardableResult
   func call(_ method: EditorMethod, _ input: Any = [String: Any]()) async throws -> Any? {
-    CodeLog.bridgeOut(method, input: input)
-
     guard let web else {
       let error = VisorError(status: 0, message: "The editor isn't open.")
       CodeLog.bridgeOutError(method, input: input, error: error)

@@ -15,40 +15,19 @@ final class EditorPlacement {
     if !boxes.contains(where: { $0.value === box }) { boxes.append(Weak(value: box)) }
   }
 
-  func remove(_ box: EditorBox, holding web: CodeEditorWebView?) -> Bool {
+  func remove(_ box: EditorBox, holding web: CodeEditorWebView?) {
     boxes.removeAll { $0.value == nil || $0.value === box }
 
-    guard let web, web.superview === box else { return false }
-
-    web.removeFromSuperview()
-
-    return true
+    if let web, web.superview === box { web.removeFromSuperview() }
   }
 
-  func place(_ web: CodeEditorWebView, trigger: String, requester: EditorBox?) -> Bool {
+  func place(_ web: CodeEditorWebView) -> Bool {
     boxes.removeAll { $0.value == nil }
 
-    guard let target = boxes.last(where: { $0.value?.window != nil })?.value else {
-      if let requester, web.superview !== requester {
-        CodeLog.info(
-          "decline \(requester.label) trigger=\(trigger) \(web.label) reason=no-box-in-window \(web.whereabouts)")
-      }
-
+    guard let target = boxes.last(where: { $0.value?.window != nil })?.value, web.superview !== target else {
       return false
     }
 
-    if web.superview === target {
-      if let requester, requester !== target {
-        let reason = requester.window == nil ? "no-window" : "older-box"
-
-        CodeLog.info(
-          "decline \(requester.label) trigger=\(trigger) \(web.label) heldBy=\(target.label) reason=\(reason)")
-      }
-
-      return false
-    }
-
-    CodeLog.info("claim \(target.label) trigger=\(trigger) \(web.label) from \(web.whereabouts)")
     target.attach(web)
 
     return true
@@ -67,7 +46,7 @@ struct CodeWebView: NSViewRepresentable {
       url: url, client: client, editor: editor, environment: context.environment, leave: leave)
     let box = EditorBox(session: session)
 
-    session.registerBox(box, reason: "make")
+    session.registerBox(box)
 
     return box
   }
@@ -77,7 +56,7 @@ struct CodeWebView: NSViewRepresentable {
       url: url, client: client, editor: editor, environment: context.environment, leave: leave)
 
     box.session = session
-    session.registerBox(box, reason: "update")
+    session.registerBox(box)
     session.updateWebView(web, environment: context.environment, editor: editor)
   }
 
@@ -87,13 +66,9 @@ struct CodeWebView: NSViewRepresentable {
 }
 
 final class EditorBox: NSView {
-  private static var nextID = 0
-  let label: String
   weak var session: CodeSession?
 
   init(session: CodeSession) {
-    Self.nextID += 1
-    self.label = "box#\(Self.nextID)"
     self.session = session
     super.init(frame: .zero)
   }
@@ -103,9 +78,7 @@ final class EditorBox: NSView {
 
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()
-    let win = window.map { "win#\($0.windowNumber)" } ?? "none"
-    CodeLog.info("box window \(label) win=\(win)")
-    session?.boxMovedToWindow(self)
+    session?.placeWebView()
   }
 
   func attach(_ web: WKWebView) {

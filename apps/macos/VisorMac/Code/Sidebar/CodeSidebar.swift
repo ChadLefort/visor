@@ -154,8 +154,6 @@ struct CodeSidebar: View {
   }
 
   private func act(_ row: FileTree.Row) {
-    CodeLog.info("tree act \(session.sessionLabel) kind=\(row.kind) path=\(row.path)")
-
     if row.kind == .directory {
       DeskMotion.panel { session.toggle(row.path) }
     } else {

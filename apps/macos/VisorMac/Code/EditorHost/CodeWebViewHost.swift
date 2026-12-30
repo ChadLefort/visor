@@ -4,46 +4,12 @@ import VisorKit
 import WebKit
 
 final class CodeEditorWebView: WKWebView {
-  private static var nextID = 0
-  let label: String
-
-  override init(frame: CGRect, configuration: WKWebViewConfiguration) {
-    Self.nextID += 1
-    self.label = "web#\(Self.nextID)"
-    super.init(frame: frame, configuration: configuration)
-  }
-
-  @available(*, unavailable)
-  required init?(coder: NSCoder) { nil }
-
   override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
     PaneDrag.shared.lifted == nil ? super.draggingEntered(sender) : []
   }
 
   override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation {
     PaneDrag.shared.lifted == nil ? super.draggingUpdated(sender) : []
-  }
-
-  override func viewDidMoveToSuperview() {
-    super.viewDidMoveToSuperview()
-    logLocation("superview")
-  }
-
-  override func viewDidMoveToWindow() {
-    super.viewDidMoveToWindow()
-    logLocation("window")
-  }
-
-  var whereabouts: String {
-    let box = (superview as? EditorBox)?.label ?? superview.map { String(describing: type(of: $0)) } ?? "none"
-    let win = window.map { "win#\($0.windowNumber)" } ?? "none"
-    let visible = window.map { String($0.occlusionState.contains(.visible)) } ?? "none"
-
-    return "box=\(box) win=\(win) winVis=\(visible)"
-  }
-
-  private func logLocation(_ event: String) {
-    CodeLog.info("web moved (\(event)) \(label) \(whereabouts)")
   }
 }
 
@@ -120,42 +86,20 @@ final class CodeWebViewHost {
 
   func movedIntoBox() {
     focused = false
-    CodeLog.info("editor moved into a pane, ready \(editor.ready)")
-
-    Task {
-      try? await Task.sleep(for: .milliseconds(500))
-      describe(reason: "reattached", activePath: editor.active)
-    }
-  }
-
-  // oxlint-disable-next-line visor/comments -- WebKit stops drawing a page whose window AppKit reports as covered
-  /// Logs what the page draws, never its text, and whether AppKit counts the window as visible.
-  func describe(reason: String, activePath: String?) {
-    let script = """
-      const editor = document.querySelector('.cm-editor')?.getBoundingClientRect();
-      const urlFile = new URLSearchParams(location.search).get('file') || 'none';
-      return [
-        'vis=' + document.visibilityState,
-        'rect=' + (editor ? Math.round(editor.width) + 'x' + Math.round(editor.height) : 'none'),
-        'lines=' + document.querySelectorAll('.cm-line').length,
-        'urlFile=' + urlFile
-      ].join(' ');
-      """
-    let place = "\(web.label) \(web.whereabouts)"
-    let active = activePath ?? "none"
-
-    web.callAsyncJavaScript(script, in: nil, in: .page) { result in
-      let page = (try? result.get()) as? String ?? "no answer"
-
-      CodeLog.notice("page [\(reason)] \(place) active=\(active) \(page)")
-    }
   }
 
   func apply(environment: EnvironmentValues, focus: Bool) {
     self.environment = environment
     EditorWindowLook.apply(environment, to: web)
 
-    guard focus, !focused, web.takesClicks, web.window?.firstResponder === web.window else { return }
+    guard focus, !focused else { return }
+
+    // oxlint-disable-next-line visor/comments -- AppKit still sees the page as hidden during the SwiftUI update that shows it
+    Task { [weak self] in self?.takeFreeFocus() }
+  }
+
+  private func takeFreeFocus() {
+    guard !focused, web.takesClicks, web.window?.firstResponder === web.window else { return }
 
     focused = true
     web.needsLayout = true

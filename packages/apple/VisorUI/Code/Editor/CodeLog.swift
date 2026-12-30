@@ -5,24 +5,8 @@ import VisorKit
 enum CodeLog {
   static let logger = Log.code
 
-  static func info(_ message: String) {
-    logger.info("\(message, privacy: .public)")
-  }
-
-  static func notice(_ message: String) {
-    logger.notice("\(message, privacy: .public)")
-  }
-
   static func error(_ message: String) {
     logger.error("\(message, privacy: .public)")
-  }
-
-  static func bridgeOut(_ method: EditorMethod, input: Any) {
-    if let path = extractPath(from: input) {
-      logger.info("bridge-> \(method.rawValue, privacy: .public) path=\(path, privacy: .public)")
-    } else {
-      logger.info("bridge-> \(method.rawValue, privacy: .public)")
-    }
   }
 
   static func bridgeOutError(_ method: EditorMethod, input: Any, error: any Error) {
@@ -45,14 +29,6 @@ enum CodeLog {
     } else {
       logger.notice("reload: \(reason, privacy: .public)")
     }
-  }
-
-  static func branch(
-    _ name: String, active: String?, pending: String?, ready: Bool, tabsReported: Bool, visible: Bool
-  ) {
-    logger.info(
-      "branch=\(name, privacy: .public) visible=\(visible) ready=\(ready) tabs=\(tabsReported) active=\(active ?? "none", privacy: .public) pending=\(pending ?? "none", privacy: .public)"
-    )
   }
 
   private static func extractPath(from input: Any) -> String? {

@@ -12973,8 +12973,7 @@
     "receiver": {
       "pollMs": 2000,
       "leaseMs": 8000,
-      "receiptMs": 300000,
-      "receipts": 128
+      "receiptMs": 300000
     }
   },
   "browserRelay": {

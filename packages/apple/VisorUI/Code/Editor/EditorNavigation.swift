@@ -113,7 +113,6 @@ extension EditorWebView {
         let received = try? EditorMessage(body: message.body)
       else { return }
 
-      CodeLog.info("bridge<- \((message.body as? [String: Any])?["type"] as? String ?? "unknown")")
       editor.receive(received)
     }
 

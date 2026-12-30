@@ -5,9 +5,6 @@ import WebKit
 
 @Observable
 final class CodeSession {
-  @ObservationIgnored private static var nextSessionID = 0
-
-  @ObservationIgnored let sessionLabel: String
   private(set) var directories = Resource<[CodeDirectory]>()
   private(set) var directory: CodeDirectory?
   private(set) var editor = EditorBridge(directory: "", menu: [])
@@ -28,16 +25,10 @@ final class CodeSession {
   @ObservationIgnored private var deadline: Task<Void, Never>?
   @ObservationIgnored private var recoveries = 0
   @ObservationIgnored private var greeted = false
-  @ObservationIgnored private var describedActive: String?
   @ObservationIgnored private var origin: URL?
   private let trees = CodeTreeCache()
   @ObservationIgnored private var webHost: CodeWebViewHost?
   private let placement = EditorPlacement()
-
-  init() {
-    Self.nextSessionID += 1
-    sessionLabel = "sess#\(Self.nextSessionID)"
-  }
 
   private static let gitOpenKey = "code.git.open"
   private static let chosenKey = AccountDefaults.key("macCodeFolder")
@@ -186,8 +177,6 @@ final class CodeSession {
   private func send(_ path: String, line: Int? = nil) {
     let bridge = editor
 
-    CodeLog.info("open \(sessionLabel) \(path)")
-
     Task {
       if !(await bridge.opens(path, line: line)), bridge === editor { recover("the page didn't take the file") }
     }
@@ -208,7 +197,6 @@ final class CodeSession {
   private func answered(ready: Bool, active: String?) {
     guard ready else {
       greeted = false
-      describedActive = nil
 
       return
     }
@@ -217,20 +205,10 @@ final class CodeSession {
 
     if !greeted {
       greeted = true
-      describedActive = active
-      CodeLog.info("page ready, showing \(active ?? "nothing")")
-      webHost?.describe(reason: "ready", activePath: active)
       reopen(showing: active)
-    } else if active != describedActive {
-      describedActive = active
-      webHost?.describe(reason: "active", activePath: active)
     }
 
     if pending == nil || pending == active {
-      if pending != nil, active == describedActive {
-        webHost?.describe(reason: "open", activePath: active)
-      }
-
       pending = nil
       pendingLine = nil
       recoveries = 0
@@ -254,15 +232,12 @@ final class CodeSession {
 
     if pending == refused { pending = nil }
 
-    CodeLog.info("dropped \(refused): the listing leaves it out")
     editor.closeTab(refused)
   }
 
   fileprivate func pageStarted() {
-    CodeLog.info("page started loading")
     restore = editor.active ?? restore
     greeted = false
-    describedActive = nil
     editor.ready = false
     editor.active = nil
     editor.tabs = []
@@ -271,8 +246,6 @@ final class CodeSession {
   }
 
   fileprivate func pageFinished() {
-    CodeLog.info("page finished loading, ready \(editor.ready)")
-
     if !editor.ready && !editor.tabsReported { expectAnswer() }
   }
 
@@ -456,24 +429,18 @@ final class CodeSession {
     webHost.apply(environment: environment, focus: editor.ready)
   }
 
-  func registerBox(_ box: EditorBox, reason: String) {
+  func registerBox(_ box: EditorBox) {
     placement.add(box)
-    placeWebView(trigger: reason, requester: box)
-  }
-
-  func boxMovedToWindow(_ box: EditorBox) {
-    placeWebView(trigger: "window", requester: box)
+    placeWebView()
   }
 
   func unregisterBox(_ box: EditorBox) {
-    let held = placement.remove(box, holding: webHost?.web)
-
-    CodeLog.info("dismantle \(box.label) \(sessionLabel) holdsWeb=\(held)")
-    placeWebView(trigger: "dismantle", requester: nil)
+    placement.remove(box, holding: webHost?.web)
+    placeWebView()
   }
 
-  private func placeWebView(trigger: String, requester: EditorBox?) {
-    guard let webHost, placement.place(webHost.web, trigger: trigger, requester: requester) else { return }
+  func placeWebView() {
+    guard let webHost, placement.place(webHost.web) else { return }
 
     webHost.movedIntoBox()
   }
@@ -483,7 +450,6 @@ final class CodeSession {
     deadline?.cancel()
     recoveries = 0
     greeted = false
-    describedActive = nil
     webHost?.teardown()
     webHost = nil
   }

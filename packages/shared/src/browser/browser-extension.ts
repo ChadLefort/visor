@@ -19,7 +19,6 @@ export const EXTENSION_RECEIVER_POLICY = {
   pollMs: 2000,
   leaseMs: 8000,
   receiptMs: 5 * 60_000,
-  receipts: 128,
 } as const;
 
 export const EXTENSION_PICKER_MS = 20_000;
