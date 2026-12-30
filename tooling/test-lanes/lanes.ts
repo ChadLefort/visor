@@ -55,27 +55,33 @@ const BUNFIG = BunfigSchema.parse(
 const BUNFIG_IGNORED = BUNFIG.test.pathIgnorePatterns;
 
 const HEAVY_PARALLEL = 2;
-const TEST_DIRECTORIES = ['apps', 'packages', 'tooling'];
+const ALL_TESTS = '{apps,packages,tooling}/**/*.test.{ts,tsx}';
+
+const testFiles = async (
+  root: string,
+  pattern: string,
+  wanted: (text: string) => boolean = () => true,
+) => {
+  const files: string[] = [];
+
+  for await (const file of new Bun.Glob(pattern).scan({ cwd: root })) {
+    if (file.includes('node_modules/') || file.includes('/dist/') || CHECK_TESTS.includes(file)) {
+      continue;
+    }
+
+    if (wanted(await Bun.file(`${root}/${file}`).text())) files.push(file);
+  }
+
+  return files.sort();
+};
 
 /**
  * Test files that ask for a DOM of their own with a `@vitest-environment happy-dom` comment: the
  * in-process component tests. They run in a lane of their own with the React Compiler, as the app
  * ships, since the flag applies to every module a process loads.
  */
-export const componentTests = async (root: string) => {
-  const files: string[] = [];
-  const glob = new Bun.Glob(`{${TEST_DIRECTORIES.join(',')}}/**/*.test.{ts,tsx}`);
-
-  for await (const file of glob.scan({ cwd: root })) {
-    if (file.includes('node_modules/') || file.includes('/dist/')) continue;
-
-    const head = await Bun.file(`${root}/${file}`).slice(0, 300).text();
-
-    if (/@vitest-environment\s+happy-dom/.test(head)) files.push(file);
-  }
-
-  return files.sort();
-};
+export const componentTests = (root: string) =>
+  testFiles(root, ALL_TESTS, (text) => /@vitest-environment\s+happy-dom/.test(text.slice(0, 300)));
 
 const ASKS_FOR_A_MAC = /\bmacTest\b|\bprocess\.platform\s*[!=]==\s*'darwin'/;
 
@@ -84,20 +90,8 @@ const ASKS_FOR_A_MAC = /\bmacTest\b|\bprocess\.platform\s*[!=]==\s*'darwin'/;
  * The test files with a test only a Mac runs. Such a test skips itself elsewhere with `macTest` or
  * by `process.platform`, and that is what puts its file here, so no list has to name it.
  */
-export const macTests = async (root: string) => {
-  const files: string[] = [];
-  const glob = new Bun.Glob(`{${TEST_DIRECTORIES.join(',')}}/**/*.test.{ts,tsx}`);
-
-  for await (const file of glob.scan({ cwd: root })) {
-    if (file.includes('node_modules/') || file.includes('/dist/') || CHECK_TESTS.includes(file)) {
-      continue;
-    }
-
-    if (ASKS_FOR_A_MAC.test(await Bun.file(`${root}/${file}`).text())) files.push(file);
-  }
-
-  return files.sort();
-};
+export const macTests = (root: string) =>
+  testFiles(root, ALL_TESTS, (text) => ASKS_FOR_A_MAC.test(text));
 
 const TIMINGS = '--timings=tooling/test-lanes/test-timings.json';
 
@@ -185,7 +179,6 @@ const PRELOADS = BUNFIG.test.preload.map((preload) => preload.replace(/^\.\//, '
 const KOTLIN = /^apps\/frame\/(android\/|build\/kotlin-tests\.ts$)/;
 
 // oxlint-disable-next-line visor/comments -- Gradle runs this by path
-// Gradle runs this to write Kotlin from the TypeScript it imports.
 const KOTLIN_GENERATOR = 'apps/frame/android/tools/generate.ts';
 
 export const kotlinLane = (root: string, files: readonly string[]): Lane[] =>
@@ -348,37 +341,14 @@ export const laneOptions = (argv: readonly string[]): LaneOptions | undefined =>
 export const shardLanes = (lanes: readonly Lane[], shard: string): Lane[] =>
   lanes.filter(({ script }) => !script).map((lane) => ({ ...lane, args: [...lane.args, shard] }));
 
-const REPOSITORY_TESTS = [
-  'tooling/*.test.ts',
-  'tooling/{check,frame-icons,health,ios,lint,release,spacing,test-lanes}/*.test.ts',
-];
-
-export const repositoryTests = async (cwd: string) =>
-  (
-    await Promise.all(
-      REPOSITORY_TESTS.map((pattern) => Array.fromAsync(new Bun.Glob(pattern).scan({ cwd }))),
-    )
-  )
-    .flat()
-    .filter((file) => !CHECK_TESTS.includes(file))
-    .sort();
+export const repositoryTests = (root: string) => testFiles(root, 'tooling/**/*.test.ts');
 
 export const testsNamingPaths = async (root: string, components: readonly string[]) => {
-  const files: string[] = [];
-  const glob = new Bun.Glob('{apps,packages}/**/*.test.{ts,tsx}');
+  const naming = await testFiles(
+    root,
+    '{apps,packages}/**/*.test.{ts,tsx}',
+    (text) => namedBeside(text).length > 0,
+  );
 
-  for await (const file of glob.scan({ cwd: root })) {
-    if (
-      file.includes('node_modules/') ||
-      file.includes('/dist/') ||
-      components.includes(file) ||
-      CHECK_TESTS.includes(file)
-    ) {
-      continue;
-    }
-
-    if (namedBeside(await Bun.file(`${root}/${file}`).text()).length) files.push(file);
-  }
-
-  return files.sort();
+  return naming.filter((file) => !components.includes(file));
 };
