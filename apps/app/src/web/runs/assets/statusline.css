@@ -417,17 +417,6 @@
   color: var(--accent);
 }
 
-.runtime-option[data-disabled] {
-  opacity: 0.6;
-  cursor: default;
-}
-
-.runtime-option-detail {
-  display: block;
-  color: var(--muted);
-  font: 14px/1.5 var(--mono);
-}
-
 @media (--phone), (pointer: coarse) {
   .runtime-option {
     min-height: var(--touch-target);

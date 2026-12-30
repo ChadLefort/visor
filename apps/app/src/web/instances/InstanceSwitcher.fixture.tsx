@@ -10,12 +10,6 @@ import { dashboard } from '@visor/shared/home/dashboard.fixture';
 import { InstanceSwitcher } from './InstanceSwitcher';
 import { NavigationMenuExamples } from './NavigationMenuExamples.fixture';
 
-const viewport = document.createElement('meta');
-
-viewport.name = 'viewport';
-viewport.content = 'width=device-width, initial-scale=1';
-document.head.append(viewport);
-
 const mode = new URL(location.href).searchParams.get('mode') ?? 'instances';
 const project = { name: 'Site', path: '/repos/site' };
 const fixtureDashboard = { ...dashboard, projects: [project] };

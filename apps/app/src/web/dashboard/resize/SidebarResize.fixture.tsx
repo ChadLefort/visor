@@ -19,12 +19,6 @@ import '~/web/shell/assets/sidebar.css';
 
 document.documentElement.style.setProperty('--touch-target', '44px');
 
-const viewport = document.createElement('meta');
-
-viewport.name = 'viewport';
-viewport.content = 'width=device-width, initial-scale=1';
-document.head.append(viewport);
-
 const style = document.createElement('style');
 
 style.textContent = '*{box-sizing:border-box}body{margin:0}';

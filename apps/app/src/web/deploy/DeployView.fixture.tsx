@@ -1,15 +1,9 @@
-import { QueryClient } from '@tanstack/react-query';
-import { createRootRoute } from '@tanstack/react-router';
+import { QueryClient } from "@tanstack/react-query";
+import { createRootRoute } from "@tanstack/react-router";
 
-import { openPage } from '~/web/testing/page.fixture';
+import { openPage } from "~/web/testing/page.fixture";
 
-import { DeployView } from './DeployView';
-
-const viewport = document.createElement('meta');
-
-viewport.name = 'viewport';
-viewport.content = 'width=device-width, initial-scale=1';
-document.head.append(viewport);
+import { DeployView } from "./DeployView";
 
 const client = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },

@@ -8,11 +8,11 @@ import type { ComponentProps } from 'react';
 import { Dialog } from 'react-aria-components';
 
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import { WithRouter } from '~/web/router/test-router.fixture';
 
 import { ModelPicker } from './ModelPicker';
 import { ModelPickerFixture } from './ModelPicker.fixture';
 import { ModelPickerContent } from './ModelPickerContent';
-import { PickerRouter } from './picker-router.fixture';
 
 // The desktop popover's filters, catalogs and thinking menu. How the picker lays out at each width,
 // its phone sheets and virtual scrolling stay in ModelPicker.browser.ts, and so does choosing a
@@ -93,22 +93,20 @@ it('narrows the models by favorites, provider and search together', async () => 
   await f.expectCount('180 of 180');
 });
 
-it('chooses a thinking level from its menu by keyboard, skipping one it lacks', async () => {
+it('chooses a thinking level from its menu by keyboard', async () => {
   const f = openFixture();
 
   const thinking = screen.getByRole('button', {
-    name: 'Thinking (applies to next request): Custom level',
+    name: 'Thinking level (applies to next request): unknown',
   });
 
   act(() => thinking.focus());
-  expect(document.activeElement?.textContent).toBe('Custom level');
+  expect(document.activeElement?.textContent).toBe('unknown');
   await f.user.keyboard('{Enter}');
 
   const menu = await screen.findByRole('menu');
   const item = (key: string) => menu.querySelector<HTMLElement>(`[data-key="${key}"]`);
 
-  expect(item('disabled')?.getAttribute('aria-disabled')).toBe('true');
-  expect(item('high')?.textContent).toBe('HighThink before answering');
   act(() => item('off')?.focus());
   await f.user.keyboard('{ArrowDown}');
   await waitFor(() => expect(document.activeElement).toBe(item('high')));
@@ -180,7 +178,7 @@ type ContentProps = ComponentProps<typeof ModelPickerContent>;
 
 const renderContent = (props: Partial<ContentProps>) =>
   renderComponent(
-    <PickerRouter>
+    <WithRouter>
       <Dialog>
         <ModelPickerContent
           alertIds={{ title: 'alert-title', reason: 'alert-reason' }}
@@ -195,7 +193,7 @@ const renderContent = (props: Partial<ContentProps>) =>
           {...props}
         />
       </Dialog>
-    </PickerRouter>,
+    </WithRouter>,
   );
 
 const count = () => screen.getByRole('status').textContent;

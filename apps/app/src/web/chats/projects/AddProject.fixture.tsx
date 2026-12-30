@@ -13,12 +13,6 @@ import { AddProject } from './AddProject';
 const element = document.getElementById('root');
 
 if (element) {
-  const viewport = document.createElement('meta');
-
-  viewport.name = 'viewport';
-  viewport.content = 'width=device-width, initial-scale=1';
-  document.head.append(viewport);
-
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
   });

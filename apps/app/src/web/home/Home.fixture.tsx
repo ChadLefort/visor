@@ -1,18 +1,18 @@
-import { openPage } from '~/web/testing/page.fixture';
-import '~/web/chats/assets/chat.css';
-import { QueryClient } from '@tanstack/react-query';
-import { createRootRoute, createRoute, Outlet, useLocation } from '@tanstack/react-router';
-import type { AnyRootRoute } from '@tanstack/react-router';
-import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
-import { Toasts } from '@visor/ui/toasts/Toasts';
-import type { ReactNode } from 'react';
+import { openPage } from "~/web/testing/page.fixture";
+import "~/web/chats/assets/chat.css";
+import { QueryClient } from "@tanstack/react-query";
+import { createRootRoute, createRoute, Outlet, useLocation } from "@tanstack/react-router";
+import type { AnyRootRoute } from "@tanstack/react-router";
+import { ContextMenuProvider } from "@visor/ui/context-menu/ContextMenu";
+import { Toasts } from "@visor/ui/toasts/Toasts";
+import type { ReactNode } from "react";
 
-import { DASHBOARD_KEY } from '~/web/data/query-keys';
-import { useWindowLayout } from '~/web/shared/layout/useWindowLayout';
-import { holdWorkspaceMain } from '~/web/shell/workspace-elements';
-import { VimKeys } from '~/web/vim/VimKeys.fixture';
+import { DASHBOARD_KEY } from "~/web/data/query-keys";
+import { useWindowLayout } from "~/web/shared/layout/useWindowLayout";
+import { holdWorkspaceMain } from "~/web/shell/workspace-elements";
+import { VimKeys } from "~/web/vim/VimKeys.fixture";
 
-import { HomeOverview } from './HomeOverview';
+import { HomeOverview } from "./HomeOverview";
 
 export const HomeShell = () => {
   const location = useLocation();
@@ -30,7 +30,7 @@ export const HomeShell = () => {
 };
 
 const Home = () => {
-  useWindowLayout('new-chat');
+  useWindowLayout("new-chat");
 
   return (
     <section className="new-chat">
@@ -43,10 +43,10 @@ const Home = () => {
 };
 
 export const homeRoutes = (root: AnyRootRoute) => [
-  createRoute({ getParentRoute: () => root, path: '/', component: Home }),
+  createRoute({ getParentRoute: () => root, path: "/", component: Home }),
   createRoute({
     getParentRoute: () => root,
-    path: '$',
+    path: "$",
     component: () => <p>Somewhere else</p>,
   }),
 ];
@@ -58,13 +58,7 @@ export const HomeProviders = ({ children }: { children: ReactNode }) => (
   </ContextMenuProvider>
 );
 
-if (document.getElementById('root')) {
-  const viewport = document.createElement('meta');
-
-  viewport.name = 'viewport';
-  viewport.content = 'width=device-width, initial-scale=1';
-  document.head.append(viewport);
-
+if (document.getElementById("root")) {
   const client = new QueryClient({
     defaultOptions: {
       queries: { retry: false, refetchOnWindowFocus: false },

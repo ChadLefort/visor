@@ -12,12 +12,6 @@ import '~/web/ci/assets/ci.css';
 import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import '~/web/runs/assets/toolbar.css';
 
-const viewport = document.createElement('meta');
-
-viewport.name = 'viewport';
-viewport.content = 'width=device-width, initial-scale=1';
-document.head.append(viewport);
-
 const github = {
   kind: 'url' as const,
   target: 'https://github.com/example/fixture/issues/42',

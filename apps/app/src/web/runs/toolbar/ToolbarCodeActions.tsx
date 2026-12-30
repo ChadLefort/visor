@@ -81,7 +81,7 @@ export const CodeMenuItems: FC<CodeMenuItemsProps> = ({ toolbar, visible }) => {
         </MenuItem>
       )}
       {toolbar.canFork && (
-        <MenuItem id="fork" textValue="Fork to Pi" onAction={() => toolbar.setForkOpen(true)}>
+        <MenuItem id="fork" textValue="Fork to Pi" onAction={() => toolbar.openDialog('fork')}>
           <GitFork size={16} aria-hidden="true" />
           <Text slot="label">Fork to Pi</Text>
         </MenuItem>

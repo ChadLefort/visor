@@ -15,7 +15,7 @@ import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
 import { ChevronRight } from 'lucide-react';
 import type { FC } from 'react';
 
-import { AccountLimit, UsageNotices } from '~/web/runs/statusline/AccountLimits';
+import { UsageLimits } from '~/web/runs/statusline/AccountLimits';
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 import { useNow } from '~/web/shared/useNow';
 
@@ -63,8 +63,6 @@ type LimitsProps = { usage: ProviderUsageSnapshot };
 
 const Limits: FC<LimitsProps> = ({ usage }) => {
   const now = useNow(5000);
-  const refreshing = usage.state === 'loading';
-  const stale = !refreshing && Boolean(usage.stale);
   const pace = paceNote(usage, now);
 
   return (
@@ -73,10 +71,7 @@ const Limits: FC<LimitsProps> = ({ usage }) => {
         <h2 id="usage-limits-title">Limits</h2>
         {pace && <p className="usage-pace">{pace}</p>}
       </header>
-      <UsageNotices usage={usage} stale={stale} now={now} />
-      {usage.account && (
-        <AccountLimit account={usage.account} globalStale={stale || refreshing} now={now} />
-      )}
+      <UsageLimits usage={usage} now={now} />
     </section>
   );
 };

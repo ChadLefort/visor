@@ -18,11 +18,6 @@ import { data, installChoiceMenuFetch, issue } from './choice-menu-data.fixture'
 import { LinkedItems } from './LinkedItems';
 import './assets/panels.css';
 
-const viewport = document.createElement('meta');
-
-viewport.name = 'viewport';
-viewport.content = 'width=device-width, initial-scale=1';
-document.head.append(viewport);
 installChoiceMenuFetch();
 
 const client = new QueryClient({

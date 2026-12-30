@@ -13,12 +13,6 @@ import '@visor/ui/assets/styles/components.css';
 const element = document.getElementById('root');
 
 if (element) {
-  const viewport = document.createElement('meta');
-
-  viewport.name = 'viewport';
-  viewport.content = 'width=device-width, initial-scale=1';
-  document.head.append(viewport);
-
   createRoot(element).render(
     <PreferencesProvider>
       <QueryClientProvider client={new QueryClient()}>

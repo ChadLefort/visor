@@ -127,35 +127,40 @@ export const AccountLimit: React.FC<AccountLimitProps> = ({ account, globalStale
   </section>
 );
 
-type UsageNoticesProps = { usage?: ProviderUsageSnapshot; stale?: boolean; now: number };
+type UsageLimitsProps = { usage?: ProviderUsageSnapshot; now: number };
 
-export const UsageNotices: React.FC<UsageNoticesProps> = ({ usage, stale, now }) => (
-  <>
-    {!usage && <p className="limits-state">{USAGE_WORDS.unread}</p>}
-    {usage?.state === 'unavailable' && <p className="limits-state">{unavailableText(usage)}</p>}
-    {usage?.state === 'loading' && !usage.account && (
-      <p className="limits-state" role="status">
-        {USAGE_WORDS.loading}
-      </p>
-    )}
-    {usage?.state === 'error' && !usage.account && (
-      <p className="runtime-feedback-error">{USAGE_WORDS.refreshFailed}</p>
-    )}
-    {stale && (
-      <p className="limits-stale" role="status">
-        {staleText(usage?.observedAt, now, usage?.account?.errorReason)}
-      </p>
-    )}
-  </>
-);
+export const UsageLimits: React.FC<UsageLimitsProps> = ({ usage, now }) => {
+  const refreshing = usage?.state === 'loading';
+  const stale = !refreshing && Boolean(usage?.stale);
+
+  return (
+    <>
+      {!usage && <p className="limits-state">{USAGE_WORDS.unread}</p>}
+      {usage?.state === 'unavailable' && <p className="limits-state">{unavailableText(usage)}</p>}
+      {refreshing && !usage.account && (
+        <p className="limits-state" role="status">
+          {USAGE_WORDS.loading}
+        </p>
+      )}
+      {usage?.state === 'error' && !usage.account && (
+        <p className="runtime-feedback-error">{USAGE_WORDS.refreshFailed}</p>
+      )}
+      {stale && (
+        <p className="limits-stale" role="status">
+          {staleText(usage?.observedAt, now, usage?.account?.errorReason)}
+        </p>
+      )}
+      {usage?.account && (
+        <AccountLimit account={usage.account} globalStale={stale || refreshing} now={now} />
+      )}
+    </>
+  );
+};
 
 type AccountLimitsContentProps = { usage?: ProviderUsageSnapshot };
 
 export const AccountLimitsContent: React.FC<AccountLimitsContentProps> = ({ usage }) => {
   const now = useNow(5000);
-  const refreshing = usage?.state === 'loading';
-  const stale = !refreshing && usage?.stale;
-
   const provider = usage?.providerId ? usageAccountLabel(usage.providerId) : 'Account limits';
 
   return (
@@ -167,15 +172,7 @@ export const AccountLimitsContent: React.FC<AccountLimitsContentProps> = ({ usag
           <span className="limits-account-name">{usage.account.accountName}</span>
         )}
       </Heading>
-      <UsageNotices usage={usage} stale={stale} now={now} />
-
-      {usage?.account && (
-        <AccountLimit
-          account={usage.account}
-          globalStale={Boolean(stale) || refreshing}
-          now={now}
-        />
-      )}
+      <UsageLimits usage={usage} now={now} />
     </>
   );
 };

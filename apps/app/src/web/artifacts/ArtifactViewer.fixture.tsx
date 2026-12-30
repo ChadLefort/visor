@@ -15,12 +15,6 @@ import '@visor/ui/assets/styles/components.css';
 
 import { ArtifactViewer } from './ArtifactViewer';
 
-const viewport = document.createElement('meta');
-
-viewport.name = 'viewport';
-viewport.content = 'width=device-width, initial-scale=1';
-document.head.append(viewport);
-
 const summary = (id: string, title: string, kind: ArtifactSummary['kind']): ArtifactSummary => ({
   id,
   title,

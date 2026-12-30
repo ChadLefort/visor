@@ -1,20 +1,20 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ModelMark } from '@visor/shared/models/model-availability';
-import type { ModelOption } from '@visor/shared/models/model-options';
+import type { ModelOption, ThinkingLevel } from '@visor/shared/models/model-options';
 import { Toasts } from '@visor/ui/toasts/Toasts';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import { WithRouter } from '~/web/router/test-router.fixture';
 import { useVimNavigation } from '~/web/vim/useVimNavigation';
 import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 
 import { ModelPicker } from './ModelPicker';
-import { PickerRouter } from './picker-router.fixture';
-import { RuntimePicker } from './RuntimePicker';
+import { ThinkingPicker } from './ThinkingPicker';
 import '../assets/statusline.css';
 
 const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
@@ -85,11 +85,11 @@ export const ModelPickerFixture = () => {
   const [selected, setSelected] = useState<ModelOption | undefined>(models[0]);
   const [defaults, setDefaults] = useState(false);
   const [catalog, setCatalog] = useState<keyof typeof catalogs>('large');
-  const [level, setLevel] = useState('unlisted');
+  const [level, setLevel] = useState<ThinkingLevel>();
   const [refused, setRefused] = useState(false);
 
   return (
-    <PickerRouter>
+    <WithRouter>
       <button type="button" onClick={() => setDefaults(!defaults)}>
         Switch context
       </button>
@@ -132,22 +132,14 @@ export const ModelPickerFixture = () => {
         onChange={setSelected}
         onClear={defaults ? () => setSelected(undefined) : undefined}
       />
-      <output aria-label="Selected thinking">{level}</output>
-      <RuntimePicker
-        label="Thinking"
-        className="fixture-thinking"
-        icon={null}
+      <output aria-label="Selected thinking">{level ?? 'none'}</output>
+      <ThinkingPicker
+        levels={['off', 'high']}
         value={level}
-        displayValue="Custom level"
-        options={[
-          { id: 'off', label: 'Off', description: 'No thinking' },
-          { id: 'disabled', label: 'Unavailable', isDisabled: true },
-          { id: 'high', label: 'High', description: 'Think before answering' },
-        ]}
         isDisabled={false}
         onChange={setLevel}
       />
-    </PickerRouter>
+    </WithRouter>
   );
 };
 

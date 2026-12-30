@@ -11,7 +11,7 @@ import { ChevronRight } from 'lucide-react';
 import { useId } from 'react';
 import type { FC } from 'react';
 
-import { AccountLimit, UsageNotices } from '~/web/runs/statusline/AccountLimits';
+import { UsageLimits } from '~/web/runs/statusline/AccountLimits';
 import { Sparkline } from '~/web/shared/charts/Sparkline';
 import { useNow } from '~/web/shared/useNow';
 
@@ -60,8 +60,6 @@ export const ProviderCard: FC<ProviderCardProps> = ({
   const heading = useId();
   const now = useNow(5000);
   const label = usageAccountLabel(provider);
-  const refreshing = usage?.state === 'loading';
-  const stale = !refreshing && Boolean(usage?.stale);
 
   return (
     <li className="usage-card" aria-labelledby={heading}>
@@ -83,10 +81,7 @@ export const ProviderCard: FC<ProviderCardProps> = ({
       </header>
       {usage && (
         <div className="usage-card-limits limits-dialog">
-          <UsageNotices usage={usage} stale={stale} now={now} />
-          {usage.account && (
-            <AccountLimit account={usage.account} globalStale={stale || refreshing} now={now} />
-          )}
+          <UsageLimits usage={usage} now={now} />
         </div>
       )}
       {spend && <SpendStrip spend={spend} tone={tone} days={days} />}

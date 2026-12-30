@@ -16,11 +16,6 @@ import { InstanceFrame } from './InstanceFrame';
 const params = new URL(location.href).searchParams;
 const remote = params.get('remote')!;
 const peer = 'https://mac-m1.example.test';
-const viewport = document.createElement('meta');
-
-viewport.name = 'viewport';
-viewport.content = 'width=device-width, initial-scale=1';
-document.head.append(viewport);
 
 window.visorDesktop = fakeDesktopBridge({
   instances: [

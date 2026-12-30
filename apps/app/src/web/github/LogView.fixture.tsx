@@ -12,12 +12,6 @@ import '@visor/ui/assets/styles/components.css';
 import { LogView } from './LogView';
 import './log-editor.fixture.css';
 
-const viewport = document.createElement('meta');
-
-viewport.name = 'viewport';
-viewport.content = 'width=device-width, initial-scale=1';
-document.head.append(viewport);
-
 const lines = Array.from({ length: 50_100 }, (_, index) => {
   const prefix = index === 0 ? '##[group]' : index === 1 ? '##[error]' : '';
 

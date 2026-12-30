@@ -25,12 +25,6 @@ import { DashboardSearchSchema } from '~/web/router/search';
 import { sidebarRouteDashboard } from '~/web/shell/sidebar-routes-data.fixture';
 import { holdWorkspaceMain } from '~/web/shell/workspace-elements';
 
-const viewport = document.createElement('meta');
-
-viewport.name = 'viewport';
-viewport.content = 'width=device-width, initial-scale=1';
-document.head.append(viewport);
-
 const params = new URLSearchParams(location.search);
 
 setVimMode(params.has('vim'));

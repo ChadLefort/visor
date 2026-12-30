@@ -13,6 +13,7 @@ import type { Command } from '@visor/ui/commands/registry';
 import { GitBranch, GitFork, Pencil } from 'lucide-react';
 import { use, useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
+import { shallow } from 'zustand/shallow';
 
 import { archiveMenuItem, useArchiveConversations } from '~/web/archive/archive';
 import { useOpenCode } from '~/web/code/hooks';
@@ -45,10 +46,7 @@ const gitCommands = (panel: RunPanelControl): Command[] => [
 ];
 
 export const useToolbarState = (ticket: Ticket, dashboard?: Dashboard) => {
-  const [forkOpen, setForkOpen] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
-  const [removeOpen, setRemoveOpen] = useState(false);
-  const [renameOpen, setRenameOpen] = useState(false);
+  const [dialog, setDialog] = useState<'fork' | 'delete' | 'remove' | 'rename'>();
   const titleRef = useRef<Element | null>(null);
   const chat = isChat(ticket);
   const coding = hasRepository(ticket);
@@ -74,13 +72,14 @@ export const useToolbarState = (ticket: Ticket, dashboard?: Dashboard) => {
 
   const openRename = () => {
     titleRef.current = shownTitle(ticket.key);
-    setRenameOpen(titleRef.current !== null);
+
+    if (titleRef.current) setDialog('rename');
   };
 
   useCommands([
     ...(coding ? gitCommands(panel) : []),
     ...(canFork
-      ? [{ id: 'fork', label: 'Fork to Pi', icon: GitFork, run: () => setForkOpen(true) }]
+      ? [{ id: 'fork', label: 'Fork to Pi', icon: GitFork, run: () => setDialog('fork') }]
       : []),
     ...(chat ? [{ id: 'rename-chat', label: 'Rename chat', icon: Pencil, run: openRename }] : []),
     {
@@ -93,14 +92,9 @@ export const useToolbarState = (ticket: Ticket, dashboard?: Dashboard) => {
   ]);
 
   return {
-    forkOpen,
-    setForkOpen,
-    deleteOpen,
-    setDeleteOpen,
-    removeOpen,
-    setRemoveOpen,
-    renameOpen,
-    setRenameOpen,
+    dialog,
+    openDialog: setDialog,
+    closeDialog: () => setDialog(undefined),
     openRename,
     titleRef,
     chat,
@@ -118,15 +112,7 @@ export const useToolbarState = (ticket: Ticket, dashboard?: Dashboard) => {
 
 export type ToolbarState = ReturnType<typeof useToolbarState>;
 
-export type ToolbarVisibility = {
-  workflow: boolean;
-  code: boolean;
-  focus: boolean;
-  details: boolean;
-  terminal: boolean;
-};
-
-const readVisibility = (toolbar: HTMLElement): ToolbarVisibility => {
+const readVisibility = (toolbar: HTMLElement) => {
   const shown = (selector: string) =>
     Array.from(toolbar.querySelectorAll(selector)).some(
       (element) => element.getClientRects().length > 0,
@@ -140,6 +126,8 @@ const readVisibility = (toolbar: HTMLElement): ToolbarVisibility => {
     terminal: shown('[data-toolbar-action="terminal"]'),
   };
 };
+
+export type ToolbarVisibility = ReturnType<typeof readVisibility>;
 
 export const useToolbarVisibility = (ref: RefObject<HTMLDivElement | null>) => {
   const [visible, setVisible] = useState<ToolbarVisibility>({
@@ -158,19 +146,7 @@ export const useToolbarVisibility = (ref: RefObject<HTMLDivElement | null>) => {
     const update = () => {
       const next = readVisibility(toolbar);
 
-      setVisible((current) => {
-        if (
-          current.workflow === next.workflow &&
-          current.code === next.code &&
-          current.focus === next.focus &&
-          current.details === next.details &&
-          current.terminal === next.terminal
-        ) {
-          return current;
-        }
-
-        return next;
-      });
+      setVisible((current) => (shallow(current, next) ? current : next));
     };
 
     const observer = new ResizeObserver(update);

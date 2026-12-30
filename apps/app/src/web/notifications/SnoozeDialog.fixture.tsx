@@ -14,12 +14,6 @@ import { Button } from 'react-aria-components';
 import { snoozeMenuItem, useSnoozeConversations } from './snooze';
 import { SnoozeDialog } from './SnoozeDialog';
 
-const viewport = document.createElement('meta');
-
-viewport.name = 'viewport';
-viewport.content = 'width=device-width, initial-scale=1';
-document.head.append(viewport);
-
 const Fixture = () => {
   const openMenu = useContextMenu();
   const snooze = useSnoozeConversations();

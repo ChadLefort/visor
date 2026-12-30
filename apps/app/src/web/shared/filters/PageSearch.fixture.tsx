@@ -206,11 +206,7 @@ export const pageSearchRoutes = (root: AnyRootRoute) => {
 
 if (document.getElementById('root')) {
   const fixtureParams = new URLSearchParams(location.search);
-  const viewport = document.createElement('meta');
 
-  viewport.name = 'viewport';
-  viewport.content = 'width=device-width, initial-scale=1';
-  document.head.append(viewport);
   document.addEventListener('keydown', (event) => {
     if (runShortcut(event)) event.preventDefault();
   });

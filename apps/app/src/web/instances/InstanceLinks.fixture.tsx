@@ -24,11 +24,6 @@ import { InstanceLinks } from './InstanceLinks';
 
 const params = new URL(location.href).searchParams;
 const remote = params.get('remote') ?? '';
-const viewport = document.createElement('meta');
-
-viewport.name = 'viewport';
-viewport.content = 'width=device-width, initial-scale=1';
-document.head.append(viewport);
 
 if (params.has('desktop')) {
   window.visorDesktop = fakeDesktopBridge({

@@ -9,12 +9,6 @@ import { Sidebar } from '~/web/shell/Sidebar';
 import { openPage } from '~/web/testing/page.fixture';
 import { seedAgentNeeds } from '~/web/tickets/needs-seed.fixture';
 
-const viewport = document.createElement('meta');
-
-viewport.name = 'viewport';
-viewport.content = 'width=device-width, initial-scale=1';
-document.head.append(viewport);
-
 const data = {
   ...dashboard,
   tickets: [

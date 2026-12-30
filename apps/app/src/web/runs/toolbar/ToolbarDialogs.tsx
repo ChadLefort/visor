@@ -39,10 +39,13 @@ export const ToolbarDialogs: FC<ToolbarDialogsProps> = ({
   toolbar,
   overflowRef,
 }) => {
-  const dialogOpen =
-    toolbar.forkOpen || toolbar.deleteOpen || toolbar.removeOpen || toolbar.renameOpen;
+  const { dialog } = toolbar;
 
-  useFocusOverflowOnClose(dialogOpen, overflowRef);
+  const onOpenChange = (open: boolean) => {
+    if (!open) toolbar.closeDialog();
+  };
+
+  useFocusOverflowOnClose(dialog !== undefined, overflowRef);
 
   return (
     <>
@@ -51,14 +54,14 @@ export const ToolbarDialogs: FC<ToolbarDialogsProps> = ({
           key={ticket.key}
           ticketKey={ticket.key}
           label={toolbar.forkLabel}
-          isOpen={toolbar.forkOpen}
-          onOpenChange={toolbar.setForkOpen}
+          isOpen={dialog === 'fork'}
+          onOpenChange={onOpenChange}
         />
       )}
-      {toolbar.localTask && toolbar.deleteOpen && (
+      {toolbar.localTask && dialog === 'delete' && (
         <DeleteLocalTask
           task={toolbar.localTask}
-          onOpenChange={toolbar.setDeleteOpen}
+          onOpenChange={onOpenChange}
           onDeleted={onLocalTaskDeleted}
         />
       )}
@@ -66,14 +69,14 @@ export const ToolbarDialogs: FC<ToolbarDialogsProps> = ({
         <RenameChat
           chat={ticket}
           anchorRef={toolbar.titleRef}
-          isOpen={toolbar.renameOpen}
-          onOpenChange={toolbar.setRenameOpen}
+          isOpen={dialog === 'rename'}
+          onOpenChange={onOpenChange}
         />
       )}
       <RemoveTicket
         ticket={ticket}
-        isOpen={toolbar.removeOpen}
-        onOpenChange={toolbar.setRemoveOpen}
+        isOpen={dialog === 'remove'}
+        onOpenChange={onOpenChange}
         onRemoved={onLocalTaskDeleted}
       />
     </>

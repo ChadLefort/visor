@@ -264,7 +264,7 @@ const RemoveMenuItem = ({ toolbar }: RemoveMenuItemProps) => {
         id="delete-local-task"
         className="run-action-danger"
         textValue="Delete local task"
-        onAction={() => toolbar.setDeleteOpen(true)}
+        onAction={() => toolbar.openDialog('delete')}
       >
         <Trash2 size={16} aria-hidden="true" />
         <Text slot="label">Delete local task</Text>
@@ -277,7 +277,7 @@ const RemoveMenuItem = ({ toolbar }: RemoveMenuItemProps) => {
       id="remove"
       className="run-action-danger"
       textValue="Remove"
-      onAction={() => toolbar.setRemoveOpen(true)}
+      onAction={() => toolbar.openDialog('remove')}
     >
       <Trash2 size={16} aria-hidden="true" />
       <Text slot="label">Remove</Text>

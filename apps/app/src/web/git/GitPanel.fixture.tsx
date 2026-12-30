@@ -8,7 +8,7 @@ import { createRoot } from 'react-dom/client';
 
 import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
-import { PickerRouter } from '~/web/runs/model/picker-router.fixture';
+import { WithRouter } from '~/web/router/test-router.fixture';
 import { useVimNavigation } from '~/web/vim/useVimNavigation';
 
 import '~/web/assets/styles/styles.css';
@@ -142,10 +142,10 @@ if (element) {
     <PreferencesProvider>
       <QueryClientProvider client={client}>
         <ContextMenuProvider>
-          <PickerRouter>
+          <WithRouter>
             <Fixture />
             <Toasts />
-          </PickerRouter>
+          </WithRouter>
         </ContextMenuProvider>
       </QueryClientProvider>
     </PreferencesProvider>,

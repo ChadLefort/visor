@@ -1,16 +1,16 @@
-import { QueryClient } from '@tanstack/react-query';
-import { createRootRoute, createRoute, Outlet, useLocation } from '@tanstack/react-router';
-import type { AnyRootRoute } from '@tanstack/react-router';
+import { QueryClient } from "@tanstack/react-query";
+import { createRootRoute, createRoute, Outlet, useLocation } from "@tanstack/react-router";
+import type { AnyRootRoute } from "@tanstack/react-router";
 
-import { Route } from '~/routes/_workspace.calendar';
-import { DASHBOARD_KEY } from '~/web/data/query-keys';
-import { holdWorkspaceMain } from '~/web/shell/workspace-elements';
-import { openPage } from '~/web/testing/page.fixture';
-import { VimKeys } from '~/web/vim/VimKeys.fixture';
+import { Route } from "~/routes/_workspace.calendar";
+import { DASHBOARD_KEY } from "~/web/data/query-keys";
+import { holdWorkspaceMain } from "~/web/shell/workspace-elements";
+import { openPage } from "~/web/testing/page.fixture";
+import { VimKeys } from "~/web/vim/VimKeys.fixture";
 
-import { CalendarPage } from './CalendarPage';
-import { fixtureCronDashboard, fixtureDashboard } from './event.fixture';
-import { CALENDAR_KEY } from './hooks';
+import { CalendarPage } from "./CalendarPage";
+import { fixtureCronDashboard, fixtureDashboard } from "./event.fixture";
+import { CALENDAR_KEY } from "./hooks";
 
 export const CalendarShell = () => {
   const location = useLocation();
@@ -22,7 +22,7 @@ export const CalendarShell = () => {
       data-app-shell
     >
       <VimKeys />
-      <div className="workspace-main" ref={holdWorkspaceMain} style={{ width: '100%' }}>
+      <div className="workspace-main" ref={holdWorkspaceMain} style={{ width: "100%" }}>
         <main className="main-content">
           <Outlet />
         </main>
@@ -32,18 +32,18 @@ export const CalendarShell = () => {
 };
 
 export const calendarRoutes = (root: AnyRootRoute) => {
-  const workspace = createRoute({ getParentRoute: () => root, id: '_workspace' });
+  const workspace = createRoute({ getParentRoute: () => root, id: "_workspace" });
 
   const calendar = createRoute({
     getParentRoute: () => workspace,
-    path: '/calendar',
+    path: "/calendar",
     component: CalendarPage,
     validateSearch: Route.options.validateSearch,
   });
 
   const destination = createRoute({
     getParentRoute: () => workspace,
-    path: '$',
+    path: "$",
     component: () => <p>Normal workspace destination</p>,
   });
 
@@ -61,23 +61,17 @@ export const calendarClient = (crons: boolean) => {
   return client;
 };
 
-if (document.getElementById('root')) {
-  const viewport = document.createElement('meta');
-
-  viewport.name = 'viewport';
-  viewport.content = 'width=device-width, initial-scale=1';
-  document.head.append(viewport);
-
+if (document.getElementById("root")) {
   const initialSearch = new URLSearchParams(location.search);
-  const client = calendarClient(initialSearch.has('crons'));
+  const client = calendarClient(initialSearch.has("crons"));
 
-  window.addEventListener('refresh-calendar', () => {
+  window.addEventListener("refresh-calendar", () => {
     void client.invalidateQueries({ queryKey: CALENDAR_KEY });
   });
 
-  initialSearch.delete('crons');
+  initialSearch.delete("crons");
 
-  if (!initialSearch.has('date')) initialSearch.set('date', '2030-04-15');
+  if (!initialSearch.has("date")) initialSearch.set("date", "2030-04-15");
 
   const root = createRootRoute({ component: CalendarShell });
 
