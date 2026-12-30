@@ -53,30 +53,16 @@
     let prompt: String
     @Binding var text: String
     var width = PopoverWidth.rich
-    @Environment(\.vimKeys) private var vim
-    @FocusState private var typing: Bool
+    @State private var typing = false
 
     var body: some View {
-      let vimMode = vim?.mode(typing: typing)
-
-      HStack(spacing: Space.sm) {
-        Image(systemName: "magnifyingglass").font(.system(size: 12.5)).foregroundStyle(Palette.dim)
-        TextField(prompt, text: $text).fieldText().focused($typing)
-
-        if !text.isEmpty {
-          Button("Clear", systemImage: "xmark.circle.fill") { text = "" }
-            .labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(Palette.dim)
-            .hint("Clear search")
-        }
-      }
-      .searchGlass()
-      .vimFieldRing(mode: vimMode, in: Capsule())
-      .vimTextField(TextVimRegistration(kind: .field, multiline: false, styled: true))
-      .padding([.horizontal, .top], Space.xs)
-      .padding(.bottom, Space.xxs)
-      .frame(width: width)
-      .popoverSurface()
-      .task { typing = true }
+      DeskSearchField(prompt: prompt, text: $text, width: nil, focusRequest: $typing)
+        .environment(\.toolbarItemSpaced, true)
+        .padding([.horizontal, .top], Space.xs)
+        .padding(.bottom, Space.xxs)
+        .frame(width: width)
+        .popoverSurface()
+        .task { typing = true }
     }
   }
 
@@ -180,12 +166,6 @@
       self.init(title, detail: detail, selected: selected, highlighted: highlighted, action: action, lead: lead) {
         EmptyView()
       }
-    }
-  }
-
-  struct PopoverSeparator: View {
-    var body: some View {
-      Rectangle().fill(Palette.text.opacity(0.08)).frame(height: 1)
     }
   }
 

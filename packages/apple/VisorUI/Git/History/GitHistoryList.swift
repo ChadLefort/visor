@@ -52,7 +52,7 @@ struct GitHistoryList: View {
             GitBranchRow(git: git, status: status, client: client)
               .padding(.vertical, Space.xs)
 
-            if !git.history.isEmpty { SidebarDivider() }
+            if !git.history.isEmpty { DeskDivider() }
           }
 
           if !git.history.isEmpty {

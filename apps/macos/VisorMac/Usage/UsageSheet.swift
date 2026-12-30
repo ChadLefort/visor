@@ -15,7 +15,7 @@ struct UsageSheet: View {
         UsageLimitRows(usage: usage).padding(.horizontal, Space.md).padding(.bottom, Space.sm)
 
         if let account = usage.account, account.needsSignIn, let provider = usage.providerId {
-          PopoverSeparator()
+          DeskDivider()
           PopoverRow("Sign in again") {
             guard let app else { return }
 

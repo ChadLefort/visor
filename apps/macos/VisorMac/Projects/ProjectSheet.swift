@@ -21,7 +21,7 @@ struct ProjectSheet: View {
     PopoverPanel(width: PopoverWidth.rich, maxHeight: 680) {
       heading
 
-      PopoverSeparator()
+      DeskDivider()
 
       field("Display name") {
         TextField("Project name", text: $edit.name).onSubmit(submit)
@@ -52,7 +52,7 @@ struct ProjectSheet: View {
 
       if let budget = settings.value.flatMap({ MemoryBudget.project(in: $0.settings) }) { memoryBudget(budget) }
 
-      PopoverSeparator()
+      DeskDivider()
 
       HStack(spacing: Space.xs) {
         Spacer()

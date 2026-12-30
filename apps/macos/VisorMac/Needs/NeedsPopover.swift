@@ -26,7 +26,7 @@ struct NeedsPopover: View {
         ScrollView {
           VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
-              if index > 0 { PopoverSeparator() }
+              if index > 0 { DeskDivider() }
 
               if groups.count > 1 {
                 PopoverHeading(group.title, note: "\(group.rows.count)")

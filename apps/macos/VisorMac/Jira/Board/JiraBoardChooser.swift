@@ -44,7 +44,7 @@ struct JiraBoardChooser: View {
         if let problem = status { PopoverNote(problem) }
 
         ForEach(Array(groups.enumerated()), id: \.offset) { index, group in
-          if index > 0 { PopoverSeparator() }
+          if index > 0 { DeskDivider() }
           PopoverHeading(group.title, note: group.note)
 
           ForEach(group.boards) { board in
@@ -67,7 +67,7 @@ struct JiraBoardChooser: View {
           }
         }
 
-        PopoverSeparator()
+        DeskDivider()
         PopoverRow("Refresh boards") {
           Task { await boards.refresh(app, changed: changed) }
         } lead: {

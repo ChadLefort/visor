@@ -64,7 +64,7 @@ struct FrameSettingsPage: View {
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .scrollContentBackground(.hidden)
-    .edgeFades()
+    .scrollEdgeFades()
   }
 
   private var headerBar: some View {
@@ -213,11 +213,11 @@ private struct FrameSettingsSkeleton: View {
       }
 
       HStack(spacing: 16) {
-        cardGhost(lines: 4, label: nil)
-        cardGhost(lines: 4, label: nil)
+        cardGhost(lines: 4)
+        cardGhost(lines: 4)
       }
 
-      cardGhost(lines: 2, label: nil)
+      cardGhost(lines: 2)
     }
   }
 
@@ -235,13 +235,13 @@ private struct FrameSettingsSkeleton: View {
     }
   }
 
-  private func cardGhost(lines: Int, label: String?) -> some View {
+  private func cardGhost(lines: Int) -> some View {
     VStack(alignment: .leading, spacing: 12) {
       ForEach(0..<lines, id: \.self) { index in
         Text(GhostSamples.line(index))
           .font(.desk(.row))
           .lineLimit(1)
-          .ghost(index + 3, label: index == 0 ? label : nil)
+          .ghost(index + 3)
       }
     }
     .padding(20)

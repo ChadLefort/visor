@@ -128,7 +128,7 @@ private struct FrameIconSearchPopover: View {
 
     VStack(spacing: 0) {
       PopoverSearchField(prompt: "Search icons", text: $query, width: 260)
-      PopoverSeparator()
+      DeskDivider()
 
       PopoverPanel(width: 260, maxHeight: 320) {
         if found.isEmpty {

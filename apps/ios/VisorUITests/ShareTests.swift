@@ -1,9 +1,6 @@
 import XCTest
 
 final class ShareTests: DemoTestCase {
-  // oxlint-disable-next-line visor/comments
-  /// Shares a page from Safari into Visor through the share extension, which reads the sign-in the
-  /// app left in the app group.
   func testShareFromSafari() throws {
     app.launch()
     XCTAssertTrue(app.staticTexts["Needs you"].waitForExistence(timeout: 15))

@@ -19,7 +19,7 @@ struct GitDrawer: View {
       .frame(maxWidth: .infinity)
       .padding(.bottom, Space.sm)
 
-      SidebarDivider()
+      DeskDivider()
 
       switch tab {
       case .history: GitHistoryTab(git: git, client: client, compare: nil, open: openCommit)

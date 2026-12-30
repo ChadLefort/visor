@@ -1,37 +1,33 @@
-import SwiftUI
+#if os(iOS)
+  import SwiftUI
 
-struct SearchField<Accessory: View>: View {
-  @Environment(\.searchInBarFocus) private var barFocus
-  let prompt: String
-  @Binding var text: String
-  let identifier: String
-  let accessory: Accessory
-  @FocusState private var typing: Bool
+  struct SearchField<Accessory: View>: View {
+    @Environment(\.searchInBarFocus) private var barFocus
+    let prompt: String
+    @Binding var text: String
+    let identifier: String
+    let accessory: Accessory
+    @FocusState private var typing: Bool
 
-  init(
-    _ prompt: String, text: Binding<String>, identifier: String = "search",
-    @ViewBuilder accessory: () -> Accessory = { EmptyView() }
-  ) {
-    self.prompt = prompt
-    _text = text
-    self.identifier = identifier
-    self.accessory = accessory()
-  }
+    init(
+      _ prompt: String, text: Binding<String>, identifier: String = "search",
+      @ViewBuilder accessory: () -> Accessory = { EmptyView() }
+    ) {
+      self.prompt = prompt
+      _text = text
+      self.identifier = identifier
+      self.accessory = accessory()
+    }
 
-  var body: some View {
-    bar.onAppear {
-      if let barFocus, barFocus.wrappedValue {
-        typing = true
-        barFocus.wrappedValue = false
+    var body: some View {
+      bar.onAppear {
+        if let barFocus, barFocus.wrappedValue {
+          typing = true
+          barFocus.wrappedValue = false
+        }
       }
     }
-  }
 
-  #if os(macOS)
-    // oxlint-disable-next-line visor/comments -- macOS ends editing on a click outside the field
-    // A click anywhere else ends a Mac's typing.
-    private var bar: some View { field }
-  #else
     private var bar: some View {
       GlassEffectContainer {
         HStack(spacing: 8) {
@@ -52,56 +48,45 @@ struct SearchField<Accessory: View>: View {
       }
       .animation(.snappy, value: typing)
     }
-  #endif
 
-  private var field: some View {
-    HStack(spacing: 8) {
-      Image(systemName: "magnifyingglass").foregroundStyle(Palette.dim).accessibilityHidden(true)
+    private var field: some View {
+      HStack(spacing: 8) {
+        Image(systemName: "magnifyingglass").foregroundStyle(Palette.dim).accessibilityHidden(true)
 
-      TextField(prompt, text: $text)
-        .focused($typing)
-        .verbatimInput()
-        .submitLabel(.search)
-        #if !os(macOS)
+        TextField(prompt, text: $text)
+          .focused($typing)
+          .verbatimInput()
+          .submitLabel(.search)
           .font(.subheadline)
-        #endif
-        .accessibilityAddTraits(.isSearchField)
-        .accessibilityIdentifier(identifier)
+          .accessibilityAddTraits(.isSearchField)
+          .accessibilityIdentifier(identifier)
 
-      #if os(macOS)
-        VimFieldBadge(focused: typing)
-      #endif
+        if !text.isEmpty {
+          Button("Clear", systemImage: "xmark.circle.fill") { text = "" }
+            .labelStyle(.iconOnly)
+            .hint("Clear search")
+            .buttonStyle(.plain)
+            .foregroundStyle(Palette.dim)
+        }
 
-      if !text.isEmpty {
-        Button("Clear", systemImage: "xmark.circle.fill") { text = "" }
-          .labelStyle(.iconOnly)
-          .hint("Clear search")
-          .buttonStyle(.plain)
-          .foregroundStyle(Palette.dim)
+        accessory
       }
-
-      accessory
-    }
-    #if os(macOS)
-      .searchGlass()
-      .vimFieldChrome(focused: typing, in: Capsule(), badge: nil)
-    #else
       .padding(.leading, 14)
       .padding(.trailing, 10)
       .frame(minHeight: 44)
       .controlGlass(in: .capsule)
-    #endif
+    }
   }
-}
 
-extension View {
-  func searchBar<Bar: View>(@ViewBuilder _ bar: () -> Bar) -> some View {
-    let content = bar()
+  extension View {
+    func searchBar<Bar: View>(@ViewBuilder _ bar: () -> Bar) -> some View {
+      let content = bar()
 
-    return pinnedBar(.top) { VStack(alignment: .leading, spacing: 6) { content } }
+      return pinnedBar(.top) { VStack(alignment: .leading, spacing: 6) { content } }
+    }
   }
-}
 
-extension EnvironmentValues {
-  @Entry var searchInBarFocus: Binding<Bool>? = nil
-}
+  extension EnvironmentValues {
+    @Entry var searchInBarFocus: Binding<Bool>? = nil
+  }
+#endif

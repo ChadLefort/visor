@@ -180,7 +180,6 @@
 
   struct DeskGroupButtonStyle: ButtonStyle {
     var prominent = false
-    var tint = Palette.accent
     @Environment(\.isEnabled) private var enabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -195,7 +194,7 @@
     }
 
     private func background(_ configuration: Configuration) -> Color {
-      if prominent { return configuration.isPressed ? tint.opacity(0.8) : tint }
+      if prominent { return configuration.isPressed ? Palette.accent.opacity(0.8) : Palette.accent }
 
       return configuration.isPressed ? Palette.text.opacity(0.14) : .clear
     }
@@ -248,34 +247,27 @@
     }
   }
 
-  struct DeskSection<Content: View, Accessory: View>: View {
+  struct DeskSection<Content: View>: View {
     let title: String
-    @ViewBuilder let accessory: Accessory
     @ViewBuilder let content: Content
 
-    init(_ title: String, @ViewBuilder accessory: () -> Accessory, @ViewBuilder content: () -> Content) {
+    init(_ title: String, @ViewBuilder content: () -> Content) {
       self.title = title
-      self.accessory = accessory()
       self.content = content()
     }
 
     var body: some View {
       VStack(alignment: .leading, spacing: Space.headingGap) {
-        HStack(spacing: Space.xs) {
-          Text(title).heading(.section)
-          Spacer(minLength: 0)
-          accessory.font(.desk(.caption)).buttonStyle(.borderless).foregroundStyle(Palette.accent)
-        }
-
+        Text(title).heading(.section)
         content
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
   }
 
-  extension DeskSection where Accessory == EmptyView {
-    init(_ title: String, @ViewBuilder content: () -> Content) {
-      self.init(title, accessory: { EmptyView() }, content: content)
+  struct DeskDivider: View {
+    var body: some View {
+      Rectangle().fill(Palette.text.opacity(0.08)).frame(height: 1)
     }
   }
 

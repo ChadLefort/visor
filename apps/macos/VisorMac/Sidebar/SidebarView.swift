@@ -176,10 +176,6 @@ private struct SearchedConversations: View {
   }
 }
 
-extension View {
-  func fadesAtFoot() -> some View { scrollEdgeFades() }
-}
-
 private struct ConversationGroups: View {
   @Environment(AppModel.self) private var app
   @Environment(VimFocus.self) private var vimFocus
@@ -279,7 +275,6 @@ private struct ConversationGroups: View {
     .onChange(of: app.dashboard?.projects) { projects.settle() }
     .listStyle(.sidebar)
     // oxlint-disable-next-line visor/comments -- AppStorage hands the List the change outside the header animation
-    // AppStorage hands the List the change outside the header's animation.
     .animation(still ? nil : DeskMotion.panel, value: folded.ids)
     .scrollContentBackground(.hidden)
     .environment(\.defaultMinListRowHeight, SidebarRowLabel.height)
@@ -469,7 +464,7 @@ private struct SidebarHeader: View {
     let project = known ?? group.project.map(Project.init)
 
     VStack(alignment: .leading, spacing: Space.sm) {
-      if ruled { SidebarDivider() }
+      if ruled { DeskDivider() }
 
       Group {
         if let project {

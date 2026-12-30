@@ -92,11 +92,11 @@ struct ModelPopover: View {
 
       filters(providers: snapshot.providers)
 
-      PopoverSeparator()
+      DeskDivider()
 
       listView(snapshot)
 
-      PopoverSeparator()
+      DeskDivider()
 
       footer(snapshot)
     }

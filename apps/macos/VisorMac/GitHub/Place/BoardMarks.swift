@@ -125,6 +125,19 @@ struct GitBranchGlyph: View {
   }
 }
 
+extension Image {
+  // oxlint-disable-next-line visor/comments -- a Label's icon takes its size and color from an Image
+  static var gitBranch: Image {
+    let size = CGSize(width: 18, height: 18)
+
+    return Image(size: size, label: Text("Branch")) { context in
+      let path = BranchPath().path(in: CGRect(origin: .zero, size: size))
+
+      context.stroke(path, with: .foreground, style: StrokeStyle(lineWidth: 1.7 * size.width / 24, lineCap: .round))
+    }
+  }
+}
+
 nonisolated private struct BranchPath: Shape {
   func path(in rect: CGRect) -> Path {
     let unit = min(rect.width, rect.height) / 24

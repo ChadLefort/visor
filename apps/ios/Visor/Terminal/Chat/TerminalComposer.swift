@@ -23,7 +23,8 @@ struct TerminalComposer: View {
     @Bindable var draft = draft
 
     ComposerCard(
-      text: $draft.text, focused: focused, placeholder: "Write to the terminal", mode: .terminal(back: back),
+      textSource: .binding($draft.text), focused: focused, placeholder: "Write to the terminal",
+      mode: .terminal(back: back),
       dictation: host.keyboard.dictation, canSend: draft.canSend, attach: { draft.attaching = true },
       tray: draft.tray(onDismiss: refocus), showDictationAlert: false, send: send
     )

@@ -41,7 +41,8 @@ struct SubagentReplyField: View {
       if let error { Text(error).font(.desk(.caption)).foregroundStyle(Palette.red) }
 
       ComposerCard<EmptyView>(
-        text: $text, focused: $focused, placeholder: prompt, dictation: dictation, canSend: !empty && !sending,
+        textSource: .binding($text), focused: $focused, placeholder: prompt, dictation: dictation,
+        canSend: !empty && !sending,
         chips: nil, send: submit, slim: !dictation.active
       )
       .composerControls()

@@ -55,7 +55,7 @@ struct SettingsSidebar: View {
       .padding(.bottom, Space.xxxl)
     }
     .scrollIndicators(.automatic)
-    .fadesAtFoot()
+    .scrollEdgeFades()
     .overlay {
       if shownGroups.isEmpty { ContentUnavailableView.search(text: settings.query) }
     }

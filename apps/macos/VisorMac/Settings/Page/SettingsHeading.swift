@@ -83,7 +83,7 @@ struct SettingsPane: ViewModifier {
       // List hands this minimum to its NSTableView as the estimated row height; a tiny one makes the table take every
       // row as on screen, so a long page builds and measures all of its rows before it draws.
       .environment(\.defaultMinListRowHeight, SettingsCard.rowHeight)
-      .edgeFades()
+      .scrollEdgeFades()
       .listSelectionHidden()
       .focusSection()
   }

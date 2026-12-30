@@ -41,7 +41,7 @@ struct PullReviewerList: View {
               }
             }
             .confirmationDialog(
-              "Take back the review request for \(PullReviewersSection.name(reviewer))?",
+              "Take back the review request for \(PullReviewers.name(reviewer))?",
               isPresented: $removing.presents(reviewer), titleVisibility: .visible
             ) {
               Button("Remove reviewer", role: .destructive) { change(.remove, reviewer) }
@@ -59,17 +59,17 @@ struct PullReviewerList: View {
 
       if open {
         if reviewer.state == .requested {
-          Button("Remove \(PullReviewersSection.name(reviewer))", systemImage: "xmark") { removing = reviewer }
+          Button("Remove \(PullReviewers.name(reviewer))", systemImage: "xmark") { removing = reviewer }
             .labelStyle(.iconOnly)
             .buttonStyle(HoverRowStyle(radius: 6))
-            .hint("Remove \(PullReviewersSection.name(reviewer))")
+            .hint("Remove \(PullReviewers.name(reviewer))")
         } else {
-          Button("Ask \(PullReviewersSection.name(reviewer)) again", systemImage: "arrow.clockwise") {
+          Button("Ask \(PullReviewers.name(reviewer)) again", systemImage: "arrow.clockwise") {
             change(.request, reviewer)
           }
           .labelStyle(.iconOnly)
           .buttonStyle(HoverRowStyle(radius: 6))
-          .hint("Ask \(PullReviewersSection.name(reviewer)) again")
+          .hint("Ask \(PullReviewers.name(reviewer)) again")
         }
       }
 
@@ -83,7 +83,7 @@ struct PullReviewerList: View {
 
   private func change(_ action: GithubReviewerAction, _ reviewer: GithubReviewer) {
     Task {
-      if await PullReviewersSection.change(action, reviewer.login, team: reviewer.team, on: detail.pull, app) {
+      if await PullReviewers.change(action, reviewer.login, team: reviewer.team, on: detail.pull, app) {
         await changed()
       }
     }

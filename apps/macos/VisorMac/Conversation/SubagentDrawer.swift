@@ -50,7 +50,7 @@ struct SubagentDrawer: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, Space.sm)
 
-        SidebarDivider()
+        DeskDivider()
       }
 
       if showing == .result, let summary = current.summary {

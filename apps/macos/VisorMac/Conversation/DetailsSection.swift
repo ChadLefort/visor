@@ -25,7 +25,7 @@ struct DetailsSection<Content: View, Accessory: View>: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      if ruled { SidebarDivider().padding(.top, Space.xs) }
+      if ruled { DeskDivider().padding(.top, Space.xs) }
 
       Button {
         DeskMotion.panel { open.toggle() }

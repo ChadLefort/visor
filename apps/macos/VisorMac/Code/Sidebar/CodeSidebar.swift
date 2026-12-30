@@ -269,7 +269,7 @@ private struct DirectorySwitcher: View {
         }
 
         if offersEditor {
-          PopoverSeparator()
+          DeskDivider()
           PopoverRow("Open project in \(ExternalEditor.name)", highlighted: keyed == Self.editor) {
             pick(Self.editor)
           } lead: {

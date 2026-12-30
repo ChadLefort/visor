@@ -77,7 +77,7 @@ struct VmChip: View {
         .padding(.horizontal, Space.sm)
         .padding(.bottom, Space.xs)
 
-        PopoverSeparator()
+        DeskDivider()
 
         if let busy = app.work(on: vm)?.pending(vm) {
           HStack(spacing: Space.xs) {
@@ -104,7 +104,7 @@ struct VmChip: View {
             }
           }
 
-          PopoverSeparator()
+          DeskDivider()
 
           if vm.running {
             PopoverRow("Stop") {
@@ -146,7 +146,7 @@ struct VmChip: View {
             }
           }
 
-          PopoverSeparator()
+          DeskDivider()
 
           if confirming == .remove {
             let deletion = app.deletion(of: vm)

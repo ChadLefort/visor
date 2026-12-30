@@ -22,7 +22,7 @@ struct MarkdownTable: View {
     ViewThatFits(in: .horizontal) {
       DrawnTable(cells: cells, scrolls: false).tableEdges()
       ScrollView(.horizontal, showsIndicators: false) { DrawnTable(cells: cells, scrolls: true).tableEdges() }
-        .horizontalTranscriptFade()
+        .scrollEdgeFades(.horizontal)
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(rows.map { $0.joined(separator: ", ") }.joined(separator: "; "))

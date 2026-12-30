@@ -47,7 +47,7 @@ private struct SettingsCards<Content: View>: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .scrollContentBackground(.hidden)
-        .edgeFades()
+        .scrollEdgeFades()
       }
     }
     .font(.desk(.row))

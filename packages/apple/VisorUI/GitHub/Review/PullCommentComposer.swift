@@ -30,7 +30,8 @@ struct PullCommentComposer: View {
   var body: some View {
     ComposerOverlay(shown: app.pullComment != nil, dismiss: dismiss) {
       ComposerCard(
-        text: $text, focused: $focused, placeholder: placeholder, dictation: dictation, canSend: !trimmed.isEmpty,
+        textSource: .binding($text), focused: $focused, placeholder: placeholder, dictation: dictation,
+        canSend: !trimmed.isEmpty,
         send: send
       )
       .disabled(sending)

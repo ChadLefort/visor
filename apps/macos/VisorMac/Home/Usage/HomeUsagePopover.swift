@@ -15,7 +15,7 @@ struct HomeUsagePopover: View {
       }
 
       VStack(spacing: 0) {
-        PopoverSeparator()
+        DeskDivider()
 
         Button {
           open(nil)

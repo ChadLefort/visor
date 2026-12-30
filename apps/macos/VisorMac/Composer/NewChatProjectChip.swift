@@ -34,7 +34,7 @@ struct NewChatProjectChip: View {
         PopoverHeading("Project")
         row(nil)
 
-        if !projects.isEmpty { PopoverSeparator() }
+        if !projects.isEmpty { DeskDivider() }
 
         ForEach(projects) { row($0) }
       }

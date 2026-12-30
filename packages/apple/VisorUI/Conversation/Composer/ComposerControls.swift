@@ -33,64 +33,6 @@ struct ComposerCard<Chips: View>: View {
   var caret: Binding<TextSelection?>?
   var removeLastClip: (() -> Bool)?
 
-  init(
-    textSource: ComposerTextSource, focused: FocusState<Bool>.Binding, placeholder: String,
-    mode: ComposerMode = .message, dictation: Dictation, canSend: Bool, working: Bool = false,
-    attach: (() -> Void)? = nil, tray: AttachmentTray? = nil, lead: AnyView? = nil, chips: Chips?,
-    send: @escaping () -> Void, stop: @escaping () -> Void = {}, stopLabel: String = "Stop",
-    showDictationAlert: Bool = true, slim: Bool = false, mentions: MentionSources = MentionSources(),
-    onShellTrigger: ((String, Bool) -> Bool)? = nil, onExitShell: (() -> Void)? = nil,
-    onStopShell: (() -> Void)? = nil, onStash: (() -> Void)? = nil, macFocused: Binding<Bool>? = nil,
-    focusRequest: Int = 0, blurRequest: Int = 0, caret: Binding<TextSelection?>? = nil,
-    removeLastClip: (() -> Bool)? = nil
-  ) {
-    self.textSource = textSource
-    self.focused = focused
-    self.placeholder = placeholder
-    self.mode = mode
-    self.dictation = dictation
-    self.canSend = canSend
-    self.working = working
-    self.attach = attach
-    self.tray = tray
-    self.lead = lead
-    self.chips = chips
-    self.send = send
-    self.stop = stop
-    self.stopLabel = stopLabel
-    self.showDictationAlert = showDictationAlert
-    self.slim = slim
-    self.mentions = mentions
-    self.onShellTrigger = onShellTrigger
-    self.onExitShell = onExitShell
-    self.onStopShell = onStopShell
-    self.onStash = onStash
-    self.macFocused = macFocused
-    self.focusRequest = focusRequest
-    self.blurRequest = blurRequest
-    self.caret = caret
-    self.removeLastClip = removeLastClip
-  }
-
-  init(
-    text: Binding<String>, focused: FocusState<Bool>.Binding, placeholder: String, mode: ComposerMode = .message,
-    dictation: Dictation, canSend: Bool, working: Bool = false, attach: (() -> Void)? = nil,
-    tray: AttachmentTray? = nil, lead: AnyView? = nil, chips: Chips?, send: @escaping () -> Void,
-    stop: @escaping () -> Void = {}, stopLabel: String = "Stop", showDictationAlert: Bool = true, slim: Bool = false,
-    mentions: MentionSources = MentionSources(), onShellTrigger: ((String, Bool) -> Bool)? = nil,
-    onExitShell: (() -> Void)? = nil, onStopShell: (() -> Void)? = nil, onStash: (() -> Void)? = nil,
-    macFocused: Binding<Bool>? = nil, focusRequest: Int = 0, blurRequest: Int = 0,
-    caret: Binding<TextSelection?>? = nil, removeLastClip: (() -> Bool)? = nil
-  ) {
-    self.init(
-      textSource: .binding(text), focused: focused, placeholder: placeholder, mode: mode, dictation: dictation,
-      canSend: canSend, working: working, attach: attach, tray: tray, lead: lead, chips: chips, send: send,
-      stop: stop, stopLabel: stopLabel, showDictationAlert: showDictationAlert, slim: slim,
-      mentions: mentions, onShellTrigger: onShellTrigger, onExitShell: onExitShell,
-      onStopShell: onStopShell, onStash: onStash, macFocused: macFocused, focusRequest: focusRequest,
-      blurRequest: blurRequest, caret: caret, removeLastClip: removeLastClip)
-  }
-
   private var macFocusBinding: Binding<Bool> { macFocused ?? $ownMacFocused }
 
   private var isFocused: Bool {
@@ -321,13 +263,13 @@ private struct ComposerTextField: View {
 
 extension ComposerCard where Chips == EmptyView {
   init(
-    text: Binding<String>, focused: FocusState<Bool>.Binding, placeholder: String, mode: ComposerMode = .message,
-    dictation: Dictation, canSend: Bool, attach: (() -> Void)? = nil, tray: AttachmentTray? = nil,
-    showDictationAlert: Bool = true, send: @escaping () -> Void
+    textSource: ComposerTextSource, focused: FocusState<Bool>.Binding, placeholder: String,
+    mode: ComposerMode = .message, dictation: Dictation, canSend: Bool, attach: (() -> Void)? = nil,
+    tray: AttachmentTray? = nil, showDictationAlert: Bool = true, send: @escaping () -> Void
   ) {
     self.init(
-      text: text, focused: focused, placeholder: placeholder, mode: mode, dictation: dictation, canSend: canSend,
-      attach: attach, tray: tray, chips: nil, send: send, showDictationAlert: showDictationAlert)
+      textSource: textSource, focused: focused, placeholder: placeholder, mode: mode, dictation: dictation,
+      canSend: canSend, attach: attach, tray: tray, chips: nil, send: send, showDictationAlert: showDictationAlert)
   }
 }
 

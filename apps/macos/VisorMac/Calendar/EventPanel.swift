@@ -120,7 +120,7 @@ struct EventPanelRows<Content: View>: View {
       VStack(alignment: .leading, spacing: 0) {
         Group(subviews: content) { rows in
           ForEach(rows) { row in
-            if row.id != rows.first?.id { PopoverSeparator().padding(.leading, EventPanelRow<EmptyView>.inset) }
+            if row.id != rows.first?.id { DeskDivider().padding(.leading, EventPanelRow<EmptyView>.inset) }
 
             row
           }

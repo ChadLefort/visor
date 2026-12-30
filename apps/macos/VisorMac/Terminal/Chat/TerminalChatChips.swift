@@ -142,7 +142,7 @@ private struct TerminalModelPopover: View {
 
     VStack(spacing: 0) {
       PopoverSearchField(prompt: "Search models", text: $query)
-      PopoverSeparator()
+      DeskDivider()
 
       PopoverPanel(width: PopoverWidth.rich, maxHeight: 380) {
         if groups.isEmpty {
@@ -166,7 +166,7 @@ private struct TerminalModelPopover: View {
         }
       }
 
-      PopoverSeparator()
+      DeskDivider()
       TerminalPickerRow(command: command) {
         close()
         actions.openModelPicker()
@@ -202,7 +202,7 @@ private struct TerminalSessionPopover: View {
 
     VStack(spacing: 0) {
       PopoverSearchField(prompt: "Search sessions", text: $query)
-      PopoverSeparator()
+      DeskDivider()
 
       PopoverPanel(width: PopoverWidth.rich, maxHeight: 380) {
         PopoverHeading(
@@ -221,7 +221,7 @@ private struct TerminalSessionPopover: View {
         }
       }
 
-      PopoverSeparator()
+      DeskDivider()
       TerminalPickerRow(command: TerminalChatSnapshot.resumePickerCommand(harness: snapshot.harness)) {
         close()
         actions.openResumePicker()
@@ -280,7 +280,7 @@ private struct TerminalContextPopover: View {
 
       if let reason = context.reason { PopoverNote(reason) }
 
-      PopoverSeparator()
+      DeskDivider()
 
       TextField("What to keep in mind (optional)", text: $focus, axis: .vertical)
         .lineLimit(1...4)

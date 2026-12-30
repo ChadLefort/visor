@@ -63,7 +63,7 @@ struct PullStatusPopover: View {
           Image(systemName: "arrow.triangle.merge").font(.system(size: 13)).foregroundStyle(Palette.green)
         }
 
-        if !actions.isEmpty { PopoverSeparator() }
+        if !actions.isEmpty { DeskDivider() }
       }
 
       ForEach(actions) { action in
@@ -144,7 +144,7 @@ private struct PullMergePanel: View {
       .padding(.bottom, Space.sm)
 
       if stacked {
-        PopoverSeparator()
+        DeskDivider()
         PopoverHeading("Pull requests")
 
         ForEach(parts) { part in
@@ -158,7 +158,7 @@ private struct PullMergePanel: View {
       }
 
       if merge.choices.count > 1 {
-        PopoverSeparator()
+        DeskDivider()
         PopoverHeading("Method")
 
         ForEach(merge.choices) { item in

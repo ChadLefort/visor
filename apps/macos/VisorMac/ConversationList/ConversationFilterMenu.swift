@@ -26,7 +26,7 @@ struct ConversationFilterMenu: View {
           ForEach(columns.indices, id: \.self) { column in
             VStack(alignment: .leading, spacing: 0) {
               ForEach(columns[column]) { heading in
-                if heading.id != columns[column].first?.id { PopoverSeparator() }
+                if heading.id != columns[column].first?.id { DeskDivider() }
 
                 section(heading)
               }
@@ -35,7 +35,7 @@ struct ConversationFilterMenu: View {
         }
 
         if !chosen.isEmpty {
-          PopoverSeparator()
+          DeskDivider()
 
           PopoverRow("Clear filters", highlighted: keyed == Self.clear, action: { toggle(Self.clear) }) {
             Image(systemName: "xmark").font(.system(size: 12)).foregroundStyle(Palette.muted)

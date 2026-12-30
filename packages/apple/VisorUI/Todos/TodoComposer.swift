@@ -13,7 +13,8 @@ struct TodoComposer: View {
   var body: some View {
     ComposerOverlay(shown: app.addingTodo, dismiss: dismiss) {
       ComposerCard(
-        text: $text, focused: $focused, placeholder: "Add a todo", dictation: dictation, canSend: canSend,
+        textSource: .binding($text), focused: $focused, placeholder: "Add a todo", dictation: dictation,
+        canSend: canSend,
         attach: { linking = true }, chips: chips, send: add
       )
       .disabled(sending)

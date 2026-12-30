@@ -157,7 +157,7 @@ private struct SendTargetPicker: View {
         }
       }
 
-      PopoverSeparator()
+      DeskDivider()
       PopoverRow("A new chat", selected: to == nil) {
         pick(nil)
       } lead: {

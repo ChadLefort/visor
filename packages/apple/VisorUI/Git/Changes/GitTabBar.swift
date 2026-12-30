@@ -2,8 +2,6 @@ import SwiftUI
 
 #if os(macOS)
   extension View {
-    // oxlint-disable-next-line visor/comments -- macOS behaviour: windows have no tab bar
-    /// A Mac window has no tab bar to hide.
     func hidesTabBar() -> some View { self }
 
     // oxlint-disable-next-line visor/comments -- AppKit menu bezel clips multi-line labels

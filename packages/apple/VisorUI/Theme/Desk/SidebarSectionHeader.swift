@@ -1,12 +1,6 @@
 #if os(macOS)
   import SwiftUI
 
-  struct SidebarDivider: View {
-    var body: some View {
-      Rectangle().fill(Palette.text.opacity(0.08)).frame(height: 1)
-    }
-  }
-
   struct SidebarCountPill: View {
     let count: Int
 
@@ -87,7 +81,7 @@
 
     var body: some View {
       VStack(alignment: .leading, spacing: Space.sm) {
-        if ruled { SidebarDivider() }
+        if ruled { DeskDivider() }
 
         HStack(spacing: Space.xs) {
           SidebarSectionLabel(title, count: count).accessibilityAddTraits(.isHeader)

@@ -84,7 +84,7 @@ private struct FilterChoices: View {
   var body: some View {
     PopoverPanel {
       ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
-        if index > 0 { PopoverSeparator() }
+        if index > 0 { DeskDivider() }
         if let title = group.title { PopoverHeading(title) }
 
         ForEach(group.rows) { row in

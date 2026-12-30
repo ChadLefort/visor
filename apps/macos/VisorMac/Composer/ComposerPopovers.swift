@@ -42,7 +42,7 @@ struct ContextPopover: View {
       PopoverNote(
         context?.reason ?? "The provider's count from the latest reply, plus an estimate of what came after it.")
 
-      PopoverSeparator()
+      DeskDivider()
 
       TextField("What to keep in mind (optional)", text: $focus, axis: .vertical)
         .lineLimit(1...4)

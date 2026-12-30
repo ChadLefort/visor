@@ -42,7 +42,7 @@ struct JiraAssigneePicker: View {
             }
           }
 
-          PopoverSeparator()
+          DeskDivider()
         }
 
         PopoverHeading("People")

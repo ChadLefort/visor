@@ -351,7 +351,7 @@ struct Pictures: View {
           }
         }
       }
-      .horizontalTranscriptFade()
+      .scrollEdgeFades(.horizontal)
     }
   }
 
@@ -363,7 +363,7 @@ struct Pictures: View {
       Button {
         opened = Opened(index: index)
       } label: {
-        thumbnailImage(picture: picture, box: box, fill: fill, radius: radius)
+        PictureThumb(picture: picture, box: box, fill: fill, radius: radius)
       }
       .buttonStyle(.plain)
       .accessibilityLabel(label)
@@ -373,19 +373,23 @@ struct Pictures: View {
         conversation: conversation, messageID: messageID, client: mediaClient.client(or: app.client))
     #endif
   }
+}
 
-  #if canImport(UIKit)
-    @ViewBuilder
-    private func thumbnailImage(picture: Picture, box: CGSize, fill: Bool, radius: CGFloat) -> some View {
-      if fill {
-        PictureView(picture: picture, box: box, fill: true)
-          .frame(width: box.width, height: box.height)
-          .clipShape(.rect(cornerRadius: radius))
-      } else {
-        PictureView(picture: picture, box: box, radius: radius)
-      }
+private struct PictureThumb: View {
+  let picture: Picture
+  let box: CGSize
+  let fill: Bool
+  let radius: CGFloat
+
+  var body: some View {
+    if fill {
+      PictureView(picture: picture, box: box, fill: true)
+        .frame(width: box.width, height: box.height)
+        .clipShape(.rect(cornerRadius: radius))
+    } else {
+      PictureView(picture: picture, box: box, radius: radius)
     }
-  #endif
+  }
 }
 
 #if !canImport(UIKit)
@@ -408,25 +412,14 @@ struct Pictures: View {
           pictures: pictures, selection: index, conversation: conversation, messageID: messageID, client: client,
           sourceView: anchor.view, cornerRadius: radius)
       } label: {
-        Group {
-          if fill {
-            PictureView(picture: picture, box: box, fill: true)
-              .frame(width: box.width, height: box.height)
-              .clipShape(.rect(cornerRadius: radius))
-          } else {
-            PictureView(picture: picture, box: box, radius: radius)
-          }
-        }
-        .pictureThumbnailAnchor(messageID: messageID, picture: picture, cornerRadius: radius, box: anchor)
+        PictureThumb(picture: picture, box: box, fill: fill, radius: radius)
+          .pictureThumbnailAnchor(messageID: messageID, picture: picture, cornerRadius: radius, box: anchor)
       }
       .buttonStyle(.plain)
       .pointerStyle(.zoomIn)
       .accessibilityLabel(label)
     }
   }
-#endif
-
-#if canImport(UIKit)
 #endif
 
 struct AttachedFiles: View {

@@ -30,7 +30,7 @@ struct BrowserSuggestionsList: View {
       if let topHit { topHitRow(topHit) }
 
       if !others.isEmpty {
-        if topHit != nil { PopoverSeparator() }
+        if topHit != nil { DeskDivider() }
 
         PopoverHeading(suggestions.query.isEmpty ? "Recent and open tabs" : "Tabs and history")
 
@@ -38,7 +38,7 @@ struct BrowserSuggestionsList: View {
       }
 
       if !searches.isEmpty {
-        if topHit != nil || !others.isEmpty { PopoverSeparator() }
+        if topHit != nil || !others.isEmpty { DeskDivider() }
 
         PopoverHeading("\((app.dashboard?.searchEngine ?? .saved(nil)).name) suggestions")
 

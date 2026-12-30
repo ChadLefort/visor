@@ -49,7 +49,7 @@ struct GitChangesList: View {
         }
         .padding(.vertical, Space.xs)
 
-        SidebarDivider()
+        DeskDivider()
       }
 
       changes(status)

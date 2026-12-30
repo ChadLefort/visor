@@ -41,7 +41,6 @@ extension View {
         } action: { _, next in
           if state.reach != next { state.reach = next }
         }
-        .debugScrollOffset(axes: axes)
         .modifier(ScrollFadesMasked(axes: axes, state: state))
     }
   }
@@ -57,7 +56,6 @@ extension View {
             if state.reach != next { state.reach = next }
           }
         }
-        .debugScrollOffset(axes: .vertical)
         .modifier(ScrollFadesMasked(axes: .vertical, state: state))
     }
   }
@@ -322,147 +320,4 @@ extension View {
       return nil
     }
   }
-
-  #if DEBUG
-    extension View {
-      @ViewBuilder
-      func debugScrollOffset(axes: Axis.Set = .vertical) -> some View {
-        if axes.contains(.vertical), let target = DebugScrollOffset.target {
-          modifier(DebugScrollModifier(target: target))
-        } else {
-          self
-        }
-      }
-    }
-
-    enum DebugScrollOffset {
-      // oxlint-disable-next-line visor/comments -- -scrollOffset is passed by the screenshot capture scripts
-      static var target: String? { UserDefaults.standard.string(forKey: "scrollOffset") }
-    }
-
-    private struct DebugScrollModifier: ViewModifier {
-      let target: String
-      @State private var position = ScrollPosition()
-
-      func body(content: Content) -> some View {
-        content
-          .scrollPosition($position)
-          .background { DebugScrollProbe(target: target) }
-          .task(id: target) {
-            for delay in [300, 600, 1000, 1600] {
-              try? await Task.sleep(for: .milliseconds(delay))
-
-              guard !Task.isCancelled else { return }
-
-              if target == "bottom" {
-                position.scrollTo(edge: .bottom)
-              } else if let y = Double(target) {
-                position.scrollTo(y: y)
-              }
-            }
-          }
-      }
-    }
-
-    private struct DebugScrollProbe: NSViewRepresentable {
-      let target: String
-
-      func makeNSView(context: Context) -> DebugScrollProbeView { DebugScrollProbeView(target: target) }
-
-      func updateNSView(_ view: DebugScrollProbeView, context: Context) {
-        view.target = target
-        view.schedule()
-      }
-    }
-
-    private final class DebugScrollProbeView: NSView {
-      var target: String
-      private var task: Task<Void, Never>?
-
-      init(target: String) {
-        self.target = target
-        super.init(frame: .zero)
-      }
-
-      @available(*, unavailable)
-      required init?(coder: NSCoder) { nil }
-
-      override func hitTest(_ point: NSPoint) -> NSView? { nil }
-
-      override func viewDidMoveToWindow() {
-        super.viewDidMoveToWindow()
-
-        if window != nil { schedule() } else { task?.cancel() }
-      }
-
-      func schedule() {
-        task?.cancel()
-        task = Task { [weak self] in
-          for delay in [300, 600, 1000, 1600] {
-            try? await Task.sleep(for: .milliseconds(delay))
-
-            guard !Task.isCancelled, let self else { return }
-
-            apply()
-          }
-        }
-      }
-
-      private func apply() {
-        guard let window, let root = window.contentView else { return }
-
-        let mine = convert(bounds, to: nil)
-
-        guard mine.width > 10, mine.height > 10, let scroller = findScrollView(in: root, matching: mine),
-          let document = scroller.documentView
-        else { return }
-
-        let clip = scroller.contentView
-        let insets = scroller.contentInsets
-        let maxScroll = document.frame.height + insets.top + insets.bottom - clip.bounds.height
-
-        guard maxScroll > 1 else { return }
-
-        let want = target == "bottom" ? maxScroll : min(max(CGFloat(Double(target) ?? 0), 0), maxScroll)
-        let y =
-          document.isFlipped
-          ? -insets.top + want
-          : document.frame.height + insets.top - clip.bounds.height - want
-
-        guard abs(clip.bounds.origin.y - y) > 0.5 else { return }
-
-        clip.scroll(to: CGPoint(x: clip.bounds.origin.x, y: y))
-        scroller.reflectScrolledClipView(clip)
-      }
-
-      private func findScrollView(in view: NSView, matching target: CGRect) -> NSScrollView? {
-        let center = CGPoint(x: target.midX, y: target.midY)
-        var best: (scroller: NSScrollView, area: CGFloat)?
-
-        collectScrollViews(in: view) { scroller in
-          guard let document = scroller.documentView else { return }
-
-          let frame = scroller.convert(scroller.bounds, to: nil)
-
-          guard frame.contains(center), document.frame.height > scroller.contentView.bounds.height + 1 else { return }
-
-          let area = frame.width * frame.height
-
-          if best.map({ area < $0.area }) ?? true { best = (scroller, area) }
-        }
-
-        return best?.scroller
-      }
-
-      private func collectScrollViews(in view: NSView, visit: (NSScrollView) -> Void) {
-        if let scroller = view as? NSScrollView { visit(scroller) }
-
-        for child in view.subviews { collectScrollViews(in: child, visit: visit) }
-      }
-    }
-  #else
-    extension View {
-      fileprivate func debugScrollOffset(axes: Axis.Set) -> some View { self }
-    }
-  #endif
 #endif

@@ -10,7 +10,7 @@ private struct TerminalMenus: ViewModifier {
 
   func body(content: Content) -> some View {
     VStack(spacing: 8) {
-      ComposerMenus(text: $text, commands: commands, mentions: menus.directory == nil ? nil : mentions)
+      ComposerMenus(textSource: .binding($text), commands: commands, mentions: menus.directory == nil ? nil : mentions)
 
       content
     }

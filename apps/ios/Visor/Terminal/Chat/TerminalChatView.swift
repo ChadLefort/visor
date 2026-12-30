@@ -81,7 +81,8 @@ struct TerminalChatView: View {
         }
 
         ComposerCard(
-          text: $draft.text, focused: $composerFocused, placeholder: "Message \(agentName)", mode: .message,
+          textSource: .binding($draft.text), focused: $composerFocused, placeholder: "Message \(agentName)",
+          mode: .message,
           dictation: dictation, canSend: draft.canSend, working: working, attach: { draft.attaching = true },
           tray: draft.tray(), chips: composerChips, send: send, stop: { model.interrupt(session: host.session) }
         )

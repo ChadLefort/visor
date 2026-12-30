@@ -35,7 +35,7 @@ struct NewChatWhere: View {
         option(.newWorktree, detail: "Starts from the default branch on its first edit")
 
         if worktrees.value?.isEmpty != true {
-          PopoverSeparator()
+          DeskDivider()
           PopoverHeading("Existing worktrees")
           existing
         }

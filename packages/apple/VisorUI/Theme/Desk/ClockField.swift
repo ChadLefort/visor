@@ -32,7 +32,7 @@
       picker.isBezeled = false
       picker.isBordered = false
       picker.drawsBackground = false
-      picker.font = .systemFont(ofSize: FieldLook.size).withMonospacedDigits
+      picker.font = .monospacedDigitSystemFont(ofSize: FieldLook.size, weight: .regular)
       picker.target = context.coordinator
       picker.action = #selector(Coordinator.changed(_:))
 
@@ -54,21 +54,6 @@
       init(time: Binding<Date>) { self.time = time }
 
       @objc func changed(_ picker: NSDatePicker) { time.wrappedValue = picker.dateValue }
-    }
-  }
-
-  extension NSFont {
-    fileprivate var withMonospacedDigits: NSFont {
-      let descriptor = fontDescriptor.addingAttributes([
-        .featureSettings: [
-          [
-            NSFontDescriptor.FeatureKey.typeIdentifier: kNumberSpacingType,
-            NSFontDescriptor.FeatureKey.selectorIdentifier: kMonospacedNumbersSelector,
-          ]
-        ]
-      ])
-
-      return NSFont(descriptor: descriptor, size: pointSize) ?? self
     }
   }
 #endif

@@ -24,7 +24,7 @@ struct RunDrawer: View {
         .frame(maxWidth: .infinity)
         .padding(.bottom, Space.sm)
 
-        SidebarDivider()
+        DeskDivider()
       }
 
       switch tab {

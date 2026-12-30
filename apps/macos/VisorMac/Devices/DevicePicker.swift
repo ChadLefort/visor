@@ -29,7 +29,7 @@ struct DevicePicker: View {
     .anchoredPopover(isPresented: $open, arrowEdge: .bottom) {
       PopoverPanel(width: PopoverWidth.rich) {
         ForEach(Array(platforms.enumerated()), id: \.element.platform) { index, group in
-          if index > 0 { PopoverSeparator() }
+          if index > 0 { DeskDivider() }
           PopoverHeading(group.platform == .ios ? "iOS simulators" : "Android emulators")
 
           ForEach(group.devices) { item in

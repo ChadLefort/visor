@@ -60,7 +60,7 @@ struct WorkflowStagesEditor: View {
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .scrollContentBackground(.hidden)
-    .edgeFades()
+    .scrollEdgeFades()
     .safeAreaInset(edge: .bottom, spacing: 0) {
       if draft != saved || problem != nil { saveBar.pageColumnWidth(column.width, side: column.side) }
     }

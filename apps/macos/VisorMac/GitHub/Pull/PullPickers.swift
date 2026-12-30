@@ -69,7 +69,7 @@ struct ReviewerPicker: View {
 
     defer { busy.remove(login) }
 
-    guard await PullReviewersSection.change(asking ? .request : .remove, login, team: nil, on: detail.pull, app) else {
+    guard await PullReviewers.change(asking ? .request : .remove, login, team: nil, on: detail.pull, app) else {
       return
     }
 

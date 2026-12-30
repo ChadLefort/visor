@@ -109,14 +109,14 @@ struct TerminalPaneChat: View {
     @Bindable var draft = draft
 
     return ComposerCard(
-      text: $draft.text, focused: $composing, placeholder: "Message \(agentName)", dictation: dictation,
+      textSource: .binding($draft.text), focused: $composing, placeholder: "Message \(agentName)", dictation: dictation,
       canSend: draft.canSend, working: model.snapshot?.status == .working, attach: { draft.attaching = true },
       tray: draft.tray(), chips: chips, send: send, stop: { model.interrupt(session: session) },
       macFocused: $typing, focusRequest: focusRequest, blurRequest: blurRequest, removeLastClip: removeLastClip
     )
     .composerMenus(
       ComposerMenus(
-        text: $draft.text, commands: actions.commands(skills: menus.skills),
+        textSource: .binding($draft.text), commands: actions.commands(skills: menus.skills),
         mentions: menus.directory == nil ? nil : mentions, focused: typing)
     )
     .composerPlace("terminal")

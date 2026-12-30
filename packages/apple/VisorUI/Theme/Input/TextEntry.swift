@@ -26,8 +26,6 @@ extension View {
     #endif
   }
 
-  // oxlint-disable-next-line visor/comments -- iOS text fields capitalize by default
-  /// The phone would otherwise capitalize it.
   func verbatimInput() -> some View {
     #if canImport(UIKit)
       textInputAutocapitalization(.never).autocorrectionDisabled()

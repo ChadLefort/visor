@@ -95,7 +95,7 @@ struct InstructionsView: View {
       .padding(.vertical, Space.sm)
       .padding(.horizontal, Space.xs)
     }
-    .edgeFades()
+    .scrollEdgeFades()
     .onDeleteCommand {
       guard case .definition(let kind, let id) = picked,
         let file = files(kind).value?.files.first(where: { $0.id == id }),

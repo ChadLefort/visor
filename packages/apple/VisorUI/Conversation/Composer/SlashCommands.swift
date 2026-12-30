@@ -340,21 +340,6 @@ struct ComposerMenus: View {
   @State private var chosen = 0
   @State private var closedAt: String?
 
-  init(
-    textSource: ComposerTextSource, commands: [SlashCommand], mentions: MentionSearch?, focused: Bool = true,
-    onPickFile: ((String) -> Void)? = nil
-  ) {
-    self.textSource = textSource
-    self.commands = commands
-    self.mentions = mentions
-    self.focused = focused
-    self.onPickFile = onPickFile
-  }
-
-  init(text: Binding<String>, commands: [SlashCommand], mentions: MentionSearch?, focused: Bool = true) {
-    self.init(textSource: .binding(text), commands: commands, mentions: mentions, focused: focused)
-  }
-
   var body: some View {
     let text = textSource.text
     let matches = SlashMatching.matching(text, in: commands, name: \.name, searchOnly: \.searchOnly)

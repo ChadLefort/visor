@@ -29,7 +29,6 @@ enum TalkHotKey {
         guard read == noErr else { return read }
 
         // oxlint-disable-next-line visor/comments -- Carbon delivers hot keys on the main run loop
-        // Carbon delivers hot keys on the main run loop.
         MainActor.assumeIsolated { TalkHotKey.pressed(key.id) }
 
         return noErr

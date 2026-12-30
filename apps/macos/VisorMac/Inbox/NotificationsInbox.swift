@@ -68,7 +68,7 @@ private struct NotificationsInbox: View {
         }
       }
 
-      PopoverSeparator()
+      DeskDivider()
 
       SystemAlertsRow()
     }

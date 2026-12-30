@@ -250,7 +250,7 @@ struct CodeBlock: View {
         .padding(12)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .horizontalTranscriptFade()
+    .scrollEdgeFades(.horizontal)
     .background(Palette.panelDark, in: .rect(cornerRadius: 10))
     .overlay(RoundedRectangle(cornerRadius: 10).stroke(Palette.borderSubtle))
     .copiesCode(code)
@@ -335,53 +335,3 @@ struct MarkdownBlockView: View {
       .revealed(reveal, em: ProseLook.em(MarkdownProse.headingStyle(level)))
   }
 }
-
-extension View {
-  func horizontalTranscriptFade() -> some View {
-    #if os(macOS)
-      modifier(HorizontalTranscriptFade())
-    #else
-      self
-    #endif
-  }
-}
-
-#if os(macOS)
-  private struct HorizontalTranscriptFade: ViewModifier {
-    @State private var edges: (leading: CGFloat, trailing: CGFloat) = (0, 0)
-
-    func body(content: Content) -> some View {
-      let tracked =
-        content
-        .scrollEdgeEffectHidden(true, for: .all)
-        .onScrollGeometryChange(for: CGSize.self) { geometry in
-          let leadingPast = geometry.contentOffset.x + geometry.contentInsets.leading
-          let trailingPast =
-            geometry.contentSize.width + geometry.contentInsets.trailing - geometry.containerSize.width
-            - geometry.contentOffset.x
-
-          return CGSize(
-            width: ScrollFadeReach.fade(leadingPast),
-            height: ScrollFadeReach.fade(trailingPast))
-        } action: { _, next in
-          if edges.leading != next.width || edges.trailing != next.height {
-            edges = (next.width, next.height)
-          }
-        }
-
-      if edges.leading > 0 || edges.trailing > 0 {
-        tracked.mask {
-          HStack(spacing: 0) {
-            LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
-              .frame(width: edges.leading)
-            Color.black
-            LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
-              .frame(width: edges.trailing)
-          }
-        }
-      } else {
-        tracked
-      }
-    }
-  }
-#endif
