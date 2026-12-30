@@ -12,12 +12,13 @@ import {
   mergeReadiness,
 } from '@visor/shared/github/pull-merge';
 import { call } from '@visor/ui/api';
+import { Checkbox } from '@visor/ui/controls/Checkbox';
 import { SelectField } from '@visor/ui/controls/SelectField';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import { Button, CheckboxButton, CheckboxField } from 'react-aria-components';
+import { Button } from 'react-aria-components';
 
 import { github, invalidatePull, pullHistoryOptions, pullParam } from './queries';
 
@@ -175,14 +176,9 @@ export const PullMerge: FC<PullMergeProps> = (props) => {
       {result && RESULTS[result] && <p className="panel-muted">{RESULTS[result]}</p>}
       {reason && <p className="panel-muted">{reason}</p>}
       {skippable && (
-        <CheckboxField isSelected={bypass} onChange={setBypass}>
-          <CheckboxButton className="pull-merge-bypass">
-            <span className="pull-merge-check" aria-hidden="true">
-              ✓
-            </span>
-            Merge without waiting for requirements
-          </CheckboxButton>
-        </CheckboxField>
+        <Checkbox isSelected={bypass} onChange={setBypass}>
+          Merge without waiting for requirements
+        </Checkbox>
       )}
       <MergeMethod methods={merge.methods} value={method} onChange={setMethod} />
       <Button

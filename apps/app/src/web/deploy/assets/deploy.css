@@ -266,7 +266,7 @@
   font-size: var(--text-sm);
 }
 
-.deploy-confirm-check {
+.checkbox.deploy-confirm-check {
   min-height: var(--touch-target);
   margin-block: var(--space-3) var(--space-4);
 }

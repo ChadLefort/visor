@@ -522,37 +522,6 @@
   color: var(--accent);
 }
 
-.pull-merge-bypass {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  cursor: pointer;
-}
-
-.pull-merge-check {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 18px;
-  height: 18px;
-  border: 1px solid var(--muted);
-  border-radius: var(--radius-xs);
-  background: var(--panel-dark);
-  color: transparent;
-  font-size: 13px;
-}
-
-.pull-merge-bypass[data-selected] .pull-merge-check {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
-}
-
-.pull-merge-bypass[data-focus-visible] .pull-merge-check {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
-
 .feed-card-action {
   margin-block: calc(var(--space-2) * -1 - 2px);
   margin-left: auto;

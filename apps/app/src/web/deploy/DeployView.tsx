@@ -12,6 +12,7 @@ import type {
 } from '@visor/shared/cli/deploy';
 import type { GithubRunDetail } from '@visor/shared/github/github';
 import { errorText } from '@visor/ui/api';
+import { Checkbox } from '@visor/ui/controls/Checkbox';
 import { IconButton, Input } from '@visor/ui/controls/controls';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
@@ -36,8 +37,6 @@ import type { FC } from 'react';
 import {
   Autocomplete,
   Button,
-  CheckboxButton,
-  CheckboxField,
   DialogTrigger,
   Disclosure,
   DisclosurePanel,
@@ -486,14 +485,9 @@ const ConfirmDeploy: FC<ConfirmProps> = ({
       </p>
       {migrations && <p>Database migrations run up first.</p>}
       {production && (
-        <CheckboxField isSelected={sure} onChange={setSure}>
-          <CheckboxButton className="pull-merge-bypass deploy-confirm-check">
-            <span className="pull-merge-check" aria-hidden="true">
-              ✓
-            </span>
-            I’m deploying to production
-          </CheckboxButton>
-        </CheckboxField>
+        <Checkbox className="deploy-confirm-check" isSelected={sure} onChange={setSure}>
+          I’m deploying to production
+        </Checkbox>
       )}
     </ConfirmDialog>
   );

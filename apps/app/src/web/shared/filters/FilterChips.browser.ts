@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from '@visor/testing/browser/browser.fixture';
+import { expect, keepScreen, test } from '@visor/testing/browser/browser.fixture';
 
 const SIDEBAR = '.conversation-filter-trigger';
 // Another instance: the same page from another origin, so with storage of its own, and a secure
@@ -190,9 +190,9 @@ test('aligns mobile filter labels with sheet titles and keeps counts stable when
   page,
 }) => {
   for (const [name, width] of [
-    ['desktop', 1280],
-    ['narrow', 390],
-    ['small', 320],
+    ['filters-desktop', 1280],
+    ['filters-narrow', 390],
+    ['filters-small', 320],
   ] as const) {
     const mobile = width <= 760;
     const clear = page.locator('.sidebar-search').getByRole('button', { name: 'Clear filters' });
@@ -222,11 +222,11 @@ test('aligns mobile filter labels with sheet titles and keeps counts stable when
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
-    await page.screenshot({ path: test.info().outputPath(`${name}.png`) });
+    await keepScreen(page, name);
     await menuHasFocus(page);
     await page.locator('[role=menuitemcheckbox][aria-checked=true]').focus();
     await closeMenu(page);
-    await page.screenshot({ path: test.info().outputPath(`${name}-controls.png`) });
+    await keepScreen(page, `${name}-controls`);
   }
 });
 
