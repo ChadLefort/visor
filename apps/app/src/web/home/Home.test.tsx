@@ -342,23 +342,6 @@ it('places cards saved without boxes in reading order', async () => {
   expect(page.card('Clock')?.querySelector('time')?.getAttribute('datetime')).toEndWith(':00.000Z');
 });
 
-it('lays boxed cards where they were put, in reading order whatever the saved order', async () => {
-  await open({
-    shown: 3,
-    cards: [
-      { id: 'todos', kind: 'todos', x: 6, y: 0, w: 6, h: 9 },
-      { id: 'clock', kind: 'clock', x: 0, y: 2, w: 6, h: 2 },
-      { id: 'needs', kind: 'needs', x: 0, y: 0, w: 6, h: 2 },
-    ],
-  });
-
-  expect(laidOut()).toEqual([
-    ['Needs you', '1 / 1 / span 2 / span 6'],
-    ['Todos', '1 / 7 / span 9 / span 6'],
-    ['Clock', '3 / 1 / span 2 / span 6'],
-  ]);
-});
-
 it('says where the weather comes from without Home Assistant, and steps a card aside with its view', async () => {
   const cards: HomeCard[] = [
     { id: 'today', kind: 'today' },

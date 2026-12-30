@@ -17,7 +17,7 @@ import { useTodoForm } from './useTodoForm';
 import './assets/todos.css';
 
 type TodoEditorProps = {
-  todo?: Todo;
+  todo: Todo;
   onClose: () => void;
   onSelect?: (key: string) => void;
 };
@@ -26,9 +26,8 @@ export const TodoEditor: FC<TodoEditorProps> = ({ todo, onClose, onSelect }) => 
   const draft = useTodoForm(todo, onClose);
   const [status, setStatus] = useState('');
   const [focus, setFocus] = useState(false);
-  const saveLabel = todo ? 'Save' : 'Add todo';
   const mobile = useIsMobile();
-  const startable = todo && !todo.completedAt;
+  const startable = !todo.completedAt;
 
   const open = (key: string) => {
     onClose();
@@ -37,23 +36,23 @@ export const TodoEditor: FC<TodoEditorProps> = ({ todo, onClose, onSelect }) => 
 
   return (
     <FormModal
-      title={todo ? 'Todo' : 'New todo'}
+      title="Todo"
       className={focus ? 'item-modal todo-modal todo-modal-focus' : 'item-modal todo-modal'}
       form={draft.form}
       pending={draft.pending}
       canSave={draft.saving.canSave}
-      saveLabel={saveLabel}
+      saveLabel="Save"
       error={draft.error}
       problem={draft.problem}
       heading={
         <div className="todo-heading">
-          <TodoTitle draft={draft} isNew={!todo}>
-            {todo && <TodoCompletion todo={todo} onChanged={draft.follow} onStatus={setStatus} />}
+          <TodoTitle draft={draft}>
+            <TodoCompletion todo={todo} onChanged={draft.follow} onStatus={setStatus} />
           </TodoTitle>
           <CompletionStatus message={status} />
         </div>
       }
-      footer={todo && <DeleteTodo todo={todo} onDeleted={onClose} />}
+      footer={<DeleteTodo todo={todo} onDeleted={onClose} />}
       actions={
         <>
           {mobile && startable && (
@@ -77,8 +76,8 @@ export const TodoEditor: FC<TodoEditorProps> = ({ todo, onClose, onSelect }) => 
       onClose={onClose}
     >
       <div className="todo-main">
-        <TodoNotes draft={draft} isNew={!todo} />
-        {todo && <TodoAgent todo={todo} />}
+        <TodoNotes draft={draft} />
+        <TodoAgent todo={todo} />
       </div>
       <aside className="todo-side" aria-label="Todo details">
         <TodoProperties draft={draft} />

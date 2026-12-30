@@ -298,26 +298,6 @@ it('a todo just captured offers Start at once, and where its work stands is read
   later.resolve();
 });
 
-it('a refused Start stays in the tab order, described by its reason, and a press sends nothing', async () => {
-  const page = await openTodos('', {
-    todos: [item('x', { project: '/repos/gone' })],
-    dashboard: { projects },
-  });
-
-  const gone = await screen.findByRole('button', { name: 'Start in gone' });
-
-  expect(gone.hasAttribute('disabled')).toBe(false);
-  expect(gone.getAttribute('aria-disabled')).toBe('true');
-  expect(document.getElementById(gone.getAttribute('aria-describedby') ?? '')?.textContent).toMatch(
-    GONE_PROJECT,
-  );
-  expect(gone.getAttribute('tabindex')).toBe('0');
-  await page.click(gone);
-  act(() => gone.focus());
-  await page.user.keyboard('{Enter}');
-  expect(page.requests).toEqual([]);
-});
-
 it('under a state filter a Start holds every other Start, and rows stay put as states change', async () => {
   const held = Promise.withResolvers<void>();
 

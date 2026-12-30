@@ -26,7 +26,7 @@ import type { TodoDraftProps } from './TodoEditorFields';
 import { TodoProjectIcon } from './TodoProject';
 
 type TodoLinksProps = TodoDraftProps & {
-  todo?: Todo;
+  todo: Todo;
   onOpen?: (key: string) => void;
 };
 
@@ -41,12 +41,10 @@ const eventDay = (event: CalendarEvent) =>
     ? event.time.startDate
     : toCalendarDate(fromDate(new Date(event.time.start), localTimeZone())).toString();
 
-const useEventLink = (todo: Todo | undefined) => {
+const useEventLink = (todo: Todo) => {
   const client = useQueryClient();
 
   return (id: string, set: boolean) => {
-    if (!todo) return;
-
     void linkEventTodo(id, todoSeries(todo), set)
       .catch((error: unknown) =>
         toast.error(set ? "Couldn't link the event" : "Couldn't remove the event", { error }),
@@ -58,7 +56,7 @@ const useEventLink = (todo: Todo | undefined) => {
 const useLinkChips = ({ draft, todo, onOpen }: TodoLinksProps) => {
   const navigate = useNavigate();
   const projects = useDashboardPart((dashboard) => dashboard.projects).data ?? [];
-  const events = useTodoCalendarEvents(todo?.id ?? '').data ?? [];
+  const events = useTodoCalendarEvents(todo.id).data ?? [];
   const values = useSelector(draft.form.store, (state) => state.values);
   const keys = values.conversationKeys ?? [];
   const urls = webLinks(values.urlsText);
@@ -87,7 +85,7 @@ const useLinkChips = ({ draft, todo, onOpen }: TodoLinksProps) => {
           },
         ]
       : []),
-    ...(todo ? events : []).map((event) => ({
+    ...events.map((event) => ({
       id: `event:${event.id}`,
       label: event.title,
       icon: <CalendarDays size={14} aria-hidden="true" />,
@@ -145,7 +143,7 @@ export const TodoLinks: FC<TodoLinksProps> = (props) => {
             offer={{
               work: true,
               pulls: false,
-              events: Boolean(todo),
+              events: true,
               projects: true,
               web: true,
               chats: conversations,

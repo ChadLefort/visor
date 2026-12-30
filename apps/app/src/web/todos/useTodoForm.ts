@@ -15,31 +15,25 @@ import { usePickedRunsIn } from '~/web/vms/hooks';
 
 import { useTodoActions } from './hooks';
 
-const useConversationChoices = (todo: Todo | undefined) => {
+const useConversationChoices = (todo: Todo) => {
   const { data } = useDashboard();
 
-  return useConversationsWith(data, todo?.conversationKeys ?? []).filter(
+  return useConversationsWith(data, todo.conversationKeys ?? []).filter(
     (item, index, all) => all.findIndex((other) => other.key === item.key) === index,
   );
 };
 
-export const useTodoForm = (todo: Todo | undefined, onClose: () => void) => {
+export const useTodoForm = (todo: Todo, onClose: () => void) => {
   // Fixed as the editor opens, so a refetched todo doesn't replace what's being typed.
   const [defaultValues] = useState(() => todoDraft(todo));
-  const [revision, setRevision] = useState(todo?.revision);
+  const [revision, setRevision] = useState(todo.revision);
 
-  const actions = useTodoActions(todo?.id);
+  const actions = useTodoActions(todo.id);
 
   const form = useForm({
     ...draftForm(defaultValues, todoDraftProblem),
-    onSubmit: async ({ value }) => {
-      const input = todoInput(value);
-
-      await actions.mutateAsync(
-        revision !== undefined
-          ? { action: 'edit', input: { ...input, revision } }
-          : { action: 'create', input },
-      );
+    onSubmit: async () => {
+      await save();
       onClose();
     },
   });
@@ -49,7 +43,7 @@ export const useTodoForm = (todo: Todo | undefined, onClose: () => void) => {
   const link = useQuery(linkOptions).data;
 
   const runsIn = usePickedRunsIn(
-    todoPlace({ ...values, workflow: todo?.workflow }, link?.linked ? link.self : undefined),
+    todoPlace({ ...values, workflow: todo.workflow }, link?.linked ? link.self : undefined),
   );
 
   const canSave = useSelector(form.store, (state) => state.canSubmit);
@@ -66,7 +60,7 @@ export const useTodoForm = (todo: Todo | undefined, onClose: () => void) => {
   const save = async () => {
     const saved = await actions.mutateAsync({
       action: 'edit',
-      input: { ...todoInput(form.state.values), revision: revision ?? 0 },
+      input: { ...todoInput(form.state.values), revision },
     });
 
     follow(saved);

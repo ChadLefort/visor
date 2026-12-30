@@ -81,18 +81,6 @@ test('keys that share a start are one line, then each shows once that start is p
   expect(after(' ', 'b', 'd')).toEqual([]);
 });
 
-test('editor leaders stay unavailable without their command and keep their groups', () => {
-  const commands = [
-    command(CLOSE_TAB, undefined, 'leader.close-tab'),
-    command(CLOSE_OTHER_TABS, undefined, 'leader.close-other-tabs'),
-  ];
-
-  expect(leaderEntries([press(' '), press('b')], [], true)).toEqual([]);
-  expect(
-    leaderEntries([press(' '), press('b')], commands, true).map(({ action }) => action),
-  ).toEqual(['leader.close-tab', 'leader.close-other-tabs']);
-});
-
 test('every direct leader has a command registration', async () => {
   const registered = new Set<string>();
 

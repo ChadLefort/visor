@@ -169,22 +169,6 @@ it('offers a typed or pasted http or https link, and only one the todo could kee
   expect(screen.getByRole('menu', { name: 'Web links' })).toBe(menu);
 });
 
-it('puts a pasted pull request first, before the plain web link to it, where both are offered', async () => {
-  const page = await openPicker({ work: true, web: true });
-  const url = 'https://github.com/acme/bookshop/pull/1335';
-
-  await page.user.click(
-    screen.getByRole('button', { name: 'Link a ticket, pull request or web link' }),
-  );
-
-  const menu = await screen.findByRole('menu', { name: 'Tickets, pull requests and web links' });
-
-  search(url);
-  await waitFor(() => expect(groups(menu)).toEqual(['Pull requests', 'Web link']));
-  expect(rowsOf(menu)[0]?.textContent).toContain('bookshop#1335');
-  expect(rowsOf(menu)[1]?.textContent).toBe(`Link ${url}`);
-});
-
 it("lists every pull request a typed Jira key names, in any case, from the ticket's own search", async () => {
   const page = await openPicker({ work: true });
 

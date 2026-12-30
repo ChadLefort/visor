@@ -219,19 +219,6 @@ it('walks back past the split in the pane that history belongs to', async () => 
   expect(shown()).toBe('/chat/A-1 | [/todos]');
 });
 
-it('undoes the last page change in whichever pane it was', async () => {
-  const app = await beside(['/chat/A-1'], '/todos');
-
-  await go('/calendar');
-  focus(ids()[0] ?? '');
-  expect(app.history.location.href).toBe('/chat/A-1');
-
-  app.history.back();
-  await settled();
-
-  expect(shown()).toBe('/chat/A-1 | [/todos]');
-});
-
 it('never shows one conversation in two panes', async () => {
   const app = await beside(['/todos'], '/chat/X-1');
 

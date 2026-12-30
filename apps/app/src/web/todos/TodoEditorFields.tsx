@@ -29,9 +29,8 @@ const dueChip = (due: string, timeZone: string) => {
   return label && { value: `${label.label}, ${label.time}`, overdue: label.overdue };
 };
 
-export const TodoTitle: FC<TodoDraftProps & { isNew: boolean; children?: ReactNode }> = ({
+export const TodoTitle: FC<TodoDraftProps & { children?: ReactNode }> = ({
   draft: { form, disabled },
-  isNew,
   children,
 }) => (
   <form.Field name="title">
@@ -43,7 +42,6 @@ export const TodoTitle: FC<TodoDraftProps & { isNew: boolean; children?: ReactNo
         placeholder="What needs doing?"
         maxLength={MAX_TODO_TITLE}
         isDisabled={disabled}
-        isNew={isNew}
       >
         {children}
       </ItemTitle>
@@ -133,12 +131,10 @@ export const TodoProperties: FC<TodoDraftProps> = ({ draft }) => (
   </PropertyChips>
 );
 
-type TodoNotesProps = TodoDraftProps & { isNew: boolean };
-
-export const TodoNotes: FC<TodoNotesProps> = ({ draft: { form, disabled, saving }, isNew }) => {
+export const TodoNotes: FC<TodoDraftProps> = ({ draft: { form, disabled, saving } }) => {
   const project = useSelector(form.store, (state) => state.values.project);
   const mentions = useTodoMentions(project);
-  const [preview] = useState(() => !isNew && Boolean(form.state.values.notes.trim()));
+  const [preview] = useState(() => Boolean(form.state.values.notes.trim()));
 
   return (
     // An Esc the editor used, closing the @ list or leaving insert mode, stays out of the dialog,
