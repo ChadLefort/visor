@@ -221,7 +221,7 @@ On Jira, the same search covers your own tickets, and the filter button narrows 
 
 ## Adjust layout
 
-Set row density to **Compact** or **Comfortable** in **Settings, Appearance**. Density syncs across linked instances via the leader, where the latest change wins, and so do sidebar and details widths you drag in the web app. The Mac app keeps its widths on that Mac. Collapsed sections stay per-browser.
+Set row density to **Compact** or **Comfortable** in **Settings, Appearance**. Density syncs across linked instances via the leader, where the latest change wins, and so do the sidebar and details widths you drag in the web and Mac apps. Collapsed sections stay per-browser.
 
 Drag dividers to resize navigation and details independently. The web app also has keyboard shortcuts for it in **Settings, Keyboard**. In the Mac app, double-click a divider to reset it. Narrow viewports shrink sidebars temporarily while keeping saved widths. Focus mode hides sidebars until toggled; when headers hide the title, links, or stages in focus mode or on phones, the details panel displays them.
 

@@ -42,7 +42,7 @@ final class DrawerWidths {
     }
 
     fileprivate func set(_ next: Double) {
-      opening = limits.clamp(next)
+      opening = limits.clamp(next.rounded())
       onChange?()
       save()
     }
@@ -59,6 +59,8 @@ final class DrawerWidths {
   let page = Drawer("pageDrawerWidth", SidebarLimits.Side(min: 480, max: 1000, default: 640))
   let slide = SidebarSlide(open: true)
   let slideState = DrawerSlideState()
+  @ObservationIgnored private var saving: Task<Void, Never>?
+  @ObservationIgnored private var unsaved = 0
   @ObservationIgnored private(set) var slideHeldUntil: CFTimeInterval = 0
   private(set) var navigationShown: Double
   private(set) var detailsShown: Double
@@ -81,6 +83,30 @@ final class DrawerWidths {
     guard !DeskMotion.still else { return }
 
     slideHeldUntil = max(slideHeldUntil, CACurrentMediaTime() + duration)
+  }
+
+  func take(_ widths: SidebarWidths?) {
+    guard let widths, unsaved == 0 else { return }
+
+    if !navigation.isDragging { navigation.set(Double(widths.navigation)) }
+    if !details.isDragging { details.set(Double(widths.details)) }
+  }
+
+  fileprivate func save(_ drawer: Drawer, in app: AppModel) {
+    guard drawer !== page else { return }
+
+    let widths = SidebarWidths(navigation: Int(navigation.opening), details: Int(details.opening))
+    let before = saving
+
+    unsaved += 1
+    saving = Task {
+      await before?.value
+      await app.attempt("Couldn't save the sidebar width") {
+        try await $0.saveAppearance("sidebarWidths", .encoding(widths))
+      }
+      unsaved -= 1
+      if unsaved == 0 { await app.live.refresh() }
+    }
   }
 
   private init() {
@@ -316,6 +342,8 @@ private struct SlidingDetailsDrawer<DrawerContent: View>: ViewModifier {
 
 struct DrawerHandle: View {
   static let width: CGFloat = 12
+  @Environment(AppModel.self) private var app
+  @Environment(DrawerWidths.self) private var drawers
   let drawer: DrawerWidths.Drawer
   let shown: Double
   let edge: HorizontalEdge
@@ -325,8 +353,13 @@ struct DrawerHandle: View {
       edge: edge,
       dragging: drawer.isDragging,
       onDrag: { drawer.drag(from: shown, by: $0) },
-      onEnd: { drawer.endDrag() },
-      onReset: { drawer.set(drawer.limits.default) }
+      onEnd: {
+        guard drawer.isDragging else { return }
+
+        drawer.endDrag()
+        drawers.save(drawer, in: app)
+      },
+      onReset: { change(to: drawer.limits.default) }
     )
     .frame(width: Self.width)
     .ignoresSafeArea()
@@ -334,8 +367,13 @@ struct DrawerHandle: View {
     .accessibilityLabel("Width")
     .accessibilityValue("\(Int(shown)) points")
     .accessibilityAdjustableAction { direction in
-      drawer.set(shown + (direction == .increment ? 20 : -20))
+      change(to: shown + (direction == .increment ? 20 : -20))
     }
+  }
+
+  private func change(to width: Double) {
+    drawer.set(width)
+    drawers.save(drawer, in: app)
   }
 }
 

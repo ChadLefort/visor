@@ -50,6 +50,20 @@ import Testing
   #expect(try JSONDecoder().decode(Dashboard.self, from: Data(plain.utf8)).background == .plain)
 }
 
+@Test func carriesTheSidebarWidthsEveryDeviceShares() throws {
+  let captured = String(decoding: try fixture("dashboard.json"), as: UTF8.self)
+  let appearance = #""appearance":{"theme":"one-dark","custom":[]}"#
+  let wide = captured.replacingOccurrences(
+    of: appearance,
+    with: #""appearance":{"theme":"one-dark","custom":[],"sidebarWidths":{"navigation":400,"details":500}}"#)
+
+  #expect(captured.contains(appearance))
+  #expect(try JSONDecoder().decode(Dashboard.self, from: Data(captured.utf8)).appearance?.sidebarWidths == nil)
+  #expect(
+    try JSONDecoder().decode(Dashboard.self, from: Data(wide.utf8)).appearance?.sidebarWidths
+      == SidebarWidths(navigation: 400, details: 500))
+}
+
 @Test func carriesTheOwnersKeysAndVimMode() throws {
   let captured = String(decoding: try fixture("dashboard.json"), as: UTF8.self)
   let none = #""keybindings":{}"#

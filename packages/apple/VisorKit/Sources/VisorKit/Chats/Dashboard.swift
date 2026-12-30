@@ -219,6 +219,7 @@ public struct Dashboard: Decodable, Sendable, Hashable {
     public let custom: [VisorTheme]?
     public let messageSides: Bool?
     public let sidebarDensity: String?
+    public let sidebarWidths: SidebarWidths?
     public let background: String?
   }
 
