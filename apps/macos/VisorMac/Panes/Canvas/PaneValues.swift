@@ -97,8 +97,6 @@ struct PageTool<Content: View>: PageTools {
   let edge: PageToolEdge
   let content: Content
 
-  var isEmpty: Bool { false }
-
   init(_ edge: PageToolEdge = .trailing, @ViewBuilder content: () -> Content) {
     self.edge = edge
     self.content = content()
@@ -135,8 +133,6 @@ private struct PageToolToggle: ToggleStyle {
 /// Icon buttons in one capsule, drawn here so that it follows the window's look.
 struct PageToolGroup<Content: View>: PageTools {
   let content: Content
-
-  var isEmpty: Bool { false }
 
   init(@ViewBuilder content: () -> Content) { self.content = content() }
 

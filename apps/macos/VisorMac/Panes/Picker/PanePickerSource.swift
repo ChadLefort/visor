@@ -119,7 +119,7 @@ struct PanePickerSource {
     detached.map { shell in
       PanePickerEntry(
         id: "shell:\(shell.id)", title: shell.program.isEmpty ? "Shell" : shell.program,
-        kind: TerminalPaneModel.short(shell.folder), mark: .icon(PanePick.terminal.icon),
+        kind: TildePath.short(shell.folder), mark: .icon(PanePick.terminal.icon),
         end: { await PaneStore.shared.endShell(shell.id) }
       ) {
         pane.show(TerminalPaneModel(shell: shell.id))

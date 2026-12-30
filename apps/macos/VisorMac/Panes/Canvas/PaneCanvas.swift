@@ -113,14 +113,7 @@ final class PaneCanvasView: NSView {
       hosts[pane]?.model === models[pane] && hosts[pane]?.superview === self && !store.floats(pane)
     }
 
-    if let before, before == next, liveDrag == nil, hostsMatch {
-      if let pane = wantsKeys, hosts[pane]?.superview === self {
-        wantsKeys = nil
-        giveKeys(to: pane)
-      }
-
-      return
-    }
+    if let before, before == next, liveDrag == nil, hostsMatch { return giveWantedKeys() }
 
     let sameStructure =
       before?.id == next.id && before?.root == next.root && before?.maximized == next.maximized && hostsMatch
@@ -128,12 +121,7 @@ final class PaneCanvasView: NSView {
     if sameStructure, run != nil || turn != nil {
       workspace = next
 
-      if let pane = wantsKeys, hosts[pane]?.superview === self {
-        wantsKeys = nil
-        giveKeys(to: pane)
-      }
-
-      return
+      return giveWantedKeys()
     }
 
     let turns = before.map { $0.id != next.id } == true && seen && !bounds.isEmpty
@@ -202,10 +190,7 @@ final class PaneCanvasView: NSView {
       place(next)
     }
 
-    if let pane = wantsKeys, hosts[pane]?.superview === self {
-      wantsKeys = nil
-      giveKeys(to: pane)
-    }
+    giveWantedKeys()
   }
 
   func releaseDragged() {
@@ -220,6 +205,13 @@ final class PaneCanvasView: NSView {
     guard let pane = workspace?.focused, let host = hosts[pane], let responder = keyed(in: host) else { return }
 
     host.lastResponder = responder
+  }
+
+  private func giveWantedKeys() {
+    guard let pane = wantsKeys, hosts[pane]?.superview === self else { return }
+
+    wantsKeys = nil
+    giveKeys(to: pane)
   }
 
   func giveKeys(to pane: PaneID) {

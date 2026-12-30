@@ -35,7 +35,7 @@ final class KeyMonitor {
 
   enum Answer {
     case pass, take
-    case press(KeyMotion)
+    case press(VimMotion)
   }
 
   static let groups: Set<String> = ["navigation", "leader", "scrolling"]
@@ -383,9 +383,9 @@ final class KeyMonitor {
     switch command.doing {
     case .run: command.run()
     case .press(let motion):
-      guard let scrolls = VimScroller.motion(motion) else { return .press(motion) }
+      if motion == .left || motion == .right { return .press(motion) }
 
-      return perform(VimMotionKey(motion: scrolls, count: count), like: event, in: event.window)
+      return perform(VimMotionKey(motion: motion, count: count), like: event, in: event.window)
     }
 
     return .take
@@ -424,20 +424,15 @@ final class KeyMonitor {
         return .take
       }
 
-      return switch hit.motion {
-      case .down: repeatMotion(.down, times: steps, like: event, in: window)
-      case .up: repeatMotion(.up, times: steps, like: event, in: window)
-      case .first: .press(.first)
-      default: .press(.last)
-      }
-    case .left: return repeatMotion(.left, times: steps, like: event, in: window)
-    case .right: return repeatMotion(.right, times: steps, like: event, in: window)
-    case .pageDown: return repeatMotion(.pageDown, times: steps, like: event, in: window)
-    case .pageUp: return repeatMotion(.pageUp, times: steps, like: event, in: window)
+      let once = hit.motion == .first || hit.motion == .last
+
+      return repeatMotion(hit.motion, times: once ? 1 : steps, like: event, in: window)
+    case .left, .right, .pageDown, .pageUp:
+      return repeatMotion(hit.motion, times: steps, like: event, in: window)
     }
   }
 
-  private func repeatMotion(_ motion: KeyMotion, times: Int, like event: NSEvent, in window: NSWindow?) -> Answer {
+  private func repeatMotion(_ motion: VimMotion, times: Int, like event: NSEvent, in window: NSWindow?) -> Answer {
     guard times > 1, let window else { return .press(motion) }
 
     synthesizing = true
@@ -643,8 +638,8 @@ extension KeyMonitor {
   }
 }
 
-extension KeyMotion {
-  nonisolated private var key: (code: UInt16, character: Int) {
+extension VimMotion {
+  nonisolated private var key: (code: UInt16, character: Int)? {
     switch self {
     case .down: (125, NSDownArrowFunctionKey)
     case .up: (126, NSUpArrowFunctionKey)
@@ -654,10 +649,13 @@ extension KeyMotion {
     case .last: (119, NSEndFunctionKey)
     case .pageDown: (121, NSPageDownFunctionKey)
     case .pageUp: (116, NSPageUpFunctionKey)
+    case .halfDown, .halfUp, .center: nil
     }
   }
 
   nonisolated func event(like press: NSEvent) -> NSEvent? {
+    guard let key else { return nil }
+
     let typed = UnicodeScalar(UInt16(key.character)).map { String(Character($0)) } ?? ""
 
     return NSEvent.keyEvent(

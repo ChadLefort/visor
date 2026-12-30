@@ -77,21 +77,13 @@ private struct PaneWindowTitle: View {
 
         PageTitleLabel(title: face.crumb.map { "\(face.title) › \($0)" } ?? face.title, subtitle: face.subtitle)
 
-        if let status = terminalStatus { RexStatusMark(status: status) }
+        if let status = model.terminalStatus { RexStatusMark(status: status) }
       }
       .overlay { WindowTitleDragHandle() }
 
       if let terminal = model.loneTerminal { TerminalChatSwitch(terminal: terminal) }
     }
     .padding(.leading, Space.xs)
-  }
-
-  private var terminalStatus: RexStatus? {
-    switch model.showing {
-    case .terminal(let terminal): terminal.status
-    case .rex(let rex): rex.status
-    default: nil
-    }
   }
 }
 

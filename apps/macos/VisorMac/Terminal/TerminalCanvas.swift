@@ -334,8 +334,7 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient {
   @objc func copy(_ sender: Any?) {
     guard let text = terminal?.selectedText(), !text.isEmpty else { return }
 
-    NSPasteboard.general.clearContents()
-    NSPasteboard.general.setString(text, forType: .string)
+    Clipboard.copy(text)
   }
 
   @objc override func selectAll(_ sender: Any?) {
@@ -370,11 +369,8 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient {
     guard let chord = KeyChord(event) else { return nil }
 
     let keys = Keyboard.shared.preferences.keys
-    let pairs: [(String, PaneSide)] = [
-      ("nav.pane-left", .left), ("nav.pane-right", .right), ("nav.pane-up", .up), ("nav.pane-down", .down),
-    ]
 
-    return pairs.first { keys.sequences($0.0).contains([chord]) }?.1
+    return PaneSide.allCases.first { keys.sequences("nav.pane-\($0.rawValue)").contains([chord]) }
   }
 
   private static let named: [UInt16: TerminalKey] = [

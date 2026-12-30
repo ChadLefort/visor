@@ -291,7 +291,7 @@ final class VimFocus {
     VimWindowOverlay.attach(to: window)
   }
 
-  private static func responderView(_ responder: NSResponder?) -> NSView? {
+  static func responderView(_ responder: NSResponder?) -> NSView? {
     if let editor = responder as? NSTextView, editor.isFieldEditor, let field = editor.delegate as? NSView {
       return field
     }

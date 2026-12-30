@@ -94,7 +94,7 @@ private struct TerminalFailureView: View {
                 Text(shell.program.isEmpty ? "Shell" : shell.program)
                   .font(.desk(.body, weight: .medium))
                   .foregroundStyle(Palette.text)
-                Text(TerminalPaneModel.short(shell.folder))
+                Text(TildePath.short(shell.folder))
                   .font(.mono(.caption))
                   .foregroundStyle(Palette.dim)
                   .lineLimit(1)

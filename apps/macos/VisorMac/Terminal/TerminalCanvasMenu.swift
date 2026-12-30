@@ -47,9 +47,6 @@ extension TerminalCanvas: NSMenuItemValidation {
   }
 
   @objc private func copyLink(_ item: NSMenuItem) {
-    guard let text = item.representedObject as? String else { return }
-
-    NSPasteboard.general.clearContents()
-    NSPasteboard.general.setString(text, forType: .string)
+    if let text = item.representedObject as? String { Clipboard.copy(text) }
   }
 }

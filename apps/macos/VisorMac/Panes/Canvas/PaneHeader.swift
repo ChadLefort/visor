@@ -55,7 +55,7 @@ struct PaneHeader: View {
           .layoutPriority(layout.preferSubtitle ? 1 : 0)
       }
 
-      if let status = terminalStatus { RexStatusMark(status: status) }
+      if let status = model.terminalStatus { RexStatusMark(status: status) }
 
       if let terminal = model.loneTerminal { TerminalChatSwitch(terminal: terminal) }
 
@@ -97,20 +97,12 @@ struct PaneHeader: View {
     }
   }
 
-  private var terminalStatus: RexStatus? {
-    switch model.showing {
-    case .terminal(let terminal): terminal.status
-    case .rex(let rex): rex.status
-    default: nil
-    }
-  }
-
   private func headerRoom(face: PaneFace, shown: Bool) -> HeaderRoom? {
     guard let subtitle = face.subtitle, !subtitle.isEmpty else { return nil }
 
     let buttons = shown ? Self.buttonsWidth + 8 : 8
     let back = app.poppable(model) ? 28.0 : 0
-    let mark: Double = terminalStatus != nil ? 18 : 0
+    let mark: Double = model.terminalStatus != nil ? 18 : 0
     let chat: Double = model.loneTerminal?.harness != nil ? PaneHeaderButton.side + 8 : 0
     let chip: Double = model.linkedConversation != nil ? 116 : 0
     let crumbWidth: Double =

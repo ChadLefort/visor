@@ -23,9 +23,7 @@ struct LeaveSequenceReader {
       return nil
     }
 
-    let wait =
-      Double(KeyBindings.sequenceWait.components.seconds)
-      + Double(KeyBindings.sequenceWait.components.attoseconds) / 1e18
+    let wait = KeyBindings.sequenceWait / .seconds(1)
     let earlier = !held.isEmpty && (timestamp - heldAt) < wait ? held : []
 
     held = []

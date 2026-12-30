@@ -154,7 +154,7 @@ struct VmChip: View {
           }
         }
       } else {
-        Text("No VM found for \(TerminalPaneModel.short(folder)).")
+        Text("No VM found for \(TildePath.short(folder)).")
           .font(.desk(.caption))
           .foregroundStyle(Palette.dim)
           .padding(.horizontal, Space.sm)

@@ -175,7 +175,7 @@ private struct VmsTable: View {
 
       if width == 0 || width >= Self.detailRoom {
         TableColumn("Folder") { vm in
-          Text(TerminalPaneModel.short(vm.folder))
+          Text(TildePath.short(vm.folder))
             .font(.mono(.caption))
             .foregroundStyle(Palette.dim)
             .truncationMode(.head)

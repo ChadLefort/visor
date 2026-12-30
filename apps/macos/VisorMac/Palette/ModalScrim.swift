@@ -17,7 +17,7 @@ enum WindowModal: Equatable {
     return nil
   }
 
-  var blursContent: Bool {
+  var coversPage: Bool {
     switch self {
     case .paneMap: false
     case .picture, .sheet: true
@@ -29,13 +29,6 @@ enum WindowModal: Equatable {
     case .paneMap: 0.35
     case .picture: 0
     case .sheet: 0.45
-    }
-  }
-
-  var blocksToolbar: Bool {
-    switch self {
-    case .paneMap: false
-    case .picture, .sheet: true
     }
   }
 }
@@ -67,7 +60,7 @@ private struct UnderModal: ViewModifier {
   @Environment(Keyboard.self) private var keyboard
 
   func body(content: Content) -> some View {
-    let blurred = WindowModal.active(in: app, keyboard: keyboard)?.blursContent == true
+    let blurred = WindowModal.active(in: app, keyboard: keyboard)?.coversPage == true
 
     content
       .blur(radius: blurred ? 6 : 0)
@@ -115,7 +108,7 @@ private struct ToolbarUnderModal: ViewModifier {
 
     content
       .opacity(active?.toolbarOpacity ?? 1)
-      .allowsHitTesting(!(active?.blocksToolbar ?? false))
+      .allowsHitTesting(!(active?.coversPage ?? false))
       .animation(DeskMotion.fade, value: active)
   }
 }

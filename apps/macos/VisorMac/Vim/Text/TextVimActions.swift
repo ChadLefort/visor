@@ -116,7 +116,7 @@ extension TextVim {
     }
 
     if letter == "v" {
-      if reg.onSend != nil, let intake = ComposerPasteBridge.intake(in: textView.window),
+      if reg.onSend != nil, let intake = KeyCatcherView.activeIntake(in: textView.window),
         ComposerPasteBridge.attaches(.general, intake)
       {
         intake.take(.general)
@@ -266,10 +266,6 @@ extension TextVim {
 }
 
 enum ComposerPasteBridge {
-  static var lookup: ((NSWindow?) -> ComposerIntake?)?
-
-  static func intake(in window: NSWindow?) -> ComposerIntake? { lookup?(window) }
-
   // oxlint-disable-next-line visor/comments -- apps often put an image of copied text on the pasteboard too
   // Copied text stays text, though apps often copy a picture of it too; copied files attach.
   static func attaches(_ board: NSPasteboard, _ intake: ComposerIntake) -> Bool {

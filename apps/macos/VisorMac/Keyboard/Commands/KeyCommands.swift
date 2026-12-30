@@ -2,14 +2,10 @@ import AppKit
 import SwiftUI
 import VisorKit
 
-enum KeyMotion {
-  case down, up, left, right, first, last, pageDown, pageUp
-}
-
 struct KeyCommand {
   enum Doing {
     case run(() -> Void)
-    case press(KeyMotion)
+    case press(VimMotion)
   }
 
   let doing: Doing
@@ -64,7 +60,7 @@ struct KeyCommands {
 
   func labels(_ id: String) -> [String] { keyboard.preferences.keys.labels(id) }
 
-  private static let motions: [String: KeyMotion] = [
+  private static let motions: [String: VimMotion] = [
     "nav.down": .down, "nav.up": .up, "nav.left": .left, "nav.right": .right, "nav.first": .first,
     "nav.last": .last, "nav.page-down": .pageDown, "nav.page-up": .pageUp, "scroll.line-down": .down,
     "scroll.line-up": .up, "scroll.top": .first, "scroll.bottom": .last, "scroll.page-down": .pageDown,

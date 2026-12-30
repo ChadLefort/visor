@@ -70,18 +70,6 @@ enum VimScroller {
     }
   }
 
-  static func motion(_ motion: KeyMotion) -> VimMotion? {
-    switch motion {
-    case .down: .down
-    case .up: .up
-    case .first: .first
-    case .last: .last
-    case .pageDown: .pageDown
-    case .pageUp: .pageUp
-    case .left, .right: nil
-    }
-  }
-
   static func reveal(_ rect: NSRect, in scroll: NSScrollView) {
     let shown = scroll.documentVisibleRect
 

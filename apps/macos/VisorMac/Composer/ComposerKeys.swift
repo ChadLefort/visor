@@ -254,7 +254,9 @@ private struct KeyCatcher: NSViewRepresentable {
   }
 }
 
-final class KeyCatcherView: NSView {
+// oxlint-disable-next-line visor/comments -- AppKit finds drag destinations by registered types, not hit testing
+/// Clicks and typing reach the field under it; only drags look for a view by the types it takes.
+final class KeyCatcherView: ClickThroughView {
   enum Order: Int {
     case menu, composer
   }
@@ -288,17 +290,10 @@ final class KeyCatcherView: NSView {
   init(order: Order) {
     self.order = order
     super.init(frame: .zero)
-    ComposerPasteBridge.lookup = { window in
-      Self.shown.last { $0.order == .composer && $0.window === window && $0.intake != nil }?.intake
-    }
   }
 
   @available(*, unavailable)
   required init?(coder: NSCoder) { nil }
-
-  // oxlint-disable-next-line visor/comments -- AppKit finds drag destinations by registered types, not hit testing
-  // Clicks and typing reach the field under it; only drags look for a view by the types it takes.
-  override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()

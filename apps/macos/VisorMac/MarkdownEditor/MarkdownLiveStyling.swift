@@ -39,7 +39,6 @@ final class MarkdownLiveStyler {
 
   private var lastAsked: Asked?
   private var lastKey: StateKey?
-  private var lastGlyphs = Glyphs()
   private var found: [FoundMention] = []
   private var parsedText = ""
   private var parsedDocument = MarkdownLiveDocument.parse("")
@@ -90,26 +89,22 @@ final class MarkdownLiveStyler {
       text: text, mode: mode, theme: theme, baseSize: baseSize, lineSpacing: lineSpacing,
       commandToken: isCommand, glyphs: glyphs)
 
-    textView.typingAttributes = baseTypingAttributes(mode: mode, baseSize: baseSize, lineSpacing: lineSpacing)
+    let base = baseTypingAttributes(mode: mode, baseSize: baseSize, lineSpacing: lineSpacing)
+
+    textView.typingAttributes = base
 
     guard key != lastKey else { return }
+
+    let lastGlyphs = lastKey?.glyphs ?? Glyphs()
 
     lastKey = key
 
     let full = NSRange(location: 0, length: storage.length)
 
-    guard full.length > 0 else {
-      lastGlyphs = Glyphs()
-
-      return
-    }
-
-    let baseFont = mode == .shell ? monoFont(size: baseSize - 1) : NSFont.systemFont(ofSize: baseSize)
-    let baseParagraph = paragraphStyle(lineSpacing: lineSpacing)
+    guard full.length > 0 else { return }
 
     storage.beginEditing()
-    storage.setAttributes(
-      [.font: baseFont, .foregroundColor: NSColor(Palette.text), .paragraphStyle: baseParagraph], range: full)
+    storage.setAttributes(base, range: full)
 
     if isCommand {
       storage.addAttributes(
@@ -127,12 +122,9 @@ final class MarkdownLiveStyler {
     storage.endEditing()
 
     if glyphs != lastGlyphs, let layoutManager = textView.layoutManager {
-      lastGlyphs = glyphs
       layoutManager.invalidateGlyphs(forCharacterRange: full, changeInLength: 0, actualCharacterRange: nil)
       layoutManager.invalidateLayout(forCharacterRange: full, actualCharacterRange: nil)
       textView.needsDisplay = true
-    } else {
-      lastGlyphs = glyphs
     }
   }
 
@@ -141,7 +133,7 @@ final class MarkdownLiveStyler {
   }
 
   func landing(_ range: NSRange) -> NSRange {
-    let chips = lastGlyphs.chips.map(\.range)
+    let chips = (lastKey?.glyphs.chips ?? []).map(\.range)
     let end = NSMaxRange(range)
     let inside = { (at: Int) in chips.first { at > $0.location && at < NSMaxRange($0) } }
     let upper = inside(end).map(NSMaxRange) ?? end
@@ -212,6 +204,14 @@ final class MarkdownLiveStyler {
     applyLinks(document.links, bareURLs: document.bareURLs, selection: selection, dim: dim, to: storage)
   }
 
+  private func mark(_ marker: NSRange, editing: Bool, dim: NSColor, in storage: NSTextStorage) {
+    if editing {
+      storage.addAttribute(.foregroundColor, value: dim, range: marker)
+    } else {
+      storage.addAttribute(.markdownHidden, value: true, range: marker)
+    }
+  }
+
   private func applyHeadings(
     _ headings: [MarkdownLiveDocument.Heading], selection: NSRange, baseSize: CGFloat, dim: NSColor,
     to storage: NSTextStorage
@@ -221,11 +221,9 @@ final class MarkdownLiveStyler {
 
       storage.addAttribute(.font, value: font, range: heading.lineRange)
 
-      if MarkdownLiveDocument.touching(selection, range: heading.lineRange) {
-        storage.addAttribute(.foregroundColor, value: dim, range: heading.markerRange)
-      } else {
-        storage.addAttribute(.markdownHidden, value: true, range: heading.markerRange)
-      }
+      mark(
+        heading.markerRange, editing: MarkdownLiveDocument.touching(selection, range: heading.lineRange), dim: dim,
+        in: storage)
     }
   }
 
@@ -257,10 +255,9 @@ final class MarkdownLiveStyler {
       let collapsedParagraph = paragraphStyle(lineSpacing: 0)
 
       for marker in markers {
-        if editing {
-          storage.addAttribute(.foregroundColor, value: dim, range: marker)
-        } else {
-          storage.addAttribute(.markdownHidden, value: true, range: marker)
+        mark(marker, editing: editing, dim: dim, in: storage)
+
+        if !editing {
           // oxlint-disable-next-line visor/comments -- a line is as tall as its line break's font, which the marker's range leaves out
           storage.addAttributes(
             [.font: collapsedFont, .paragraphStyle: collapsedParagraph], range: source.paragraphRange(for: marker))
@@ -282,11 +279,7 @@ final class MarkdownLiveStyler {
       storage.addAttributes([.foregroundColor: muted, .paragraphStyle: paragraph], range: quote.lineRange)
       storage.addAttribute(.markdownQuote, value: dim, range: barRange)
 
-      if editing {
-        storage.addAttribute(.foregroundColor, value: dim, range: quote.markerRange)
-      } else {
-        storage.addAttribute(.markdownHidden, value: true, range: quote.markerRange)
-      }
+      mark(quote.markerRange, editing: editing, dim: dim, in: storage)
     }
   }
 
@@ -364,11 +357,7 @@ final class MarkdownLiveStyler {
       }
 
       for marker in [span.openMark, span.closeMark] {
-        if editing {
-          storage.addAttribute(.foregroundColor, value: dim, range: marker)
-        } else {
-          storage.addAttribute(.markdownHidden, value: true, range: marker)
-        }
+        mark(marker, editing: editing, dim: dim, in: storage)
       }
     }
   }
@@ -386,11 +375,7 @@ final class MarkdownLiveStyler {
       let editing = MarkdownLiveDocument.inside(selection, range: link.fullRange)
 
       for marker in [link.openBracket, link.closeAndURL] {
-        if editing {
-          storage.addAttribute(.foregroundColor, value: dim, range: marker)
-        } else {
-          storage.addAttribute(.markdownHidden, value: true, range: marker)
-        }
+        mark(marker, editing: editing, dim: dim, in: storage)
       }
     }
 

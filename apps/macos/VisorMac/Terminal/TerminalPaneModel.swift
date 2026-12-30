@@ -189,9 +189,9 @@ final class TerminalPaneModel {
   }
 
   var subtitle: String? {
-    if let vmFolder { return "SSH · \(Self.short(vmFolder))" }
+    if let vmFolder { return "SSH · \(TildePath.short(vmFolder))" }
 
-    return session?.foreground?.label ?? (session?.directory ?? startingFolder).map(Self.short)
+    return session?.foreground?.label ?? (session?.directory ?? startingFolder).map(TildePath.short)
   }
 
   var activity: Activity {
@@ -218,13 +218,6 @@ final class TerminalPaneModel {
 
   private var startingFolder: String? {
     if case .own(_, .folder(let path)) = shell { path } else { nil }
-  }
-
-  // oxlint-disable-next-line visor/comments -- the server's shells run under its own user, whose home this Mac can't ask for
-  /// The shell's folder is a path on the server, whose home folder this Mac can't ask for, so the home is read
-  /// from the path's own shape.
-  static func short(_ path: String) -> String {
-    path.replacing(/^\/(Users|home)\/[^\/]+/, with: "~")
   }
 
   func open(_ app: AppModel) {
@@ -340,7 +333,6 @@ final class TerminalPaneModel {
   }
 
   // oxlint-disable-next-line visor/comments -- the server names a pane shell and starts it when it is first opened
-  /// The server names a pane's shell here and starts it when the terminal first opens it, at the pane's size.
   private func started(_ client: VisorClient) async throws -> TerminalSource {
     if let source { return source }
 

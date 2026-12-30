@@ -125,6 +125,14 @@ final class PaneModel: Identifiable {
     }
   }
 
+  var terminalStatus: RexStatus? {
+    switch showing {
+    case .terminal(let terminal): terminal.status
+    case .rex(let rex): rex.status
+    default: nil
+    }
+  }
+
   var loneTerminal: TerminalPaneModel? {
     switch showing {
     case .terminal(let terminal): terminal

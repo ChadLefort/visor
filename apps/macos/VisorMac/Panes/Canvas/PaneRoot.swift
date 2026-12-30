@@ -159,7 +159,7 @@ private struct PaneCover: ViewModifier {
   @Environment(VimFocus.self) private var vimFocus
 
   func body(content: Content) -> some View {
-    let blurred = floating && WindowModal.active(in: app, keyboard: keyboard)?.blursContent == true
+    let blurred = floating && WindowModal.active(in: app, keyboard: keyboard)?.coversPage == true
     let area = VimArea.pane(pane)
 
     content
