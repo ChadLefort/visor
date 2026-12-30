@@ -329,7 +329,9 @@ class ActiveScreen(
   private val column = ui.column()
   private val header = ui.row(20f)
   private val time = ui.text(40f, "text")
+  private val dateColumn = ui.column(2f)
   private val date = ui.text(16f, "text", 500)
+  private val weatherLine = ui.row(6f)
   private val weather = ui.text(16f, "muted")
   private val weatherIcon = ui.weatherIcon("cloudy", 18f, "bg")
   private val stale = ui.text(16f, "muted")
@@ -412,16 +414,16 @@ class ActiveScreen(
     ui.bind(mark) { mark.theme(it) }
     header.addView(mark, ui.linear(ui.px(64), ui.px(64)))
     header.addView(time)
-    val dateColumn = ui.column(2f)
     dateColumn.addView(date)
-    val weatherLine = ui.row(6f)
     weatherLine.addView(weatherIcon)
     weatherLine.addView(weather)
     dateColumn.addView(weatherLine)
-    header.addView(dateColumn)
-    header.addView(segments.view, segmentsPlace())
-    stale.gravity = Gravity.END
-    header.addView(stale, ui.linear(0, ui.wrap(), 1f))
+    dateColumn.addView(stale)
+    dateColumn.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
+      if (right - left != oldRight - oldLeft) dateColumn.post { renderHeader(System.currentTimeMillis()) }
+    }
+    header.addView(dateColumn, ui.linear(0, ui.wrap(), 1f))
+    header.addView(segments.view)
     ui.bind(quickButton) { paintQuick(it) }
     quick.onClose = { paintQuick(ui.tokens) }
     quickButton.setOnClickListener {
@@ -441,8 +443,6 @@ class ActiveScreen(
     quickButton.background = pressable(if (open) ui.shape(t["accent-soft"], 8f, t["accent-border"]) else ui.shape(t["panel"], 8f, t["border"]), ui.shape(t["surface-active"], 8f, t["border"]))
   }
 
-  private fun segmentsPlace() = ui.linear(ui.wrap(), ui.wrap()).apply { leftMargin = ui.px(24) }
-
   fun tabs(): List<String> = store.screens.map { it.id }
 
   fun relayout(now: Long) {
@@ -457,7 +457,7 @@ class ActiveScreen(
         quick.close()
         showTab(it)
       }
-      header.addView(segments.view, index, segmentsPlace())
+      header.addView(segments.view, index)
     }
     for (gone in screens.keys - layouts.map { it.id }.toSet()) screens.remove(gone)?.let {
       it.shown(false)
@@ -608,13 +608,14 @@ class ActiveScreen(
 
   fun renderHeader(now: Long) {
     time.say(formats.clock(now))
-    date.say(formats.date(now))
+    date.say(date.firstFitting(formats.dates(now), dateColumn.width) ?: formats.date(now))
+    val offline = staleText(store.connection, now)
     val current = store.today?.weather
     weather.say(current?.let { "${Formats.degrees(it.temperature)}, ${WeatherText.summary(it)}" })
-    weather.shown(current != null)
-    weatherIcon.shown(current != null)
+    weatherLine.shown(current != null && offline == null)
     current?.let { ui.weather(weatherIcon, it.condition, "bg") }
-    stale.say(staleText(store.connection, now))
+    stale.say(offline)
+    stale.shown(offline != null)
   }
 
   fun renderNotice(now: Long) {

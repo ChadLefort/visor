@@ -42,11 +42,7 @@ const FrameInfo = () => {
   );
 };
 
-/**
- * The quick controls, over the tab under the header: the screen's brightness, Stay awake and the
- * night clock on the left, the photos and this frame on the right. A tap on the tint closes it. It
- * opens in place rather than as a modal, whose top layer the brightness's black couldn't cover.
- */
+// oxlint-disable-next-line visor/comments -- a modal dialog opens in the browser's top layer, which the black that dims the screen can't cover
 export const QuickControls = ({
   onClose,
   onNightNow,

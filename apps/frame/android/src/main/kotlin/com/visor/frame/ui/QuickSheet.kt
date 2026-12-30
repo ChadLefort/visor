@@ -128,7 +128,7 @@ class QuickSheet(private val ui: Ui, private val store: Store, private val actio
     ui.bind(dayValue) { dayValue.setTextColor(it[if (store.brightness.day == null) "muted" else "text"]) }
     ui.bind(infoDot) { paintDot(it) }
     val scrim = View(ui.context)
-    ui.bind(scrim) { scrim.setBackgroundColor(it["scrim"]) }
+    ui.bind(scrim) { scrim.setBackgroundColor(it["bg"]) }
     scrim.setOnClickListener { close() }
     view.addView(scrim, ui.frame(ui.match(), ui.match()).apply { topMargin = ui.px(HEADER) })
     ui.surface(panel, "panel", 22f, "border")
@@ -140,7 +140,7 @@ class QuickSheet(private val ui: Ui, private val store: Store, private val actio
     columns.addView(photos(), ui.linear(0, ui.match(), 1f))
     panel.addView(columns, ui.linear(ui.match(), 0, 1f))
     view.addView(panel, ui.frame(ui.match(), ui.match()).apply {
-      setMargins(ui.px(24), ui.px(HEADER + 8), ui.px(24), ui.px(20))
+      setMargins(ui.px(16), ui.px(HEADER + 16), ui.px(16), ui.px(16))
     })
     view.shown(false)
   }
