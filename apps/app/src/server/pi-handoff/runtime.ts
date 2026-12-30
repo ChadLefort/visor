@@ -7,9 +7,9 @@ import type { Conversation, Harness } from '@earendil-works/pi-durable';
 
 import { memoPromise } from '~/server/cache/promises';
 import { projectCheckouts } from '~/server/chats/projects';
-import { createPiForkActions } from '~/server/pi-handoff/actions';
 import { assertPiStorageOutside, openPiForkArtifacts } from '~/server/pi-handoff/artifacts';
 import { createPiForkCapture } from '~/server/pi-handoff/capture';
+import type { PiForkActions } from '~/server/pi-handoff/route';
 import type { Config } from '~/server/runtime/config';
 import { homeDirectory } from '~/server/runtime/home';
 import type { Lifecycle } from '~/server/runtime/lifecycle';
@@ -35,16 +35,19 @@ const openPiForkActions = async ({ config, options, harness, root }: PiForkDepen
     forbiddenRoots: [process.cwd()],
   });
 
-  const actions = createPiForkActions({
-    artifacts,
-    capture: createPiForkCapture({
-      harness,
-      rootId: root.id,
-      context,
-      captureCwd: artifacts.captureCwd,
-      serialize,
-    }),
+  const capture = createPiForkCapture({
+    harness,
+    rootId: root.id,
+    context,
+    captureCwd: artifacts.root,
+    serialize,
   });
+
+  const actions: PiForkActions = {
+    create: async (ownerId, ticketKey) =>
+      artifacts.create(ownerId, ticketKey, await capture(ticketKey)),
+    download: artifacts.read,
+  };
 
   return { actions, storage: artifacts.root };
 };

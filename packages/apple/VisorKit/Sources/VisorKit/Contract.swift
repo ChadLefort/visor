@@ -546,7 +546,6 @@ public struct Sentences: Decodable, Sendable {
   }
 
   public struct PiFork: Decodable, Sendable {
-    public let changed: String
     public let run: String
   }
 

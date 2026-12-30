@@ -1,5 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { PiFork, PiForkInput } from '@visor/shared/chats/pi-handoff';
+import { useMutation } from '@tanstack/react-query';
 import { errorText } from '@visor/ui/api';
 import { IconButton, Modal } from '@visor/ui/controls/controls';
 import { copyText } from '@visor/ui/controls/useCopy';
@@ -8,123 +7,32 @@ import { useRef, useState } from 'react';
 import type { FC } from 'react';
 import { Dialog, Heading, ModalOverlay } from 'react-aria-components';
 
-import { createPiFork, readPiForkCommand, readPiForkPreparation } from './api';
-import { canRefreshPiForkAttempt, nextFork } from './attempt';
+import { createPiFork } from './api';
 import { PiForkPanel } from './PiForkPanel';
 import type { PiForkPanelProps } from './PiForkPanel';
 import './assets/pi-handoff.css';
 
-const piForkPreparationKey = (ticketKey: string) => ['pi-fork-preparation', ticketKey] as const;
-
-const usePiForkPreparation = (ticketKey: string, isOpen: boolean) =>
-  useQuery({
-    queryKey: piForkPreparationKey(ticketKey),
-    queryFn: () => readPiForkPreparation(ticketKey),
-    enabled: isOpen,
-    retry: false,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-  });
-
-const piForkCommandKey = (ticketKey: string, exportId?: string) =>
-  ['pi-fork-command', ticketKey, exportId] as const;
-
-const usePiForkCommand = (ticketKey: string, isOpen: boolean, exported?: PiFork) =>
-  useQuery({
-    queryKey: piForkCommandKey(ticketKey, exported?.id),
-    queryFn: () => {
-      if (!exported) throw new Error('Export the session first.');
-
-      return readPiForkCommand(ticketKey, exported.id);
-    },
-    enabled: isOpen && Boolean(exported),
-    retry: false,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-  });
-
-const usePiForkRefresh = (ticketKey: string, onRefreshed: () => void) => {
-  const client = useQueryClient();
-
-  return useMutation({
-    mutationFn: () => readPiForkPreparation(ticketKey),
-    onSuccess: (next) => {
-      client.setQueryData(piForkPreparationKey(ticketKey), next);
-      onRefreshed();
-    },
-  });
-};
-
-const useCopyStatus = () => {
-  const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'manual'>('idle');
-
-  const copy = async (command?: string) => {
-    if (!command) return;
-
-    setCopyStatus((await copyText(command)) ? 'copied' : 'manual');
-  };
-
-  return { copyStatus, setCopyStatus, copy };
-};
-
-const usePiForkPanel = (ticketKey: string, isOpen: boolean): PiForkPanelProps => {
-  const [requestId, setRequestId] = useState<string>(() => crypto.randomUUID());
-  const { copyStatus, setCopyStatus, copy } = useCopyStatus();
-  const preparation = usePiForkPreparation(ticketKey, isOpen);
+const usePiForkPanel = (ticketKey: string): PiForkPanelProps => {
+  const [copyStatus, setCopyStatus] = useState<PiForkPanelProps['copyStatus']>('idle');
 
   // oxlint-disable-next-line react-doctor/query-mutation-missing-invalidation -- The fork result is read from the mutation itself; no cached query changes.
-  const fork = useMutation({
-    mutationFn: (request: PiForkInput) => createPiFork(ticketKey, request),
+  const making = useMutation({
+    mutationFn: () => createPiFork(ticketKey),
+    onMutate: () => setCopyStatus('idle'),
   });
 
-  const exported = fork.data && !('kind' in fork.data) ? fork.data : undefined;
-  const command = usePiForkCommand(ticketKey, isOpen, exported);
-  const attempt = { request: fork.variables, result: fork.data };
-
-  const refresh = usePiForkRefresh(ticketKey, () => {
-    setRequestId(crypto.randomUUID());
-    setCopyStatus('idle');
-    fork.reset();
-  });
-
-  const error = preparation.error ?? fork.error ?? command.error ?? refresh.error;
-  const latest = preparation.data?.checkpointId;
-  const outdated = Boolean(exported && latest && exported.checkpointId !== latest);
+  const copy = async (command: string) =>
+    setCopyStatus((await copyText(command)) ? 'copied' : 'manual');
 
   return {
-    preparation: preparation.data,
-    fork: exported,
-    command: command.data,
+    ticketKey,
+    fork: making.data,
     copyStatus,
-    busy: fork.isPending || refresh.isPending,
-    forkAttempted: fork.status !== 'idle',
-    retryable: fork.isError,
-    outdated,
-    canRefresh: canRefreshPiForkAttempt(attempt),
-    error: error ? errorText(error) : undefined,
-    onFork: () => {
-      const next = nextFork({
-        failed: fork.isError ? fork.variables : undefined,
-        idle: fork.status === 'idle',
-        outdated,
-        requestId,
-        latest,
-      });
-
-      if (!next) return;
-
-      if (next.requestId !== requestId) {
-        setRequestId(next.requestId);
-        setCopyStatus('idle');
-      }
-
-      fork.mutate(next);
-    },
-    onRefresh: () => {
-      if (canRefreshPiForkAttempt(attempt)) refresh.mutate();
-    },
-    onCopy: () => {
-      void copy(command.data?.command);
+    busy: making.isPending,
+    error: making.error ? errorText(making.error) : undefined,
+    onFork: () => making.mutate(),
+    onCopy: (command) => {
+      void copy(command);
     },
   };
 };
@@ -138,7 +46,7 @@ type PiForkDialogProps = {
 
 export const PiForkDialog: FC<PiForkDialogProps> = ({ ticketKey, label, isOpen, onOpenChange }) => {
   const dialog = useRef<HTMLDivElement>(null);
-  const panel = usePiForkPanel(ticketKey, isOpen);
+  const panel = usePiForkPanel(ticketKey);
 
   return (
     <ModalOverlay
@@ -158,7 +66,7 @@ export const PiForkDialog: FC<PiForkDialogProps> = ({ ticketKey, label, isOpen, 
           <PiForkPanel
             {...panel}
             onFork={() => {
-              // Keep focus in the dialog before the create action disables or disappears.
+              // oxlint-disable-next-line visor/comments -- a browser drops focus out of the dialog when the focused button is disabled
               dialog.current?.querySelector<HTMLButtonElement>('[slot="close"]')?.focus();
               panel.onFork();
             }}

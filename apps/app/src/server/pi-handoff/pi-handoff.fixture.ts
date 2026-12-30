@@ -54,8 +54,6 @@ export const forkFixture = async () => {
   });
 
   const source: PiForkSource = {
-    conversationId: 'main-conversation',
-    checkpointId: 'checkpoint-1',
     cwd,
     messages: fixtureMessages(),
     model: { provider: 'fixture', modelId: 'fixture-model' },
@@ -63,15 +61,7 @@ export const forkFixture = async () => {
     hasContextBoundary: false,
   };
 
-  const fork = await artifacts.create(
-    'owner',
-    'PROJ-42',
-    {
-      requestId: 'fork-1',
-      checkpointId: source.checkpointId,
-    },
-    async () => source,
-  );
+  const fork = await artifacts.create('owner', 'PROJ-42', source);
 
   return {
     root,

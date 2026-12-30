@@ -1,5 +1,5 @@
 import { PI_FORK_WORDS } from '@visor/shared/chats/pi-handoff';
-import type { PiFork, PiForkCommand, PiForkPreparation } from '@visor/shared/chats/pi-handoff';
+import type { PiFork } from '@visor/shared/chats/pi-handoff';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { Copy, GitFork } from 'lucide-react';
 import type { FC } from 'react';
@@ -8,19 +8,13 @@ import { Button, Label, Link, TextArea, TextField } from 'react-aria-components'
 import { piForkDownloadPath } from './api';
 
 export type PiForkPanelProps = {
-  preparation?: PiForkPreparation;
+  ticketKey: string;
   fork?: PiFork;
-  command?: PiForkCommand;
   copyStatus: 'idle' | 'copied' | 'manual';
   busy: boolean;
-  forkAttempted: boolean;
-  retryable?: boolean;
-  outdated?: boolean;
-  canRefresh: boolean;
   error?: string;
-  onRefresh: () => void;
   onFork: () => void;
-  onCopy: () => void;
+  onCopy: (command: string) => void;
 };
 
 const PiForkIntro: FC = () => (
@@ -36,16 +30,12 @@ const PiForkIntro: FC = () => (
   </>
 );
 
-type PiForkDownloadProps = { fork: PiFork };
+type PiForkDownloadProps = { ticketKey: string; fork: PiFork };
 
-const PiForkDownload: FC<PiForkDownloadProps> = ({ fork }) => (
+const PiForkDownload: FC<PiForkDownloadProps> = ({ ticketKey, fork }) => (
   <>
     <p role="status">Session ready · {fork.messageCount} messages.</p>
-    <Link
-      className="button button-quiet"
-      href={piForkDownloadPath(fork.ticketKey, fork.id)}
-      download
-    >
+    <Link className="button button-quiet" href={piForkDownloadPath(ticketKey, fork.id)} download>
       Download session
     </Link>
     <p className="pi-fork-help">
@@ -56,17 +46,17 @@ const PiForkDownload: FC<PiForkDownloadProps> = ({ fork }) => (
 );
 
 type PiForkCommandSectionProps = Pick<PiForkPanelProps, 'copyStatus' | 'onCopy'> & {
-  command: PiForkCommand;
+  command: string;
 };
 
 const PiForkCommandSection: FC<PiForkCommandSectionProps> = ({ command, copyStatus, onCopy }) => (
   <section className="pi-fork-command" aria-label="Resume in Pi">
     <p>{PI_FORK_WORDS.run}</p>
-    <TextField isReadOnly value={command.command} className="pi-fork-command-field">
+    <TextField isReadOnly value={command} className="pi-fork-command-field">
       <Label>Resume command</Label>
       <TextArea rows={4} />
     </TextField>
-    <Button className="button" onPress={onCopy}>
+    <Button className="button" onPress={() => onCopy(command)}>
       <Copy size={17} />
       Copy command
     </Button>
@@ -79,81 +69,35 @@ const PiForkCommandSection: FC<PiForkCommandSectionProps> = ({ command, copyStat
   </section>
 );
 
-type PiForkCreateProps = Pick<
-  PiForkPanelProps,
-  'preparation' | 'busy' | 'forkAttempted' | 'retryable' | 'error' | 'onFork'
->;
+const forkLabel = ({ busy, error, fork }: Pick<PiForkPanelProps, 'busy' | 'error' | 'fork'>) => {
+  if (busy) return 'Preparing…';
 
-const createLabel = (preparing: boolean, retryable?: boolean) => {
-  if (preparing) return 'Preparing…';
+  if (error) return 'Try again';
 
-  return retryable ? 'Try again' : 'Create Pi session';
+  return fork ? 'Fork again' : 'Create Pi session';
 };
 
-const PiForkCreate: FC<PiForkCreateProps> = ({
-  preparation,
-  busy,
-  forkAttempted,
-  retryable,
-  error,
-  onFork,
-}) => (
-  <Button
-    className="button"
-    onPress={onFork}
-    isDisabled={busy || !preparation || (forkAttempted && !retryable)}
-  >
-    <GitFork size={17} />
-    {createLabel(busy || (!preparation && !error), retryable)}
-  </Button>
-);
-
 export const PiForkPanel: FC<PiForkPanelProps> = ({
-  preparation,
+  ticketKey,
   fork,
-  command,
   copyStatus,
   busy,
-  forkAttempted,
-  retryable,
-  outdated,
-  canRefresh,
   error,
-  onRefresh,
   onFork,
   onCopy,
 }) => (
   <div className="pi-fork-content">
     <PiForkIntro />
-    {!fork && (
-      <PiForkCreate
-        preparation={preparation}
-        busy={busy}
-        forkAttempted={forkAttempted}
-        retryable={retryable}
-        error={error}
-        onFork={onFork}
-      />
+    <Button className="button" onPress={onFork} isDisabled={busy}>
+      <GitFork size={17} />
+      {forkLabel({ busy, error, fork })}
+    </Button>
+    {fork && (
+      <>
+        <PiForkDownload ticketKey={ticketKey} fork={fork} />
+        <PiForkCommandSection command={fork.command} copyStatus={copyStatus} onCopy={onCopy} />
+      </>
     )}
-    {fork && outdated && (
-      <div>
-        <p>The conversation went on after this session was made.</p>
-        <Button className="button" onPress={onFork} isDisabled={busy}>
-          <GitFork size={17} />
-          Fork the latest conversation
-        </Button>
-      </div>
-    )}
-    {canRefresh && (
-      <div>
-        <p>{PI_FORK_WORDS.changed}</p>
-        <Button className="button" onPress={onRefresh} isDisabled={busy}>
-          Refresh conversation
-        </Button>
-      </div>
-    )}
-    {fork && <PiForkDownload fork={fork} />}
-    {command && <PiForkCommandSection command={command} copyStatus={copyStatus} onCopy={onCopy} />}
     {error && <ErrorNotice>{error}</ErrorNotice>}
   </div>
 );

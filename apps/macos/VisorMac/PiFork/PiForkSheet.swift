@@ -22,7 +22,6 @@ struct PiForkSheet: View {
       }
       .padding(Space.md)
     }
-    .task { await fork.prepare(ticket.key, model.client) }
     .fileExporter(
       isPresented: Binding(get: { saving != nil }, set: { if !$0 { saving = nil } }), item: saving,
       contentTypes: [.data], defaultFilename: saving?.filename
@@ -46,10 +45,6 @@ struct PiForkSheet: View {
       .foldsFromLabel()
       .foregroundStyle(Palette.text)
 
-      if fork.stale {
-        Text(Sentences.shared.piFork.changed).foregroundStyle(Palette.muted)
-      }
-
       made
 
       if let problem = fork.problem {
@@ -65,17 +60,13 @@ struct PiForkSheet: View {
   @ViewBuilder private var actions: some View {
     if fork.made != nil {
       Button("Done") { dismiss() }.keyboardShortcut(.defaultAction).buttonStyle(BoardButtonStyle(prominent: true))
-    } else if fork.stale {
-      Button("Refresh conversation") { Task { await fork.refresh(ticket.key, model.client) } }
-        .buttonStyle(BoardButtonStyle(prominent: true))
-        .disabled(fork.busy)
     } else {
       Button("Cancel") { dismiss() }.buttonStyle(BoardButtonStyle())
 
       Button(fork.createLabel) { Task { await fork.create(ticket.key, model.client) } }
         .keyboardShortcut(.defaultAction)
         .buttonStyle(BoardButtonStyle(prominent: true))
-        .disabled(!fork.canCreate)
+        .disabled(fork.busy)
     }
   }
 
@@ -92,17 +83,17 @@ struct PiForkSheet: View {
       Text("The download stays unchanged when you continue in Pi. Review it for sensitive content before sharing.")
         .font(.desk(.caption)).foregroundStyle(Palette.dim).fixedSize(horizontal: false, vertical: true)
 
-      if let command = fork.command { resume(command) }
+      resume(session.command)
     }
   }
 
-  private func resume(_ command: PiForkCommand) -> some View {
+  private func resume(_ command: String) -> some View {
     VStack(alignment: .leading, spacing: Space.sm) {
       Text("Resume in Pi").heading(.section)
       Text(Sentences.shared.piFork.run).foregroundStyle(Palette.muted)
 
       HStack(alignment: .top, spacing: Space.sm) {
-        Text(command.command)
+        Text(command)
           .font(.mono(.caption))
           .foregroundStyle(Palette.text)
           .textSelection(.enabled)
@@ -110,7 +101,7 @@ struct PiForkSheet: View {
           .fixedSize(horizontal: false, vertical: true)
 
         Button("Copy command", systemImage: fork.copied ? "checkmark" : "doc.on.doc") {
-          Clipboard.copy(command.command)
+          Clipboard.copy(command)
           fork.copied = true
         }
         .labelStyle(.iconOnly)
@@ -160,70 +151,28 @@ private struct PiSession: Transferable {
 
 @Observable
 private final class PiForkAttempt {
-  private var checkpoint: String?
-  private var request = UUID().uuidString
-  private var failed = false
-  private var asked = false
   private(set) var made: PiFork?
-  private(set) var command: PiForkCommand?
-  private(set) var stale = false
   private(set) var busy = false
   var problem: String?
   var copied = false
 
-  var canCreate: Bool { checkpoint != nil && !busy && (!asked || failed) }
-
   var createLabel: String {
-    if busy || (checkpoint == nil && problem == nil) { return "Preparing…" }
+    if busy { return "Preparing…" }
 
-    return failed ? "Try again" : "Create Pi session"
-  }
-
-  func prepare(_ key: String, _ client: VisorClient?) async {
-    guard let client else { return }
-
-    do {
-      checkpoint = try await client.piForkCheckpoint(key)
-    } catch {
-      problem = error.localizedDescription
-    }
+    return problem == nil ? "Create Pi session" : "Try again"
   }
 
   func create(_ key: String, _ client: VisorClient?) async {
-    guard let client, let checkpoint else { return }
+    guard let client else { return }
 
     busy = true
-    asked = true
     problem = nil
     defer { busy = false }
 
     do {
-      switch try await client.forkToPi(key, request: request, checkpoint: checkpoint) {
-      case .made(let fork):
-        failed = false
-        made = fork
-        command = try await client.piForkCommand(key, fork: fork.id)
-      case .stale:
-        failed = false
-        stale = true
-      }
+      made = try await client.forkToPi(key)
     } catch {
-      failed = made == nil
       problem = error.localizedDescription
     }
-  }
-
-  func refresh(_ key: String, _ client: VisorClient?) async {
-    busy = true
-    defer { busy = false }
-
-    checkpoint = nil
-    await prepare(key, client)
-    guard checkpoint != nil else { return }
-
-    request = UUID().uuidString
-    stale = false
-    asked = false
-    copied = false
   }
 }

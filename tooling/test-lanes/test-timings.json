@@ -145,7 +145,6 @@
     "apps/app/src/web/shared/markdown/Markdown.test.tsx": 11,
     "apps/app/src/server/code/lint-and-format/editorconfig.test.ts": 10,
     "apps/app/src/server/github/panel.test.ts": 10,
-    "apps/app/src/server/pi-handoff/stale-export.test.ts": 10,
     "apps/app/src/server/skills/catalog.test.ts": 10,
     "apps/app/src/web/conversation/composer/markdown.test.ts": 10,
     "apps/app/src/web/settings/editor/VimMappingSettings.test.tsx": 10,

@@ -893,25 +893,15 @@ const piExportTests = () => {
     const state = await app.conversations.snapshot('PROJ-1234');
     const path = '/api/tickets/PROJ-1234/pi-fork';
 
-    expect((await request(path)).status).toBe(401);
+    expect((await request(path, { method: 'POST' })).status).toBe(401);
 
-    const prepare = await request(path, { headers });
-
-    expect(prepare.status).toBe(200);
-
-    const { checkpointId } = await prepare.json();
-
-    const created = await request(path, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ requestId: 'fixture-pi-export-1', checkpointId }),
-    });
+    const created = await request(path, { method: 'POST', headers });
 
     expect(created.status).toBe(200);
 
     const fork = await created.json();
 
-    expect(fork.ticketKey).toBe('PROJ-1234');
+    expect(fork.command).toContain('pi --session');
     expect(fork.id).toMatch(/^[a-f0-9]{64}$/);
 
     const download = await request(`${path}/${fork.id}/session.jsonl`, { headers });
@@ -920,11 +910,6 @@ const piExportTests = () => {
     expect(download.headers.get('Content-Disposition')).toContain('attachment');
     expect(download.headers.get('Cache-Control')).toBe('no-store');
     expect(await download.text()).toContain('"type":"session"');
-
-    const command = await request(`${path}/${fork.id}/command`, { headers });
-
-    expect(command.status).toBe(200);
-    expect(JSON.stringify(await command.json())).toContain('pi --session');
     expect(
       (await request(`/api/tickets/PROJ-9999/pi-fork/${fork.id}/session.jsonl`, { headers }))
         .status,

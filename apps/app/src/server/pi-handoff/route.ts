@@ -1,17 +1,21 @@
-import { PiForkInputSchema } from '@visor/shared/chats/pi-handoff';
+import type { PiFork } from '@visor/shared/chats/pi-handoff';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { defineMiddleware } from 'hono/handler';
 import * as z from 'zod/mini';
 
-import { jsonBody, noQuery, paramOf, stillSignedIn } from '~/lib/http/middleware.server';
+import { anyBody, noQuery, paramOf, stillSignedIn } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { TICKET } from '~/server/conversations/paths';
 
-import type { PiForkActions } from './actions';
+export type PiForkActions = {
+  create: (ownerId: string, ticketKey: string) => Promise<PiFork>;
+  download: (ownerId: string, ticketKey: string, forkId: string) => Promise<string>;
+};
 
 const PATH = `${TICKET}/pi-fork` as const;
+const SESSION = `${PATH}/:id/session.jsonl` as const;
 const SIGN_IN = 'Sign in to export a Pi session.';
 
 const exportHeaders = defineMiddleware(async (c, next) => {
@@ -64,7 +68,6 @@ const artifact = paramOf(
   z.object({
     key: z.string(),
     id: z.string().check(z.regex(/^[a-f0-9]{64}$/)),
-    kind: z.enum(['session.jsonl', 'command']),
   }),
 );
 
@@ -85,47 +88,29 @@ export const createPiForkRoutes = (readActions: () => Promise<PiForkActions>) =>
       noQuery('Session export takes no query parameters.'),
     )
     .all(
-      `${PATH}/:id/:kind`,
+      SESSION,
       actions,
       artifact,
       exportHeaders,
       stillSignedIn(SIGN_IN),
       noQuery('Session export takes no query parameters.'),
     )
-    .get(PATH, (c) =>
-      responseFor(c, async () => c.json(await c.var.forkActions.prepare(c.req.param('key')))),
-    )
-    .post(
-      PATH,
-      jsonBody(PiForkInputSchema, { message: 'Supply only requestId and checkpointId.' }),
-      stillSignedIn(SIGN_IN),
-      (c) =>
-        responseFor(c, async (owner) =>
-          c.json(await c.var.forkActions.create(owner.id, c.req.param('key'), c.req.valid('json'))),
-        ),
-    )
-    .get(`${PATH}/:id/command`, (c) =>
-      responseFor(
-        c,
-        async (owner) =>
-          c.json(await c.var.forkActions.command(owner.id, c.req.param('key'), c.req.param('id'))),
-        true,
+    .post(PATH, anyBody, stillSignedIn(SIGN_IN), (c) =>
+      responseFor(c, async (owner) =>
+        c.json(await c.var.forkActions.create(owner.id, c.req.param('key'))),
       ),
     )
-    .get(`${PATH}/:id/session.jsonl`, (c) =>
+    .get(SESSION, (c) =>
       responseFor(
         c,
         async (owner) => {
-          const download = await c.var.forkActions.download(
-            owner.id,
-            c.req.param('key'),
-            c.req.param('id'),
-          );
+          const key = c.req.param('key');
+          const jsonl = await c.var.forkActions.download(owner.id, key, c.req.param('id'));
 
           c.header('Content-Type', 'application/x-ndjson; charset=utf-8');
-          c.header('Content-Disposition', `attachment; filename="${download.filename}"`);
+          c.header('Content-Disposition', `attachment; filename="${key}-pi-context.jsonl"`);
 
-          return c.body(download.jsonl);
+          return c.body(jsonl);
         },
         true,
       ),

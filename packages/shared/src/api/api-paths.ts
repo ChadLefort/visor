@@ -74,7 +74,6 @@ export const API_PATHS = {
   needDismissals: '/api/needs/dismissals',
   needsEvents: '/api/needs/events',
   piFork: '/api/tickets/:key/pi-fork',
-  piForkCommand: '/api/tickets/:key/pi-fork/:id/command',
   pins: '/api/pins',
   planning: '/api/planning/:key',
   projectFiles: '/api/projects/files',

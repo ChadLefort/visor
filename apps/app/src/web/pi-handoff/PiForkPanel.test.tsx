@@ -6,29 +6,14 @@ import { PiForkPanel } from './PiForkPanel';
 
 const fork = {
   id: 'a'.repeat(64),
-  ticketKey: 'PROJ-42',
-  checkpointId: 'checkpoint',
-  createdAt: '2026-01-01T00:00:00.000Z',
-  contextScope: 'main-current-context' as const,
   messageCount: 240,
-  sha256: 'b'.repeat(64),
-  bytes: 1024,
-};
-
-const command = {
-  forkId: fork.id,
-  cwd: '/private/context',
-  contextOnly: true as const,
   command: "cd '/private/context' && pi --session '/private/resume.jsonl'",
 };
 
 const props = {
-  preparation: { checkpointId: 'checkpoint' },
+  ticketKey: 'PROJ-42',
   busy: false,
-  forkAttempted: false,
-  canRefresh: false,
   copyStatus: 'idle' as const,
-  onRefresh: () => {},
   onFork: () => {},
   onCopy: () => {},
 };
@@ -40,7 +25,6 @@ it('offers only export, download and explicit command copy with selectable fallb
     <PiForkPanel
       {...props}
       fork={fork}
-      command={command}
       onCopy={() => {
         copies++;
       }}
@@ -66,50 +50,29 @@ it('offers only export, download and explicit command copy with selectable fallb
   expect(html).toContain('Don’t let both sessions write there');
   expect(html).toContain('What’s copied');
   expect(
-    renderToStaticMarkup(<PiForkPanel {...props} command={command} copyStatus="manual" />),
+    renderToStaticMarkup(<PiForkPanel {...props} fork={fork} copyStatus="manual" />),
   ).toContain('Select and copy the command above');
   expect(
-    renderToStaticMarkup(<PiForkPanel {...props} command={command} copyStatus="copied" />),
+    renderToStaticMarkup(<PiForkPanel {...props} fork={fork} copyStatus="copied" />),
   ).toContain('Copied. Run it in your terminal');
 });
 
-it('disables unavailable or exhausted create attempts and removes the action after success', () => {
+it('offers one session at a time, another after a failure, and a newer one once made', () => {
   const ready = renderToStaticMarkup(<PiForkPanel {...props} />);
 
   expect(ready).toContain('Create Pi session');
   expect(ready).not.toContain('disabled=""');
   expect(ready).not.toContain('Session ready');
 
-  for (const state of [
-    { preparation: undefined },
-    { busy: true, forkAttempted: true },
-    { forkAttempted: true, error: 'Session creation failed.' },
-  ]) {
-    const html = renderToStaticMarkup(<PiForkPanel {...props} {...state} />);
-
-    expect(html).toMatch(/<button[^>]*disabled=""/);
-    expect(html).not.toContain('Download session');
-  }
-
-  const created = renderToStaticMarkup(<PiForkPanel {...props} fork={fork} forkAttempted />);
-
-  expect(created).toContain('Session ready · 240 messages.');
-  expect(created).toContain('Download session');
-  expect(created).not.toContain('<button');
-});
-
-it('retries a lost response and offers the latest conversation once it moves on', () => {
-  const lost = renderToStaticMarkup(
-    <PiForkPanel {...props} forkAttempted retryable error="Network error." />,
+  expect(renderToStaticMarkup(<PiForkPanel {...props} busy />)).toMatch(
+    /<button[^>]*disabled=""[^]*Preparing…/,
   );
 
+  const lost = renderToStaticMarkup(<PiForkPanel {...props} error="Network error." />);
+
+  expect(lost).toContain('Network error.');
   expect(lost).toContain('Try again');
   expect(lost).not.toMatch(/<button[^>]*disabled=""/);
 
-  const outdated = renderToStaticMarkup(
-    <PiForkPanel {...props} fork={fork} forkAttempted outdated />,
-  );
-
-  expect(outdated).toContain('Download session');
-  expect(outdated).toContain('Fork the latest conversation');
+  expect(renderToStaticMarkup(<PiForkPanel {...props} fork={fork} />)).toContain('Fork again');
 });

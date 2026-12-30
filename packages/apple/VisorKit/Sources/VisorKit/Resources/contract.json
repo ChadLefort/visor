@@ -5539,7 +5539,6 @@
     "passwordLengthProblem": "Enter 12 to 128 characters.",
     "passwordMismatch": "The passwords don't match.",
     "piFork": {
-      "changed": "The conversation changed. Refresh to copy its latest state.",
       "run": "Run this on the computer hosting the app, with the Pi CLI installed."
     },
     "providerSignIn": "Sign in under Settings, Providers.",

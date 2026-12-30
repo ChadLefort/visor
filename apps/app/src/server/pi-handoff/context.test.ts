@@ -1,5 +1,6 @@
 import { expect, it } from 'bun:test';
 import { rm } from 'node:fs/promises';
+import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT as context } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
@@ -35,20 +36,21 @@ it('reopens genuine structured context and metadata using only the public Sessio
   const fixture = await forkFixture();
 
   try {
-    const artifact = await fixture.artifacts.read('owner', 'PROJ-42', fixture.fork.id);
-    const manager = SessionManager.open(artifact.sessionPath);
+    const jsonl = await fixture.artifacts.read('owner', 'PROJ-42', fixture.fork.id);
+    const session = join(fixture.artifactsRoot, fixture.fork.id, 'session.jsonl');
+    const manager = SessionManager.open(session);
     const restored = manager.buildSessionContext();
 
     expect(restored.messages.slice(0, 3)).toEqual(fixtureMessages());
     expect(restored.model).toEqual({ provider: 'fixture', modelId: 'fixture-model' });
     expect(restored.thinkingLevel).toBe('high');
-    expect(manager.getCwd()).toBe(artifact.cwd);
+    expect(manager.getCwd()).toBe(join(fixture.artifactsRoot, fixture.fork.id, 'context'));
     expect(manager.getCwd()).not.toBe(fixture.cwd);
     expect(manager.getHeader()?.parentSession).toBeUndefined();
     expect(restored.messages.at(-1)).toMatchObject({ role: 'custom', display: true });
-    expect(artifact.jsonl).toContain("changes don't sync back");
-    expect(artifact.jsonl).not.toContain('quiescence');
-    expect(artifact.jsonl).not.toContain('ownerScope');
+    expect(jsonl).toContain("changes don't sync back");
+    expect(jsonl).not.toContain('quiescence');
+    expect(jsonl).not.toContain('ownerScope');
   } finally {
     await rm(fixture.root, { recursive: true, force: true });
   }
@@ -64,18 +66,9 @@ it('restores the current model chosen after a historical reply without rewriting
       thinkingLevel: 'low' as const,
     };
 
-    const fork = await fixture.artifacts.create(
-      'owner',
-      'PROJ-42',
-      {
-        requestId: 'new-model-choice',
-        checkpointId: source.checkpointId,
-      },
-      async () => source,
-    );
-
-    const artifact = await fixture.artifacts.read('owner', 'PROJ-42', fork.id);
-    const reopened = SessionManager.open(artifact.sessionPath).buildSessionContext();
+    const fork = await fixture.artifacts.create('owner', 'PROJ-42', source);
+    const session = join(fixture.artifactsRoot, fork.id, 'session.jsonl');
+    const reopened = SessionManager.open(session).buildSessionContext();
 
     expect(reopened.model).toEqual(source.model);
     expect(reopened.thinkingLevel).toBe('low');
@@ -122,14 +115,6 @@ it('captures full current main context beyond the UI limit without reviewer hist
     expect(source.messages[0]).toMatchObject({ content: 'main 0' });
     expect(JSON.stringify(source)).not.toContain('hidden reviewer');
     expect((await harness.inspect(context)).scheduling).toBe('paused');
-
-    const same = await capturePiForkSource(main, context, lowThinkingAgent(), '/tmp');
-
-    expect(same.checkpointId).toBe(source.checkpointId);
-
-    const changed = await capturePiForkSource(main, context, { thinkingLevel: 'high' }, '/tmp');
-
-    expect(changed.checkpointId).not.toBe(source.checkpointId);
   } finally {
     await harness.close(context);
   }

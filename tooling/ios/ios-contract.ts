@@ -1663,7 +1663,7 @@ const sentences = () => ({
   passwordLength: PASSWORD_LENGTH,
   passwordLengthProblem: PASSWORD_LENGTH_PROBLEM,
   passwordMismatch: PASSWORD_MISMATCH,
-  piFork: { changed: PI_FORK_WORDS.changed, run: PI_FORK_WORDS.run },
+  piFork: { run: PI_FORK_WORDS.run },
   providerSignIn: PROVIDER_SIGN_IN,
   settingsFile: SETTINGS_FILE_KEPT,
   sharing: SHARING_WORDS,

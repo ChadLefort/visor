@@ -10,8 +10,6 @@ import { JWT, VENDOR_KEY } from '@visor/shared/secret-text';
 export const PI_FORK_MAX_BYTES = 16 * 1024 * 1024;
 
 export type PiForkSource = {
-  conversationId: string;
-  checkpointId: string;
   cwd: string;
   messages: readonly Message[];
   model?: { provider: string; modelId: string };
@@ -29,22 +27,10 @@ export const capturePiForkSource = async (
   agent: Pick<AgentState, 'model' | 'thinkingLevel'>,
   cwd: string,
 ): Promise<PiForkSource> => {
-  const canonicalCwd = await realpath(cwd);
   const view = await conversation.context(context);
 
-  const identity = {
-    conversationId: String(conversation.id),
-    entries: view.entries.map((entry) => String(entry.id)),
-    messages: view.messages,
-    model: agent.model,
-    thinkingLevel: agent.thinkingLevel,
-    cwd: canonicalCwd,
-  };
-
   return {
-    conversationId: identity.conversationId,
-    checkpointId: sha256(JSON.stringify(identity)),
-    cwd: canonicalCwd,
+    cwd: await realpath(cwd),
     messages: view.messages,
     model: agent.model,
     thinkingLevel: agent.thinkingLevel,
@@ -169,5 +155,5 @@ export const buildPiForkJsonl = (
 
   assertSafeTranscript(jsonl);
 
-  return { jsonl, bytes: Buffer.byteLength(jsonl), sha256: sha256(jsonl) };
+  return { jsonl, sha256: sha256(jsonl) };
 };

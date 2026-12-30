@@ -6,116 +6,16 @@ import { promisify } from 'node:util';
 
 import { SessionManager } from '@earendil-works/pi-coding-agent';
 
-import { createPiForkActions } from './actions';
 import { openPiForkArtifacts } from './artifacts';
-import { sha256 } from './context';
 import { forkFixture } from './pi-handoff.fixture';
 
 type ForkFixture = Awaited<ReturnType<typeof forkFixture>>;
 
-const openResume = async (fixture: ForkFixture) => {
-  const artifact = await fixture.artifacts.read('owner', 'PROJ-42', fixture.fork.id);
-  const command = await fixture.artifacts.command('owner', 'PROJ-42', fixture.fork.id);
-  const runnable = join(dirname(artifact.sessionPath), 'resume.jsonl');
-
-  const actions = createPiForkActions({
-    artifacts: fixture.artifacts,
-    capture: async () => {
-      throw new Error('Reading an existing export must not recapture.');
-    },
-  });
-
-  const download = await actions.download('owner', 'PROJ-42', fixture.fork.id);
-
-  return { artifact, command, runnable, actions, download };
-};
-
-type Resume = Awaited<ReturnType<typeof openResume>>;
-
-const expectSeparateResumeCopy = async (
-  fixture: ForkFixture,
-  { artifact, command, runnable, download }: Resume,
-) => {
-  expect(await readFile(runnable, 'utf8')).toBe(download.jsonl);
-  expect(download.jsonl).toBe(artifact.jsonl);
-  expect(command.contextOnly).toBe(true);
-  expect(command.cwd).toBe(join(dirname(artifact.sessionPath), 'context'));
-  expect(command.command).not.toContain(fixture.cwd);
-  expect((await lstat(command.cwd)).mode & 0o777).toBe(0o700);
-  expect((await lstat(runnable)).mode & 0o777).toBe(0o600);
-
-  const snapshotStat = await lstat(artifact.sessionPath);
-  const resumeStat = await lstat(runnable);
-
-  expect([resumeStat.dev, resumeStat.ino]).not.toEqual([snapshotStat.dev, snapshotStat.ino]);
-  expect(snapshotStat.nlink).toBe(1);
-  expect(resumeStat.nlink).toBe(1);
-};
-
-const expectIndependentResumeEdits = async (
-  fixture: ForkFixture,
-  { artifact, command, runnable, actions, download }: Resume,
-) => {
-  const manager = SessionManager.open(runnable, join(fixture.root, 'sdk-sessions'));
-
-  expect(manager.getCwd()).toBe(command.cwd);
-  manager.appendMessage({ role: 'user', content: 'Independent Pi edit', timestamp: 4000 });
-  expect(manager.buildSessionContext().messages.at(-1)).toMatchObject({
-    content: 'Independent Pi edit',
-  });
-  expect((await fixture.artifacts.read('owner', 'PROJ-42', fixture.fork.id)).jsonl).toBe(
-    artifact.jsonl,
-  );
-  expect(await actions.download('owner', 'PROJ-42', fixture.fork.id)).toEqual(download);
-  expect(Buffer.byteLength(download.jsonl)).toBe(fixture.fork.bytes);
-  expect(sha256(download.jsonl)).toBe(fixture.fork.sha256);
-
-  const reopened = await openPiForkArtifacts({
-    root: fixture.artifactsRoot,
-    forbiddenRoots: [fixture.cwd, fixture.bundle],
-  });
-
-  expect(await reopened.command('owner', 'PROJ-42', fixture.fork.id)).toEqual(command);
-  expect(
-    await reopened.create(
-      'owner',
-      'PROJ-42',
-      { requestId: 'fork-1', checkpointId: fixture.source.checkpointId },
-      async () => {
-        throw new Error('A resumed export must not recapture or overwrite its mutable copy.');
-      },
-    ),
-  ).toEqual(fixture.fork);
-  expect(
-    SessionManager.open(runnable, join(fixture.root, 'sdk-sessions'))
-      .buildSessionContext()
-      .messages.at(-1),
-  ).toMatchObject({ content: 'Independent Pi edit' });
-};
-
-const expectResumeRefusals = async (
-  fixture: ForkFixture,
-  { artifact, runnable, actions, download }: Resume,
-) => {
-  await expect(
-    fixture.artifacts.command('another-owner', 'PROJ-42', fixture.fork.id),
-  ).rejects.toThrow('belong');
-  await expect(fixture.artifacts.command('owner', 'PROJ-43', fixture.fork.id)).rejects.toThrow(
-    'belong',
-  );
-  await chmod(runnable, 0o644);
-  await expect(fixture.artifacts.command('owner', 'PROJ-42', fixture.fork.id)).rejects.toThrow(
-    'private',
-  );
-  expect(await actions.download('owner', 'PROJ-42', fixture.fork.id)).toEqual(download);
-  await rm(runnable);
-  expect(await actions.download('owner', 'PROJ-42', fixture.fork.id)).toEqual(download);
-  await expect(fixture.artifacts.command('owner', 'PROJ-42', fixture.fork.id)).rejects.toThrow();
-  await symlink(artifact.sessionPath, runnable);
-  await expect(fixture.artifacts.command('owner', 'PROJ-42', fixture.fork.id)).rejects.toThrow(
-    'private',
-  );
-};
+const filesOf = (root: string, id: string) => ({
+  session: join(root, id, 'session.jsonl'),
+  resume: join(root, id, 'resume.jsonl'),
+  context: join(root, id, 'context'),
+});
 
 const runResumeCommand = (fixture: ForkFixture, command: string) =>
   promisify(execFile)('/bin/sh', ['-c', `pi() { printf '%s\\0' "$PWD" "$#" "$@"; }\n${command}`], {
@@ -123,20 +23,6 @@ const runResumeCommand = (fixture: ForkFixture, command: string) =>
     env: { PATH: '/usr/bin:/bin', HOME: fixture.root, USERPROFILE: fixture.root },
     timeout: 5000,
   });
-
-it('provides a quoted context-only resume command without sharing the mutable session with downloads', async () => {
-  const fixture = await forkFixture();
-
-  try {
-    const resume = await openResume(fixture);
-
-    await expectSeparateResumeCopy(fixture, resume);
-    await expectIndependentResumeEdits(fixture, resume);
-    await expectResumeRefusals(fixture, resume);
-  } finally {
-    await rm(fixture.root, { recursive: true, force: true });
-  }
-});
 
 it('round-trips hostile paths through a shell into an empty private context directory without launching Pi', async () => {
   const fixture = await forkFixture();
@@ -151,20 +37,12 @@ it('round-trips hostile paths through a shell into an empty private context dire
       forbiddenRoots: [fixture.cwd, fixture.bundle],
     });
 
-    const fork = await artifacts.create(
-      'owner',
-      'PROJ-42',
-      { requestId: 'shell-round-trip', checkpointId: fixture.source.checkpointId },
-      async () => fixture.source,
-    );
+    const { id, command } = await artifacts.create('owner', 'PROJ-42', fixture.source);
+    const { context, resume } = filesOf(artifacts.root, id);
 
-    const command = await artifacts.command('owner', 'PROJ-42', fork.id);
-    const artifact = await artifacts.read('owner', 'PROJ-42', fork.id);
-    const runnable = join(dirname(artifact.sessionPath), 'resume.jsonl');
+    expect(await readdir(context)).toEqual([]);
 
-    expect(await readdir(command.cwd)).toEqual([]);
-
-    for (const path of [artifacts.captureCwd, dirname(command.cwd), command.cwd]) {
+    for (const path of [artifacts.root, dirname(context), context]) {
       const stat = await lstat(path);
 
       expect(stat.isDirectory()).toBe(true);
@@ -173,11 +51,11 @@ it('round-trips hostile paths through a shell into an empty private context dire
       if (process.getuid) expect(stat.uid).toBe(process.getuid());
     }
 
-    const { stdout, stderr } = await runResumeCommand(fixture, command.command);
+    const { stdout, stderr } = await runResumeCommand(fixture, command);
 
     expect(stderr).toBe('');
-    expect(stdout.split('\0')).toEqual([command.cwd, '2', '--session', runnable, '']);
-    expect(await readdir(command.cwd)).toEqual([]);
+    expect(stdout.split('\0')).toEqual([context, '2', '--session', resume, '']);
+    expect(await readdir(context)).toEqual([]);
     expect((await readdir(fixture.cwd)).sort()).toEqual(['.pi', 'AGENTS.md']);
     expect(await readFile(join(fixture.cwd, 'AGENTS.md'), 'utf8')).toBe(
       'Checkout-only instructions',
@@ -185,85 +63,73 @@ it('round-trips hostile paths through a shell into an empty private context dire
     expect(await readFile(join(fixture.cwd, '.pi', 'settings.json'), 'utf8')).toBe(
       '{"fixture":true}',
     );
-    expect(SessionManager.open(runnable, join(fixture.root, 'sdk-sessions')).getCwd()).toBe(
-      command.cwd,
-    );
-    await chmod(command.cwd, 0o755);
-    await expect(artifacts.command('owner', 'PROJ-42', fork.id)).rejects.toThrow('private');
+    expect(SessionManager.open(resume, join(fixture.root, 'sdk-sessions')).getCwd()).toBe(context);
   } finally {
     await rm(fixture.root, { recursive: true, force: true });
   }
 });
 
-it('keeps private artifacts outside checkouts, deduplicates requests and refuses changed payloads', async () => {
+it('keeps the download as it was while Pi writes to its own copy', async () => {
   const fixture = await forkFixture();
 
   try {
-    const input = { requestId: 'same-request', checkpointId: fixture.source.checkpointId };
-    let captures = 0;
+    const { artifacts, fork } = fixture;
+    const { session, resume, context } = filesOf(fixture.artifactsRoot, fork.id);
+    const jsonl = await artifacts.read('owner', 'PROJ-42', fork.id);
 
-    const capture = async () => {
-      captures++;
+    expect(await readFile(resume, 'utf8')).toBe(jsonl);
+    expect(fork.command).not.toContain(fixture.cwd);
 
-      return fixture.source;
-    };
+    for (const path of [session, resume]) {
+      const stat = await lstat(path);
 
-    const [first, second] = await Promise.all([
-      fixture.artifacts.create('owner', 'PROJ-42', input, capture),
-      fixture.artifacts.create('owner', 'PROJ-42', input, capture),
-    ]);
+      expect(stat.mode & 0o777).toBe(0o600);
+      expect(stat.nlink).toBe(1);
+    }
 
-    expect(first).toEqual(second);
-    expect(captures).toBe(1);
+    const manager = SessionManager.open(resume, join(fixture.root, 'sdk-sessions'));
 
-    const reopened = await openPiForkArtifacts({
-      root: fixture.artifactsRoot,
-      forbiddenRoots: [fixture.bundle, fixture.cwd],
-    });
-
-    expect(
-      await reopened.create('owner', 'PROJ-42', input, async () => {
-        throw new Error('must not capture again');
-      }),
-    ).toEqual(first);
-    await expect(
-      reopened.create('owner', 'PROJ-42', { ...input, checkpointId: 'changed' }, capture),
-    ).rejects.toThrow('different checkpoint');
-
-    const artifact = await reopened.read('owner', 'PROJ-42', first.id);
-
-    expect((await lstat(fixture.artifactsRoot)).mode & 0o777).toBe(0o700);
-    expect((await lstat(artifact.sessionPath)).mode & 0o777).toBe(0o600);
-    await expect(reopened.read('another-owner', 'PROJ-42', first.id)).rejects.toThrow('belong');
-    await expect(reopened.read('owner', 'PROJ-42', '../../escape')).rejects.toThrow('identity');
+    expect(manager.getCwd()).toBe(context);
+    manager.appendMessage({ role: 'user', content: 'Independent Pi edit', timestamp: 4000 });
+    expect(await readFile(resume, 'utf8')).toContain('Independent Pi edit');
+    expect(await artifacts.read('owner', 'PROJ-42', fork.id)).toBe(jsonl);
   } finally {
     await rm(fixture.root, { recursive: true, force: true });
   }
 });
 
-it('does not replay incomplete exports, accepts no stale checkpoint and detects artifact mutation', async () => {
+it('makes a separate copy each time and leaves nothing behind when it refuses one', async () => {
   const fixture = await forkFixture();
 
   try {
-    const request = { requestId: 'stale-request', checkpointId: 'old-checkpoint' };
+    const { artifacts, source, fork } = fixture;
+    const again = await artifacts.create('owner', 'PROJ-42', source);
 
-    await expect(
-      fixture.artifacts.create('owner', 'PROJ-42', request, async () => fixture.source),
-    ).rejects.toThrow('conversation changed');
-    await expect(
-      fixture.artifacts.create('owner', 'PROJ-42', request, async () => fixture.source),
-    ).rejects.toThrow('conversation changed');
-
-    const artifact = await fixture.artifacts.read('owner', 'PROJ-42', fixture.fork.id);
-
-    await writeFile(artifact.sessionPath, 'tampered', { mode: 0o600 });
-    await expect(fixture.artifacts.read('owner', 'PROJ-42', fixture.fork.id)).rejects.toThrow(
-      'integrity',
+    expect(again.id).not.toBe(fork.id);
+    await expect(artifacts.create('owner', 'PROJ-42', { ...source, messages: [] })).rejects.toThrow(
+      'no model context',
     );
-    await chmod(artifact.sessionPath, 0o644);
-    await expect(fixture.artifacts.read('owner', 'PROJ-42', fixture.fork.id)).rejects.toThrow(
-      'private',
-    );
+    expect((await readdir(fixture.artifactsRoot)).sort()).toEqual([fork.id, again.id].sort());
+  } finally {
+    await rm(fixture.root, { recursive: true, force: true });
+  }
+});
+
+it('gives a session only to its owner and ticket, and only while it is private and unchanged', async () => {
+  const fixture = await forkFixture();
+
+  try {
+    const { artifacts, fork } = fixture;
+    const { session } = filesOf(fixture.artifactsRoot, fork.id);
+
+    await expect(artifacts.read('another-owner', 'PROJ-42', fork.id)).rejects.toThrow('belong');
+    await expect(artifacts.read('owner', 'PROJ-43', fork.id)).rejects.toThrow('belong');
+    await expect(artifacts.read('owner', 'PROJ-42', '../../escape')).rejects.toThrow('identity');
+
+    await writeFile(session, 'tampered', { mode: 0o600 });
+    await expect(artifacts.read('owner', 'PROJ-42', fork.id)).rejects.toThrow('integrity');
+    await chmod(session, 0o644);
+    await expect(artifacts.read('owner', 'PROJ-42', fork.id)).rejects.toThrow('private');
   } finally {
     await rm(fixture.root, { recursive: true, force: true });
   }
@@ -297,10 +163,10 @@ it('rejects storage inside checkout aliases and symlinked or shared storage root
       openPiForkArtifacts({ root: shared, forbiddenRoots: [fixture.bundle] }),
     ).rejects.toThrow('private');
 
-    const artifact = await fixture.artifacts.read('owner', 'PROJ-42', fixture.fork.id);
+    const { session } = filesOf(fixture.artifactsRoot, fixture.fork.id);
 
-    await rm(artifact.sessionPath);
-    await symlink(join(fixture.root, 'missing'), artifact.sessionPath);
+    await rm(session);
+    await symlink(join(fixture.root, 'missing'), session);
     await expect(fixture.artifacts.read('owner', 'PROJ-42', fixture.fork.id)).rejects.toThrow(
       'private',
     );
