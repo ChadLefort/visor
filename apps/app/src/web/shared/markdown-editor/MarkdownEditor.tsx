@@ -194,7 +194,14 @@ const useMentions = (mentions: MarkdownEditorProps['mentions'], editor: EditorTe
   };
 
   const choose = (choice: MentionSuggestion) => {
-    if (!mention || suggestions.isPlaceholderData) return;
+    const view = editor.view.current;
+
+    if (!view || !mention || suggestions.isPlaceholderData) return;
+
+    const { text, end } = editOf(view);
+
+    // oxlint-disable-next-line visor/comments -- the list is measured a frame after the typing, so a quick Enter can come before it
+    if (text.slice(mention.start + 1, end) !== mention.query) return;
 
     const inserted = `${choice.markdown} `;
     const caret = mention.start + inserted.length;
