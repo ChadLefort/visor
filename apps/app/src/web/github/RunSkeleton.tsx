@@ -28,12 +28,11 @@ export const LogBone: FC<{ label?: string }> = ({ label }) => (
 type JobShape = {
   steps: number;
   failed: boolean;
-  link: boolean;
 };
 
 const JOBS: JobShape[] = [
-  { steps: 3, failed: true, link: true },
-  { steps: 1, failed: false, link: false },
+  { steps: 3, failed: true },
+  { steps: 1, failed: false },
 ];
 
 const StepBone: FC<{ index: number; open: boolean }> = ({ index, open }) => (
@@ -67,15 +66,13 @@ const JobBone: FC<{ job: JobShape; index: number }> = ({ job, index }) => (
       <span className="panel-muted">
         <Bone width={48} />
       </span>
-      {job.link && (
-        <div className="job-card-actions">
-          <span className="button button-quiet button-bone" aria-hidden="true">
-            <Bone width={16} height={16} className="bone-icon" />
-            <TextBone text="GitHub" />
-            <Bone width={14} height={14} className="bone-icon" />
-          </span>
-        </div>
-      )}
+      <div className="job-card-actions">
+        <span className="button button-quiet button-bone" aria-hidden="true">
+          <Bone width={16} height={16} className="bone-icon" />
+          <TextBone text="GitHub" />
+          <Bone width={14} height={14} className="bone-icon" />
+        </span>
+      </div>
     </header>
     <ol className="step-log">
       {range(job.steps).map((step) => (

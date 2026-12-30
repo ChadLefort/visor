@@ -93,16 +93,12 @@ test('every direct leader has a command registration', async () => {
 
       const source = await Bun.file(`${root}/${file}`).text();
 
-      for (const match of source.matchAll(/leader: '(leader\.[^']+)'/g)) registered.add(match[1]);
+      for (const match of source.matchAll(/'(leader\.[^']+)'/g)) registered.add(match[1]);
     }
   }
 
   const direct = keyActions().filter(
-    (action) =>
-      definition(action).group === 'leader' &&
-      !definition(action).runs &&
-      action !== 'leader.back' &&
-      action !== 'leader.forward',
+    (action) => definition(action).group === 'leader' && !definition(action).runs,
   );
 
   expect(direct.filter((action) => !registered.has(action))).toEqual([]);
