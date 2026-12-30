@@ -44,6 +44,8 @@ test.each(['ptr', 'ptr2'])(
       `${await built(scriptWith(ptr))}; return toCString;`,
     )((buffer: Buffer) => buffer.byteLength);
 
+    await nextTurn();
+
     const before = textsInMemory();
 
     for (let count = 0; count < 100; count += 1) expect(toCString('views://')).toBe(9);
