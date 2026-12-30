@@ -46,7 +46,7 @@ struct EditorSettingsView: View {
           }
 
           if copilot.visible(offerDownload: editor.current.copilot) {
-            PhoneCopilotRow(model: copilot)
+            CopilotServerRow(model: copilot)
           }
         }
       } header: {
@@ -72,77 +72,6 @@ struct EditorSettingsView: View {
     .pageTitle("Editor")
     .task { await store.load(app.queries) }
     .task(id: app.client?.server.origin) { await copilot.load(client: app.client) }
-    .task(id: copilot.polling) {
-      guard copilot.polling else { return }
-
-      while !Task.isCancelled, copilot.polling {
-        try? await Task.sleep(for: .milliseconds(500))
-        await copilot.load(client: app.client)
-      }
-    }
-  }
-}
-
-private struct PhoneCopilotRow: View {
-  @Environment(AppModel.self) private var app
-  let model: CopilotServerModel
-
-  var body: some View {
-    if model.shownState == .downloading {
-      VStack(alignment: .leading, spacing: 6) {
-        HStack {
-          Text("Downloading Copilot's language server...")
-          Spacer()
-
-          if let total = model.status?.total, total > 0 {
-            Text("\(megabytes(model.status?.received ?? 0)) of \(megabytes(total)) MB")
-              .font(.footnote.monospacedDigit())
-              .foregroundStyle(Palette.dim)
-          }
-        }
-
-        if let total = model.status?.total, total > 0 {
-          ProgressView(value: model.status?.received ?? 0, total: total).tint(Palette.accent)
-        } else {
-          LoadingRing()
-        }
-      }
-    } else if model.shownState == .ready, model.status?.downloaded == true {
-      HStack {
-        VStack(alignment: .leading, spacing: 2) {
-          Text("Copilot language server · 140 MB")
-
-          if let error = model.removeError {
-            Text(error).font(.footnote).foregroundStyle(Palette.red)
-          }
-        }
-
-        Spacer()
-
-        Button("Remove", role: .destructive) { model.remove(client: app.client) }
-          .buttonStyle(.bordered)
-          .disabled(model.removing)
-      }
-    } else {
-      HStack {
-        VStack(alignment: .leading, spacing: 2) {
-          Text("Copilot language server")
-          Text(model.status?.error ?? "From GitHub, about 100 MB.")
-            .font(.footnote)
-            .foregroundStyle(model.status?.error == nil ? Palette.muted : Palette.red)
-        }
-
-        Spacer()
-
-        Button(model.status?.error == nil ? "Download" : "Try again") {
-          model.download(client: app.client)
-        }
-        .buttonStyle(.bordered)
-      }
-    }
-  }
-
-  private func megabytes(_ bytes: Double) -> Int {
-    Int((bytes / 1_000_000).rounded())
+    .task(id: copilot.polling) { await copilot.poll(client: app.client) }
   }
 }

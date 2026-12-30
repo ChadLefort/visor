@@ -51,26 +51,6 @@ struct LanguageSettingsSection: View {
   }
 }
 
-private enum TriChoice: String, CaseIterable, Hashable {
-  case inherit, on, off
-
-  init(_ value: Bool?) {
-    switch value {
-    case nil: self = .inherit
-    case true: self = .on
-    case false: self = .off
-    }
-  }
-
-  var boolValue: Bool? {
-    switch self {
-    case .inherit: nil
-    case .on: true
-    case .off: false
-    }
-  }
-}
-
 private struct LanguageSettingRow: View {
   let name: String
   @Binding var setting: LanguageSetting
@@ -130,8 +110,8 @@ private struct LanguageSettingRow: View {
       Text(label).font(.desk(.caption)).foregroundStyle(Palette.dim)
       BoardPicker(
         title: label,
-        selection: Binding(get: { TriChoice(value.wrappedValue) }, set: { value.wrappedValue = $0.boolValue }),
-        choices: [(.inherit, "Default"), (.on, first), (.off, second)]
+        selection: value,
+        choices: [(nil, "Default"), (true, first), (false, second)]
       )
     }
   }

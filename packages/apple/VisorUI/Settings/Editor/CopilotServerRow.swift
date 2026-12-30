@@ -5,8 +5,13 @@ struct CopilotServerRow: View {
   @Environment(AppModel.self) private var app
   let model: CopilotServerModel
 
-  private static let downloadSize = "about 100 MB"
-  private static let installedSize = "140 MB"
+  #if os(macOS)
+    private static let caption = Font.desk(.caption)
+    private static let note = Palette.dim
+  #else
+    private static let caption = Font.footnote
+    private static let note = Palette.muted
+  #endif
 
   var body: some View {
     if model.shownState == .downloading {
@@ -19,14 +24,14 @@ struct CopilotServerRow: View {
   }
 
   private var downloadingRow: some View {
-    VStack(alignment: .leading, spacing: Space.xs) {
+    VStack(alignment: .leading, spacing: 8) {
       HStack {
         Text("Downloading Copilot’s language server…").foregroundStyle(Palette.text)
-        Spacer(minLength: Space.md)
+        Spacer(minLength: 16)
 
         if let total = model.status?.total, total > 0 {
           Text("\(megabytes(model.status?.received ?? 0)) of \(megabytes(total)) MB")
-            .font(.desk(.caption))
+            .font(Self.caption)
             .foregroundStyle(Palette.dim)
             .monospacedDigit()
         }
@@ -41,33 +46,33 @@ struct CopilotServerRow: View {
   }
 
   private var removeRow: some View {
-    HStack(spacing: Space.md) {
+    HStack(spacing: 16) {
       VStack(alignment: .leading, spacing: 3) {
-        Text("Copilot language server · \(Self.installedSize)").foregroundStyle(Palette.text)
+        Text("Copilot language server · 140 MB").foregroundStyle(Palette.text)
 
         if let removeError = model.removeError {
-          Text(removeError).font(.desk(.caption)).foregroundStyle(Palette.red)
+          Text(removeError).font(Self.caption).foregroundStyle(Palette.red)
         }
       }
 
-      Spacer(minLength: Space.md)
+      Spacer(minLength: 16)
 
       Button("Remove", systemImage: "trash", role: .destructive) { model.remove(client: app.client) }
-        .buttonStyle(BoardButtonStyle())
+        .modifier(CopilotButtonStyle())
         .disabled(model.removing)
     }
   }
 
   private var downloadRow: some View {
-    HStack(spacing: Space.md) {
+    HStack(spacing: 16) {
       VStack(alignment: .leading, spacing: 3) {
         Text("Copilot language server").foregroundStyle(Palette.text)
-        Text(model.status?.error ?? "From GitHub, \(Self.downloadSize).")
-          .font(.desk(.caption))
-          .foregroundStyle(model.status?.error == nil ? Palette.dim : Palette.red)
+        Text(model.status?.error ?? "From GitHub, about 100 MB.")
+          .font(Self.caption)
+          .foregroundStyle(model.status?.error == nil ? Self.note : Palette.red)
       }
 
-      Spacer(minLength: Space.md)
+      Spacer(minLength: 16)
 
       Button(
         model.status?.error == nil ? "Download Copilot" : "Try the download again",
@@ -75,11 +80,21 @@ struct CopilotServerRow: View {
       ) {
         model.download(client: app.client)
       }
-      .buttonStyle(BoardButtonStyle())
+      .modifier(CopilotButtonStyle())
     }
   }
 
   private func megabytes(_ bytes: Double) -> Int {
     Int((bytes / 1_000_000).rounded())
+  }
+}
+
+private struct CopilotButtonStyle: ViewModifier {
+  func body(content: Content) -> some View {
+    #if os(macOS)
+      content.buttonStyle(BoardButtonStyle())
+    #else
+      content.labelStyle(.titleOnly).buttonStyle(.bordered)
+    #endif
   }
 }

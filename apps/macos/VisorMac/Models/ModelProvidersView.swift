@@ -7,8 +7,6 @@ struct ModelProvidersView: View {
   @State private var signingOut: ModelLoginProvider?
 
   var body: some View {
-    @Bindable var bound = logins
-
     SettingsList {
       if let confirmation = logins.confirmation {
         Section {
@@ -33,18 +31,7 @@ struct ModelProvidersView: View {
     }
     .task { await logins.load(app) }
     .task(id: logins.login?.status == .waiting) { await logins.poll(app) }
-    .sheet(item: $bound.chosen, onDismiss: { Task { await logins.dismissed(app) } }) { provider in
-      ModelLoginSheet(logins: logins, provider: provider)
-    }
-    .confirmationDialog(
-      "Sign out of \(signingOut?.name ?? "")?",
-      isPresented: Binding(get: { signingOut != nil }, set: { if !$0 { signingOut = nil } }),
-      presenting: signingOut
-    ) { provider in
-      Button("Sign out", role: .destructive) { Task { await logins.signOut(provider, app) } }
-    } message: { provider in
-      Text("Visor and Pi's terminal app stop using \(provider.name) until you sign in again.")
-    }
+    .modelLoginFlow(logins, signingOut: $signingOut) { "Visor and Pi's terminal app stop using \($0.name)" }
   }
 
   @ViewBuilder

@@ -68,13 +68,6 @@ struct EditorSettingsView: View {
     .task(id: app.client?.server.origin) {
       await copilot.load(client: app.client)
     }
-    .task(id: copilot.polling) {
-      guard copilot.polling else { return }
-
-      while !Task.isCancelled, copilot.polling {
-        try? await Task.sleep(for: .milliseconds(500))
-        await copilot.load(client: app.client)
-      }
-    }
+    .task(id: copilot.polling) { await copilot.poll(client: app.client) }
   }
 }

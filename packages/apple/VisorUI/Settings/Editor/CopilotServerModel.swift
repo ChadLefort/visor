@@ -31,6 +31,13 @@ final class CopilotServerModel {
     if let loaded = try? await client.copilotServerStatus() { status = loaded }
   }
 
+  func poll(client: VisorClient?) async {
+    while !Task.isCancelled, polling {
+      try? await Task.sleep(for: .milliseconds(500))
+      await load(client: client)
+    }
+  }
+
   func download(client: VisorClient?) {
     guard let client, !downloading else { return }
 

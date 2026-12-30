@@ -70,26 +70,6 @@ struct EditorLanguagesSection: View {
   }
 }
 
-private enum LanguageTriChoice: String, CaseIterable, Hashable {
-  case inherit, on, off
-
-  init(_ value: Bool?) {
-    switch value {
-    case nil: self = .inherit
-    case true: self = .on
-    case false: self = .off
-    }
-  }
-
-  var boolValue: Bool? {
-    switch self {
-    case .inherit: nil
-    case .on: true
-    case .off: false
-    }
-  }
-}
-
 private struct EditorLanguageDetailView: View {
   @Environment(\.dismiss) private var dismiss
   let name: String
@@ -133,16 +113,10 @@ private struct EditorLanguageDetailView: View {
   }
 
   private func choicePicker(_ title: String, first: String, second: String, value: Binding<Bool?>) -> some View {
-    Picker(
-      title,
-      selection: Binding(
-        get: { LanguageTriChoice(value.wrappedValue) },
-        set: { value.wrappedValue = $0.boolValue }
-      )
-    ) {
-      Text("Default").tag(LanguageTriChoice.inherit)
-      Text(first).tag(LanguageTriChoice.on)
-      Text(second).tag(LanguageTriChoice.off)
+    Picker(title, selection: value) {
+      Text("Default").tag(Bool?.none)
+      Text(first).tag(Bool?.some(true))
+      Text(second).tag(Bool?.some(false))
     }
   }
 }
