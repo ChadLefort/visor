@@ -47,8 +47,8 @@ const closeStream = (watch: Watch) => {
 };
 
 const startWatch = (directory: string) => {
-  // A hidden page has nothing to show, and a browser only allows so many connections to a server.
-  // Coming back looks again, which catches what it wasn't told.
+  // oxlint-disable-next-line visor/comments -- a hidden page has nothing to show
+  // Coming back looks again, which catches what it wasn't told while it stopped listening.
   const wake = () => {
     if (document.hidden) closeStream(watch);
     else openStream(directory, watch);

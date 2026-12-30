@@ -91,7 +91,7 @@ export const NewChatStatusline: FC<NewChatStatuslineProps> = ({ value, inVm, onC
             preferences={catalog.data?.preferences}
             unavailable={unavailable}
             marks={marks}
-            isDisabled={catalog.isPending}
+            isDisabled={false}
             onChange={(next) => {
               const chosen = settingsForModel(next, settings?.thinkingLevel ?? 'medium');
 

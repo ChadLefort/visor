@@ -107,17 +107,16 @@ const PullLinks: React.FC<PullLinksProps> = ({ ticket, links, removable }) => {
 
   if (!only) return null;
 
-  const chip = <PullLink url={only.url} label={pullLabel(only)} />;
+  const label = pullLabel(only);
 
-  return removable ? (
+  return (
     <Removable
-      target={{ kind: 'pull', url: only.url, label: pullLabel(only) }}
+      target={{ kind: 'pull', url: only.url, label }}
+      isRemovable={removable}
       onRemove={() => remove(only.url)}
     >
-      {chip}
+      <PullLink url={only.url} label={label} />
     </Removable>
-  ) : (
-    chip
   );
 };
 

@@ -1,18 +1,15 @@
 import { cronRunLabel } from '@visor/shared/crons/crons';
 import type { Cron, CronRun } from '@visor/shared/crons/crons';
-import { repositoryName } from '@visor/shared/projects/project-groups';
 import { displayTime } from '@visor/shared/time/display-time';
 import { plainText } from '@visor/shared/transcript/plain-text';
-import { VM_WORDS } from '@visor/shared/vms/vm-words';
 import { LoadingRing } from '@visor/ui/feedback/LoadingRing';
-import { DiscordIcon } from '@visor/ui/marks/BrandIcons';
-import { FileCode, FolderGit2, Pencil, Play, Shield } from 'lucide-react';
+import { Pencil, Play } from 'lucide-react';
 import type { FC } from 'react';
 import { Button } from 'react-aria-components';
 
 import { useSelectedTicket } from '~/web/router/workspace-state';
 
-import { discordWords, whenWords } from './cron-words';
+import { cronMarks, whenWords } from './cron-words';
 import { CronSwitch } from './CronSwitch';
 import { DeleteCron } from './DeleteCron';
 import { useCronEnabled, useRunCron } from './hooks';
@@ -71,30 +68,12 @@ const CronMeta: FC<{ cron: Cron }> = ({ cron }) => (
   <p className="cron-card-meta">
     <span>{whenWords(cron)}</span>
     <span>{nextLabel(cron)}</span>
-    {cron.project && (
-      <span className="cron-card-project">
-        <FolderGit2 size={15} aria-hidden="true" />
-        {repositoryName(cron.project)}
+    {cronMarks(cron).map(({ Icon, text }) => (
+      <span key={text} className="cron-card-project">
+        <Icon size={15} aria-hidden="true" />
+        {text}
       </span>
-    )}
-    {cron.script && (
-      <span className="cron-card-project">
-        <FileCode size={15} aria-hidden="true" />
-        {cron.script}
-      </span>
-    )}
-    {cron.discord && (
-      <span className="cron-card-project">
-        <DiscordIcon size={15} />
-        {discordWords(cron)}
-      </span>
-    )}
-    {cron.inVm && (
-      <span className="cron-card-project">
-        <Shield size={15} aria-hidden="true" />
-        {VM_WORDS.cron.note}
-      </span>
-    )}
+    ))}
   </p>
 );
 

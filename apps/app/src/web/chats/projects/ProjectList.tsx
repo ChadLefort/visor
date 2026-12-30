@@ -96,16 +96,16 @@ const useProjectMenu = ({
 };
 
 const ProjectName: FC<Pick<ProjectRowProps, 'project' | 'fold'>> = ({ project, fold }) => {
-  if (!fold) {
-    return (
-      <>
-        <ProjectIcon project={project} />
-        <span className="project-name" title={project.path}>
-          {project.name}
-        </span>
-      </>
-    );
-  }
+  const name = (
+    <>
+      <ProjectIcon project={project} />
+      <span className="project-name" title={project.path}>
+        {project.name}
+      </span>
+    </>
+  );
+
+  if (!fold) return name;
 
   return (
     <Button
@@ -116,10 +116,7 @@ const ProjectName: FC<Pick<ProjectRowProps, 'project' | 'fold'>> = ({ project, f
       {...{ [VIM.item]: true }}
     >
       <ChevronRight size={14} className="ticket-heading-chevron" aria-hidden="true" />
-      <ProjectIcon project={project} />
-      <span className="project-name" title={project.path}>
-        {project.name}
-      </span>
+      {name}
     </Button>
   );
 };

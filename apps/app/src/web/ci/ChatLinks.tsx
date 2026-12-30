@@ -1,5 +1,5 @@
 import { useQueries } from '@tanstack/react-query';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { Link, linkOptions, useNavigate } from '@tanstack/react-router';
 import { chatTickets } from '@visor/shared/chats/chats';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { parsePullPrefix } from '@visor/shared/github/github';
@@ -34,33 +34,33 @@ import type { ChatLinkChanges } from './chat-links';
 
 const openExternal = (url: string) => window.open(url, '_blank', 'noopener,noreferrer');
 
+type PlanningTarget = { kind: 'todo'; item: PlanningTodo } | { kind: 'event'; item: PlanningEvent };
+
 type HeaderLinkTarget =
   | { kind: 'ticket'; key: string; url?: string }
   | { kind: 'pull'; url: string; label: string }
-  | { kind: 'todo'; item: PlanningTodo }
-  | { kind: 'event'; item: PlanningEvent };
+  | PlanningTarget;
+
+const planningLink = (target: PlanningTarget) =>
+  target.kind === 'todo'
+    ? { Icon: ListTodo, link: linkOptions({ to: '/todos', search: { todo: target.item.id } }) }
+    : {
+        Icon: CalendarDays,
+        link: linkOptions({ to: '/calendar', search: eventSearch(target.item) }),
+      };
 
 const useOpenItems = (target: HeaderLinkTarget): ContextMenuSections[number] => {
   const navigate = useNavigate();
 
-  if (target.kind === 'todo') {
-    return [
-      {
-        id: 'open',
-        label: `Open ${target.item.title}`,
-        icon: ListTodo,
-        onAction: () => void navigate({ to: '/todos', search: { todo: target.item.id } }),
-      },
-    ];
-  }
+  if (target.kind === 'todo' || target.kind === 'event') {
+    const { Icon, link } = planningLink(target);
 
-  if (target.kind === 'event') {
     return [
       {
         id: 'open',
         label: `Open ${target.item.title}`,
-        icon: CalendarDays,
-        onAction: () => void navigate({ to: '/calendar', search: eventSearch(target.item) }),
+        icon: Icon,
+        onAction: () => void navigate(link),
       },
     ];
   }
@@ -113,9 +113,19 @@ const chipName = (target: HeaderLinkTarget) => {
   }
 };
 
-type RemovableProps = { target: HeaderLinkTarget; onRemove: () => void; children: ReactNode };
+type RemovableProps = {
+  target: HeaderLinkTarget;
+  isRemovable?: boolean;
+  onRemove: () => void;
+  children: ReactNode;
+};
 
-export const Removable: FC<RemovableProps> = ({ target, onRemove, children }) => {
+export const Removable: FC<RemovableProps> = ({
+  target,
+  isRemovable = true,
+  onRemove,
+  children,
+}) => {
   const openMenu = useContextMenu();
   const name = chipName(target);
 
@@ -123,6 +133,8 @@ export const Removable: FC<RemovableProps> = ({ target, onRemove, children }) =>
     useOpenItems(target),
     [{ id: 'remove', label: 'Remove link', icon: X, tone: 'danger', onAction: onRemove }],
   ];
+
+  if (!isRemovable) return children;
 
   return (
     <span
@@ -142,32 +154,18 @@ export const Removable: FC<RemovableProps> = ({ target, onRemove, children }) =>
   );
 };
 
-const PlanningChip: FC<{ target: HeaderLinkTarget; removable: boolean; onRemove: () => void }> = ({
-  target,
-  removable,
-  onRemove,
-}) => {
-  if (target.kind !== 'todo' && target.kind !== 'event') return null;
+type PlanningChipProps = Omit<RemovableProps, 'target' | 'children'> & { target: PlanningTarget };
 
-  const chip =
-    target.kind === 'todo' ? (
-      <Link className="button header-link" to="/todos" search={{ todo: target.item.id }}>
-        <ListTodo size={15} aria-hidden="true" />
+const PlanningChip: FC<PlanningChipProps> = ({ target, ...removal }) => {
+  const { Icon, link } = planningLink(target);
+
+  return (
+    <Removable target={target} {...removal}>
+      <Link className="button header-link" {...link}>
+        <Icon size={15} aria-hidden="true" />
         <span className="header-link-title">{target.item.title}</span>
       </Link>
-    ) : (
-      <Link className="button header-link" to="/calendar" search={eventSearch(target.item)}>
-        <CalendarDays size={15} aria-hidden="true" />
-        <span className="header-link-title">{target.item.title}</span>
-      </Link>
-    );
-
-  return removable ? (
-    <Removable target={target} onRemove={onRemove}>
-      {chip}
     </Removable>
-  ) : (
-    chip
   );
 };
 
@@ -179,7 +177,7 @@ const EventChip: FC<ChatPlanningProps & { event: PlanningEvent }> = ({ chat, lin
   return (
     <PlanningChip
       target={{ kind: 'event', item: event }}
-      removable={Boolean(stored?.links?.conversationKeys?.includes(chat))}
+      isRemovable={Boolean(stored?.links?.conversationKeys?.includes(chat))}
       onRemove={() => links.change({ kind: 'event', item: event, set: false })}
     />
   );
@@ -200,7 +198,7 @@ export const ChatPlanningChips: FC<ChatPlanningProps> = ({ chat, links }) => {
         <PlanningChip
           key={todo.id}
           target={{ kind: 'todo', item: todo }}
-          removable={named(todo.id)}
+          isRemovable={named(todo.id)}
           onRemove={() => links.change({ kind: 'todo', item: todo, set: false })}
         />
       ))}

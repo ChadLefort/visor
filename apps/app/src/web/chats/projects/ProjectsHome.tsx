@@ -52,47 +52,41 @@ const ProjectCard: FC<ProjectCardProps> = ({ project, dashboard, folded, onSelec
   const colored = Boolean(project.color && project.color !== 'default') || undefined;
   const items = sectionItems(dashboard, projectSection(project.path), folded);
 
-  if (!items.length) {
-    return (
-      <li className="project-card" style={projectStyle(project)} data-colored={colored}>
-        <ProjectRow
-          project={project}
-          count={<span>{itemCount(0)}</span>}
-          onStart={() => startNew(project.path)}
-        />
-      </li>
-    );
-  }
+  const onStart = () => startNew(project.path);
 
   return (
     <li className="project-card" style={projectStyle(project)} data-colored={colored}>
-      <Disclosure
-        isExpanded={open}
-        onExpandedChange={(next) => setProjectOpen(project.path, next)}
-        style={{ display: 'contents' }}
-      >
-        <ProjectRow
-          project={project}
-          count={
-            <Button slot="trigger" className="project-card-toggle">
-              <ChevronRight size={14} aria-hidden="true" />
-              {itemCount(items.length)}
-            </Button>
-          }
-          onStart={() => startNew(project.path)}
-        />
-        <DisclosurePanel>
-          <ConversationList
-            className="project-card-chats"
-            aria-label={`${project.name} chats and tickets`}
-            selected=""
-          >
-            {items.map((item) => (
-              <SectionItem key={item.key} item={item} selected="" onSelect={onSelect} />
-            ))}
-          </ConversationList>
-        </DisclosurePanel>
-      </Disclosure>
+      {items.length === 0 ? (
+        <ProjectRow project={project} count={<span>{itemCount(0)}</span>} onStart={onStart} />
+      ) : (
+        <Disclosure
+          isExpanded={open}
+          onExpandedChange={(next) => setProjectOpen(project.path, next)}
+          style={{ display: 'contents' }}
+        >
+          <ProjectRow
+            project={project}
+            count={
+              <Button slot="trigger" className="project-card-toggle">
+                <ChevronRight size={14} aria-hidden="true" />
+                {itemCount(items.length)}
+              </Button>
+            }
+            onStart={onStart}
+          />
+          <DisclosurePanel>
+            <ConversationList
+              className="project-card-chats"
+              aria-label={`${project.name} chats and tickets`}
+              selected=""
+            >
+              {items.map((item) => (
+                <SectionItem key={item.key} item={item} selected="" onSelect={onSelect} />
+              ))}
+            </ConversationList>
+          </DisclosurePanel>
+        </Disclosure>
+      )}
     </li>
   );
 };

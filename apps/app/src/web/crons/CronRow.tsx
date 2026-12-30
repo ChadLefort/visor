@@ -1,20 +1,17 @@
 import { BOT_MARK_LABELS, cronRunMark } from '@visor/shared/bot/overview';
 import { cronRunLabel } from '@visor/shared/crons/crons';
 import type { Cron, CronRun } from '@visor/shared/crons/crons';
-import { repositoryName } from '@visor/shared/projects/project-groups';
 import { displayTime } from '@visor/shared/time/display-time';
 import { plainText } from '@visor/shared/transcript/plain-text';
-import { VM_WORDS } from '@visor/shared/vms/vm-words';
 import { LoadingRing } from '@visor/ui/feedback/LoadingRing';
-import { DiscordIcon } from '@visor/ui/marks/BrandIcons';
-import { Ellipsis, FileCode, FolderGit2, Pencil, Play, Rows3, Shield, Trash2 } from 'lucide-react';
+import { Ellipsis, Pencil, Play, Rows3, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FC, ReactNode } from 'react';
 import { Button, Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components';
 
 import { useNow } from '~/web/shared/useNow';
 
-import { discordWords, whenWords } from './cron-words';
+import { cronMarks, whenWords } from './cron-words';
 import { CronSwitch } from './CronSwitch';
 import { DeleteCronDialog } from './DeleteCron';
 import { useCronEnabled, useRunCron } from './hooks';
@@ -24,34 +21,13 @@ import '~/web/bot/assets/day-timeline.css';
 
 const SHOWN_RUNS = 7;
 
-const CronMarks: FC<{ cron: Cron }> = ({ cron }) => (
-  <>
-    {cron.project && (
-      <span title={`In ${repositoryName(cron.project)}`}>
-        <FolderGit2 size={14} aria-hidden="true" />
-        <span className="sr-only">In {repositoryName(cron.project)}</span>
-      </span>
-    )}
-    {cron.script && (
-      <span title={`Runs ${cron.script}`}>
-        <FileCode size={14} aria-hidden="true" />
-        <span className="sr-only">Runs {cron.script}</span>
-      </span>
-    )}
-    {cron.discord && (
-      <span title={discordWords(cron)}>
-        <DiscordIcon size={14} />
-        <span className="sr-only">{discordWords(cron)}</span>
-      </span>
-    )}
-    {cron.inVm && (
-      <span title={VM_WORDS.cron.note}>
-        <Shield size={14} aria-hidden="true" />
-        <span className="sr-only">{VM_WORDS.cron.note}</span>
-      </span>
-    )}
-  </>
-);
+const CronMarks: FC<{ cron: Cron }> = ({ cron }) =>
+  cronMarks(cron).map(({ Icon, text }) => (
+    <span key={text} title={text}>
+      <Icon size={14} aria-hidden="true" />
+      <span className="sr-only">{text}</span>
+    </span>
+  ));
 
 const runsSummary = (runs: readonly CronRun[]) => {
   const labels = runs.map((run) => cronRunLabel(run).toLowerCase());

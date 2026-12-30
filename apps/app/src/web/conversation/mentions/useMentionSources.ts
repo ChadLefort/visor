@@ -1,21 +1,12 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
-import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import {
   councilChoices,
   mentionConversations,
   mentionInstances,
   resolveMention,
 } from '@visor/shared/composer/mentions';
-import type {
-  CouncilChoice,
-  MentionAgentDefinition,
-  MentionConversation,
-  MentionInstance,
-  MentionSources,
-} from '@visor/shared/composer/mentions';
-import type { ModelOption } from '@visor/shared/models/model-options';
+import type { MentionSources } from '@visor/shared/composer/mentions';
 import { workflowChoices } from '@visor/shared/workflow/workflow-config';
-import type { WorkflowChoice } from '@visor/shared/workflow/workflow-config';
 import { call } from '@visor/ui/api';
 
 import { councilsOptions } from '~/web/council/council-api';
@@ -26,14 +17,6 @@ import { useSettings } from '~/web/settings/useSettings';
 
 import { agentDefinitionsOptions } from './agent-definitions';
 import { useConversationMentions } from './conversation-mentions';
-
-const NO_INSTANCES: readonly MentionInstance[] = [];
-const NO_MODELS: readonly ModelOption[] = [];
-const NO_DEFINITIONS: readonly MentionAgentDefinition[] = [];
-const NO_AGENTS: readonly StageAgentProgress[] = [];
-const NO_CONVERSATIONS: readonly MentionConversation[] = [];
-const NO_WORKFLOWS: readonly WorkflowChoice[] = [];
-const NO_COUNCILS: readonly CouncilChoice[] = [];
 
 const REMOTE_CHATS_KEY = ['remote-chats'] as const;
 
@@ -59,7 +42,6 @@ export const useMentionSources = ({ project, vm }: NewChatPlace = {}): MentionSo
   const catalog = useAvailableModelCatalog().data;
   const models = catalog?.models;
   const definitions = useQuery(agentDefinitionsOptions(conversation?.ticketKey, project)).data;
-  const agents = conversation?.agents;
 
   const councils = useQuery({
     ...councilsOptions(conversation?.ticketKey, project),
@@ -77,16 +59,14 @@ export const useMentionSources = ({ project, vm }: NewChatPlace = {}): MentionSo
   ).data;
 
   return {
-    instances: instances ?? NO_INSTANCES,
-    conversations: chats
-      ? mentionConversations(chats, instances ?? NO_INSTANCES, models ?? NO_MODELS)
-      : NO_CONVERSATIONS,
-    models: models ?? NO_MODELS,
-    hidden: catalog?.hidden ?? NO_MODELS,
-    agents: agents ?? NO_AGENTS,
-    definitions: definitions ?? NO_DEFINITIONS,
-    workflows: settings ? workflowChoices(settings) : NO_WORKFLOWS,
-    councils: councils ?? NO_COUNCILS,
+    instances: instances ?? [],
+    conversations: chats && mentionConversations(chats, instances ?? [], models ?? []),
+    models: models ?? [],
+    hidden: catalog?.hidden,
+    agents: conversation?.agents,
+    definitions,
+    workflows: settings && workflowChoices(settings),
+    councils,
   };
 };
 
