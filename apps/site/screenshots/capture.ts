@@ -126,15 +126,7 @@ const SHOTS: Shot[] = [
   settings('github', 'Only mine'),
   settings('projects', 'Clone directory'),
   settings('workflow', 'Default mode for new tasks'),
-  {
-    name: 'settings-stages',
-    demo: 'seeded',
-    path: () => '/settings/stages',
-    prepare: async (page) => {
-      await page.getByRole('button', { name: 'Fit to view' }).click();
-      await visible(page, 'Needs PR');
-    },
-  },
+  settings('stages', 'Needs PR'),
   { ...settings('jira', 'Project keys Visor links'), realClock: true },
   {
     name: 'settings-jira-workflow',

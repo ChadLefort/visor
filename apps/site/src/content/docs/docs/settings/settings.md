@@ -169,17 +169,15 @@ Jira tickets follow their project key's workflow in [Settings, Jira](/docs/conne
 
 ### Stages
 
-The canvas shows stages in order, with tags for their rules: **Off**, **Read-only**, **Can skip**, **Approval**, **Needs PR**, **Jira**, **Council** and the check count. **Worktree** tags the first writable stage, and the next ones while those before can be skipped. In the web app, narrow windows switch to a vertical list (and phones open stages in a sheet). The Mac app's canvas scrolls sideways instead.
+The page lists stages in order, with tags for their rules: **Off**, **Read-only**, **Can skip**, **Approval**, **Needs PR**, **Jira**, **Council** and the check count. **Worktree** tags the first writable stage, and the next ones while those before can be skipped. Pick a stage to edit it in the form beside the list, or below it in narrow windows. Phones open it in a sheet.
 
-![Settings, Workflow stages in the web app: Default, Research only and Quick fix at the top, and Default's eight stages from Research to Babysit on the canvas with their tags, the dashed way around Reproduce, Add stage at the end, and Tidy up and Fit to view above](../../../../assets/screenshots/settings-stages.webp)
+![Settings, Workflow stages in the web app: Default, Research only and Quick fix at the top, and Default's stages from Research down in a list with their tags, beside the form for Research](../../../../assets/screenshots/settings-stages.webp)
 
-On the canvas:
+The Mac app shows the stages on a canvas that scrolls sideways, where you can also:
 
 - Drag a stage's right handle onto another stage to change order.
-- Drag its top handle onto an earlier writable stage to allow returning there. To remove a return, press Delete on its arc in the web app, or turn the stage off under **Can go back to** in the Mac app, where Delete removes the picked stage.
-- Drag stages to reposition them. **Tidy up** puts them back in line. In the web app, **Fit to view** zooms until every stage shows.
-
-All changes are also available in the stage form.
+- Drag its top handle onto an earlier writable stage to allow returning there. To remove a return, turn the stage off under **Can go back to**. Delete removes the picked stage.
+- Drag stages to reposition them. **Tidy up** puts them back in line.
 
 Each stage configures:
 
