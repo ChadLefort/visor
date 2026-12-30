@@ -2,14 +2,14 @@ import Foundation
 
 public struct Cron: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
-  public let name: String?
-  public let enabled: Bool?
-  public let summary: String?
+  public let name: String
+  public let enabled: Bool
+  public let summary: String
   public let nextRunAt: String?
-  public let prompt: String?
-  public let timeZone: String?
+  public let prompt: String
+  public let timeZone: String
   public let schedule: CronSchedule?
-  public let runs: [CronRun]?
+  public let runs: [CronRun]
   public let stored: [String: JSONValue]
 
   enum CodingKeys: String, CodingKey {
@@ -20,27 +20,23 @@ public struct Cron: Decodable, Sendable, Hashable, Identifiable {
     let container = try decoder.container(keyedBy: CodingKeys.self)
 
     id = try container.decode(String.self, forKey: .id)
-    name = try container.decodeIfPresent(String.self, forKey: .name)
-    enabled = try container.decodeIfPresent(Bool.self, forKey: .enabled)
-    summary = try container.decodeIfPresent(String.self, forKey: .summary)
+    name = try container.decode(String.self, forKey: .name)
+    enabled = try container.decode(Bool.self, forKey: .enabled)
+    summary = try container.decode(String.self, forKey: .summary)
     nextRunAt = try container.decodeIfPresent(String.self, forKey: .nextRunAt)
-    prompt = try container.decodeIfPresent(String.self, forKey: .prompt)
-    timeZone = try container.decodeIfPresent(String.self, forKey: .timeZone)
+    prompt = try container.decode(String.self, forKey: .prompt)
+    timeZone = try container.decode(String.self, forKey: .timeZone)
     schedule = try container.decodeIfPresent(JSONValue.self, forKey: .schedule).flatMap(CronSchedule.init)
-    runs = try? container.decodeIfPresent([CronRun].self, forKey: .runs)
+    runs = try container.decode([CronRun].self, forKey: .runs)
     stored = try JSONValue(from: decoder).object ?? [:]
   }
 
-  public var title: String { name ?? "Untitled cron" }
-  public var isEnabled: Bool { enabled ?? false }
   public var nextRun: Date? { nextRunAt.flatMap(ISO8601.date) }
 
   public func scheduleText(in here: TimeZone = .current) -> String {
-    let text = summary ?? ""
+    guard timeZone != here.identifier else { return summary }
 
-    guard let timeZone, timeZone != here.identifier else { return text }
-
-    return "\(text) (\(timeZone.replacing("_", with: " ")))"
+    return "\(summary) (\(timeZone.replacing("_", with: " ")))"
   }
 
   public var notes: [CronNote] {
@@ -98,7 +94,7 @@ extension VisorClient {
     let vm = cron.stored["inVm"]?.bool == true ? Contract.shared.vms.limitsMs.rebuild / 1000 : 0
     let ran: Cron = try await post(Self.cronPath(cron.id, "run"), timeout: script + vm + 60)
 
-    return ran.runs?.first
+    return ran.runs.first
   }
 
   public func setCron(_ id: String, enabled: Bool) async throws {

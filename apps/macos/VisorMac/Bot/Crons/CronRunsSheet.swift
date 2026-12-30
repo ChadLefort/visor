@@ -7,9 +7,9 @@ struct CronRunsSheet: View {
   let cron: Cron
 
   var body: some View {
-    DeskSheet(cron.title, subtitle: cron.scheduleText(), width: 620) {
+    DeskSheet(cron.name, subtitle: cron.scheduleText(), width: 620) {
       SheetScroll(height: 520) {
-        if let prompt = cron.prompt, !prompt.isEmpty { MarkdownText(text: prompt) }
+        MarkdownText(text: cron.prompt)
 
         ForEach(cron.notes, id: \.self) { note in
           HStack(spacing: Space.xs) {
@@ -19,7 +19,7 @@ struct CronRunsSheet: View {
         }
 
         ConnectorPart("Runs") {
-          let runs = cron.runs ?? []
+          let runs = cron.runs
 
           if runs.isEmpty { Text("No runs yet.").foregroundStyle(Palette.dim) }
 

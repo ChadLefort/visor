@@ -98,7 +98,7 @@ private func saved(_ text: String, error: Bool = false) throws -> SavedArtifact?
      "artifacts":[{"id":"abc123","title":"Latest title","url":"https://claude.ai/artifact/abc123"}],
      "messages":[{"id":"r1","role":"tool","text":"ok","toolName":"bash","toolCallId":"1","toolPhase":"result",
        "artifacts":[{"id":"abc123","title":"Older title","url":"https://claude.ai/artifact/abc123"}]}],
-     "tools":[],"hasEarlier":false,"candidates":[],"state":"ready","revision":2}
+     "agents":[],"queued":[],"tools":[],"hasEarlier":false,"candidates":[],"state":"ready","revision":2}
     """
   let snapshot = try JSONDecoder().decode(TerminalChatSnapshot.self, from: Data(json.utf8))
 

@@ -197,8 +197,8 @@ public struct Dashboard: Decodable, Sendable, Hashable {
       public var id: String { key }
     }
 
-    public let enabled: Bool?
-    public let baseline: Bool?
+    public let enabled: Bool
+    public let baseline: Bool
     public let lastPoll: String?
     /// A Jira API token is set, so the Jira view can read issues.
     public let panel: Bool?

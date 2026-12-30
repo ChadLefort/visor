@@ -121,7 +121,7 @@ private let nowhere = RexTarget(
 private let blockedChat = Data(
   #"""
   {"harness":"claude","mark":"claude-code","name":"Claude Code","interrupt":"escape","status":"blocked","messages":[],
-   "tools":[],"hasEarlier":false,"candidates":[],"state":"ready","revision":1,
+   "tools":[],"agents":[],"queued":[],"hasEarlier":false,"candidates":[],"state":"ready","revision":1,
    "approval":{"title":"Bash command needs approval","detail":"rm -rf dist && bun run build\nRebuild from scratch"},
    "workflows":[{"id":"wf_1","name":"review-changes","state":"running","progress":"Running · 0 of 1 finished",
     "agents":[{"id":"a1","name":"Check tests","state":"running"}]}]}

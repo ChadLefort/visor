@@ -281,7 +281,7 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
   public let error: String?
   public let sessionId: String?
   public let agentId: String?
-  public let agents: [TerminalChatAgent]?
+  public let agents: [TerminalChatAgent]
   public let workflows: [TerminalChatWorkflow]?
   public private(set) var model: String?
   public let availableModels: [TerminalChatModel]?
@@ -292,7 +292,7 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
   public let approval: TerminalChatApproval?
   public let messages: [Message]
   public let artifacts: [ClaudeArtifact]?
-  public let queued: [TerminalChatQueued]?
+  public let queued: [TerminalChatQueued]
   public let canSendNow: Bool?
   public let tools: [LiveTool]
   public let hasEarlier: Bool
@@ -302,18 +302,14 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
 
   public var models: [TerminalChatModel] { availableModels ?? [] }
 
-  public var subagents: [TerminalChatAgent] { agents ?? [] }
-
   public var runs: [TerminalChatWorkflow] { workflows ?? [] }
 
-  public var hasAgents: Bool { !subagents.isEmpty || !runs.isEmpty }
-
-  public var waiting: [TerminalChatQueued] { queued ?? [] }
+  public var hasAgents: Bool { !agents.isEmpty || !runs.isEmpty }
 
   // oxlint-disable-next-line visor/comments -- the server's send-now sends the whole queue
   /// The message Send now shows by. It sends everything queued, so only the last one offers it.
   public var sendsNow: TerminalChatQueued.ID? {
-    canSendNow == true ? waiting.last { $0.handedBack != true && $0.sending != true }?.id : nil
+    canSendNow == true ? queued.last { $0.handedBack != true && $0.sending != true }?.id : nil
   }
 
   public var showsThinking: Bool { status == .working && tools.isEmpty }

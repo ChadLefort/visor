@@ -5,7 +5,7 @@ import Testing
 
 @Test func aTimedDismissalShowsItsDayWhereThePhoneIs() throws {
   let sent = Data(
-    #"{"key":"dismiss:1","kind":"approval","title":"Banner","lead":"Approve","status":"Dismissed until","until":"2026-11-10T03:00:00.000Z"}"#
+    #"{"key":"dismiss:1","kind":"approval","title":"Banner","lead":"Approve","status":"Dismissed until","until":"2026-11-10T03:00:00.000Z","mark":"model"}"#
       .utf8)
   let dismissal = try JSONDecoder().decode(NeedDismissal.self, from: sent)
   let newYork = try #require(TimeZone(identifier: "America/New_York"))

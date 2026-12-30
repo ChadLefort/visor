@@ -45,7 +45,8 @@ private func snapshot(_ window: ChatWindow, hasEarlier: Bool = false) throws -> 
   let agent = window.agentId.map { #""agentId":"\#($0)","# } ?? ""
   let json = #"""
     {"harness":"claude","mark":"claude-code","name":"Claude Code","interrupt":"escape",\#(session)\#(agent)
-    "messages":[\#(messages)],"tools":[],"hasEarlier":\#(hasEarlier),"candidates":[],"state":"ready","revision":1}
+    "messages":[\#(messages)],"agents":[],"queued":[],"tools":[],
+    "hasEarlier":\#(hasEarlier),"candidates":[],"state":"ready","revision":1}
     """#
 
   return try JSONDecoder().decode(TerminalChatSnapshot.self, from: Data(json.utf8))

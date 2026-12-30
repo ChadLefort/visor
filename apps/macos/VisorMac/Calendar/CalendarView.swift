@@ -372,7 +372,7 @@ extension CalendarFilterMenu {
 
     if !schedules.isEmpty, !hidden.contains("run") {
       groups.append(
-        FilterGroup(title: "Schedules", rows: schedules.map { row(PlannedItem.cronKey($0.id), $0.title) }))
+        FilterGroup(title: "Schedules", rows: schedules.map { row(PlannedItem.cronKey($0.id), $0.name) }))
     }
 
     if anyHidden {

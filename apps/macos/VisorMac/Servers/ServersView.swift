@@ -342,7 +342,7 @@ private struct SystemsGrid: View {
           StaleReadings(error: error) { await feed.systems(app).refresh() }.padding(Space.md).panel()
         }
 
-        ForEach(overview.notices ?? []) { notice in
+        ForEach(overview.notices) { notice in
           Button {
             chosen = notice.system
           } label: {

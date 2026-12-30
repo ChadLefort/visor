@@ -13,7 +13,7 @@ struct CronDetail: View {
     SettingsList {
       if let cron { content(cron) }
     }
-    .pageTitle(cron?.title ?? "Cron")
+    .pageTitle(cron?.name ?? "Cron")
     .onDisappear { app.cronStarts.forgetFinished() }
     .toggleStyle(.switch)
     .overlay {
@@ -40,7 +40,7 @@ struct CronDetail: View {
 
     Section {
       VStack(alignment: .leading, spacing: 4) {
-        Text(cron.title).font(.title3.weight(.semibold)).foregroundStyle(Palette.text)
+        Text(cron.name).font(.title3.weight(.semibold)).foregroundStyle(Palette.text)
         Text(cron.scheduleText()).font(.subheadline).foregroundStyle(Palette.muted)
       }
       .padding(.vertical, 2)
@@ -57,16 +57,12 @@ struct CronDetail: View {
       Button("Edit", systemImage: "pencil") { editing = true }
     }
 
-    if let prompt = cron.prompt, !prompt.isEmpty {
-      Section("Prompt") { Text(prompt).font(.callout).foregroundStyle(Palette.muted).lineLimit(8) }
-    }
+    Section("Prompt") { Text(cron.prompt).font(.callout).foregroundStyle(Palette.muted).lineLimit(8) }
 
     Section("Recent runs") {
-      let runs = cron.runs ?? []
+      if cron.runs.isEmpty { Text("No runs yet.").foregroundStyle(Palette.muted) }
 
-      if runs.isEmpty { Text("No runs yet.").foregroundStyle(Palette.muted) }
-
-      ForEach(Array(runs.enumerated()), id: \.offset) { _, run in CronRunRow(run: run, open: open) }
+      ForEach(Array(cron.runs.enumerated()), id: \.offset) { _, run in CronRunRow(run: run, open: open) }
     }
 
     Section {
@@ -91,7 +87,7 @@ private struct CronDeletion: ViewModifier {
   let deleted: () -> Void
 
   func body(content: Content) -> some View {
-    content.confirmationDialog("Delete \(cron.title)?", isPresented: $isPresented, titleVisibility: .visible) {
+    content.confirmationDialog("Delete \(cron.name)?", isPresented: $isPresented, titleVisibility: .visible) {
       Button("Delete cron", role: .destructive, action: delete)
     } message: {
       Text("It stops running. Chats it already started stay in Chat.")
@@ -100,7 +96,7 @@ private struct CronDeletion: ViewModifier {
 
   private func delete() {
     Task {
-      guard await app.attempt("Couldn't delete \(cron.title)", { try await $0.deleteCron(cron) }) != nil else { return }
+      guard await app.attempt("Couldn't delete \(cron.name)", { try await $0.deleteCron(cron) }) != nil else { return }
 
       deleted()
     }

@@ -88,9 +88,9 @@ struct PullLabelList: View {
   private var labels: [GithubLabel] { detail.pull.labels }
 
   var body: some View {
-    if !labels.isEmpty || detail.labelable == true {
+    if !labels.isEmpty || detail.labelable {
       BoardCard(symbol: "tag", title: "Labels") {
-        if detail.labelable == true {
+        if detail.labelable {
           HeaderButton(title: "Edit labels", symbol: "gearshape") { editing.toggle() }
             .anchoredPopover(isPresented: $editing, arrowEdge: .bottom) {
               LabelPicker(

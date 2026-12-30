@@ -8,7 +8,7 @@ struct TerminalChatWaiting: View {
   @State private var sending = false
 
   var body: some View {
-    ForEach(snapshot.waiting) { queued in
+    ForEach(snapshot.queued) { queued in
       WaitingMessage {
         PendingText(content: queued.content)
       } actions: {

@@ -31,8 +31,8 @@ public struct NeedRow: Decodable, Sendable, Hashable, Identifiable {
   public let page: String?
   public let instance: LinkMember?
   public let linkedKey: String?
-  // oxlint-disable-next-line visor/comments -- older instances' wire data
-  /// The answer that clears a linked instance's row once read; nil when more waits there, or its Visor is older.
+  // oxlint-disable-next-line visor/comments -- what the server sends for a linked instance
+  /// The answer that clears a linked instance's row once read; nil when more waits there.
   public let completion: String?
   public let overdue: Bool?
   let mark: String?
@@ -106,12 +106,12 @@ struct NeedActions: Decodable, Sendable {
 public struct Needs: Decodable, Sendable, Hashable {
   public internal(set) var rows: [NeedRow]
   public let loading: Bool
-  public let dismissed: [NeedDismissal]?
+  public let dismissed: [NeedDismissal]
 
   public init(rows: [NeedRow] = [], loading: Bool = false) {
     self.rows = rows
     self.loading = loading
-    dismissed = nil
+    dismissed = []
   }
 
   public init?(_ event: ServerSentEvent) throws {

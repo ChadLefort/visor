@@ -188,9 +188,9 @@ public struct GithubThread: Decodable, Sendable, Hashable, Identifiable {
   public let line: Int
   public let resolved: Bool
   public let outdated: Bool
-  public let resolvable: Bool?
-  public let unresolvable: Bool?
-  public let replyable: Bool?
+  public let resolvable: Bool
+  public let unresolvable: Bool
+  public let replyable: Bool
   public let comments: [GithubComment]
 
   public func sits(on line: PatchFile.Line, in file: String) -> Bool {
@@ -235,13 +235,13 @@ public struct GithubStack: Decodable, Sendable, Hashable {
 
 public struct GithubPullDetail: Decodable, Sendable, Hashable {
   public let pull: GithubPull
-  public let merge: GithubMerge?
+  public let merge: GithubMerge
   public let reviewers: [GithubReviewer]
   public let authorAvatar: String?
   public let viewer: String
   public let body: String
   // oxlint-disable-next-line visor/comments -- GitHub asks for triage access to change labels
-  public let labelable: Bool?
+  public let labelable: Bool
   public let checks: [GithubCheck]
   public let comments: [GithubComment]
   public let threads: [GithubThread]

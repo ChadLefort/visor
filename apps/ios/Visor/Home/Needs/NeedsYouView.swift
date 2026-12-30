@@ -34,7 +34,7 @@ struct NeedsYouView: View {
     }
     .pageTitle("Needs you")
     .toolbar {
-      if !(app.live.needs.dismissed ?? []).isEmpty {
+      if !app.live.needs.dismissed.isEmpty {
         ToolbarItem(placement: .barTrailing) {
           NavigationLink {
             DismissedNeedsView().ignoresOtherPanesKeyboard()

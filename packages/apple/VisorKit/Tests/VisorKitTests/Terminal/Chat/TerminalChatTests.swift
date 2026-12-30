@@ -32,7 +32,7 @@ import Testing
 private func snapshot(_ fields: [String: Any] = [:]) throws -> TerminalChatSnapshot {
   let empty: [String: Any] = [
     "harness": "claude", "mark": "claude-code", "name": "Claude Code", "interrupt": "escape", "messages": [],
-    "tools": [], "hasEarlier": false, "candidates": [], "state": "ready", "revision": 1,
+    "agents": [], "queued": [], "tools": [], "hasEarlier": false, "candidates": [], "state": "ready", "revision": 1,
   ]
   let json = try JSONSerialization.data(withJSONObject: empty.merging(fields) { $1 })
 
@@ -44,7 +44,7 @@ private func snapshot(_ fields: [String: Any] = [:]) throws -> TerminalChatSnaps
     "queued": [["id": "queued-1", "text": "Deploy too", "images": 0], ["id": "queued-2", "text": "", "images": 2]]
   ])
 
-  #expect(chat.waiting.map(\.content.text) == ["Deploy too", "2 images"])
+  #expect(chat.queued.map(\.content.text) == ["Deploy too", "2 images"])
 }
 
 @Test func offersSendNowOnceByTheLastMessageStillQueued() throws {
@@ -58,7 +58,7 @@ private func snapshot(_ fields: [String: Any] = [:]) throws -> TerminalChatSnaps
 
   #expect(chat.sendsNow == "queued-2")
   #expect(
-    chat.waiting.map(\.state) == ["Queued", "Queued", "Not sent yet. Goes with your next message.", "Sending"])
+    chat.queued.map(\.state) == ["Queued", "Queued", "Not sent yet. Goes with your next message.", "Sending"])
   #expect(try snapshot(["queued": queued]).sendsNow == nil)
 }
 
@@ -87,7 +87,7 @@ private func snapshot(_ fields: [String: Any] = [:]) throws -> TerminalChatSnaps
 @Test func resolvesProviderMarkIdFromUsageModelPrefixMarkOrHarness() throws {
   let fromUsage = try snapshot([
     "harness": "opencode", "mark": "opencode", "model": "openai/gpt-5.4",
-    "providerUsage": ["state": "ready", "providerId": "anthropic"],
+    "providerUsage": ["state": "ready", "providerId": "anthropic", "stale": false, "meters": []],
   ])
   let fromModelPrefix = try snapshot(["harness": "opencode", "mark": "opencode", "model": "openai/gpt-5.4"])
   let fromMark = try snapshot(["model": "claude-sonnet-4-6"])
@@ -150,9 +150,9 @@ private func snapshot(_ fields: [String: Any] = [:]) throws -> TerminalChatSnaps
   ])
 
   #expect(chat.agentId == "agent-1")
-  #expect(chat.subagents.map(\.name) == ["Explore", "Reviewer", "Planner"])
-  #expect(chat.subagents.map(\.state) == [.running, .stopped, .done])
-  #expect(chat.subagents[1].description == nil)
+  #expect(chat.agents.map(\.name) == ["Explore", "Reviewer", "Planner"])
+  #expect(chat.agents.map(\.state) == [.running, .stopped, .done])
+  #expect(chat.agents[1].description == nil)
 }
 
 @Test func showsTheAgentsChipForWorkflowsAloneAndWhatAnApprovalAsks() throws {
@@ -179,7 +179,8 @@ private func snapshot(_ fields: [String: Any] = [:]) throws -> TerminalChatSnaps
   var parser = ServerSentEventParser()
   let payload =
     #"{"harness":"codex","mark":"openai","name":"Codex","interrupt":"ctrl-c","status":"blocked","#
-    + #""sessionId":"s1","messages":[],"tools":[],"hasEarlier":false,"candidates":[],"state":"ambiguous","revision":2}"#
+    + #""sessionId":"s1","messages":[],"agents":[],"queued":[],"tools":[],"#
+    + #""hasEarlier":false,"candidates":[],"state":"ambiguous","revision":2}"#
   let wire =
     "event: ping\ndata: {}\n\n"
     + "event: chat_snapshot\ndata: \(payload)\n\n"

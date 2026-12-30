@@ -144,8 +144,8 @@ public struct SpeechVoice: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let name: String
   public let description: String
-  public let sample: String?
-  public let installed: Bool?
+  public let sample: String
+  public let installed: Bool
 }
 
 public enum AvatarSource: String, Sendable {

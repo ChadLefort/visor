@@ -102,7 +102,7 @@ struct NotificationsView: View {
 
   private func iPhone(_ settings: PushSettings) -> some View {
     Section {
-      Toggle(isOn: Binding(get: { settings.apns == true }, set: { on in setIPhone(on) })) {
+      Toggle(isOn: Binding(get: { settings.apns }, set: { on in setIPhone(on) })) {
         Text("iPhone notifications")
         Text(iPhoneNote(settings))
       }

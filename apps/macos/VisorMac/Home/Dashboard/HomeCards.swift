@@ -205,7 +205,7 @@ private struct FinishedCronRow: View {
   let finished: FinishedCron
 
   var body: some View {
-    HomeRow(title: finished.cron.title, color: Palette.muted) {
+    HomeRow(title: finished.cron.name, color: Palette.muted) {
       app.showConversation(finished.chat.key)
     } leading: {
       Text("Done").font(.mono(.caption)).foregroundStyle(Palette.dim).lineLimit(1)
@@ -326,7 +326,7 @@ private struct WorkingCard: View {
           ForEach(next) { cron in
             HStack(spacing: Space.sm) {
               Text(cron.nextRunLabel).font(.mono(.caption)).foregroundStyle(Palette.muted).fixedSize()
-              Text(cron.title).font(.desk(.row)).foregroundStyle(Palette.text).lineLimit(1)
+              Text(cron.name).font(.desk(.row)).foregroundStyle(Palette.text).lineLimit(1)
               Spacer(minLength: 0)
             }
             .frame(height: HomeRoom.row)

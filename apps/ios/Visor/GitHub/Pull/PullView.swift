@@ -52,7 +52,7 @@ struct PullView: View {
       .sheet(isPresented: $reviewing) {
         if let detail {
           PullReviewSheet(
-            repository: repository, number: number, head: detail.merge?.head ?? "",
+            repository: repository, number: number, head: detail.merge.head,
             ownPull: detail.viewer == detail.pull.author
           ) {
             await load()
@@ -60,10 +60,8 @@ struct PullView: View {
         }
       }
       .sheet(item: $merging) { choice in
-        if let detail, let merge = detail.merge {
-          PullMergeSheet(
-            plan: PullMergePlan(repository: repository, detail: detail, merge: merge, choice: choice)
-          ) { outcome in
+        if let detail {
+          PullMergeSheet(plan: PullMergePlan(repository: repository, detail: detail, choice: choice)) { outcome in
             mergeNote = outcome.note
             await load()
           }
@@ -154,7 +152,7 @@ struct PullView: View {
       VStack(alignment: .leading, spacing: 10) {
         HStack(spacing: 8) {
           PullStatusMenu(detail: detail, busy: changing) {
-            merging = detail.merge.map { PullMergeChoice(head: $0.head) }
+            merging = PullMergeChoice(head: detail.merge.head)
           } change: { action in
             if action == .close { closing = true } else { Task { await change(action) } }
           }

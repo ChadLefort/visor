@@ -15,7 +15,7 @@ final class HeartbeatStore {
 
   var saved: Heartbeat? { read.value }
 
-  var checking: Bool { checkedAfter.map { $0 == saved?.beats?.first?.at } ?? false }
+  var checking: Bool { checkedAfter.map { $0 == saved?.beats.first?.at } ?? false }
 
   func load(_ client: VisorClient?) async { await read.load(client) { try await $0.heartbeat() } }
 
@@ -57,6 +57,6 @@ final class HeartbeatStore {
     defer { busy = false }
 
     read.set(try await client.checkHeartbeat())
-    checkedAfter = .some(saved?.beats?.first?.at)
+    checkedAfter = .some(saved?.beats.first?.at)
   }
 }

@@ -24,7 +24,7 @@ struct UsageAccountRows: View {
         UsageSignIn(provider: provider, account: account)
       }
 
-      ForEach(Array((account.limits ?? []).enumerated()), id: \.offset) { _, limit in
+      ForEach(Array(account.limits.enumerated()), id: \.offset) { _, limit in
         UsageWindowRow(limit: limit)
       }
 

@@ -220,8 +220,8 @@ public enum ServerText {
     return parts
   }
 
-  public static func sparkPeak(_ points: [[Double]]?) -> Double {
-    points?.compactMap { $0.count == 2 ? $0[1] : nil }.max() ?? 0
+  public static func sparkPeak(_ points: [[Double]]) -> Double {
+    points.compactMap { $0.count == 2 ? $0[1] : nil }.max() ?? 0
   }
 
   private static func formatCores(_ cores: Int) -> String {

@@ -100,7 +100,7 @@ struct JiraWatcher: View {
     HStack(spacing: Space.xs) {
       HStack(spacing: 6) {
         Image(systemName: "arrow.triangle.branch").font(.system(size: 13)).foregroundStyle(Palette.accent)
-        Text(jira.baseline == true ? "Jira watcher active" : "Jira watcher initializing")
+        Text(jira.baseline ? "Jira watcher active" : "Jira watcher initializing")
           .font(.desk(.row))
           .foregroundStyle(Palette.muted)
       }

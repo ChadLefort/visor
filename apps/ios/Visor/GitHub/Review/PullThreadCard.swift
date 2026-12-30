@@ -30,16 +30,16 @@ struct PullThreadCard: View {
       if !thread.resolved || opened {
         comments
 
-        if thread.replyable == true {
+        if thread.replyable {
           ReplyField(prompt: "Reply", text: $draft, boxed: true) { await reply(draft) }
         }
 
-        if thread.resolvable == true, !thread.resolved {
+        if thread.resolvable, !thread.resolved {
           Button("Resolve", systemImage: "checkmark.circle") { resolve(true) }
             .glassButton()
             .controlSize(.small)
             .disabled(changing)
-        } else if thread.unresolvable == true, thread.resolved {
+        } else if thread.unresolvable, thread.resolved {
           Button("Unresolve", systemImage: "arrow.uturn.backward") { resolve(false) }
             .glassButton()
             .controlSize(.small)

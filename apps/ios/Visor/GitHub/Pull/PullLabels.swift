@@ -27,12 +27,12 @@ struct PullLabelsSection: View {
   private var labels: [GithubLabel] { detail.pull.labels }
 
   var body: some View {
-    if !labels.isEmpty || detail.labelable == true {
+    if !labels.isEmpty || detail.labelable {
       HStack {
         Text("Labels")
         Spacer()
 
-        if detail.labelable == true {
+        if detail.labelable {
           Button("Edit") { editing = true }
             .font(.subheadline)
             .buttonStyle(.borderless)

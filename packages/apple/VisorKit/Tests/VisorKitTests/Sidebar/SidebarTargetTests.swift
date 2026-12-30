@@ -40,7 +40,7 @@ import Testing
 
 @Test func aRowThatFoldsOrRestoresOpensNoPage() throws {
   let dismissal = try decoded(
-    #"{"key":"dismiss:1","kind":"approval","title":"Banner","lead":"Approve","status":"Dismissed"}"#,
+    #"{"key":"dismiss:1","kind":"approval","title":"Banner","lead":"Approve","status":"Dismissed","mark":"model"}"#,
     as: NeedDismissal.self)
   let stack = PullStackGroup(
     id: "aperture/test-chambers#3", number: 3, size: 2, pulls: [], checks: .none, attention: false)

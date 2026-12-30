@@ -30,7 +30,7 @@ private func needs(for items: [Ticket]) throws -> Needs {
   }
 
   return try JSONDecoder().decode(
-    Needs.self, from: JSONSerialization.data(withJSONObject: ["rows": rows, "loading": false]))
+    Needs.self, from: JSONSerialization.data(withJSONObject: ["rows": rows, "dismissed": [], "loading": false]))
 }
 
 @Test func aSeenResponseLeavesNeedsYouAsTheWebDoes() throws {
@@ -101,7 +101,7 @@ extension StubbedNetworkTests {
     #"""
     {"rows":[{"id":"studio:chat-1","kind":"other","title":"Release","detail":"Finished","linkedKey":"chat-1",
       "instance":{"url":"https://studio.aperture.example","name":"Studio"},"completion":"answer-1","actions":[]}],
-      "loading":false}
+      "dismissed":[],"loading":false}
     """#, as: Needs.self)
 
   store.set(NeedsService.needs, needs)

@@ -11,7 +11,7 @@ public struct FinishedCron: Sendable, Identifiable {
 extension Dashboard {
   private func ranToday(_ now: Date) -> [(cron: Cron, chat: String, at: Date)] {
     (crons ?? []).compactMap { cron in
-      (cron.runs ?? []).lazy.compactMap { run -> (cron: Cron, chat: String, at: Date)? in
+      cron.runs.lazy.compactMap { run -> (cron: Cron, chat: String, at: Date)? in
         guard run.status == "started", let chat = run.chat, let at = ISO8601.date(run.at),
           Calendar.current.isDate(at, inSameDayAs: now)
         else { return nil }

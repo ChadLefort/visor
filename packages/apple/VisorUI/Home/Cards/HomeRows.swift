@@ -3,7 +3,7 @@ import VisorKit
 
 extension Dashboard {
   var nextCrons: [Cron] {
-    (crons ?? []).filter { $0.isEnabled && ($0.nextRun ?? .distantPast) > .now }
+    (crons ?? []).filter { $0.enabled && ($0.nextRun ?? .distantPast) > .now }
       .sorted { ($0.nextRunAt ?? "") < ($1.nextRunAt ?? "") }
   }
 }

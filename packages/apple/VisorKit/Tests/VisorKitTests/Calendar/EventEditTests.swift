@@ -39,19 +39,17 @@ private let linked = """
   #expect(EventReminder.defaultLabel(allDay: true, fallback: "1h") == "Morning of")
 }
 
-private func calendars(_ json: String) throws -> [CalendarInfo] {
-  try decoded(json, as: CalendarList.self).calendars
-}
+private func calendars(_ json: String) throws -> [CalendarInfo] { try decoded(json) }
 
 @Test func aNewEventGoesToAPickedCalendarOnlyWhenThereIsAChoice() throws {
   let visorOnly = CalendarList(
-    calendars: try calendars(#"{"calendars":[{"key":"pi","name":"Visor","source":"pi","writable":true}]}"#))
+    calendars: try calendars(#"[{"key":"pi","name":"Visor","source":"pi","writable":true,"hidden":false}]"#))
   let mixed = CalendarList(
     calendars: try calendars(
-      #"{"calendars":[{"key":"pi","name":"Visor","source":"pi","writable":true},"#
-        + #"{"key":"google:a","name":"A","source":"google","writable":true},"#
-        + #"{"key":"google:r","name":"R","source":"google","writable":false},"#
-        + #"{"key":"home-assistant:x","name":"X","source":"home-assistant","writable":false}]}"#))
+      #"[{"key":"pi","name":"Visor","source":"pi","writable":true,"hidden":false},"#
+        + #"{"key":"google:a","name":"A","source":"google","writable":true,"hidden":false},"#
+        + #"{"key":"google:r","name":"R","source":"google","writable":false,"hidden":false},"#
+        + #"{"key":"home-assistant:x","name":"X","source":"home-assistant","writable":false,"hidden":false}]"#))
 
   #expect(visorOnly.writable.isEmpty)
   #expect(mixed.writable.map(\.key) == ["pi", "google:a"])

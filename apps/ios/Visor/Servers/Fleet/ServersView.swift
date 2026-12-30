@@ -172,9 +172,9 @@ struct ServersView: View {
         Section { StaleReadings(error: error, retry: refresh) }.listRowBackground(Palette.panel)
       }
 
-      if let notices = overview.notices, !notices.isEmpty {
+      if !overview.notices.isEmpty {
         Section {
-          ForEach(notices) { notice in
+          ForEach(overview.notices) { notice in
             NavigationLink(value: Route.server(notice.system, notice.name)) {
               Label {
                 Text(notice.text).foregroundStyle(Palette.text)

@@ -6,7 +6,7 @@ struct SessionUsageSection: View {
 
   var body: some View {
     Section {
-      if let cost = usage.costLabel { LabeledContent("Cost") { value(cost) } }
+      LabeledContent("Cost") { value(usage.costLabel) }
 
       if let hits = usage.cacheHitPercent { LabeledContent("Cache hits") { value("\(Int(hits))%") } }
 
@@ -24,7 +24,7 @@ struct SessionUsageSection: View {
             ProviderMark(provider: model.provider, size: 13)
             Text(model.modelId).foregroundStyle(Palette.text).lineLimit(1)
             Spacer()
-            value([UsageLabels.tokens(model.tokens), model.costLabel].compactMap(\.self).joined(separator: " · "))
+            value("\(UsageLabels.tokens(model.tokens)) · \(model.costLabel)")
           }
         }
       }

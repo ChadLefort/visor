@@ -5,7 +5,7 @@ public struct SessionUsage: Decodable, Sendable, Hashable {
     public let provider: String
     public let modelId: String
     public let tokens: Double
-    public let costLabel: String?
+    public let costLabel: String
 
     public var id: String { "\(provider)/\(modelId)" }
   }
@@ -15,7 +15,7 @@ public struct SessionUsage: Decodable, Sendable, Hashable {
   public let cacheRead: Double
   public let cacheWrite: Double
   public let reasoning: Double?
-  public let costLabel: String?
+  public let costLabel: String
   public let cacheHitPercent: Double?
   public let models: [Model]
 }

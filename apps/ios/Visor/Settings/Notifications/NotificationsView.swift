@@ -16,7 +16,7 @@ struct NotificationsView: View {
         SwipeCard(inset: 16) {
           Toggle(
             "iPhone notifications",
-            isOn: Binding(get: { switched ?? (settings.apns == true) }, set: { setEnabled($0) })
+            isOn: Binding(get: { switched ?? settings.apns }, set: { setEnabled($0) })
           )
           .disabled(settings.apnsSwitch != .available || switched != nil)
           .cardRowSurface()

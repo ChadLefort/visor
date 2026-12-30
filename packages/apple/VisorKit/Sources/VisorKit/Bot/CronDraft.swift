@@ -79,9 +79,9 @@ public struct CronDraft: Sendable, Hashable {
 
     guard let cron else { return }
 
-    name = cron.name ?? ""
-    prompt = cron.prompt ?? ""
-    enabled = cron.isEnabled
+    name = cron.name
+    prompt = cron.prompt
+    enabled = cron.enabled
     project = cron.stored["project"]?.string
     keepFinishedRuns = cron.stored["keepFinishedRuns"]?.bool == true
     reportOnly = cron.stored["reportOnly"]?.bool == true

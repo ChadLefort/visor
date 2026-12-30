@@ -26,10 +26,10 @@ func aCapturedSettingsPageDecodes(_ page: CapturedSettingsPage) throws {
 
 @Test func readsTheDemoCronsInWords() throws {
   let dashboard = try JSONDecoder().decode(Dashboard.self, from: fixture("dashboard.json"))
-  let briefing = try #require(dashboard.crons?.first { $0.title == "Morning briefing" })
+  let briefing = try #require(dashboard.crons?.first { $0.name == "Morning briefing" })
 
   #expect(briefing.nextRun != nil)
-  #expect(briefing.summary != nil)
+  #expect(!briefing.summary.isEmpty)
 }
 
 @Test func readsEachPersonaFileAndItsLimit() throws {

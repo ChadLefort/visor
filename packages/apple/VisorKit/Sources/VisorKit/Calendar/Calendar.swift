@@ -98,9 +98,9 @@ public struct CalendarInfo: Decodable, Sendable, Hashable {
   public let name: String
   public let color: String?
   public let style: Style?
-  public let source: String?
-  public let writable: Bool?
-  public let hidden: Bool?
+  public let source: String
+  public let writable: Bool
+  public let hidden: Bool
 
   public var googleID: String? { source == "google" ? String(key.dropFirst("google:".count)) : nil }
   public var defaultIcon: CalendarIcon { CalendarIcon.inferred(from: name) }
@@ -111,17 +111,17 @@ public struct CalendarInfo: Decodable, Sendable, Hashable {
 
 public struct CalendarList: Decodable, Sendable, Hashable {
   public let calendars: [CalendarInfo]
-  public let newEvents: String?
-  public let errors: [String]?
+  public let newEvents: String
+  public let errors: [String]
 
-  public init(calendars: [CalendarInfo] = [], newEvents: String? = nil, errors: [String]? = nil) {
+  public init(calendars: [CalendarInfo] = [], newEvents: String = "pi", errors: [String] = []) {
     self.calendars = calendars
     self.newEvents = newEvents
     self.errors = errors
   }
 
   public var writable: [CalendarInfo] {
-    let writable = calendars.filter { $0.writable == true && ($0.source == "pi" || $0.source == "google") }
+    let writable = calendars.filter { $0.writable && ($0.source == "pi" || $0.source == "google") }
 
     return writable.count > 1 ? writable : []
   }

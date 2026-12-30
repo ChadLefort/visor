@@ -39,7 +39,7 @@ extension Cron {
   public var finished: Bool {
     guard case .once = schedule else { return false }
 
-    return nextRun == nil && runs?.isEmpty == false
+    return nextRun == nil && !runs.isEmpty
   }
 
   public func next(enabled: Bool, _ words: (String) -> String) -> String {

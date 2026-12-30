@@ -68,7 +68,7 @@ private struct HeartbeatStatusSection: View {
   }
 
   private var last: String {
-    guard let beat = store.saved?.beats?.first else { return "None yet" }
+    guard let beat = store.saved?.beats.first else { return "None yet" }
 
     return "\(HeartbeatOutcome.text(beat.outcome)) · \(beat.when)"
   }

@@ -7,7 +7,7 @@ func makeNeeds(_ rows: [[String: Any]]) throws -> Needs {
   let filled = rows.map { ["id": UUID().uuidString, "detail": "", "actions": []].merging($0) { _, new in new } }
 
   return try JSONDecoder().decode(
-    Needs.self, from: JSONSerialization.data(withJSONObject: ["rows": filled, "loading": false]))
+    Needs.self, from: JSONSerialization.data(withJSONObject: ["rows": filled, "loading": false, "dismissed": []]))
 }
 
 @Test func snapshotMapsApprovalAndQuestionActionsAndLinks() throws {

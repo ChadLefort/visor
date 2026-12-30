@@ -183,12 +183,10 @@ struct HomeUsageLimit {
     (app.catalog.usage.value ?? []).compactMap { usage -> HomeUsageLimit? in
       guard let provider = usage.providerId, let account = usage.account, account.status == "success",
         let primary = usage.primary,
-        let limit = account.limits?.first(where: { $0.label == primary.label && $0.percentage == primary.percentage })
+        let limit = account.limits.first(where: { $0.label == primary.label && $0.percentage == primary.percentage })
       else { return nil }
 
-      return HomeUsageLimit(
-        provider: provider, label: account.label ?? ProviderName.of(provider), limit: limit, percent: primary.percentage
-      )
+      return HomeUsageLimit(provider: provider, label: account.label, limit: limit, percent: primary.percentage)
     }
     .sorted { $0.percent > $1.percent }
   }

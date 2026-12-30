@@ -4,10 +4,10 @@ import VisorKit
 struct PullMergePlan {
   let repository: String
   let detail: GithubPullDetail
-  let merge: GithubMerge
   let choice: PullMergeChoice
 
   var pull: GithubPull { detail.pull }
+  var merge: GithubMerge { detail.merge }
   var parts: [GithubStack.Part] { GithubMerge.parts(of: pull.number, in: detail.stack) }
   var stacked: Bool { parts.count > 1 }
   var moved: Bool { merge.head != choice.head }

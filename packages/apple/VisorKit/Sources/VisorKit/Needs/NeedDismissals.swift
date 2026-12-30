@@ -8,13 +8,13 @@ public struct NeedDismissal: Decodable, Sendable, Hashable, Identifiable {
   public let reference: String?
   public let status: String
   let until: String?
-  let mark: String?
+  let mark: String
 
   public var id: String { key }
 
   public var need: NeedKind { NeedKind(rawValue: kind) ?? .other }
 
-  public var needMark: NeedMark? { mark.flatMap(NeedMark.init) }
+  public var needMark: NeedMark? { NeedMark(rawValue: mark) }
 
   public func shownStatus(in timeZone: TimeZone = .current) -> String {
     guard let until, let date = ISO8601.date(until) else { return status }

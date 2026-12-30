@@ -21,8 +21,8 @@ struct ShellMessage: View {
 
         Spacer(minLength: 4)
 
-        if shell.running, let requestId = shell.requestId, let stop {
-          Button("Stop command") { stop(requestId) }
+        if shell.running, let stop {
+          Button("Stop command") { stop(shell.requestId) }
             .font(ChatFont.caption.weight(.medium))
             .foregroundStyle(Palette.purple)
             .buttonStyle(.plain)
@@ -30,7 +30,7 @@ struct ShellMessage: View {
       }
 
       HStack(spacing: 8) {
-        if shell.shared == false {
+        if !shell.shared {
           Text("Not shared")
             .font(ChatFont.caption2.weight(.semibold))
             .foregroundStyle(Palette.purple)
@@ -41,13 +41,11 @@ struct ShellMessage: View {
 
         Text(statusLabel).font(ChatFont.caption).foregroundStyle(Palette.dim)
 
-        if let duration = shell.durationMs {
-          Text(String(format: "%.1fs", duration / 1000))
-            .font(ChatFont.caption.monospacedDigit())
-            .foregroundStyle(Palette.dim)
-        }
+        Text(String(format: "%.1fs", shell.durationMs / 1000))
+          .font(ChatFont.caption.monospacedDigit())
+          .foregroundStyle(Palette.dim)
 
-        if shell.truncated == true {
+        if shell.truncated {
           Text("(earlier output truncated)").font(ChatFont.caption).foregroundStyle(Palette.dim)
         }
       }
@@ -87,7 +85,7 @@ private struct RunningShellOutput: View {
   private static let maxHeight: CGFloat = 360
 
   var body: some View {
-    let key = "shell:\(shell.requestId ?? shell.command)"
+    let key = "shell:\(shell.requestId)"
     let open = rows.isOpen(key)
 
     VStack(alignment: .leading, spacing: 8) {

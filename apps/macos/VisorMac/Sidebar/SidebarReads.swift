@@ -31,7 +31,7 @@ final class SidebarReads {
   }
 
   static func archivedRuns(_ dashboard: Dashboard?) -> [String] {
-    (dashboard?.crons ?? []).flatMap { ($0.runs ?? []).compactMap(\.chat) }
+    (dashboard?.crons ?? []).flatMap { $0.runs.compactMap(\.chat) }
       .filter { dashboard?.conversation($0) == nil }
   }
 }
@@ -240,8 +240,8 @@ nonisolated struct CronChat: Sendable {
     let open = dashboard.conversations + archived
     let chats = Dictionary(open.map { ($0.key, $0) }) { first, _ in first }
     let recorded = (dashboard.crons ?? []).flatMap { cron in
-      (cron.runs ?? []).compactMap { run in
-        run.chat.flatMap { chats[$0] }.map { CronChat(chat: $0, name: cron.title, run: run) }
+      cron.runs.compactMap { run in
+        run.chat.flatMap { chats[$0] }.map { CronChat(chat: $0, name: cron.name, run: run) }
       }
     }
     let linked = Set(recorded.map(\.chat.key))

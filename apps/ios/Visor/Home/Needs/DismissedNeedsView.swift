@@ -3,7 +3,7 @@ import VisorKit
 
 struct DismissedNeedsView: View {
   @Environment(AppModel.self) private var app
-  private var dismissed: [NeedDismissal] { app.live.needs.dismissed ?? [] }
+  private var dismissed: [NeedDismissal] { app.live.needs.dismissed }
 
   var body: some View {
     CardList {

@@ -70,7 +70,7 @@ extension UsageCardShape {
   init(_ card: UsageCard) {
     provider = card.provider
     named = card.usage?.account?.accountName != nil
-    windows = card.usage?.account?.limits?.count ?? 0
+    windows = card.usage?.account?.limits.count ?? 0
     banked = card.usage?.account?.banked != nil
     spend = card.spend != nil
   }

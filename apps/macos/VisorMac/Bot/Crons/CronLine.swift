@@ -87,10 +87,10 @@ struct CronLine: View {
 
   var body: some View {
     CronLineShell(
-      title: cron.title, prompt: cron.prompt, enabled: $enabled, when: cron.scheduleText(),
+      title: cron.name, prompt: cron.prompt, enabled: $enabled, when: cron.scheduleText(),
       next: app.cronStarts.status(cron) ?? cron.next(enabled: enabled, Self.time)
     ) {
-      Button(cron.title, action: details).buttonStyle(.plain).pointerStyle(.link)
+      Button(cron.name, action: details).buttonStyle(.plain).pointerStyle(.link)
       ForEach(cron.notes, id: \.self) { CronNoteMark(note: $0) }
     } runs: {
       lastRuns
@@ -105,7 +105,7 @@ struct CronLine: View {
       .menuStyle(.button)
       .buttonStyle(QuietButtonStyle())
       .menuIndicator(.hidden)
-      .accessibilityLabel("More for \(cron.title)")
+      .accessibilityLabel("More for \(cron.name)")
     }
     .contextMenu { CronActions(edit: edit, details: details, delete: delete) }
   }
@@ -126,7 +126,7 @@ struct CronLine: View {
   }
 
   @ViewBuilder private var lastRuns: some View {
-    let shown = Array((cron.runs ?? []).prefix(Self.shownRuns))
+    let shown = Array(cron.runs.prefix(Self.shownRuns))
 
     if let last = shown.first {
       HStack(spacing: 3) {

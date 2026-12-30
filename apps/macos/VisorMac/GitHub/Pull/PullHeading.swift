@@ -122,7 +122,7 @@ struct PullActions: View {
         .anchoredPopover(isPresented: $reviewing, arrowEdge: .bottom) {
           if let detail {
             PullReviewPopover(
-              repository: pull.repository, number: pull.number, head: detail.merge?.head ?? "",
+              repository: pull.repository, number: pull.number, head: detail.merge.head,
               ownPull: detail.viewer == pull.author
             ) {
               reviewing = false

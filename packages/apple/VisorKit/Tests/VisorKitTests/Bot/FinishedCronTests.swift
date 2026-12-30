@@ -16,13 +16,19 @@ private func chat(_ key: String, _ status: String, archived: Bool = false) -> [S
   let run = { (hour: Int, status: String, chat: String) in
     ["at": now.addingTimeInterval(Double(hour) * 60).formatted(.iso8601), "status": status, "chat": chat]
   }
+  let cron = { (name: String, runs: [[String: String]]) -> [String: Any] in
+    [
+      "id": name, "name": name, "prompt": "Sum up", "timeZone": "America/Chicago", "enabled": true, "summary": "Daily",
+      "runs": runs,
+    ]
+  }
   let json: [String: Any] = [
     "archivedCount": 1, "tickets": [Any](), "chats": [chat("open", "waiting"), chat("busy", "running")],
     "crons": [
-      ["id": "one", "name": "Early", "runs": [run(-3, "started", "gone")]],
-      ["id": "two", "name": "Late", "runs": [run(-1, "failed", "open"), run(-2, "started", "open")]],
-      ["id": "three", "name": "Working", "runs": [run(-1, "started", "busy")]],
-      ["id": "four", "name": "Old", "runs": [run(-60 * 48, "started", "open")]],
+      cron("Early", [run(-3, "started", "gone")]),
+      cron("Late", [run(-1, "failed", "open"), run(-2, "started", "open")]),
+      cron("Working", [run(-1, "started", "busy")]),
+      cron("Old", [run(-60 * 48, "started", "open")]),
     ],
   ]
   let dashboard = try JSONDecoder().decode(Dashboard.self, from: JSONSerialization.data(withJSONObject: json))
@@ -30,6 +36,6 @@ private func chat(_ key: String, _ status: String, archived: Bool = false) -> [S
     [Ticket].self, from: JSONSerialization.data(withJSONObject: [chat("gone", "completed", archived: true)]))
 
   #expect(dashboard.archivedCronsToday(now) == ["gone"])
-  #expect(dashboard.finishedCrons(archived: [], now: now).map(\.cron.title) == ["Late"])
-  #expect(dashboard.finishedCrons(archived: archived, now: now).map(\.cron.title) == ["Late", "Early"])
+  #expect(dashboard.finishedCrons(archived: [], now: now).map(\.cron.name) == ["Late"])
+  #expect(dashboard.finishedCrons(archived: archived, now: now).map(\.cron.name) == ["Late", "Early"])
 }

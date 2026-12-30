@@ -11,7 +11,7 @@ struct UsageLimitRows: View {
 
       if let account = usage.account {
         VStack(alignment: .leading, spacing: 14) {
-          ForEach(Array((account.limits ?? []).enumerated()), id: \.offset) { _, limit in
+          ForEach(Array(account.limits.enumerated()), id: \.offset) { _, limit in
             UsageLimitRow(limit: limit, large: large)
           }
         }

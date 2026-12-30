@@ -267,7 +267,7 @@ struct SidebarGroup: Identifiable {
     let needing = lists.fresh(
       needs.rows.map { SidebarRow($0, ticket: $0.conversation.flatMap { dashboard?.conversation($0) }) })
     let needsRows = needsRows(
-      needing, dismissed: (needs.dismissed ?? []).map(SidebarRow.init), unfolded: unfolded)
+      needing, dismissed: needs.dismissed.map(SidebarRow.init), unfolded: unfolded)
     let needsYou =
       needsRows.isEmpty
       ? []

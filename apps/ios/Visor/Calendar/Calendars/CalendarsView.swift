@@ -13,7 +13,7 @@ struct CalendarsView: View {
   var body: some View {
     CardList {
       if let calendars = list.value {
-        ForEach(calendars.errors ?? [], id: \.self) { error in
+        ForEach(calendars.errors, id: \.self) { error in
           Text(error).font(.footnote).foregroundStyle(Palette.red).cardHeader()
         }
 
@@ -118,7 +118,7 @@ struct CalendarsView: View {
               Text(calendar.name)
 
               if source.writes == "some" {
-                Text(calendar.writable == true ? "Visor can add events" : "Read-only")
+                Text(calendar.writable ? "Visor can add events" : "Read-only")
                   .font(.footnote).foregroundStyle(Palette.muted)
               }
             }

@@ -124,7 +124,7 @@ private struct PullDiffSection: View {
     LineCommentEditor(
       comment: comment, draft: draft, images: .github(repository: model.repository, number: model.number)
     ) {
-      app.reviewDrafts.save($0, on: model.draftKey, head: model.pull.value?.merge?.head)
+      app.reviewDrafts.save($0, on: model.draftKey, head: model.pull.value?.merge.head)
     } close: {
       model.writing = nil
     }

@@ -77,7 +77,7 @@ private struct SpokenVoiceSection: View {
         } label: {
           Text(words.voice)
           Text(voice.description)
-          if voice.installed == false { Text(words.download(voice)) }
+          if !voice.installed { Text(words.download(voice)) }
           if let failed = sample.failed { Text(failed) }
         }
       }
@@ -90,13 +90,13 @@ private struct SpokenVoiceSection: View {
     let state = sample.state(of: voice.id)
 
     return Button {
-      guard state == .idle, let client = app.client, let text = voice.sample else { return sample.stop() }
+      guard state == .idle, let client = app.client else { return sample.stop() }
 
-      sample.listen(text, in: voice.id, as: voice.id, client: client)
+      sample.listen(voice.sample, in: voice.id, as: voice.id, client: client)
     } label: {
       switch state {
       case .idle: Label("Preview", systemImage: "waveform")
-      case .loading: Text(voice.installed == false ? "Downloading \(voice.name)…" : "Warming up…")
+      case .loading: Text(!voice.installed ? "Downloading \(voice.name)…" : "Warming up…")
       case .playing: Label("Stop", systemImage: "stop.fill")
       }
     }

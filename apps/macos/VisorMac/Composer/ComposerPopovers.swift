@@ -12,12 +12,12 @@ struct ContextPopover: View {
 
   var body: some View {
     let context = agent.context
-    let percent = context?.percent
+    let percent = context.percent
 
     PopoverPanel(width: PopoverWidth.rich) {
-      PopoverHeading("Context", note: context?.size)
+      PopoverHeading("Context", note: context.size)
       PopoverMeter(
-        label: context?.estimated == true ? "Used, estimated" : "Used",
+        label: context.estimated ? "Used, estimated" : "Used",
         value: percent.map { "\(Int($0.rounded()))%" } ?? "Unknown", fraction: (percent ?? 0) / 100,
         tint: RingChip.context(percent))
 
@@ -40,7 +40,7 @@ struct ContextPopover: View {
       }
 
       PopoverNote(
-        context?.reason ?? "The provider's count from the latest reply, plus an estimate of what came after it.")
+        context.reason ?? "The provider's count from the latest reply, plus an estimate of what came after it.")
 
       DeskDivider()
 

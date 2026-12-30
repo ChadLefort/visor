@@ -30,7 +30,7 @@ private struct BacklogCase: Decodable {
 
 @Test func savesTheDefaultBoardAsZeroAndAnotherByItsId() throws {
   let json =
-    #"{"settings":{"jiraBoard":{"id":1,"name":"Sprint","columns":[],"stages":{}},"jiraBoards":[{"id":7,"name":"Ops","columns":[],"stages":{}}]},"revision":1,"restartRequired":false}"#
+    #"{"settings":{"jiraBoard":{"id":1,"name":"Sprint","projectKeys":[],"columns":[],"stages":{}},"jiraBoards":[{"id":7,"name":"Ops","projectKeys":[],"columns":[],"stages":{}}]},"revision":1,"restartRequired":false}"#
   let saved = try JiraBoards(JSONDecoder().decode(SettingsSnapshot.self, from: Data(json.utf8)))
 
   #expect(saved.boards.map(saved.choice(of:)) == [0, 7])

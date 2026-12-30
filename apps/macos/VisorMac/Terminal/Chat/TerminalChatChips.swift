@@ -274,7 +274,7 @@ private struct TerminalContextPopover: View {
     PopoverPanel(width: PopoverWidth.rich) {
       PopoverHeading("Context", note: context.size)
       PopoverMeter(
-        label: context.estimated == true ? "Used, estimated" : "Used",
+        label: context.estimated ? "Used, estimated" : "Used",
         value: context.percent.map { "\(Int($0.rounded()))%" } ?? "Unknown", fraction: (context.percent ?? 0) / 100,
         tint: RingChip.context(context.percent))
 

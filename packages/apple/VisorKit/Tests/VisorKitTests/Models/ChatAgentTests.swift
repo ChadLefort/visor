@@ -9,13 +9,14 @@ struct ChatAgentTests {
     let answer = Data(
       #"""
       {"settings":{"provider":"aperture","modelId":"cake","thinkingLevel":"medium","fast":true},
-      "usage":{"state":"ready","meters":[{"label":"5-hour limit","kind":"window","windowMinutes":300,"percentage":38}]}}
+      "usage":{"state":"ready","stale":false,
+      "meters":[{"label":"5-hour limit","kind":"window","windowMinutes":300,"percentage":38}]}}
       """#.utf8)
     let agent = try restore(answer)
 
     #expect(
       agent.settings == AgentSettings(provider: "aperture", modelId: "cake", thinkingLevel: .medium, fast: true))
-    #expect(agent.usage?.meters?.first?.window == .clock)
+    #expect(agent.usage?.meters.first?.window == .clock)
   }
 
   @Test func savingSettingsReadsItAgain() {

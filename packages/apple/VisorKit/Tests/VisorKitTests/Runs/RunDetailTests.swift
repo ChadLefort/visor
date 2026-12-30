@@ -39,7 +39,8 @@ private func run(_ fields: String) throws -> Run {
 
 @Test func aRunNamesTheStageItStopsAfterUnlessAnotherInstanceDecides() throws {
   let workflows = try decoded(
-    #"{"workflows":[{"id":"default","name":"Default","stops":[{"id":"qa","name":"QA"}]}]}"#, as: RunWorkflows.self)
+    #"{"workflows":[{"id":"default","name":"Default","stops":[{"id":"qa","name":"QA"}],"pullRequestStops":[]}]}"#,
+    as: RunWorkflows.self)
 
   #expect(
     workflows.stops(of: try run(#""state":"working","stopsAfter":"qa""#)) == RunStops(workflow: "Default", after: "QA"))

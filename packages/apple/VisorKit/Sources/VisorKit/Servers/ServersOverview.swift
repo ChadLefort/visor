@@ -133,7 +133,7 @@ public struct ServersOverview: Decodable, Sendable, Hashable {
     // oxlint-disable-next-line visor/comments -- the unit Beszel's readings arrive in
     /// Seconds since it booted.
     public let uptime: Double?
-    public let spark: [[Double]]?
+    public let spark: [[Double]]
   }
 
   public struct Notice: Decodable, Sendable, Hashable, Identifiable {
@@ -150,9 +150,7 @@ public struct ServersOverview: Decodable, Sendable, Hashable {
   public let readAt: String?
   public let range: String?
   public let systems: [System]
-  // oxlint-disable-next-line visor/comments -- older servers omit notices
-  /// Nil from a Visor older than the server-worded warnings.
-  public let notices: [Notice]?
+  public let notices: [Notice]
   public let containers: [ServerContainer]?
 }
 

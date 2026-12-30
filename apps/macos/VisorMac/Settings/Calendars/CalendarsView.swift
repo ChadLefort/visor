@@ -51,7 +51,7 @@ struct CalendarsView: View {
       Text("New events")
     } footer: {
       VStack(alignment: .leading, spacing: Space.xxs) {
-        ForEach(calendars.errors ?? [], id: \.self) { Text($0).foregroundStyle(Palette.red) }
+        ForEach(calendars.errors, id: \.self) { Text($0).foregroundStyle(Palette.red) }
         Text("Hidden calendars also skip Needs you and reminders, on every device.")
       }
     }
@@ -80,7 +80,7 @@ struct CalendarsView: View {
             Text(calendar.name)
 
             if source.writes == "some" {
-              Text(calendar.writable == true ? "Visor can add events" : "Read-only")
+              Text(calendar.writable ? "Visor can add events" : "Read-only")
             }
           }
           .disabled(choices.unread || sourceOff)

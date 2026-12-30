@@ -36,7 +36,7 @@ struct UsageAccounts {
   var observed: Date? { reported.compactMap { $0.usage.observedAt.flatMap(ISO8601.date) }.max() }
 
   static func reports(_ account: ProviderUsage.Account) -> Bool {
-    !(account.limits ?? []).isEmpty || !(account.readings ?? []).isEmpty
+    !account.limits.isEmpty || !(account.readings ?? []).isEmpty
   }
 }
 
@@ -51,7 +51,7 @@ extension ModelLogins {
     }
 
     guard let provider = status.value?.shown.first(where: { $0.id == id }), provider.canSignIn else {
-      app.failure = "Visor can't sign in to \(account.label ?? id) from here. Sign in to it on the Mac running Visor."
+      app.failure = "Visor can't sign in to \(account.label) from here. Sign in to it on the Mac running Visor."
 
       return
     }

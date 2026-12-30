@@ -288,7 +288,10 @@ private func namesAndJudgesRunsAsTheWebDoes(_ test: RunCase) {
 
 extension StubbedNetworkTests {
   @Test func aRunOutlastsItsScriptAndItsVMsBuild() async throws {
-    let answer = #"{"id":"cron-1","runs":[{"at":"2026-12-29T12:00:00Z","status":"started","chat":"chat-1"}]}"#
+    let answer = """
+      {"id":"cron-1","name":"Briefing","prompt":"Sum up","timeZone":"America/Chicago","enabled":true,"summary":"Daily",
+      "runs":[{"at":"2026-12-29T12:00:00Z","status":"started","chat":"chat-1"}]}
+      """
     let vm = Contract.shared.vms.limitsMs.rebuild / 1000
 
     for (fields, limit) in [

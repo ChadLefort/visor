@@ -10,7 +10,7 @@ private let messages = Data(
    {"id":"ran","role":"user","text":"git status","shell":{"requestId":"ran","shared":true,"command":"git status",
     "output":"clean","truncated":false,"status":"done","exitCode":null,"durationMs":0}},
    {"id":"running","role":"user","text":"bun test","shell":{"requestId":"running","shared":true,"command":"bun test",
-    "output":"","truncated":false,"status":"running","exitCode":null,"durationMs":null}},
+    "output":"","truncated":false,"status":"running","exitCode":null,"durationMs":0}},
    {"id":"thinking","role":"assistant","text":"","thinking":"Looking at it"},
    {"id":"answered","role":"assistant","text":"It is."},
    {"id":"note","role":"system","text":"Compacted"},

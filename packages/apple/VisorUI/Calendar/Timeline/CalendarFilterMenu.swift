@@ -25,7 +25,7 @@ struct CalendarFilterMenu: View {
       if !schedules.isEmpty {
         Section("Schedules") {
           ForEach(schedules) { cron in
-            Toggle(cron.title, isOn: shows(PlannedItem.cronKey(cron.id))).keepsMenuOpen()
+            Toggle(cron.name, isOn: shows(PlannedItem.cronKey(cron.id))).keepsMenuOpen()
           }
         }
         .disabled(hidden.contains("run"))
@@ -40,7 +40,7 @@ struct CalendarFilterMenu: View {
     .accessibilityIdentifier("calendar-filter")
   }
 
-  var offered: [CalendarInfo] { calendars.filter { $0.hidden != true } }
+  var offered: [CalendarInfo] { calendars.filter { !$0.hidden } }
 
   var hidden: Set<String> { Self.hidden(hiddenKeys) }
 

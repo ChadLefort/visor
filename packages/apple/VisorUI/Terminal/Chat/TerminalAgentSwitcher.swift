@@ -43,7 +43,7 @@ struct TerminalAgentSwitcher: View {
     #endif
   }
 
-  private var agents: [TerminalChatAgent] { snapshot.subagents }
+  private var agents: [TerminalChatAgent] { snapshot.agents }
 
   private var shownId: String? { snapshot.agentId }
 

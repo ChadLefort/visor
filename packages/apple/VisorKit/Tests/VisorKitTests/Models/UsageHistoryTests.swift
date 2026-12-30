@@ -74,11 +74,12 @@ private struct PaceCase: Decodable {
 
   let json = """
     {"state":"ready","providerId":"anthropic","stale":true,"observedAt":"2026-12-21T11:55:00.000Z",
-     "account":{"label":"Anthropic","status":"error","errorReason":"rate-limited","stale":true}}
+     "meters":[],"account":{"label":"Anthropic","status":"error","errorReason":"rate-limited","stale":true,
+     "observedAt":"2026-12-21T11:55:00.000Z","limits":[]}}
     """
   let decoded = try JSONDecoder().decode(ProviderUsage.self, from: Data(json.utf8))
 
-  #expect(decoded.stale == true)
+  #expect(decoded.stale)
   #expect(decoded.account?.stale == true)
   #expect(decoded.account?.errorReason == .rateLimited)
 }

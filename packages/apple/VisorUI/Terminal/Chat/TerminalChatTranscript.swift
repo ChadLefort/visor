@@ -25,7 +25,7 @@ struct TerminalChatTranscript: View {
     let lastId = model.items.last?.id ?? ""
     let thinking = model.snapshot?.showsThinking ?? false
 
-    return "\(model.items.count):\(lastId):\(thinking):\(model.snapshot?.waiting.count ?? 0)"
+    return "\(model.items.count):\(lastId):\(thinking):\(model.snapshot?.queued.count ?? 0)"
   }
 
   var body: some View {

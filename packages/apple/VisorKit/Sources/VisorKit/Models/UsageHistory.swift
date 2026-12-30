@@ -126,13 +126,13 @@ extension ProviderUsage {
   public enum Window: Sendable {
     case clock, calendar, credits, gauge
 
-    init(kind: String?, minutes: Int?) {
+    init(kind: String, minutes: Int?) {
       let rules = Contract.shared.usageWindows
 
       if let minutes {
         self = minutes < rules.dayMinutes ? .clock : .calendar
       } else {
-        self = kind.map(rules.credits.contains) == true ? .credits : .gauge
+        self = rules.credits.contains(kind) ? .credits : .gauge
       }
     }
   }
@@ -143,7 +143,6 @@ extension ProviderUsage {
   }
 
   public var narrowMeter: Meter? {
-    let meters = meters ?? []
     let fullest = meters.first { $0.label == primary?.label } ?? meters.first
 
     if let primary, primary.percentage > FullnessLevels.usage.near { return fullest }
@@ -158,7 +157,7 @@ extension ProviderUsage {
 
     let summary = words[state] ?? words["unavailable"] ?? ""
 
-    return state == "ready" && stale == true ? "\(summary) · stale" : summary
+    return state == "ready" && stale ? "\(summary) · stale" : summary
   }
 
   public var unavailableText: String {

@@ -15,7 +15,7 @@ struct PullStatusPopover: View {
 
   private var actions: [GithubPullStatusAction] { pull.statusActions }
 
-  private var mergeable: Bool { pull.state == .open && detail.merge?.choices.isEmpty == false }
+  private var mergeable: Bool { pull.state == .open && !detail.merge.choices.isEmpty }
 
   private static let merge = "merge"
 
@@ -34,8 +34,8 @@ struct PullStatusPopover: View {
       .accessibilityLabel("Status: \(PullStatePill.label(pull)). Change status")
       .accessibilityIdentifier("pull-status")
       .anchoredPopover(isPresented: $open, arrowEdge: .bottom) {
-        if let merging, let merge = detail.merge {
-          PullMergePanel(plan: PullMergePlan(repository: repository, detail: detail, merge: merge, choice: merging)) {
+        if let merging {
+          PullMergePanel(plan: PullMergePlan(repository: repository, detail: detail, choice: merging)) {
             self.merging = nil
           } merged: { outcome in
             open = false
@@ -54,9 +54,9 @@ struct PullStatusPopover: View {
     return PopoverPanel {
       PopoverHeading("Status", note: pull.statusLabel)
 
-      if mergeable, let merge = detail.merge {
+      if mergeable {
         PopoverRow("Merge…", highlighted: keyed == Self.merge) {
-          pick(Self.merge, merge: merge)
+          pick(Self.merge)
         } lead: {
           Image(systemName: "arrow.triangle.merge").font(.system(size: 13)).foregroundStyle(Palette.green)
         }
@@ -66,19 +66,19 @@ struct PullStatusPopover: View {
 
       ForEach(actions) { action in
         PopoverRow(PullStatusMenu.label(action), highlighted: keyed == action.rawValue) {
-          pick(action.rawValue, merge: detail.merge)
+          pick(action.rawValue)
         } lead: {
           Image(systemName: PullStatusMenu.symbol(action)).font(.system(size: 13))
             .foregroundStyle(action == .close ? Palette.red : Palette.muted)
         }
       }
     }
-    .popoverKeys(rows, highlighted: $keyed) { pick($0, merge: detail.merge) }
+    .popoverKeys(rows, highlighted: $keyed) { pick($0) }
   }
 
-  private func pick(_ row: String, merge: GithubMerge?) {
-    if row == Self.merge, let merge {
-      merging = PullMergeChoice(head: merge.head)
+  private func pick(_ row: String) {
+    if row == Self.merge {
+      merging = PullMergeChoice(head: detail.merge.head)
     } else if let action = GithubPullStatusAction(rawValue: row) {
       open = false
       change(action)

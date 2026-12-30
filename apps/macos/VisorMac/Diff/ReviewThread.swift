@@ -55,7 +55,7 @@ struct ReviewThread: View {
 
   private func foot(_ reply: @escaping (String) async -> Bool) -> some View {
     HStack(spacing: Space.sm) {
-      if thread.replyable == true { ReplyField(send: reply) } else { Spacer(minLength: 0) }
+      if thread.replyable { ReplyField(send: reply) } else { Spacer(minLength: 0) }
 
       ResolveThreadButton(thread: thread, changing: changing, resolve: resolve)
     }
@@ -129,11 +129,11 @@ struct ResolveThreadButton: View {
   let resolve: (Bool) -> Void
 
   var body: some View {
-    if thread.resolvable == true, !thread.resolved {
+    if thread.resolvable, !thread.resolved {
       Button("Resolve", systemImage: "checkmark") { resolve(true) }
         .buttonStyle(BoardButtonStyle(small: true))
         .disabled(changing)
-    } else if thread.unresolvable == true, thread.resolved {
+    } else if thread.unresolvable, thread.resolved {
       Button("Unresolve", systemImage: "arrow.uturn.backward") { resolve(false) }
         .buttonStyle(BoardButtonStyle(small: true))
         .disabled(changing)

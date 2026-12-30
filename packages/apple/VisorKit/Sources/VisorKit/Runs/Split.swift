@@ -89,9 +89,9 @@ public struct RunWorkflows: Decodable, Sendable {
     public let name: String
     public let stops: [TicketStage]
     public let defaultStop: String?
-    let pullRequestStops: [String]?
+    let pullRequestStops: [String]
 
-    public func opensPullRequest(_ stop: String) -> Bool { pullRequestStops?.contains(stop) == true }
+    public func opensPullRequest(_ stop: String) -> Bool { pullRequestStops.contains(stop) }
   }
 
   public let workflows: [Workflow]

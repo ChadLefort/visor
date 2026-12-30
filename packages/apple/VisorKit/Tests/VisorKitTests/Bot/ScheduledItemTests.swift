@@ -9,7 +9,13 @@ private func todo(_ fields: String = "") throws -> OwnerTodo {
       + #""updatedAt":"2026-11-01T00:00:00Z"\#(fields)}"#)
 }
 
-private func cron(_ fields: String) throws -> Cron { try decoded(#"{"id":"cron-1","name":"Briefing"\#(fields)}"#) }
+private func cron(_ fields: String, runs: String = "[]") throws -> Cron {
+  try decoded(
+    """
+    {"id":"cron-1","name":"Briefing","prompt":"Sum up","timeZone":"America/Chicago","enabled":true,"summary":"Daily",
+    "runs":\(runs)\(fields)}
+    """)
+}
 
 @Test func aTodoIsScheduledForWhenItsDueAndStaysOffUntilTurnedOn() throws {
   let item = ScheduledItem(
@@ -60,20 +66,20 @@ private func cron(_ fields: String) throws -> Cron { try decoded(#"{"id":"cron-1
 
 @Test func onlyAOneTimeScheduleThatRanIsFinished() throws {
   let once = #","schedule":{"kind":"once","at":"2026-11-01T09:00"}"#
-  let ran = #","runs":[{"at":"2026-11-01T09:00:00Z","status":"started"}]"#
+  let ran = #"[{"at":"2026-11-01T09:00:00Z","status":"started"}]"#
 
-  #expect(try cron(once + ran).finished)
+  #expect(try cron(once, runs: ran).finished)
   #expect(!(try cron(once).finished))
-  #expect(!(try cron(once + ran + #","nextRunAt":"2026-11-02T09:00:00Z""#).finished))
-  #expect(!(try cron(#","schedule":{"kind":"weekly","days":[1],"times":["07:00"]}"# + ran).finished))
+  #expect(!(try cron(once + #","nextRunAt":"2026-11-02T09:00:00Z""#, runs: ran).finished))
+  #expect(!(try cron(#","schedule":{"kind":"weekly","days":[1],"times":["07:00"]}"#, runs: ran).finished))
 }
 
 @Test func aCronWithNoNextRunSaysWhetherItFinishedOrIsOff() throws {
   let once = #","schedule":{"kind":"once","at":"2026-11-01T09:00"}"#
-  let ran = #","runs":[{"at":"2026-11-01T09:00:00Z","status":"started"}]"#
+  let ran = #"[{"at":"2026-11-01T09:00:00Z","status":"started"}]"#
   let next = #","nextRunAt":"2026-11-02T09:00:00Z""#
 
-  #expect(try cron(once + ran).next(enabled: false) { $0 } == "Done")
+  #expect(try cron(once, runs: ran).next(enabled: false) { $0 } == "Done")
   #expect(try cron(once).next(enabled: false) { $0 } == "Off")
   #expect(try cron(next).next(enabled: false) { $0 } == "Off")
   #expect(try cron(next).next(enabled: true) { $0 } == "2026-11-02T09:00:00Z")

@@ -319,7 +319,7 @@ private struct WindowItems: ViewModifier {
               if path.last != .settings, !paneStore.chrome {
                 // oxlint-disable-next-line visor/comments -- AppKit keeps the size it measured for an overflowed toolbar item
                 // Two items rather than one that shrinks, which would stay in the overflow menu after a sudden resize.
-                if roomy, let jira = app.dashboard?.jira, jira.enabled == true {
+                if roomy, let jira = app.dashboard?.jira, jira.enabled {
                   ToolbarItem(placement: .navigation) {
                     HStack(spacing: 0) {
                       ToolbarOverview()

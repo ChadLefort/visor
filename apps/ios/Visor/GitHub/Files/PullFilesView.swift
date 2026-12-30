@@ -35,7 +35,7 @@ struct PullFilesView: View {
     }
     .sheet(item: $model.writing) { comment in
       PullLineCommentSheet(comment: comment) {
-        app.reviewDrafts.save($0, on: model.draftKey, head: pull.value?.merge?.head)
+        app.reviewDrafts.save($0, on: model.draftKey, head: pull.value?.merge.head)
       }
     }
     .onChange(of: files, initial: true) { _, files in

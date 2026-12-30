@@ -9,7 +9,7 @@ struct PullStatusMenu: View {
 
   private var pull: GithubPull { detail.pull }
 
-  private var mergeable: Bool { pull.state == .open && detail.merge?.choices.isEmpty == false }
+  private var mergeable: Bool { pull.state == .open && !detail.merge.choices.isEmpty }
 
   var body: some View {
     if pull.statusActions.isEmpty && !mergeable {

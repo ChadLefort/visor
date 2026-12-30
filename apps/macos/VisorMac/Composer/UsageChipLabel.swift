@@ -13,7 +13,7 @@ struct UsageChipLabel: View {
   static func shows(_ usage: ProviderUsage) -> Bool { true }
 
   var body: some View {
-    let shown = narrow ? usage.narrowMeter.map { [$0] } ?? [] : usage.meters ?? []
+    let shown = narrow ? usage.narrowMeter.map { [$0] } ?? [] : usage.meters
 
     HStack(spacing: 10) {
       if shown.isEmpty {

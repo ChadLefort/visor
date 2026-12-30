@@ -14,7 +14,7 @@ struct NeedsYouView: View {
   var body: some View {
     let rows = app.live.needs.rows
     let running = app.dashboard?.running ?? []
-    let dismissed = app.live.needs.dismissed ?? []
+    let dismissed = app.live.needs.dismissed
 
     List(selection: $cursor) {
       if !app.live.needsLoaded, app.live.needsProblem == nil { NeedRowsGhost() }

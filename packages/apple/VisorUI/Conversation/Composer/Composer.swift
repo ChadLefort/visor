@@ -237,19 +237,15 @@ struct Composer: View {
 
   private var runningShell: Message.ShellCommand? { model.runningShell }
 
-  private var stopsShell: Bool {
-    guard let runningShell, runningShell.requestId != nil else { return false }
-
-    return shellMode != nil || !model.working
-  }
+  private var stopsShell: Bool { runningShell != nil && (shellMode != nil || !model.working) }
 
   private var canStop: Bool { stopsShell || model.working }
 
   private var stopLabel: String { stopsShell ? "Stop command" : "Stop response" }
 
   private func stopActive() {
-    if stopsShell, let requestId = runningShell?.requestId {
-      model.stopShell(requestId)
+    if stopsShell, let runningShell {
+      model.stopShell(runningShell.requestId)
     } else {
       model.stopTurn()
     }
@@ -356,7 +352,7 @@ struct Composer: View {
         shellMode = nil
         focusField()
       },
-      onStopShell: runningShell?.requestId.map { requestId in { model.stopShell(requestId) } },
+      onStopShell: runningShell.map { shell in { model.stopShell(shell.requestId) } },
       onStash: onStash, macFocused: $macFocused, focusRequest: focusRequest, blurRequest: blurRequest,
       removeLastClip: removeLastClip
     )

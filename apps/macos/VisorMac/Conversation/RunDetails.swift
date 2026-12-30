@@ -386,13 +386,10 @@ private struct SessionSection: View {
     DetailsSection("Session") {
       VStack(alignment: .leading, spacing: Space.md) {
         HStack(spacing: Space.md) {
-          if let cost = usage.costLabel { stat("dollarsign.circle", "Cost", cost, note: "At API prices") }
-
-          if usage.costLabel != nil, usage.cacheHitPercent != nil {
-            Rectangle().fill(Palette.text.opacity(0.08)).frame(width: 1).padding(.vertical, Space.xxs)
-          }
+          stat("dollarsign.circle", "Cost", usage.costLabel, note: "At API prices")
 
           if let hits = usage.cacheHitPercent {
+            Rectangle().fill(Palette.text.opacity(0.08)).frame(width: 1).padding(.vertical, Space.xxs)
             stat("bolt", "Cache hits", "\(Int(hits.rounded()))%", note: "Of what was sent")
           }
         }
@@ -421,7 +418,7 @@ private struct SessionSection: View {
                 ProviderMark(provider: model.provider, size: 13)
                 Text(model.modelId).foregroundStyle(Palette.text).lineLimit(1).truncationMode(.middle)
                 Spacer(minLength: Space.xs)
-                value([UsageLabels.tokens(model.tokens), model.costLabel].compactMap(\.self).joined(separator: " · "))
+                value("\(UsageLabels.tokens(model.tokens)) · \(model.costLabel)")
               }
               .drawerRow()
             }

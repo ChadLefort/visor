@@ -268,7 +268,7 @@ struct WorkingCard: View {
             leading: {
               Text(cron.nextRunLabel)
                 .font(.mono(13)).foregroundStyle(Palette.muted)
-            }, title: cron.name ?? "Cron")
+            }, title: cron.name)
         }
       }
     }
@@ -445,7 +445,7 @@ struct ServerCard: View {
           .foregroundStyle(ServerState.color(shown.status))
       }
 
-      Spark(points: shown.spark ?? []).frame(height: 48)
+      Spark(points: shown.spark).frame(height: 48)
 
       HStack(spacing: 14) {
         Meter(label: "CPU", percent: shown.cpu)

@@ -68,13 +68,13 @@ struct CronsView: View {
       let fits =
         switch showing {
         case .all: true
-        case .attention: on && cron.runs?.first?.failed == true
+        case .attention: on && cron.runs.first?.failed == true
         case .on: on
         case .off: !on
         }
 
       return fits
-        && (query.isEmpty || [cron.title, cron.prompt ?? ""].contains { $0.localizedStandardContains(query) })
+        && (query.isEmpty || [cron.name, cron.prompt].contains { $0.localizedStandardContains(query) })
     }
   }
 

@@ -63,7 +63,7 @@ private struct ScheduleChip: View {
       Image(systemName: "clock").foregroundStyle(Palette.muted)
 
       HStack(spacing: Space.xxs) {
-        Text(cron.title).truncationMode(.tail)
+        Text(cron.name).truncationMode(.tail)
         Text("· \(CronRow.next(cron, enabled: cron.nextRun != nil))")
           .foregroundStyle(Palette.muted)
           .layoutPriority(1)

@@ -24,7 +24,7 @@ private nonisolated struct HostFixture: Sendable {
         "stage":"chat","stages":[],"createdAt":"2026-12-12T10:00:00Z",
         "updatedAt":"2026-12-12T10:00:00Z","results":[]}]}
       """#
-    case "/api/needs": #"{"rows":[],"loading":false}"#
+    case "/api/needs": #"{"rows":[],"dismissed":[],"loading":false}"#
     case "/api/models/available":
       #"""
       {"models":[{"provider":"anthropic","id":"\#(modelID)","name":"\#(modelID)",

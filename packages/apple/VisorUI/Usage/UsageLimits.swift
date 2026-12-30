@@ -23,10 +23,10 @@ extension ProviderUsage {
 
   var shownOnUsage: Bool { providerId != nil && isSignedIn && !isFirstRead && (account != nil || state == "error") }
 
-  var isStale: Bool { state != "loading" && (stale == true || account?.stale == true) }
+  var isStale: Bool { state != "loading" && (stale || account?.stale == true) }
 
   var spoken: String {
-    let meters = (meters ?? []).map { "\($0.label): \(UsagePercent.text($0.percentage)) used" }
+    let meters = self.meters.map { "\($0.label): \(UsagePercent.text($0.percentage)) used" }
 
     return "Account limits: \(meters.isEmpty ? summary : meters.joined(separator: ", "))"
   }
@@ -34,8 +34,7 @@ extension ProviderUsage {
   func staleNotice(now: Date) -> String? {
     guard isStale else { return nil }
 
-    let topStale = stale == true
-    let when = topStale ? observedAt : (account?.observedAt ?? observedAt)
+    let when = stale ? observedAt : (account?.observedAt ?? observedAt)
     let base = UsageLabels.stale(observedAt: when, now: now)
 
     if let phrase = account?.errorReason?.phrase { return "\(base): \(phrase)." }
@@ -75,7 +74,7 @@ extension ProviderUsage {
 
 extension ProviderUsage.Account {
   func pace(now: Date) -> String? {
-    let paced = (limits ?? []).compactMap { limit in limit.fullAt(now).map { (limit, $0) } }
+    let paced = limits.compactMap { limit in limit.fullAt(now).map { (limit, $0) } }
 
     guard let (limit, full) = paced.min(by: { $0.1 < $1.1 }) else { return nil }
 

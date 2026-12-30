@@ -52,8 +52,8 @@ private func aSplitNamesItselfAndCountsWhatItsStartAdds(_ item: SplitWordsCase) 
 
 private let workflows = try? decoded(
   #"""
-  {"workflows":[{"id":"default","name":"Default","stops":[{"id":"research","name":"Research"},{"id":"review","name":"Review"}]},
-  {"id":"quick","name":"Quick","stops":[{"id":"research","name":"Research"}]}]}
+  {"workflows":[{"id":"default","name":"Default","stops":[{"id":"research","name":"Research"},{"id":"review","name":"Review"}],"pullRequestStops":[]},
+  {"id":"quick","name":"Quick","stops":[{"id":"research","name":"Research"}],"pullRequestStops":[]}]}
   """#, as: RunWorkflows.self)
 
 @Test func aRunStopsAfterTheStagesTheServerNamesForItsWorkflow() throws {

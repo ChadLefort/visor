@@ -103,14 +103,14 @@ public struct Message: Decodable, Sendable, Hashable, Identifiable {
   struct SendOutcome: Decodable, Sendable, Hashable { let ids: [String] }
 
   public struct ShellCommand: Decodable, Sendable, Hashable {
-    public let requestId: String?
-    public let shared: Bool?
+    public let requestId: String
+    public let shared: Bool
     public let command: String
     public var output: String
-    public let truncated: Bool?
+    public let truncated: Bool
     public let status: String
     public let exitCode: Int?
-    public let durationMs: Double?
+    public let durationMs: Double
 
     public var running: Bool { status == "running" }
   }
@@ -270,7 +270,7 @@ public struct AgentStatus: Decodable, Sendable, Hashable {
   public struct Context: Decodable, Sendable, Hashable {
     public let tokens: Double?
     public let window: Double?
-    public let estimated: Bool?
+    public let estimated: Bool
     public let reason: String?
 
     public var percent: Double? {
@@ -283,7 +283,7 @@ public struct AgentStatus: Decodable, Sendable, Hashable {
   public let model: ModelOption
   public let thinkingLevel: ThinkingLevel
   public let fast: Bool
-  public let context: Context?
+  public let context: Context
   public let providerUsage: ProviderUsage?
 }
 
@@ -508,7 +508,7 @@ public struct ConversationSnapshot: Decodable, Sendable, Hashable {
   public var shells: [String: Message.ShellCommand]?
   public var permission: PermissionRequest?
   public var pending: [PendingMessage]
-  public var usage: SessionUsage?
+  public var usage: SessionUsage
 
   public var responding: Bool { responseActivity != nil || !partial.isEmpty || !tools.isEmpty }
 
@@ -521,14 +521,14 @@ public struct ConversationSnapshot: Decodable, Sendable, Hashable {
 
 public struct ProviderUsage: Decodable, Sendable, Hashable {
   public struct Account: Decodable, Sendable, Hashable {
-    public let label: String?
+    public let label: String
     public let status: String
     public let errorCode: ErrorCode?
     public let errorReason: ErrorReason?
     public let accountName: String?
-    public let observedAt: String?
-    public let stale: Bool?
-    public let limits: [Limit]?
+    public let observedAt: String
+    public let stale: Bool
+    public let limits: [Limit]
     public let readings: [Reading]?
     public let banked: Banked?
 
@@ -554,7 +554,7 @@ public struct ProviderUsage: Decodable, Sendable, Hashable {
 
   public struct Limit: Decodable, Sendable, Hashable, Identifiable {
     public let label: String
-    public let kind: String?
+    public let kind: String
     public let windowMinutes: Int?
     public let percentage: Double?
     public let resetAt: String?
@@ -575,7 +575,7 @@ public struct ProviderUsage: Decodable, Sendable, Hashable {
 
   public struct Meter: Decodable, Sendable, Hashable {
     public let label: String
-    public let kind: String?
+    public let kind: String
     public let windowMinutes: Int?
     public let percentage: Double
   }
@@ -586,10 +586,9 @@ public struct ProviderUsage: Decodable, Sendable, Hashable {
   public let providerId: String?
   public let account: Account?
   public let observedAt: String?
-  public let stale: Bool?
-  /// None from a Visor too old to say.
+  public let stale: Bool
   public let primary: Meter?
-  public let meters: [Meter]?
+  public let meters: [Meter]
 
   public var available: Bool { state != "unavailable" }
 

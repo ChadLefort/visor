@@ -100,7 +100,7 @@ public struct JiraIssueDetail: Decodable, Sendable, Hashable {
     viewer = try container.decode(String.self, forKey: .viewer)
     started = try container.decodeIfPresent(Bool.self, forKey: .started) ?? false
     description = try container.decode(String.self, forKey: .description)
-    descriptionEditable = try container.decodeIfPresent(Bool.self, forKey: .descriptionEditable) ?? false
+    descriptionEditable = try container.decode(Bool.self, forKey: .descriptionEditable)
     descriptionLocked = try container.decodeIfPresent(String.self, forKey: .descriptionLocked)
     reporter = try container.decodeIfPresent(JiraPerson.self, forKey: .reporter)
     created = try container.decodeIfPresent(String.self, forKey: .created)
@@ -186,7 +186,7 @@ public struct JiraBoard: Codable, Sendable, Hashable {
 
     id = try container.decodeIfPresent(Int.self, forKey: .id)
     name = try container.decode(String.self, forKey: .name)
-    projectKeys = try container.decodeIfPresent([String].self, forKey: .projectKeys) ?? []
+    projectKeys = try container.decode([String].self, forKey: .projectKeys)
     columns = try container.decode([Column].self, forKey: .columns)
     stages = try container.decode([String: String].self, forKey: .stages)
     backlog = try container.decodeIfPresent(String.self, forKey: .backlog)

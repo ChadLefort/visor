@@ -2,7 +2,7 @@ import Foundation
 
 public struct PushSettings: Decodable, Sendable, Hashable {
   public let devices: [PushDevice]
-  public let apns: Bool?
+  public let apns: Bool
   // oxlint-disable-next-line visor/comments -- what the server means by a missing relayUrl
   /// Absent only when the server has no push relay, not when iPhone notifications are off.
   public let relayUrl: URL?

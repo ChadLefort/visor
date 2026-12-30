@@ -24,7 +24,7 @@ struct CalendarChoices {
   }
 
   func newEvents(_ calendars: CalendarList) -> Binding<String> {
-    Binding(get: { calendars.newEvents ?? "pi" }, set: { key in Task { await choose(key) } })
+    Binding(get: { calendars.newEvents }, set: { key in Task { await choose(key) } })
   }
 
   func setStyle(_ key: String, style: CalendarInfo.Style) async {
