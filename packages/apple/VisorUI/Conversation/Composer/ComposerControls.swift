@@ -247,7 +247,14 @@ private struct ComposerTextField: View {
       source.text
     } set: {
       typed = $0
-      source.updateTyped($0)
+
+      #if os(macOS)
+        source.updateTyped($0)
+      #else
+        // oxlint-disable-next-line visor/comments -- where the caret comes from differs by platform
+        // Only the Mac's field tells the buffer where its caret is, and a mention is looked for at the caret.
+        source.setText($0)
+      #endif
     }
   }
 

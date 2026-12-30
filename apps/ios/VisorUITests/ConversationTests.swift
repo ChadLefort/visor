@@ -153,6 +153,17 @@ final class ConversationTests: DemoTestCase {
       modelChip("GPT-6.3 Astra").waitForExistence(timeout: 15), "The leading model mention didn't switch the model")
   }
 
+  func testMentionInANewChat() {
+    visit(.newChat)
+    XCTAssertTrue(app.buttons["Send"].waitForExistence(timeout: 20))
+    XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "The new chat didn't take the keyboard")
+    app.typeText("ask @astra")
+
+    let option = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '@GPT-6.3 Astra'")).firstMatch
+
+    XCTAssertTrue(hittable(option), "The mention panel didn't open in a new chat")
+  }
+
   private func modelChip(_ name: String) -> XCUIElement {
     app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Model \(name),")).firstMatch
   }
