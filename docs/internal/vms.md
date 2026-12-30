@@ -104,15 +104,11 @@ The schedule and the script stay here. Only the chat goes to the VM.
 - A run always waits in `starting.json` first. When Visor quits, the start carries on afterwards and the retried run joins it by its key. When a cron is switched off mid-start, the start is dropped.
 - `turns.ts` answers whether a chat still works from the list its VM pushes, and wakes the VM only to read a finished reply. A finished run is archived by the VM's own Visor, so archiving never starts a VM.
 
-## Work outside the VM
+## Runs passed into a VM
 
-With **Let VMs use your instances** on in Settings, Instances, a chat in a VM can start chats, runs and commands on this computer, on linked instances and in other VMs. The VM can't reach any of them itself, so its Visor asks this one.
+`vm-runs` starts runs and commands inside a VM, for this computer and linked instances. The VM can't reach either itself, so when it needs a run's files, or a ticket needs something done here, its Visor asks this one.
 
-- `vm-outside/places.ts` works out the places each VM may use. A place is a name and a made-up address, so the VM never gets the real one. The VM that crons share gets none.
-- The VM's Visor holds each request and sends a `vm-asks` event on `/api/events`, which `follow.ts` reads. `vm-runs/answer-asks.ts` then fetches the waiting requests and posts the answers back.
-- `vm-outside/calls.ts` checks each request before passing it on. New work needs a place the VM has now and a chat that is in that VM, and a run or command needs a repository the VM works on. `sends.ts` limits how much a VM can start.
-
-`vm-runs` also starts runs and commands inside a VM, for this computer and linked instances.
+The VM's Visor holds each request and sends a `vm-asks` event on `/api/events`, which `follow.ts` reads. `vm-runs/answer-asks.ts` then fetches the waiting requests and posts the answers back.
 
 ## A ticket in a VM
 
