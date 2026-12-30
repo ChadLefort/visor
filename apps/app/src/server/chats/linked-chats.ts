@@ -26,7 +26,7 @@ import { pendingQuestion } from '~/server/chats/turn-end';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { isUnrecognized, UNRECOGNIZED_LIMIT_MS } from '~/server/link/peer-call';
 import { isMcpClientChat } from '~/server/mcp/chats';
-import { abortTask } from '~/server/runtime/harness';
+import { abortTask, finishTask } from '~/server/runtime/harness';
 import { receivedWord } from '~/server/workflow/owners-word';
 import { AGENT_REPORT_ENTRY } from '~/server/workflow/subagents/documents';
 
@@ -109,11 +109,7 @@ const reportOutcomes = (
 
   const retry = (then = checkpoint) => runtime.sleepUntil(now + RETRY_MS, then, context);
 
-  const finish = (result: string) =>
-    runtime.commit(
-      () => ({ status: 'terminal', outcome: { status: 'completed', result } }) as const,
-      context,
-    );
+  const finish = (result: string) => finishTask(runtime, result, context);
 
   const sendOr = async <T>(report: LinkedReport, then: () => Promise<T>) => {
     try {

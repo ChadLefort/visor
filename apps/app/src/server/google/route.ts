@@ -5,9 +5,9 @@ import { jsonBody } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { GOOGLE_UPDATE_ERROR } from '~/server/google/config';
 
-import type { openGoogle } from './runtime';
+import type { createGoogleService } from './service';
 
-export const createGoogleRoutes = (google: ReturnType<typeof openGoogle>) =>
+export const createGoogleRoutes = (google: ReturnType<typeof createGoogleService>) =>
   new Hono<ApiEnv>()
     .get('/google', async (c) => c.json(await google.settings()))
     .post('/google', jsonBody(GoogleUpdateSchema, { message: GOOGLE_UPDATE_ERROR }), async (c) =>

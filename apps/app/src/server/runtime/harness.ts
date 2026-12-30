@@ -129,6 +129,13 @@ export const abortTask = <I, S, R, H extends object>(
   context: Context,
 ) => runtime.commit(() => ({ status: 'terminal', outcome: { status: 'aborted' } }), context);
 
+export const finishTask = <I, S, R, H extends object>(
+  runtime: TaskRuntime<I, S, R, H>,
+  result: R,
+  context: Context,
+) =>
+  runtime.commit(() => ({ status: 'terminal', outcome: { status: 'completed', result } }), context);
+
 export const startBackgroundTask = <I, S extends { phase: string }, R, H extends object>(
   tx: Tx,
   task: Task<I, S, R, H>,

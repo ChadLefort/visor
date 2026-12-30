@@ -11,7 +11,7 @@ import { SEND_ENTRY, SendEntrySchema } from '@visor/shared/composer/send-notes';
 import type { SendEntryData } from '@visor/shared/composer/send-notes';
 import { RequestError } from '@visor/shared/responses';
 
-import { abortTask, startBackgroundTask } from '~/server/runtime/harness';
+import { abortTask, finishTask, startBackgroundTask } from '~/server/runtime/harness';
 
 import { isOwnerMessage, releaseHoldTo, requireItem, textBlocks, userText } from './documents';
 import { moveWords } from './owners-word';
@@ -78,10 +78,7 @@ const createInterruptTask = (harness: () => Harness) =>
           },
           context,
         );
-        await runtime.commit(
-          () => ({ status: 'terminal', outcome: { status: 'completed', result: null } }),
-          context,
-        );
+        await finishTask(runtime, null, context);
       },
     },
     abort: abortTask,

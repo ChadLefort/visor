@@ -124,3 +124,19 @@ export const gitPanel = (
 
   return { git, asked, confirmed, trashed };
 };
+
+export const openPanel = async (files?: Record<string, string>) => {
+  const { root, path } = await makeRepo(files);
+  const panel = gitPanel(join(root, 'passes'));
+  const directory = { folder: path };
+
+  const act = (action: GitAction) => panel.git.action(directory, { action, override: false });
+
+  const undoLast = async () => {
+    const [entry] = (await panel.git.undoList(directory)).entries;
+
+    return panel.git.undo(directory, { id: entry.id, override: false });
+  };
+
+  return { root, path, panel, directory, act, undoLast };
+};

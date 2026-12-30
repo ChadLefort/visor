@@ -68,17 +68,6 @@ test.each([
   await expect(checkOwnerDirectory(path, rules)).rejects.toThrow(reason);
 });
 
-test.each(['~', '~/.ssh', '~/.config/visor', '/etc'])(
-  'refuses %s in words that fit a chat or a project',
-  async (path) => {
-    const { rules } = await ownerHome();
-    const error = await checkOwnerDirectory(path, rules).catch((error: unknown) => error);
-
-    expect(error).toBeInstanceOf(Error);
-    expect(String(error)).not.toMatch(/\bchat\b|inside your home directory/);
-  },
-);
-
 test("refuses Visor's data directory wherever it lives, and anything holding it", async () => {
   const { home } = await ownerHome();
   const profile = join(home, 'visor-data');

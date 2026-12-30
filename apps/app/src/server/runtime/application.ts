@@ -92,7 +92,8 @@ import { createAvatars } from '~/server/git/avatars';
 import { gitDependencies } from '~/server/git/checkouts';
 import { repositoryIdentity } from '~/server/git/repository-identity';
 import { createGit } from '~/server/git/service';
-import { createGoogleServices, openGoogle } from '~/server/google/runtime';
+import { createGoogleServices } from '~/server/google/runtime';
+import { createGoogleService } from '~/server/google/service';
 import { createHeartbeat } from '~/server/heartbeat/runtime';
 import { createHeartbeatService } from '~/server/heartbeat/service';
 import { createHomeAssistantClient } from '~/server/home-assistant/client';
@@ -976,7 +977,12 @@ const openConnectors = (
   });
 
   const vault = createVaultService({ config: services.vaultConfig, vault: services.vault });
-  const google = openGoogle(services.googleConfig, services.google, services.calendarSources.clear);
+
+  const google = createGoogleService({
+    config: services.googleConfig,
+    account: services.google,
+    changed: services.calendarSources.clear,
+  });
 
   return { discord, homeAssistant, heartbeat, memoryReview, vault, google };
 };

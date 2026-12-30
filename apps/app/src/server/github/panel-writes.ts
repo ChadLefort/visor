@@ -35,6 +35,18 @@ const write = async (command: GhCommand, args: string[], input?: string) => {
   }
 };
 
+const send = (
+  command: GhCommand,
+  method: 'POST' | 'PATCH' | 'DELETE',
+  path: string,
+  body?: object,
+) =>
+  write(
+    command,
+    ['api', '--method', method, path, ...(body ? ['--input', '-'] : [])],
+    body && JSON.stringify(body),
+  );
+
 export const comment = (command: GhCommand, repository: string, number: number, body: string) =>
   write(command, ['pr', 'comment', String(number), '--repo', repository, '--body', body]);
 
@@ -174,19 +186,10 @@ export const setState = (
   repository: string,
   number: number,
   state: 'open' | 'closed',
-) =>
-  write(
-    command,
-    ['api', '--method', 'PATCH', `repos/${repository}/pulls/${number}`, '--input', '-'],
-    JSON.stringify({ state }),
-  );
+) => send(command, 'PATCH', `repos/${repository}/pulls/${number}`, { state });
 
 export const describe = (command: GhCommand, repository: string, number: number, body: string) =>
-  write(
-    command,
-    ['api', '--method', 'PATCH', `repos/${repository}/pulls/${number}`, '--input', '-'],
-    JSON.stringify({ body }),
-  );
+  send(command, 'PATCH', `repos/${repository}/pulls/${number}`, { body });
 
 export const review = (
   command: GhCommand,
@@ -194,28 +197,24 @@ export const review = (
   number: number,
   input: GithubReviewInput,
 ) =>
-  write(
-    command,
-    ['api', '--method', 'POST', `repos/${repository}/pulls/${number}/reviews`, '--input', '-'],
+  send(command, 'POST', `repos/${repository}/pulls/${number}/reviews`, {
     // Pinned to the commit the owner saw, so a push since doesn't get approved or move the comments.
-    JSON.stringify({
-      event: input.event,
-      commit_id: input.head,
-      ...(input.body ? { body: input.body } : {}),
-      comments: input.comments.map((item) => ({
-        path: item.path,
-        body: item.body,
-        side: item.side === 'old' ? 'LEFT' : 'RIGHT',
-        line: item.end,
-        ...(item.start < item.end
-          ? {
-              start_line: item.start,
-              start_side: item.side === 'old' ? 'LEFT' : 'RIGHT',
-            }
-          : {}),
-      })),
-    }),
-  );
+    event: input.event,
+    commit_id: input.head,
+    ...(input.body ? { body: input.body } : {}),
+    comments: input.comments.map((item) => ({
+      path: item.path,
+      body: item.body,
+      side: item.side === 'old' ? 'LEFT' : 'RIGHT',
+      line: item.end,
+      ...(item.start < item.end
+        ? {
+            start_line: item.start,
+            start_side: item.side === 'old' ? 'LEFT' : 'RIGHT',
+          }
+        : {}),
+    })),
+  });
 
 const MERGE_WAIT_MS = 60_000;
 const MERGE_POLL_MS = 1000;
@@ -293,17 +292,11 @@ export const changeReviewer = (
   number: number,
   { action, login, team }: GithubReviewerChange,
 ) =>
-  write(
+  send(
     command,
-    [
-      'api',
-      '--method',
-      action === 'request' ? 'POST' : 'DELETE',
-      `repos/${repository}/pulls/${number}/requested_reviewers`,
-      '--input',
-      '-',
-    ],
-    JSON.stringify(team ? { team_reviewers: [team] } : { reviewers: [login] }),
+    action === 'request' ? 'POST' : 'DELETE',
+    `repos/${repository}/pulls/${number}/requested_reviewers`,
+    team ? { team_reviewers: [team] } : { reviewers: [login] },
   );
 
 // Labels live on the pull request's issue. GitHub keeps a label's name as typed, so removing one
@@ -315,20 +308,15 @@ export const changeLabel = (
   { action, name }: GithubLabelChange,
 ) =>
   action === 'add'
-    ? write(
+    ? send(command, 'POST', `repos/${repository}/issues/${number}/labels`, { labels: [name] })
+    : send(
         command,
-        ['api', '--method', 'POST', `repos/${repository}/issues/${number}/labels`, '--input', '-'],
-        JSON.stringify({ labels: [name] }),
-      )
-    : write(command, [
-        'api',
-        '--method',
         'DELETE',
         `repos/${repository}/issues/${number}/labels/${encodeURIComponent(name)}`,
-      ]);
+      );
 
 export const rerunJob = (command: GhCommand, repository: string, job: number) =>
-  write(command, ['api', '--method', 'POST', `repos/${repository}/actions/jobs/${job}/rerun`]);
+  send(command, 'POST', `repos/${repository}/actions/jobs/${job}/rerun`);
 
 export const rerunRun = async (
   command: GhCommand,

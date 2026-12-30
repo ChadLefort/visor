@@ -16,7 +16,7 @@ import { clip } from '~/server/chats/text';
 import { pendingQuestion } from '~/server/chats/turn-end';
 import { plainCopy } from '~/server/database/plain-copy';
 import { UNRECOGNIZED_LIMIT_MS } from '~/server/link/peer-call';
-import { abortTask } from '~/server/runtime/harness';
+import { abortTask, finishTask } from '~/server/runtime/harness';
 import { requireItem } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 
@@ -431,11 +431,7 @@ export const createRunReportTask = (dependencies: RunReportDependencies) => {
         const { run, instance } = task.input;
         const now = runtime.now();
 
-        const finish = (result: string) =>
-          runtime.commit(
-            () => ({ status: 'terminal', outcome: { status: 'completed', result } }) as const,
-            context,
-          );
+        const finish = (result: string) => finishTask(runtime, result, context);
 
         const { orchestrator, look: seenNow, news } = await lookAt(dependencies, task.input);
 

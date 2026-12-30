@@ -53,6 +53,10 @@ const requested = (nodes: object[]) => ({
   data: { viewer: { login: 'owner' }, search: { nodes } },
 });
 
+const VIEWER = {
+  data: { viewer: { login: 'owner', organizations: { nodes: [{ login: 'acme' }] } } },
+};
+
 const query = (args: string[]) => args.find((arg) => arg.startsWith('query=')) ?? '';
 
 test('pull request lists map review, merge and check states, and skip unknown and archived repositories', async () => {
@@ -1041,22 +1045,28 @@ test('a merged pull request says when, who merged it and the merge commit', asyn
 
 afterEach(() => mock.restore());
 
-const asyncMerge = (...answers: object[]) => {
+const recording = (respond: (args: string[]) => unknown = () => ({})) => {
   const calls: { args: string[]; input?: string }[] = [];
-
-  spyOn(Bun, 'sleep').mockResolvedValue(undefined);
 
   const panel = createGithubPanel(async (args, options) => {
     calls.push({ args, input: options?.input });
 
+    return JSON.stringify(respond(args));
+  });
+
+  return { calls, panel };
+};
+
+const asyncMerge = (...answers: object[]) => {
+  spyOn(Bun, 'sleep').mockResolvedValue(undefined);
+
+  return recording(() => {
     const answer = answers.shift() ?? {};
 
     if (answer instanceof Error) throw answer;
 
-    return JSON.stringify(answer);
+    return answer;
   });
-
-  return { calls, panel };
 };
 
 const PENDING = { status: 'pending', details: { message: 'Merge request enqueued.', uuid: 'u-1' } };
@@ -1137,13 +1147,7 @@ test.each(['rate-limited', 'signed-out', 'missing', 'not-found', 'other'] as con
 );
 
 test('closing and reopening set the state through the API and leave the branch alone', async () => {
-  const calls: { args: string[]; input?: string }[] = [];
-
-  const panel = createGithubPanel(async (args, options) => {
-    calls.push({ args, input: options?.input });
-
-    return '{}';
-  });
+  const { calls, panel } = recording();
 
   await panel.close(PULL);
   await panel.reopen(PULL);
@@ -1157,13 +1161,7 @@ test('closing and reopening set the state through the API and leave the branch a
 });
 
 test('a review is pinned to the head commit the owner saw', async () => {
-  const calls: { args: string[]; input?: string }[] = [];
-
-  const panel = createGithubPanel(async (args, options) => {
-    calls.push({ args, input: options?.input });
-
-    return '{}';
-  });
+  const { calls, panel } = recording();
 
   await panel.review(PULL, {
     event: 'COMMENT',
@@ -1198,13 +1196,7 @@ test('a review is pinned to the head commit the owner saw', async () => {
 });
 
 test('a description is written through the API, and can be emptied', async () => {
-  const calls: { args: string[]; input?: string }[] = [];
-
-  const panel = createGithubPanel(async (args, options) => {
-    calls.push({ args, input: options?.input });
-
-    return '{}';
-  });
+  const { calls, panel } = recording();
 
   await panel.describe(PULL, '- One\n- Two');
   await panel.describe(PULL, '');
@@ -1706,14 +1698,7 @@ test("a pull request too big for GitHub's diff still shows, from each file's own
 test("a ticket's pull requests are the ones named after it, in the owner's account and organizations", async () => {
   const { calls, panel } = fake((args) =>
     query(args).includes('organizations')
-      ? {
-          data: {
-            viewer: {
-              login: 'owner',
-              organizations: { nodes: [{ login: 'acme' }] },
-            },
-          },
-        }
+      ? VIEWER
       : requested([
           { ...node(1), title: 'PROJ-5310: Point links at Help' },
           { ...node(2), headRefName: 'PROJ-5310-follow-up' },
@@ -1732,16 +1717,7 @@ test("a ticket's pull requests are the ones named after it, in the owner's accou
 
 test("a pull request search looks in the owner's account and organizations", async () => {
   const { calls, panel } = fake((args) =>
-    query(args).includes('organizations')
-      ? {
-          data: {
-            viewer: {
-              login: 'owner',
-              organizations: { nodes: [{ login: 'acme' }] },
-            },
-          },
-        }
-      : requested([node(1), node(2, 'bad repo')]),
+    query(args).includes('organizations') ? VIEWER : requested([node(1), node(2, 'bad repo')]),
   );
 
   const pulls = await panel.searchPulls('  palette chips ');
@@ -1758,11 +1734,7 @@ test("All PRs joins every pull request in the owner's account and organizations 
   const { calls, panel } = fake((args) => {
     const text = query(args);
 
-    if (text.includes('organizations')) {
-      return {
-        data: { viewer: { login: 'owner', organizations: { nodes: [{ login: 'acme' }] } } },
-      };
-    }
+    if (text.includes('organizations')) return VIEWER;
 
     if (text.includes('pullRequests(states:')) {
       return authored([{ ...node(2), title: 'Own copy', updatedAt: '2026-10-22T10:00:00Z' }]);
@@ -1806,11 +1778,7 @@ test('All PRs searches only the repositories the GitHub scope shows, before the 
 
       const text = query(args);
 
-      if (text.includes('organizations')) {
-        return JSON.stringify({
-          data: { viewer: { login: 'owner', organizations: { nodes: [{ login: 'acme' }] } } },
-        });
-      }
+      if (text.includes('organizations')) return JSON.stringify(VIEWER);
 
       return JSON.stringify(
         text.includes('pullRequests(states:') ? authored([]) : requested([node(1, 'owner/site')]),
@@ -1940,19 +1908,15 @@ test('a pull request shows the review threads past the first hundred', async () 
 });
 
 test('labels go on and come off through the API, a name with spaces escaped in the path', async () => {
-  const calls: { args: string[]; input?: string }[] = [];
-
-  const panel = createGithubPanel(async (args, options) => {
-    calls.push({ args, input: options?.input });
-
-    return args[1]?.endsWith('/labels?per_page=100')
-      ? JSON.stringify([
+  const { calls, panel } = recording((args) =>
+    args[1]?.endsWith('/labels?per_page=100')
+      ? [
           { name: 'bug', color: 'D73A4A', description: 'Broken' },
           { name: 'odd', color: 'not-hex' },
           { color: 'ffffff' },
-        ])
-      : '{}';
-  });
+        ]
+      : {},
+  );
 
   await panel.changeLabel(PULL, {
     action: 'add',
@@ -1984,13 +1948,7 @@ test('labels go on and come off through the API, a name with spaces escaped in t
 });
 
 test('re-running a job goes through the API', async () => {
-  const calls: string[][] = [];
-
-  const panel = createGithubPanel(async (args) => {
-    calls.push(args);
-
-    return '{}';
-  });
+  const { calls, panel } = fake(() => ({}));
 
   await panel.rerunJob('example/site', 71);
   expect(calls).toEqual([['api', '--method', 'POST', 'repos/example/site/actions/jobs/71/rerun']]);
@@ -2030,13 +1988,7 @@ test('workflow re-runs use GitHub failed/all endpoints and recheck the latest ru
 });
 
 test('asking for a review, again, or taking a request back goes through the API', async () => {
-  const calls: { args: string[]; input?: string }[] = [];
-
-  const panel = createGithubPanel(async (args, options) => {
-    calls.push({ args, input: options?.input });
-
-    return '{}';
-  });
+  const { calls, panel } = recording();
 
   await panel.changeReviewer(PULL, {
     action: 'request',
@@ -2117,22 +2069,18 @@ test('private images resolve from the selected PR description, comments, reviews
     ),
   );
 
-  try {
-    const detail = await panel.readPull(PULL);
+  const detail = await panel.readPull(PULL);
 
-    expect(detail.body).toBe(imageBody(0).body);
-    expect(JSON.stringify(detail)).not.toContain('jwt=');
-    expect(JSON.stringify(detail)).not.toContain('bodyHTML');
+  expect(detail.body).toBe(imageBody(0).body);
+  expect(JSON.stringify(detail)).not.toContain('jwt=');
+  expect(JSON.stringify(detail)).not.toContain('bodyHTML');
 
-    for (const index of [0, 1, 2, 3]) {
-      expect(
-        (await panel.readImage(PULL, imageAddress(index).original, new AbortController().signal))
-          ?.bytes.byteLength,
-      ).toBe(3);
-      expect(upstream.mock.calls.at(-1)?.[0]).toBe(imageAddress(index).signed);
-    }
-  } finally {
-    upstream.mockRestore();
+  for (const index of [0, 1, 2, 3]) {
+    expect(
+      (await panel.readImage(PULL, imageAddress(index).original, new AbortController().signal))
+        ?.bytes.byteLength,
+    ).toBe(3);
+    expect(upstream.mock.calls.at(-1)?.[0]).toBe(imageAddress(index).signed);
   }
 });
 
@@ -2151,21 +2099,17 @@ test('images absent from that PR, plain links and mismatched API associations ne
 
   const upstream = spyOn(globalThis, 'fetch').mockRejectedValue(new Error('must not fetch'));
 
-  try {
-    for (const number of [4, 5]) {
-      expect(
-        await panel.readImage(
-          { repository: 'example/site', number },
-          imageAddress(0).original,
-          new AbortController().signal,
-        ),
-      ).toBeUndefined();
-    }
-
-    expect(upstream).not.toHaveBeenCalled();
-  } finally {
-    upstream.mockRestore();
+  for (const number of [4, 5]) {
+    expect(
+      await panel.readImage(
+        { repository: 'example/site', number },
+        imageAddress(0).original,
+        new AbortController().signal,
+      ),
+    ).toBeUndefined();
   }
+
+  expect(upstream).not.toHaveBeenCalled();
 });
 
 test('an API representation for another PR or repository cannot authorize an image', async () => {
@@ -2175,20 +2119,16 @@ test('an API representation for another PR or repository cannot authorize an ima
 
   const upstream = spyOn(globalThis, 'fetch').mockRejectedValue(new Error('must not fetch'));
 
-  try {
-    for (const context of [
-      { repository: 'example/site', number: 5 },
-      { repository: 'example/other', number: 4 },
-    ]) {
-      await expect(
-        panel.readImage(context, imageAddress(0).original, new AbortController().signal),
-      ).rejects.toThrow('GitHub read failed.');
-    }
-
-    expect(upstream).not.toHaveBeenCalled();
-  } finally {
-    upstream.mockRestore();
+  for (const context of [
+    { repository: 'example/site', number: 5 },
+    { repository: 'example/other', number: 4 },
+  ]) {
+    await expect(
+      panel.readImage(context, imageAddress(0).original, new AbortController().signal),
+    ).rejects.toThrow('GitHub read failed.');
   }
+
+  expect(upstream).not.toHaveBeenCalled();
 });
 
 for (const status of [401, 403, 404]) {
@@ -2213,16 +2153,12 @@ for (const status of [401, 403, 404]) {
 
     const upstream = spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status }));
 
-    try {
-      expect(
-        await panel.readImage(PULL, imageAddress(0).original, new AbortController().signal),
-      ).toBeUndefined();
-      expect(calls).toHaveLength(2);
-      expect(upstream).toHaveBeenCalledTimes(2);
-      expect(upstream.mock.calls[1]?.[0]).toContain('jwt=signed-2');
-    } finally {
-      upstream.mockRestore();
-    }
+    expect(
+      await panel.readImage(PULL, imageAddress(0).original, new AbortController().signal),
+    ).toBeUndefined();
+    expect(calls).toHaveLength(2);
+    expect(upstream).toHaveBeenCalledTimes(2);
+    expect(upstream.mock.calls[1]?.[0]).toContain('jwt=signed-2');
   });
 }
 
@@ -2240,7 +2176,7 @@ test('expiry recovery uses the refreshed source and refuses an image removed fro
 
     let downloads = 0;
 
-    const upstream = spyOn(globalThis, 'fetch').mockImplementation(
+    spyOn(globalThis, 'fetch').mockImplementation(
       Object.assign(
         async () => {
           downloads++;
@@ -2255,19 +2191,15 @@ test('expiry recovery uses the refreshed source and refuses an image removed fro
       ),
     );
 
-    try {
-      const image = await panel.readImage(
-        PULL,
-        imageAddress(0).original,
-        new AbortController().signal,
-      );
+    const image = await panel.readImage(
+      PULL,
+      imageAddress(0).original,
+      new AbortController().signal,
+    );
 
-      expect(Boolean(image)).toBe(!removed);
-      expect(reads).toBe(2);
-      expect(downloads).toBe(removed ? 1 : 2);
-    } finally {
-      upstream.mockRestore();
-    }
+    expect(Boolean(image)).toBe(!removed);
+    expect(reads).toBe(2);
+    expect(downloads).toBe(removed ? 1 : 2);
   }
 });
 
@@ -2332,41 +2264,34 @@ test('people to ask come with GitHub’s suggestions first, and a search leaves 
   expect(calls.at(-1)?.filter((arg) => arg.startsWith('query='))).toHaveLength(1);
 });
 
-test.each([['in_progress', 'failure', 'running']] as const)(
-  'run, job and step states agree for %s/%s',
-  async (status, conclusion, state) => {
-    const { panel } = fake(() => ({
-      databaseId: 7,
-      status,
-      conclusion,
-      jobs: [
-        {
-          databaseId: 9,
-          name: 'Test',
-          status,
-          conclusion,
-          steps: [{ number: 1, name: 'Run', status, conclusion }],
-        },
-      ],
-    }));
+test('run, job and step states agree', async () => {
+  const running = { status: 'in_progress', conclusion: 'failure' };
 
-    const detail = await panel.readRun('example/site', 7);
+  const { panel } = fake(() => ({
+    databaseId: 7,
+    ...running,
+    jobs: [
+      {
+        databaseId: 9,
+        name: 'Test',
+        ...running,
+        steps: [{ number: 1, name: 'Run', ...running }],
+      },
+    ],
+  }));
 
-    expect(detail.run.state).toBe(state);
-    expect(detail.jobs[0]?.state).toBe(state);
-    expect(detail.jobs[0]?.steps[0]?.state).toBe(state);
-  },
-);
+  const detail = await panel.readRun('example/site', 7);
+
+  expect(detail.run.state).toBe('running');
+  expect(detail.jobs[0]?.state).toBe('running');
+  expect(detail.jobs[0]?.steps[0]?.state).toBe('running');
+});
 
 test('overview and concurrent pull reads share one review-request search', async () => {
   const { calls, panel } = fake((args) => {
     const text = query(args);
 
-    if (text.includes('organizations')) {
-      return {
-        data: { viewer: { login: 'owner', organizations: { nodes: [{ login: 'acme' }] } } },
-      };
-    }
+    if (text.includes('organizations')) return VIEWER;
 
     if (text.includes('pullRequests(states: OPEN')) {
       return authored([{ ...node(1), updatedAt: '2026-10-22T10:00:00Z' }]);

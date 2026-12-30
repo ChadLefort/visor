@@ -1,6 +1,8 @@
 import { DeploySelectionSchema } from '@visor/shared/cli/deploy';
 import type { DeployEvent, DeploySelection } from '@visor/shared/cli/deploy';
 import { Hono } from 'hono';
+import type { Context } from 'hono';
+import { stream } from 'hono/streaming';
 
 import { failure, jsonBody } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
@@ -10,54 +12,29 @@ import type { createDeploy } from '~/server/deploy/deploy';
 
 type Deploys = { deploy: ReturnType<typeof createDeploy> };
 
-const encoder = new TextEncoder();
-
 const LOST_PARTWAY =
   'Visor lost touch with visor partway through, so more workflows may have started. Recent deploys shows what did.';
 
-const streamDispatch = (app: Deploys, selection: DeploySelection) => {
-  let open = true;
-  let started = false;
+const streamDispatch = (c: Context, app: Deploys, selection: DeploySelection) => {
+  c.header('Content-Type', 'application/x-ndjson');
+  c.header('Cache-Control', 'no-store');
 
-  const stream = new ReadableStream<Uint8Array>({
-    start: (controller) => {
-      const send = (event: DeployEvent) => {
-        started ||= event.type === 'result';
+  return stream(c, async (out) => {
+    let started = false;
 
-        if (!open) return;
+    const send = (event: DeployEvent) => {
+      started ||= event.type === 'result';
+      void out.writeln(JSON.stringify(event));
+    };
 
-        try {
-          controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
-        } catch {
-          open = false;
-        }
-      };
+    try {
+      await app.deploy.dispatch(selection, send);
+    } catch (error) {
+      const refused =
+        error instanceof DeployError ? error.message : 'visor couldn’t start the deploy.';
 
-      void app.deploy
-        .dispatch(selection, send)
-        .catch((error: unknown) => {
-          if (started) return send({ type: 'error', message: LOST_PARTWAY });
-
-          send({
-            type: 'error',
-            message:
-              error instanceof DeployError ? error.message : 'visor couldn’t start the deploy.',
-          });
-        })
-        .finally(() => {
-          if (open) controller.close();
-        });
-    },
-    cancel: () => {
-      open = false;
-    },
-  });
-
-  return new Response(stream, {
-    headers: {
-      'Content-Type': 'application/x-ndjson',
-      'Cache-Control': 'no-store',
-    },
+      send({ type: 'error', message: started ? LOST_PARTWAY : refused });
+    }
   });
 };
 
@@ -81,7 +58,7 @@ export const createDeployRoutes = (app: Deploys) =>
     .post('/deploy/dispatch', jsonBody(DeploySelectionSchema), (c) => {
       if (app.deploy.busy()) return c.json({ error: DEPLOY_BUSY }, 409);
 
-      return streamDispatch(app, c.req.valid('json'));
+      return streamDispatch(c, app, c.req.valid('json'));
     });
 
 export type DeployApp = ReturnType<typeof createDeployRoutes>;

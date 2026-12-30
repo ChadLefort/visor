@@ -2,7 +2,7 @@ import { defineTask } from '@earendil-works/pi-durable';
 
 import { checkOwnerDirectory } from '~/server/directories/owner-directories';
 import type { DirectoryRules } from '~/server/directories/owner-directories';
-import { abortTask, ensureTask } from '~/server/runtime/harness';
+import { abortTask, ensureTask, finishTask } from '~/server/runtime/harness';
 
 import { repositoryAddress } from './clone';
 import type { CloneRepository, createCloner } from './clone';
@@ -163,11 +163,7 @@ const startTask = (preparing: Preparing) =>
           else delete clones[input.key];
         });
 
-        return runtime.commit(
-          () =>
-            ({ status: 'terminal', outcome: { status: 'completed', result: 'started' } }) as const,
-          context,
-        );
+        return finishTask(runtime, 'started', context);
       },
     },
     abort: abortTask,

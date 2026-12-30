@@ -16,7 +16,7 @@ import { linkDayChat } from '~/server/chats/day-chats';
 import { turnOrGone } from '~/server/chats/read-turn';
 import type { IdleChatWait } from '~/server/chats/read-turn';
 import type { ChatTurn } from '~/server/chats/turn';
-import { abortTask } from '~/server/runtime/harness';
+import { abortTask, finishTask } from '~/server/runtime/harness';
 import { localDay } from '~/server/time/local-day';
 import { unlessGone } from '~/server/workflow/documents';
 
@@ -80,12 +80,6 @@ const lastReply = (messages: Message[]) => lastAssistantText(messages) ?? '';
 
 const read = async ({ runtime, context }: Check) =>
   runtime.snapshot(HeartbeatDoc, runtime.conversationId, context);
-
-const retire = ({ runtime, context }: Check) =>
-  runtime.commit(
-    () => ({ status: 'terminal', outcome: { status: 'completed', result: 'replaced' } }),
-    context,
-  );
 
 const iso = (time: number) => new Date(time).toISOString();
 
@@ -288,7 +282,9 @@ const askAbout = async (task: Check, { at, now, state, settings, seen, news }: N
     return holdNews(task, { at: now, seen, news, error: 'Visor restarted during the check.' });
   }
 
-  if ((await read(task))?.revision !== input.revision) return retire(task);
+  if ((await read(task))?.revision !== input.revision) {
+    return finishTask(runtime, 'replaced', context);
+  }
 
   const asked = await ask(task, { state, settings, news, at, turn });
 
@@ -296,11 +292,11 @@ const askAbout = async (task: Check, { at, now, state, settings, seen, news }: N
 };
 
 const check = async (task: Check, at: number) => {
-  const { dependencies, runtime, input } = task;
+  const { dependencies, runtime, context, input } = task;
   const state = await read(task);
   const settings = currentSettings(state, input);
 
-  if (!state || !settings) return retire(task);
+  if (!state || !settings) return finishTask(runtime, 'replaced', context);
 
   const now = runtime.now();
   const force = input.force === true && at === input.at;
@@ -310,7 +306,9 @@ const check = async (task: Check, at: number) => {
 
   const collected = await dependencies.collect(settings, now);
 
-  if ((await read(task))?.revision !== input.revision) return retire(task);
+  if ((await read(task))?.revision !== input.revision) {
+    return finishTask(runtime, 'replaced', context);
+  }
 
   const signals = await handOff(task, { at, signals: collected.signals, seen: state.seen });
 
@@ -394,7 +392,9 @@ const deliver = async (task: Check, checkpoint: Reply) => {
 
   const settings = (await read(task))?.settings;
 
-  if (!settings || (!settings.enabled && !input.force)) return retire(task);
+  if (!settings || (!settings.enabled && !input.force)) {
+    return finishTask(runtime, 'replaced', context);
+  }
 
   return settle(task, checkpoint, await outcomeOf(task, { checkpoint, turn }));
 };

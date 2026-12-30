@@ -66,28 +66,38 @@ const fakeGithub = (answers: Record<string, Answer>, asked: string[] = []) => {
   return { github, asked };
 };
 
-const setup = async (options: { remote?: string } = {}) => {
+const setup = async ({
+  github = fakeGithub({}).github,
+  remote = 'https://github.com/aperture/chambers.git',
+  loadImage,
+}: Partial<Pick<Parameters<typeof createAvatars>[0], 'github' | 'loadImage'>> & {
+  remote?: string;
+} = {}) => {
   const { path } = await makeRepo();
 
-  if (options.remote) gitAt(path, 'remote', 'add', 'origin', options.remote);
+  gitAt(path, 'remote', 'add', 'origin', remote);
 
-  const directory = await mkdtemp(join(tmpdir(), 'visor-avatars-'));
+  const folder = await mkdtemp(join(tmpdir(), 'visor-avatars-'));
 
-  cleanups.push(() => rm(directory, { recursive: true, force: true }));
+  cleanups.push(() => rm(folder, { recursive: true, force: true }));
 
-  return { git: gitIn(path), folder: directory };
+  const avatars = createAvatars({
+    rows: createMemoryAvatarRows(),
+    secret: secret(),
+    github,
+    folder,
+    ...(loadImage ? { loadImage } : {}),
+  });
+
+  return { git: gitIn(path), folder, avatars };
 };
 
 const SIGHTING = { name: 'Chell', email: 'chell@aperture.example', commit: 'a1' };
 
 test('a noreply address shows its picture at once, without asking GitHub or keeping a row', async () => {
-  const { git, folder: directory } = await setup({
-    remote: 'https://github.com/aperture/chambers.git',
-  });
-
   const { github, asked } = fakeGithub({});
-  const rows = createMemoryAvatarRows();
-  const avatars = createAvatars({ rows, secret: secret(), github, folder: directory });
+  const { git, avatars } = await setup({ github });
+
   const author = { name: 'Doug', email: '5002+doug@users.noreply.github.com' };
 
   const picture = await avatars.pictures(git, [{ ...author, commit: 'b2' }]);
@@ -98,22 +108,13 @@ test('a noreply address shows its picture at once, without asking GitHub or keep
 });
 
 test('any other email answers at once without a picture, and has it from the next answer on', async () => {
-  const { git, folder: directory } = await setup({
-    remote: 'https://github.com/aperture/chambers.git',
-  });
-
   const { github, asked } = fakeGithub({
     a1: {
       author: { login: 'chell', avatar_url: 'https://avatars.githubusercontent.com/u/5001?v=4' },
     },
   });
 
-  const avatars = createAvatars({
-    rows: createMemoryAvatarRows(),
-    secret: secret(),
-    github,
-    folder: directory,
-  });
+  const { git, avatars } = await setup({ github });
 
   const first = await avatars.pictures(git, [SIGHTING]);
 
@@ -132,18 +133,9 @@ test('any other email answers at once without a picture, and has it from the nex
 });
 
 test('an email GitHub has no account for is remembered as having none, until the week is out', async () => {
-  const { git, folder: directory } = await setup({
-    remote: 'git@github.com:aperture/chambers.git',
-  });
-
   const { github, asked } = fakeGithub({ a1: { author: null } });
 
-  const avatars = createAvatars({
-    rows: createMemoryAvatarRows(),
-    secret: secret(),
-    github,
-    folder: directory,
-  });
+  const { git, avatars } = await setup({ github, remote: 'git@github.com:aperture/chambers.git' });
 
   await avatars.pictures(git, [SIGHTING]);
   await avatars.idle();
@@ -159,18 +151,9 @@ test('an email GitHub has no account for is remembered as having none, until the
 });
 
 test("a commit GitHub doesn't have is asked about again after a while, not remembered as none", async () => {
-  const { git, folder: directory } = await setup({
-    remote: 'https://github.com/aperture/chambers.git',
-  });
-
   const { github, asked } = fakeGithub({ a1: 'gone' });
 
-  const avatars = createAvatars({
-    rows: createMemoryAvatarRows(),
-    secret: secret(),
-    github,
-    folder: directory,
-  });
+  const { git, avatars } = await setup({ github });
 
   await avatars.pictures(git, [SIGHTING]);
   await avatars.idle();
@@ -192,18 +175,9 @@ const batch = (count: number) =>
   }));
 
 test('GitHub being unreachable stops a batch of lookups, since it is no better for the rest', async () => {
-  const { git, folder: directory } = await setup({
-    remote: 'https://github.com/aperture/chambers.git',
-  });
-
   const { github, asked } = fakeGithub({});
 
-  const avatars = createAvatars({
-    rows: createMemoryAvatarRows(),
-    secret: secret(),
-    github,
-    folder: directory,
-  });
+  const { git, avatars } = await setup({ github });
 
   await avatars.pictures(git, batch(12));
   await avatars.idle();
@@ -213,10 +187,6 @@ test('GitHub being unreachable stops a batch of lookups, since it is no better f
 });
 
 test('GitHub refusing a read holds every lookup back for a while, whichever request asks', async () => {
-  const { git, folder: directory } = await setup({
-    remote: 'https://github.com/aperture/chambers.git',
-  });
-
   const asked: string[] = [];
 
   const github: GithubFetch = async (path) => {
@@ -225,12 +195,7 @@ test('GitHub refusing a read holds every lookup back for a while, whichever requ
     return new Response('{}', { status: 429 });
   };
 
-  const avatars = createAvatars({
-    rows: createMemoryAvatarRows(),
-    secret: secret(),
-    github,
-    folder: directory,
-  });
+  const { git, avatars } = await setup({ github });
 
   await avatars.pictures(git, batch(12));
   await avatars.idle();
@@ -253,10 +218,6 @@ test('GitHub refusing a read holds every lookup back for a while, whichever requ
 });
 
 test('lookups from every request together run only a few at a time', async () => {
-  const { git, folder: directory } = await setup({
-    remote: 'https://github.com/aperture/chambers.git',
-  });
-
   let active = 0;
   let most = 0;
   let hold = true;
@@ -282,12 +243,7 @@ test('lookups from every request together run only a few at a time', async () =>
     return Response.json([{ author: null }]);
   };
 
-  const avatars = createAvatars({
-    rows: createMemoryAvatarRows(),
-    secret: secret(),
-    github,
-    folder: directory,
-  });
+  const { git, avatars } = await setup({ github });
 
   await Promise.all(
     [0, 1, 2, 3].map((page) =>
@@ -310,10 +266,6 @@ test('lookups from every request together run only a few at a time', async () =>
 });
 
 test("an author is looked up by their oldest commit in the page, and by another when GitHub can't say about it", async () => {
-  const { git, folder: directory } = await setup({
-    remote: 'https://github.com/aperture/chambers.git',
-  });
-
   const { github, asked } = fakeGithub({
     old: {
       author: { login: 'chell', avatar_url: 'https://avatars.githubusercontent.com/u/5001?v=4' },
@@ -322,12 +274,7 @@ test("an author is looked up by their oldest commit in the page, and by another 
     new: 'gone',
   });
 
-  const avatars = createAvatars({
-    rows: createMemoryAvatarRows(),
-    secret: secret(),
-    github,
-    folder: directory,
-  });
+  const { git, folder, avatars } = await setup({ github });
 
   const page = ['new', 'middle', 'old'].map((commit) => ({ ...SIGHTING, commit }));
 
@@ -350,7 +297,7 @@ test("an author is looked up by their oldest commit in the page, and by another 
     rows: createMemoryAvatarRows(),
     secret: secret(),
     github: second.github,
-    folder: directory,
+    folder,
   });
 
   await again.pictures(
@@ -362,17 +309,11 @@ test("an author is looked up by their oldest commit in the page, and by another 
 });
 
 test('a checkout whose origin is not on GitHub never asks it', async () => {
-  const { git, folder: directory } = await setup({
-    remote: 'https://git.example.com/aperture/chambers.git',
-  });
-
   const { github, asked } = fakeGithub({});
 
-  const avatars = createAvatars({
-    rows: createMemoryAvatarRows(),
-    secret: secret(),
+  const { git, avatars } = await setup({
     github,
-    folder: directory,
+    remote: 'https://git.example.com/aperture/chambers.git',
   });
 
   await avatars.pictures(git, [SIGHTING]);
@@ -402,23 +343,15 @@ const imageFetches = (images: (RemoteImage | undefined)[]) => {
 };
 
 test("serves a picture from GitHub's avatar host once, then from disk until the week is out", async () => {
-  const { folder: directory } = await setup();
   const { urls, loadImage } = imageFetches([PNG, { ...PNG, type: 'image/jpeg' }]);
-  const { github } = fakeGithub({});
 
-  const avatars = createAvatars({
-    rows: createMemoryAvatarRows(),
-    secret: secret(),
-    github,
-    folder: directory,
-    loadImage,
-  });
+  const { folder, avatars } = await setup({ loadImage });
 
   expect(await avatars.image('u5001')).toEqual(PNG);
   expect(await avatars.image('u5001')).toEqual(PNG);
   expect(urls).toEqual(['https://avatars.githubusercontent.com/u/5001?s=64']);
 
-  await ageImages(directory);
+  await ageImages(folder);
 
   expect((await avatars.image('u5001'))?.type).toBe('image/jpeg');
   expect((await avatars.image('u5001'))?.type).toBe('image/jpeg');
@@ -426,43 +359,28 @@ test("serves a picture from GitHub's avatar host once, then from disk until the 
 });
 
 test('a login with no account id is fetched by its login, and a failed refresh keeps the old picture', async () => {
-  const { folder: directory } = await setup();
   const { urls, loadImage } = imageFetches([PNG, undefined]);
-  const { github } = fakeGithub({});
 
-  const avatars = createAvatars({
-    rows: createMemoryAvatarRows(),
-    secret: secret(),
-    github,
-    folder: directory,
-    loadImage,
-  });
+  const { folder, avatars } = await setup({ loadImage });
 
   expect(await avatars.image('l-octocat')).toEqual(PNG);
   expect(urls).toEqual(['https://avatars.githubusercontent.com/octocat?s=64']);
 
-  await ageImages(directory);
+  await ageImages(folder);
 
   expect(await avatars.image('l-octocat')).toEqual(PNG);
 });
 
 test('a picture GitHub does not have, or that is not a PNG, JPEG or WebP, is not served', async () => {
-  const { folder: directory } = await setup();
-  const { github } = fakeGithub({});
+  const { loadImage } = imageFetches([
+    undefined,
+    { bytes: PNG.bytes, type: 'application/pdf' },
+    { bytes: PNG.bytes, type: 'image/svg+xml' },
+    { bytes: PNG.bytes, type: 'image/gif' },
+    { bytes: PNG.bytes, type: 'image/webp' },
+  ]);
 
-  const avatars = createAvatars({
-    rows: createMemoryAvatarRows(),
-    secret: secret(),
-    github,
-    folder: directory,
-    ...imageFetches([
-      undefined,
-      { bytes: PNG.bytes, type: 'application/pdf' },
-      { bytes: PNG.bytes, type: 'image/svg+xml' },
-      { bytes: PNG.bytes, type: 'image/gif' },
-      { bytes: PNG.bytes, type: 'image/webp' },
-    ]),
-  });
+  const { avatars } = await setup({ loadImage });
 
   expect(await avatars.image('u1')).toBeUndefined();
   expect(await avatars.image('u2')).toBeUndefined();
@@ -472,20 +390,12 @@ test('a picture GitHub does not have, or that is not a PNG, JPEG or WebP, is not
 });
 
 test('a picture GitHub failed to give is not asked for again with every request, stale or missing', async () => {
-  const { folder: directory } = await setup();
   const { urls, loadImage } = imageFetches([PNG, undefined, undefined]);
-  const { github } = fakeGithub({});
 
-  const avatars = createAvatars({
-    rows: createMemoryAvatarRows(),
-    secret: secret(),
-    github,
-    folder: directory,
-    loadImage,
-  });
+  const { folder, avatars } = await setup({ loadImage });
 
   await avatars.image('u5001');
-  await ageImages(directory);
+  await ageImages(folder);
 
   expect(await avatars.image('u5001')).toEqual(PNG);
   expect(await avatars.image('u5001')).toEqual(PNG);
@@ -505,9 +415,7 @@ test('keeps what GitHub said about an email in the database, by its hash, never 
 
   cleanups.push(fixture.close);
 
-  const { git, folder: directory } = await setup({
-    remote: 'https://github.com/aperture/chambers.git',
-  });
+  const { git, folder } = await setup();
 
   const { github } = fakeGithub({
     a1: {
@@ -519,7 +427,7 @@ test('keeps what GitHub said about an email in the database, by its hash, never 
     rows: createAvatarRows(fixture.store),
     secret: createSecretRows(fixture.store)('git-avatars'),
     github,
-    folder: directory,
+    folder,
   };
 
   const avatars = createAvatars(deps);

@@ -5,14 +5,15 @@ import type { GitAction } from '@visor/shared/git/git';
 
 import { installPushHook } from '~/server/workspaces/push-hook';
 
-import { commitIn, gitAt, gitPanel, makeRepo, removeRepos, setGitIdentity } from '../repo.fixture';
+import { commitIn, gitAt, openPanel, removeRepos, setGitIdentity } from '../repo.fixture';
 
 setGitIdentity();
 
 afterEach(removeRepos);
 
 const withOrigin = async () => {
-  const { root, path } = await makeRepo();
+  const opened = await openPanel();
+  const { root, path } = opened;
   const origin = join(root, 'origin.git');
   const other = join(root, 'other');
 
@@ -22,12 +23,11 @@ const withOrigin = async () => {
   gitAt(path, 'remote', 'set-head', 'origin', 'main');
   gitAt(root, 'clone', '-q', origin, other);
 
-  return { root, path, other, panel: gitPanel(join(root, 'passes')) };
+  return { ...opened, other };
 };
 
 test('pull fast-forwards, and offers rebase or merge once both sides have moved', async () => {
-  const { path, other, panel } = await withOrigin();
-  const directory = { folder: path };
+  const { path, other, panel, directory, act } = await withOrigin();
 
   await commitIn(other, 'From elsewhere', { 'elsewhere.txt': 'x\n' });
   gitAt(other, 'push', '-q');
@@ -36,9 +36,7 @@ test('pull fast-forwards, and offers rebase or merge once both sides have moved'
 
   expect(preview).toMatchObject({ summary: 'Fast-forward main by 1 commit from origin/main' });
   expect(preview.details[0]).toEndWith('From elsewhere');
-  expect(
-    await panel.git.action(directory, { action: { kind: 'pull' }, override: false }),
-  ).toMatchObject({ outcome: 'done' });
+  expect(await act({ kind: 'pull' })).toMatchObject({ outcome: 'done' });
   expect(gitAt(path, 'log', '-1', '--format=%s')).toBe('From elsewhere');
 
   await commitIn(other, 'More from elsewhere', { 'more.txt': 'x\n' });
@@ -83,8 +81,7 @@ test("the owner's push of the default branch from a Visor worktree names its com
 });
 
 test('a push the remote has moved past offers force, which says what goes and uses a lease', async () => {
-  const { path, other, panel } = await withOrigin();
-  const directory = { folder: path };
+  const { path, other, panel, directory } = await withOrigin();
 
   gitAt(path, 'switch', '-q', '-c', 'topic');
   await commitIn(path, 'Topic', { 'topic.txt': 'x\n' });

@@ -11,7 +11,7 @@ import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { captureGit } from '~/server/processes/git';
 import { removeWorktree } from '~/server/repositories/worktrees';
 import { durableId } from '~/server/runtime/durable-ids';
-import { abortTask, startBackgroundTask } from '~/server/runtime/harness';
+import { abortTask, finishTask, startBackgroundTask } from '~/server/runtime/harness';
 
 import { EXEC_KEEP_MS, EXEC_TAIL_LIMIT, LinkedRunExecRequestSchema } from './linked-runs';
 import type { LinkedRunExecReply, LinkedRunExecRequest } from './linked-runs';
@@ -185,12 +185,6 @@ type Task = RunningTask<ExecInput, ExecState, string>;
 const next = (runtime: Runtime, checkpoint: ExecState, context: Context) =>
   runtime.commit(() => ({ status: 'running', checkpoint }) as const, context);
 
-const finish = (runtime: Runtime, context: Context) =>
-  runtime.commit(
-    () => ({ status: 'terminal', outcome: { status: 'completed', result: 'done' } }) as const,
-    context,
-  );
-
 const placed = (task: Task): Placed | undefined => {
   const { checkpoint } = task.state;
 
@@ -235,12 +229,12 @@ const execTask = ({ dependencies, store, cloneOnce, minuteMs }: ExecTaskDependen
 
         return where
           ? next(runtime, { phase: 'add', ...where }, context)
-          : finish(runtime, context);
+          : finishTask(runtime, 'done', context);
       },
       add: async (task, runtime, context) => {
         const where = placed(task);
 
-        if (!where) return finish(runtime, context);
+        if (!where) return finishTask(runtime, 'done', context);
 
         const added = await checkOut(where, task.input.request).then(
           () => true,
@@ -257,7 +251,7 @@ const execTask = ({ dependencies, store, cloneOnce, minuteMs }: ExecTaskDependen
         const where = placed(task);
         const env = await runtime.env(context);
 
-        if (!where || !env) return finish(runtime, context);
+        if (!where || !env) return finishTask(runtime, 'done', context);
 
         await next(runtime, { phase: 'running', ...where }, context);
         await store.settle(
@@ -277,12 +271,12 @@ const execTask = ({ dependencies, store, cloneOnce, minuteMs }: ExecTaskDependen
 
         return where
           ? next(runtime, { phase: 'clean', ...where }, context)
-          : finish(runtime, context);
+          : finishTask(runtime, 'done', context);
       },
       clean: async (task, runtime, context) => {
         await cleanUp(placed(task));
 
-        return finish(runtime, context);
+        return finishTask(runtime, 'done', context);
       },
     },
     abort: async (task, runtime, context) => {

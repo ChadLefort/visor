@@ -18,7 +18,7 @@ import { json } from '~/lib/http/response.server';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { isUnrecognized, turnedAway } from '~/server/link/peer-call';
 import { captureGit } from '~/server/processes/git';
-import { startBackgroundTask } from '~/server/runtime/harness';
+import { finishTask, startBackgroundTask } from '~/server/runtime/harness';
 import { fenced } from '~/server/scripts/scripts';
 import { ItemDoc } from '~/server/workflow/documents';
 import { AGENT_REPORT_ENTRY } from '~/server/workflow/subagents/documents';
@@ -299,12 +299,6 @@ const giveUp = async (
   );
 };
 
-const ended = (runtime: Runtime, context: Context) =>
-  runtime.commit(
-    () => ({ status: 'terminal', outcome: { status: 'completed', result: 'gone' } }) as const,
-    context,
-  );
-
 type ExecWatch = { peers: Peers; newsOf: RunNews; pollMs?: number | undefined };
 
 export const createExecWatchTask = ({ peers, newsOf, pollMs = 5000 }: ExecWatch) =>
@@ -316,7 +310,7 @@ export const createExecWatchTask = ({ peers, newsOf, pollMs = 5000 }: ExecWatch)
       send: async (task, runtime, context) => {
         const exec = await storedExec(task, runtime, context);
 
-        if (!exec) return ended(runtime, context);
+        if (!exec) return finishTask(runtime, 'gone', context);
 
         const { tried } = task.state.checkpoint;
         const until = exec.at + START_WAIT_MS;
@@ -363,7 +357,7 @@ export const createExecWatchTask = ({ peers, newsOf, pollMs = 5000 }: ExecWatch)
       wait: async (task, runtime, context) => {
         const exec = await storedExec(task, runtime, context);
 
-        if (!exec) return ended(runtime, context);
+        if (!exec) return finishTask(runtime, 'gone', context);
 
         const news = await newsOf(exec.instance.url, exec.id);
 
@@ -396,7 +390,7 @@ export const createExecWatchTask = ({ peers, newsOf, pollMs = 5000 }: ExecWatch)
     abort: async (task, runtime, context) => {
       const exec = await storedExec(task, runtime, context);
 
-      if (!exec) return ended(runtime, context);
+      if (!exec) return finishTask(runtime, 'gone', context);
 
       await stopThere(peers, exec, task);
       await dropWork(exec);

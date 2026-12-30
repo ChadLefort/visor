@@ -6,7 +6,7 @@ import type { CronRun } from '@visor/shared/crons/crons';
 import { newChatKey } from '@visor/shared/tasks/local-tasks';
 
 import type { AutomaticRunGate } from '~/server/automation/gate';
-import { abortTask } from '~/server/runtime/harness';
+import { abortTask, finishTask } from '~/server/runtime/harness';
 
 import { CronsDoc, recordRun, runChat } from './documents';
 import type { ChatState, StoredCron } from './documents';
@@ -141,10 +141,7 @@ export const createCronTask = (dependencies: CronTaskDependencies) =>
         const cron = (await runtime.snapshot(CronsDoc, runtime.conversationId, context))?.crons[id];
 
         if (!cron?.enabled || cron.revision !== revision) {
-          await runtime.commit(
-            () => ({ status: 'terminal', outcome: { status: 'completed', result: 'replaced' } }),
-            context,
-          );
+          await finishTask(runtime, 'replaced', context);
 
           return;
         }

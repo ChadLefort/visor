@@ -3,22 +3,15 @@ import { join } from 'node:path';
 
 import type { GitAction } from '@visor/shared/git/git';
 
-import {
-  commitIn,
-  gitAt,
-  gitPanel,
-  makeRepo,
-  removeRepos,
-  setGitIdentity,
-  writeIn,
-} from '../repo.fixture';
+import { commitIn, gitAt, openPanel, removeRepos, setGitIdentity, writeIn } from '../repo.fixture';
 
 setGitIdentity();
 
 afterEach(removeRepos);
 
 const parted = async (conflicting: boolean) => {
-  const { root, path } = await makeRepo({ 'shared.txt': 'start\n' });
+  const opened = await openPanel({ 'shared.txt': 'start\n' });
+  const { path } = opened;
 
   gitAt(path, 'switch', '-q', '-c', 'feature');
   await commitIn(path, 'Feature one', { 'feature.txt': '1\n' });
@@ -31,28 +24,24 @@ const parted = async (conflicting: boolean) => {
   await commitIn(path, 'Main moves on', { 'shared.txt': 'main\n' });
   gitAt(path, 'switch', '-q', 'feature');
 
-  return { root, path, panel: gitPanel(join(root, 'passes')) };
+  return opened;
 };
 
 test("a rebase onto a branch it already has says so, rather than asking to stash a checkout's changes first", async () => {
-  const { path } = await makeRepo({ 'shared.txt': 'start\n' });
-  const panel = gitPanel(join(path, '..', 'passes'));
+  const { path, panel, directory } = await openPanel({ 'shared.txt': 'start\n' });
 
   gitAt(path, 'switch', '-q', '-c', 'feature');
   await commitIn(path, 'Feature one', { 'feature.txt': '1\n' });
   await writeIn(path, 'shared.txt', 'edited\n');
 
-  expect(await panel.git.preview({ folder: path }, { kind: 'rebase', onto: 'main' })).toMatchObject(
-    {
-      refused: 'feature already has everything on main.',
-      alternatives: [],
-    },
-  );
+  expect(await panel.git.preview(directory, { kind: 'rebase', onto: 'main' })).toMatchObject({
+    refused: 'feature already has everything on main.',
+    alternatives: [],
+  });
 });
 
 test('a rebase preview counts the commits and names what would conflict, then the rebase stops there', async () => {
-  const { path, panel } = await parted(true);
-  const directory = { folder: path };
+  const { path, panel, directory, act } = await parted(true);
   const preview = await panel.git.preview(directory, { kind: 'rebase', onto: 'main' });
 
   expect(preview).toMatchObject({
@@ -61,10 +50,7 @@ test('a rebase preview counts the commits and names what would conflict, then th
     undoable: true,
   });
 
-  const stopped = await panel.git.action(directory, {
-    action: { kind: 'rebase', onto: 'main' },
-    override: false,
-  });
+  const stopped = await act({ kind: 'rebase', onto: 'main' });
 
   expect(stopped).toMatchObject({
     outcome: 'stopped',
@@ -88,19 +74,13 @@ test('a rebase preview counts the commits and names what would conflict, then th
 });
 
 test('resolving and staging the conflict lets the rebase continue', async () => {
-  const { path, panel } = await parted(true);
-  const directory = { folder: path };
+  const { path, act } = await parted(true);
 
-  await panel.git.action(directory, { action: { kind: 'rebase', onto: 'main' }, override: false });
+  await act({ kind: 'rebase', onto: 'main' });
   await Bun.write(join(path, 'shared.txt'), 'both\n');
-  await panel.git.action(directory, {
-    action: { kind: 'stage', selection: { paths: ['shared.txt'] } },
-    override: false,
-  });
+  await act({ kind: 'stage', selection: { paths: ['shared.txt'] } });
 
-  expect(
-    await panel.git.action(directory, { action: { kind: 'continue' }, override: false }),
-  ).toMatchObject({ outcome: 'done' });
+  expect(await act({ kind: 'continue' })).toMatchObject({ outcome: 'done' });
   expect(gitAt(path, 'log', '--format=%s', 'main..feature').split('\n')).toEqual([
     'Feature two',
     'Feature one',
@@ -108,14 +88,10 @@ test('resolving and staging the conflict lets the rebase continue', async () => 
 });
 
 test('a rebase is undone from the reflog, back to the commits it replaced', async () => {
-  const { path, panel } = await parted(false);
-  const directory = { folder: path };
+  const { path, panel, directory, act } = await parted(false);
   const before = gitAt(path, 'rev-parse', 'feature');
 
-  const done = await panel.git.action(directory, {
-    action: { kind: 'rebase', onto: 'main' },
-    override: false,
-  });
+  const done = await act({ kind: 'rebase', onto: 'main' });
 
   expect(done).toMatchObject({ outcome: 'done' });
 
@@ -133,13 +109,9 @@ test('a rebase is undone from the reflog, back to the commits it replaced', asyn
 });
 
 test('a branch no worktree has checked out takes a merge, fast-forward or copy without a checkout', async () => {
-  const { path, panel } = await parted(false);
-  const directory = { folder: path };
+  const { path, panel, directory, act } = await parted(false);
 
-  const merged = await panel.git.action(directory, {
-    action: { kind: 'merge', branch: 'feature', into: 'main' },
-    override: false,
-  });
+  const merged = await act({ kind: 'merge', branch: 'feature', into: 'main' });
 
   expect(merged).toMatchObject({ outcome: 'done' });
   expect(gitAt(path, 'log', '-1', '--format=%s %P', 'main')).toStartWith(
@@ -154,32 +126,27 @@ test('a branch no worktree has checked out takes a merge, fast-forward or copy w
   ).toMatchObject({
     summary: 'Fast-forward behind by 3 commits to main',
   });
-  await panel.git.action(directory, {
-    action: { kind: 'fast-forward', branch: 'behind', to: 'main' },
-    override: false,
-  });
+  await act({ kind: 'fast-forward', branch: 'behind', to: 'main' });
   expect(gitAt(path, 'rev-parse', 'behind')).toBe(gitAt(path, 'rev-parse', 'main'));
 
   gitAt(path, 'branch', 'copy', 'main~1');
 
   const feature = gitAt(path, 'rev-parse', 'feature');
 
-  const copied = await panel.git.action(directory, {
-    action: { kind: 'cherry-pick', commits: [feature], onto: 'copy' },
-    override: false,
-  });
+  const copied = await act({ kind: 'cherry-pick', commits: [feature], onto: 'copy' });
 
   expect(copied).toMatchObject({ outcome: 'done' });
   expect(gitAt(path, 'log', '-1', '--format=%s %an', 'copy')).toBe('Feature two Owner');
 });
 
 test("a merge that would conflict on a branch that isn't checked out says to check it out", async () => {
-  const { path, panel } = await parted(true);
+  const { panel, directory } = await parted(true);
 
-  const preview = await panel.git.preview(
-    { folder: path },
-    { kind: 'merge', branch: 'feature', into: 'main' },
-  );
+  const preview = await panel.git.preview(directory, {
+    kind: 'merge',
+    branch: 'feature',
+    into: 'main',
+  });
 
   expect(preview.refused).toBe(
     'It stops on conflicts in shared.txt. Check out main to resolve them.',
@@ -187,8 +154,7 @@ test("a merge that would conflict on a branch that isn't checked out says to che
 });
 
 test('a rewrite reorders and squashes the branch, and the preview warns when pushed commits change', async () => {
-  const { root, path, panel } = await parted(false);
-  const directory = { folder: path };
+  const { root, path, panel, directory } = await parted(false);
   const base = gitAt(path, 'merge-base', 'main', 'feature');
   const [two = '', one = ''] = gitAt(path, 'rev-list', 'main..feature').split('\n');
 
@@ -218,8 +184,7 @@ test('a rewrite reorders and squashes the branch, and the preview warns when pus
 });
 
 test('a rebase refused for changed tracked files offers to stash them around it, and puts them back', async () => {
-  const { path, panel } = await parted(false);
-  const directory = { folder: path };
+  const { path, panel, directory, act } = await parted(false);
 
   await writeIn(path, 'feature.txt', 'local edit\n');
 
@@ -238,7 +203,7 @@ test('a rebase refused for changed tracked files offers to stash them around it,
     'Your changes to tracked files are stashed first and put back after.',
   ]);
 
-  const done = await panel.git.action(directory, { action, override: false });
+  const done = await act(action);
 
   expect(done).toMatchObject({ outcome: 'done', message: 'Rebased feature onto main.' });
   expect(await Bun.file(join(path, 'feature.txt')).text()).toBe('local edit\n');
@@ -247,15 +212,11 @@ test('a rebase refused for changed tracked files offers to stash them around it,
 });
 
 test('changes that conflict when put back after the rebase stay conflicted, kept in the stash, and the rebase still undoes', async () => {
-  const { path, panel } = await parted(false);
-  const directory = { folder: path };
+  const { path, panel, directory, act } = await parted(false);
 
   await writeIn(path, 'shared.txt', 'local edit\n');
 
-  const done = await panel.git.action(directory, {
-    action: { kind: 'rebase', onto: 'main', autostash: true },
-    override: false,
-  });
+  const done = await act({ kind: 'rebase', onto: 'main', autostash: true });
 
   expect(done).toMatchObject({
     outcome: 'done',

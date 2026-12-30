@@ -10,7 +10,11 @@ import type { GoogleAccount } from './account';
 import { applyGoogleUpdate } from './config';
 import type { GoogleConfigStore } from './config';
 
-type GoogleServiceOptions = { config: GoogleConfigStore; account: GoogleAccount };
+type GoogleServiceOptions = {
+  config: GoogleConfigStore;
+  account: GoogleAccount;
+  changed: () => void;
+};
 
 const connection = (status: GoogleStatus | undefined) => {
   if (!status) return NOT_SET_UP;
@@ -45,6 +49,7 @@ export const createGoogleService = (options: GoogleServiceOptions) => ({
   save: async (input: GoogleUpdate) => {
     await options.config.write(applyGoogleUpdate(input));
     options.account.reset();
+    options.changed();
 
     return settingsView(options);
   },

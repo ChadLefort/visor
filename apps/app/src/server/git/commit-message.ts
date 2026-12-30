@@ -49,48 +49,17 @@ const readRecentSubjects = async (git: Git) => {
     .filter(Boolean);
 };
 
-const readPerFilePatches = async (
-  git: Git,
-  env: Record<string, string>,
-  paths: readonly string[],
-) => {
-  let remaining = MAX_DIFF_CHARS;
-  const parts: string[] = [];
-
-  for (const path of paths) {
-    if (remaining <= 0) break;
-
-    const result = await git.run(['diff', ...PATCH, '--cached', '--', path], {
-      env,
-      timeout: READ_TIMEOUT_MS,
-    });
-
-    if (!result.ok || !result.stdout) continue;
-
-    const piece = truncateDiff(result.stdout, remaining).diff;
-
-    if (piece) {
-      parts.push(piece);
-      remaining -= piece.length + 1;
-    }
-  }
-
-  return parts.join('\n');
-};
-
-const readStagedPatch = async (git: Git, env: Record<string, string>, paths: readonly string[]) => {
+const readStagedPatch = async (git: Git, env: Record<string, string>) => {
   const result = await git.run(['diff', ...PATCH, '--cached'], {
     env,
     timeout: READ_TIMEOUT_MS,
   });
 
-  if (result.ok) return truncateDiff(result.stdout, MAX_DIFF_CHARS);
-
-  if (result.overLimit) {
-    return { diff: await readPerFilePatches(git, env, paths), truncated: true };
+  if (!result.ok && !result.overLimit) {
+    throw new RequestError('unavailable', 'Git could not read the staged diff.');
   }
 
-  throw new RequestError('unavailable', 'Git could not read the staged diff.');
+  return truncateDiff(result.stdout, MAX_DIFF_CHARS);
 };
 
 const buildPrompt = ({
@@ -164,7 +133,6 @@ export const generateCommitMessage = async (
   }
 
   const env = await readFilterOverrides(git);
-  const paths = status.staged.map(({ path }) => path);
 
   const [recent, statResult, patch] = await Promise.all([
     readRecentSubjects(git),
@@ -172,7 +140,7 @@ export const generateCommitMessage = async (
       env,
       timeout: READ_TIMEOUT_MS,
     }),
-    readStagedPatch(git, env, paths),
+    readStagedPatch(git, env),
   ]);
 
   signal?.throwIfAborted();

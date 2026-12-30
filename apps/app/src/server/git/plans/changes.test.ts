@@ -8,7 +8,7 @@ import {
   commitIn,
   gitAt,
   gitPanel,
-  makeRepo,
+  openPanel,
   removeRepos,
   setGitIdentity,
   writeIn,
@@ -22,27 +22,26 @@ const LINES = Array.from({ length: 30 }, (_, at) => `line ${at + 1}`);
 const text = (lines: string[]) => `${lines.join('\n')}\n`;
 
 const twoHunks = async () => {
-  const { root, path } = await makeRepo({ 'notes.txt': text(LINES), '.gitignore': 'secret.env\n' });
+  const opened = await openPanel({ 'notes.txt': text(LINES), '.gitignore': 'secret.env\n' });
 
   const changed = LINES.map((line, at) =>
     at === 1 ? 'top changed' : at === 27 ? 'bottom changed' : line,
   );
 
-  await writeIn(path, 'notes.txt', text(changed));
+  await writeIn(opened.path, 'notes.txt', text(changed));
 
-  return { root, path, panel: gitPanel(join(root, 'passes')) };
+  return opened;
 };
 
 test('one hunk stages on its own, then unstages again', async () => {
-  const { path, panel } = await twoHunks();
-  const directory = { folder: path };
+  const { path, panel, directory, act } = await twoHunks();
   const before = await panel.git.file(directory, 'notes.txt', 'unstaged');
 
   expect(before.hunks.length).toBe(2);
 
-  const staged = await panel.git.action(directory, {
-    action: { kind: 'stage', selection: { path: 'notes.txt', hunk: before.hunks[1].id } },
-    override: false,
+  const staged = await act({
+    kind: 'stage',
+    selection: { path: 'notes.txt', hunk: before.hunks[1].id },
   });
 
   expect(staged.outcome).toBe('done');
@@ -51,21 +50,17 @@ test('one hunk stages on its own, then unstages again', async () => {
 
   const inIndex = await panel.git.file(directory, 'notes.txt', 'staged');
 
-  await panel.git.action(directory, {
-    action: { kind: 'unstage', selection: { path: 'notes.txt', hunk: inIndex.hunks[0].id } },
-    override: false,
-  });
+  await act({ kind: 'unstage', selection: { path: 'notes.txt', hunk: inIndex.hunks[0].id } });
 
   expect(gitAt(path, 'diff', '--cached')).toBe('');
 });
 
 test('discarding a hunk needs its preview, and leaves the other hunk alone', async () => {
-  const { path, panel } = await twoHunks();
-  const directory = { folder: path };
+  const { path, panel, directory, act } = await twoHunks();
   const [top] = (await panel.git.file(directory, 'notes.txt', 'unstaged')).hunks;
   const action: GitAction = { kind: 'discard', selection: { path: 'notes.txt', hunk: top.id } };
 
-  const unconfirmed = await panel.git.action(directory, { action, override: false });
+  const unconfirmed = await act(action);
 
   expect(unconfirmed).toMatchObject({ outcome: 'refused', reason: 'confirm' });
   expect(await panel.confirmed(path, action)).toMatchObject({ outcome: 'done' });
@@ -77,8 +72,7 @@ test('discarding a hunk needs its preview, and leaves the other hunk alone', asy
 });
 
 test("a preview's confirm stops working once what it would discard changes", async () => {
-  const { path, panel } = await twoHunks();
-  const directory = { folder: path };
+  const { path, panel, directory } = await twoHunks();
   const action: GitAction = { kind: 'discard', selection: { paths: ['notes.txt'] } };
   const preview = await panel.git.preview(directory, action);
 
@@ -97,7 +91,7 @@ test("a preview's confirm stops working once what it would discard changes", asy
 });
 
 test('discarding a directory restores its tracked files and moves its untracked ones to the Trash, never ignored ones', async () => {
-  const { path, panel } = await twoHunks();
+  const { path, panel, directory } = await twoHunks();
 
   await commitIn(path, 'Docs', { 'docs/a.md': 'a\n' });
   await writeIn(path, 'docs/a.md', 'changed\n');
@@ -105,7 +99,7 @@ test('discarding a directory restores its tracked files and moves its untracked 
   await writeIn(path, 'secret.env', 'TOKEN=1\n');
 
   const action: GitAction = { kind: 'discard', selection: { paths: ['docs'] } };
-  const preview = await panel.git.preview({ folder: path }, action);
+  const preview = await panel.git.preview(directory, action);
 
   expect(preview.lost).toEqual(['Unstaged changes to docs/a.md']);
   expect(preview.details).toEqual(['docs/new.md is moved to the Trash']);
@@ -114,16 +108,16 @@ test('discarding a directory restores its tracked files and moves its untracked 
   expect(panel.trashed).toEqual([join(path, 'docs/new.md')]);
   expect(await Bun.file(join(path, 'secret.env')).exists()).toBe(true);
 
-  const ignored = await panel.git.preview(
-    { folder: path },
-    { kind: 'discard', selection: { paths: ['secret.env'] } },
-  );
+  const ignored = await panel.git.preview(directory, {
+    kind: 'discard',
+    selection: { paths: ['secret.env'] },
+  });
 
   expect(ignored.refused).toContain('Git ignores secret.env');
 });
 
 test('a commit runs the hooks, and a hook that says no is reported in its own words', async () => {
-  const { path, panel } = await twoHunks();
+  const { path, act } = await twoHunks();
   const hook = join(path, '.git', 'hooks', 'pre-commit');
 
   await Bun.write(hook, '#!/bin/sh\necho "Lint found 2 problems" >&2\nexit 1\n');
@@ -131,14 +125,14 @@ test('a commit runs the hooks, and a hook that says no is reported in its own wo
   Bun.spawnSync(['chmod', '+x', hook]);
 
   const action: GitAction = { kind: 'commit', message: 'Change the notes' };
-  const failed = await panel.git.action({ folder: path }, { action, override: false });
+  const failed = await act(action);
 
   expect(failed).toMatchObject({ outcome: 'failed' });
   expect(failed.outcome === 'failed' && failed.output).toContain('Lint found 2 problems');
 
   await Bun.write(hook, '#!/bin/sh\nexit 0\n');
 
-  const done = await panel.git.action({ folder: path }, { action, override: false });
+  const done = await act(action);
 
   expect(done).toMatchObject({ outcome: 'done' });
   expect(gitAt(path, 'log', '-1', '--format=%s %an')).toBe('Change the notes Owner');
