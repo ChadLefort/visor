@@ -94,21 +94,19 @@ struct PullFeed: View {
 
   private func commentCard(_ comment: GithubComment, folded: Bool, toggle: @escaping () -> Void) -> some View {
     let empty = comment.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    let author = FeedAuthor(
+      name: comment.author, photo: comment.avatar, source: .github, action: Self.action(comment.review),
+      at: ISO8601.date(comment.createdAt))
     let replyable = model.pull.value?.pull.state == .open && !empty
 
     return FeedCard(accent: comment.review == .approved) {
-      Button {
-        if !empty { toggle() }
-      } label: {
-        HStack(spacing: Space.xs) {
-          FeedAuthor(
-            name: comment.author, photo: comment.avatar, source: .github, action: Self.action(comment.review),
-            at: ISO8601.date(comment.createdAt))
-        }
-        .contentShape(.rect)
+      if empty {
+        author
+      } else {
+        Button(action: toggle) { HStack(spacing: Space.xs) { author }.contentShape(.rect) }
+          .buttonStyle(.plain)
+          .accessibilityValue(folded ? "Collapsed" : "Expanded")
       }
-      .buttonStyle(.plain)
-      .accessibilityValue(empty ? "" : folded ? "Collapsed" : "Expanded")
 
       if replyable {
         HeaderButton(title: "Quote reply", symbol: "arrow.turn.up.left") { quote(comment) }

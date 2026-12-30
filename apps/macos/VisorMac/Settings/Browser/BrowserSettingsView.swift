@@ -55,12 +55,13 @@ struct BrowserExtensionView: View {
     app.homeClient.map { app.queries(for: $0)[BrowserExtensionService.pairings] }
   }
   @State private var code: ExtensionCode?
+  @State private var expired = false
   @State private var revoking: ExtensionPairing?
 
   var body: some View {
     SettingsList {
       Section {
-        if let code, Date.now.timeIntervalSince1970 * 1000 < code.expiresAt {
+        if let code, !expired {
           LabeledContent("Connection code") {
             HStack(spacing: Space.sm) {
               Text(code.code).font(.mono(.body)).textSelection(.enabled).lineLimit(1).truncationMode(.middle)
@@ -98,6 +99,15 @@ struct BrowserExtensionView: View {
     } message: { _ in
       Text("That extension stops reaching Visor until it connects with a new code.")
     }
+    .task(id: code) {
+      guard let code else { return }
+
+      let left = code.expiresAt / 1000 - Date.now.timeIntervalSince1970
+
+      do { try await Task.sleep(for: .seconds(max(left, 0))) } catch { return }
+
+      expired = true
+    }
     .task {
       if let every = BrowserExtensionService.pairingPoll {
         await pairings?.poll(every: every, while: true, seen: window.seen)
@@ -112,7 +122,7 @@ struct BrowserExtensionView: View {
 
     let until = Date(timeIntervalSince1970: code.expiresAt / 1000)
 
-    return until < .now
+    return expired
       ? "This code has expired. Make a new one to connect."
       : "Paste it into the Chrome extension. It expires at \(until.formatted(date: .omitted, time: .shortened))."
   }
@@ -141,6 +151,7 @@ struct BrowserExtensionView: View {
 
     Task {
       code = await app.attempt("Couldn't make a connection code", on: client) { try await $0.newExtensionCode() }
+      expired = false
       await pairings?.refresh()
     }
   }

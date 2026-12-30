@@ -29,7 +29,6 @@ final class CodeFinderModel {
   @ObservationIgnored private var previewTask: Task<Void, Never>?
   @ObservationIgnored private var fileCache: [String: CodeFile] = [:]
   @ObservationIgnored private var fileOrder: [String] = []
-  @ObservationIgnored private var previewKey: String?
 
   private static let fileCacheLimit = 64
   private static let previewFontSize: CGFloat = 12.5
@@ -159,22 +158,11 @@ final class CodeFinderModel {
 
     guard let row, let directory, let client else {
       preview = nil
-      previewKey = nil
       return
     }
 
     let cacheKey = "\(directory.path)\0\(row.path)"
     let targetLine = row.line
-
-    if previewKey == cacheKey, let existing = preview, !existing.loading {
-      show(
-        Preview(
-          path: existing.path, line: targetLine, lines: existing.lines, unavailable: existing.unavailable,
-          loading: false))
-      return
-    }
-
-    previewKey = cacheKey
 
     if let cachedFile = fileCache[cacheKey] {
       showCachedFile(cachedFile, path: row.path, line: targetLine, client: client)

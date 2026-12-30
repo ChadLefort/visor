@@ -243,7 +243,7 @@ struct JiraIssueView: View {
 
         if !detail.labels.isEmpty {
           JiraFact("Labels") {
-            HStack(spacing: 6) {
+            WrappingRow(spacing: 6) {
               ForEach(detail.labels, id: \.self) { label in
                 Text(label).font(.mono(.caption)).foregroundStyle(Palette.muted).padding(.horizontal, 11)
                   .frame(height: 26)

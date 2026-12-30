@@ -280,7 +280,7 @@ private struct RecentDeploy: View {
         DeskMotion.panel { open.toggle() }
       } label: {
         HStack(spacing: Space.sm) {
-          CheckGlyph(state: detail.value?.run.state ?? .none, size: 13)
+          RunMark(repository: repository, runId: run.runId)
           EnvBadge(env: run.env, production: options.isProduction(run.env))
           AppsLabel(apps: run.apps, options: options)
           Text("\(run.workflow) @ \(run.tag)").font(.mono(.caption)).foregroundStyle(Palette.dim).lineLimit(1)
@@ -321,7 +321,6 @@ private struct RecentDeploy: View {
         .padding(.bottom, Space.md)
       }
     }
-    .task { await detail.watch() }
   }
 }
 
