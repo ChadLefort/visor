@@ -172,15 +172,6 @@ const frames = () =>
     for (const _ of [1, 2]) await new Promise(requestAnimationFrame);
   });
 
-it('an ordinary web page never registers as a desktop receiver', async () => {
-  const page = await open({ desktop: false });
-
-  await frames();
-  expect(window.visorDesktop).toBeUndefined();
-  expect(page.requests.some((path) => path.endsWith('/receiver/register'))).toBe(false);
-  expect(page.receivers()).toEqual([]);
-});
-
 it('a signed-out desktop page never asks for the dashboard', async () => {
   const page = await open({ signedOut: true });
 

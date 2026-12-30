@@ -71,6 +71,15 @@ const frameFit = (page: Page) =>
 const fillsTheBody = (page: Page) =>
   expect.poll(() => frameFit(page)).toEqual({ left: 0, right: 0, top: 0, bottom: 0, tall: true });
 
+const fillsTheWindow = (page: Page) =>
+  expect
+    .poll(() =>
+      page
+        .locator('.artifact-main')
+        .evaluate((main) => main.getBoundingClientRect().width === window.innerWidth),
+    )
+    .toBe(true);
+
 const showsPage = async (page: Page) => {
   const viewer = dialog(page, 'Login redirect page');
 
@@ -91,6 +100,7 @@ for (const [device, viewport] of [
       await openViewer(page, openFixture);
       await showsPage(page);
       await expect(page.getByRole('navigation', { name: 'Artifacts' })).toHaveCount(0);
+      await fillsTheWindow(page);
     });
 
     test('with several, each shows beside the list or alone on a phone', async ({
@@ -215,6 +225,7 @@ test('scrolls a markdown artifact, dims sibling panes, and folds the list with V
   await page.keyboard.press('Space');
   await page.keyboard.press('e');
   await expect(list).toHaveCount(0);
+  await fillsTheWindow(page);
 
   await page.keyboard.press('Space');
   await page.keyboard.press('e');

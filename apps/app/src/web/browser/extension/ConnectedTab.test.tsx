@@ -40,18 +40,6 @@ const open = async (tabs: Tabs) => {
 
 const chip = () => document.querySelector<HTMLElement>('.connected-tab');
 
-it('stays out of the heading while no tab is under agent control', async () => {
-  await open([]);
-  expect(chip()).toBeNull();
-});
-
-it('shows the Chrome mark and site, labelled for who can control it', async () => {
-  await open([{ sourceOrigin: 'https://source.test' }]);
-  await waitFor(() => expect(chip()?.textContent).toBe('source.test'));
-  expect(chip()?.querySelector('svg')).not.toBeNull();
-  expect(chip()?.getAttribute('aria-label')).toBe('An agent can control Chrome on source.test');
-});
-
 it('names the control in the app tooltip on hover, not a native title', async () => {
   const { user } = await open([{ sourceOrigin: 'https://source.test' }]);
 

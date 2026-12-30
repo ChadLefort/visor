@@ -1,11 +1,9 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { isFavorite } from '@visor/shared/browser/new-tab-choices';
 import { IconButton, ToggleIconButton } from '@visor/ui/controls/controls';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import {
   Camera,
   CodeXml,
-  Compass,
   LogOut,
   Maximize2,
   Minimize2,
@@ -20,9 +18,8 @@ import type { FC } from 'react';
 import { useTicketAction } from '~/web/runs/ticket-actions';
 
 import { useFavorites } from './new-tab/use-new-tab-choices';
-import { viewHandlers } from './tabs';
 import type { usePicker } from './usePicker';
-import { signOutDesktopBrowser, switchTabEngine, toggleTabDevTools, useTabEngine } from './views';
+import { signOutDesktopBrowser, toggleTabDevTools } from './views';
 import { hideBrowser } from './visibility';
 
 const SignOut: FC<{ ticketKey: string; linked: boolean }> = ({ ticketKey, linked }) => {
@@ -59,15 +56,15 @@ const SignOut: FC<{ ticketKey: string; linked: boolean }> = ({ ticketKey, linked
   );
 };
 
-type PickerToolsProps = { picker: ReturnType<typeof usePicker>; webkit: boolean };
+type PickerToolsProps = { picker: ReturnType<typeof usePicker> };
 
-const PickerTools: FC<PickerToolsProps> = ({ picker, webkit }) => (
+const PickerTools: FC<PickerToolsProps> = ({ picker }) => (
   <>
     <ToggleIconButton
       placement="top"
       label={picker.mode === 'element' ? 'Stop picking' : 'Pick an element for Visor'}
       isSelected={picker.mode === 'element'}
-      isDisabled={webkit || picker.mode === 'view'}
+      isDisabled={picker.mode === 'view'}
       onChange={() => picker.run('element')}
     >
       <SquareMousePointer size={17} />
@@ -75,7 +72,7 @@ const PickerTools: FC<PickerToolsProps> = ({ picker, webkit }) => (
     <IconButton
       placement="top"
       label="Capture the page for Visor"
-      isDisabled={webkit || picker.mode !== undefined}
+      isDisabled={picker.mode !== undefined}
       onPress={() => picker.run('view')}
     >
       <Camera size={17} />
@@ -114,8 +111,6 @@ type PageToolsProps = {
 };
 
 const PageTools: FC<PageToolsProps> = ({ ticketKey, tab, page, linked, picker }) => {
-  const client = useQueryClient();
-  const webkit = useTabEngine(ticketKey, tab) === 'native';
   const { url } = page;
   // Another site's window.open goes to the default browser, since the pane can't play H.264 and AAC.
   const web = /^https?:/.test(url);
@@ -124,18 +119,7 @@ const PageTools: FC<PageToolsProps> = ({ ticketKey, tab, page, linked, picker })
   return (
     <>
       <FavoriteToggle page={page} web={web} />
-      {!linked && <PickerTools picker={picker} webkit={webkit} />}
-      <ToggleIconButton
-        placement="top"
-        label={webkit ? 'Show this tab in Chromium' : 'Show this tab in WebKit'}
-        isSelected={webkit}
-        isDisabled={!web || picker.mode !== undefined}
-        onChange={(next) =>
-          switchTabEngine(ticketKey, tab, next ? 'native' : 'cef', url, viewHandlers(client))
-        }
-      >
-        <Compass size={17} />
-      </ToggleIconButton>
+      {!linked && <PickerTools picker={picker} />}
       <IconButton
         placement="top"
         label="Open in your browser"
@@ -146,7 +130,7 @@ const PageTools: FC<PageToolsProps> = ({ ticketKey, tab, page, linked, picker })
       </IconButton>
       <IconButton
         placement="top"
-        label={webkit ? 'Open Web Inspector' : 'Toggle developer tools'}
+        label="Toggle developer tools"
         onPress={() => toggleTabDevTools(ticketKey, tab)}
       >
         <CodeXml size={17} />

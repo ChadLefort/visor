@@ -31,7 +31,7 @@ const arrowHead = (context: CanvasRenderingContext2D, from: Mark['points'][0], t
   context.fill();
 };
 
-export const drawMark = (context: CanvasRenderingContext2D, { tool, points }: Mark) => {
+const drawMark = (context: CanvasRenderingContext2D, { tool, points }: Mark) => {
   const [first, ...rest] = points;
   const last = rest.at(-1) ?? first;
 
@@ -59,7 +59,7 @@ export const drawMark = (context: CanvasRenderingContext2D, { tool, points }: Ma
   if (tool === 'arrow') arrowHead(context, first, last);
 };
 
-export const drawOutline = (context: CanvasRenderingContext2D, box: BrowserPick['box']) => {
+const drawOutline = (context: CanvasRenderingContext2D, box: BrowserPick['box']) => {
   if (!box) return;
 
   context.strokeStyle = OUTLINE;
@@ -69,8 +69,13 @@ export const drawOutline = (context: CanvasRenderingContext2D, box: BrowserPick[
   context.setLineDash([]);
 };
 
-const render = (image: HTMLImageElement, pick: BrowserPick, marks: Mark[], scale: number) => {
-  const canvas = document.createElement('canvas');
+export const paintPick = (
+  canvas: HTMLCanvasElement,
+  image: HTMLImageElement,
+  pick: BrowserPick,
+  marks: Mark[],
+  scale: number,
+) => {
   const context = canvas.getContext('2d');
 
   canvas.width = Math.round(pick.size.width * scale);
@@ -83,6 +88,12 @@ const render = (image: HTMLImageElement, pick: BrowserPick, marks: Mark[], scale
   drawOutline(context, pick.box);
 
   for (const mark of marks) drawMark(context, mark);
+};
+
+const render = (image: HTMLImageElement, pick: BrowserPick, marks: Mark[], scale: number) => {
+  const canvas = document.createElement('canvas');
+
+  paintPick(canvas, image, pick, marks, scale);
 
   return canvas.toDataURL('image/png').slice('data:image/png;base64,'.length);
 };

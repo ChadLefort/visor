@@ -1,26 +1,12 @@
-import { afterEach, beforeEach, expect, test } from 'bun:test';
+/** @vitest-environment happy-dom */
+import { afterEach, expect, test } from 'bun:test';
 
 import { clearPersistedStores } from '@visor/ui/state/persisted';
 
 import { addressHistory, matchingVisits, rememberAddress } from './history';
 import { BROWSER_HISTORY_KEY } from './history-key';
 
-const store = new Map<string, string>();
-const original = globalThis.localStorage;
-
-beforeEach(() => {
-  globalThis.localStorage = {
-    getItem: (key: string) => store.get(key) ?? null,
-    setItem: (key: string, value: string) => void store.set(key, value),
-    removeItem: (key: string) => void store.delete(key),
-  } as Storage;
-});
-
-afterEach(() => {
-  store.clear();
-  clearPersistedStores([BROWSER_HISTORY_KEY]);
-  globalThis.localStorage = original;
-});
+afterEach(() => clearPersistedStores([BROWSER_HISTORY_KEY]));
 
 test('keeps pages newest first, once each, and skips start pages', () => {
   rememberAddress('http://localhost:5173/', 'Storefront');

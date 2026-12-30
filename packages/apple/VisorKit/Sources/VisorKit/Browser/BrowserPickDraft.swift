@@ -1,5 +1,4 @@
 import CoreGraphics
-import CryptoKit
 import Foundation
 import ImageIO
 
@@ -122,13 +121,11 @@ public struct ExtensionCapture: Sendable {
   public let id: String
   public let key: String
   public let pick: BrowserPick
-  public let digest: String
 }
 
 public enum ExtensionReceiverPolicy {
   public static var poll: Duration { .milliseconds(Contract.shared.browserPicks.receiver.pollMs) }
   public static var receipt: Duration { .milliseconds(Contract.shared.browserPicks.receiver.receiptMs) }
-  public static var receipts: Int { Contract.shared.browserPicks.receiver.receipts }
 }
 
 extension VisorClient {
@@ -141,19 +138,14 @@ extension VisorClient {
   public func receiveCaptures(receiver: UUID) async throws -> [Result<ExtensionCapture, CaptureRefusal>] {
     let inbox: Inbox = try await post(
       "/api/browser-extension/receiver/poll", ReceiverID(receiverId: receiver.uuidString.lowercased()))
-    let encoder = JSONEncoder()
-
-    encoder.outputFormatting = .sortedKeys
 
     return inbox.captures.map { raw in
       guard
-        let data = try? encoder.encode(raw),
+        let data = try? JSONEncoder().encode(raw),
         let delivery = try? JSONDecoder().decode(Delivery.self, from: data)
       else { return .failure(CaptureRefusal(id: raw.object?["id"]?.string)) }
 
-      let digest = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
-
-      return .success(ExtensionCapture(id: delivery.id, key: delivery.key, pick: delivery.pick, digest: digest))
+      return .success(ExtensionCapture(id: delivery.id, key: delivery.key, pick: delivery.pick))
     }
   }
 
@@ -171,7 +163,7 @@ extension VisorClient {
 
 public struct CaptureRefusal: Error, Sendable {
   public enum Reason: String, Encodable, Sendable {
-    case full, invalid, closed, busy
+    case full, invalid
   }
 
   public let id: String?

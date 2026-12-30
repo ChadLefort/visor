@@ -13,9 +13,7 @@ import {
   forgetDesktopTab,
   openDesktopTab,
   signOutDesktopBrowser,
-  switchTabEngine,
   syncDesktopBrowsers,
-  toggleTabDevTools,
 } from './views';
 import type { ViewHandlers } from './views';
 import { defineFakeWebview } from './webview.fixture';
@@ -41,9 +39,16 @@ let tickets = 0;
 const projectProfile = (path: string) =>
   browserProfile({ ...generalTicket, repository: path }, new Set([path]));
 
-const homeBridge = (cleared: string[]) => ({
-  clearBrowser: (name: string) => cleared.push(name),
-});
+const desktopHome = () => {
+  const cleared: string[] = [];
+
+  restoreAfterTest(() => Reflect.deleteProperty(window, 'visorDesktop'));
+  Object.assign(window, {
+    visorDesktop: { clearBrowser: (name: string) => cleared.push(name) },
+  });
+
+  return cleared;
+};
 
 const gone = (...keys: string[]) => ({
   asked: Date.now() + 1,
@@ -101,10 +106,7 @@ const viewOf = (key: string, tab: string) => {
 const made = () => document.querySelectorAll('electrobun-webview').length;
 
 it("keeps a ticket's profile when its browser closes, and clears it once the ticket is removed", () => {
-  const cleared: string[] = [];
-
-  restoreAfterTest(() => Reflect.deleteProperty(window, 'visorDesktop'));
-  Object.assign(window, { visorDesktop: homeBridge(cleared) });
+  const cleared = desktopHome();
 
   const key = `${generalTicket.key}-${++tickets}`;
   const { handlers } = open();
@@ -128,10 +130,7 @@ it("keeps a ticket's profile when its browser closes, and clears it once the tic
 });
 
 it("clears a chat's own profile only once the board says it's gone, never on the dashboard alone", () => {
-  const cleared: string[] = [];
-
-  restoreAfterTest(() => Reflect.deleteProperty(window, 'visorDesktop'));
-  Object.assign(window, { visorDesktop: homeBridge(cleared) });
+  const cleared = desktopHome();
 
   const key = `${generalTicket.key}-${++tickets}`;
   const { handlers } = open();
@@ -153,10 +152,7 @@ it("clears a chat's own profile only once the board says it's gone, never on the
 });
 
 it("keeps every sign-in when one answer says too many of this device's conversations are gone", () => {
-  const cleared: string[] = [];
-
-  restoreAfterTest(() => Reflect.deleteProperty(window, 'visorDesktop'));
-  Object.assign(window, { visorDesktop: homeBridge(cleared) });
+  const cleared = desktopHome();
 
   const { handlers } = open();
   const keys = Array.from({ length: 10 }, (_, index) => `chat-folder-${++tickets}-${index}`);
@@ -173,10 +169,7 @@ it("keeps every sign-in when one answer says too many of this device's conversat
 });
 
 it("keeps every project's sign-ins when the projects list comes back empty, and clears one removed", () => {
-  const cleared: string[] = [];
-
-  restoreAfterTest(() => Reflect.deleteProperty(window, 'visorDesktop'));
-  Object.assign(window, { visorDesktop: homeBridge(cleared) });
+  const cleared = desktopHome();
 
   const { handlers } = open();
   const directories = ['a', 'b', 'c'].map((name) => `/work/${name}-${++tickets}`);
@@ -193,10 +186,7 @@ it("keeps every project's sign-ins when the projects list comes back empty, and 
 });
 
 it('gives general chats one profile between them, which outlasts every chat', () => {
-  const cleared: string[] = [];
-
-  restoreAfterTest(() => Reflect.deleteProperty(window, 'visorDesktop'));
-  Object.assign(window, { visorDesktop: homeBridge(cleared) });
+  const cleared = desktopHome();
 
   const { handlers } = open();
 
@@ -218,10 +208,7 @@ it('gives general chats one profile between them, which outlasts every chat', ()
 });
 
 it("shares one profile across a project's tickets and chats, cleared once the project goes", () => {
-  const cleared: string[] = [];
-
-  restoreAfterTest(() => Reflect.deleteProperty(window, 'visorDesktop'));
-  Object.assign(window, { visorDesktop: homeBridge(cleared) });
+  const cleared = desktopHome();
 
   const { handlers } = open();
   const project = `/work/site-${++tickets}`;
@@ -254,10 +241,7 @@ it("shares one profile across a project's tickets and chats, cleared once the pr
 });
 
 it("signs out of a browser by clearing its profile and reloading the project's pages in it", () => {
-  const cleared: string[] = [];
-
-  restoreAfterTest(() => Reflect.deleteProperty(window, 'visorDesktop'));
-  Object.assign(window, { visorDesktop: homeBridge(cleared) });
+  const cleared = desktopHome();
 
   const { handlers } = open();
   const project = `/work/app-${++tickets}`;
@@ -573,10 +557,7 @@ it('offers no pane in an app that says it has none, and one in an older app that
 const LINKED = 'persist:visor-linked-0123456789abcdef-fedcba9876543210';
 
 it("draws another instance's pane in the partition its board names, and nothing without one, clearing none of this computer's profiles", () => {
-  const cleared: string[] = [];
-
-  restoreAfterTest(() => Reflect.deleteProperty(window, 'visorDesktop'));
-  Object.assign(window, { visorDesktop: { clearBrowser: (name: string) => cleared.push(name) } });
+  const cleared = desktopHome();
 
   const { handlers } = open();
   const browser = oneTab();
@@ -607,10 +588,7 @@ it("draws another instance's pane in the partition its board names, and nothing 
 });
 
 it("never clears a linked pane's profile as a gone conversation's own", () => {
-  const cleared: string[] = [];
-
-  restoreAfterTest(() => Reflect.deleteProperty(window, 'visorDesktop'));
-  Object.assign(window, { visorDesktop: homeBridge(cleared) });
+  const cleared = desktopHome();
 
   const { handlers } = open();
   const key = `PROJ-${++tickets}`;
@@ -621,8 +599,7 @@ it("never clears a linked pane's profile as a gone conversation's own", () => {
 });
 
 it('makes no view at home for a chat whose pane is on another computer, whatever partition the board names', () => {
-  restoreAfterTest(() => Reflect.deleteProperty(window, 'visorDesktop'));
-  Object.assign(window, { visorDesktop: homeBridge([]) });
+  desktopHome();
 
   const { handlers } = open();
   const browser = oneTab();
@@ -644,8 +621,7 @@ it('makes no view at home for a chat whose pane is on another computer, whatever
 });
 
 it('gives no view at home to a key whose own profile would pass for a linked one', () => {
-  restoreAfterTest(() => Reflect.deleteProperty(window, 'visorDesktop'));
-  Object.assign(window, { visorDesktop: homeBridge([]) });
+  desktopHome();
 
   const { handlers } = open();
   const key = 'linked-0123456789abcdef-fedcba9876543210';
@@ -821,22 +797,4 @@ it("moves an overlay's hole with it when a resize or scroll moves it without res
   overlay.style.top = '300px';
   overlay.dispatchEvent(new Event('scroll'));
   await waitFor(() => expect(rects()).toEqual([{ ...box, left: 400, top: 300 }]));
-});
-
-it('opens DevTools in a WebKit tab rather than toggling them, and toggles them in Chromium', () => {
-  const { key, handlers } = open();
-  const chromium = viewOf(key, 'tab');
-
-  switchTabEngine(key, 'tab', 'native', 'https://example.test/', handlers);
-
-  const webkit = viewOf(key, 'tab');
-
-  toggleTabDevTools(key, 'tab');
-  toggleTabDevTools(key, 'tab');
-  switchTabEngine(key, 'tab', 'cef', 'https://example.test/', handlers);
-  toggleTabDevTools(key, 'tab');
-
-  expect(webkit).not.toBe(chromium);
-  expect(webkit.devTools).toEqual(['open', 'open']);
-  expect(chromium.devTools).toEqual(['toggle']);
 });

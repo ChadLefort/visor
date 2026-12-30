@@ -11,7 +11,7 @@ import {
   ToggleButtonGroup,
 } from 'react-aria-components';
 
-import { drawMark, drawOutline } from './compose';
+import { paintPick } from './compose';
 import { markPick } from './picks';
 import type { Mark, PendingPick } from './picks';
 
@@ -38,21 +38,9 @@ const usePaint = (item: PendingPick, marks: Mark[]) => {
   }, [item.pick.image]);
 
   useEffect(() => {
-    const element = canvas.current;
-    const context = element?.getContext('2d');
+    if (!canvas.current || !image) return;
 
-    if (!element || !context || !image) return;
-
-    const { width, height } = item.pick.size;
-    const scale = image.naturalWidth / width;
-
-    element.width = Math.round(width * scale);
-    element.height = Math.round(height * scale);
-    context.drawImage(image, 0, 0, element.width, element.height);
-    context.scale(scale, scale);
-    drawOutline(context, item.pick.box);
-
-    for (const mark of marks) drawMark(context, mark);
+    paintPick(canvas.current, image, item.pick, marks, image.naturalWidth / item.pick.size.width);
   }, [image, item.pick, marks]);
 
   return canvas;

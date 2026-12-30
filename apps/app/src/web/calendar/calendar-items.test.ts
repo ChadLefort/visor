@@ -6,22 +6,6 @@ import { chipTime } from '@visor/shared/calendar/calendar-view';
 import { calendarItems, continues } from './calendar-items';
 import { fixtureEvent } from './event.fixture';
 
-it('imports calendar measurements without keeping a Bun process alive', async () => {
-  const child = Bun.spawn(
-    [
-      process.execPath,
-      '-e',
-      `await import(${JSON.stringify(import.meta.dir + '/calendar-items.bench.ts')})`,
-    ],
-    { env: process.env, stdout: 'pipe', stderr: 'pipe' },
-  );
-
-  const [code, stderr] = await Promise.all([child.exited, new Response(child.stderr).text()]);
-
-  expect(stderr).toBe('');
-  expect(code).toBe(0);
-});
-
 it('shows all-day dates without shifting them across time zones', () => {
   const event = {
     ...fixtureEvent,

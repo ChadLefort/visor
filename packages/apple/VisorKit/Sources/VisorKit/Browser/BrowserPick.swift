@@ -184,7 +184,6 @@ struct BrowserPickRules: Decodable, Sendable {
   struct Receiver: Decodable, Sendable {
     let pollMs: Int
     let receiptMs: Int
-    let receipts: Int
   }
 
   let most: Int

@@ -44,7 +44,7 @@ const pollReceiver = async ({ id, key, signal, active, receive }: PollReceiverOp
 
   await Promise.all(
     inbox.captures.map(async (capture) => {
-      const error = await receive(capture, active);
+      const error = receive(capture, active);
 
       if (!active()) return;
 

@@ -7,9 +7,9 @@ import type { ExtensionAck } from '@visor/shared/browser/browser-extension';
 import { addPick } from '../picks';
 
 export const createExtensionDraftReceiver = (now = Date.now) => {
-  const received = new Map<string, { hash: string; expiresAt: number }>();
+  const received = new Map<string, number>();
 
-  return async (input: unknown, active: () => boolean): Promise<ExtensionAck['error']> => {
+  return (input: unknown, active: () => boolean): ExtensionAck['error'] => {
     const parsed = ExtensionDeliverySchema.safeParse(input);
 
     if (!parsed.success) return 'invalid';
@@ -18,30 +18,15 @@ export const createExtensionDraftReceiver = (now = Date.now) => {
 
     const capture = parsed.data;
 
-    const digest = await crypto.subtle.digest(
-      'SHA-256',
-      new TextEncoder().encode(JSON.stringify(capture)),
-    );
-
-    const hash = Array.from(new Uint8Array(digest), (byte) =>
-      byte.toString(16).padStart(2, '0'),
-    ).join('');
-
-    if (!active()) return 'closed';
-
-    for (const [id, receipt] of received) {
-      if (receipt.expiresAt <= now()) received.delete(id);
+    for (const [id, expiresAt] of received) {
+      if (expiresAt <= now()) received.delete(id);
     }
 
-    const previous = received.get(capture.id);
-
-    if (previous) return previous.hash === hash ? undefined : 'invalid';
-
-    if (received.size >= EXTENSION_RECEIVER_POLICY.receipts) return 'busy';
+    if (received.has(capture.id)) return undefined;
 
     if (!addPick(capture.key, capture.pick)) return 'full';
 
-    received.set(capture.id, { hash, expiresAt: now() + EXTENSION_RECEIVER_POLICY.receiptMs });
+    received.set(capture.id, now() + EXTENSION_RECEIVER_POLICY.receiptMs);
 
     return undefined;
   };

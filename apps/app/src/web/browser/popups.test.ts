@@ -16,10 +16,14 @@ const navigatorWhen = (acting: () => boolean) => ({
   }) as { isActive: boolean },
 });
 
-const loadPage = (url: string, frames?: OpenerFrame[], page: Partial<PageWindow> = {}) => {
+const loadPage = (
+  url: string,
+  frames?: OpenerFrame[],
+  page: Partial<PageWindow> = {},
+  document: object = { querySelectorAll: () => [] },
+) => {
   const sent: unknown[] = [];
   const location = new URL(url);
-  const document = { querySelectorAll: () => [] };
 
   const window: PageWindow = {
     origin: location.origin,
@@ -165,8 +169,6 @@ it("snapshots the opener's frames when it opens a popup, by their elements where
 
   const sameOrigin = { location: { href: 'https://app.test/inner' } };
   const loading = { location: { href: 'about:blank' } };
-  const sent: unknown[] = [];
-  const location = new URL('https://app.test/login');
 
   const document = {
     querySelectorAll: () => [
@@ -175,22 +177,16 @@ it("snapshots the opener's frames when it opens a popup, by their elements where
     ],
   };
 
-  const window: PageWindow = {
-    origin: location.origin,
-    frames: {
-      length: 4,
-      0: crossOrigin,
-      1: sameOrigin,
-      2: { location: { href: 'about:blank' } },
-      3: loading,
-    },
-    open: () => null,
-    navigator: navigatorWhen(() => true),
-    __electrobunSendToHost: (message: unknown) => sent.push(message),
+  const frames = {
+    length: 4,
+    0: crossOrigin,
+    1: sameOrigin,
+    2: { location: { href: 'about:blank' } },
+    3: loading,
   };
 
-  window.top = window;
-  new Function('window', 'location', 'document', viewPreload())(window, location, document);
+  const { window, sent } = loadPage('https://app.test/login', undefined, { frames }, document);
+
   (window.open as (url: string) => unknown)(`${AUTH}/__/auth/handler`);
 
   expect(pageMessage(sent.at(-1))).toMatchObject({
@@ -201,41 +197,32 @@ it("snapshots the opener's frames when it opens a popup, by their elements where
 });
 
 it('a page opens a tab only while the owner is acting on it', () => {
-  const sent: unknown[] = [];
   const native: unknown[] = [];
-  const location = new URL('https://app.test/login');
-  const document = { querySelectorAll: () => [] };
+
+  const open = (url: string) => {
+    native.push(url);
+
+    return null;
+  };
 
   const page = (navigator: object) => {
-    const window: PageWindow = {
-      origin: location.origin,
-      frames: { length: 0 },
-      open: (...args: unknown[]) => {
-        native.push(args[0]);
+    const { window, sent } = loadPage('https://app.test/login', undefined, { open, navigator });
 
-        return null;
-      },
-      navigator,
-      __electrobunSendToHost: (message: unknown) => sent.push(message),
-    };
-
-    window.top = window;
-    new Function('window', 'location', 'document', viewPreload())(window, location, document);
-
-    return { navigator, open: window.open as (url: string) => unknown };
+    return { navigator, sent, open: window.open as (url: string) => unknown };
   };
 
   const idle = page(navigatorWhen(() => false));
+  const unknown = page({});
 
   idle.open(`${AUTH}/again`);
   Object.defineProperty(idle.navigator, 'userActivation', { value: { isActive: true } });
   idle.open(`${AUTH}/claimed`);
-  page({}).open(`${AUTH}/unknown`);
+  unknown.open(`${AUTH}/unknown`);
+
+  const sent = [...idle.sent, ...unknown.sent].map(pageMessage);
 
   expect(native).toEqual([`${AUTH}/again`, `${AUTH}/claimed`, `${AUTH}/unknown`]);
-  expect(sent.map(pageMessage).filter((message) => message?.type === 'visor:window-open')).toEqual(
-    [],
-  );
+  expect(sent.filter((message) => message?.type === 'visor:window-open')).toEqual([]);
 });
 
 it('refuses a frame message too large to relay or naming a frame past the last', () => {

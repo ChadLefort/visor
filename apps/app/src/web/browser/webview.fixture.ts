@@ -31,13 +31,7 @@ class FakeWebview extends HTMLElement {
   reload() {}
   togglePassthrough() {}
   toggleTransparent() {}
-  devTools: string[] = [];
-  openDevTools() {
-    this.devTools.push('open');
-  }
-  toggleDevTools() {
-    this.devTools.push('toggle');
-  }
+  toggleDevTools() {}
   on(event: string, listener: (event: CustomEvent) => void) {
     this.listeners.set(event, listener);
 

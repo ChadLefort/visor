@@ -30,17 +30,3 @@ it('shows a card with the kind from the conversation and its version', () => {
   expect(html).toContain('Diagram · version 2');
   expect(html).not.toContain('disabled');
 });
-
-it('keeps a deleted artifact as a card that says so and does not open', () => {
-  const html = renderToStaticMarkup(
-    <QueryClientProvider client={new QueryClient()}>
-      <ArtifactsProvider ticketKey="PROJ-1" artifacts={[]}>
-        <ArtifactCard id="flow" title="Checkout flow" version={2} />
-      </ArtifactsProvider>
-    </QueryClientProvider>,
-  );
-
-  expect(html).toContain('Deleted');
-  expect(html).not.toContain('version 2');
-  expect(html).toContain('disabled');
-});

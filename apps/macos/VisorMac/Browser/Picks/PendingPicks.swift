@@ -20,7 +20,7 @@ final class PendingPicks {
   static let shared = PendingPicks()
 
   private var drafts: [String: [Item]] = [:]
-  @ObservationIgnored private var receipts: [String: (digest: String, until: ContinuousClock.Instant)] = [:]
+  @ObservationIgnored private var receipts: [String: ContinuousClock.Instant] = [:]
 
   func items(_ conversation: String) -> [Item] { drafts[conversation] ?? [] }
 
@@ -55,15 +55,13 @@ final class PendingPicks {
   fileprivate func accept(_ capture: ExtensionCapture) -> CaptureRefusal.Reason? {
     let now = ContinuousClock.now
 
-    receipts = receipts.filter { $0.value.until > now }
+    receipts = receipts.filter { $0.value > now }
 
-    if let known = receipts[capture.id] { return known.digest == capture.digest ? nil : .invalid }
-
-    guard receipts.count < ExtensionReceiverPolicy.receipts else { return .busy }
+    if receipts[capture.id] != nil { return nil }
 
     if let refusal = add(capture.pick, to: capture.key) { return refusal }
 
-    receipts[capture.id] = (capture.digest, now + ExtensionReceiverPolicy.receipt)
+    receipts[capture.id] = now + ExtensionReceiverPolicy.receipt
 
     return nil
   }

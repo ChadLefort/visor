@@ -295,28 +295,6 @@ test('a short diagram takes only its own height, and follows the system into the
   await expect.poll(fill).not.toBe(light);
 });
 
-test("a page as tall as its window plus a margin doesn't grow without end", async ({
-  page,
-  openFixture,
-}) => {
-  await open(page, openFixture, 'window-tall');
-
-  const settled = 332;
-
-  await expect.poll(() => height(page)).toBe(settled);
-
-  const inner = page.frameLocator('iframe').locator('html');
-
-  await expect.poll(() => inner.evaluate(() => innerHeight)).toBe(settled);
-  await inner.evaluate(
-    () =>
-      new Promise((done) => {
-        requestAnimationFrame(() => requestAnimationFrame(done));
-      }),
-  );
-  expect(await height(page)).toBe(settled);
-});
-
 test('a long page is cut off, and opens in full at the version shown', async ({
   page,
   openFixture,

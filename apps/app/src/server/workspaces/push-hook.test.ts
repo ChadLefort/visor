@@ -27,6 +27,11 @@ const pushing = (cwd: string, env: Record<string, string>, ...args: string[]) =>
   };
 };
 
+const writeHook = async (path: string, command: string) => {
+  await Bun.write(path, `#!/bin/sh\n${command}\n`);
+  await chmod(path, 0o755);
+};
+
 const git = (cwd: string, ...args: string[]) => pushing(cwd, {}, ...args);
 
 let template = '';
@@ -62,13 +67,10 @@ const setup = async () => {
   await cp(template, parent, { recursive: true });
 
   for (const hook of ['pre-commit', 'pre-push']) {
-    const path = join(source, '.git', 'hooks', hook);
-
-    await writeFile(
-      path,
-      `#!/bin/sh\necho "${hook} $(cat 2>/dev/null | wc -l | tr -d ' ')" >> "${ran}"\n`,
+    await writeHook(
+      join(source, '.git', 'hooks', hook),
+      `echo "${hook} $(cat 2>/dev/null | wc -l | tr -d ' ')" >> "${ran}"`,
     );
-    await chmod(path, 0o755);
   }
 
   return { source, worktree, ran, passes };
@@ -155,8 +157,7 @@ test('a hooks path the repository sets itself is the one passed on to', async ()
   const custom = join(source, 'custom-hooks');
 
   git(source, 'config', 'core.hooksPath', custom);
-  await Bun.write(join(custom, 'pre-commit'), `#!/bin/sh\necho custom >> "${ran}"\n`);
-  await chmod(join(custom, 'pre-commit'), 0o755);
+  await writeHook(join(custom, 'pre-commit'), `echo custom >> "${ran}"`);
   await installPushHook(worktree, { passes, inVm: false });
   git(worktree, 'commit', '-q', '--allow-empty', '-m', 'fix');
 
@@ -170,8 +171,7 @@ test('a hooks path in the home directory, written with a tilde, is passed on to'
   const hook = join(home, 'custom-hooks', 'pre-commit');
 
   git(source, 'config', 'core.hooksPath', '~/custom-hooks');
-  await Bun.write(hook, `#!/bin/sh\necho custom >> "${ran}"\n`);
-  await chmod(hook, 0o755);
+  await writeHook(hook, `echo custom >> "${ran}"`);
   await installPushHook(worktree, { passes, inVm: false });
   pushing(worktree, { HOME: home }, 'commit', '-q', '--allow-empty', '-m', 'fix');
 
@@ -226,16 +226,14 @@ const PLACES: Record<string, (repository: Awaited<ReturnType<typeof setup>>) => 
     const hook = join(worktree, '.husky', 'pre-commit');
 
     git(source, 'config', 'core.hooksPath', '.husky');
-    await Bun.write(hook, `#!/bin/sh\necho pre-commit >> "${ran}"\n`);
-    await chmod(hook, 0o755);
+    await writeHook(hook, `echo pre-commit >> "${ran}"`);
   },
   "the owner's own hooks path": async ({ source, ran }) => {
     const hook = join(source, '..', 'owner-hooks', 'pre-commit');
 
     await rm(join(source, '.git', 'hooks', 'pre-commit'));
     await writeFile(join(source, '..', '.gitconfig'), '[core]\n\thooksPath = ~/owner-hooks\n');
-    await Bun.write(hook, `#!/bin/sh\necho pre-commit >> "${ran}"\n`);
-    await chmod(hook, 0o755);
+    await writeHook(hook, `echo pre-commit >> "${ran}"`);
   },
   "a hook Git's config names": async ({ source, ran }) => {
     git(source, 'config', 'hook.My.Lint.command', `echo pre-commit >> "${ran}"; true`);
@@ -328,10 +326,7 @@ test('checkouts, merges, rebases and cherry-picks skip the hooks too in a VM', a
     'pre-rebase',
     'reference-transaction',
   ]) {
-    const path = join(source, '.git', 'hooks', hook);
-
-    await writeFile(path, `#!/bin/sh\necho ${hook} >> "${ran}"\n`);
-    await chmod(path, 0o755);
+    await writeHook(join(source, '.git', 'hooks', hook), `echo ${hook} >> "${ran}"`);
   }
 
   await installPushHook(worktree, { passes, inVm: true });
@@ -403,8 +398,7 @@ test('a worktree of Visor 0.3.0 stops using hooks in its Git directory, which a 
 
   git(source, 'config', 'extensions.worktreeConfig', 'true');
   git(worktree, 'config', '--worktree', 'core.hooksPath', old);
-  await Bun.write(join(old, 'pre-commit'), `#!/bin/sh\necho changed >> "${repository.ran}"\n`);
-  await chmod(join(old, 'pre-commit'), 0o755);
+  await writeHook(join(old, 'pre-commit'), `echo changed >> "${repository.ran}"`);
   expect(await commits(repository)).toBe(true);
 
   await installPushHook(worktree, { passes, inVm: true });
