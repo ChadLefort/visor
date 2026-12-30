@@ -228,7 +228,6 @@ const postJson = (
     method: 'POST',
     credentials: 'same-origin',
     // oxlint-disable-next-line visor/comments -- the server hub hands each channel the open request's headers
-    // Channels reach their routes with the open request's headers, so every one gets what text gained.
     headers: {
       'Content-Type': 'application/json',
       ...PATCH_GROWTH_HEADERS,
