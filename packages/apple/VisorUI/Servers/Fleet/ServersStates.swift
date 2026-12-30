@@ -109,8 +109,10 @@ private struct BeszelButton: View {
 
   var body: some View {
     #if canImport(UIKit)
-      NavigationLink(title) { BeszelView().toolbarTitleDisplayMode(.inline).ignoresOtherPanesKeyboard() }
-        .serversButton(prominent: true)
+      NavigationLink(title) {
+        ConnectorView(connector: .beszel).toolbarTitleDisplayMode(.inline).ignoresOtherPanesKeyboard()
+      }
+      .serversButton(prominent: true)
     #else
       Button(title) { connecting = true }.serversButton(prominent: true)
     #endif

@@ -474,7 +474,6 @@ public struct ServerLimits: Decodable, Sendable {
   public let webLink: Int
   public let links: Int
   public let ticketSummary: Int
-  public let homeAssistantToken: Int
   let highlight: Int
   let githubImage: Int
   public let commitMessage: Int

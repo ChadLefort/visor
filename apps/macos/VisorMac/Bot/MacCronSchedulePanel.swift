@@ -23,7 +23,7 @@ struct MacCronToggle: View {
 struct MacCronSchedulePanel: View {
   @Environment(AppModel.self) private var app
   @Binding var draft: CronDraft
-  let discord: DiscordSettings.Status?
+  let discord: DiscordStatus?
   let disabled: Bool
   @State private var upcoming = Resource<[Date]>()
 
@@ -223,7 +223,7 @@ struct MacCronSchedulePanel: View {
     }
   }
 
-  private func discordField(_ status: DiscordSettings.Status?) -> some View {
+  private func discordField(_ status: DiscordStatus?) -> some View {
     VStack(alignment: .leading, spacing: Space.xs) {
       let home = status?.home == true || draft.discord == .channel
 

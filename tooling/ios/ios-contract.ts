@@ -402,10 +402,7 @@ import {
   HOME_LAB_CONNECTORS,
   NO_CONNECTORS,
 } from '@visor/shared/integrations/connector-words';
-import {
-  HOME_ASSISTANT_VOICE_REPLY_MS,
-  MIN_HOME_ASSISTANT_TOKEN,
-} from '@visor/shared/integrations/home-assistant';
+import { HOME_ASSISTANT_VOICE_REPLY_MS } from '@visor/shared/integrations/home-assistant';
 import { HOMEPAGE_KEY_ABOUT } from '@visor/shared/integrations/homepage';
 import { JIRA_ATTACHMENT_PATH } from '@visor/shared/jira/jira-attachments';
 import { CATEGORY_STAGES, COMMON_STAGES, JIRA_BOARD_TYPES } from '@visor/shared/jira/jira-boards';
@@ -849,7 +846,6 @@ const limits = () => ({
   webLink: MAX_WEB_URL,
   links: MAX_LINKS,
   ticketSummary: MAX_TICKET_SUMMARY,
-  homeAssistantToken: MIN_HOME_ASSISTANT_TOKEN,
   highlight: MAX_HIGHLIGHT_LENGTH,
   githubImage: MAX_GITHUB_IMAGE_URL,
   commitMessage: MAX_COMMIT_MESSAGE_LENGTH,

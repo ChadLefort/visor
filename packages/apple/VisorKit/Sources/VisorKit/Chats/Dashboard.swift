@@ -59,7 +59,7 @@ public struct Dashboard: Decodable, Sendable, Hashable {
   public let speech: Speech?
   public let appearance: Appearance?
   public let homeAssistant: HomeAssistantStatus?
-  public let discord: DiscordSettings.Status?
+  public let discord: DiscordStatus?
   public let crons: [Cron]?
   public internal(set) var todos: [OwnerTodo]?
   public let home: Home?
@@ -102,7 +102,7 @@ public struct Dashboard: Decodable, Sendable, Hashable {
     speech = try container.decodeIfPresent(Speech.self, forKey: .speech)
     appearance = try container.decodeIfPresent(Appearance.self, forKey: .appearance)
     homeAssistant = try container.decodeIfPresent(HomeAssistantStatus.self, forKey: .homeAssistant)
-    discord = try container.decodeIfPresent(DiscordSettings.Status.self, forKey: .discord)
+    discord = try container.decodeIfPresent(DiscordStatus.self, forKey: .discord)
     crons = try container.decodeIfPresent([Cron].self, forKey: .crons)
     todos = try container.decodeIfPresent([OwnerTodo].self, forKey: .todos)
     home = try container.decodeIfPresent(Home.self, forKey: .home)

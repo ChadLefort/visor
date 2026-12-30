@@ -13,7 +13,7 @@ enum CapturedSettingsPage: String, CaseIterable {
 
     switch self {
     case .heartbeat: _ = try JSONDecoder().decode(Heartbeat.self, from: data)
-    case .homeAssistant: _ = try JSONDecoder().decode(HomeAssistant.self, from: data)
+    case .homeAssistant: _ = try JSONDecoder().decode(Connector.Settings.self, from: data)
     case .memory: _ = try JSONDecoder().decode(MemoryFiles.self, from: data)
     }
   }

@@ -13,19 +13,17 @@ struct ConnectorsView: View {
 
       Section {
         NavigationLink {
-          BeszelView().toolbarTitleDisplayMode(.inline).ignoresOtherPanesKeyboard()
+          ConnectorView(connector: .beszel).toolbarTitleDisplayMode(.inline).ignoresOtherPanesKeyboard()
         } label: {
           Text("Beszel")
         }
       }
       .listRowBackground(Palette.panel)
 
-      DiscordSection()
-
       Section { JiraRow() }.listRowBackground(Palette.panel)
 
       Section {
-        ForEach([Connector.google, .immich, .vault]) { ConnectorStatusRow(connector: $0) }
+        ForEach([Connector.discord, .google, .immich, .vault]) { ConnectorStatusRow(connector: $0) }
       } footer: {
         Text("Set these up on the desktop.")
       }
@@ -58,40 +56,16 @@ private struct ConnectorStatusRow: View {
 
 private struct HomeAssistantRow: View {
   @Environment(AppModel.self) private var app
-  @State private var read = Resource<HomeAssistant>()
+
+  private var read: Cached<Connector.Settings> { app.queries[ConnectorService.settings(.homeAssistant)] }
 
   var body: some View {
     NavigationLink {
-      HomeAssistantView().toolbarTitleDisplayMode(.inline).ignoresOtherPanesKeyboard()
+      ConnectorView(connector: .homeAssistant).toolbarTitleDisplayMode(.inline).ignoresOtherPanesKeyboard()
     } label: {
       LabeledContent("Home Assistant") { ConnectionText(text: read.value?.connection.text, problem: read.problem) }
     }
-    .task { await read.load(app.client) { try await $0.homeAssistant() } }
-  }
-}
-
-private struct DiscordSection: View {
-  @Environment(AppModel.self) private var app
-  @State private var read = Resource<DiscordSettings>()
-
-  var body: some View {
-    Section {
-      LabeledContent("Status") { ConnectionText(text: read.value?.connection.text, problem: read.problem) }
-
-      if let saved = read.value, saved.tokenSet {
-        LabeledContent("Home channel", value: saved.homeChannel == nil ? "Not set" : "Set")
-      }
-
-      if let error = read.value?.status?.error ?? read.problem {
-        Text(error).font(.footnote).foregroundStyle(Palette.red)
-      }
-    } header: {
-      Text("Discord")
-    } footer: {
-      Text("Set it up on the desktop.")
-    }
-    .listRowBackground(Palette.panel)
-    .task { await read.load(app.client) { try await $0.discord() } }
+    .task { await read.load() }
   }
 }
 

@@ -65,7 +65,7 @@ export const VoiceSetupSchema = z.object({ setupCode: z.string() });
 
 export type VoiceSetup = z.infer<typeof VoiceSetupSchema>;
 
-export const MIN_HOME_ASSISTANT_TOKEN = 20;
+const MIN_HOME_ASSISTANT_TOKEN = 20;
 
 export const HomeAssistantUpdateSchema = z.strictObject({
   url: WebUrlSchema,

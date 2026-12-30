@@ -5562,7 +5562,6 @@
     "webLink": 2048,
     "links": 20,
     "ticketSummary": 300,
-    "homeAssistantToken": 20,
     "highlight": 200000,
     "githubImage": 8192,
     "commitMessage": 20000,

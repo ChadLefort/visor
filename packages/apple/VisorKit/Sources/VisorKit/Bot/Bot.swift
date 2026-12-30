@@ -55,34 +55,8 @@ public struct Heartbeat: Decodable, Sendable, Hashable {
   }
 }
 
-public struct HomeAssistant: Decodable, Sendable, Hashable {
-  public let url: String?
-  public let tokenSet: Bool
-  public let voiceKeySet: Bool
-  public let status: Status?
-  public let address: String?
-  public let connection: Connection
-
-  public struct Status: Decodable, Sendable, Hashable {
-    public let connected: Bool
-    public let location: String?
-    public let version: String?
-    public let error: String?
-  }
-}
-
 public struct VoiceSetup: Decodable, Sendable, Hashable {
   public let setupCode: String
-}
-
-public struct HomeAssistantUpdate: Encodable, Sendable {
-  public let url: String
-  public let token: String?
-
-  public init(url: String, token: String?) {
-    self.url = url
-    self.token = token
-  }
 }
 
 extension VisorClient {
@@ -100,15 +74,11 @@ extension VisorClient {
 
   public func checkHeartbeat() async throws -> Heartbeat { try await post("/api/heartbeat/check") }
 
-  public func homeAssistant() async throws -> HomeAssistant { try await get("/api/home-assistant") }
-
-  public func save(_ update: HomeAssistantUpdate) async throws -> HomeAssistant {
-    try await post("/api/home-assistant", update)
-  }
-
   public func makeVoiceKey() async throws -> String {
     try await post("/api/home-assistant/voice-key", as: VoiceSetup.self).setupCode
   }
 
-  public func removeVoiceKey() async throws -> HomeAssistant { try await post("/api/home-assistant/voice-key/remove") }
+  public func removeVoiceKey() async throws -> Connector.Settings {
+    try await post("/api/home-assistant/voice-key/remove")
+  }
 }

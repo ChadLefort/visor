@@ -8,7 +8,6 @@ struct MacCronEditor: View {
   @State private var draft: CronDraft
   @State private var submission = Submission()
   @State private var confirmingDelete = false
-  @State private var discord = Resource<DiscordSettings>()
   @State private var size = Self.size(in: NSApp.keyWindow ?? PaneWindows.main)
   @FocusState private var nameFocused: Bool
 
@@ -30,7 +29,7 @@ struct MacCronEditor: View {
       HStack(spacing: 0) {
         leftColumn
         Rectangle().fill(Palette.borderSubtle).frame(width: 1)
-        MacCronSchedulePanel(draft: $draft, discord: discord.value?.status, disabled: saving)
+        MacCronSchedulePanel(draft: $draft, discord: app.dashboard?.discord, disabled: saving)
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
 
@@ -40,9 +39,6 @@ struct MacCronEditor: View {
     .frame(width: size.width, height: size.height)
     .background(Palette.panel)
     .overlay { MarkdownFocusLayer() }
-    .task {
-      await discord.load(app.client) { try await $0.discord() }
-    }
     .onAppear {
       if cron == nil { nameFocused = true }
     }
