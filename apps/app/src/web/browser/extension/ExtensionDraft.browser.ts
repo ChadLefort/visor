@@ -24,7 +24,7 @@ test('ordinary web pages and linked PWA frames never register as desktop receive
   ).toBe(true);
   expect(
     await page.evaluate(
-      "[window, document.querySelector('iframe').contentWindow].map(view => ({ desktop: Boolean(view.visorDesktop), registered: view.extensionDraft.requests.some(path => path.endsWith('/receiver/register')) }))",
+      "[window, document.querySelector('iframe').contentWindow].map(view => ({ desktop: Boolean(view.visorDesktop), registered: view.extensionDraft.requests.some(path => path.endsWith('/receiver/poll')) }))",
     ),
   ).toEqual([
     { desktop: false, registered: false },

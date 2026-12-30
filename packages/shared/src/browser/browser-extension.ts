@@ -257,7 +257,7 @@ export class ExtensionDeliveryError extends RequestError {
   }
 }
 
-export const ExtensionReceiverPollSchema = z.strictObject({ receiverId: z.uuid() });
+export const ExtensionReceiverIdSchema = z.strictObject({ receiverId: z.uuid() });
 
 export const ExtensionInboxSchema = z.strictObject({
   captures: z.array(ExtensionDeliverySchema).check(z.maxLength(EXTENSION_LIMITS.pendingCaptures)),

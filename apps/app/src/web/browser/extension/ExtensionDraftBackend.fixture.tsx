@@ -1,6 +1,6 @@
 import {
   ExtensionCapabilitySchema,
-  ExtensionReceiverPollSchema,
+  ExtensionReceiverIdSchema,
   ExtensionReceiverSchema,
 } from '@visor/shared/browser/browser-extension';
 import type { ExtensionCapture, ExtensionReceiver } from '@visor/shared/browser/browser-extension';
@@ -86,12 +86,12 @@ export const extensionDraftBackend = (
   const track = async (path: string, request: Request, response: Response) => {
     if (!response.ok) return;
 
-    if (path.endsWith('/receiver/register')) {
+    if (path.endsWith('/receiver/poll')) {
       const receiver = ExtensionReceiverSchema.parse(await request.json());
 
       receivers.set(receiver.id, receiver);
     } else if (path.endsWith('/receiver/unregister')) {
-      receivers.delete(ExtensionReceiverPollSchema.parse(await request.json()).receiverId);
+      receivers.delete(ExtensionReceiverIdSchema.parse(await request.json()).receiverId);
     }
   };
 

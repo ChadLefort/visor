@@ -4,7 +4,7 @@ import {
   ExtensionAckSchema,
   ExtensionClientOriginSchema,
   ExtensionPairingCreateSchema,
-  ExtensionReceiverPollSchema,
+  ExtensionReceiverIdSchema,
   ExtensionReceiverSchema,
 } from '@visor/shared/browser/browser-extension';
 import {
@@ -286,24 +286,18 @@ export const createExtensionOwnerRoutes = (service: BrowserExtensionService) =>
       },
     )
     .post(
-      '/receiver/register',
+      '/receiver/poll',
       jsonBody(ExtensionReceiverSchema, { limit: 1024 }),
       stillSignedIn(signedOut),
-      (c) => {
+      signedInAfter(signedOut),
+      async (c) => {
+        const { sessionId } = c.var.session;
         const receiver = c.req.valid('json');
 
-        service.inbox.register(c.var.session.sessionId, receiver, c.var.authorized);
+        service.inbox.register(sessionId, receiver, c.var.authorized);
 
-        return c.json(receiver);
+        return c.json(await service.inbox.poll(sessionId, receiver.id));
       },
-    )
-    .post(
-      '/receiver/poll',
-      jsonBody(ExtensionReceiverPollSchema, { limit: 256 }),
-      stillSignedIn(signedOut),
-      signedInAfter(signedOut),
-      async (c) =>
-        c.json(await service.inbox.poll(c.var.session.sessionId, c.req.valid('json').receiverId)),
     )
     .post(
       '/receiver/ack',
@@ -317,7 +311,7 @@ export const createExtensionOwnerRoutes = (service: BrowserExtensionService) =>
     )
     .post(
       '/receiver/unregister',
-      jsonBody(ExtensionReceiverPollSchema, { limit: 256 }),
+      jsonBody(ExtensionReceiverIdSchema, { limit: 256 }),
       stillSignedIn(signedOut),
       (c) => {
         service.inbox.unregister(c.var.session.sessionId, c.req.valid('json').receiverId);

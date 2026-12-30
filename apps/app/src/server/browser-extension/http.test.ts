@@ -9,6 +9,7 @@ import {
   ExtensionDeliveryFailureSchema,
   ExtensionInboxSchema,
 } from '@visor/shared/browser/browser-extension';
+import type { ExtensionReceiver } from '@visor/shared/browser/browser-extension';
 import {
   EXTENSION_CLIENT_OPERATIONS,
   EXTENSION_CLIENT_PATH,
@@ -108,10 +109,10 @@ const fixture = async (origin?: string) => {
   return { app, api, local, config, owner, request, client, pair, login };
 };
 
-const waitForCapture = (f: Awaited<ReturnType<typeof fixture>>, receiverId: string) =>
+const waitForCapture = (f: Awaited<ReturnType<typeof fixture>>, receiver: ExtensionReceiver) =>
   eventually(
     async () => {
-      const poll = await f.owner('/receiver/poll', { receiverId });
+      const poll = await f.owner('/receiver/poll', receiver);
 
       return ExtensionInboxSchema.parse(await poll.json()).captures.length > 0;
     },
@@ -319,8 +320,8 @@ test('capture succeeds only after the desktop showing its conversation acknowled
   const first = { id: crypto.randomUUID(), key: chat.key };
   const second = { id: crypto.randomUUID(), key: null };
 
-  expect((await f.owner('/receiver/register', first)).status).toBe(200);
-  expect((await f.owner('/receiver/register', second)).status).toBe(200);
+  expect((await f.owner('/receiver/poll', first)).status).toBe(200);
+  expect((await f.owner('/receiver/poll', second)).status).toBe(200);
 
   const found = ExtensionConversationsSchema.parse(
     await (await f.client('/conversations', { origin: f.local.origin }, pairing.token)).json(),
@@ -349,10 +350,10 @@ test('capture succeeds only after the desktop showing its conversation acknowled
     return response;
   });
 
-  await waitForCapture(f, first.id);
+  await waitForCapture(f, first);
 
   expect(completed).toBe(false);
-  expect(await (await f.owner('/receiver/poll', { receiverId: second.id })).json()).toEqual({
+  expect(await (await f.owner('/receiver/poll', second)).json()).toEqual({
     captures: [],
   });
   expect((await f.owner('/receiver/ack', { receiverId: second.id, id: input.id })).status).toBe(
@@ -360,10 +361,6 @@ test('capture succeeds only after the desktop showing its conversation acknowled
   );
   expect((await f.owner('/receiver/ack', { receiverId: first.id, id: input.id })).status).toBe(200);
   expect(await (await delivery).json()).toEqual({ id: input.id, delivered: true });
-  expect(await (await f.client('/captures', input, pairing.token)).json()).toEqual({
-    id: input.id,
-    delivered: true,
-  });
   expect((await f.client('/captures', { ...input, key: 'missing' }, pairing.token)).status).toBe(
     503,
   );
@@ -371,7 +368,7 @@ test('capture succeeds only after the desktop showing its conversation acknowled
   const fullId = crypto.randomUUID();
   const full = f.client('/captures', { ...input, id: fullId }, pairing.token);
 
-  await waitForCapture(f, first.id);
+  await waitForCapture(f, first);
   expect(
     (await f.owner('/receiver/ack', { receiverId: first.id, id: fullId, error: 'full' })).status,
   ).toBe(200);

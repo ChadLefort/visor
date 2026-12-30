@@ -4,7 +4,6 @@ import {
   EXTENSION_RECEIVER_POLICY,
   ExtensionAcknowledgedSchema,
   ExtensionInboxSchema,
-  ExtensionReceiverSchema,
 } from '@visor/shared/browser/browser-extension';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
@@ -32,14 +31,8 @@ type PollReceiverOptions = {
 const pollReceiver = async ({ id, key, signal, active, receive }: PollReceiverOptions) => {
   if (!active()) return null;
 
-  ExtensionReceiverSchema.parse(
-    await call(api.receiver.register.$post({ json: { id, key } }, { init: { signal } })),
-  );
-
-  if (!active()) return null;
-
   const inbox = ExtensionInboxSchema.parse(
-    await call(api.receiver.poll.$post({ json: { receiverId: id } }, { init: { signal } })),
+    await call(api.receiver.poll.$post({ json: { id, key } }, { init: { signal } })),
   );
 
   await Promise.all(
