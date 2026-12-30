@@ -50,16 +50,7 @@ struct PaneTabs: View {
             workspace: workspace, shown: workspace.id == bar.shownID,
             dropping: hovered == workspace.id && workspace.id != bar.shownID, compact: compact
           )
-          .background {
-            Color.clear.onGeometryChange(for: CGRect.self) {
-              $0.frame(in: .global)
-            } action: { frame in
-              // oxlint-disable-next-line visor/comments -- a closed tab still moves as it fades out, after its frame was dropped
-              if store.workspaces.contains(where: { $0.id == workspace.id }) {
-                PaneDrag.shared.tabFrames[workspace.id] = frame
-              }
-            }
-          }
+          .background { PaneTabAnchor(tab: workspace.id) }
           .dropDestination(for: String.self) { _, _ in PaneDrag.shared.release(onTab: workspace.id) }
           .dropConfiguration { _ in
             DropConfiguration(operation: PaneDrag.shared.lifted == nil ? .forbidden : .copy)
@@ -97,11 +88,6 @@ struct PaneTabs: View {
     .controlGlass(in: Capsule())
     .fixedSize()
     .underPaneMap()
-    .onChange(of: store.workspaces.map(\.id)) { _, ids in
-      let live = Set(ids)
-
-      PaneDrag.shared.tabFrames = PaneDrag.shared.tabFrames.filter { live.contains($0.key) }
-    }
     .task(id: hovered) {
       guard let target = hovered, target != store.shownID else { return }
 
@@ -109,13 +95,24 @@ struct PaneTabs: View {
 
       if !Task.isCancelled, PaneDrag.shared.carries, store.dropTab == target { store.show(target) }
     }
-    .onDisappear {
-      PaneDrag.shared.tabFrames = [:]
-      store.dropTab = nil
-    }
+    .onDisappear { store.dropTab = nil }
     .accessibilityElement(children: .contain)
     .accessibilityLabel("Tabs")
   }
+}
+
+private struct PaneTabAnchor: NSViewRepresentable {
+  let tab: String
+
+  func makeNSView(context: Context) -> ClickThroughView {
+    let view = ClickThroughView()
+
+    PaneDrag.shared.tabViews.setObject(view, forKey: tab as NSString)
+
+    return view
+  }
+
+  func updateNSView(_ view: ClickThroughView, context: Context) {}
 }
 
 private struct PaneTab: View {

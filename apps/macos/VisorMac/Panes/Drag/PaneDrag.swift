@@ -75,7 +75,8 @@ final class PaneDrag {
   private(set) var settling: Settling?
   @ObservationIgnored private(set) var pointer: CGPoint?
   @ObservationIgnored var onPointerMove: ((CGPoint?) -> Void)?
-  @ObservationIgnored var tabFrames: [String: CGRect] = [:]
+  // oxlint-disable-next-line visor/comments -- SwiftUI doesn't say when the toolbar moves the tab strip, so a tab's frame is read from its view
+  @ObservationIgnored let tabViews = NSMapTable<NSString, NSView>.strongToWeakObjects()
   @ObservationIgnored private var dropCache: DropCache?
   @ObservationIgnored private var escape: Any?
   @ObservationIgnored private var escapeHotKey: EventHotKeyRef?
@@ -369,6 +370,21 @@ final class PaneDrag {
     pointer = next
     hasPointer = next != nil
     onPointerMove?(next)
+  }
+
+  var tabFrames: [String: CGRect] {
+    Dictionary(
+      uniqueKeysWithValues: store.workspaces.compactMap { workspace in
+        guard let view = tabViews.object(forKey: workspace.id as NSString), let content = view.window?.contentView
+        else { return nil }
+
+        let frame = view.convert(view.bounds, to: nil)
+
+        return (
+          workspace.id,
+          CGRect(x: frame.minX, y: content.bounds.height - frame.maxY, width: frame.width, height: frame.height)
+        )
+      })
   }
 
   private func updateDropTab(at point: CGPoint) {
