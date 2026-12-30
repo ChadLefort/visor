@@ -149,6 +149,14 @@ describe('local diff highlighting', () => {
     expect(html).not.toContain('<script>');
   });
 
+  test.each(['notalang', 'constructor'])('code named as %s is plain text', async (lang) => {
+    const code = 'const a = 1;';
+
+    expect(await highlightHtml(code, { lang, theme: 'dark-plus' })).toBe(
+      await highlightHtml(code, { lang: 'text', theme: 'dark-plus' }),
+    );
+  });
+
   test(
     'plain-text fallback preserves hunks, both sides, Unicode, and escaped markup',
     checkPlainTextFallback,
