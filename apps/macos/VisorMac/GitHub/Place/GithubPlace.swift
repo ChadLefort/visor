@@ -96,10 +96,14 @@ struct GithubView: View {
       if deploying {
         Section { DeployPage(desk: desk).cardPageRow() }
       } else {
-        if !list.chosenHistory.isEmpty { historyNote.cardPageRow() }
+        if !list.chosenHistory.isEmpty {
+          GithubHistoryNote(list: list).font(.desk(.caption)).cardPageRow()
+        }
 
         groups
-        status
+        GithubListStatus(list: list)
+          .padding(.vertical, list.loaded(app.queries) ? Space.xxxl : 0)
+          .cardPageRow()
       }
     }
     .githubColumn(width: desktopLayout.page, narrow: $narrow)
@@ -134,42 +138,6 @@ struct GithubView: View {
       PullGroups(
         pulls: list.narrowedPulls(app.queries).shown, merged: list.recentlyMerged(app.queries), narrow: narrow,
         picked: $picked, expandedStacks: $expandedStacks, open: open, refresh: refresh)
-    }
-  }
-
-  @ViewBuilder
-  private var historyNote: some View {
-    if !list.chosenHistory.isEmpty {
-      let names = list.chosenHistory.map(\.rawValue).joined(separator: " and ")
-
-      Text(
-        list.historyProblem(app.queries).map { "Can't read \(names) pull requests: \($0)" }
-          ?? "The most recently updated \(names) pull requests."
-      )
-      .font(.desk(.caption))
-      .foregroundStyle(list.historyProblem(app.queries) == nil ? Palette.dim : Palette.red)
-    }
-  }
-
-  @ViewBuilder
-  private var status: some View {
-    if !list.loaded(app.queries) {
-      Group {
-        if list.tab == .actions {
-          ResourceStatus(resource: list.runsRead(app.queries), failure: "Can't read GitHub", ghosted: true)
-        } else {
-          ResourceStatus(resource: list.overviewRead(app.queries), failure: "Can't read GitHub", ghosted: true)
-        }
-      }
-      .cardPageRow()
-    } else if list.empty(app.queries) {
-      ContentUnavailableView(
-        list.narrowed ? "Nothing matches" : "Nothing here",
-        systemImage: list.tab == .actions ? "play.circle" : "arrow.triangle.pull",
-        description: Text(list.emptyNote)
-      )
-      .padding(.vertical, Space.xxxl)
-      .cardPageRow()
     }
   }
 }

@@ -103,8 +103,10 @@ struct SplitCard: View {
       change: { next in change(lines.map { $0.id == next.id ? next : $0 }) },
       remove: { change(lines.filter { $0.id != line.id }) },
       chips: SplitChips(
-        line: line, home: home, chat: split.chat, workflows: workflows, stop: stops, members: members, places: places,
-        change: { next in change(lines.map { $0.id == next.id ? next : $0 }) }))
+        editing: SplitLineEditing(
+          line: line, home: home, chat: split.chat, projects: app.dashboard?.projects ?? [], workflows: workflows,
+          change: { next in change(lines.map { $0.id == next.id ? next : $0 }) }),
+        stop: stops, members: members, places: places))
   }
 
   private func readiness(of line: SplitLine) -> SplitPlaces.Readiness? {

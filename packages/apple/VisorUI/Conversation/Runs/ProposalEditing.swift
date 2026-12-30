@@ -4,7 +4,7 @@ import VisorKit
 @MainActor @Observable
 final class ProposalEditing<Edit: ProposalEdit> {
   private(set) var starting = false
-  private(set) var problem: String?
+  var problem: String?
   private var draft = ProposalDraft<Edit>()
   private var unsaved: Edit?
   @ObservationIgnored private var pause: Task<Void, Never>?

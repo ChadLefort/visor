@@ -32,6 +32,12 @@ public struct CronDraft: Sendable, Hashable {
     model = ChosenModel(option, wanting: wanted ?? thinking)
   }
 
+  public func projects(among projects: [Project]) -> [String] {
+    let known = projects.map(\.path)
+
+    return known + [project].compactMap { $0 }.filter { !known.contains($0) }
+  }
+
   public var name = ""
   public var prompt = ""
   public var enabled = true

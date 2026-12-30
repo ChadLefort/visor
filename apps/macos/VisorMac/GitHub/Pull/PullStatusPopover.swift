@@ -35,7 +35,7 @@ struct PullStatusPopover: View {
       .accessibilityIdentifier("pull-status")
       .anchoredPopover(isPresented: $open, arrowEdge: .bottom) {
         if let merging, let merge = detail.merge {
-          PullMergePanel(repository: repository, detail: detail, merge: merge, choice: merging) {
+          PullMergePanel(plan: PullMergePlan(repository: repository, detail: detail, merge: merge, choice: merging)) {
             self.merging = nil
           } merged: { outcome in
             open = false
@@ -88,31 +88,20 @@ struct PullStatusPopover: View {
 
 private struct PullMergePanel: View {
   @Environment(AppModel.self) private var app
-  let repository: String
-  let detail: GithubPullDetail
-  let merge: GithubMerge
-  let choice: PullMergeChoice
+  let plan: PullMergePlan
   let back: () -> Void
   let merged: (GithubMergeOutcome) async -> Void
-  @State private var method: GithubMergeMethod?
-  @State private var bypass = false
-  @State private var sending = false
-  @State private var problem: String?
+  @State private var form = PullMergeForm()
   @State private var keyed: GithubMergeMethod?
 
-  private var pull: GithubPull { detail.pull }
-  private var parts: [GithubStack.Part] { GithubMerge.parts(of: pull.number, in: detail.stack) }
-  private var stacked: Bool { parts.count > 1 }
-  private var chosen: GithubMergeMethod? { method ?? merge.preferredChoice }
-  private var moved: Bool { merge.head != choice.head }
-
-  private var readiness: GithubMergeReadiness {
-    merge.readiness(number: pull.number, draft: pull.draft, base: pull.base, parts: parts)
-  }
+  private var pull: GithubPull { plan.pull }
+  private var merge: GithubMerge { plan.merge }
+  private var readiness: GithubMergeReadiness { plan.readiness }
+  private var chosen: GithubMergeMethod? { form.chosen(plan) }
 
   var body: some View {
     PopoverPanel(width: PopoverWidth.rich) {
-      PopoverHeading(stacked ? "Merge \(parts.count) pull requests" : "Merge \(pull.number.issueReference)")
+      PopoverHeading(plan.stacked ? "Merge \(plan.parts.count) pull requests" : "Merge \(pull.number.issueReference)")
 
       VStack(alignment: .leading, spacing: Space.sm) {
         Label(
@@ -120,7 +109,7 @@ private struct PullMergePanel: View {
         )
         .foregroundStyle(readiness.reason == nil ? Palette.green : Palette.yellow)
 
-        if moved {
+        if plan.moved {
           Label("A new commit came in. Look at it before merging.", systemImage: "exclamationmark.triangle")
             .foregroundStyle(Palette.yellow)
         } else if merge.status == .unstable {
@@ -128,10 +117,10 @@ private struct PullMergePanel: View {
             .foregroundStyle(Palette.yellow)
         }
 
-        Text(summary).foregroundStyle(Palette.dim)
+        Text(plan.summary).foregroundStyle(Palette.dim)
 
         if readiness.skippable {
-          Toggle("Merge without waiting for requirements", isOn: $bypass)
+          Toggle("Merge without waiting for requirements", isOn: $form.bypass)
             .toggleStyle(BoardSwitchStyle())
             .foregroundStyle(Palette.text)
         }
@@ -141,11 +130,11 @@ private struct PullMergePanel: View {
       .padding(.horizontal, Space.sm)
       .padding(.bottom, Space.sm)
 
-      if stacked {
+      if plan.stacked {
         DeskDivider()
         PopoverHeading("Pull requests")
 
-        ForEach(parts) { part in
+        ForEach(plan.parts) { part in
           HStack(spacing: Space.xs) {
             Text(part.number.issueReference).font(.mono(.caption)).foregroundStyle(Palette.dim)
             Text(part.title).font(.desk(.row)).foregroundStyle(Palette.text).lineLimit(1)
@@ -160,11 +149,11 @@ private struct PullMergePanel: View {
         PopoverHeading("Method")
 
         ForEach(merge.choices) { item in
-          PopoverRow(item.label, selected: item == chosen, highlighted: keyed == item) { method = item }
+          PopoverRow(item.label, selected: item == chosen, highlighted: keyed == item) { form.method = item }
         }
       }
 
-      if let problem {
+      if let problem = form.problem {
         Label(problem, systemImage: "exclamationmark.triangle.fill").font(.desk(.body))
           .foregroundStyle(Palette.red).padding(Space.sm)
       }
@@ -172,40 +161,17 @@ private struct PullMergePanel: View {
       HStack(spacing: Space.xs) {
         Button("Back", action: back).buttonStyle(BoardButtonStyle()).keyboardShortcut(.cancelAction)
         Spacer()
-        Button(chosen?.label ?? "Merge", role: bypass ? .destructive : nil) { Task { await send() } }
-          .buttonStyle(BoardButtonStyle(prominent: !bypass))
-          .keyboardShortcut(.defaultAction)
-          .disabled(sending || moved || chosen == nil || !readiness.allows(bypass: bypass))
-          .accessibilityIdentifier("pull-merge-confirm")
+        Button(chosen?.label ?? "Merge", role: form.bypass ? .destructive : nil) {
+          Task { await form.send(plan, app, merged: merged) }
+        }
+        .buttonStyle(BoardButtonStyle(prominent: !form.bypass))
+        .keyboardShortcut(.defaultAction)
+        .disabled(!form.ready(plan))
+        .accessibilityIdentifier("pull-merge-confirm")
       }
       .padding(Space.sm)
     }
-    .popoverKeys(merge.choices.count > 1 ? merge.choices : [], highlighted: $keyed) { method = $0 }
-  }
-
-  private var summary: String {
-    stacked
-      ? "Merges them into \(detail.stack?.base ?? pull.base) on GitHub from the bottom up, stopping at the first one a rule blocks."
-      : "Merges \(pull.branch) into \(pull.base) on GitHub."
-  }
-
-  private func send() async {
-    guard let client = app.client, let chosen else { return }
-
-    sending = true
-    problem = nil
-
-    defer { sending = false }
-
-    do {
-      let outcome = try await app.queries.mutate(
-        GitHubService.merge(
-          repository, pull.number, method: chosen, head: choice.head, bypass: readiness.skippable && bypass))
-
-      await merged(outcome)
-    } catch {
-      problem = VisorError.reaching(client.host, failed: error)?.message
-    }
+    .popoverKeys(merge.choices.count > 1 ? merge.choices : [], highlighted: $keyed) { form.method = $0 }
   }
 }
 

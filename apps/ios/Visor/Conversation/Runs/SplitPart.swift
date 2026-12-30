@@ -46,32 +46,22 @@ struct SplitPartRow<Choices: View>: View {
 struct SplitLineChoices: View {
   @Environment(AppModel.self) private var app
   @Environment(ConversationModel.self) private var model
-  let line: SplitLine
-  let home: String?
-  let workflows: RunWorkflows?
+  let editing: SplitLineEditing
   let stop: SplitStop?
   let places: SplitPlaces
-  let change: (SplitLine) -> Void
   @State private var pickingModel = false
 
   var body: some View {
     Menu {
-      Picker("Project", selection: moving(\.project)) {
-        if !projects.contains(where: { $0.path == home }) { Text("This directory").tag(String?.none) }
-        ForEach(projects) { Text($0.name).tag($0.path == home ? nil : Optional($0.path)) }
-      }
+      editing.projectPicker
     } label: {
-      SplitChipLabel(symbol: "folder", text: projectName)
+      SplitChipLabel(symbol: "folder", text: editing.projectName)
     }
 
     Menu {
-      Picker("Workflow", selection: moving(\.runsAs)) {
-        Text("Project's workflow").tag(RunsAs.auto)
-        Text("Chat").tag(RunsAs.chat)
-        ForEach(workflows?.choices ?? []) { Text($0.name).tag(RunsAs.workflow($0.id)) }
-      }
+      editing.workflowPicker
     } label: {
-      SplitChipLabel(symbol: "arrow.triangle.branch", text: workflowName)
+      SplitChipLabel(symbol: "arrow.triangle.branch", text: editing.workflowName)
     }
 
     if let stop { stopChip(stop) }
@@ -85,16 +75,17 @@ struct SplitLineChoices: View {
     .choiceSheet(isPresented: $pickingModel) {
       ModelPickerSheet(
         selected: line.model?.reference,
-        useDefault: { set(\.model, nil) }, unsetName: "This conversation's model"
+        useDefault: { editing.set(\.model, nil) }, unsetName: "This conversation's model"
       ) { option in
-        set(\.model, ChosenModel(option, thinking: thinking))
+        editing.set(\.model, ChosenModel(option, thinking: thinking))
       }
     }
 
     if let option, line.model != nil, option.thinkingLevels.count > 1 {
       Menu {
         Picker(
-          "Thinking", selection: Binding(get: { thinking }, set: { set(\.model, ChosenModel(option, thinking: $0)) })
+          "Thinking",
+          selection: Binding(get: { thinking }, set: { editing.set(\.model, ChosenModel(option, thinking: $0)) })
         ) {
           ForEach(option.thinkingLevels, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
         }
@@ -106,6 +97,7 @@ struct SplitLineChoices: View {
     if !members.isEmpty || line.instance != nil { instanceChoice }
   }
 
+  private var line: SplitLine { editing.line }
   private var members: [LinkMember] { model.runPlaces(in: app) }
 
   private var instanceName: String {
@@ -116,44 +108,12 @@ struct SplitLineChoices: View {
 
   private var instanceChoice: some View {
     Menu {
-      Toggle("This instance", isOn: runs(on: nil))
-
-      ForEach(members) { member in
-        let answer = RunTarget(member, answer: places.answer(member.url, on: line.project ?? home))
-
-        Toggle(isOn: runs(on: member.url)) {
-          Text(member.name)
-          Text(answer.status)
-        }
-        .disabled(!answer.pickable)
-      }
+      editing.instanceToggles(members, places: places)
     } label: {
       SplitChipLabel(symbol: "desktopcomputer", text: instanceName)
     }
     .accessibilityLabel("Instance")
     .accessibilityValue(instanceName)
-  }
-
-  private func runs(on instance: String?) -> Binding<Bool> {
-    let place = moving(\.instance)
-
-    return Binding(get: { place.wrappedValue == instance }, set: { _ in place.wrappedValue = instance })
-  }
-
-  private var projects: [Project] { app.dashboard?.projects ?? [] }
-
-  private var projectName: String {
-    guard let path = line.project ?? home else { return "This directory" }
-
-    return projects.first { $0.path == path }?.name ?? URL(fileURLWithPath: path).lastPathComponent
-  }
-
-  private var workflowName: String {
-    switch line.runsAs {
-    case .auto: "Project's workflow"
-    case .chat: "Chat"
-    case .workflow(let id): workflows?.name(of: id) ?? id
-    }
   }
 
   private var option: ModelOption? {
@@ -168,30 +128,13 @@ struct SplitLineChoices: View {
     return option?.shortName ?? model.modelId
   }
 
-  private func moving<Value>(_ field: WritableKeyPath<SplitLine, Value>) -> Binding<Value> {
-    Binding(
-      get: { line[keyPath: field] },
-      set: { value in
-        var next = line
-
-        next[keyPath: field] = value
-        next.stopsAfter = nil
-        change(next)
-      })
-  }
-
-  private func set<Value>(_ field: WritableKeyPath<SplitLine, Value>, _ value: Value) {
-    var next = line
-
-    next[keyPath: field] = value
-    change(next)
-  }
-
   @ViewBuilder
   private func stopChip(_ stop: SplitStop) -> some View {
     if let stages = stop.stages, !stages.isEmpty {
       Menu {
-        Picker("Stops after", selection: Binding(get: { line.stopsAfter ?? "" }, set: { set(\.stopsAfter, $0) })) {
+        Picker(
+          "Stops after", selection: Binding(get: { line.stopsAfter ?? "" }, set: { editing.set(\.stopsAfter, $0) })
+        ) {
           ForEach(stages) { Text($0.name).tag($0.id) }
         }
       } label: {

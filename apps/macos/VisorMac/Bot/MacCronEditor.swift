@@ -242,11 +242,7 @@ struct MacCronEditor: View {
       .foregroundStyle(Palette.text)
   }
 
-  private var projects: [String] {
-    let known = (app.dashboard?.projects ?? []).map(\.path)
-
-    return known + [draft.project].compactMap { $0 }.filter { !known.contains($0) }
-  }
+  private var projects: [String] { draft.projects(among: app.dashboard?.projects ?? []) }
 
   private func scriptLabel(_ scripts: Dashboard.Scripts) -> String {
     guard let chosen = draft.script else { return "No script" }

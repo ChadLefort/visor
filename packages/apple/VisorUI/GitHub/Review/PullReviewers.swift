@@ -21,7 +21,6 @@ enum PullReviewers {
 #if os(iOS)
   struct PullReviewersSection: View {
     @Environment(AppModel.self) private var app
-    let repository: String
     let detail: GithubPullDetail
     let changed: () async -> Void
     @State private var picking = false
@@ -45,7 +44,7 @@ enum PullReviewers {
         }
         .cardTitle()
         .sheet(isPresented: $picking) {
-          ReviewerPickerSheet(repository: repository, detail: detail, changed: changed)
+          ReviewerPickerSheet(detail: detail, changed: changed)
         }
 
         SwipeCard(inset: 50) {
@@ -113,26 +112,17 @@ enum PullReviewers {
   struct ReviewerPickerSheet: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
-    let repository: String
-    let number: Int
-    let taken: Set<String>
+    let detail: GithubPullDetail
     let changed: () async -> Void
-    @State private var chosen: Set<String>
-    @State private var query = ""
-    @State private var people = Resource<[GithubReviewerCandidate]>()
-    @State private var busy: Set<String> = []
+    @State private var reviewers: PullReviewerPicks
 
-    init(repository: String, detail: GithubPullDetail, changed: @escaping () async -> Void) {
-      let choices = detail.reviewerChoices
-
-      self.repository = repository
-      number = detail.pull.number
-      taken = choices.taken
+    init(detail: GithubPullDetail, changed: @escaping () async -> Void) {
+      self.detail = detail
       self.changed = changed
-      _chosen = State(initialValue: choices.chosen)
+      _reviewers = State(initialValue: PullReviewerPicks(detail))
     }
 
-    private var found: [GithubReviewerCandidate] { (people.value ?? []).filter { !taken.contains($0.login) } }
+    private var found: [GithubReviewerCandidate] { reviewers.found(for: detail) }
 
     var body: some View {
       NavigationStack {
@@ -149,15 +139,15 @@ enum PullReviewers {
                 }
                 Spacer()
 
-                if busy.contains(person.login) {
+                if reviewers.picks.busy.contains(person.login) {
                   MascotDashes(color: Palette.accent)
-                } else if chosen.contains(person.login) {
+                } else if reviewers.picks.picked.contains(person.login) {
                   Image(systemName: "checkmark").foregroundStyle(Palette.accent)
                 }
               }
             }
-            .disabled(busy.contains(person.login))
-            .accessibilityAddTraits(chosen.contains(person.login) ? .isSelected : [])
+            .disabled(reviewers.picks.busy.contains(person.login))
+            .accessibilityAddTraits(reviewers.picks.picked.contains(person.login) ? .isSelected : [])
           }
           .listRowBackground(Palette.panel)
         }
@@ -165,43 +155,23 @@ enum PullReviewers {
         .scrollEdgeFades()
         .navigationTitle("Request a reviewer")
         .inlineBarTitle()
-        .searchBar { SearchField("Search people", text: $query) }
+        .searchBar { SearchField("Search people", text: Bindable(reviewers.picks).query) }
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         .overlay {
-          if people.value != nil, found.isEmpty {
+          if reviewers.people.value != nil, found.isEmpty {
             ContentUnavailableView("Nobody matches", systemImage: "person.crop.circle.badge.questionmark")
           } else {
-            ResourceStatus(resource: people, failure: "Can't search people")
+            ResourceStatus(resource: reviewers.people, failure: "Can't search people")
           }
         }
-        .task(id: query) {
-          let typed = query.trimmingCharacters(in: .whitespaces)
-
-          await people.load(after: typed.isEmpty ? .zero : LinkSearch.pause, app.client) {
-            try await GitHubService.reviewerCandidates(repository, number, query: typed).run(on: $0)
-          }
-        }
+        .task(id: reviewers.picks.query) { await reviewers.search(for: detail.pull, app) }
       }
       .drawer()
       .failureAlert()
     }
 
     private func toggle(_ login: String) async {
-      let asking = !chosen.contains(login)
-
-      busy.insert(login)
-
-      defer { busy.remove(login) }
-
-      let done: Void? = await app.attempt(
-        asking ? "Couldn't ask \(login) to review" : "Couldn't take back the review request for \(login)",
-        GitHubService.changeReviewer(repository, number, asking ? .request : .remove, login: login, team: nil))
-
-      guard done != nil else { return }
-
-      if asking { chosen.insert(login) } else { chosen.remove(login) }
-
-      await changed()
+      await reviewers.toggle(login, on: detail.pull, app, changed: changed)
     }
   }
 #endif

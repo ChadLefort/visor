@@ -5,21 +5,15 @@ struct SplitSheet: View {
   @Environment(AppModel.self) private var app
   @Environment(ConversationModel.self) private var model
   private let close = DetailDismiss()
-  @State private var draft: Draft?
   @State private var workflows: RunWorkflows?
   @State private var places = SplitPlaces()
-  @State private var submission = Submission()
+  @State private var edits = ProposalEditing<SplitEdit>()
   @State private var editing: PartEdit?
   @State private var removing: SplitLine?
 
-  private struct Draft {
-    let basis: [SplitLine]
-    let lines: [SplitLine]
-  }
-
   private var split: Split? { model.split }
-  private var proposed: [SplitLine] { split?.proposal?.lines ?? [] }
-  private var lines: [SplitLine] { draft.flatMap { $0.basis == proposed ? $0.lines : nil } ?? proposed }
+  private var proposed: SplitEdit { SplitEdit(lines: split?.proposal?.lines ?? []) }
+  private var lines: [SplitLine] { edits.edit(over: proposed).lines }
   private var chat: Bool { split?.chat ?? false }
 
   private var projects: Set<String> {
@@ -54,7 +48,7 @@ struct SplitSheet: View {
       do {
         workflows = try await RunWorkflows.load(client)
       } catch {
-        submission.problem = error.localizedDescription
+        edits.problem = error.localizedDescription
       }
     }
     .task { if app.catalog.models.isEmpty { await app.catalog.load() } }
@@ -64,7 +58,13 @@ struct SplitSheet: View {
         try? await Task.sleep(for: RunPoll.instances)
       }
     }
-    .onChange(of: proposed.isEmpty) { _, empty in if empty { close() } }
+    .onChange(of: proposed.lines.isEmpty) { _, empty in
+      if empty {
+        edits.discard()
+        close()
+      }
+    }
+    .onDisappear { Task { [edits, model] in await edits.saveNow(in: model) } }
     .detailSheet(item: $editing) { PartEditor(edit: $0, save: save) }
   }
 
@@ -73,9 +73,9 @@ struct SplitSheet: View {
       VStack(spacing: 10) { ForEach(lines) { row($0) } }
     }
     .scrollEdgeFades()
-    .disabled(submission.sending)
+    .disabled(edits.starting)
 
-    if let problem = submission.problem {
+    if let problem = edits.problem {
       Text(problem).font(.footnote).foregroundStyle(Palette.red)
     }
   }
@@ -87,8 +87,10 @@ struct SplitSheet: View {
       remove: { removing = line }
     ) {
       SplitLineChoices(
-        line: line, home: model.ticket?.repository, workflows: workflows, stop: stop(line), places: places,
-        change: { next in change(lines.map { $0.id == next.id ? next : $0 }) })
+        editing: SplitLineEditing(
+          line: line, home: model.ticket?.repository, chat: chat, projects: app.dashboard?.projects ?? [],
+          workflows: workflows, change: { next in change(lines.map { $0.id == next.id ? next : $0 }) }),
+        stop: stop(line), places: places)
     }
     .confirmationDialog("Remove this part?", isPresented: $removing.presents(line), titleVisibility: .visible) {
       Button("Remove", role: .destructive) { change(lines.filter { $0.id != line.id }) }
@@ -112,7 +114,7 @@ struct SplitSheet: View {
         .controlSize(.large)
         .disabled(held != nil)
       }
-      .disabled(submission.sending || lines.isEmpty)
+      .disabled(edits.starting || lines.isEmpty)
 
       Text(held ?? "Or reply to change the split.").font(.caption).foregroundStyle(Palette.dim)
     }
@@ -150,28 +152,10 @@ struct SplitSheet: View {
   }
 
   private func change(_ next: [SplitLine]) {
-    draft = Draft(basis: proposed, lines: next)
-    let key = model.key
-
-    attempt { client in try await client.save(SplitEdit(lines: next), in: key) }
+    edits.change(to: SplitEdit(lines: next), over: proposed, in: model)
   }
 
   private func start() {
-    let lines = lines
-    let edited = lines != proposed
-    let key = model.key
-
-    attempt { client in
-      if edited { try await client.save(SplitEdit(lines: lines), in: key) }
-
-      try await client.start(SplitEdit(lines: lines), in: key)
-      close()
-    }
-  }
-
-  private func attempt(_ action: @escaping @MainActor (VisorClient) async throws -> Void) {
-    guard let client = model.client else { return }
-
-    submission.run { try await action(client) }
+    Task { if await edits.start(SplitEdit(lines: lines), in: model) { close() } }
   }
 }

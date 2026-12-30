@@ -22,7 +22,9 @@ struct GithubView: View {
         }
       }
 
-      historyNote
+      if !list.chosenHistory.isEmpty {
+        GithubHistoryNote(list: list).font(.footnote).padding(.horizontal, 16).padding(.top, 16)
+      }
 
       if list.tab == .actions {
         ForEach(list.runsByRepository(app.queries), id: \.repository) { group in
@@ -53,26 +55,10 @@ struct GithubView: View {
     }
     .toolbar { ToolbarItem(placement: .topBarTrailing) { list.filterMenu(app.queries) } }
     .searchInBar(list.tab == .actions ? "Filter runs" : "Filter pull requests", text: $list.filter)
-    .overlay { overlay }
+    .overlay { GithubListStatus(list: list) }
     .ringRefreshable { await list.refresh(app.queries) }
     .task(id: list.historyKey) { await list.watch(app.queries) }
     .onChange(of: list.tab) { list.tabChanged() }
-  }
-
-  @ViewBuilder
-  private var historyNote: some View {
-    if !list.chosenHistory.isEmpty {
-      let names = list.chosenHistory.map(\.rawValue).joined(separator: " and ")
-
-      Text(
-        list.historyProblem(app.queries).map { "Can't read \(names) pull requests: \($0)" }
-          ?? "The most recently updated \(names) pull requests."
-      )
-      .font(.footnote)
-      .foregroundStyle(list.historyProblem(app.queries) == nil ? Palette.dim : Palette.red)
-      .padding(.horizontal, 16)
-      .padding(.top, 16)
-    }
   }
 
   @ViewBuilder
@@ -100,24 +86,6 @@ struct GithubView: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Based on \(base)")
       }
-    }
-  }
-
-  @ViewBuilder
-  private var overlay: some View {
-    if !list.loaded(app.queries) {
-      if list.tab == .actions {
-        ResourceStatus(resource: list.runsRead(app.queries), failure: "Can't read GitHub", ghosted: true)
-      } else if list.tab == .all {
-        ResourceStatus(resource: list.overviewRead(app.queries), failure: "Can't read GitHub", ghosted: true)
-      } else {
-        ResourceStatus(resource: list.overviewRead(app.queries), failure: "Can't read GitHub", ghosted: true)
-      }
-    } else if list.empty(app.queries) {
-      ContentUnavailableView(
-        list.narrowed ? "Nothing matches" : "Nothing here",
-        systemImage: list.tab == .actions ? "play.circle" : "arrow.triangle.pull",
-        description: Text(list.emptyNote))
     }
   }
 }

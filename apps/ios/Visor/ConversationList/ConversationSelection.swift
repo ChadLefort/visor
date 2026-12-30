@@ -12,8 +12,7 @@ private struct ConversationSelection: ViewModifier {
   let list: ConversationList
   let shown: [Ticket]
   @Binding var picked: Set<String>
-  @State private var removal: Removal?
-  @State private var preparing = false
+  @State private var removal = RemovalPrompt()
 
   private var selecting: Bool { app.selecting == list }
 
@@ -60,17 +59,7 @@ private struct ConversationSelection: ViewModifier {
       .onDisappear {
         if selecting { app.selecting = nil }
       }
-      .confirmationDialog(
-        removal?.title ?? "", isPresented: Binding(get: { removal != nil }, set: { if !$0 { removal = nil } }),
-        titleVisibility: .visible, presenting: removal
-      ) { removal in
-        Button("Remove", role: .destructive) {
-          app.performEach(removal.requests)
-          finish()
-        }
-      } message: { removal in
-        Text(removal.outcome)
-      }
+      .removalPrompt(removal, in: app, removed: finish)
   }
 
   @ToolbarContentBuilder private func bar(_ rows: [PickedRow]) -> some ToolbarContent {
@@ -89,21 +78,10 @@ private struct ConversationSelection: ViewModifier {
 
     ToolbarItem(placement: .bottomBar) {
       Button("Remove", systemImage: "trash", role: .destructive) {
-        if let plan { prepare(plan) }
+        if let plan { removal.prepare(plan, in: app) }
       }
       .tint(Palette.red)
-      .disabled(plan == nil || preparing)
-    }
-  }
-
-  private func prepare(_ plan: RemovalPlan) {
-    guard let client = app.client else { return }
-
-    preparing = true
-
-    Task {
-      removal = await plan.removal(asking: app, on: client)
-      preparing = false
+      .disabled(plan == nil || removal.preparing)
     }
   }
 

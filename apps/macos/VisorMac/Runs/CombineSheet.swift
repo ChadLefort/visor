@@ -66,12 +66,8 @@ struct CombineSheet: View {
   }
 
   private func combine() {
-    guard let client = model.client else { return }
-
-    let (keys, stage, key) = (ticked, stopsAfter, model.key)
-
-    submission.run {
-      try await client.combineRuns(keys, of: key, stopsAfter: stage)
+    model.submit(submission) { [ticked, stopsAfter] client, key in
+      try await client.combineRuns(ticked, of: key, stopsAfter: stopsAfter)
       dismiss()
     }
   }

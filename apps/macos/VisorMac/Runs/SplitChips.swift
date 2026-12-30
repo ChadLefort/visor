@@ -2,42 +2,30 @@ import SwiftUI
 import VisorKit
 
 struct SplitChips: View {
-  @Environment(AppModel.self) private var app
-  let line: SplitLine
-  let home: String?
-  let chat: Bool
-  let workflows: RunWorkflows?
+  let editing: SplitLineEditing
   let stop: SplitStops?
   let members: [LinkMember]
   let places: SplitPlaces
-  let change: (SplitLine) -> Void
+
+  private var line: SplitLine { editing.line }
 
   var body: some View {
     WrappingRow(spacing: 6) {
-      ChoiceChip(title: "Project", symbol: "folder", name: projectName) {
-        Picker("Project", selection: placing(\.project)) {
-          if !projects.contains(where: { $0.path == home }) { Text("This directory").tag(String?.none) }
-          ForEach(projects) { Text($0.name).tag($0.path == home ? nil : Optional($0.path)) }
-        }
-      }
+      ChoiceChip(title: "Project", symbol: "folder", name: editing.projectName) { editing.projectPicker }
 
-      ChoiceChip(title: "Workflow", symbol: "point.3.connected.trianglepath.dotted", name: workflowName) {
-        Picker("Workflow", selection: placing(\.runsAs)) {
-          Text("Project's workflow").tag(RunsAs.auto)
-          Text("Chat").tag(RunsAs.chat)
-          ForEach(workflows?.choices ?? []) { Text($0.name).tag(RunsAs.workflow($0.id)) }
-        }
+      ChoiceChip(title: "Workflow", symbol: "point.3.connected.trianglepath.dotted", name: editing.workflowName) {
+        editing.workflowPicker
       }
 
       if let stop {
         ChoiceChip(title: "Stops after", symbol: "flag", name: "Stops after \(stop.name)") {
-          Picker("Stops after", selection: Binding(get: { stop.at }, set: { set(\.stopsAfter, $0) })) {
+          Picker("Stops after", selection: Binding(get: { stop.at }, set: { editing.set(\.stopsAfter, $0) })) {
             ForEach(stop.stages) { Text($0.name).tag($0.id) }
           }
         }
       }
 
-      ModelChips(model: line.model, unset: "This conversation's model") { set(\.model, $0) }
+      ModelChips(model: line.model, unset: "This conversation's model") { editing.set(\.model, $0) }
 
       if !members.isEmpty { instanceChip }
     }
@@ -48,17 +36,7 @@ struct SplitChips: View {
     let chosen = members.first { $0.url == line.instance }
 
     return Menu {
-      Toggle("This instance", isOn: runs(on: nil))
-
-      ForEach(members) { member in
-        let answer = RunTarget(member, answer: places.answer(member.url, on: line.project ?? home))
-
-        Toggle(isOn: runs(on: member.url)) {
-          Text(member.name)
-          Text(answer.status)
-        }
-        .disabled(!answer.pickable)
-      }
+      editing.instanceToggles(members, places: places)
     } label: {
       if let chosen {
         HStack(spacing: 6) {
@@ -73,47 +51,6 @@ struct SplitChips: View {
     }
     .boardPopUp()
     .accessibilityLabel("Instance")
-  }
-
-  private var projects: [Project] { app.dashboard?.projects ?? [] }
-
-  private var projectName: String {
-    guard let path = line.project ?? home else { return "This directory" }
-
-    return projects.first { $0.path == path }?.name ?? "This directory"
-  }
-
-  private var workflowName: String {
-    switch line.runsAs {
-    case .auto: "Project's workflow"
-    case .chat: "Chat"
-    case .workflow(let id): workflows?.name(of: id) ?? id
-    }
-  }
-
-  private func runs(on instance: String?) -> Binding<Bool> {
-    let place = placing(\.instance)
-
-    return Binding(get: { place.wrappedValue == instance }, set: { _ in place.wrappedValue = instance })
-  }
-
-  private func placing<Value>(_ field: WritableKeyPath<SplitLine, Value>) -> Binding<Value> {
-    Binding(
-      get: { line[keyPath: field] },
-      set: { value in
-        var next = line
-
-        next[keyPath: field] = value
-        if chat { next.stopsAfter = nil }
-        change(next)
-      })
-  }
-
-  private func set<Value>(_ field: WritableKeyPath<SplitLine, Value>, _ value: Value) {
-    var next = line
-
-    next[keyPath: field] = value
-    change(next)
   }
 }
 

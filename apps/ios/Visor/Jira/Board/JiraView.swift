@@ -21,7 +21,10 @@ struct JiraView: View {
       .onSubmit { Task { await page.search(app) } }
       .onChange(of: page.narrowing.text) { if page.narrowing.text.isEmpty { page.results = nil } }
       .toolbar { ToolbarItem(placement: .topBarTrailing) { filters } }
-      .overlay { overlay }
+      .overlay {
+        JiraBoardStatus(
+          page: page, showsBoard: page.results == nil && !page.searching, backlog: showsBacklog, settings: "Connectors")
+      }
       .task(id: "\(page.model.choice) \(page.boards(app) != nil)") { await page.watch(app) }
       .sheet(item: $moving) { issue in
         JiraMoveSheet(key: issue.key, status: issue.status, board: page.model)
@@ -34,15 +37,7 @@ struct JiraView: View {
           await page.refresh(app)
         }
       }
-      .confirmationDialog(
-        drag.choice.map { "Move \($0.issue.key) to" } ?? "", isPresented: drag.choosing, titleVisibility: .visible,
-        // Read here, not only in the binding, so the dialog opens once the drag stops carrying.
-        presenting: drag.asking ? drag.choice : nil
-      ) { choice in
-        ForEach(choice.moves) { move in
-          Button(move.status) { Task { await page.take(move, for: choice.issue, noting: choice.column, app: app) } }
-        }
-      }
+      .jiraMoveDialog(page, in: app)
       .sensoryFeedback(.impact(weight: .medium), trigger: drag.lifted) { _, lifted in lifted != nil }
       .sensoryFeedback(.success, trigger: drag.dropped)
       .sensoryFeedback(.error, trigger: drag.refused)
@@ -142,24 +137,6 @@ struct JiraView: View {
       }
     }
     .listRowBackground(Palette.panel)
-  }
-
-  @ViewBuilder
-  private var overlay: some View {
-    if let reading = page.reading(app), reading.issues.value == nil {
-      ResourceStatus(resource: reading.issues, failure: "Can't read Jira", ghosted: true)
-    } else if page.reading(app) == nil {
-      ResourceStatus(resource: app.queries[SettingsService.snapshot], failure: "Can't read Jira", ghosted: true)
-    } else if let board, page.results == nil, !page.searching,
-      page.shownColumns(board, cards: page.cards(board, app), backlog: showsBacklog).allSatisfy(\.issues.isEmpty)
-    {
-      ContentUnavailableView(
-        "Nothing here", systemImage: "rectangle.split.3x1",
-        description: Text(
-          page.narrowing.text.isEmpty && !page.narrowing.narrows
-            ? "The board has no issues to show. Settings, Connectors shows whether Jira is connected."
-            : "Nothing on the board matches."))
-    }
   }
 
   private func drop(_ keys: [String], on column: String, cards: [JiraIssue], board: JiraBoard, reveal: Bool = false) {

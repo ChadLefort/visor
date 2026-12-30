@@ -41,16 +41,11 @@ struct JiraView: View {
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .pageTitle("Jira", subtitle: subtitle)
     .onChange(of: page.narrowing.text) { if page.narrowing.text.isEmpty { page.results = nil } }
-    .overlay { overlay }
-    .task(id: "\(page.model.choice) \(page.boards(app) != nil)") { await page.watch(app) }
-    .confirmationDialog(
-      drag.choice.map { "Move \($0.issue.key) to" } ?? "", isPresented: drag.choosing, titleVisibility: .visible,
-      presenting: drag.asking ? drag.choice : nil
-    ) { choice in
-      ForEach(choice.moves) { move in
-        Button(move.status) { Task { await page.take(move, for: choice.issue, noting: choice.column, app: app) } }
-      }
+    .overlay {
+      JiraBoardStatus(page: page, showsBoard: shown == .board, backlog: showsBacklog, settings: "Jira")
     }
+    .task(id: "\(page.model.choice) \(page.boards(app) != nil)") { await page.watch(app) }
+    .jiraMoveDialog(page, in: app)
   }
 
   private var top: some View {
@@ -254,24 +249,6 @@ struct JiraView: View {
       board: board, filter: $page.narrowing, showsBacklog: $showsBacklog,
       backlogCount: page.backlogCount(app),
       types: page.narrowing.types(shown: shown))
-  }
-
-  @ViewBuilder
-  private var overlay: some View {
-    if let reading = page.reading(app), reading.issues.value == nil {
-      ResourceStatus(resource: reading.issues, failure: "Can't read Jira", ghosted: true)
-    } else if page.reading(app) == nil {
-      ResourceStatus(resource: app.queries[SettingsService.snapshot], failure: "Can't read Jira", ghosted: true)
-    } else if let board, shown == .board,
-      page.shownColumns(board, cards: page.cards(board, app), backlog: showsBacklog).allSatisfy(\.issues.isEmpty)
-    {
-      ContentUnavailableView(
-        "Nothing here", systemImage: "rectangle.split.3x1",
-        description: Text(
-          page.narrowing.text.isEmpty && !page.narrowing.narrows
-            ? "The board has no issues to show. Settings, Jira shows whether Jira is connected."
-            : "Nothing on the board matches."))
-    }
   }
 }
 

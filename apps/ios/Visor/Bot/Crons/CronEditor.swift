@@ -83,11 +83,7 @@ struct CronEditor: View {
     .listRowBackground(Palette.panel)
   }
 
-  private var projects: [String] {
-    let known = (app.dashboard?.projects ?? []).map(\.path)
-
-    return known + [draft.project].compactMap { $0 }.filter { !known.contains($0) }
-  }
+  private var projects: [String] { draft.projects(among: app.dashboard?.projects ?? []) }
 
   private func save() {
     let body = draft.body(for: cron)

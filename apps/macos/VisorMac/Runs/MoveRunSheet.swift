@@ -11,11 +11,7 @@ struct MoveRunSheet: View {
   @State private var target: String?
   @State private var submission = Submission()
 
-  private var targets: [RunTarget] {
-    model.runPlaces(in: app).filter { $0.url != run.instance?.url }.map { member in
-      RunTarget(member, answer: answers?.instances.first { $0.url == member.url })
-    }
-  }
+  private var targets: [RunTarget] { model.moveTargets(for: run, answers: answers, in: app) }
 
   var body: some View {
     ConfirmSheet(
@@ -66,12 +62,10 @@ struct MoveRunSheet: View {
   }
 
   private func move() {
-    guard let client = model.client, let target else { return }
+    guard let target else { return }
 
-    let (moved, key) = (run.key, model.key)
-
-    submission.run {
-      try await client.moveRun(moved, of: key, to: target)
+    model.submit(submission) { [run] client, key in
+      try await client.moveRun(run.key, of: key, to: target)
       dismiss()
     }
   }

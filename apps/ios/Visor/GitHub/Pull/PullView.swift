@@ -61,7 +61,9 @@ struct PullView: View {
       }
       .sheet(item: $merging) { choice in
         if let detail, let merge = detail.merge {
-          PullMergeSheet(repository: repository, detail: detail, merge: merge, choice: choice) { outcome in
+          PullMergeSheet(
+            plan: PullMergePlan(repository: repository, detail: detail, merge: merge, choice: choice)
+          ) { outcome in
             mergeNote = outcome.note
             await load()
           }
@@ -98,7 +100,7 @@ struct PullView: View {
         checks(detail)
       }
 
-      PullReviewersSection(repository: repository, detail: detail) { await load() }
+      PullReviewersSection(detail: detail) { await load() }
 
       PullLabelsSection(repository: repository, detail: detail) { await load() }
 

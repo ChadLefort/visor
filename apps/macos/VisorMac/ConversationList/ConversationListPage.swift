@@ -11,8 +11,7 @@ struct ConversationListPage<Content: View, Aside: View>: View {
   var opens: [String: () -> Void] = [:]
   @ViewBuilder let content: Content
   @ViewBuilder var aside: Aside
-  @State private var removal: Removal?
-  @State private var preparing = false
+  @State private var removal = RemovalPrompt()
 
   var body: some View {
     let rows = PickedRow.all(shown, picked: picked, app)
@@ -53,17 +52,7 @@ struct ConversationListPage<Content: View, Aside: View>: View {
       if rows.count > 1 { bar(picker, count: rows.count) }
     }
     .animation(DeskMotion.enter, value: rows.count > 1)
-    .confirmationDialog(
-      removal?.title ?? "", isPresented: Binding(get: { removal != nil }, set: { if !$0 { removal = nil } }),
-      titleVisibility: .visible, presenting: removal
-    ) { removal in
-      Button("Remove", role: .destructive) {
-        app.performEach(removal.requests)
-        picked = []
-      }
-    } message: { removal in
-      Text(removal.outcome)
-    }
+    .removalPrompt(removal, in: app) { picked = [] }
   }
 
   private func tap(_ key: String) {
@@ -91,7 +80,7 @@ struct ConversationListPage<Content: View, Aside: View>: View {
     var remove: (@MainActor () -> Void)?
 
     if let plan = RemovalPlan(rows, dashboard: app.dashboard) {
-      remove = { prepare(plan) }
+      remove = { removal.prepare(plan, in: app) }
     }
 
     return ConversationPicker(
@@ -114,7 +103,7 @@ struct ConversationListPage<Content: View, Aside: View>: View {
       Button("Remove", systemImage: "trash", role: .destructive) { picker.remove?() }
         .keyboardShortcut(.delete, modifiers: .command)
         .foregroundStyle(Palette.red)
-        .disabled(picker.remove == nil || preparing)
+        .disabled(picker.remove == nil || removal.preparing)
 
       Button("Done") { picked = [] }.keyboardShortcut(.cancelAction).buttonStyle(DeskGroupButtonStyle(prominent: true))
     }
@@ -132,17 +121,6 @@ struct ConversationListPage<Content: View, Aside: View>: View {
   private func run(_ action: BulkAction) {
     app.performEach(action.requests)
     picked = []
-  }
-
-  private func prepare(_ plan: RemovalPlan) {
-    guard let client = app.client else { return }
-
-    preparing = true
-
-    Task {
-      removal = await plan.removal(asking: app, on: client)
-      preparing = false
-    }
   }
 }
 

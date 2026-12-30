@@ -31,12 +31,10 @@ struct CarryOnSheet: View {
   }
 
   private func carryOn() {
-    guard let client = model.client, let stage = stage?.id else { return }
+    guard let stage = stage?.id else { return }
 
-    let (carried, key) = (run.key, model.key)
-
-    submission.run {
-      try await client.carryOn(carried, of: key, to: stage)
+    model.submit(submission) { [run] client, key in
+      try await client.carryOn(run.key, of: key, to: stage)
       dismiss()
     }
   }

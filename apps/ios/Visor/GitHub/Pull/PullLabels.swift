@@ -59,31 +59,18 @@ struct PullLabelsSection: View {
 struct PullLabelsSheet: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss
-  let repository: String
-  let number: Int
   let changed: () async -> Void
-  @State private var picked: Set<String>
-  @State private var all = Resource<[GithubLabel]>()
-  @State private var query = ""
-  @State private var busy: Set<String> = []
+  @State private var labels: PullLabelPicks
 
   init(repository: String, number: Int, labels: [GithubLabel], changed: @escaping () async -> Void) {
-    self.repository = repository
-    self.number = number
     self.changed = changed
-    _picked = State(initialValue: Set(labels.map(\.name)))
-  }
-
-  private var shown: [GithubLabel] {
-    let typed = query.trimmingCharacters(in: .whitespaces)
-
-    return (all.value ?? []).filter { typed.isEmpty || $0.name.localizedStandardContains(typed) }
+    _labels = State(initialValue: PullLabelPicks(repository: repository, number: number, labels: labels))
   }
 
   var body: some View {
     NavigationStack {
       List {
-        ForEach(shown, id: \.name) { label in
+        ForEach(labels.shown, id: \.name) { label in
           Button {
             Task { await toggle(label) }
           } label: {
@@ -98,15 +85,15 @@ struct PullLabelsSheet: View {
 
               Spacer()
 
-              if busy.contains(label.name) {
+              if labels.picks.busy.contains(label.name) {
                 MascotDashes(color: Palette.accent)
-              } else if picked.contains(label.name) {
+              } else if labels.picks.picked.contains(label.name) {
                 Image(systemName: "checkmark").foregroundStyle(Palette.accent)
               }
             }
           }
-          .disabled(busy.contains(label.name))
-          .accessibilityAddTraits(picked.contains(label.name) ? .isSelected : [])
+          .disabled(labels.picks.busy.contains(label.name))
+          .accessibilityAddTraits(labels.picks.picked.contains(label.name) ? .isSelected : [])
         }
         .listRowBackground(Palette.panel)
       }
@@ -114,36 +101,22 @@ struct PullLabelsSheet: View {
       .scrollEdgeFades()
       .navigationTitle("Labels")
       .inlineBarTitle()
-      .searchBar { SearchField("Filter labels", text: $query) }
+      .searchBar { SearchField("Filter labels", text: Bindable(labels.picks).query) }
       .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
       .overlay {
-        if all.value != nil, shown.isEmpty {
+        if labels.all.value != nil, labels.shown.isEmpty {
           ContentUnavailableView("No label matches", systemImage: "tag")
         } else {
-          ResourceStatus(resource: all, failure: "Can't read labels")
+          ResourceStatus(resource: labels.all, failure: "Can't read labels")
         }
       }
-      .task { await all.load(app.client) { _ in try await app.queries.fetch(GitHubService.labels(repository)) } }
+      .task { await labels.load(app) }
     }
     .drawer()
     .failureAlert()
   }
 
   private func toggle(_ label: GithubLabel) async {
-    let on = !picked.contains(label.name)
-
-    busy.insert(label.name)
-
-    defer { busy.remove(label.name) }
-
-    let done: Void? = await app.attempt(
-      on ? "Couldn't add the \(label.name) label" : "Couldn't take off the \(label.name) label",
-      GitHubService.changeLabel(repository, number, on ? .add : .remove, name: label.name))
-
-    guard done != nil else { return }
-
-    if on { picked.insert(label.name) } else { picked.remove(label.name) }
-
-    await changed()
+    await labels.toggle(label.name, app, changed: changed)
   }
 }
