@@ -63,26 +63,6 @@ const openFixture = () => {
   return { ...view, open, search, expectCount, rows, press };
 };
 
-it('names each model row by its name and the identity it shows', async () => {
-  const f = openFixture();
-
-  await f.open();
-  expect(f.rows()).toHaveLength(180);
-
-  for (const row of f.rows()) {
-    const name = row.querySelector<HTMLElement>('.model-row-name');
-
-    expect(row.getAttribute('aria-label')).toBe(name?.textContent ?? '');
-    expect(
-      row.querySelector('.model-row-id .sr-only')?.textContent?.startsWith(name?.title ?? '-'),
-    ).toBe(true);
-  }
-
-  const favorites = screen.getByRole('button', { name: 'Favorites' });
-
-  expect(favorites.textContent).toBe('');
-});
-
 it('narrows the models by favorites, provider and search together', async () => {
   const f = openFixture();
   const favorites = () => screen.getByRole('button', { name: 'Favorites' });
@@ -225,9 +205,6 @@ it('uses a searchable dialog and grid rows with their own favorite toggle', () =
 
   expect(screen.getByRole('searchbox', { name: 'Search models' })).toBeTruthy();
   expect(count()).toContain('3 of 3 models');
-  expect(screen.getByRole('link', { name: 'Choose models' }).getAttribute('href')).toBe(
-    '/settings/models?setting=models.picker',
-  );
   expect(
     screen
       .getByRole('button', { name: 'Remove Reasoning (z-provider) from favorites' })

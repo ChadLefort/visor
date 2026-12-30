@@ -7,7 +7,7 @@ import {
 import type { PaletteKey, Theme } from '@visor/shared/appearance/themes';
 import { Input } from '@visor/ui/controls/controls';
 import { Segmented } from '@visor/ui/controls/Segmented';
-import { SelectMenu } from '@visor/ui/controls/SelectMenu';
+import { SelectField } from '@visor/ui/controls/SelectField';
 import { useEffect } from 'react';
 import type { FC } from 'react';
 import {
@@ -18,9 +18,7 @@ import {
   Dialog,
   DialogTrigger,
   Label,
-  ListBoxItem,
   Popover,
-  Select,
   TextField,
 } from 'react-aria-components';
 
@@ -84,24 +82,12 @@ const ThemeFields: FC<ThemeFieldsProps> = ({ draft, onChange }) => (
 );
 
 const SyntaxChoice: FC<ThemeFieldsProps> = ({ draft, onChange }) => (
-  <Select
-    className="field"
+  <SelectField
+    label="Code colors"
+    items={SYNTAX_THEMES.map(([id, name]) => ({ id, name }))}
     value={draft.syntax}
-    onChange={(key) => {
-      const syntax = SYNTAX_THEMES.find(([id]) => id === key)?.[0];
-
-      if (syntax) onChange({ ...draft, syntax });
-    }}
-  >
-    <Label>Code colors</Label>
-    <SelectMenu>
-      {SYNTAX_THEMES.map(([id, label]) => (
-        <ListBoxItem key={id} id={id}>
-          {label}
-        </ListBoxItem>
-      ))}
-    </SelectMenu>
-  </Select>
+    onChange={(syntax) => onChange({ ...draft, syntax })}
+  />
 );
 
 type ThemeEditorProps = ThemeFieldsProps & {

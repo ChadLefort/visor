@@ -8,7 +8,7 @@ import type {
 } from '@visor/frame-shared/wire/frame';
 import { Input } from '@visor/ui/controls/controls';
 import { Segmented } from '@visor/ui/controls/Segmented';
-import { SelectMenu } from '@visor/ui/controls/SelectMenu';
+import { SelectField } from '@visor/ui/controls/SelectField';
 import { Check, Plus, Search, X } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
@@ -19,7 +19,6 @@ import {
   ListBoxItem,
   ListBoxSection,
   SearchField,
-  Select,
   useFilter,
 } from 'react-aria-components';
 
@@ -75,16 +74,13 @@ const Menu: FC<{
   choices: Choice[];
   onChange: (id: string) => void;
 }> = ({ label, any, value, choices, onChange }) => (
-  <Select
+  <SelectField
     className="field se-menu"
     aria-label={label}
+    items={[{ id: '', name: any }, ...choices]}
     value={value}
-    onChange={(key) => onChange(String(key))}
-  >
-    <SelectMenu items={[{ id: '', name: any }, ...choices]}>
-      {(choice) => <ListBoxItem id={choice.id}>{choice.name}</ListBoxItem>}
-    </SelectMenu>
-  </Select>
+    onChange={onChange}
+  />
 );
 
 type Group = { id: string; name: string; options: FrameEntityOption[] };

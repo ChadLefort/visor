@@ -2,13 +2,13 @@ import { checkVimMapping, VIM_MAPPING_MODES } from '@visor/shared/code/vim-mappi
 import type { VimMapping, VimMappingMode } from '@visor/shared/code/vim-mappings';
 import { definition, parseKeybindings } from '@visor/shared/navigation/keybindings';
 import { IconButton, Input } from '@visor/ui/controls/controls';
-import { SelectMenu } from '@visor/ui/controls/SelectMenu';
+import { SelectField } from '@visor/ui/controls/SelectField';
 import { keyLabel, useKeymap } from '@visor/ui/keys/keymap';
 import { leaderKeysTaken } from '@visor/ui/keys/vim-leader';
 import { X } from 'lucide-react';
 import { useState } from 'react';
 import type { FC, KeyboardEvent } from 'react';
-import { Button, Label, ListBoxItem, Select, TextField } from 'react-aria-components';
+import { Button, Label, TextField } from 'react-aria-components';
 
 import { useDashboardPart } from '~/web/data/dashboard';
 import { useSaveKeybindings } from '~/web/keys/hooks';
@@ -18,9 +18,6 @@ const MODE_LABELS: Record<VimMappingMode, string> = {
   insert: 'Insert',
   visual: 'Visual',
 };
-
-const isMode = (value: unknown): value is VimMappingMode =>
-  VIM_MAPPING_MODES.some((mode) => mode === value);
 
 const sameKeys = (a: VimMapping, b: VimMapping) => a.mode === b.mode && a.from === b.from;
 
@@ -111,22 +108,12 @@ const useMappingForm = ({ onAdd }: AddProps) => {
 type ModeSelectProps = { mode: VimMappingMode; onChange: (mode: VimMappingMode) => void };
 
 const ModeSelect: FC<ModeSelectProps> = ({ mode, onChange }) => (
-  <Select
-    className="field"
+  <SelectField
+    label="Mode"
+    items={VIM_MAPPING_MODES.map((id) => ({ id, name: MODE_LABELS[id] }))}
     value={mode}
-    onChange={(key) => {
-      if (isMode(key)) onChange(key);
-    }}
-  >
-    <Label>Mode</Label>
-    <SelectMenu>
-      {VIM_MAPPING_MODES.map((name) => (
-        <ListBoxItem key={name} id={name} textValue={MODE_LABELS[name]}>
-          {MODE_LABELS[name]}
-        </ListBoxItem>
-      ))}
-    </SelectMenu>
-  </Select>
+    onChange={onChange}
+  />
 );
 
 const AddMapping: FC<AddProps> = (props) => {

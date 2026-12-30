@@ -1,13 +1,11 @@
 import { CALENDAR_SOURCES } from '@visor/shared/calendar/calendar-sources';
 import type { CalendarInfo, CalendarStyle } from '@visor/shared/calendar/calendar-sources';
 import { errorText } from '@visor/ui/api';
-import { SelectMenu } from '@visor/ui/controls/SelectMenu';
+import { SelectField } from '@visor/ui/controls/SelectField';
 import { Switch } from '@visor/ui/controls/Switch';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
-import { Bone } from '@visor/ui/feedback/Skeleton';
 import { useId } from 'react';
 import type { FC } from 'react';
-import { Label, ListBoxItem, Select, SelectValue } from 'react-aria-components';
 
 import { useCalendars } from '~/web/calendar/hooks';
 
@@ -105,25 +103,17 @@ const NewEventsField: FC<NewEventsFieldProps> = ({ calendars, value, onChange, d
   const chosen = writable.some((calendar) => calendar.key === value.newEventCalendar);
 
   return (
-    <Select
+    <SelectField
       className="field settings-narrow"
       name="newEventCalendar"
       data-setting-id="newEventCalendar"
-      value={chosen ? value.newEventCalendar : 'pi'}
+      label="New events go to"
+      items={writable.map(({ key, name }) => ({ id: key, name }))}
+      value={value.newEventCalendar && chosen ? value.newEventCalendar : 'pi'}
+      onChange={(newEventCalendar) => onChange({ newEventCalendar })}
       isDisabled={disabled || writable.length < 2}
-      onChange={(key) =>
-        onChange({ newEventCalendar: key === 'pi' || key === null ? undefined : String(key) })
-      }
-    >
-      <Label>New events go to</Label>
-      <SelectMenu shown={calendars ? <SelectValue /> : <Bone width="40%" />}>
-        {writable.map((calendar) => (
-          <ListBoxItem key={calendar.key} id={calendar.key}>
-            {calendar.name}
-          </ListBoxItem>
-        ))}
-      </SelectMenu>
-    </Select>
+      loading={!calendars}
+    />
   );
 };
 

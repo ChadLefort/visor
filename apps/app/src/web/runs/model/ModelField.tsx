@@ -1,14 +1,11 @@
 import { unavailableModel } from '@visor/shared/models/model-availability';
-import type { Unavailable } from '@visor/shared/models/model-availability';
-import type { AgentSettings, ModelOption, ThinkingLevel } from '@visor/shared/models/model-options';
-import type { ModelPickerPreferences } from '@visor/shared/models/model-preferences';
+import type { AgentSettings, ThinkingLevel } from '@visor/shared/models/model-options';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
 import { CRON_THINKING_LEVEL } from '@visor/shared/workflow/orchestration';
-import { SelectMenu } from '@visor/ui/controls/SelectMenu';
+import { SelectField } from '@visor/ui/controls/SelectField';
 import { Switch } from '@visor/ui/controls/Switch';
 import { Bone } from '@visor/ui/feedback/Skeleton';
-import type { FC } from 'react';
-import { Label, ListBoxItem, Select } from 'react-aria-components';
+import type { ComponentProps, FC } from 'react';
 
 import { useModelMarks } from './availability';
 import { useCatalogModel } from './catalog-model';
@@ -25,25 +22,13 @@ type ModelThinkingProps = {
 };
 
 const ModelThinking: FC<ModelThinkingProps> = ({ value, levels, onChange, disabled }) => (
-  <Select
-    className="field"
+  <SelectField
+    label="Thinking"
+    items={levels.map((level) => ({ id: level, name: level }))}
     value={value}
-    onChange={(key) => {
-      const level = levels.find((option) => option === key);
-
-      if (level) onChange(level);
-    }}
+    onChange={onChange}
     isDisabled={disabled}
-  >
-    <Label>Thinking</Label>
-    <SelectMenu>
-      {levels.map((level) => (
-        <ListBoxItem key={level} id={level}>
-          {level}
-        </ListBoxItem>
-      ))}
-    </SelectMenu>
-  </Select>
+  />
 );
 
 const FastLabel: FC<{ without?: string }> = ({ without }) => (
@@ -82,69 +67,55 @@ type ModelPurpose = {
   placeholder?: string;
 };
 
-type ModelFieldPickerProps = ModelPurpose & {
-  value: AgentSettings | null;
-  selected?: Pick<ModelOption, 'provider' | 'id' | 'name'>;
-  models: ModelOption[];
-  hidden?: ModelOption[];
-  preferences?: ModelPickerPreferences;
-  unavailable?: Unavailable;
-  meanwhile?: string;
-  marks?: ReturnType<typeof useModelMarks>;
-  onChange: (model: AgentSettings | null) => void;
-  disabled: boolean;
-};
+type ModelFieldPickerProps = Omit<ModelPurpose, 'purpose'> &
+  Omit<ComponentProps<typeof ModelPicker>, 'context' | 'onChange' | 'onClear'> & {
+    value: AgentSettings | null;
+    meanwhile?: string;
+    onChange: (model: AgentSettings | null) => void;
+  };
 
 const ModelFieldPicker: FC<ModelFieldPickerProps> = ({
   value,
-  selected,
-  models,
-  hidden,
-  preferences,
-  unavailable,
   meanwhile,
-  marks,
   onChange,
-  disabled,
-  purpose,
   chosen,
   fallback,
   placeholder = 'Use default model',
-}) => (
-  <div className="model-field-picker">
-    <span className="model-field-label">Model</span>
-    <ModelPicker
-      context="defaults"
-      purpose={purpose}
-      models={models}
-      hidden={hidden}
-      selected={selected}
-      placeholder={placeholder}
-      preferences={preferences}
-      unavailable={unavailable}
-      marks={marks}
-      isDisabled={disabled}
-      onChange={(model) =>
-        onChange({
-          provider: model.provider,
-          modelId: model.id,
-          thinkingLevel:
-            chooseThinkingLevel(model.thinkingLevels, value?.thinkingLevel) ?? CRON_THINKING_LEVEL,
-        })
-      }
-      onClear={() => onChange(null)}
-    />
-    {value && selected && unavailable ? (
-      <ModelUnavailable
-        model={{ ...value, name: selected.name }}
-        unavailable={unavailable}
-        meanwhile={meanwhile}
+  ...picker
+}) => {
+  const { selected, unavailable } = picker;
+  const note = value ? chosen : fallback;
+
+  return (
+    <div className="model-field-picker">
+      <span className="model-field-label">Model</span>
+      <ModelPicker
+        {...picker}
+        context="defaults"
+        placeholder={placeholder}
+        onChange={(model) =>
+          onChange({
+            provider: model.provider,
+            modelId: model.id,
+            thinkingLevel:
+              chooseThinkingLevel(model.thinkingLevels, value?.thinkingLevel) ??
+              CRON_THINKING_LEVEL,
+          })
+        }
+        onClear={() => onChange(null)}
       />
-    ) : (
-      (value ? chosen : fallback) && <p className="model-field-note">{value ? chosen : fallback}</p>
-    )}
-  </div>
-);
+      {value && selected && unavailable ? (
+        <ModelUnavailable
+          model={{ ...value, name: selected.name }}
+          unavailable={unavailable}
+          meanwhile={meanwhile}
+        />
+      ) : (
+        note && <p className="model-field-note">{note}</p>
+      )}
+    </div>
+  );
+};
 
 type ModelFieldProps = ModelPurpose & {
   value: AgentSettings | null;
@@ -180,7 +151,7 @@ export const ModelField: FC<ModelFieldProps> = ({
         meanwhile={refused ? undefined : 'Until then, it runs on your default model.'}
         marks={marks}
         onChange={onChange}
-        disabled={disabled || catalog.isPending || Boolean(catalog.error)}
+        isDisabled={disabled || catalog.isPending || Boolean(catalog.error)}
         {...purpose}
       />
       {value && levels.length > 0 && (

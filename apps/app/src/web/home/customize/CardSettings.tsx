@@ -3,10 +3,10 @@ import type { HomeCardPreset } from '@visor/shared/home/home-grid';
 import { viewById } from '@visor/shared/navigation/views';
 import type { ViewId } from '@visor/shared/navigation/views';
 import { Segmented } from '@visor/ui/controls/Segmented';
-import { SelectMenu } from '@visor/ui/controls/SelectMenu';
+import { SelectField } from '@visor/ui/controls/SelectField';
 import { Trash2 } from 'lucide-react';
 import type { FC } from 'react';
-import { Button, Label, ListBoxItem, Select } from 'react-aria-components';
+import { Button } from 'react-aria-components';
 
 import { presetOf } from './home-edit';
 import type { PlacedCard } from './home-edit';
@@ -68,20 +68,15 @@ const SystemField: FC<{
   ];
 
   return (
-    <Select
-      className="field"
+    <SelectField
+      label="System"
+      labelClassName="se-label"
+      items={items}
       value={card.system ?? ''}
-      onChange={(key) => {
-        const id = String(key ?? '');
-
+      onChange={(id) => {
         if (id !== (card.system ?? '')) onChange(id || undefined);
       }}
-    >
-      <Label className="se-label">System</Label>
-      <SelectMenu items={items}>
-        {(item) => <ListBoxItem id={item.id}>{item.name}</ListBoxItem>}
-      </SelectMenu>
-    </Select>
+    />
   );
 };
 

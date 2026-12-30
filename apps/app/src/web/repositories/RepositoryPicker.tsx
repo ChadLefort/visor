@@ -1,19 +1,8 @@
 import { repositoryName } from '@visor/shared/projects/project-groups';
-import { ChevronDown } from 'lucide-react';
+import { SelectField } from '@visor/ui/controls/SelectField';
 import type { FC } from 'react';
-import {
-  Button,
-  Label,
-  ListBox,
-  ListBoxItem,
-  Popover,
-  Select,
-  SelectValue,
-} from 'react-aria-components';
 
 import { useDashboardPart } from '~/web/data/dashboard';
-
-import './assets/repositories.css';
 
 const NONE = 'none';
 
@@ -31,43 +20,20 @@ export const RepositoryPicker: FC<RepositoryPickerProps> = ({
   isDisabled = false,
 }) => {
   const projects = useDashboardPart((dashboard) => dashboard.projects ?? []);
+  const listed = projects.data ?? [];
+  const unlisted = value && !listed.some((project) => project.path === value);
 
   return (
-    <Select
-      className="repository-picker"
+    <SelectField
+      label="Project"
+      items={[
+        ...(allowNone ? [{ id: NONE, name: 'No project' }] : []),
+        ...listed.map((project) => ({ id: project.path, name: project.name })),
+        ...(unlisted ? [{ id: value, name: repositoryName(value) }] : []),
+      ]}
       value={value ?? NONE}
-      onChange={(key) => onChange(key === NONE || key === null ? undefined : String(key))}
+      onChange={(path) => onChange(path === NONE ? undefined : path)}
       isDisabled={isDisabled || projects.isPending}
-    >
-      <Label>Project</Label>
-      <Button className="repository-picker-trigger">
-        <SelectValue />
-        <ChevronDown size={16} aria-hidden="true" />
-      </Button>
-      <Popover className="repository-picker-options">
-        <ListBox>
-          {allowNone && (
-            <ListBoxItem id={NONE} textValue="No project" className="repository-option">
-              No project
-            </ListBoxItem>
-          )}
-          {(projects.data ?? []).map((project) => (
-            <ListBoxItem
-              key={project.path}
-              id={project.path}
-              textValue={project.name}
-              className="repository-option"
-            >
-              {project.name}
-            </ListBoxItem>
-          ))}
-          {value && !projects.data?.some((project) => project.path === value) && (
-            <ListBoxItem id={value} textValue={repositoryName(value)} className="repository-option">
-              {repositoryName(value)}
-            </ListBoxItem>
-          )}
-        </ListBox>
-      </Popover>
-    </Select>
+    />
   );
 };

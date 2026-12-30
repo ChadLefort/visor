@@ -35,23 +35,12 @@ type ModelPickerProps = {
 
 export const ModelPicker: React.FC<ModelPickerProps> = ({
   ticketKey,
-  models,
-  hidden,
-  selected,
   context = 'conversation',
-  purpose,
-  placeholder,
-  label,
-  onClear,
-  preferences,
-  unavailable,
-  marks,
-  footerAction,
-  isDisabled,
-  onChange,
+  ...props
 }) => {
+  const { selected, purpose, placeholder, label, isDisabled } = props;
   const [open, setOpen] = useState(false);
-  const favorites = useModelFavorites(ticketKey, preferences);
+  const favorites = useModelFavorites(ticketKey, props.preferences);
 
   useOfferModelPicker(() => {
     if (isDisabled) return false;
@@ -77,30 +66,12 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
       }
     >
       <DialogTrigger isOpen={open} onOpenChange={setOpen}>
-        <ModelPickerTrigger
-          selected={selected}
-          context={context}
-          label={label}
-          placeholder={placeholder}
-          unavailable={unavailable}
-          isDisabled={isDisabled}
-        />
+        <ModelPickerTrigger {...props} context={context} />
         <ModelPickerPopover
-          models={models}
-          hidden={hidden}
-          selected={selected}
-          placeholder={placeholder}
-          unavailable={unavailable}
-          marks={marks}
-          preferences={favorites.preferences}
+          {...props}
           context={context}
-          purpose={purpose}
-          label={label}
-          isDisabled={isDisabled}
+          preferences={favorites.preferences}
           onFavoriteChange={favorites.star}
-          onChange={onChange}
-          onClear={onClear}
-          footerAction={footerAction}
           onClose={() => setOpen(false)}
         />
       </DialogTrigger>
@@ -108,14 +79,11 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
   );
 };
 
-type ModelPickerTriggerProps = Pick<
-  ModelPickerProps,
-  'selected' | 'placeholder' | 'label' | 'unavailable' | 'isDisabled'
-> & {
+type PickerPartProps = Omit<ModelPickerProps, 'ticketKey' | 'context'> & {
   context: NonNullable<ModelPickerProps['context']>;
 };
 
-const ModelPickerTrigger: React.FC<ModelPickerTriggerProps> = ({
+const ModelPickerTrigger: React.FC<PickerPartProps> = ({
   selected,
   context,
   placeholder,
@@ -150,45 +118,22 @@ const ModelPickerTrigger: React.FC<ModelPickerTriggerProps> = ({
   );
 };
 
-type ModelPickerPopoverProps = Pick<
-  ModelPickerProps,
-  | 'models'
-  | 'hidden'
-  | 'selected'
-  | 'placeholder'
-  | 'unavailable'
-  | 'marks'
-  | 'preferences'
-  | 'purpose'
-  | 'label'
-  | 'isDisabled'
-  | 'onChange'
-  | 'onClear'
-  | 'footerAction'
-> & {
-  context: NonNullable<ModelPickerProps['context']>;
+type ModelPickerPopoverProps = PickerPartProps & {
   onFavoriteChange: (model: ModelOption, favorite: boolean) => void;
   onClose: () => void;
 };
 
 const ModelPickerPopover: React.FC<ModelPickerPopoverProps> = ({
-  models,
-  hidden,
-  selected,
   placeholder,
-  unavailable,
-  marks,
-  preferences,
-  context,
-  purpose,
   label,
   isDisabled,
   onFavoriteChange,
   onChange,
   onClear,
-  footerAction,
   onClose,
+  ...props
 }) => {
+  const { selected, unavailable, preferences, context } = props;
   const isMobile = useIsMobile();
   const alertIds = { title: useId(), reason: useId() };
 
@@ -202,19 +147,11 @@ const ModelPickerPopover: React.FC<ModelPickerPopoverProps> = ({
       offset={7}
     >
       <ModelPickerContent
-        models={models}
-        hidden={hidden}
-        selected={selected}
-        unavailable={unavailable}
+        {...props}
         alertIds={alertIds}
-        marks={marks}
         clearLabel={placeholder}
-        preferences={preferences}
-        context={context}
-        purpose={purpose}
         title={label}
         showHeading={!isMobile}
-        footerAction={footerAction}
         onDismiss={onClose}
         onClear={
           onClear

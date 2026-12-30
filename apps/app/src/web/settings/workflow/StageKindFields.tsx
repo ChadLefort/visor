@@ -1,9 +1,9 @@
 import { useSelector } from '@tanstack/react-form';
 import { Segment } from '@visor/ui/controls/controls';
-import { SelectMenu } from '@visor/ui/controls/SelectMenu';
+import { SelectField } from '@visor/ui/controls/SelectField';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import type { FC } from 'react';
-import { Label, ListBoxItem, RadioGroup, Select } from 'react-aria-components';
+import { Label, RadioGroup } from 'react-aria-components';
 
 import {
   setHandsBackAfter,
@@ -39,35 +39,23 @@ const HandsBackAfter: FC<HandsBackProps> = (props) => {
   const error = useFieldError(form, `${stagesBase(at)}[${index}].handsBackAfter`);
 
   const choices = [
-    { id: NONE, label: 'The last stage it stands in for' },
-    ...stages
-      .filter((each) => !each.lane)
-      .map((each) => ({ id: each.id, label: stageLabel(each) })),
+    { id: NONE, name: 'The last stage it stands in for' },
+    ...stages.filter((each) => !each.lane).map((each) => ({ id: each.id, name: stageLabel(each) })),
   ];
 
   return (
     <>
-      <Select
-        className="field"
+      <SelectField
+        data-setting-id="stages.handsBackAfter"
+        label="A run hands back after"
+        items={choices}
         value={stage.handsBackAfter ?? NONE}
-        onChange={(key) =>
-          setStages(
-            setHandsBackAfter(
-              stages,
-              stage.id,
-              key === NONE || key === null ? undefined : String(key),
-            ),
-          )
+        onChange={(id) =>
+          setStages(setHandsBackAfter(stages, stage.id, id === NONE ? undefined : id))
         }
         isDisabled={disabled}
         isInvalid={Boolean(error)}
-        data-setting-id="stages.handsBackAfter"
-      >
-        <Label>A run hands back after</Label>
-        <SelectMenu items={choices}>
-          {(choice) => <ListBoxItem id={choice.id}>{choice.label}</ListBoxItem>}
-        </SelectMenu>
-      </Select>
+      />
       {error && <ErrorNotice>{error}</ErrorNotice>}
     </>
   );

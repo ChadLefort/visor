@@ -1,23 +1,14 @@
 import { unavailableModel } from '@visor/shared/models/model-availability';
 import { modelReference } from '@visor/shared/models/model-options';
-import type { ModelOption, ThinkingLevel } from '@visor/shared/models/model-options';
+import type { ModelOption } from '@visor/shared/models/model-options';
 import { MAX_MODEL_ID_LENGTH, MAX_PROVIDER_LENGTH } from '@visor/shared/models/model-preferences';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
 import { errorText } from '@visor/ui/api';
 import { Input } from '@visor/ui/controls/controls';
-import { SelectMenu } from '@visor/ui/controls/SelectMenu';
+import { SelectField } from '@visor/ui/controls/SelectField';
 import { Bone } from '@visor/ui/feedback/Skeleton';
 import type { FC } from 'react';
-import {
-  Button,
-  FieldError,
-  Label,
-  ListBoxItem,
-  Select,
-  SelectValue,
-  Text,
-  TextField,
-} from 'react-aria-components';
+import { Button, FieldError, Label, TextField } from 'react-aria-components';
 
 import { useModelMarks } from '~/web/runs/model/availability';
 import { useCatalogModel } from '~/web/runs/model/catalog-model';
@@ -115,46 +106,44 @@ export const ThinkingSelect: FC<ThinkingSelectProps> = ({
   pending = false,
 }) => {
   const levels = registered?.thinkingLevels ?? [];
-  const unlistedThinking = value.thinkingLevel && !levels.includes(value.thinkingLevel);
 
-  const changeThinking = (key: string | number | null) => {
-    const level: ThinkingLevel | undefined = levels.find((level) => level === key);
-
-    if (key === 'pi' || level) onChange({ thinkingLevel: level });
-  };
+  const unlistedThinking =
+    value.thinkingLevel && !levels.includes(value.thinkingLevel) ? value.thinkingLevel : undefined;
 
   return (
-    <Select
+    <SelectField
       className="field settings-thinking"
       data-setting-id="thinkingLevel"
+      label="Thinking"
+      items={[
+        { id: 'pi', name: 'Use default thinking' },
+        ...levels.map((level) => ({ id: level, name: level })),
+        ...(unlistedThinking
+          ? [
+              {
+                id: unlistedThinking,
+                name: `${unlistedThinking} ${levels.length ? '(not supported)' : '(saved)'}`,
+                isDisabled: true,
+              },
+            ]
+          : []),
+      ]}
       value={value.thinkingLevel ?? 'pi'}
-      onChange={changeThinking}
+      onChange={(level) => onChange({ thinkingLevel: level === 'pi' ? undefined : level })}
       isDisabled={disabled}
-    >
-      <Label>Thinking</Label>
-      <SelectMenu shown={pending ? <Bone width="50%" /> : <SelectValue />}>
-        <ListBoxItem id="pi">Use default thinking</ListBoxItem>
-        {levels.map((level) => (
-          <ListBoxItem key={level} id={level}>
-            {level}
-          </ListBoxItem>
-        ))}
-        {unlistedThinking && (
-          <ListBoxItem id={value.thinkingLevel} isDisabled>
-            {value.thinkingLevel} {levels.length ? '(not supported)' : '(saved)'}
-          </ListBoxItem>
-        )}
-      </SelectMenu>
-      <Text slot="description">
-        {pending && <Bone width="60%" />}
-        {!pending &&
-          (levels.length
-            ? 'Supported by the selected model.'
-            : registered
-              ? 'Thinking capabilities are unknown. Your saved preference is kept.'
-              : 'Choose a listed model to see supported levels.')}
-      </Text>
-    </Select>
+      loading={pending}
+      description={
+        pending ? (
+          <Bone width="60%" />
+        ) : levels.length ? (
+          'Supported by the selected model.'
+        ) : registered ? (
+          'Thinking capabilities are unknown. Your saved preference is kept.'
+        ) : (
+          'Choose a listed model to see supported levels.'
+        )
+      }
+    />
   );
 };
 

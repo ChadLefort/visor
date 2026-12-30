@@ -23,11 +23,11 @@ import type {
 } from '@visor/frame-shared/wire/frame';
 import { Checkbox } from '@visor/ui/controls/Checkbox';
 import { Segmented } from '@visor/ui/controls/Segmented';
-import { SelectMenu } from '@visor/ui/controls/SelectMenu';
+import { SelectField } from '@visor/ui/controls/SelectField';
 import { Trash2 } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { FC } from 'react';
-import { Button, Label, ListBoxItem, Select } from 'react-aria-components';
+import { Button } from 'react-aria-components';
 
 import { LookSlider } from '../SettingsSlider';
 import { IconPicker } from './IconPicker';
@@ -196,22 +196,19 @@ type SystemProps = {
 };
 
 const SystemField: FC<SystemProps> = ({ card, systems, onChange }) => (
-  <Select
-    className="field"
+  <SelectField
+    label="System"
+    labelClassName="se-label"
+    items={systems}
     value={card.system ?? null}
-    onChange={(key) => {
-      const system = systems.find((item) => item.id === key);
+    onChange={(id) => {
+      const system = systems.find((item) => item.id === id);
 
       if (system && system.id !== card.system) {
         onChange({ ...card, system: system.id }, `The card shows ${system.name} now.`);
       }
     }}
-  >
-    <Label className="se-label">System</Label>
-    <SelectMenu items={systems}>
-      {(system) => <ListBoxItem id={system.id}>{system.name}</ListBoxItem>}
-    </SelectMenu>
-  </Select>
+  />
 );
 
 type SizeProps = {

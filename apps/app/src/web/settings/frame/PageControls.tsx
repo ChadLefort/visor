@@ -1,19 +1,11 @@
 import { addPage, moveToPage, orderPages, removePage } from '@visor/frame-shared/layout/editor';
 import type { FrameCard, FrameLayout, FrameScreen } from '@visor/frame-shared/wire/frame';
 import { FRAME_PAGES_MAX } from '@visor/frame-shared/wire/frame';
-import { SelectMenu } from '@visor/ui/controls/SelectMenu';
+import { SelectField } from '@visor/ui/controls/SelectField';
 import { GripVertical, Plus, Trash2 } from 'lucide-react';
 import { useId } from 'react';
 import type { FC } from 'react';
-import {
-  Button,
-  GridList,
-  GridListItem,
-  Label,
-  ListBoxItem,
-  Select,
-  useDragAndDrop,
-} from 'react-aria-components';
+import { Button, GridList, GridListItem, useDragAndDrop } from 'react-aria-components';
 
 import { ScreenThumb } from './ScreenThumb';
 
@@ -138,28 +130,24 @@ type MoveProps = {
 export const MoveToPage: FC<MoveProps> = ({ layout, tab, card, page, name, onPage, onLayout }) => {
   const choices = tab.pages.map((_, at) => ({
     id: String(at),
-    label: `Page ${at + 1}`,
+    name: `Page ${at + 1}`,
     moved: at === page ? layout : moveToPage(layout, tab.id, card, page, at),
   }));
 
   return (
-    <Select
-      className="field"
+    <SelectField
+      label="Move to page"
+      labelClassName="se-label"
+      items={choices.map(({ id, name, moved }) => ({ id, name, isDisabled: !moved }))}
       value={String(page)}
-      disabledKeys={choices.filter((choice) => !choice.moved).map((choice) => choice.id)}
-      onChange={(key) => {
-        const choice = choices.find((item) => item.id === key);
+      onChange={(id) => {
+        const moved = choices.find((choice) => choice.id === id)?.moved;
 
-        if (!choice?.moved || Number(key) === page) return;
+        if (!moved || Number(id) === page) return;
 
-        onLayout(choice.moved, `Moved ${name} to page ${Number(key) + 1}.`);
-        onPage(Number(key));
+        onLayout(moved, `Moved ${name} to page ${Number(id) + 1}.`);
+        onPage(Number(id));
       }}
-    >
-      <Label className="se-label">Move to page</Label>
-      <SelectMenu items={choices}>
-        {(choice) => <ListBoxItem id={choice.id}>{choice.label}</ListBoxItem>}
-      </SelectMenu>
-    </Select>
+    />
   );
 };

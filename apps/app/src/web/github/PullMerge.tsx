@@ -12,19 +12,12 @@ import {
   mergeReadiness,
 } from '@visor/shared/github/pull-merge';
 import { call } from '@visor/ui/api';
-import { SelectMenu } from '@visor/ui/controls/SelectMenu';
+import { SelectField } from '@visor/ui/controls/SelectField';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import {
-  Button,
-  CheckboxButton,
-  CheckboxField,
-  Label,
-  ListBoxItem,
-  Select,
-} from 'react-aria-components';
+import { Button, CheckboxButton, CheckboxField } from 'react-aria-components';
 
 import { github, invalidatePull, pullHistoryOptions, pullParam } from './queries';
 
@@ -82,24 +75,13 @@ const MergeMethod: FC<MergeMethodProps> = ({ methods, value, onChange }) => {
   if (methods.length < 2) return null;
 
   return (
-    <Select
+    <SelectField
       className="field pull-merge-method"
+      label="Merge method"
+      items={methods.map((id) => ({ id, name: LABELS[id] }))}
       value={value}
-      onChange={(key) => {
-        const next = methods.find((item) => item === key);
-
-        if (next) onChange(next);
-      }}
-    >
-      <Label>Merge method</Label>
-      <SelectMenu>
-        {methods.map((item) => (
-          <ListBoxItem key={item} id={item}>
-            {LABELS[item]}
-          </ListBoxItem>
-        ))}
-      </SelectMenu>
-    </Select>
+      onChange={onChange}
+    />
   );
 };
 

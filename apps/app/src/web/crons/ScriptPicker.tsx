@@ -1,6 +1,5 @@
-import { SelectMenu } from '@visor/ui/controls/SelectMenu';
+import { SelectField } from '@visor/ui/controls/SelectField';
 import type { FC } from 'react';
-import { Label, ListBoxItem, Select, Text } from 'react-aria-components';
 
 import { useDashboardPart } from '~/web/data/dashboard';
 
@@ -28,30 +27,17 @@ export const ScriptPicker: FC<ScriptPickerProps> = ({ value, onChange, isDisable
   }
 
   return (
-    <Select
-      className="field"
+    <SelectField
+      label="Script"
+      items={[
+        { id: NONE, name: 'No script' },
+        ...names.map((name) => ({ id: name, name })),
+        ...(missing ? [{ id: value, name: `${value} (missing)`, isDisabled: true }] : []),
+      ]}
       value={value ?? NONE}
-      onChange={(key) => onChange(key === NONE || typeof key !== 'string' ? undefined : key)}
+      onChange={(name) => onChange(name === NONE ? undefined : name)}
       isDisabled={isDisabled}
-    >
-      <Label>Script</Label>
-      <SelectMenu>
-        <ListBoxItem id={NONE}>No script</ListBoxItem>
-        {names.map((name) => (
-          <ListBoxItem key={name} id={name}>
-            {name}
-          </ListBoxItem>
-        ))}
-        {missing && (
-          <ListBoxItem id={value} isDisabled>
-            {value} (missing)
-          </ListBoxItem>
-        )}
-      </SelectMenu>
-      <Text slot="description">
-        Runs first, from {scripts.folder}. Its output goes before the prompt, and a run where it
-        prints nothing is skipped.
-      </Text>
-    </Select>
+      description={`Runs first, from ${scripts.folder}. Its output goes before the prompt, and a run where it prints nothing is skipped.`}
+    />
   );
 };

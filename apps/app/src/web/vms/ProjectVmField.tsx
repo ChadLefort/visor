@@ -1,8 +1,7 @@
 import { runsInLabel, vmChoices, withVmInUse } from '@visor/shared/vms/runs-in';
 import { VM_WORDS } from '@visor/shared/vms/vm-words';
-import { SelectMenu } from '@visor/ui/controls/SelectMenu';
+import { SelectField } from '@visor/ui/controls/SelectField';
 import type { FC } from 'react';
-import { Label, ListBoxItem, Select, Text } from 'react-aria-components';
 
 import { useKnownVms } from './hooks';
 
@@ -19,22 +18,16 @@ export const ProjectVmField: FC<ProjectVmFieldProps> = ({ path, value, onChange,
   const choices = withVmInUse(vmChoices(useKnownVms(), path), value);
 
   return (
-    <Select
-      className="field"
+    <SelectField
+      label={VM_WORDS.runsIn}
+      items={[
+        { id: HOST, name: runsInLabel(null) },
+        ...choices.map(({ folder, label }) => ({ id: folder, name: label })),
+      ]}
       value={value ?? HOST}
-      onChange={(key) => onChange(key === HOST ? null : String(key))}
+      onChange={(folder) => onChange(folder === HOST ? null : folder)}
       isDisabled={disabled}
-    >
-      <Label>{VM_WORDS.runsIn}</Label>
-      <SelectMenu>
-        <ListBoxItem id={HOST}>{runsInLabel(null)}</ListBoxItem>
-        {choices.map((choice) => (
-          <ListBoxItem key={choice.folder} id={choice.folder}>
-            {choice.label}
-          </ListBoxItem>
-        ))}
-      </SelectMenu>
-      <Text slot="description">{VM_WORDS.project}</Text>
-    </Select>
+      description={VM_WORDS.project}
+    />
   );
 };

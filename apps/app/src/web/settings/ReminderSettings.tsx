@@ -1,8 +1,6 @@
 import { DEFAULT_REMINDER, REMINDER_LABELS, REMINDERS } from '@visor/shared/calendar/calendar';
-import type { Reminder } from '@visor/shared/calendar/calendar';
-import { SelectMenu } from '@visor/ui/controls/SelectMenu';
+import { SelectField } from '@visor/ui/controls/SelectField';
 import type { FC } from 'react';
-import { Label, ListBoxItem, Select, Text } from 'react-aria-components';
 
 import type { SettingsGroupProps } from './draft';
 import { turnFailure, useSettingChanges } from './setting-changes';
@@ -32,28 +30,17 @@ const ReminderSwitch: FC<ReminderSwitchProps> = ({ name, label, description, val
 };
 
 const DefaultReminderField: FC<SettingsGroupProps> = ({ value, onChange, disabled }) => (
-  <Select
+  <SelectField
     className="field settings-narrow"
     name="eventReminder"
     data-setting-id="eventReminder"
+    label="Default event reminder"
+    items={REMINDERS.map((id) => ({ id, name: REMINDER_LABELS[id] }))}
     value={value.eventReminder ?? DEFAULT_REMINDER}
+    onChange={(eventReminder) => onChange({ eventReminder })}
     isDisabled={disabled}
-    onChange={(key) => {
-      const eventReminder: Reminder | undefined = REMINDERS.find((item) => item === key);
-
-      if (eventReminder) onChange({ eventReminder });
-    }}
-  >
-    <Label>Default event reminder</Label>
-    <SelectMenu>
-      {REMINDERS.map((reminder) => (
-        <ListBoxItem key={reminder} id={reminder}>
-          {REMINDER_LABELS[reminder]}
-        </ListBoxItem>
-      ))}
-    </SelectMenu>
-    <Text slot="description">For events without their own. All-day ones remind that morning.</Text>
-  </Select>
+    description="For events without their own. All-day ones remind that morning."
+  />
 );
 
 export const ReminderSettings: FC<SettingsGroupProps> = (group) => (

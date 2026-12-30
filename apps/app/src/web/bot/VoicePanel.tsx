@@ -3,14 +3,14 @@ import type { DictationModelId } from '@visor/shared/speech/dictation';
 import { SPEECH_WORDS } from '@visor/shared/speech/speech';
 import type { SpeechStatus, VoiceId, VoiceInfo } from '@visor/shared/speech/speech';
 import { errorText } from '@visor/ui/api';
-import { SelectMenu } from '@visor/ui/controls/SelectMenu';
+import { SelectField } from '@visor/ui/controls/SelectField';
 import { Switch } from '@visor/ui/controls/Switch';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { Bone, skeleton } from '@visor/ui/feedback/Skeleton';
 import { AudioLines } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import { Button, Label, ListBoxItem, Select } from 'react-aria-components';
+import { Button } from 'react-aria-components';
 
 import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 import { useRememberedHeights, useRememberHeights } from '~/web/shared/remembered-heights';
@@ -49,25 +49,14 @@ type VoicePickerProps = {
 };
 
 const VoicePicker: FC<VoicePickerProps> = ({ voices, value, onChange, disabled }) => (
-  <Select
+  <SelectField
     className="field voice-picker"
+    label={SPEECH_WORDS.voice}
+    items={voices.map(({ id, name }) => ({ id, name }))}
     value={value}
-    onChange={(key) => {
-      const chosen = voices.find((voice) => voice.id === key);
-
-      if (chosen) onChange(chosen.id);
-    }}
+    onChange={onChange}
     isDisabled={disabled}
-  >
-    <Label>{SPEECH_WORDS.voice}</Label>
-    <SelectMenu>
-      {voices.map((voice) => (
-        <ListBoxItem key={voice.id} id={voice.id}>
-          {voice.name}
-        </ListBoxItem>
-      ))}
-    </SelectMenu>
-  </Select>
+  />
 );
 
 const VoiceCard: FC<{ status: SpeechStatus }> = ({ status }) => {
@@ -129,25 +118,17 @@ const DictationCard: FC<{ status: SpeechStatus }> = ({ status }) => {
   return (
     <div className="bot-card voice-option">
       <div className="voice-about">
-        <Select
+        <SelectField
           className="field voice-picker"
+          label={SPEECH_WORDS.dictation}
+          items={DICTATION.models.map(({ id, name, sizeLabel }) => ({
+            id,
+            name: `${name} · ${sizeLabel}`,
+          }))}
           value={model.id}
-          onChange={(key) => {
-            const picked = DICTATION.models.find((option) => option.id === key);
-
-            if (picked) mutateWithRetry(save.mutate, picked.id, "Couldn't change the model");
-          }}
+          onChange={(id) => mutateWithRetry(save.mutate, id, "Couldn't change the model")}
           isDisabled={unavailable}
-        >
-          <Label>{SPEECH_WORDS.dictation}</Label>
-          <SelectMenu>
-            {DICTATION.models.map((option) => (
-              <ListBoxItem key={option.id} id={option.id} textValue={option.name}>
-                {option.name} · {option.sizeLabel}
-              </ListBoxItem>
-            ))}
-          </SelectMenu>
-        </Select>
+        />
         <span>{model.detail}</span>
         <span className="voice-download">{SPEECH_WORDS.models[modelState(status, model.id)]}</span>
         {download.error && <ErrorNotice>{errorText(download.error)}</ErrorNotice>}

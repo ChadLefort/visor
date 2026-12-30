@@ -25,6 +25,7 @@
     "./controls/disclosure-motion": "./src/controls/disclosure-motion.ts",
     "./controls/PropertyChip": "./src/controls/PropertyChip.tsx",
     "./controls/Segmented": "./src/controls/Segmented.tsx",
+    "./controls/SelectField": "./src/controls/SelectField.tsx",
     "./controls/SelectMenu": "./src/controls/SelectMenu.tsx",
     "./controls/Switch": "./src/controls/Switch.tsx",
     "./controls/tab-focus": "./src/controls/tab-focus.ts",

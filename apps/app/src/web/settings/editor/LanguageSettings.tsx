@@ -7,10 +7,10 @@ import {
 import { IndentWidthSchema, USUAL_LANGUAGES } from '@visor/shared/code/editor-settings';
 import type { LanguageSetting } from '@visor/shared/code/editor-settings';
 import { IconButton, Input } from '@visor/ui/controls/controls';
-import { SelectMenu } from '@visor/ui/controls/SelectMenu';
+import { SelectField } from '@visor/ui/controls/SelectField';
 import { X } from 'lucide-react';
 import type { FC } from 'react';
-import { Label, ListBoxItem, Select, TextField } from 'react-aria-components';
+import { Label, TextField } from 'react-aria-components';
 
 type Choice = 'default' | 'first' | 'second';
 
@@ -34,24 +34,17 @@ const VALUES: Record<Choice, boolean | undefined> = {
   second: false,
 };
 
-const isChoice = (value: unknown): value is Choice =>
-  value === 'default' || value === 'first' || value === 'second';
-
 const SettingChoice: FC<ChoiceProps> = ({ label, first, second, value, onChange }) => (
-  <Select
-    className="field"
+  <SelectField
+    label={label}
+    items={[
+      { id: 'default', name: 'Default' },
+      { id: 'first', name: first },
+      { id: 'second', name: second },
+    ]}
     value={choiceOf(value)}
-    onChange={(key) => {
-      if (isChoice(key)) onChange(VALUES[key]);
-    }}
-  >
-    <Label>{label}</Label>
-    <SelectMenu>
-      <ListBoxItem id="default">Default</ListBoxItem>
-      <ListBoxItem id="first">{first}</ListBoxItem>
-      <ListBoxItem id="second">{second}</ListBoxItem>
-    </SelectMenu>
-  </Select>
+    onChange={(choice) => onChange(VALUES[choice])}
+  />
 );
 
 const change = (name: string, patch: LanguageSetting) => {
@@ -118,26 +111,17 @@ const AddLanguage: FC<{ taken: readonly string[] }> = ({ taken }) => {
 
   const choices = [...new Set([...languagesSeen(), ...USUAL_LANGUAGES])]
     .filter((name) => !added.has(name))
-    .toSorted();
+    .toSorted()
+    .map((name) => ({ id: name, name }));
 
   return (
-    <Select
-      className="field"
+    <SelectField
       aria-label="Add a language"
       placeholder="Add a language"
+      items={choices}
       value={null}
-      onChange={(name) => {
-        if (typeof name === 'string') change(name, {});
-      }}
-    >
-      <SelectMenu>
-        {choices.map((name) => (
-          <ListBoxItem key={name} id={name} textValue={name}>
-            {name}
-          </ListBoxItem>
-        ))}
-      </SelectMenu>
-    </Select>
+      onChange={(name) => change(name, {})}
+    />
   );
 };
 

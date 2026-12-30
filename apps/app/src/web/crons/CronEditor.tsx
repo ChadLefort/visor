@@ -248,14 +248,12 @@ const CronFields: FC<CronDraftProps> = ({ draft }) => {
       </form.Field>
       <form.Field name="project">
         {(field) => (
-          <div className="field">
-            <RepositoryPicker
-              value={field.state.value}
-              onChange={field.handleChange}
-              allowNone
-              isDisabled={pending}
-            />
-          </div>
+          <RepositoryPicker
+            value={field.state.value}
+            onChange={field.handleChange}
+            allowNone
+            isDisabled={pending}
+          />
         )}
       </form.Field>
       <CronScript draft={draft} />

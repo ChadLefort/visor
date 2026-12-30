@@ -1,10 +1,9 @@
 import { useSelector } from '@tanstack/react-form';
 import { useQuery } from '@tanstack/react-query';
 import type { CouncilDefinition } from '@visor/shared/agents/council';
-import { SelectMenu } from '@visor/ui/controls/SelectMenu';
+import { SelectField } from '@visor/ui/controls/SelectField';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import type { FC } from 'react';
-import { Label, ListBoxItem, Select, Text } from 'react-aria-components';
 
 import { allCouncilsOptions } from '~/web/council/council-api';
 
@@ -24,10 +23,10 @@ const councilChoices = (
   councils: readonly CouncilDefinition[] | undefined,
   named: string | undefined,
 ) => [
-  { id: NONE, label: 'None' },
-  ...(councils ?? []).map((council) => ({ id: council.name, label: councilLabel(council) })),
+  { id: NONE, name: 'None' },
+  ...(councils ?? []).map((council) => ({ id: council.name, name: councilLabel(council) })),
   ...(named && !councils?.some((council) => council.name === named)
-    ? [{ id: named, label: councils ? `${named} (missing)` : named }]
+    ? [{ id: named, name: councils ? `${named} (missing)` : named }]
     : []),
 ];
 
@@ -49,28 +48,18 @@ export const StageCouncil: FC<StageCouncilProps> = ({ form, setStages, at, index
 
   return (
     <div className="stage-form-council">
-      <Select
-        className="field"
+      <SelectField
+        data-setting-id="stages.council"
+        label="Council"
+        items={councilChoices(councils, stage.council)}
         value={stage.council ?? NONE}
-        onChange={(key) =>
-          setStages(
-            setStageCouncil(
-              stages,
-              stage.id,
-              key === NONE || key === null ? undefined : String(key),
-            ),
-          )
+        onChange={(id) =>
+          setStages(setStageCouncil(stages, stage.id, id === NONE ? undefined : id))
         }
         isDisabled={disabled}
         isInvalid={Boolean(error)}
-        data-setting-id="stages.council"
-      >
-        <Label>Council</Label>
-        <SelectMenu items={councilChoices(councils, stage.council)}>
-          {(choice) => <ListBoxItem id={choice.id}>{choice.label}</ListBoxItem>}
-        </SelectMenu>
-        <Text slot="description">In Auto it starts by itself.</Text>
-      </Select>
+        description="In Auto it starts by itself."
+      />
       {error && <ErrorNotice>{error}</ErrorNotice>}
     </div>
   );

@@ -3,6 +3,7 @@ import { boardWarnings, savedBoard } from '@visor/shared/jira/jira-boards';
 import { linkedProjectKeys, orList } from '@visor/shared/jira/jira-panel';
 import type { JiraBoard } from '@visor/shared/jira/jira-panel';
 import { errorText } from '@visor/ui/api';
+import { SelectField } from '@visor/ui/controls/SelectField';
 import { SelectMenu } from '@visor/ui/controls/SelectMenu';
 import { relativeTime } from '@visor/ui/display-time';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
@@ -246,30 +247,17 @@ type MappedBoardProps = {
 };
 
 const MappedBoard: FC<MappedBoardProps> = ({ value, mapped, onPick }) => {
-  const others = value.jiraBoards ?? [];
-
-  const items = [
-    { key: DEFAULT_KEY, board: value.jiraBoard },
-    ...others.map((board) => ({ key: String(board.id), board })),
-  ];
-
   return (
-    <Select
-      className="field"
+    <SelectField
       data-setting-id="jira.mappedBoard"
+      label="Board to map"
+      items={[
+        { id: DEFAULT_KEY, name: value.jiraBoard.name, detail: 'Default' },
+        ...(value.jiraBoards ?? []).map(({ id, name }) => ({ id: String(id), name })),
+      ]}
       value={mapped === value.jiraBoard ? DEFAULT_KEY : String(mapped.id)}
       onChange={(key) => onPick(key === DEFAULT_KEY ? null : Number(key))}
-    >
-      <Label>Board to map</Label>
-      <SelectMenu items={items}>
-        {({ key, board }) => (
-          <ListBoxItem id={key} textValue={board.name}>
-            <span className="option-label">{board.name}</span>
-            {key === DEFAULT_KEY && <span className="option-detail">Default</span>}
-          </ListBoxItem>
-        )}
-      </SelectMenu>
-    </Select>
+    />
   );
 };
 
