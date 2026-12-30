@@ -241,15 +241,21 @@ const agentItems = (session: FileSession, view: EditorView, vim: boolean): Conte
   const comments = commentCommands(session);
   const pick = (id: string) => comments.filter((command) => command.id === id).map(item);
 
-  if (session.native) return [...pick(EXPLAIN_THIS), ...pick(FIX_THIS)];
+  const asks = [...pick(EXPLAIN_THIS), ...pick(FIX_THIS)];
+
+  if (session.native?.sheets) return asks;
 
   const { first, last } = selectedLines(view);
 
+  const comment = pick(COMMENT_LINES).map((lines) => ({
+    ...lines,
+    label: `Comment on ${first === last ? 'this line' : `lines ${first}-${last}`}`,
+  }));
+
+  if (session.native) return [...comment, ...asks];
+
   return [
-    ...pick(COMMENT_LINES).map((lines) => ({
-      ...lines,
-      label: `Comment on ${first === last ? 'this line' : `lines ${first}-${last}`}`,
-    })),
+    ...comment,
     {
       id: 'add-to-message',
       label: 'Add to next message',
@@ -259,8 +265,7 @@ const agentItems = (session: FileSession, view: EditorView, vim: boolean): Conte
     },
     ...(hasErrorHere(session) ? [item(sendErrorCommand(session))] : []),
     ...pick(COMMENT_FILE).map((file) => ({ ...file, shortcut: undefined })),
-    ...pick(EXPLAIN_THIS),
-    ...pick(FIX_THIS),
+    ...asks,
   ];
 };
 

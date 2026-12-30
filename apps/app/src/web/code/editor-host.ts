@@ -6,7 +6,14 @@ import { lazy } from 'react';
 
 import { gitTabLabel, hasFiles } from '~/web/git/git-views';
 
-import { askAgent, askTarget, runningIn, startChatWith } from './ask-agent';
+import {
+  askAgent,
+  askTarget,
+  conversationsFrom,
+  runningIn,
+  sendComment,
+  startChatWith,
+} from './ask-agent';
 import { DirectoryComments } from './comment-threads';
 import { watchDirectoryChanges } from './directory-changes';
 import { OpenInPi } from './OpenInPi';
@@ -49,6 +56,13 @@ export const sessionAgent = (
 ): ReturnType<EditorHost['agent']> => ({
   target: () => askTarget(client, directory)?.summary,
   ask: async (question, key) => (await askAgent(client, directory, question, key)).summary,
+  sendComment: async (comment, key) => {
+    const to = conversationsFrom(client, directory).find((item) => item.key === key);
+
+    if (key && !to) throw new Error('That conversation is gone. Pick another one');
+
+    return sendComment(client, directory, comment, to);
+  },
   sendComments: async (key) => {
     const sent = await askAgent(client, directory, '', key);
 

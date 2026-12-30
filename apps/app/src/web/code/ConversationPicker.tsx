@@ -11,13 +11,12 @@ import {
 } from 'react-aria-components';
 import type { Selection } from 'react-aria-components';
 
+import { useMacHost } from '~/web/phone-host/phone-host';
 import { NEW_SIDE_CHAT } from '~/web/side-chats/side-chat';
 
 import type { Conversation } from './ask-agent';
 
 type Choice = { key: string; summary: string; finished?: boolean };
-
-const NEW_CHOICE: Choice = { key: NEW_SIDE_CHAT, summary: 'New side chat' };
 
 type ConversationPickerProps = {
   choices: Choice[];
@@ -100,16 +99,18 @@ type SendTargetProps = {
 };
 
 export const SendTarget: FC<SendTargetProps> = ({ conversations, chosen, onChoose }) => {
+  const newChat = { key: NEW_SIDE_CHAT, summary: useMacHost() ? 'A new chat' : 'New side chat' };
+
   const choices: Choice[] = [
     ...conversations.map(({ key, summary, status }) => ({
       key,
       summary,
       finished: status === 'completed',
     })),
-    NEW_CHOICE,
+    newChat,
   ];
 
-  const target = choices.find(({ key }) => key === chosen) ?? NEW_CHOICE;
+  const target = choices.find(({ key }) => key === chosen) ?? newChat;
 
   return (
     <>

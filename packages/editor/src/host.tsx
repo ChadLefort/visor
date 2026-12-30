@@ -17,8 +17,8 @@ type CommentEditorProps = {
   initialText: string;
   onChange: (note: string) => void;
   onSave: (note: string) => void;
-  onSend: (note: string, key: string) => void;
-  onStartChat: (note: string) => void;
+  onSend: (note: string, key: string) => void | Promise<void>;
+  onStartChat: (note: string) => void | Promise<void>;
   onCancel: () => void;
 };
 
@@ -38,10 +38,14 @@ type DiffModalProps = {
   onOpenChange: (isOpen: boolean) => void;
 };
 
-export type NativeComments = {
-  attach: (directory: string, snippet: CodeComment) => void;
+export type CommentSheets = {
   compose: (draft: CommentDraft) => void;
   open: (ids: readonly string[]) => void;
+};
+
+export type NativeComments = {
+  attach: (directory: string, snippet: CodeComment) => void;
+  sheets?: CommentSheets;
   show: (directory: string, path: string, cards: DirectoryComments) => void;
 };
 

@@ -5,6 +5,7 @@ import { EditorView } from '@codemirror/view';
 import type { ViewUpdate } from '@codemirror/view';
 import type { SyntaxTheme } from '@visor/shared/appearance/themes';
 import type { CodeEditorConfig, CodeFile } from '@visor/shared/code/code';
+import type { CodeComment } from '@visor/shared/code/comments';
 import { ApiError, errorText } from '@visor/ui/api';
 import { matchesAction } from '@visor/ui/keys/keymap';
 import type { VimModeName } from '@visor/ui/vim/vim-modes';
@@ -126,6 +127,7 @@ export type CommentDraft = {
 export type SessionAgent = {
   target: () => string | undefined;
   ask: (question: string, key?: string) => Promise<string>;
+  sendComment: (comment: CodeComment, key?: string) => Promise<string>;
   sendComments: (key?: string) => Promise<string>;
   startChat: (question: string) => Promise<string>;
   diffKey: () => string | undefined;
@@ -889,7 +891,7 @@ const handlersOf = (session: FileSession, view: EditorView, events: SessionEvent
     else startComment(session, from, to);
   },
   walk: (direction: JumpDirection) => walkJumps(session, direction),
-  openThreads: (ids: readonly string[]) => session.native?.open(ids),
+  openThreads: (ids: readonly string[]) => session.native?.sheets?.open(ids),
 });
 
 const keepForLater = (session: FileSession, view: EditorView) => {

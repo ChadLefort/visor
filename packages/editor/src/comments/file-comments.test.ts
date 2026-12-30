@@ -17,8 +17,7 @@ test('inside a native app, lines for the next message go to the app and not into
 
   const session = openEditor('/native', 'notes.txt', 'one\ntwo\n', {
     attach,
-    compose: () => {},
-    open: () => {},
+    sheets: { compose: () => {}, open: () => {} },
     show: () => {},
   });
 

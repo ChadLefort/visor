@@ -31,12 +31,14 @@ import { Button } from 'react-aria-components';
 import { conversation, keyed } from '~/web/data/conversations';
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { refreshDashboard, updateDashboard } from '~/web/data/update-dashboard';
+import { useMacHost } from '~/web/phone-host/phone-host';
 import { Avatar } from '~/web/profile/Avatar';
 import { Markdown } from '~/web/shared/markdown/Markdown';
 import { ReviewCommentCard, ReviewCommentEditor } from '~/web/shared/review/Comment';
+import { sendNowButton } from '~/web/shared/review/send-now';
 import { useOptimisticChanges } from '~/web/shared/useOptimisticChanges';
 
-import { sendToConversation } from './ask-agent';
+import { sendComment, sendToConversation } from './ask-agent';
 import { agentCommentChanges, AgentCommentChangeSchema } from './comment-threads';
 import type { AgentCommentChange } from './comment-threads';
 import { openConversation } from './open-conversation';
@@ -68,6 +70,8 @@ const ConversationButton: FC<{ conversationKey: string }> = ({ conversationKey }
   const navigate = useNavigate();
   const client = useQueryClient();
 
+  if (useMacHost()) return null;
+
   return (
     <Button
       className="button button-quiet"
@@ -86,7 +90,13 @@ const useReplyBox = (
 ) => {
   const client = useQueryClient();
   const navigate = useNavigate();
+  const mac = useMacHost();
   const [open, setOpen] = useState(false);
+
+  const close = () => {
+    setOpen(false);
+    done?.();
+  };
 
   const send = useMutation({
     mutationFn: (addressee: SentTo) => sendToConversation(client, directory, addressee, ''),
@@ -97,29 +107,38 @@ const useReplyBox = (
 
   const add = (note: string) => {
     addSnippet(directory, replyComment(root, note));
-    setOpen(false);
-    done?.();
+    close();
   };
+
+  const reply = async (note: string) => {
+    await sendComment(
+      client,
+      directory,
+      { id: crypto.randomUUID(), ...replyComment(root, note) },
+      to,
+    );
+    close();
+  };
+
+  const buttons = mac
+    ? { saveLabel: 'Send reply', onSave: reply }
+    : {
+        saveLabel: 'Add to next message',
+        onSave: add,
+        second:
+          to &&
+          sendNowButton((note) => {
+            add(note);
+            send.mutate(to);
+          }),
+      };
 
   const box = open && (
     <ReviewCommentEditor
       label={`Reply on ${root.path}:${root.line}`}
       initialText=""
-      saveLabel="Add to next message"
-      onSave={add}
-      {...(to && {
-        send: {
-          label: 'Send now',
-          onSend: (note: string) => {
-            add(note);
-            send.mutate(to);
-          },
-        },
-      })}
-      onCancel={() => {
-        setOpen(false);
-        done?.();
-      }}
+      {...buttons}
+      onCancel={close}
     />
   );
 
@@ -221,6 +240,7 @@ export const AgentCommentCard: FC<AgentCommentCardProps> = ({
 }) => {
   const reply = useReplyBox(directory, agentRoot(comment), conversation, onDone);
   const change = useAgentCommentChange(directory, conversation.key);
+  const from = useMacHost() ? `From ${conversation.summary}` : undefined;
 
   const actions: ReactNode = !thread.resolved && (
     <>
@@ -240,7 +260,7 @@ export const AgentCommentCard: FC<AgentCommentCardProps> = ({
       agent
       label={snippetLocation(comment)}
       text={comment.text}
-      status={resolvedStatus(thread)}
+      status={resolvedStatus(thread) ?? from}
       resolved={Boolean(thread.resolved)}
       actions={actions}
       onDelete={() => {

@@ -55,6 +55,7 @@ import {
 } from '~/web/preferences/sidebar-widths';
 import { ReviewCommentCard, ReviewCommentEditor } from '~/web/shared/review/Comment';
 import type { ReviewDraftState } from '~/web/shared/review/draft';
+import { sendNowButton } from '~/web/shared/review/send-now';
 import { readViewed, saveViewedMark } from '~/web/shared/review/store';
 
 import { ChangedFileTree } from './ChangedFileTree';
@@ -104,8 +105,9 @@ export type DiffSurface = {
 
 export type DiffSendNow = {
   target: ReactNode;
-  send: (comment: CodeComment) => void;
+  send: (comment: CodeComment) => void | Promise<void>;
   saveLabel?: string;
+  sendsFirst?: boolean;
 };
 
 type DiffBrowserProps = {
@@ -929,18 +931,41 @@ type LineThreadProps = DraftCommentsProps & {
   surface?: DiffSurface | undefined;
 };
 
-const sendNowButtons = (sendNow: DiffSendNow | undefined, comment: CodeComment, done: () => void) =>
-  sendNow && {
-    ...(sendNow.saveLabel ? { saveLabel: sendNow.saveLabel } : {}),
-    send: {
-      label: 'Send now',
-      target: sendNow.target,
-      onSend: (text: string) => {
-        sendNow.send({ ...comment, note: text });
-        done();
-      },
-    },
+const boxButtons = (
+  { sendNow, review, onEdit }: Pick<DraftCommentsProps, 'sendNow' | 'review' | 'onEdit'>,
+  comment: CodeComment,
+) => {
+  const save = (note: string) => {
+    review.save({ ...comment, note });
+    onEdit(undefined);
   };
+
+  if (!sendNow) return { onSave: save };
+
+  const { target, saveLabel = 'Save comment', send, sendsFirst } = sendNow;
+
+  if (sendsFirst) {
+    return {
+      target,
+      saveLabel: 'Send',
+      onSave: async (note: string) => {
+        await send({ ...comment, note });
+        onEdit(undefined);
+      },
+      second: { label: saveLabel, onPress: save },
+    };
+  }
+
+  return {
+    target,
+    saveLabel,
+    onSave: save,
+    second: sendNowButton((note) => {
+      void send({ ...comment, note });
+      onEdit(undefined);
+    }),
+  };
+};
 
 const LineThread: FC<LineThreadProps> = ({ threads, surface, ...drafts }) => {
   const { id, metadata } = drafts;
@@ -998,11 +1023,7 @@ const DraftComments: FC<DraftCommentsProps> = ({
           key={comment.id}
           label={`Comment on ${commentLocation(editing)}`}
           initialText={editing.note ?? ''}
-          {...sendNowButtons(sendNow, editing, () => onEdit(undefined))}
-          onSave={(text) => {
-            review.save({ ...editing, note: text });
-            onEdit(undefined);
-          }}
+          {...boxButtons({ sendNow, review, onEdit }, editing)}
           onCancel={() => onEdit(undefined)}
         />
       ) : (

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { FC } from 'react';
 
 import { AuthGate } from '~/web/auth/AuthGate';
-import { useServedInPhone } from '~/web/phone-host/phone-host';
+import { useMacHost, useServedInPhone } from '~/web/phone-host/phone-host';
 import { useThemeSync } from '~/web/themes/apply';
 
 import { DiffViewer } from './DiffViewer';
@@ -17,7 +17,8 @@ type PhoneChangesProps = {
 
 export const PhoneChanges: FC<PhoneChangesProps> = ({ ticketKey }) => {
   const client = useQueryClient();
-  const [hosted] = useState(() => phoneDiff(client, ticketKey));
+  const inlineComments = useMacHost();
+  const [hosted] = useState(() => phoneDiff(client, ticketKey, { inlineComments }));
 
   useServedInPhone(hosted);
   useThemeSync();

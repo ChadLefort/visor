@@ -5,7 +5,7 @@
   overflow: hidden;
 }
 
-.phone-changes .review-line-thread {
+:root:not([data-mac-host]) .phone-changes .review-line-thread {
   padding: 4px 8px;
 }
 

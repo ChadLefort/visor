@@ -22,6 +22,7 @@ export const openEditor = (
     agent: {
       target: () => undefined,
       ask: async () => '',
+      sendComment: async () => '',
       sendComments: async () => '',
       startChat: async () => '',
       diffKey: () => undefined,

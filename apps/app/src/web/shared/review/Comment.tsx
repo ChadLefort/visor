@@ -1,7 +1,8 @@
 import { MAX_REVIEW_TEXT } from '@visor/shared/code/comments';
+import { errorText } from '@visor/ui/api';
 import { matchesAction } from '@visor/ui/keys/keymap';
 import { MascotMark } from '@visor/ui/marks/MascotMark';
-import { MessageSquare, Pencil, Send, Trash2 } from 'lucide-react';
+import { MessageSquare, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FC, ReactNode } from 'react';
 import { Button, Form } from 'react-aria-components';
@@ -16,9 +17,39 @@ type ReviewCommentEditorProps = {
   initialText: string;
   saveLabel?: string;
   onChange?: (text: string) => void;
-  onSave: (text: string) => void;
-  send?: { label: string; onSend: (text: string) => void; target?: ReactNode };
+  onSave: SubmitComment;
+  target?: ReactNode;
+  second?: { label: string; icon?: ReactNode; onPress: SubmitComment } | undefined;
   onCancel: () => void;
+};
+
+export type SubmitComment = (text: string) => void | Promise<void>;
+
+const useSubmitting = (text: string) => {
+  const [sending, setSending] = useState(false);
+  const [failure, setFailure] = useState('');
+  const ready = Boolean(text.trim()) && !sending;
+
+  const submit = async (action: SubmitComment) => {
+    if (!ready) return;
+
+    setFailure('');
+
+    try {
+      const answer = action(text);
+
+      if (!answer) return;
+
+      setSending(true);
+      await answer;
+    } catch (error) {
+      setFailure(errorText(error));
+    }
+
+    setSending(false);
+  };
+
+  return { sending, failure, ready, submit };
 };
 
 export const ReviewCommentEditor: FC<ReviewCommentEditorProps> = ({
@@ -27,10 +58,12 @@ export const ReviewCommentEditor: FC<ReviewCommentEditorProps> = ({
   saveLabel = 'Save comment',
   onChange,
   onSave,
-  send,
+  target,
+  second,
   onCancel,
 }) => {
   const [text, setText] = useState(initialText);
+  const { sending, failure, ready, submit } = useSubmitting(text);
 
   return (
     <Form
@@ -38,8 +71,7 @@ export const ReviewCommentEditor: FC<ReviewCommentEditorProps> = ({
       validationBehavior="aria"
       onSubmit={(event) => {
         event.preventDefault();
-
-        if (text.trim()) onSave(text);
+        void submit(onSave);
       }}
       render={(domProps) => (
         <form
@@ -48,10 +80,10 @@ export const ReviewCommentEditor: FC<ReviewCommentEditorProps> = ({
             if (event.key === 'Escape') {
               event.stopPropagation();
 
-              if (text === initialText) onCancel();
+              if (text === initialText && !sending) onCancel();
             } else if (matchesAction(event, 'edit.save') && text.trim()) {
               event.preventDefault();
-              onSave(text);
+              void submit(onSave);
             }
           }}
         />
@@ -73,17 +105,27 @@ export const ReviewCommentEditor: FC<ReviewCommentEditorProps> = ({
         // stays put there rather than move out to fill the window.
         focusMode={false}
       />
+      {failure && (
+        <p className="review-comment-failure" role="alert">
+          {failure}
+        </p>
+      )}
       <div className="review-comment-actions">
-        {send?.target && <div className="review-comment-target">{send.target}</div>}
-        <Button className="button button-quiet" onPress={onCancel}>
+        {target && <div className="review-comment-target">{target}</div>}
+        <Button className="button button-quiet" isDisabled={sending} onPress={onCancel}>
           Cancel
         </Button>
-        {send && (
-          <Button className="button" isDisabled={!text.trim()} onPress={() => send.onSend(text)}>
-            <Send size={15} aria-hidden="true" /> {send.label}
+        {second && (
+          <Button
+            className="button"
+            isDisabled={!ready}
+            onPress={() => void submit(second.onPress)}
+          >
+            {second.icon}
+            {second.label}
           </Button>
         )}
-        <Button className="button button-primary" type="submit" isDisabled={!text.trim()}>
+        <Button className="button button-primary" type="submit" isDisabled={!ready}>
           {saveLabel}
         </Button>
       </div>

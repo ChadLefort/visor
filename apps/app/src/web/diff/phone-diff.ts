@@ -10,6 +10,7 @@ import {
 import type { DiffScope } from '@visor/shared/git/diff-scopes';
 
 import {
+  conversationsFor,
   diffComposing,
   phoneCommentMethods,
   phoneThreads,
@@ -62,10 +63,12 @@ type DiffActions = {
   sendReview: () => void;
 };
 
+type PhoneDiffOptions = { inlineComments: boolean; host?: PhoneHost };
+
 export const phoneDiff = (
   client: QueryClient,
   key: string,
-  host: PhoneHost = createPhoneHost(globalThis),
+  { inlineComments, host = createPhoneHost(globalThis) }: PhoneDiffOptions,
 ) => {
   const browser = held<Pick<DiffActions, 'showFile' | 'reveal'>>();
   const view = held<Pick<DiffActions, 'scope' | 'refresh'>>();
@@ -81,12 +84,16 @@ export const phoneDiff = (
     host.report({ type: 'changes', ...changes });
   };
 
-  const surface = {
+  const sheets: Pick<DiffSurface, 'compose' | 'open'> = {
     compose: (directory, comment) => host.tell(diffComposing(client, key, directory, comment)),
     open: (ids) => host.tell({ type: 'open', ids: [...ids] }),
+  };
+
+  const surface: DiffSurface = {
+    ...(inlineComments ? {} : sheets),
     pick: (active) => showChanges({ active }),
     handle: browser.handle,
-  } satisfies DiffSurface;
+  };
 
   const served: Omit<PhoneMethods, HostMethod | EditorMethod | GitFileMethod> = {
     ...phoneCommentMethods(client, ({ id }) => {
@@ -112,15 +119,24 @@ export const phoneDiff = (
         files: files.map(changedFile),
         unavailable,
       }),
-    showComments: (directory: string, { sent, agent }: DiffComments) =>
+    showComments: (directory: string, { sent, agent }: DiffComments) => {
+      const spots = new Map(
+        [...sent, ...agent].map(({ card, spot: { side, line } }) => [
+          card.comment.id,
+          { side, line },
+        ]),
+      );
+
       host.report({
         type: 'comments',
         folder: directory,
         threads: phoneThreads({
           sent: sent.map(({ card }) => card),
           agent: agent.map(({ card }) => card),
-        }),
-      }),
+        }).map((thread) => ({ ...thread, spot: spots.get(thread.id) })),
+        conversations: conversationsFor(client, directory, key),
+      });
+    },
     handle: view.handle,
     handleReview: review.handle,
     showReview: (drafts: number) => host.report({ type: 'review', drafts }),

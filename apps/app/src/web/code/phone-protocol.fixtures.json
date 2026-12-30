@@ -130,7 +130,17 @@
             "summary": "Add the greeting banner"
           },
           "replies": [],
-          "replyable": false
+          "replyable": false,
+          "spot": {
+            "side": "old",
+            "line": 7
+          }
+        }
+      ],
+      "conversations": [
+        {
+          "key": "TEST-431",
+          "summary": "Add the greeting banner"
         }
       ]
     },

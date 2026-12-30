@@ -31,5 +31,5 @@ export const useDiffThreads = (phone: PhoneDiff | undefined, state: DiffState) =
     if (directory) phone?.showComments(directory, comments);
   }, [phone, directory, comments]);
 
-  return phone ? markedThreads(comments) : diffThreads(directory, comments);
+  return phone?.surface.open ? markedThreads(comments) : diffThreads(directory, comments);
 };

@@ -1,10 +1,9 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { feedbackMessage } from '@visor/editor/comments/feedback';
 import { dismissSent, markSent } from '@visor/editor/comments/snippets';
-import type { NativeComments } from '@visor/editor/host';
+import type { CommentSheets, NativeComments } from '@visor/editor/host';
 import { commentEndLine, commentLine } from '@visor/shared/code/comments';
 import type { CodeComment } from '@visor/shared/code/comments';
-import { assertFitsMessage } from '@visor/shared/code/feedback';
 import { commentChipLabel, snippetLocation } from '@visor/shared/code/review';
 import { quoted, takesReply } from '@visor/shared/comment-threads/threads';
 import type { DirectoryComments } from '@visor/shared/comment-threads/threads';
@@ -13,7 +12,7 @@ import { snapshotOptions } from '~/web/data/snapshots';
 import { refreshDashboard } from '~/web/data/update-dashboard';
 import type { PhoneHost } from '~/web/phone-host/phone-host';
 
-import { conversationsFrom } from './ask-agent';
+import { commentMessage, conversationsFrom } from './ask-agent';
 import { PhoneInputs } from './phone-protocol';
 import type { PhoneMessage, PhoneThread } from './phone-protocol';
 
@@ -51,12 +50,7 @@ export const phoneThreads = ({ sent, agent }: DirectoryComments) => [
   })),
 ];
 
-export const phoneComments = (
-  client: QueryClient,
-  { tell, report }: Pick<PhoneHost, 'tell' | 'report'>,
-): NativeComments => ({
-  show: (directory, path, cards) =>
-    report({ type: 'comments', folder: directory, path, threads: phoneThreads(cards) }),
+const commentSheets = (client: QueryClient, tell: PhoneHost['tell']): CommentSheets => ({
   compose: (draft) =>
     tell({
       type: 'compose',
@@ -68,6 +62,16 @@ export const phoneComments = (
       })),
     }),
   open: (ids) => tell({ type: 'open', ids: [...ids] }),
+});
+
+export const phoneComments = (
+  client: QueryClient,
+  { tell, report }: Pick<PhoneHost, 'tell' | 'report'>,
+  inline: boolean,
+): NativeComments => ({
+  show: (directory, path, cards) =>
+    report({ type: 'comments', folder: directory, path, threads: phoneThreads(cards) }),
+  ...(inline ? {} : { sheets: commentSheets(client, tell) }),
   attach: (directory, snippet) =>
     tell({
       type: 'snippet',
@@ -79,7 +83,7 @@ export const phoneComments = (
     }),
 });
 
-const conversationsFor = (client: QueryClient, directory: string, key: string) => {
+export const conversationsFor = (client: QueryClient, directory: string, key: string) => {
   const own = client.getQueryData(snapshotOptions(key).queryKey)?.ticket;
 
   return [own, ...conversationsFrom(client, directory).filter((item) => item.key !== key)].flatMap(
@@ -127,25 +131,17 @@ export const writtenComment = (input: unknown): CodeComment => {
   };
 };
 
-const commentMessage = (input: unknown) => {
+const writtenMessage = (input: unknown) => {
   const comment = writtenComment(input);
 
-  const content = feedbackMessage(
-    comment.scope && !comment.replyTo
-      ? { typed: '', comments: [comment] }
-      : { typed: '', snippets: [comment] },
-  );
-
-  assertFitsMessage(content);
-
-  return { content, comment };
+  return { content: commentMessage(comment), comment };
 };
 
 export const phoneCommentMethods = (
   client: QueryClient,
   reveal: (thread: { line: number; id?: string | undefined }) => void,
 ) => ({
-  message: commentMessage,
+  message: writtenMessage,
   sent: (input: unknown) => {
     const { folder: directory, comment, to } = PhoneInputs.sent.parse(input);
 

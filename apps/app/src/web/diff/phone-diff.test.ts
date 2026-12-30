@@ -55,7 +55,10 @@ const hosted = () => {
 
   const phone = recordingPhone();
 
-  return { ...phone, diff: phoneDiff(client, 'TEST-2', phone.host) };
+  return {
+    ...phone,
+    diff: phoneDiff(client, 'TEST-2', { inlineComments: false, host: phone.host }),
+  };
 };
 
 test('lists each changed file with how it changed and how many lines came and went', () => {
@@ -120,7 +123,7 @@ test('offers the commit it compares against beside the named comparisons, and sa
 test("asks the app to write a comment on old lines, to this diff's conversation first", () => {
   const { told, diff } = hosted();
 
-  diff.surface.compose('/repo', {
+  diff.surface.compose?.('/repo', {
     id: 'c1',
     scope: 'branch',
     oldSide: 'branch',
@@ -147,7 +150,7 @@ test("asks the app to write a comment on old lines, to this diff's conversation 
 test('asks for a comment on new lines without naming a side', () => {
   const { told, diff } = hosted();
 
-  diff.surface.compose('/repo', {
+  diff.surface.compose?.('/repo', {
     id: 'c2',
     scope: 'working',
     path: 'src/app.ts',
@@ -170,6 +173,33 @@ test('asks for a comment on new lines without naming a side', () => {
         scope: 'working',
       },
       label: 'src/app.ts:3',
+      conversations: [
+        { key: 'TEST-2', summary: 'This diff' },
+        { key: 'TEST-1', summary: 'Another' },
+      ],
+    },
+  ]);
+});
+
+test('says which line each comment sits on, and which conversations one can go to', () => {
+  const { told, diff } = hosted();
+
+  const comment = { id: 'c-1', path: 'src/app.ts', line: 2, endLine: 9, text: 'Look', at: '' };
+
+  diff.showComments('/repo', {
+    sent: [],
+    agent: [
+      {
+        card: { comment, conversation: conversation('TEST-1', 'Another'), thread: { replies: [] } },
+        spot: { file: 'src/app.ts', side: 'new', line: 4 },
+      },
+    ],
+  });
+
+  expect(told).toMatchObject([
+    {
+      type: 'comments',
+      threads: [{ id: 'c-1', spot: { side: 'new', line: 4 } }],
       conversations: [
         { key: 'TEST-2', summary: 'This diff' },
         { key: 'TEST-1', summary: 'Another' },

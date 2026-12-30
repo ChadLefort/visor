@@ -9,7 +9,7 @@ import { AuthGate } from '~/web/auth/AuthGate';
 import { editorHost, sessionAgent } from '~/web/code/editor-host';
 import { openConversation } from '~/web/code/open-conversation';
 import { phoneEditor } from '~/web/code/phone-editor';
-import { useServedInPhone } from '~/web/phone-host/phone-host';
+import { useMacHost, useServedInPhone } from '~/web/phone-host/phone-host';
 import { SetupGate } from '~/web/setup/SetupGate';
 import { WorkspaceLoading } from '~/web/shell/WorkspaceLoading';
 
@@ -19,25 +19,28 @@ const useEditorHost = () => {
   const navigate = useNavigate();
   const client = useQueryClient();
   const [navigation] = useState(createEditorNavigation);
+  const inlineComments = useMacHost();
 
   const [hosted] = useState(() =>
     phoneEditor(
       client,
       (line) => void navigate({ to: '/code', search: (previous) => ({ ...previous, line }) }),
-      undefined,
       {
-        folder: (folder, file, line) =>
-          void navigate({
-            to: '/code',
-            search: (previous) => ({ ...previous, folder, file, line }),
-            replace: true,
-          }),
-        file: (file, line) =>
-          void navigate({
-            to: '/code',
-            search: (previous) => ({ ...previous, file, line }),
-            replace: true,
-          }),
+        inlineComments,
+        open: {
+          folder: (folder, file, line) =>
+            void navigate({
+              to: '/code',
+              search: (previous) => ({ ...previous, folder, file, line }),
+              replace: true,
+            }),
+          file: (file, line) =>
+            void navigate({
+              to: '/code',
+              search: (previous) => ({ ...previous, file, line }),
+              replace: true,
+            }),
+        },
       },
     ),
   );

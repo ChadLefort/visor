@@ -1,45 +1,28 @@
 import type { EditorHost } from '@visor/editor/host';
-import { useState } from 'react';
-import type { ComponentProps } from 'react';
 
+import { useMacHost } from '~/web/phone-host/phone-host';
 import { Markdown } from '~/web/shared/markdown/Markdown';
 import { ReviewCommentEditor } from '~/web/shared/review/Comment';
-import { NEW_SIDE_CHAT } from '~/web/side-chats/side-chat';
+import { sendNowButton } from '~/web/shared/review/send-now';
 
-import { rememberConversation, useConversationsIn } from './ask-agent';
-import { SendTarget } from './ConversationPicker';
+import { useSendTarget } from './useSendTarget';
 
 export const CommentEditor: EditorHost['CommentEditor'] = ({
   directory,
+  onSave,
   onSend,
   onStartChat,
   ...box
 }) => {
-  const conversations = useConversationsIn(directory);
-  const [chosen, setChosen] = useState<string>();
+  const mac = useMacHost();
+  const { to, picker } = useSendTarget(directory);
+  const send = (note: string) => (to ? onSend(note, to.key) : onStartChat(note));
 
-  const target =
-    chosen === NEW_SIDE_CHAT
-      ? undefined
-      : (conversations.find(({ key }) => key === chosen) ?? conversations[0]);
+  const buttons = mac
+    ? { saveLabel: 'Send', onSave: send }
+    : { saveLabel: 'Add to next message', onSave, second: sendNowButton(send) };
 
-  const send: ComponentProps<typeof ReviewCommentEditor>['send'] = {
-    label: 'Send now',
-    onSend: (note) => (target ? onSend(note, target.key) : onStartChat(note)),
-    target: (
-      <SendTarget
-        conversations={conversations}
-        chosen={target?.key ?? NEW_SIDE_CHAT}
-        onChoose={(key) => {
-          setChosen(key);
-
-          if (key !== NEW_SIDE_CHAT) rememberConversation(directory, key);
-        }}
-      />
-    ),
-  };
-
-  return <ReviewCommentEditor {...box} saveLabel="Add to next message" send={send} />;
+  return <ReviewCommentEditor {...box} {...buttons} target={picker} />;
 };
 
 export const MarkdownPreview: EditorHost['MarkdownPreview'] = ({ text }) => (

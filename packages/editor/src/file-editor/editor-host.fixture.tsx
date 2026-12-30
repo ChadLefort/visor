@@ -23,6 +23,7 @@ export const createTestEditorHost = (overrides: Partial<EditorHost> = {}): Edito
     diffKey: () => 'DEMO-1',
     running: () => undefined,
     ask: unexpected,
+    sendComment: unexpected,
     sendComments: unexpected,
     startChat: unexpected,
   }),

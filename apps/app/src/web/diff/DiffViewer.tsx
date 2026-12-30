@@ -11,14 +11,17 @@ import { useState } from 'react';
 import type { FC, ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 
-import { sendToConversation } from '~/web/code/ask-agent';
+import { sendComment, sendToConversation } from '~/web/code/ask-agent';
 import { useDirectoryComments } from '~/web/code/comment-threads';
+import { useSendTarget } from '~/web/code/useSendTarget';
 import { useSnapshot } from '~/web/data/snapshots';
+import { useMacHost } from '~/web/phone-host/phone-host';
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 import { useReviewDraft } from '~/web/shared/review/draft';
 
 import { placeComments } from './comment-diff-threads';
 import { DiffBrowser } from './DiffBrowser';
+import type { DiffSendNow } from './DiffBrowser';
 import type { PhoneDiff } from './phone-diff';
 import { ReviewFooter } from './ReviewFooter';
 import { usePhoneReview, useSendReview } from './send-review';
@@ -61,12 +64,30 @@ const useDiffReview = ({ ticketKey, folder: directory, summary, phone }: DiffRev
     onError: (error) => toast.error("Couldn't send the comments now", { error }),
   });
 
-  const sendComment: typeof review.save = (comment) => {
-    review.save(comment);
-    sendNow.mutate();
+  const { to, picker } = useSendTarget(directory ?? '', ticketKey);
+
+  const inMessage: DiffSendNow = {
+    target: <SendTarget summary={summary} />,
+    saveLabel: 'Add to next message',
+    send: (comment) => {
+      review.save(comment);
+      sendNow.mutate();
+    },
   };
 
-  return { review, sendComment };
+  const atOnce: DiffSendNow = {
+    target: picker,
+    saveLabel: 'Add to review',
+    sendsFirst: true,
+    send: async (comment) => {
+      if (!directory) throw new Error('The conversation is still loading');
+
+      await sendComment(client, directory, comment, to);
+      review.remove(comment.id);
+    },
+  };
+
+  return { review, sendNow: useMacHost() ? atOnce : inMessage };
 };
 
 const SendTarget: FC<{ summary: string }> = ({ summary }) => (
@@ -114,7 +135,7 @@ export const DiffViewer: FC<DiffViewerProps> = (props) => {
     threads,
   } = useDiffWorkspace(props);
 
-  const { review, sendComment } = useDiffReview({ ticketKey, folder: directory, summary, phone });
+  const { review, sendNow } = useDiffReview({ ticketKey, folder: directory, summary, phone });
 
   return (
     <>
@@ -127,11 +148,7 @@ export const DiffViewer: FC<DiffViewerProps> = (props) => {
         review={review}
         threads={threads}
         surface={phone?.surface}
-        sendNow={{
-          target: <SendTarget summary={summary} />,
-          saveLabel: 'Add to next message',
-          send: sendComment,
-        }}
+        sendNow={sendNow}
         ready={data?.available === true}
         toolbar={<DiffScopeControls query={query} picker={scopePicker} />}
         notices={<DiffNotices query={query} data={data} scope={scope} />}

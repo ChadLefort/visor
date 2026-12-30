@@ -56,7 +56,7 @@ import { EditorHostContext } from '@visor/editor/host';
 
 [`apps/app/src/web/code/editor-host.ts`](../../apps/app/src/web/code/editor-host.ts) implements `EditorHost`, supplying navigation, agent actions, comment/diff/Markdown views, directory watching, and the terminal pane.
 
-The iPhone and Mac apps show this same editor in a web view on `/code`. There the app also passes a `surface` (`apps/app/src/web/code/phone-editor.ts`), and Swift draws the tabs, comments and unavailable files, so a change to those needs both sides.
+The iPhone and Mac apps show this same editor in a web view on `/code`. There the app also passes a `surface` (`apps/app/src/web/code/phone-editor.ts`), and Swift draws the tabs and unavailable files, so a change to those needs both sides. Comments differ: on the iPhone, `surface.comments.sheets` hands them to Swift, which draws its own sheets, while the Mac leaves `sheets` out and keeps the editor's own box and cards under the lines.
 
 ### Routing and backend
 

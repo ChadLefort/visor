@@ -11,9 +11,13 @@ import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
+import { MacHostContext } from '@visor/ui/responsive/mac-host';
+
+import { recordingPhone } from '~/web/phone-host/phone-host.fixture';
 
 import '~/web/shared/review/assets/review.css';
 import { DiffViewer } from './DiffViewer';
+import { phoneDiff } from './phone-diff';
 
 const ticket = {
   key: 'DEMO-1',
@@ -58,17 +62,26 @@ markSent(
   { key: 'DEMO-1', summary: 'Fix the thing' },
 );
 
+const mac = new URLSearchParams(location.search).has('mac');
+const { told: toPhone, host } = recordingPhone();
+
+Object.assign(window, { toPhone });
+
+const hosted = mac ? { phone: phoneDiff(client, 'DEMO-1', { inlineComments: true, host }) } : {};
+
 const element = document.createElement('main');
 
 document.body.append(element);
 createRoot(element).render(
   <PreferencesProvider>
     <QueryClientProvider client={client}>
-      <ContextMenuProvider>
-        <div style={{ display: 'flex', flexDirection: 'column', height: '100vh' }}>
-          <DiffViewer ticketKey="DEMO-1" file="src/app.ts" />
-        </div>
-      </ContextMenuProvider>
+      <MacHostContext value={mac}>
+        <ContextMenuProvider>
+          <div style={{ display: 'flex', flexDirection: 'column', height: '100vh' }}>
+            <DiffViewer ticketKey="DEMO-1" file="src/app.ts" {...hosted} />
+          </div>
+        </ContextMenuProvider>
+      </MacHostContext>
     </QueryClientProvider>
   </PreferencesProvider>,
 );

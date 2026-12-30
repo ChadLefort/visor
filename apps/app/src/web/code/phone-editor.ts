@@ -9,19 +9,24 @@ import { PhoneInputs } from './phone-protocol';
 import type { DiffMethod, GitFileMethod, HostMethod, PhoneMethods } from './phone-protocol';
 import { phoneTabs } from './phone-tabs';
 
-export const phoneEditor = (
-  client: QueryClient,
-  reveal: (line: number) => void,
-  host: PhoneHost = createPhoneHost(globalThis),
+type PhoneEditorOptions = {
+  inlineComments: boolean;
+  host?: PhoneHost;
   open?: {
     folder: (folder: string, file?: string, line?: number) => void;
     file: (path: string, line?: number) => void;
-  },
+  };
+};
+
+export const phoneEditor = (
+  client: QueryClient,
+  reveal: (line: number) => void,
+  { inlineComments, host = createPhoneHost(globalThis), open }: PhoneEditorOptions,
 ) => {
   const { tabs, methods } = phoneTabs(host, open?.file);
 
   const surface: EditorSurface = {
-    comments: phoneComments(client, host),
+    comments: phoneComments(client, host, inlineComments),
     tabs,
     movePane: (action) => host.tell({ type: 'key', action }),
     history: (folder, steps) => host.report({ type: 'history', folder, ...steps }),

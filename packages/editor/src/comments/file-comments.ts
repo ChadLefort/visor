@@ -79,7 +79,7 @@ export const placeComments = (session: FileSession) => {
   if (!view) return;
 
   const editing = status.commenting;
-  const drawn = session.native ? [] : commentsInFile(session);
+  const drawn = session.native?.sheets ? [] : commentsInFile(session);
 
   const places = drawn
     .map((item) => ({ id: item.id, line: item.whole ? 0 : commentEndLine(item) }))
@@ -157,10 +157,10 @@ const composeNatively = (
   { native, view, folder: directory, path }: FileSession,
   { first, last, note, whole }: NonNullable<FileEditorStatus['commenting']>,
 ) => {
-  if (!native) return false;
+  if (!native?.sheets) return false;
 
   if (view) {
-    native.compose({
+    native.sheets.compose({
       folder: directory,
       path,
       first,
@@ -306,20 +306,40 @@ const announceAsk = async (
   }
 };
 
+const sendFromBox = async (session: FileSession, note: string, key?: string) => {
+  const box = fromBox(session, note);
+  const written = box && snippetOf(session, box);
+  const comment = written && snippetFrom(written);
+
+  if (!comment) return;
+
+  const summary = await session.agent.sendComment(comment, key);
+
+  if (session.status.commenting?.id === comment.id) closeComment(session);
+
+  session.announce(`Sent to ${summary}`);
+};
+
 export const sendComment = (session: FileSession, note: string, key?: string) => {
+  if (session.native) return sendFromBox(session, note, key);
+
   const lines = fromBox(session, note);
 
-  if (!lines) return;
+  if (!lines) return undefined;
 
   addLines(session, lines);
   closeComment(session);
   void announceAsk(session, () => session.agent.sendComments(key));
+
+  return undefined;
 };
 
 export const startChatFromComment = (session: FileSession, note: string) => {
+  if (session.native) return sendFromBox(session, note);
+
   const lines = fromBox(session);
 
-  if (!lines) return;
+  if (!lines) return undefined;
 
   const box = fromBox(session, note);
   const written = box && snippetOf(session, box);
@@ -335,6 +355,8 @@ export const startChatFromComment = (session: FileSession, note: string) => {
       session.announce(`${errorText(error)}. It's waiting as a chip.`);
     },
   );
+
+  return undefined;
 };
 
 export const askOrOpenBox = (

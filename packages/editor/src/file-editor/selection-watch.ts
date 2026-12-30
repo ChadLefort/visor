@@ -7,8 +7,9 @@
 export const watchSelection = (doc: Document, onChange: (selected: boolean) => void) => {
   const report = () =>
     onChange(
-      Boolean(doc.querySelector('.cm-selectionBackground')) ||
-        Boolean(doc.getSelection()?.toString().trim()),
+      !doc.activeElement?.closest('[data-file-editor-comment]') &&
+        (Boolean(doc.querySelector('.cm-selectionBackground')) ||
+          Boolean(doc.getSelection()?.toString().trim())),
     );
 
   const observer = new MutationObserver(report);

@@ -28,6 +28,7 @@ const PhoneThreadSchema = z.object({
   resolved: z.optional(ResolvedCommentSchema),
   replies: z.array(ReplySchema),
   replyable: z.boolean(),
+  spot: z.optional(z.object({ side: z.enum(['old', 'new']), line: z.int() })),
 });
 
 export type PhoneThread = z.infer<typeof PhoneThreadSchema>;
@@ -67,6 +68,7 @@ export const PhoneMessageSchema = z.discriminatedUnion('type', [
     folder: z.string(),
     path: z.optional(z.string()),
     threads: z.array(PhoneThreadSchema),
+    conversations: z.optional(z.array(ConversationSchema)),
   }),
   z.object({
     type: z.literal('compose'),

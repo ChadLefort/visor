@@ -19,7 +19,7 @@ setVimMode(true);
 const client = new QueryClient();
 const { told: toPhone, win, host: phoneHost } = recordingPhone();
 const phone = new URLSearchParams(location.search).has('phone');
-const hosted = phoneEditor(client, () => {}, phoneHost);
+const hosted = phoneEditor(client, () => {}, { inlineComments: false, host: phoneHost });
 
 if (phone) {
   hosted.serve();

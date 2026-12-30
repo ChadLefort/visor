@@ -1,6 +1,8 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { feedbackMessage } from '@visor/editor/comments/feedback';
+import { markSent, removeSnippets } from '@visor/editor/comments/snippets';
 import type { Ticket } from '@visor/shared/chats/ticket';
+import type { CodeComment } from '@visor/shared/code/comments';
 import { assertFitsMessage } from '@visor/shared/code/feedback';
 import { conversationDirectory } from '@visor/shared/code/file-mentions';
 import { conversationsOf } from '@visor/shared/home/dashboard';
@@ -13,7 +15,7 @@ import { useDashboard } from '~/web/data/dashboard';
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { refreshDashboard } from '~/web/data/update-dashboard';
 import { markFeedbackSent, waitingFeedback } from '~/web/shared/review/waiting-feedback';
-import { startSideChat } from '~/web/side-chats/side-chat';
+import { startChat, startSideChat } from '~/web/side-chats/side-chat';
 
 export type Conversation = Pick<Ticket, 'key' | 'summary' | 'status' | 'workspace' | 'repository'>;
 
@@ -117,19 +119,52 @@ export const askAgent = async (
   return conversation;
 };
 
+const directoryChat = (directory: string, content: string) => ({
+  content,
+  images: [],
+  fileMentions: [],
+  folder: directory,
+  mode: 'folder' as const,
+  ...(isInVm(directory) ? {} : { vm: null }),
+});
+
+export const commentMessage = (comment: CodeComment) => {
+  const content = feedbackMessage(
+    comment.scope && !comment.replyTo
+      ? { typed: '', comments: [comment] }
+      : { typed: '', snippets: [comment] },
+  );
+
+  assertFitsMessage(content);
+
+  return content;
+};
+
+export const sendComment = async (
+  client: QueryClient,
+  directory: string,
+  comment: CodeComment,
+  to?: Addressee,
+) => {
+  const content = commentMessage(comment);
+
+  if (to) await postToConversation(client, to.key, content);
+
+  const { key, summary } = to ?? (await startChat(client, directoryChat(directory, content)));
+
+  removeSnippets(directory, [comment]);
+  markSent(directory, [comment], { key, summary });
+  rememberConversation(directory, key);
+
+  return summary;
+};
+
 export const startChatWith = async (client: QueryClient, directory: string, question: string) => {
   const { content, sent } = takeWaiting(directory, question);
 
   assertFitsMessage(content);
 
-  const chat = await startSideChat(client, {
-    content,
-    images: [],
-    fileMentions: [],
-    folder: directory,
-    mode: 'folder',
-    ...(isInVm(directory) ? {} : { vm: null }),
-  });
+  const chat = await startSideChat(client, directoryChat(directory, content));
 
   sent(chat);
   rememberConversation(directory, chat.key);

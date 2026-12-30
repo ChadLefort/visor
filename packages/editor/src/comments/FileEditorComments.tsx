@@ -140,6 +140,8 @@ type NativeThreadsProps = {
 };
 
 const NativeThreads: FC<NativeThreadsProps> = ({ session, native, sent, agent }) => {
+  const marked = Boolean(native.sheets);
+
   useEffect(() => {
     const here = {
       sent: sent.filter(({ comment }) => isShownHere(session, comment)),
@@ -147,6 +149,9 @@ const NativeThreads: FC<NativeThreadsProps> = ({ session, native, sent, agent })
     };
 
     native.show(session.folder, session.path, here);
+
+    if (!marked) return;
+
     session.view?.dispatch({
       effects: markThreads([
         ...here.sent.map(({ comment, thread }) => ({
@@ -161,7 +166,7 @@ const NativeThreads: FC<NativeThreadsProps> = ({ session, native, sent, agent })
         })),
       ]),
     });
-  }, [session, native, sent, agent]);
+  }, [session, native, marked, sent, agent]);
 
   return null;
 };
@@ -172,13 +177,14 @@ export const FileEditorComments: FC<CommentsProps> = ({ session, editing }) => {
 
   return (
     <DirectoryComments folder={session.folder}>
-      {({ sent, agent }) =>
-        native ? (
-          <NativeThreads session={session} native={native} sent={sent} agent={agent} />
-        ) : (
-          <CommentsHere session={session} editing={editing} sent={sent} agent={agent} />
-        )
-      }
+      {({ sent, agent }) => (
+        <>
+          {native && <NativeThreads session={session} native={native} sent={sent} agent={agent} />}
+          {!native?.sheets && (
+            <CommentsHere session={session} editing={editing} sent={sent} agent={agent} />
+          )}
+        </>
+      )}
     </DirectoryComments>
   );
 };

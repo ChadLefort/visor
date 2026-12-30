@@ -16,10 +16,17 @@ export const closeSideChat = () => sideChat.setState({ key: undefined });
 
 export const useSideChat = () => useStore(sideChat, (state) => state.key);
 
-export const startSideChat = async (client: QueryClient, input: NewChat) => {
+export const startChat = async (client: QueryClient, input: NewChat) => {
   const chat = await call(conversations.chats.$post({ json: input }));
 
   void refreshDashboard(client);
+
+  return chat;
+};
+
+export const startSideChat = async (client: QueryClient, input: NewChat) => {
+  const chat = await startChat(client, input);
+
   openSideChat(chat.key);
 
   return chat;

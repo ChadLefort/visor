@@ -76,7 +76,11 @@ if (phone) {
 Object.assign(window, { toPhone });
 
 const host = phone
-  ? { ...editorHost, surface: phoneEditor(client, () => {}, phoneHost).surface }
+  ? {
+      ...editorHost,
+      surface: phoneEditor(client, () => {}, { inlineComments: asked.has('mac'), host: phoneHost })
+        .surface,
+    }
   : editorHost;
 
 renderEditorPage(
