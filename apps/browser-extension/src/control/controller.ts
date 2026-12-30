@@ -416,7 +416,6 @@ export const createControl = (
 
       grant.status = 'ready';
       // Chrome may suspend this worker at any time. No stored grant or wakeup restores control.
-      // oxlint-disable-next-line visor/comments -- an older Visor answers an idle poll at once
       pollAfter(grant, isNew ? 0 : Math.max(0, asked + CONTROL_POLL_MS - Date.now()));
     } catch (error) {
       stopped(grant, error);

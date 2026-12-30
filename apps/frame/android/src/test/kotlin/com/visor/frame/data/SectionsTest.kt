@@ -124,15 +124,6 @@ class SectionsTest {
   }
 
   @Test
-  fun showsTheWordsOfAReplyFromAVisorThatSendsNoBlocks() {
-    val chat = Sections.chat("""{"title":"Porch","running":false,"messages":[{"id":"m1","from":"visor","text":"It is\n**on**"}]}""")
-    assertEquals(
-      listOf(ReplyBlock.Paragraph(listOf(ReplyInline.Text("It is"), ReplyInline.Break, ReplyInline.Text("**on**")))),
-      chat?.messages?.single()?.blocks,
-    )
-  }
-
-  @Test
   fun readsALinkedInstancesReportWithItsBadge() {
     val report = Sections.chat(fixture("chat"))?.messages?.last()
     assertEquals(LinkedInstance("GLaDOS", 0xff4ec9b0.toInt(), 0xff1b1f24.toInt(), "server"), report?.instance)

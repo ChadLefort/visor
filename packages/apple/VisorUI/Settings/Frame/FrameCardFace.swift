@@ -85,7 +85,7 @@ struct FrameCardFaceView: View {
   private var isDimmableLight: Bool {
     guard let entity = live.home?.entities.first(where: { $0.id == card.entity }) else { return true }
 
-    return FrameCardMetrics.dimmable(entity)
+    return entity.dimmable ?? false
   }
 
   private func standardCard(look: FrameCardLook) -> some View {

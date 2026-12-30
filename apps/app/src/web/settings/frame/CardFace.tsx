@@ -2,7 +2,7 @@ import { DIAL, dialFooter, dialPaths, dialPlan } from '@visor/frame-shared/devic
 import { climateAction, climateStatus, humanize } from '@visor/frame-shared/devices/entity-text';
 import { clockText, dueLabel } from '@visor/frame-shared/devices/format';
 import { sparkPaths } from '@visor/frame-shared/devices/graph';
-import { activeStep, bulbColor, dimmable, lightSteps } from '@visor/frame-shared/devices/lights';
+import { activeStep, bulbColor, lightSteps } from '@visor/frame-shared/devices/lights';
 import {
   busyRows,
   dialRange,
@@ -385,7 +385,7 @@ const LightBar: FC<FaceProps> = (props) => {
 const dims = (props: FaceProps) => {
   const entity = entityOf(props);
 
-  return entity ? dimmable(entity) : true;
+  return entity ? entity.dimmable === true : true;
 };
 
 const VacuumControl: FC<FaceProps> = (props) => {

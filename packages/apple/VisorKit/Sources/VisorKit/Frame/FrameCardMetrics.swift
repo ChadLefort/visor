@@ -304,13 +304,6 @@ public enum FrameCardMetrics {
     }
   }
 
-  public static func dimmable(_ entity: FrameEntity) -> Bool {
-    guard entity.kind == "light" else { return false }
-
-    return entity.dimmable
-      ?? (entity.brightness != nil || entity.colorTemp != nil || entity.minColorTemp != nil || entity.rgb != nil)
-  }
-
   public static func bulbColorHex(_ entity: FrameEntity?) -> String {
     if let rgb = entity?.rgb, rgb.count >= 3 {
       let hex = rgb.prefix(3).map { value in

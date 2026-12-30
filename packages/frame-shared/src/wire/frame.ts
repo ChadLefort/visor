@@ -227,17 +227,11 @@ export const FrameWorkSchema = z.object({
   instance: z.optional(FrameInstanceSchema),
 });
 
-const FrameSaidSchema = z.object({
+const said = {
   id,
   from: z.enum(['owner', 'visor']),
-  text: z.string().check(z.maxLength(FRAME_LIMITS.chatText)),
-  // oxlint-disable-next-line visor/comments -- frame apps from before reports
-  /**
-   * The linked instance whose report this is, drawn under its own name and badge. A report is
-   * `visor` as well, so a frame from before reports reads it as one of Visor's answers.
-   */
   instance: z.optional(FrameInstanceSchema),
-});
+};
 
 const chat = {
   title: text,
@@ -250,17 +244,17 @@ const chat = {
 /** A chat as one instance gives it to another, whose version can differ, so it's only words. */
 export const FrameChatWordsSchema = z.object({
   ...chat,
-  messages: z.array(FrameSaidSchema).check(z.maxLength(FRAME_LIMITS.chatMessages)),
+  messages: z
+    .array(z.object({ ...said, text: z.string().check(z.maxLength(FRAME_LIMITS.chatText)) }))
+    .check(z.maxLength(FRAME_LIMITS.chatMessages)),
 });
 
 export type FrameChatWords = z.infer<typeof FrameChatWordsSchema>;
 
-// oxlint-disable-next-line visor/comments -- the wall frame's app updates on its own
-/** A chat as a frame draws it. Only a frame app from before `blocks` still reads `text`. */
 export const FrameChatSchema = z.object({
   ...chat,
   messages: z
-    .array(z.extend(FrameSaidSchema, { blocks: z.array(ReplyBlockSchema) }))
+    .array(z.object({ ...said, blocks: z.array(ReplyBlockSchema) }))
     .check(z.maxLength(FRAME_LIMITS.chatMessages)),
 });
 

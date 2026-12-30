@@ -1,5 +1,4 @@
 import { climateStatus } from '@visor/frame-shared/devices/entity-text';
-import { dimmable } from '@visor/frame-shared/devices/lights';
 import type { FrameIconName } from '@visor/frame-shared/icons/icons';
 import { climateVariant, lightVariant } from '@visor/frame-shared/layout/cards';
 import type { CardSize } from '@visor/frame-shared/layout/cards';
@@ -158,7 +157,7 @@ const ClimateCard = (props: TileProps) => {
 const LightCard = (props: TileProps) => {
   if (lightVariant(props.size) === 'bar') return <LightBarCard {...props} />;
 
-  return dimmable(props.entity) ? <LightSliderCard {...props} /> : <ToggleCard {...props} />;
+  return props.entity.dimmable ? <LightSliderCard {...props} /> : <ToggleCard {...props} />;
 };
 
 export const Tile = (props: TileProps) => {

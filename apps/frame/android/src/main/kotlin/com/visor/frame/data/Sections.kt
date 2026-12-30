@@ -159,7 +159,7 @@ data class Entity(
   val oscillating: Boolean? = null,
   val direction: String? = null,
   val doorOpen: Boolean? = null,
-  val dimmable: Boolean? = null,
+  val dimmable: Boolean = false,
   val canStop: Boolean? = null,
   val shortName: String? = null,
   val battery: Double? = null,
@@ -169,7 +169,6 @@ data class Entity(
   val routines: List<Routine> = emptyList(),
   val choices: List<Choice> = emptyList(),
   val mapVersion: String? = null,
-  /** Epoch ms when state last changed; unsent by an older Visor. */
   val since: Long? = null,
   val power: Power? = null,
   val members: List<SceneMember> = emptyList(),
@@ -314,7 +313,7 @@ object Sections {
     Chat(
       title = j.string("title"),
       running = j.boolean("running"),
-      messages = j.list("messages") { ChatMessage(it.string("id"), it.string("from") == "owner", replyBlocks(it), it.objOrNull("instance")?.let(::linkedInstance)) },
+      messages = j.list("messages") { ChatMessage(it.string("id"), it.string("from") == "owner", it.list("blocks", ::replyBlock), it.objOrNull("instance")?.let(::linkedInstance)) },
       on = j.stringOrNull("on"),
       instance = j.objOrNull("instance")?.let(::linkedInstance),
     )
@@ -486,7 +485,7 @@ object Sections {
       oscillating = j.booleanOrNull("oscillating"),
       direction = j.stringOrNull("direction")?.takeIf { it == "forward" || it == "reverse" },
       doorOpen = j.booleanOrNull("doorOpen"),
-      dimmable = j.booleanOrNull("dimmable"),
+      dimmable = j.booleanOrNull("dimmable") ?: false,
       canStop = j.booleanOrNull("canStop"),
       shortName = j.stringOrNull("shortName")?.trim()?.takeIf { it.isNotEmpty() },
       battery = j.numberOrNull("battery"),

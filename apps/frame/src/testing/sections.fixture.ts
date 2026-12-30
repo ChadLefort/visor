@@ -180,7 +180,7 @@ const said = (
   id: string,
   from: 'owner' | 'visor',
   blocks: ReplyBlock[],
-): FrameChat['messages'][number] => ({ id, from, text: '', blocks });
+): FrameChat['messages'][number] => ({ id, from, blocks });
 
 const PORCH_REPLY: ReplyBlock[] = [
   paragraph(

@@ -39,7 +39,7 @@ This runs JVM tests and writes `apps/frame/android/build/visor-frame.apk` (git-i
 - `src/main/assets/fonts/` holds Latin-subset static TTFs (Roboto 300-600, JetBrains Mono 400-500). Rerun `bun run --cwd apps/frame fonts:android` (requires `uvx`) when app fonts change.
 - `bun run brand:build` updates the mascot launcher icons in `res/mipmap-*` from `packages/brand`.
 
-Without release signing variables, Gradle signs with `~/.android`'s debug keystore; keep the same machine or keystore so Android permits in-place updates (including upgrades from the legacy Java kiosk). For release signing, bump `VERSION_CODE` on every update:
+Without release signing variables, Gradle signs with `~/.android`'s debug keystore; keep the same machine or keystore so Android permits in-place updates. For release signing, bump `VERSION_CODE` on every update:
 
 ```sh
 VISOR_FRAME_KEYSTORE=~/keys/visor-frame.jks VISOR_FRAME_KEYSTORE_PASS=... VISOR_FRAME_KEY_ALIAS=frame \

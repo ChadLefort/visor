@@ -73,24 +73,6 @@ export const FRAME_LIGHT_STEP_CASES: {
   ],
 };
 
-type Light = Pick<
-  FrameEntity,
-  'kind' | 'dimmable' | 'brightness' | 'colorTemp' | 'minColorTemp' | 'rgb'
->;
-
-/**
- * Whether a light dims: Visor's `dimmable`, from Home Assistant's color modes, which holds while
- * it's off. From a Visor that doesn't send it, a guess: Home Assistant sends brightness only while
- * a dimmable light is on, so an off one counts when it has a white range or a color.
- */
-export const dimmable = (entity: Light) =>
-  entity.kind === 'light' &&
-  (entity.dimmable ??
-    (entity.brightness !== undefined ||
-      entity.colorTemp !== undefined ||
-      entity.minColorTemp !== undefined ||
-      entity.rgb !== undefined));
-
 export const FRAME_WHITES = [
   { kelvin: 2200, label: 'Warm', color: '#ffc98a' },
   { kelvin: 2700, label: 'Soft white', color: '#ffd9a8' },
@@ -128,57 +110,11 @@ export const shade = (color: string, share: number) =>
 
 export const FRAME_LIGHT_CASES: readonly {
   name: string;
-  light: Omit<Light, 'kind'> & { kind?: FrameEntity['kind'] };
-  dimmable: boolean;
+  light: Pick<FrameEntity, 'colorTemp' | 'rgb'>;
   color: string;
 }[] = [
-  {
-    name: 'an off light Visor says dims',
-    light: { dimmable: true },
-    dimmable: true,
-    color: '#ffd9a8',
-  },
-  {
-    name: 'a light Visor says only switches',
-    light: { dimmable: false, brightness: 80 },
-    dimmable: false,
-    color: '#ffd9a8',
-  },
-  {
-    name: 'from an older Visor, a light at a brightness',
-    light: { brightness: 40 },
-    dimmable: true,
-    color: '#ffd9a8',
-  },
-  {
-    name: 'from an older Visor, an off light with a white range',
-    light: { minColorTemp: 2200 },
-    dimmable: true,
-    color: '#ffd9a8',
-  },
-  { name: 'from an older Visor, a plain light', light: {}, dimmable: false, color: '#ffd9a8' },
-  {
-    name: 'a switch never dims',
-    light: { kind: 'switch', brightness: 40 },
-    dimmable: false,
-    color: '#ffd9a8',
-  },
-  {
-    name: 'a warm white',
-    light: { dimmable: true, colorTemp: 2300 },
-    dimmable: true,
-    color: '#ffc98a',
-  },
-  {
-    name: 'a daylight white',
-    light: { dimmable: true, colorTemp: 6000 },
-    dimmable: true,
-    color: '#e6eeff',
-  },
-  {
-    name: 'a color, clamped',
-    light: { dimmable: true, rgb: [255, 0, 300] },
-    dimmable: true,
-    color: '#ff00ff',
-  },
+  { name: 'a light that says no color', light: {}, color: '#ffd9a8' },
+  { name: 'a warm white', light: { colorTemp: 2300 }, color: '#ffc98a' },
+  { name: 'a daylight white', light: { colorTemp: 6000 }, color: '#e6eeff' },
+  { name: 'a color, clamped', light: { rgb: [255, 0, 300] }, color: '#ff00ff' },
 ];

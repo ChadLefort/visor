@@ -527,7 +527,7 @@ test('Escape cancellation does not capture or import', async () => {
   expect(f.state.screenshotCount).toBe(0);
 });
 
-test.each(['missing', 'different', 'legacy'] as const)(
+test.each(['missing', 'different'] as const)(
   'restart discards %s pairing generation on a session binding',
   async (change) => {
     const f = await connected();
@@ -544,9 +544,7 @@ test.each(['missing', 'different', 'legacy'] as const)(
     }
 
     if (change === 'missing') delete f.local['visor-backend-pairing'];
-    else if (change === 'different') {
-      Object.assign(stored.binding, { pairingId: crypto.randomUUID() });
-    } else Reflect.deleteProperty(stored.binding, 'pairingId');
+    else Object.assign(stored.binding, { pairingId: crypto.randomUUID() });
 
     const restarted = createWorker(f.api, f.fetcher);
 

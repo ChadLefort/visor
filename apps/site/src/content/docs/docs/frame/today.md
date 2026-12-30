@@ -32,7 +32,7 @@ If state changed on Visor since the frame rendered, the frame refreshes instead 
 - **Events.** Tap to open an overlay with time, countdown, location, calendar and notes. Links show only their domain (hiding meeting URLs and passcodes).
 - **Todos.** Tap to open due date, notes, recurrence, links and **Mark done**. Linked non-project chats open directly; other chats, tickets and web pages show titles or domains.
 - **Local chats (Working or Needs you).** Non-project chats open read-only with their last 30 messages formatted, stripping tools and secrets. Reports delegated to a [linked instance](/docs/settings/instances/#link-instances) appear inline under that instance's badge. Tapping a link opens a QR code for your phone (omitted for URLs over ~2,300 characters). Tickets, project chats, sandboxed chats and scheduled jobs do not open. Tap **Talk about it** to continue on a voice satellite (see [Voice](/docs/frame/voice/#talk-about-a-chat)).
-- **Linked-instance chats.** Open read-only under that instance's badge when both instances run a compatible Visor version. **Talk about it** is unavailable because voice only serves the local instance.
+- **Linked-instance chats.** Open read-only under that instance's badge. **Talk about it** is unavailable because voice only serves the local instance.
 - **Weather card.** Opens current conditions, feels-like, high/low, up to six Home Assistant readings (wind, humidity, UV index, dew point, pressure, visibility, cloud cover), 12-hour forecast with rain chance and sunrise/sunset, and 7-day outlook.
 
 ## Calendar

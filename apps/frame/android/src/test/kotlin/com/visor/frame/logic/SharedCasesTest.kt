@@ -28,11 +28,9 @@ import org.junit.Test
 
 class SharedCasesTest {
   @Test
-  fun tellsWhetherALightDimsAndItsColorAsTheSharedRulesDo() {
+  fun tellsALightsColorAsTheSharedRulesDo() {
     for (case in Cases.of("light")) {
-      val light = case.obj("light")
-      val entity = light.entity(light.stringOrNull("kind")?.let(EntityKind::of) ?: EntityKind.LIGHT)
-      assertEquals(case.string("name"), case.boolean("dimmable"), Entities.dimmable(entity))
+      val entity = case.obj("light").entity(EntityKind.LIGHT)
       assertEquals(case.string("name"), Tokens.parse(case.string("color")), Entities.bulbColor(entity))
     }
   }

@@ -24,14 +24,6 @@ object Entities {
     else -> "Idle"
   }
 
-  /**
-   * Falls back to inferring dimmability when an older Visor omits [Entity.dimmable]: Home Assistant
-   * only reports brightness while a light is on, so check color/white capabilities too.
-   */
-  fun dimmable(entity: Entity) = entity.kind == EntityKind.LIGHT && (
-    entity.dimmable ?: (entity.brightness != null || entity.minColorTemp != null || entity.colorTemp != null || entity.rgb != null)
-    )
-
   fun unavailable(entity: Entity) = entity.state == "unavailable" || entity.state == "unknown"
 
   fun whitesFor(entity: Entity): List<White> {

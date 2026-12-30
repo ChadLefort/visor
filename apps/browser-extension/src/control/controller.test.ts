@@ -351,7 +351,7 @@ test('steps in a row start without waiting for a poll timer', async () => {
 
 test.each([
   ['holds the poll', false],
-  ['is older and answers at once', true],
+  ['answers at once', true],
 ])('an idle tab asks 12 times a minute when Visor %s', async (_visor, answersAtOnce) => {
   const f = await fixture();
 

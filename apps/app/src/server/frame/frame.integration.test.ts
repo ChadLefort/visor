@@ -644,7 +644,8 @@ describe('the frame API', () => {
       ...chat,
       messages: [
         {
-          ...said,
+          id: 'm1',
+          from: 'visor',
           blocks: [
             {
               kind: 'paragraph',

@@ -4,7 +4,6 @@ import { FRAME_LIGHT_STEPS } from '../wire/frame';
 import {
   activeStep,
   bulbColor,
-  dimmable,
   dragLevel,
   FRAME_LIGHT_CASES,
   FRAME_LIGHT_STEP_CASES,
@@ -13,14 +12,9 @@ import {
   whitesFor,
 } from './lights';
 
-test('tells whether a light dims and what color it gives off', () => {
-  for (const { name, light, ...expected } of FRAME_LIGHT_CASES) {
-    const entity = { kind: 'light' as const, ...light };
-
-    expect({ name, dimmable: dimmable(entity), color: bulbColor(entity) }).toEqual({
-      name,
-      ...expected,
-    });
+test('tells what color a light gives off', () => {
+  for (const { name, light, color } of FRAME_LIGHT_CASES) {
+    expect({ name, color: bulbColor(light) }).toEqual({ name, color });
   }
 });
 

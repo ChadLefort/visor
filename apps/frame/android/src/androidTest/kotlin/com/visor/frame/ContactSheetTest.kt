@@ -199,7 +199,7 @@ class ContactSheetTest {
     val camera = Kind("camera", { w, h -> Card("camera", "camera", "camera.front_door", 0, 1, w, h) })
     val looks = entities.groupBy {
       when (it.kind) {
-        EntityKind.LIGHT -> "light-${if (Entities.dimmable(it)) "dimmable" else "plain"}"
+        EntityKind.LIGHT -> "light-${if (it.dimmable) "dimmable" else "plain"}"
         EntityKind.COVER -> if (com.visor.frame.logic.Devices.coverHasView(it)) "cover-position" else "cover"
         EntityKind.SENSOR -> when {
           SensorText.number(it.state) == null -> "sensor-text"

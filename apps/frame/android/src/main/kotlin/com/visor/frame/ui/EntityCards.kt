@@ -63,7 +63,7 @@ class EntityCard(private val deps: CardDeps, private val card: LayoutCard) : Car
   }
 
   private fun variant(entity: Entity): String = when (entity.kind) {
-    EntityKind.LIGHT -> "light ${CardSizes.lightBar(card.h)} ${CardSizes.lightBarBeside(card.w)} ${Entities.dimmable(entity)}"
+    EntityKind.LIGHT -> "light ${CardSizes.lightBar(card.h)} ${CardSizes.lightBarBeside(card.w)} ${entity.dimmable}"
     EntityKind.CLIMATE -> "climate ${CardSizes.climate(card.w, card.h)}"
     EntityKind.SENSOR -> "sensor ${SensorText.number(entity.state) != null} ${CardSizes.sensorGraph(card.w)}"
     EntityKind.VACUUM -> "vacuum ${card.controls}"
@@ -78,7 +78,7 @@ class EntityCard(private val deps: CardDeps, private val card: LayoutCard) : Car
     return when (entity.kind) {
       EntityKind.LIGHT -> when {
         CardSizes.lightBar(card.h) -> LightBarCard(ui, actions, CardSizes.lightBarBeside(card.w), steps, deps.onScreen)
-        Entities.dimmable(entity) -> LightSliderTile(ui, actions, steps, CardSizes.stepButtons(card.w, card.h), deps.onScreen)
+        entity.dimmable -> LightSliderTile(ui, actions, steps, CardSizes.stepButtons(card.w, card.h), deps.onScreen)
         else -> SwitchTile(ui, actions, deps.onScreen)
       }
       EntityKind.SWITCH -> SwitchTile(ui, actions, deps.onScreen)

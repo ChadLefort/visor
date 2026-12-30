@@ -120,7 +120,7 @@ Joining instances adopt the group's settings and keep local values where the gro
 
 ### The group's certificate authority
 
-The instance that starts a group holds the group's CA (even if it uses custom certificate files). All peers sharing with Visor's own certificates adopt certificates from that CA, migrating automatically within minutes of running a compatible version. Devices or Home Assistant pairings that trusted a peer's previous standalone CA must re-trust it via **Add a phone**, [**Trust on this Mac**](#certificates) or re-pairing.
+The instance that starts a group holds the group's CA (even if it uses custom certificate files). All peers sharing with Visor's own certificates adopt certificates from that CA, migrating automatically within minutes. Devices or Home Assistant pairings that trusted a peer's previous standalone CA must re-trust it via **Add a phone**, [**Trust on this Mac**](#certificates) or re-pairing.
 
 The CA stays with its holder if leadership moves. If the holder leaves the group, the leader's own CA becomes the group's. Each remaining peer then shows a notice in Settings, Instances with the new holder and both fingerprints. The peer takes certificates from the new CA only once you choose **Take the new certificates** there. Check the fingerprint against the one the holder shows [in its own Settings](#share-on-this-network) first. Phones and Macs keep trusting the old CA until you remove its profile or trust the new one. When the instance that held it is no longer yours, remove the old profile from your phones.
 

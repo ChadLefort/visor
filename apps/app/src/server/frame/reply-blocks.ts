@@ -170,5 +170,5 @@ const read = new LRUCache<string, ReplyBlock[]>({ max: 200, memoMethod: replyBlo
 
 export const drawnChat = (chat: FrameChatWords): FrameChat => ({
   ...chat,
-  messages: chat.messages.map((message) => ({ ...message, blocks: read.memo(message.text) })),
+  messages: chat.messages.map(({ text, ...message }) => ({ ...message, blocks: read.memo(text) })),
 });

@@ -34,13 +34,6 @@ sealed interface ReplyBlock {
   data class Table(val head: List<ReplyCell>, val rows: List<List<ReplyCell>>) : ReplyBlock
 }
 
-internal fun replyBlocks(message: JsonFields): List<ReplyBlock> =
-  if (message.has("blocks")) message.list("blocks", ::replyBlock) else listOf(ReplyBlock.Paragraph(plainLines(message.string("text"))))
-
-private fun plainLines(text: String): List<ReplyInline> = text.lines().flatMapIndexed { index, line ->
-  if (index == 0) listOf(ReplyInline.Text(line)) else listOf(ReplyInline.Break, ReplyInline.Text(line))
-}
-
 internal fun replyBlock(j: JsonFields): ReplyBlock = when (val kind = j.string("kind")) {
   "paragraph" -> ReplyBlock.Paragraph(children(j))
   "heading" -> ReplyBlock.Heading(j.number("level").toInt(), children(j))
