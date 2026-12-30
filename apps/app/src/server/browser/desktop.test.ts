@@ -251,6 +251,36 @@ const fakeCef = ({
 const published = async (browsers: ReturnType<typeof createDesktopBrowsers>, owner: string) =>
   (await eventually(() => browsers.get(owner))).id;
 
+const openPane = async (
+  cef: ReturnType<typeof fakeCef>,
+  browsers: ReturnType<typeof createDesktopBrowsers>,
+  url: string,
+  signal: AbortSignal,
+) => {
+  const opening = browsers.open('item-a', url, signal);
+  const id = await published(browsers, 'item-a');
+
+  cef.mount(id);
+  await opening;
+
+  return id;
+};
+
+const addTab = async (
+  cef: ReturnType<typeof fakeCef>,
+  browsers: ReturnType<typeof createDesktopBrowsers>,
+  pane: string,
+  signal: AbortSignal,
+) => {
+  const tab = `${pane}-0a1b2c3d`;
+  const adding = browsers.changeTab('item-a', { action: 'add', tab }, signal);
+
+  cef.mount(tab);
+  await adding;
+
+  return tab;
+};
+
 const api = {} as ToolExecutionApi;
 
 const invoke = async (tools: ToolRegistration[], name: string, args: Record<string, unknown>) => {
@@ -428,18 +458,9 @@ test('tabs join the browser, the open one takes tools and opens, and closing the
   const cef = fakeCef();
   const browsers = createDesktopBrowsers(cef.endpoint);
   const signal = AbortSignal.timeout(5000);
-  const opening = browsers.open('item-a', `${site}/first`, signal);
+  const id = await openPane(cef, browsers, `${site}/first`, signal);
 
-  const id = await published(browsers, 'item-a');
-
-  cef.mount(id);
-  await opening;
-
-  const second = `${id}-0a1b2c3d`;
-  const adding = browsers.changeTab('item-a', { action: 'add', tab: second }, signal);
-
-  cef.mount(second);
-  await adding;
+  const second = await addTab(cef, browsers, id, signal);
 
   expect(cef.commands.filter((command) => command.target === `target-${second}`)).toEqual([
     { target: `target-${second}`, method: 'Page.resetNavigationHistory' },
@@ -469,17 +490,9 @@ test('an open while the browser is too busy to list its pages keeps the tabs it 
   const cef = fakeCef();
   const browsers = createDesktopBrowsers(cef.endpoint);
   const signal = AbortSignal.timeout(10_000);
-  const opening = browsers.open('item-a', `${site}/first`, signal);
-  const id = await published(browsers, 'item-a');
+  const id = await openPane(cef, browsers, `${site}/first`, signal);
 
-  cef.mount(id);
-  await opening;
-
-  const second = `${id}-0a1b2c3d`;
-  const adding = browsers.changeTab('item-a', { action: 'add', tab: second }, signal);
-
-  cef.mount(second);
-  await adding;
+  const second = await addTab(cef, browsers, id, signal);
 
   const release = cef.holdLists();
   const busy = browsers.open('item-a', `${site}/second`, AbortSignal.timeout(4000));
@@ -499,10 +512,8 @@ test('a tab carries its page’s icon, and only icons the browser reported are f
   const cef = fakeCef();
   const browsers = createDesktopBrowsers(cef.endpoint);
   const signal = AbortSignal.timeout(5000);
-  const opening = browsers.open('item-a', `${cef.endpoint}/first`, signal);
 
-  cef.mount(await published(browsers, 'item-a'));
-  await opening;
+  await openPane(cef, browsers, `${cef.endpoint}/first`, signal);
   await browsers.refresh(signal);
 
   const icon = `${cef.endpoint}/icon.svg`;
@@ -516,11 +527,8 @@ test('a tab gone back past its first page has no address, for the new tab page t
   const cef = fakeCef();
   const browsers = createDesktopBrowsers(cef.endpoint);
   const signal = AbortSignal.timeout(5000);
-  const opening = browsers.open('item-a', `${site}/first`, signal);
-  const id = await published(browsers, 'item-a');
+  const id = await openPane(cef, browsers, `${site}/first`, signal);
 
-  cef.mount(id);
-  await opening;
   await browsers.refresh(signal);
   expect(browsers.get('item-a')?.tabs).toMatchObject([{ url: `${site}/first`, title: 'Fixture' }]);
 
@@ -533,10 +541,8 @@ test("a page elsewhere can't have its icon fetched from another port of this com
   const cef = fakeCef();
   const browsers = createDesktopBrowsers(cef.endpoint);
   const signal = AbortSignal.timeout(5000);
-  const opening = browsers.open('item-a', `${site}/first`, signal);
 
-  cef.mount(await published(browsers, 'item-a'));
-  await opening;
+  await openPane(cef, browsers, `${site}/first`, signal);
   await browsers.refresh(signal);
 
   const icon = `${cef.endpoint}/icon.svg`;
@@ -592,17 +598,10 @@ test("a popup's message reaches its opener's frame only from the popup's own ori
   const cef = fakeCef({ frames: [`${frame}#id=I0_1&rpctoken=2`] });
   const browsers = createDesktopBrowsers(cef.endpoint);
   const signal = AbortSignal.timeout(5000);
-  const opening = browsers.open('item-a', `${site}/login`, signal);
-  const opener = await published(browsers, 'item-a');
+  const opener = await openPane(cef, browsers, `${site}/login`, signal);
 
-  cef.mount(opener);
-  await opening;
+  const popup = await addTab(cef, browsers, opener, signal);
 
-  const popup = `${opener}-0a1b2c3d`;
-  const adding = browsers.changeTab('item-a', { action: 'add', tab: popup }, signal);
-
-  cef.mount(popup);
-  await adding;
   await browsers.open('item-a', `${auth}/__/auth/handler?state=s`, signal);
 
   const message = { popup, opener, frame, origin: auth, data: { eventType: 'sendAuthEvent' } };
@@ -674,17 +673,10 @@ test("a popup's message reaches a frame from its opener's own site, whatever the
   const cef = fakeCef({ children: [frame] });
   const browsers = createDesktopBrowsers(cef.endpoint);
   const signal = AbortSignal.timeout(5000);
-  const opening = browsers.open('item-a', `${site}/login`, signal);
-  const opener = await published(browsers, 'item-a');
+  const opener = await openPane(cef, browsers, `${site}/login`, signal);
 
-  cef.mount(opener);
-  await opening;
+  const popup = await addTab(cef, browsers, opener, signal);
 
-  const popup = `${opener}-0a1b2c3d`;
-  const adding = browsers.changeTab('item-a', { action: 'add', tab: popup }, signal);
-
-  cef.mount(popup);
-  await adding;
   await browsers.open('item-a', `${auth}/__/auth/handler`, signal);
 
   const reply = await browsers.frameMessage(
@@ -707,17 +699,10 @@ test("a popup's message that a slow Chrome leaves no time to answer is never pos
   const cef = fakeCef({ frames: [frame] });
   const browsers = createDesktopBrowsers(cef.endpoint);
   const signal = AbortSignal.timeout(10_000);
-  const opening = browsers.open('item-a', `${site}/login`, signal);
-  const opener = await published(browsers, 'item-a');
+  const opener = await openPane(cef, browsers, `${site}/login`, signal);
 
-  cef.mount(opener);
-  await opening;
+  const popup = await addTab(cef, browsers, opener, signal);
 
-  const popup = `${opener}-0a1b2c3d`;
-  const adding = browsers.changeTab('item-a', { action: 'add', tab: popup }, signal);
-
-  cef.mount(popup);
-  await adding;
   await browsers.open('item-a', `${auth}/__/auth/handler`, signal);
 
   const message = { popup, opener, frame, origin: auth, data: { eventType: 'sendAuthEvent' } };

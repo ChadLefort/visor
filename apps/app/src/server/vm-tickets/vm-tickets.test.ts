@@ -4,11 +4,11 @@ import { join } from 'node:path';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { eventually } from '@visor/testing/eventually.fixture';
 
+import { gitAt } from '~/server/git/repo.fixture';
 import {
   asOwner,
   closePeers,
   context,
-  git,
   holdCheckouts,
   itemOf,
   MAC,
@@ -61,9 +61,9 @@ const managedCli = (): ManagedCli => ({
   prepare: async ({ sourceRepo, root, name, branch }) => {
     const workspace = join(root, name);
 
-    git(sourceRepo, 'worktree', 'add', '-q', '-b', branch, workspace);
+    gitAt(sourceRepo, 'worktree', 'add', '-q', '-b', branch, workspace);
 
-    return { workspace, branch, baseCommit: git(workspace, 'rev-parse', 'HEAD') };
+    return { workspace, branch, baseCommit: gitAt(workspace, 'rev-parse', 'HEAD') };
   },
   start: async () => ({ services: [] }),
   status: async () => ({ running: false, services: [], phone: [] }),
@@ -160,7 +160,7 @@ it('runs a ticket in the VM’s own engine, in a worktree inside its copy', asyn
   const workspace = join(vm.inside, '.worktrees', BRANCH);
 
   await eventually(async () => (await itemOf(vm.app, KEY)).item?.workspace === workspace);
-  expect(git(workspace, 'branch', '--show-current')).toBe(BRANCH);
+  expect(gitAt(workspace, 'branch', '--show-current')).toBe(BRANCH);
   expect((await itemOf(vm.app, KEY)).item).toMatchObject({
     source: 'jira',
     kind: 'coding',
@@ -177,8 +177,8 @@ it('runs a ticket in the VM’s own engine, in a worktree inside its copy', asyn
   expect((await itemOf(vm.app, KEY)).item).toBeDefined();
   await Bun.file(join(workspace, 'new.ts')).delete();
   expect((await remove()).status).toBe(200);
-  expect(git(vm.inside, 'worktree', 'list')).not.toContain(BRANCH);
-  expect(git(vm.inside, 'branch', '--list', BRANCH)).toContain(BRANCH);
+  expect(gitAt(vm.inside, 'worktree', 'list')).not.toContain(BRANCH);
+  expect(gitAt(vm.inside, 'branch', '--list', BRANCH)).toContain(BRANCH);
 
   await grants.forget([KEY]);
   expect(await publish()).toBe('That isn’t a ticket the owner started in this VM.');

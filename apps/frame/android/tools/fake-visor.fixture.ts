@@ -1,6 +1,6 @@
 import { join, resolve } from 'node:path';
-import { crc32, deflateSync } from 'node:zlib';
 
+import { rgbaPng } from '@visor/brand/image.node';
 import { FramePhotoChoicesSchema } from '@visor/frame-shared/wire/frame';
 import { fixtureSheetEntities, fixtureTheme } from '@visor/frame/src/testing/sections.fixture';
 import { FIXTURE_CODE, startFrameServer } from '@visor/frame/src/testing/server.fixture';
@@ -17,18 +17,6 @@ const framePort = Number(process.argv[2] ?? 5180);
 const controlPort = Number(process.argv[3] ?? 5181);
 const dist = resolve(import.meta.dir, '../../dist');
 
-const chunk = (type: string, data: Uint8Array) => {
-  const out = new Uint8Array(12 + data.length);
-  const view = new DataView(out.buffer);
-
-  view.setUint32(0, data.length);
-  out.set(new TextEncoder().encode(type), 4);
-  out.set(data, 8);
-  view.setUint32(8 + data.length, crc32(out.subarray(4, 8 + data.length)));
-
-  return out;
-};
-
 const photo = (id: string) => {
   const hue = Array.from(id).reduce((sum, char) => sum + char.charCodeAt(0) * 37, 0);
   const top = [hue % 200, (hue * 3) % 160, (hue * 7) % 220];
@@ -36,35 +24,23 @@ const photo = (id: string) => {
   const face = id.startsWith('face-');
   const width = id.startsWith('portrait-') ? 533 : id.startsWith('square-') || face ? 800 : 1280;
   const height = 800;
-  const raw = new Uint8Array((width * 3 + 1) * height);
+  const raw = new Uint8Array((width * 4 + 1) * height);
 
   for (let y = 0; y < height; y++) {
     const color = y < height * 0.6 ? top : bottom;
-    const row = y * (width * 3 + 1);
+    const row = y * (width * 4 + 1);
 
     for (let x = 0; x < width; x++) {
       const inFace = face && (x - width * 0.5) ** 2 + (y - height * 0.7) ** 2 < 90 ** 2;
 
-      raw.set(inFace ? [255, 255, 255] : color, row + 1 + x * 3);
+      raw.set([...(inFace ? [255, 255, 255] : color), 255], row + 1 + x * 4);
     }
   }
 
-  const header = new Uint8Array(13);
-  const view = new DataView(header.buffer);
-
-  view.setUint32(0, width);
-  view.setUint32(4, height);
-  header.set([8, 2, 0, 0, 0], 8);
-
-  return Buffer.concat([
-    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-    chunk('IHDR', header),
-    chunk('IDAT', deflateSync(raw)),
-    chunk('IEND', new Uint8Array()),
-  ]);
+  return rgbaPng(width, height, raw);
 };
 
-const photos = new Map<string, Buffer>();
+const photos = new Map<string, Uint8Array>();
 
 type Entity = { id: string; [field: string]: unknown };
 

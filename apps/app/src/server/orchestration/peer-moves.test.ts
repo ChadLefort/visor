@@ -9,6 +9,7 @@ import { RequestError } from '@visor/shared/responses';
 import { eventually } from '@visor/testing/eventually.fixture';
 import * as z from 'zod/mini';
 
+import { gitAt } from '~/server/git/repo.fixture';
 import type { Application } from '~/server/runtime/application';
 import { BoardDoc, requireItem } from '~/server/workflow/documents';
 
@@ -17,7 +18,6 @@ import {
   asOwner,
   closePeers,
   context,
-  git,
   holdCheckouts,
   itemOf,
   LONG_WORK,
@@ -50,10 +50,10 @@ const commitOnBranch = async (
   repository: string,
   branch: string,
 ) => {
-  git(repository, 'checkout', '-q', '-b', branch);
+  gitAt(repository, 'checkout', '-q', '-b', branch);
   await Bun.write(join(repository, 'a.txt'), `${branch}\n`);
-  git(repository, 'commit', '-q', '-am', `Work on ${branch}`);
-  git(repository, 'checkout', '-q', 'main');
+  gitAt(repository, 'commit', '-q', '-am', `Work on ${branch}`);
+  gitAt(repository, 'checkout', '-q', 'main');
 
   const { id } = await itemOf(app, key);
 
@@ -64,7 +64,7 @@ const commitOnBranch = async (
     item.workspace = repository;
   }, context);
 
-  return git(repository, 'rev-parse', branch);
+  return gitAt(repository, 'rev-parse', branch);
 };
 
 const waitingRun = async (app: Application) => {
@@ -192,7 +192,7 @@ test('a run here moves to Mac with its branch, and a new run there carries it on
   expect(next).toMatchObject({ title: 'API part', instance: { url: MAC } });
 
   await eventually(async () => (await itemOf(mac, next?.instance?.key ?? '')).item);
-  expect(git(there, 'rev-parse', 'PROJ-1-api')).toBe(head);
+  expect(gitAt(there, 'rev-parse', 'PROJ-1-api')).toBe(head);
 
   expect(next?.instance?.path).toBe(`/work/${next?.instance?.key}`);
 
@@ -224,7 +224,7 @@ test('a run on Mac moves here, its branch coming home first', async () => {
   const next = (await tower.split.readSplit('PROJ-1'))?.runs[1];
 
   expect(next?.instance).toBeUndefined();
-  expect(git(home, 'rev-parse', 'PROJ-1-api-mac')).toBe(head);
+  expect(gitAt(home, 'rev-parse', 'PROJ-1-api-mac')).toBe(head);
   expect((await settle(tower, next?.key ?? '')).messages[0]?.text).toContain(
     'Carry on from the branch `PROJ-1-api-mac`',
   );
@@ -302,8 +302,8 @@ test('Mac clones a repository it has not got into its clone directory, then star
   await mkdir(cloneDirectory);
 
   const clone: CloneRepository = async (_address, target) => {
-    git(directory, 'clone', '-q', home, target);
-    git(target, 'remote', 'set-url', 'origin', 'git@github.com:acme/site.git');
+    gitAt(directory, 'clone', '-q', home, target);
+    gitAt(target, 'remote', 'set-url', 'origin', 'git@github.com:acme/site.git');
   };
 
   const mac = await openMac(undefined, { cloneFolder: cloneDirectory }, { cloneRepository: clone });
@@ -323,8 +323,8 @@ test('a run moves to a Mac that clones the repository first, its branch followin
   await mkdir(cloneDirectory);
 
   const clone: CloneRepository = async (_address, target) => {
-    git(directory, 'clone', '-q', home, target);
-    git(target, 'remote', 'set-url', 'origin', 'git@github.com:acme/site.git');
+    gitAt(directory, 'clone', '-q', home, target);
+    gitAt(target, 'remote', 'set-url', 'origin', 'git@github.com:acme/site.git');
   };
 
   const mac = await openMac(undefined, { cloneFolder: cloneDirectory }, { cloneRepository: clone });
@@ -344,7 +344,7 @@ test('a run moves to a Mac that clones the repository first, its branch followin
   });
 
   expect(next?.state).not.toBe('failed');
-  expect(git(join(cloneDirectory, 'site'), 'rev-parse', 'PROJ-1-moving')).toBe(head);
+  expect(gitAt(join(cloneDirectory, 'site'), 'rev-parse', 'PROJ-1-moving')).toBe(head);
 }, 60_000);
 
 test('removing the conversation while Mac is away still removes it', async () => {
@@ -566,7 +566,7 @@ test('a branch slow to come keeps the move going rather than losing the run', as
 
   expect((await runsOf(tower))[0]?.state).toBe('moved');
   expect((await itemOf(mac, next.instance?.key ?? '')).item).toBeDefined();
-  expect(git(there, 'rev-parse', 'PROJ-1-api')).toBe(head);
+  expect(gitAt(there, 'rev-parse', 'PROJ-1-api')).toBe(head);
 }, 60_000);
 
 const cloningMac = async (directory: string, home: string) => {
@@ -577,8 +577,8 @@ const cloningMac = async (directory: string, home: string) => {
 
   const clone: CloneRepository = async (_address, target) => {
     await cloning.held;
-    git(directory, 'clone', '-q', home, target);
-    git(target, 'remote', 'set-url', 'origin', 'git@github.com:acme/site.git');
+    gitAt(directory, 'clone', '-q', home, target);
+    gitAt(target, 'remote', 'set-url', 'origin', 'git@github.com:acme/site.git');
   };
 
   const mac = await openMac(undefined, { cloneFolder: cloneDirectory }, { cloneRepository: clone });
@@ -748,7 +748,7 @@ test('a run stopped while its new instance clones never brings its branch there'
 
   expect(asked).toBe(0);
   expect(() =>
-    git(join(directory, 'clones', 'site'), 'rev-parse', '--verify', 'PROJ-1-moving'),
+    gitAt(join(directory, 'clones', 'site'), 'rev-parse', '--verify', 'PROJ-1-moving'),
   ).toThrow();
   expect(await runsOf(tower)).toEqual([expect.objectContaining({ state: 'stopped' })]);
 }, 60_000);
@@ -853,7 +853,7 @@ test('a carry that asks for the branch before Tower hears the start answered sti
   });
   await tower.split.moveRun('PROJ-1', 'API part', MAC);
   await eventually(async () => (await runsOf(tower))[0]?.state === 'moved');
-  expect(git(there, 'rev-parse', 'PROJ-1-api')).toBe(head);
+  expect(gitAt(there, 'rev-parse', 'PROJ-1-api')).toBe(head);
 }, 60_000);
 
 test('a start Mac does not answer is asked again rather than given up', async () => {
@@ -910,7 +910,7 @@ test('removing the conversation releases a new run still getting ready on Mac', 
 
   expect(asked).toBe(0);
   expect(() =>
-    git(join(directory, 'clones', 'site'), 'rev-parse', '--verify', 'PROJ-1-moving'),
+    gitAt(join(directory, 'clones', 'site'), 'rev-parse', '--verify', 'PROJ-1-moving'),
   ).toThrow();
 }, 60_000);
 
@@ -970,8 +970,8 @@ const fixableMac = async (directory: string, home: string) => {
 
     if (!state.fixed) throw new RequestError('unavailable', "Git couldn't clone it.");
 
-    git(directory, 'clone', '-q', home, target);
-    git(target, 'remote', 'set-url', 'origin', 'git@github.com:acme/site.git');
+    gitAt(directory, 'clone', '-q', home, target);
+    gitAt(target, 'remote', 'set-url', 'origin', 'git@github.com:acme/site.git');
   };
 
   const mac = await openMac(undefined, { cloneFolder: cloneDirectory }, { cloneRepository: clone });
@@ -1153,7 +1153,7 @@ test('a run on Mac kept from moving still brings its branch home', async () => {
   });
 
   expect(kept?.branch).toBe('PROJ-1-api-mac');
-  expect(git(home, 'rev-parse', 'PROJ-1-api-mac')).toBe(head);
+  expect(gitAt(home, 'rev-parse', 'PROJ-1-api-mac')).toBe(head);
 }, 60_000);
 
 test('moving a local run never runs a clean filter configured in its workspace', async () => {
@@ -1167,9 +1167,9 @@ test('moving a local run never runs a clean filter configured in its workspace',
   const later = new Date(Date.now() + 60_000);
 
   await Bun.write(join(home, '.gitattributes'), '* filter=a=b\n');
-  git(home, 'add', '.gitattributes');
-  git(home, 'commit', '-q', '-m', 'Add filter attribute');
-  git(home, 'config', 'filter.a=b.clean', `touch '${marker}' && cat`);
+  gitAt(home, 'add', '.gitattributes');
+  gitAt(home, 'commit', '-q', '-m', 'Add filter attribute');
+  gitAt(home, 'config', 'filter.a=b.clean', `touch '${marker}' && cat`);
   await utimes(join(home, 'a.txt'), later, later);
 
   const { id } = await itemOf(tower, run.key);

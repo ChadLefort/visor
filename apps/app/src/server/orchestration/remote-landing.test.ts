@@ -8,6 +8,7 @@ import type { Conversation, Harness } from '@earendil-works/pi-durable';
 import { BRANCH_NAME } from '@visor/shared/github/github';
 import { RequestError } from '@visor/shared/responses';
 
+import { gitAt } from '~/server/git/repo.fixture';
 import { ItemDoc } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 
@@ -23,17 +24,6 @@ afterEach(async () => {
   for (const directory of cleanup.splice(0)) await rm(directory, { recursive: true, force: true });
 });
 
-const git = (cwd: string, ...args: string[]) => {
-  const ran = Bun.spawnSync(
-    ['git', '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', ...args],
-    { cwd },
-  );
-
-  if (ran.exitCode !== 0) throw new Error(ran.stderr.toString());
-
-  return ran.stdout.toString().trim();
-};
-
 const repositories = async () => {
   const directory = await mkdtemp(join(tmpdir(), 'visor-landing-'));
   const run = join(directory, 'run');
@@ -43,14 +33,14 @@ const repositories = async () => {
 
   for (const repository of [run, home]) {
     Bun.spawnSync(['mkdir', '-p', repository]);
-    git(repository, 'init', '-q', '-b', 'main');
-    git(repository, 'commit', '-q', '--allow-empty', '-m', `Start ${repository}`);
+    gitAt(repository, 'init', '-q', '-b', 'main');
+    gitAt(repository, 'commit', '-q', '--allow-empty', '-m', `Start ${repository}`);
   }
 
-  git(run, 'checkout', '-q', '-b', 'PROJ-1-api');
-  git(run, 'commit', '-q', '--allow-empty', '-m', 'The API part');
+  gitAt(run, 'checkout', '-q', '-b', 'PROJ-1-api');
+  gitAt(run, 'commit', '-q', '--allow-empty', '-m', 'The API part');
 
-  return { run, home, temp: directory, head: git(run, 'rev-parse', 'PROJ-1-api') };
+  return { run, home, temp: directory, head: gitAt(run, 'rev-parse', 'PROJ-1-api') };
 };
 
 const ITEM = { key: 'PROJ-1', kind: 'coding' } as StoredItem;
@@ -173,14 +163,14 @@ test("a run that is moving isn't landed on each look: the move brings its branch
   expect(await pass()).toEqual(look(head));
   expect(await pass()).toEqual(look(head));
   expect(fetched).toBe(0);
-  expect(git(home, 'branch', '--list', 'PROJ-1-*')).toBe('');
+  expect(gitAt(home, 'branch', '--list', 'PROJ-1-*')).toBe('');
 });
 
 test('long names still make a branch name Visor takes, a new one each time', async () => {
   const { run, home, head, temp } = await repositories();
   const branch = `${'part-'.repeat(20)}api`;
 
-  git(run, 'branch', branch);
+  gitAt(run, 'branch', branch);
 
   const fetchBundle = async (_url: string, request: LinkedRunBundleRequest, dest: string) => {
     const full = Boolean(request.full);
@@ -210,7 +200,7 @@ test('long names still make a branch name Visor takes, a new one each time', asy
   const studio = 'a studio with a long name '.repeat(3);
   const names = [await land(`${studio}one`), await land(`${studio}two`)];
 
-  git(home, 'branch', '-f', names[0] ?? '', 'main');
+  gitAt(home, 'branch', '-f', names[0] ?? '', 'main');
   names.push(await land(`${studio}one`));
   expect(new Set(names).size).toBe(3);
 });

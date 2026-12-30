@@ -775,11 +775,9 @@ test('a bad address doesn’t use up an invite', async () => {
 
 test('a peer that hangs doesn’t hold up anything else on this instance', async () => {
   const { tower, macbook } = await linkedTrio();
-  let release = () => {};
+  const { promise, resolve: release } = Promise.withResolvers<void>();
 
-  tower.hold = new Promise<void>((resolve) => {
-    release = resolve;
-  });
+  tower.hold = promise;
 
   const round = macbook.tick();
 

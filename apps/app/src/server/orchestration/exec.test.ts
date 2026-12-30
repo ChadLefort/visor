@@ -7,12 +7,13 @@ import { MemoryStorage } from '@earendil-works/pi-durable';
 import { LINK_RUN_BUNDLE_PATH, LINK_RUN_EXEC_PATH } from '@visor/shared/link/link';
 import { eventually } from '@visor/testing/eventually.fixture';
 
+import { gitAt } from '~/server/git/repo.fixture';
+
 import { EXEC_KEEP_MS } from './linked-runs';
 import type { LinkedRunBundleRequest } from './linked-runs';
 import {
   closePeers,
   context,
-  git,
   holdCheckouts,
   itemOf,
   MAC,
@@ -37,17 +38,17 @@ test("a command runs on Mac against the conversation's uncommitted work, reports
   const work = item?.workspace ?? item?.sourceRepo ?? '';
 
   await Bun.write(join(work, 'a.txt'), 'one\nchanged here\n');
-  git(work, 'add', 'a.txt');
+  gitAt(work, 'add', 'a.txt');
   await Bun.write(join(work, 'a.txt'), 'one\nchanged here\nand not staged\n');
   await Bun.write(join(work, 'new.txt'), 'brand new\n');
   await Bun.write(join(work, '.gitignore'), 'secret.txt\n');
   await Bun.write(join(work, 'secret.txt'), 'kept here\n');
 
   const before = {
-    head: git(work, 'rev-parse', 'HEAD'),
-    branch: git(work, 'branch', '--show-current'),
-    status: git(work, 'status', '--porcelain'),
-    staged: git(work, 'diff', '--cached'),
+    head: gitAt(work, 'rev-parse', 'HEAD'),
+    branch: gitAt(work, 'branch', '--show-current'),
+    status: gitAt(work, 'status', '--porcelain'),
+    staged: gitAt(work, 'diff', '--cached'),
   };
 
   await tower.conversations.message(
@@ -67,14 +68,16 @@ test("a command runs on Mac against the conversation's uncommitted work, reports
   expect(report.text).toContain('changed here\nand not staged\nbrand new');
   expect(report.text).not.toContain('kept here');
   expect({
-    head: git(work, 'rev-parse', 'HEAD'),
-    branch: git(work, 'branch', '--show-current'),
-    status: git(work, 'status', '--porcelain'),
-    staged: git(work, 'diff', '--cached'),
+    head: gitAt(work, 'rev-parse', 'HEAD'),
+    branch: gitAt(work, 'branch', '--show-current'),
+    status: gitAt(work, 'status', '--porcelain'),
+    staged: gitAt(work, 'diff', '--cached'),
   }).toEqual(before);
-  expect(git(work, 'for-each-ref', 'refs/visor')).toBe('');
-  await eventually(() => git(there, 'worktree', 'list', '--porcelain').split('\n\n').length === 1);
-  expect(git(there, 'branch', '--list', 'visor-exec-*')).toBe('');
+  expect(gitAt(work, 'for-each-ref', 'refs/visor')).toBe('');
+  await eventually(
+    () => gitAt(there, 'worktree', 'list', '--porcelain').split('\n\n').length === 1,
+  );
+  expect(gitAt(there, 'branch', '--list', 'visor-exec-*')).toBe('');
 }, 60_000);
 
 test("a command's worktree runs none of the repository's own hooks", async () => {
@@ -269,7 +272,7 @@ test("a Mac that can't find the repository says so, and the work it was sent goe
 
   expect(report.text).toContain("There's no checkout of github.com/acme/site here");
   await eventually(
-    () => !git(item?.workspace ?? item?.sourceRepo ?? '', 'for-each-ref', 'refs/visor'),
+    () => !gitAt(item?.workspace ?? item?.sourceRepo ?? '', 'for-each-ref', 'refs/visor'),
   );
 }, 60_000);
 
@@ -304,7 +307,7 @@ const release = (held: number) => {
   closeSync(held);
 };
 
-const execRefs = (work: string) => git(work, 'for-each-ref', '--format=%(refname)', 'refs/visor');
+const execRefs = (work: string) => gitAt(work, 'for-each-ref', '--format=%(refname)', 'refs/visor');
 
 type Extra = Parameters<typeof openMac>[2];
 
@@ -366,7 +369,9 @@ test('a command still running when its instance restarts reports so, and runs no
   const report = await reportOn(tower, "It didn't finish:");
 
   expect(report.text).toContain('Visor restarted here while the command ran');
-  await eventually(() => git(there, 'worktree', 'list', '--porcelain').split('\n\n').length === 1);
+  await eventually(
+    () => gitAt(there, 'worktree', 'list', '--porcelain').split('\n\n').length === 1,
+  );
 }, 60_000);
 
 test("the owner's Stop stops the command there and drops the work it was sent", async () => {
@@ -376,7 +381,9 @@ test("the owner's Stop stops the command there and drops the work it was sent", 
 
   await eventually(() => unread(held));
   closeSync(held);
-  await eventually(() => git(there, 'worktree', 'list', '--porcelain').split('\n\n').length === 1);
+  await eventually(
+    () => gitAt(there, 'worktree', 'list', '--porcelain').split('\n\n').length === 1,
+  );
   expect(execRefs(work)).toBe('');
 }, 60_000);
 
@@ -422,8 +429,8 @@ test('a Stop while the work is still on its way leaves no branch of it there', a
         )) as { state?: string }
       ).state === 'failed',
   );
-  expect(git(there, 'branch', '--list', 'visor-exec-*')).toBe('');
-  expect(git(there, 'worktree', 'list', '--porcelain').split('\n\n')).toHaveLength(1);
+  expect(gitAt(there, 'branch', '--list', 'visor-exec-*')).toBe('');
+  expect(gitAt(there, 'worktree', 'list', '--porcelain').split('\n\n')).toHaveLength(1);
 }, 60_000);
 
 test('a command that runs out of its minutes is stopped and says so', async () => {

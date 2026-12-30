@@ -3,6 +3,8 @@ import { exists, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promise
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { gitAt } from '~/server/git/repo.fixture';
+
 import {
   applyPatch,
   createWorkerWorktree,
@@ -25,35 +27,16 @@ afterEach(async () => {
   for (const directory of cleanup.splice(0)) await rm(directory, { recursive: true, force: true });
 });
 
-const git = (cwd: string, ...args: string[]) => {
-  const result = Bun.spawnSync([
-    'git',
-    '-C',
-    cwd,
-    '-c',
-    'user.name=Test',
-    '-c',
-    'user.email=test@localhost',
-    '-c',
-    'commit.gpgsign=false',
-    ...args,
-  ]);
-
-  if (result.exitCode) throw new Error(result.stderr.toString());
-
-  return result.stdout.toString().trim();
-};
-
 const fixtureRepo = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-council-worktrees-'));
   const repo = join(root, 'repo');
 
   cleanup.push(root);
-  git(root, 'init', '--quiet', repo);
+  gitAt(root, 'init', '--quiet', repo);
   await writeFile(join(repo, 'a.txt'), 'one\n');
   await writeFile(join(repo, '.gitignore'), '.env\n');
-  git(repo, 'add', '-A');
-  git(repo, 'commit', '--quiet', '-m', 'first');
+  gitAt(repo, 'add', '-A');
+  gitAt(repo, 'commit', '--quiet', '-m', 'first');
   await writeFile(join(repo, 'a.txt'), 'one\ntwo\n');
   await writeFile(join(repo, 'untracked.txt'), 'new\n');
   await mkdir(join(repo, 'new-dir'));
@@ -89,12 +72,12 @@ test("the project's hooks run in a worker's worktree unless a VM shares it", asy
 
   const shared = await makeWorker(root, repo, 1, true);
 
-  git(shared.path, 'commit', '--allow-empty', '--quiet', '-m', 'second');
+  gitAt(shared.path, 'commit', '--allow-empty', '--quiet', '-m', 'second');
   expect(await exists(ran)).toBe(false);
 
   const own = await makeWorker(root, repo, 2);
 
-  git(own.path, 'commit', '--allow-empty', '--quiet', '-m', 'second');
+  gitAt(own.path, 'commit', '--allow-empty', '--quiet', '-m', 'second');
   expect(await exists(ran)).toBe(true);
 });
 
@@ -107,10 +90,10 @@ test("a worker's worktree copies HEAD and the primary's uncommitted and untracke
   expect(await readFile(join(path, 'untracked.txt'), 'utf8')).toBe('new\n');
   expect(await readFile(join(path, 'new-dir', 'file.txt'), 'utf8')).toBe('nested\n');
   expect(await readFile(join(path, '.env'), 'utf8')).toBe('SECRET=1\n');
-  expect(git(path, 'rev-parse', 'HEAD')).toBe(base);
-  expect(git(path, 'rev-parse', 'HEAD^')).toBe(git(repo, 'rev-parse', 'HEAD'));
-  expect(git(path, 'status', '--porcelain')).toBe('');
-  expect(git(repo, 'status', '--porcelain')).toContain('?? untracked.txt');
+  expect(gitAt(path, 'rev-parse', 'HEAD')).toBe(base);
+  expect(gitAt(path, 'rev-parse', 'HEAD^')).toBe(gitAt(repo, 'rev-parse', 'HEAD'));
+  expect(gitAt(path, 'status', '--porcelain')).toBe('');
+  expect(gitAt(repo, 'status', '--porcelain')).toContain('?? untracked.txt');
   expect(await installDependencies(path)).toBe(true);
 });
 
@@ -127,7 +110,7 @@ test("a worker's changes are measured from its base and land uncommitted on the 
   expect(await applyPatch(repo, patch)).toBeUndefined();
   expect(await readFile(join(repo, 'a.txt'), 'utf8')).toBe('one\ntwo\nthree\n');
   expect(await readFile(join(repo, 'b.txt'), 'utf8')).toBe('b\n');
-  expect(git(repo, 'diff', '--cached', '--name-only')).toBe('');
+  expect(gitAt(repo, 'diff', '--cached', '--name-only')).toBe('');
 });
 
 test('a worker that changed nothing measures zero, and a patch that conflicts changes nothing', async () => {
@@ -160,6 +143,6 @@ test("removing a run's worktrees leaves the primary's own", async () => {
 
   expect(await Bun.file(join(path, 'a.txt')).exists()).toBe(false);
   expect(await Bun.file(join(repo, 'a.txt')).exists()).toBe(true);
-  expect(git(repo, 'worktree', 'list', '--porcelain')).not.toContain('repo-council');
+  expect(gitAt(repo, 'worktree', 'list', '--porcelain')).not.toContain('repo-council');
   await removeRunWorktrees({ primary: repo, patches, members: [{ worktree: path }] });
 });

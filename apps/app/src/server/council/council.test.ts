@@ -16,6 +16,7 @@ import { eventually } from '@visor/testing/eventually.fixture';
 import { mountRoutes } from '~/lib/http/routes.fixture';
 import { idleChatWait } from '~/server/chats/read-turn';
 import { readTicketState } from '~/server/conversations/tickets';
+import { gitAt } from '~/server/git/repo.fixture';
 import type { Application } from '~/server/runtime/application';
 import {
   createFixtureModels,
@@ -229,8 +230,8 @@ const worktreeCli: ManagedCli = {
   prepare: async ({ root, name, branch }) => {
     const workspace = join(root, name);
 
-    gitIn('.', 'init', '--quiet', '--initial-branch', branch, workspace);
-    gitIn(workspace, 'commit', '--quiet', '--allow-empty', '-m', 'first');
+    gitAt('.', 'init', '--quiet', '--initial-branch', branch, workspace);
+    gitAt(workspace, 'commit', '--quiet', '--allow-empty', '-m', 'first');
 
     return { workspace, branch, baseCommit: 'abc123' };
   },
@@ -1048,31 +1049,15 @@ test("a new chat's first message naming a council opens with its card", async ()
   });
 });
 
-const gitIn = (cwd: string, ...args: string[]) =>
-  Bun.spawnSync([
-    'git',
-    '-C',
-    cwd,
-    '-c',
-    'user.name=Test',
-    '-c',
-    'user.email=test@localhost',
-    '-c',
-    'commit.gpgsign=false',
-    ...args,
-  ])
-    .stdout.toString()
-    .trim();
-
 const withWorktree = async (app: Application, key: string, guarded = false) => {
   const root = await mkdtemp(join(tmpdir(), 'visor-council-repo-'));
   const repo = join(root, 'repo');
 
   cleanup.push(() => rm(root, { recursive: true, force: true }));
-  gitIn(root, 'init', '--quiet', repo);
+  gitAt(root, 'init', '--quiet', repo);
   await writeFile(join(repo, 'a.txt'), 'one\n');
-  gitIn(repo, 'add', '-A');
-  gitIn(repo, 'commit', '--quiet', '-m', 'first');
+  gitAt(repo, 'add', '-A');
+  gitAt(repo, 'commit', '--quiet', '-m', 'first');
 
   const id = await app.conversations.conversationId(key);
 
@@ -1168,7 +1153,7 @@ test('workers of a council that makes changes each edit their own worktree, and 
     state: 'done',
   });
   expect(await readFile(join(repo, 'worker.txt'), 'utf8')).toBe('written\n');
-  expect(gitIn(repo, 'status', '--porcelain')).toBe('?? worker.txt');
+  expect(gitAt(repo, 'status', '--porcelain')).toBe('?? worker.txt');
   expect(await exists(worktree(id, 1))).toBe(false);
   expect(await exists(worktree(id, 2))).toBe(false);
 

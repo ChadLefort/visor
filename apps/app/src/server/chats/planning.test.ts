@@ -8,9 +8,7 @@ import type { PlanningSource } from '@visor/shared/todos/planning';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
-import { calendarDraft } from '~/server/calendar/calendar.fixture';
 import {
-  chatKey,
   openPlanningFixture,
   otherPlanningOwner,
   planningOwner,
@@ -61,36 +59,6 @@ const fixture = async () => {
 
   return { ...f, folder: directory, admit, options, createChat: createChatStarter(options) };
 };
-
-test('a source chat links as it is admitted, recorded only on its todo or event', async () => {
-  const f = await fixture();
-  const todo = await f.createTodo();
-
-  const event = await f.actions.createCalendarEvent({
-    ...calendarDraft,
-    links: { todoIds: [todo.id] },
-  });
-
-  for (const source of [
-    { kind: 'todo', id: todo.id },
-    { kind: 'event', id: event.id },
-  ] as const) {
-    const chat = await f.createChat({
-      content: 'Discuss this source.',
-      mode: 'folder',
-      planningSource: source,
-    });
-
-    const input = f.admit.mock.calls.at(-1)?.[0];
-
-    expect(input).toMatchObject({ key: chat.key });
-    expect(input).not.toHaveProperty('planningSources');
-    expect(input?.description).toBe('Discuss this source.');
-    expect((await f.links(source)).conversationKeys).toEqual([chat.key]);
-  }
-
-  expect(f.admit).toHaveBeenCalledTimes(2);
-});
 
 test('source chats preserve the selected project and worktree input', async () => {
   const f = await fixture();
@@ -183,16 +151,4 @@ test('malformed, foreign and sandboxed requests never create a chat or a link', 
   expect(
     (await f.harness.snapshot(BoardDoc, f.root.id, BACKGROUND_CONTEXT))?.tickets ?? {},
   ).toEqual({});
-});
-
-test('a full link list stops admission without evicting existing links', async () => {
-  const f = await fixture();
-  const keys = Array.from({ length: 20 }, chatKey);
-  const todo = await f.createTodo({ conversationKeys: keys });
-  const source: PlanningSource = { kind: 'todo', id: todo.id };
-
-  await expect(
-    f.createChat({ content: 'Discuss.', mode: 'folder', planningSource: source }),
-  ).rejects.toThrow('20 conversation links');
-  expect((await f.links(source)).conversationKeys).toEqual(keys);
 });

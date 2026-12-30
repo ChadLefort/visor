@@ -1,17 +1,8 @@
 import { deflateSync } from 'node:zlib';
 
+import { PNG_SIGNATURE, pngChunk } from '@visor/brand/image.node';
+
 import type { Rgba } from './png';
-
-const chunk = (type: string, data: Uint8Array) => {
-  const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
-  const out = Buffer.alloc(body.length + 8);
-
-  out.writeUInt32BE(data.length, 0);
-  body.copy(out, 4);
-  out.writeUInt32BE(Bun.hash.crc32(body), body.length + 4);
-
-  return out;
-};
 
 const pngFile = (width: number, height: number, colorType: number, rows: Uint8Array) => {
   const header = Buffer.alloc(13);
@@ -22,10 +13,10 @@ const pngFile = (width: number, height: number, colorType: number, rows: Uint8Ar
 
   return new Uint8Array(
     Buffer.concat([
-      Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-      chunk('IHDR', header),
-      chunk('IDAT', deflateSync(rows)),
-      chunk('IEND', new Uint8Array()),
+      PNG_SIGNATURE,
+      pngChunk('IHDR', header),
+      pngChunk('IDAT', deflateSync(rows)),
+      pngChunk('IEND', new Uint8Array()),
     ]),
   );
 };

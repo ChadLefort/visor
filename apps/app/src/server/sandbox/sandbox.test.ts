@@ -2,13 +2,13 @@ import { afterEach, expect, test } from 'bun:test';
 import { chmod, mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { deflateSync } from 'node:zlib';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
 
 import { createConfinement } from '~/server/files/confinement';
+import { noisyPng } from '~/server/images/png.fixture';
 
 import { createSandboxedCodingTools } from './tools';
 
@@ -172,47 +172,13 @@ test('a conversation that isn’t sandboxed reads and writes anywhere, and runs 
   expect(printed.join('')).toContain('hi');
 });
 
-const largePng = (size: number) => {
-  const chunk = (type: string, data: Buffer) => {
-    const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
-    const length = Buffer.alloc(4);
-    const crc = Buffer.alloc(4);
-
-    length.writeUInt32BE(data.length);
-    crc.writeUInt32BE(Bun.hash.crc32(body));
-
-    return Buffer.concat([length, body, crc]);
-  };
-
-  const header = Buffer.alloc(13);
-
-  header.writeUInt32BE(size, 0);
-  header.writeUInt32BE(size, 4);
-  header.set([8, 2, 0, 0, 0], 8);
-
-  const rows = Buffer.alloc(size * (size * 3 + 1));
-
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      rows.set([x % 256, y % 256, 128], y * (size * 3 + 1) + 1 + x * 3);
-    }
-  }
-
-  return Buffer.concat([
-    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-    chunk('IHDR', header),
-    chunk('IDAT', deflateSync(rows, { level: 0 })),
-    chunk('IEND', Buffer.alloc(0)),
-  ]);
-};
-
 test('read shrinks an image too large to send as it is', async () => {
   const { home } = await setup();
   const path = join(home, 'projects', 'large.png');
 
   const read = codingTools().tools?.find((item) => item.name === 'read');
 
-  await writeFile(path, largePng(1800));
+  await writeFile(path, Buffer.from(noisyPng(1800), 'base64'));
 
   const api = { ...apiIn(home), agent: async () => ({}) } as unknown as ToolExecutionApi;
   const result = await read?.execute({ path } as never, api, BACKGROUND_CONTEXT);

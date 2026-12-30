@@ -11,6 +11,7 @@ import { ItemLinksSchema, NewChatSchema } from '@visor/shared/chats/chats';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 import { eventually } from '@visor/testing/eventually.fixture';
 
+import { gitAt } from '~/server/git/repo.fixture';
 import type { GhCommand } from '~/server/github/commands';
 import type { Application } from '~/server/runtime/application';
 import {
@@ -519,15 +520,6 @@ it("links more tickets to a running chat, and the next one takes the primary's p
   }
 });
 
-const gitIn = (cwd: string, ...args: string[]) => {
-  const run = Bun.spawnSync(
-    ['git', '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.com', ...args],
-    { cwd },
-  );
-
-  if (run.exitCode !== 0) throw new Error(run.stderr.toString());
-};
-
 const openWithWorktree = async (home?: string) => {
   const root = await realpath(await mkdtemp(join(home ?? tmpdir(), 'visor-chat-worktree-')));
   const repository = join(root, 'site');
@@ -536,9 +528,9 @@ const openWithWorktree = async (home?: string) => {
   const requests: TranscriptContext[] = [];
 
   roots.push(root);
-  gitIn(root, 'init', '-q', '-b', 'main', 'site');
-  gitIn(repository, 'commit', '-q', '--allow-empty', '-m', 'base');
-  gitIn(repository, 'worktree', 'add', '-q', '-b', 'PROJ-12-fix', worktree);
+  gitAt(root, 'init', '-q', '-b', 'main', 'site');
+  gitAt(repository, 'commit', '-q', '--allow-empty', '-m', 'base');
+  gitAt(repository, 'worktree', 'add', '-q', '-b', 'PROJ-12-fix', worktree);
   models.faux.setResponses(
     Array.from({ length: 4 }, () => (transcript: TranscriptContext) => {
       requests.push(transcript);

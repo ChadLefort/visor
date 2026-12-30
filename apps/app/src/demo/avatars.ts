@@ -1,4 +1,4 @@
-import { deflateSync } from 'node:zlib';
+import { rgbaPng } from '@visor/brand/image.node';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { hashOf } from '~/server/git/avatar-keys';
@@ -27,21 +27,10 @@ const BACKGROUNDS = [
 
 const lighten = (channel: number) => Math.round(channel + (255 - channel) * 0.78);
 
-const chunk = (type: string, data: Uint8Array) => {
-  const named = Buffer.concat([Buffer.from(type), data]);
-  const out = Buffer.alloc(12 + data.length);
-
-  out.writeUInt32BE(data.length, 0);
-  named.copy(out, 4);
-  out.writeUInt32BE(Bun.hash.crc32(named), 8 + data.length);
-
-  return out;
-};
-
 const facePng = (account: number) => {
   const background = BACKGROUNDS[account % BACKGROUNDS.length] ?? BACKGROUNDS[0];
   const face = background.map(lighten);
-  const row = 1 + SIZE * 3;
+  const row = 1 + SIZE * 4;
   const pixels = Buffer.alloc(SIZE * row);
 
   for (let y = 0; y < SIZE; y++) {
@@ -50,22 +39,11 @@ const facePng = (account: number) => {
       const shoulders = ((x - 32) / 22) ** 2 + ((y - 64) / 23) ** 2 <= 1;
       const color = head || shoulders ? face : background;
 
-      pixels.set(color, y * row + 1 + x * 3);
+      pixels.set([...color, 255], y * row + 1 + x * 4);
     }
   }
 
-  const header = Buffer.alloc(13);
-
-  header.writeUInt32BE(SIZE, 0);
-  header.writeUInt32BE(SIZE, 4);
-  header.set([8, 2, 0, 0, 0], 8);
-
-  return Buffer.concat([
-    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-    chunk('IHDR', header),
-    chunk('IDAT', deflateSync(pixels)),
-    chunk('IEND', new Uint8Array()),
-  ]);
+  return rgbaPng(SIZE, SIZE, pixels);
 };
 
 export const demoGitAvatars = () => ({

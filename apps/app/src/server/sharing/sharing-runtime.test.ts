@@ -13,16 +13,6 @@ const options = {
 
 const url = 'https://visor.local:3141';
 
-const deferred = () => {
-  let resolve = () => {};
-
-  const promise = new Promise<void>((done) => {
-    resolve = done;
-  });
-
-  return { promise, resolve };
-};
-
 const fixture = (start?: typeof startLanSharing) => {
   let owner = true;
   let passwordConfigured = false;
@@ -107,8 +97,8 @@ test('sharing is off until explicitly enabled with current owner password metada
 });
 
 test('unshare and shutdown wait for pending startup and shutdown blocks queued/new sharing', async () => {
-  const entered = deferred();
-  const release = deferred();
+  const entered = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
   let closes = 0;
 
   const f = fixture(async () => {

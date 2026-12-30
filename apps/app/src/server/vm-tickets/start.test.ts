@@ -5,10 +5,10 @@ import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/provid
 import type { Todo } from '@visor/shared/todos/todo-list';
 import { eventually } from '@visor/testing/eventually.fixture';
 
+import { gitAt } from '~/server/git/repo.fixture';
 import { storeLocalTask } from '~/server/local-tasks/local-tasks.fixture';
 import {
   closePeers,
-  git,
   holdCheckouts,
   itemOf,
   MAC_FLOW,
@@ -53,7 +53,7 @@ const world = async (agent: (transcript: Transcript) => unknown = researching) =
   const vm = await openVmVisor(folder, { agent });
   const mac = await openOwner(folder, vm);
 
-  git(folder, 'remote', 'add', 'vm', `devvm-vm:${folder}`);
+  gitAt(folder, 'remote', 'add', 'vm', `devvm-vm:${folder}`);
 
   const start = (key = KEY, how: { vm?: string | null } = {}) =>
     mac.app.jira.createTicket(
@@ -464,11 +464,11 @@ it('says in the ticket that a branch you changed too was left alone', async () =
 
   await start();
   await ready();
-  git(folder, 'update-ref', `refs/remotes/vm/${branch}`, 'HEAD');
+  gitAt(folder, 'update-ref', `refs/remotes/vm/${branch}`, 'HEAD');
 
-  const yours = git(folder, 'commit-tree', '-p', 'HEAD', '-m', 'Mine', 'HEAD^{tree}');
+  const yours = gitAt(folder, 'commit-tree', '-p', 'HEAD', '-m', 'Mine', 'HEAD^{tree}');
 
-  git(folder, 'branch', branch, yours);
+  gitAt(folder, 'branch', branch, yours);
   await mac.app.vmVisors.tickets.movedOn(KEY);
   await mac.app.vmVisors.tickets.movedOn(KEY);
 
@@ -482,7 +482,7 @@ it('says in the ticket that a branch you changed too was left alone', async () =
     },
   ]);
   expect(ticket.status).toBe('approval');
-  expect(git(folder, 'rev-parse', branch)).toBe(yours);
+  expect(gitAt(folder, 'rev-parse', branch)).toBe(yours);
 });
 
 it('brings a ticket’s commits back once its VM connects again, when it couldn’t before', async () => {
@@ -492,15 +492,15 @@ it('brings a ticket’s commits back once its VM connects again, when it couldn�
   await start();
   await ready();
   await eventually(async () => !(await mac.grant(KEY))?.behind);
-  git(folder, 'remote', 'remove', 'vm');
+  gitAt(folder, 'remote', 'remove', 'vm');
   await mac.app.vmVisors.tickets.movedOn(KEY);
-  expect(git(folder, 'branch', '--list', branch)).toBe('');
+  expect(gitAt(folder, 'branch', '--list', branch)).toBe('');
 
-  git(folder, 'remote', 'add', 'vm', `devvm-vm:${folder}`);
-  git(folder, 'update-ref', `refs/remotes/vm/${branch}`, 'HEAD');
+  gitAt(folder, 'remote', 'add', 'vm', `devvm-vm:${folder}`);
+  gitAt(folder, 'update-ref', `refs/remotes/vm/${branch}`, 'HEAD');
   vm.stop();
   vm.start();
-  await eventually(async () => git(folder, 'branch', '--list', branch));
+  await eventually(async () => gitAt(folder, 'branch', '--list', branch));
   await eventually(async () => !(await mac.grant(KEY))?.behind);
 });
 
@@ -514,13 +514,13 @@ it('removes a ticket only once its commits are back, and says where they are whe
 
   await start();
   await ready();
-  git(folder, 'remote', 'remove', 'vm');
+  gitAt(folder, 'remote', 'remove', 'vm');
   await expect(remove()).rejects.toThrow('The ticket stays');
   expect(await mac.listed(KEY)).toBeDefined();
 
-  git(folder, 'remote', 'add', 'vm', `devvm-vm:${folder}`);
-  git(folder, 'update-ref', `refs/remotes/vm/${branch}`, 'HEAD');
-  git(folder, 'branch', branch, git(folder, 'commit-tree', '-m', 'Mine', 'HEAD^{tree}'));
+  gitAt(folder, 'remote', 'add', 'vm', `devvm-vm:${folder}`);
+  gitAt(folder, 'update-ref', `refs/remotes/vm/${branch}`, 'HEAD');
+  gitAt(folder, 'branch', branch, gitAt(folder, 'commit-tree', '-m', 'Mine', 'HEAD^{tree}'));
 
   expect(await remove()).toEqual({
     ok: true,

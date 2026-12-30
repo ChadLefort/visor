@@ -15,13 +15,13 @@ import * as z from 'zod/mini';
 
 import { mountRoutes } from '~/lib/http/routes.fixture';
 import { createChatRemovalRoutes } from '~/server/chats/route';
+import { gitAt } from '~/server/git/repo.fixture';
 import { BoardDoc, requireItem } from '~/server/workflow/documents';
 
 import { SplitDoc } from './documents';
 import {
   closePeers,
   context,
-  git,
   holdCheckouts,
   itemOf,
   MAC,
@@ -93,10 +93,10 @@ test('a part runs on another instance with its workflow, reports back, and its b
   expect(needsOwner(waiting.ticket)).toBe(true);
   expect(needsOwner((await mac.conversations.snapshot(key)).ticket)).toBe(false);
 
-  git(there, 'checkout', '-q', '-b', 'PROJ-1-api');
+  gitAt(there, 'checkout', '-q', '-b', 'PROJ-1-api');
   await Bun.write(join(there, 'a.txt'), 'two\n');
-  git(there, 'commit', '-q', '-am', 'The API part');
-  git(there, 'checkout', '-q', 'main');
+  gitAt(there, 'commit', '-q', '-am', 'The API part');
+  gitAt(there, 'checkout', '-q', 'main');
 
   const { id } = await itemOf(mac, key);
 
@@ -122,7 +122,7 @@ test('a part runs on another instance with its workflow, reports back, and its b
   const split = await tower.split.readSplit('PROJ-1');
 
   expect(split?.runs[0]).toMatchObject({ state: 'handed-back', branch: 'PROJ-1-api-mac' });
-  expect(git(home, 'rev-parse', 'PROJ-1-api-mac')).toBe(git(there, 'rev-parse', 'PROJ-1-api'));
+  expect(gitAt(home, 'rev-parse', 'PROJ-1-api-mac')).toBe(gitAt(there, 'rev-parse', 'PROJ-1-api'));
   expect((await itemOf(mac, key)).item?.runOf?.state).toBe('handed-back');
 }, 60_000);
 
@@ -160,10 +160,10 @@ test('a run that hands back before its answer is known to have arrived still mov
   const { id } = await itemOf(tower, 'PROJ-1');
   const { id: runId } = await itemOf(mac, key);
 
-  git(there, 'checkout', '-q', '-b', 'PROJ-1-api');
+  gitAt(there, 'checkout', '-q', '-b', 'PROJ-1-api');
   await Bun.write(join(there, 'a.txt'), 'two\n');
-  git(there, 'commit', '-q', '-am', 'The API part');
-  git(there, 'checkout', '-q', 'main');
+  gitAt(there, 'commit', '-q', '-am', 'The API part');
+  gitAt(there, 'checkout', '-q', 'main');
   await mac.harness.commit(async (tx) => {
     const item = await requireItem(tx, runId ?? ('' as never));
 
@@ -212,7 +212,7 @@ test('a run that hands back before its answer is known to have arrived still mov
   await eventually(
     async () => (await tower.conversations.snapshot('PROJ-1')).ticket.stage === 'combine',
   );
-  expect(git(home, 'branch', '--list', '--format=%(refname:short)', 'PROJ-1-api-mac*')).toBe(
+  expect(gitAt(home, 'branch', '--list', '--format=%(refname:short)', 'PROJ-1-api-mac*')).toBe(
     'PROJ-1-api-mac',
   );
 }, 30_000);
@@ -273,10 +273,10 @@ test("a split named by its title, as a chat's is, names the run's branch, its la
     ),
   );
 
-  git(there, 'checkout', '-q', '-b', `${stem}-api`);
+  gitAt(there, 'checkout', '-q', '-b', `${stem}-api`);
   await Bun.write(join(there, 'a.txt'), 'two\n');
-  git(there, 'commit', '-q', '-am', 'The API part');
-  git(there, 'checkout', '-q', 'main');
+  gitAt(there, 'commit', '-q', '-am', 'The API part');
+  gitAt(there, 'checkout', '-q', 'main');
 
   const { id } = await itemOf(mac, key);
 
@@ -867,11 +867,11 @@ test('a part whose branch can never come home fails, saying why', async () => {
 
   const elsewhere = join(directory, 'elsewhere');
 
-  git(directory, 'clone', '-q', there, elsewhere);
-  git(elsewhere, 'remote', 'set-url', 'origin', 'git@github.com:acme/other.git');
-  git(elsewhere, 'checkout', '-q', '-b', 'PROJ-1-api');
+  gitAt(directory, 'clone', '-q', there, elsewhere);
+  gitAt(elsewhere, 'remote', 'set-url', 'origin', 'git@github.com:acme/other.git');
+  gitAt(elsewhere, 'checkout', '-q', '-b', 'PROJ-1-api');
   await Bun.write(join(elsewhere, 'a.txt'), 'two\n');
-  git(elsewhere, 'commit', '-q', '-am', 'The API part');
+  gitAt(elsewhere, 'commit', '-q', '-am', 'The API part');
 
   const { id } = await itemOf(mac, key);
 
@@ -928,9 +928,9 @@ test('looking at a peer run never runs a clean filter configured in its workspac
   const later = new Date(Date.now() + 60_000);
 
   await Bun.write(join(there, '.gitattributes'), '* filter=a=b\n');
-  git(there, 'add', '.gitattributes');
-  git(there, 'commit', '-q', '-m', 'Add filter attribute');
-  git(there, 'config', 'filter.a=b.clean', `touch '${marker}' && cat`);
+  gitAt(there, 'add', '.gitattributes');
+  gitAt(there, 'commit', '-q', '-m', 'Add filter attribute');
+  gitAt(there, 'config', 'filter.a=b.clean', `touch '${marker}' && cat`);
   await utimes(join(there, 'a.txt'), later, later);
 
   const { id } = await itemOf(mac, key);

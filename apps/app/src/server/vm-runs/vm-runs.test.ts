@@ -6,10 +6,10 @@ import { vmAddress } from '@visor/shared/link/vm-address';
 import { THIS_INSTANCE } from '@visor/shared/workflow/orchestration';
 import { eventually } from '@visor/testing/eventually.fixture';
 
+import { gitAt } from '~/server/git/repo.fixture';
 import {
   closePeers,
   context,
-  git,
   holdCheckouts,
   itemOf,
   MAC,
@@ -76,10 +76,10 @@ const listedIn = async (app: Application, key: string) => {
 };
 
 const commitsIn = async ({ app, inside }: VmVisor, key: string, branch: string) => {
-  git(inside, 'checkout', '-q', '-b', branch);
+  gitAt(inside, 'checkout', '-q', '-b', branch);
   await Bun.write(join(inside, 'a.txt'), 'two\n');
-  git(inside, 'commit', '-q', '-am', 'The API part');
-  git(inside, 'checkout', '-q', 'main');
+  gitAt(inside, 'commit', '-q', '-am', 'The API part');
+  gitAt(inside, 'checkout', '-q', 'main');
 
   const { id } = await itemOf(app, key);
 
@@ -117,8 +117,8 @@ test('a part runs in a linked machine’s VM, asks its owner there, and its bran
   const landed = (await tower.split.readSplit('PROJ-1'))?.runs[0];
 
   expect(landed?.state).toBe('handed-back');
-  expect(git(home, 'rev-parse', landed?.branch ?? '')).toBe(
-    git(vm.inside, 'rev-parse', 'PROJ-1-api'),
+  expect(gitAt(home, 'rev-parse', landed?.branch ?? '')).toBe(
+    gitAt(vm.inside, 'rev-parse', 'PROJ-1-api'),
   );
 
   for (const outside of [TOWER, MAC, 'Tower', 'Split it']) {
@@ -176,7 +176,7 @@ test('a command runs in the VM against the conversation’s uncommitted work', a
   expect(report.text).toContain('changed here');
   expect(vm.words()).not.toContain(TOWER);
   await eventually(
-    () => git(vm.inside, 'worktree', 'list', '--porcelain').split('\n\n').length === 1,
+    () => gitAt(vm.inside, 'worktree', 'list', '--porcelain').split('\n\n').length === 1,
   );
 }, 60_000);
 
@@ -232,10 +232,10 @@ test('a run moves into a VM, with commits only this checkout has', async () => {
   await eventually(
     async () => (await tower.conversations.snapshot('PROJ-1')).ticket.runsWaiting?.length,
   );
-  git(home, 'checkout', '-q', '-b', 'PROJ-1-api-tower');
+  gitAt(home, 'checkout', '-q', '-b', 'PROJ-1-api-tower');
   await Bun.write(join(home, 'a.txt'), 'two\n');
-  git(home, 'commit', '-q', '-am', 'The API part');
-  git(home, 'checkout', '-q', 'main');
+  gitAt(home, 'commit', '-q', '-am', 'The API part');
+  gitAt(home, 'checkout', '-q', 'main');
 
   const { id } = await itemOf(tower, run?.key ?? '');
 
@@ -252,9 +252,9 @@ test('a run moves into a VM, with commits only this checkout has', async () => {
   const told = (await vm.app.conversations.snapshot(key)).messages[0]?.text ?? '';
   const branch = /Carry on from the branch `([^`]+)`/.exec(told)?.[1] ?? '';
 
-  expect(git(vm.inside, 'rev-parse', branch)).toBe(git(home, 'rev-parse', 'PROJ-1-api-tower'));
+  expect(gitAt(vm.inside, 'rev-parse', branch)).toBe(gitAt(home, 'rev-parse', 'PROJ-1-api-tower'));
   expect(vm.words()).not.toContain('api-tower');
-  expect(git(vm.inside, 'for-each-ref')).not.toContain('api-tower');
+  expect(gitAt(vm.inside, 'for-each-ref')).not.toContain('api-tower');
 }, 60_000);
 
 const runInOwnVm = async () => {

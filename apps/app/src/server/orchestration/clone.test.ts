@@ -3,6 +3,8 @@ import { mkdir, mkdtemp, readdir, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { gitAt } from '~/server/git/repo.fixture';
+
 import { createCloner, repositoryAddress } from './clone';
 import type { CloneRepository } from './clone';
 
@@ -42,15 +44,6 @@ test('only a host and a path of plain parts make an address Visor clones', () =>
   }
 });
 
-const git = (cwd: string, ...args: string[]) => {
-  const ran = Bun.spawnSync(
-    ['git', '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', ...args],
-    { cwd },
-  );
-
-  if (ran.exitCode !== 0) throw new Error(ran.stderr.toString());
-};
-
 const localHost = async (origin: string) => {
   const directory = await realpath(await mkdtemp(join(tmpdir(), 'visor-clone-')));
   const source = join(directory, 'source');
@@ -58,13 +51,13 @@ const localHost = async (origin: string) => {
 
   cleanup.push(directory);
   Bun.spawnSync(['mkdir', '-p', source, join(directory, 'clones')]);
-  git(source, 'init', '-q', '-b', 'main');
-  git(source, 'commit', '-q', '--allow-empty', '-m', 'Start');
-  git(directory, 'clone', '-q', '--bare', source, bare);
+  gitAt(source, 'init', '-q', '-b', 'main');
+  gitAt(source, 'commit', '-q', '--allow-empty', '-m', 'Start');
+  gitAt(directory, 'clone', '-q', '--bare', source, bare);
 
   const clone: CloneRepository = async (_address, target) => {
-    git(directory, 'clone', '-q', bare, target);
-    git(target, 'remote', 'set-url', 'origin', origin);
+    gitAt(directory, 'clone', '-q', bare, target);
+    gitAt(target, 'remote', 'set-url', 'origin', origin);
   };
 
   return { folder: directory, cloneFolder: join(directory, 'clones'), clone };

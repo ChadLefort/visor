@@ -5,6 +5,8 @@ import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 
+import { gitAt } from '~/server/git/repo.fixture';
+
 import type { Runtime } from './coordinator';
 import { land } from './decide';
 import type { StoredCouncilRun } from './documents';
@@ -16,40 +18,21 @@ afterEach(async () => {
   for (const directory of cleanup.splice(0)) await rm(directory, { recursive: true, force: true });
 });
 
-const git = (cwd: string, ...args: string[]) => {
-  const result = Bun.spawnSync([
-    'git',
-    '-C',
-    cwd,
-    '-c',
-    'user.name=Test',
-    '-c',
-    'user.email=test@localhost',
-    '-c',
-    'commit.gpgsign=false',
-    ...args,
-  ]);
-
-  if (result.exitCode) throw new Error(result.stderr.toString());
-
-  return result.stdout.toString();
-};
-
 const fixture = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-council-land-'));
   const patch = join(root, 'worker-1.patch');
 
   cleanup.push(root);
-  git(root, 'init', '--quiet', 'repo');
+  gitAt(root, 'init', '--quiet', 'repo');
 
   const primary = join(root, 'repo');
 
   await writeFile(join(primary, 'a.txt'), 'one\n');
-  git(primary, 'add', '-A');
-  git(primary, 'commit', '--quiet', '-m', 'first');
+  gitAt(primary, 'add', '-A');
+  gitAt(primary, 'commit', '--quiet', '-m', 'first');
   await writeFile(join(primary, 'a.txt'), 'one\ntwo\n');
-  await writeFile(patch, git(primary, 'diff', 'HEAD'));
-  git(primary, 'checkout', '--', 'a.txt');
+  await writeFile(patch, `${gitAt(primary, 'diff', 'HEAD')}\n`);
+  gitAt(primary, 'checkout', '--', 'a.txt');
 
   return { primary, patch };
 };

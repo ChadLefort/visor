@@ -42,11 +42,12 @@ export const removeRepos = async () => {
 };
 
 export const gitAt = (path: string, ...args: string[]) => {
-  const result = Bun.spawnSync(['git', '-C', path, '-c', 'commit.gpgsign=false', ...args], {
-    env: { ...process.env, ...IDENTITY },
-    stdout: 'pipe',
-    stderr: 'pipe',
-  });
+  const settings = ['commit.gpgsign=false', 'maintenance.auto=false', 'gc.auto=0'];
+
+  const result = Bun.spawnSync(
+    ['git', '-C', path, ...settings.flatMap((each) => ['-c', each]), ...args],
+    { env: { ...process.env, ...IDENTITY }, stdout: 'pipe', stderr: 'pipe' },
+  );
 
   if (result.exitCode) throw new Error(`git ${args.join(' ')}: ${result.stderr.toString()}`);
 

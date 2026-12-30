@@ -16,6 +16,7 @@ import { createApiHandler } from '~/server/api/api';
 import { createLocalFixture } from '~/server/auth/local.fixture';
 import { profilePaths } from '~/server/database/profile-paths';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
+import { gitAt } from '~/server/git/repo.fixture';
 import { savedLinks, signedPost } from '~/server/link/link-state.fixture';
 import type { Application } from '~/server/runtime/application';
 import {
@@ -365,36 +366,19 @@ export const openInstance = async (
   return { app, serve };
 };
 
-export const git = (cwd: string, ...args: string[]) => {
-  const ran = Bun.spawnSync(
-    [
-      'git',
-      ...['user.name=Fixture', 'user.email=fixture@example.test', 'maintenance.auto=false'].flatMap(
-        (each) => ['-c', each],
-      ),
-      ...args,
-    ],
-    { cwd },
-  );
-
-  if (ran.exitCode !== 0) throw new Error(ran.stderr.toString());
-
-  return ran.stdout.toString().trim();
-};
-
 const createCheckouts = async (directory: string) => {
   const tower = join(directory, 'tower');
   const mac = join(directory, 'mac');
 
   await mkdir(tower);
-  git(tower, 'init', '-q', '-b', 'main');
+  gitAt(tower, 'init', '-q', '-b', 'main');
   await Bun.write(join(tower, 'a.txt'), 'one\n');
-  git(tower, 'add', '.');
-  git(tower, 'commit', '-q', '-m', 'Start');
-  git(directory, 'clone', '-q', tower, mac);
+  gitAt(tower, 'add', '.');
+  gitAt(tower, 'commit', '-q', '-m', 'Start');
+  gitAt(directory, 'clone', '-q', tower, mac);
 
-  git(tower, 'remote', 'add', 'origin', ORIGIN);
-  git(mac, 'remote', 'set-url', 'origin', ORIGIN);
+  gitAt(tower, 'remote', 'add', 'origin', ORIGIN);
+  gitAt(mac, 'remote', 'set-url', 'origin', ORIGIN);
 };
 
 export const holdCheckouts = () => {

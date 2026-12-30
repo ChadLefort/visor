@@ -5,13 +5,8 @@ import { dirname, join } from 'node:path';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 import { RequestError } from '@visor/shared/responses';
 
-import {
-  asOwner,
-  git,
-  MAC_FLOW,
-  openInstance,
-  peers,
-} from '~/server/orchestration/peer-runs.fixture';
+import { gitAt } from '~/server/git/repo.fixture';
+import { asOwner, MAC_FLOW, openInstance, peers } from '~/server/orchestration/peer-runs.fixture';
 import type { ApplicationOptions } from '~/server/runtime/options';
 import type { Guest } from '~/server/vm-visors/guest';
 import { GUEST_MODELS_PATH } from '~/server/vm-visors/guest-route';
@@ -39,8 +34,8 @@ export const openVmVisor = async (
   const inside = join(root, 'project');
 
   await mkdir(root);
-  git(dirname(folder), 'clone', '-q', folder, inside);
-  git(inside, 'remote', 'set-url', 'origin', git(folder, 'remote', 'get-url', 'origin'));
+  gitAt(dirname(folder), 'clone', '-q', folder, inside);
+  gitAt(inside, 'remote', 'set-url', 'origin', gitAt(folder, 'remote', 'get-url', 'origin'));
 
   // oxlint-disable-next-line visor/comments -- Pi's streamProxy uses the global fetch
   // Pi's `streamProxy` calls this VM's own loopback address, which the peers' pretend network lacks.
