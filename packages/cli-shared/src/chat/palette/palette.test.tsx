@@ -191,4 +191,8 @@ test('the Space menu stays inside a small window', async () => {
   await press(' ');
   await sees('o → ');
   await sees('q → ');
+  await press('ESCAPE');
+  await resize(40, 6);
+  await press(' ');
+  await sees('V I S O R');
 });

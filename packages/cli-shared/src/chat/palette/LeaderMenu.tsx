@@ -15,7 +15,8 @@ export const LeaderMenu = ({ items }: { items: readonly Command[] }) => {
   const { width, height } = useTerminalDimensions();
   const rows = Math.max(1, Math.min(items.length, height - EDGES));
   const columns = Math.ceil(items.length / rows);
-  const column = Math.min(WIDTH, Math.floor((width - EDGES) / columns));
+  const fits = Math.floor((width - EDGES) / columns);
+  const column = Math.max(EDGES + 1, Math.min(WIDTH, fits));
   const setLeader = useChat((state) => state.setLeader);
 
   return (
@@ -27,6 +28,7 @@ export const LeaderMenu = ({ items }: { items: readonly Command[] }) => {
       height={rows + 2}
       flexDirection="column"
       flexWrap="wrap"
+      columnGap={2}
       borderStyle="rounded"
       borderColor={hex.primary}
       backgroundColor={hex.focusBg}
