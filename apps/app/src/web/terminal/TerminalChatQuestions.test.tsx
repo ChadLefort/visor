@@ -3,10 +3,10 @@ import { expect, test } from 'bun:test';
 
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 
-import { claudeSnapshot, latestStream, openClaudeChat } from './terminal-chat.fixture';
+import { claudeSnapshot, latestStream, openTerminalChat } from './terminal-chat.fixture';
 
 test('renders single-select question prompts for tui-menu and prompt modes and sends encoded keystrokes', async () => {
-  const inputs = await openClaudeChat();
+  const inputs = await openTerminalChat();
 
   act(() => {
     latestStream()?.pushSnapshot(
@@ -64,7 +64,7 @@ test('renders single-select question prompts for tui-menu and prompt modes and s
 });
 
 test('toggles multi-select question checkboxes, steps through multi-question prompts, and submits encoded steps', async () => {
-  const inputs = await openClaudeChat();
+  const inputs = await openTerminalChat();
 
   act(() => {
     latestStream()?.pushSnapshot(

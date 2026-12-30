@@ -4,6 +4,11 @@ import type { Dashboard } from '@visor/shared/home/dashboard';
 import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
 import type { JiraBoard, JiraIssue } from '@visor/shared/jira/jira-panel';
 import type { LinkedNow } from '@visor/shared/link/link';
+import { NeedDismissalsRequestSchema } from '@visor/shared/needs-you/needs-you-dismissals';
+import type {
+  NeedDismissal,
+  NeedDismissalsRequest,
+} from '@visor/shared/needs-you/needs-you-dismissals';
 import { NEEDS_EVENT } from '@visor/shared/needs-you/needs-you-rows';
 import { localTimeZone } from '@visor/shared/time/time-zone';
 
@@ -108,6 +113,36 @@ export const answerNeeds = async (request: Request, sources: Sources) => {
   if (url.pathname !== '/api/needs') return undefined;
 
   return Response.json(await readNeeds(await sources(), timeZone));
+};
+
+export const dismissalsBackend = (
+  refuse?: (change: NeedDismissalsRequest) => Response | undefined,
+) => {
+  let dismissals: NeedDismissal[] = [];
+
+  const handle = async (request: Request) => {
+    const { pathname } = new URL(request.url);
+
+    if (request.method !== 'POST' || pathname !== '/api/needs/dismissals') return undefined;
+
+    const change = NeedDismissalsRequestSchema.parse(await request.json());
+    const refused = refuse?.(change);
+
+    if (refused) return refused;
+
+    const { add = [], remove = [] } = change;
+    const at = new Date().toISOString();
+    const changed = new Set([...remove, ...add.map((item) => item.key)]);
+
+    dismissals = [
+      ...add.map((item) => ({ ...item, at })),
+      ...dismissals.filter((item) => !changed.has(item.key)),
+    ];
+
+    return Response.json(dismissals);
+  };
+
+  return { handle, dismissals: () => dismissals };
 };
 
 export const seedNeeds = async (client: QueryClient, sources: NeedsSources) =>

@@ -213,7 +213,7 @@ export const NeedsYouCard: FC<NeedsYouCardProps> = ({
       busy={waiting}
       link={
         needs.length > rows && (
-          <NeedsMenu needs={needs} placement="bottom end">
+          <NeedsMenu title="Needs you" needs={needs} placement="bottom end">
             <Button className="home-card-link" {...{ [VIM.stop]: true }}>
               All {needs.length}
             </Button>

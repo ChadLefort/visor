@@ -95,6 +95,18 @@ type MarkdownImageProps = {
   alt?: string;
 };
 
+const localSource = (policy: MarkdownImageProviderProps['policy'], src: string) => {
+  if (policy === 'jira') {
+    const attachment = jiraAttachmentId(src);
+
+    return attachment && jiraAttachmentPath(attachment);
+  }
+
+  const path = policy === 'local' ? localImagePath(src) : undefined;
+
+  return path && localImageSrc(path);
+};
+
 // GitHub content can't request local files; other Markdown keeps remote images off to prevent tracking.
 export const MarkdownImage: React.FC<MarkdownImageProps> = ({ src, alt }) => {
   const policy = useContext(ImagePolicy);
@@ -112,31 +124,11 @@ export const MarkdownImage: React.FC<MarkdownImageProps> = ({ src, alt }) => {
     );
   }
 
-  const attachment = policy === 'jira' && src ? jiraAttachmentId(src) : undefined;
+  const local = src ? localSource(policy, src) : undefined;
 
-  if (attachment) {
-    return (
-      <img
-        className="markdown-local-image"
-        src={jiraAttachmentPath(attachment)}
-        alt={alt ?? ''}
-        loading="lazy"
-      />
-    );
-  }
-
-  const path = policy === 'local' && src ? localImagePath(src) : undefined;
-
-  if (!path) {
+  if (!local) {
     return <span className="markdown-image">[Image not loaded{alt ? `: ${alt}` : ''}]</span>;
   }
 
-  return (
-    <img
-      className="markdown-local-image"
-      src={localImageSrc(path)}
-      alt={alt ?? ''}
-      loading="lazy"
-    />
-  );
+  return <img className="markdown-local-image" src={local} alt={alt ?? ''} loading="lazy" />;
 };

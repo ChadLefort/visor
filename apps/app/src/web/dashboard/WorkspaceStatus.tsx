@@ -1,5 +1,6 @@
 import type { Dashboard } from '@visor/shared/home/dashboard';
-import type { AttentionItem, Need } from '@visor/shared/needs-you/listed-needs';
+import { itemNeed } from '@visor/shared/needs-you/listed-needs';
+import type { Need } from '@visor/shared/needs-you/listed-needs';
 import { displayTime } from '@visor/shared/time/display-time';
 import { IconButton } from '@visor/ui/controls/controls';
 import { Bone } from '@visor/ui/feedback/Skeleton';
@@ -17,7 +18,6 @@ import { Notifications } from '~/web/notifications/Notifications';
 import { useOpenNotification } from '~/web/notifications/useNotificationNavigation';
 import { NewPaneButton } from '~/web/panes/window/NewPaneButton';
 import { useWorking } from '~/web/tickets/attention';
-import { AttentionMenu } from '~/web/tickets/AttentionMenu';
 import { useNeeds } from '~/web/tickets/needs-you';
 import { NeedsMenu } from '~/web/tickets/NeedsMenu';
 
@@ -101,10 +101,19 @@ type SummaryBadgeProps = {
   label: string;
   plural?: string;
   loaded: boolean;
-} & ({ title: string; items: AttentionItem[] } | { needs: Need[] });
+  title: string;
+  needs: Need[];
+};
 
-const SummaryBadge: FC<SummaryBadgeProps> = ({ icon: Icon, label, plural, loaded, ...list }) => {
-  const count = 'needs' in list ? list.needs.length : list.items.length;
+const SummaryBadge: FC<SummaryBadgeProps> = ({
+  icon: Icon,
+  label,
+  plural,
+  loaded,
+  title,
+  needs,
+}) => {
+  const count = needs.length;
 
   const content = (
     <>
@@ -123,20 +132,10 @@ const SummaryBadge: FC<SummaryBadgeProps> = ({ icon: Icon, label, plural, loaded
 
   if (!count) return <div className="summary-badge">{content}</div>;
 
-  const button = <Button className="summary-badge">{content}</Button>;
-
-  if ('needs' in list) {
-    return (
-      <NeedsMenu needs={list.needs} placement="bottom start">
-        {button}
-      </NeedsMenu>
-    );
-  }
-
   return (
-    <AttentionMenu title={list.title} items={list.items}>
-      {button}
-    </AttentionMenu>
+    <NeedsMenu title={title} needs={needs} placement="bottom start">
+      <Button className="summary-badge">{content}</Button>
+    </NeedsMenu>
   );
 };
 
@@ -153,9 +152,15 @@ export const DevelopmentOverview = ({ dashboard }: { dashboard?: Dashboard }) =>
         plural="s"
         loaded={Boolean(dashboard)}
         title="Active runs"
-        items={working}
+        needs={working.map(itemNeed)}
       />
-      <SummaryBadge icon={ShieldCheck} label="need you" loaded={Boolean(dashboard)} needs={needs} />
+      <SummaryBadge
+        icon={ShieldCheck}
+        label="need you"
+        loaded={Boolean(dashboard)}
+        title="Needs you"
+        needs={needs}
+      />
       {jira?.enabled && (
         <div className="jira-summary">
           <GitBranch size={17} />

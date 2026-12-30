@@ -13,7 +13,7 @@ import {
   FakeEventSource,
   jsonResponse,
   latestStream,
-  openClaudeChat,
+  openTerminalChat,
   recordKeys,
   reply,
   shellRuns,
@@ -280,7 +280,7 @@ test('restores the composer draft when sending a prompt fails and toasts termina
 });
 
 test('shows Claude artifact cards as claude.ai links on web and updates retained cards to their latest title', async () => {
-  await openClaudeChat();
+  await openTerminalChat();
 
   const draft = {
     id: 'Pegyn9nkfvQ1RM5TEmgawf',

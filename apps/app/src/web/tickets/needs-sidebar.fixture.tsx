@@ -24,7 +24,11 @@ import {
 } from '~/web/shell/sidebar-routes-data.fixture';
 import { holdDockedSidebar } from '~/web/shell/workspace-elements';
 import { needsLanded, renderWebComponent } from '~/web/testing/render.fixture';
-import { answerNeeds, cachedNeedsSources } from '~/web/tickets/needs-backend.fixture';
+import {
+  answerNeeds,
+  cachedNeedsSources,
+  dismissalsBackend,
+} from '~/web/tickets/needs-backend.fixture';
 
 type Options = {
   archived?: boolean;
@@ -88,8 +92,16 @@ export const renderNeedsSidebar = async (options: Options = {}) => {
   });
 
   const snoozeRequests: unknown[] = [];
-  let dismissals: Record<string, unknown>[] = [];
-  const dismissalRequests: { add?: { key: string }[]; remove?: string[] }[] = [];
+
+  const dismissed = dismissalsBackend(({ remove }) => {
+    if (options.dismissFails) {
+      return Response.json({ error: "Couldn't save the dismissal." }, { status: 500 });
+    }
+
+    if (options.undoFails && remove?.length) {
+      return Response.json({ error: 'The server is away.' }, { status: 503 });
+    }
+  });
 
   const queryClient = new QueryClient({
     defaultOptions: {
@@ -106,30 +118,9 @@ export const renderNeedsSidebar = async (options: Options = {}) => {
   const handleRequest = async (request: Request) => {
     const path = new URL(request.url).pathname;
 
-    if (request.method === 'POST' && path === '/api/needs/dismissals') {
-      const body = (await request.json()) as { add?: { key: string }[]; remove?: string[] };
-      const { add = [], remove = [] } = body;
+    const dismissal = await dismissed.handle(request);
 
-      dismissalRequests.push(body);
-
-      if (options.dismissFails) {
-        return Response.json({ error: "Couldn't save the dismissal." }, { status: 500 });
-      }
-
-      if (options.undoFails && remove.length) {
-        return Response.json({ error: 'The server is away.' }, { status: 503 });
-      }
-
-      const at = new Date().toISOString();
-      const changed = new Set([...remove, ...add.map((item) => item.key)]);
-
-      dismissals = [
-        ...add.map((item) => ({ ...item, at })),
-        ...dismissals.filter((item) => !changed.has(String(item.key))),
-      ];
-
-      return Response.json(dismissals);
-    }
+    if (dismissal) return dismissal;
 
     const archive = archived.handle(request);
 
@@ -181,7 +172,6 @@ export const renderNeedsSidebar = async (options: Options = {}) => {
     ...view,
     archiveRequests: archived.requests,
     snoozeRequests,
-    dismissals: () => dismissals,
-    dismissalRequests,
+    dismissals: dismissed.dismissals,
   };
 };

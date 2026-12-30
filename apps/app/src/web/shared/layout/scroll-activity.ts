@@ -1,5 +1,4 @@
 import { Debouncer } from '@tanstack/pacer/debouncer';
-import { objectKeys } from '@visor/shared/object-keys';
 
 export const trackScrollActivity = (root: Document, idleMs = 700) => {
   const idle = new Map<HTMLElement, Debouncer<() => void>>();
@@ -141,40 +140,30 @@ const swallowClick = (state: TapState, event: MouseEvent) => {
   event.stopPropagation();
 };
 
-type Listeners = Partial<{ [K in keyof DocumentEventMap]: (event: DocumentEventMap[K]) => void }>;
+export const guardTouchTaps = (root: Document) => {
+  const state = tapState();
+  const controller = new AbortController();
 
-// Captured, so each runs before React Aria's own handlers; scrolling stays passive.
-const listen = (root: Document, listeners: Listeners) => {
-  const types = objectKeys(listeners);
+  // Captured, so each runs before React Aria's own handlers; scrolling stays passive.
+  const on = <K extends keyof DocumentEventMap>(
+    type: K,
+    listener: (event: DocumentEventMap[K]) => void,
+  ) =>
+    root.addEventListener(type, listener, {
+      capture: true,
+      passive: type === 'scroll',
+      signal: controller.signal,
+    });
 
-  const add = <K extends keyof DocumentEventMap>(type: K) => {
-    const listener = listeners[type];
-
-    if (listener) {
-      root.addEventListener(type, listener, { capture: true, passive: type === 'scroll' });
-    }
-  };
-
-  const remove = <K extends keyof DocumentEventMap>(type: K) => {
-    const listener = listeners[type];
-
-    if (listener) root.removeEventListener(type, listener, true);
-  };
-
-  types.forEach(add);
-
-  return () => types.forEach(remove);
-};
-
-const touchListeners = (root: Document, state: TapState): Listeners => ({
-  scroll: ({ target }) => {
+  on('scroll', ({ target }) => {
     const element = target === root ? root.scrollingElement : target;
 
     const now = performance.now();
 
     if (element instanceof Element && !scrolledByApp(element, now)) noteScroll(state, element, now);
-  },
-  pointerdown: (event) => {
+  });
+
+  on('pointerdown', (event) => {
     // A lifted touch's click comes before the next touch, so a gesture that sent none, like a
     // caught flick, never leaves this one's click to be eaten.
     state.swallowUntil = 0;
@@ -182,22 +171,26 @@ const touchListeners = (root: Document, state: TapState): Listeners => ({
     if (event.pointerType === 'touch' && event.isPrimary) {
       touchDown(state, pointOf(event), ancestors(event.target), performance.now());
     }
-  },
-  pointermove: (event) => {
+  });
+
+  on('pointermove', (event) => {
     if (event.pointerType === 'touch') touchMove(state, pointOf(event));
-  },
-  pointerup: (event) => {
+  });
+
+  on('pointerup', (event) => {
     if (event.pointerType !== 'touch' || !event.isTrusted) return;
 
     if (!touchUp(state, event.pointerId, performance.now())) endPress(state, event);
-  },
+  });
+
   // iOS ends a pan by cancelling its touch, which leaves no lift to wait for.
-  pointercancel: (event) => {
+  on('pointercancel', (event) => {
     if (event.pointerType === 'touch' && event.isTrusted) {
       touchUp(state, event.pointerId, performance.now());
     }
-  },
-  click: (event) => swallowClick(state, event),
-});
+  });
 
-export const guardTouchTaps = (root: Document) => listen(root, touchListeners(root, tapState()));
+  on('click', (event) => swallowClick(state, event));
+
+  return () => controller.abort();
+};

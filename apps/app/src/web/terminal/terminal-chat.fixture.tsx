@@ -133,7 +133,7 @@ export const recordKeys = async (request: Request, inputs: string[], sent: strin
   return jsonResponse({ ok: true });
 };
 
-export const openClaudeChat = async () => {
+export const openTerminalChat = async (harness = claudeHarness) => {
   const inputs: string[] = [];
 
   await renderWebComponent(
@@ -145,7 +145,7 @@ export const openClaudeChat = async () => {
       onClose={() => {}}
     />,
     {
-      queryClient: shellRuns(claudeHarness),
+      queryClient: shellRuns(harness),
       handleRequest: async (request) => {
         const url = new URL(request.url);
 
@@ -156,7 +156,7 @@ export const openClaudeChat = async () => {
     },
   );
 
-  fireEvent.click(await screen.findByRole('button', { name: 'Open Claude Code chat view' }));
+  fireEvent.click(await screen.findByRole('button', { name: `Open ${harness.name} chat view` }));
   await waitFor(() => expect(latestStream()).toBeDefined());
 
   return inputs;

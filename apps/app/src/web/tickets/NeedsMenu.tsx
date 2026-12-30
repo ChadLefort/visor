@@ -13,12 +13,13 @@ import { NeedIcon } from './NeedIcon';
 import { useOpenNeed } from './needs-you-target';
 
 type NeedsMenuProps = {
+  title: string;
   needs: Need[];
   placement: 'bottom start' | 'bottom end';
   children: ReactNode;
 };
 
-export const NeedsMenu: FC<NeedsMenuProps> = ({ needs, placement, children }) => {
+export const NeedsMenu: FC<NeedsMenuProps> = ({ title, needs, placement, children }) => {
   const needOpener = useOpenNeed();
   const { open: openItem, unanswered } = useOpenAttention();
 
@@ -33,10 +34,10 @@ export const NeedsMenu: FC<NeedsMenuProps> = ({ needs, placement, children }) =>
     <UnansweredBeside name={unanswered ?? needOpener.unanswered}>
       <MenuTrigger>
         {children}
-        <ResponsivePopover title="Needs you" className="run-actions-popover" placement={placement}>
+        <ResponsivePopover title={title} className="run-actions-popover" placement={placement}>
           <Menu
             className="run-actions-menu"
-            aria-label="Needs you"
+            aria-label={title}
             items={needs}
             onAction={(id) => open(String(id))}
           >

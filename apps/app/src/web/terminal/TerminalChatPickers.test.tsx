@@ -5,21 +5,16 @@ import { EditorView } from '@codemirror/view';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { TerminalChatSnapshot } from '@visor/shared/terminal/terminal-chat';
 
-import { renderWebComponent } from '~/web/testing/render.fixture';
-
 import {
   claudeSnapshot,
   FakeEventSource,
   latestStream,
-  openClaudeChat,
-  recordKeys,
+  openTerminalChat,
   reply,
-  shellRuns,
-  TerminalPanel,
 } from './terminal-chat.fixture';
 
 test('lists available models in the shared ModelPicker and sends /model commands', async () => {
-  const inputs = await openClaudeChat();
+  const inputs = await openTerminalChat();
 
   act(() => {
     latestStream()?.pushSnapshot(
@@ -57,7 +52,7 @@ test('lists available models in the shared ModelPicker and sends /model commands
 });
 
 test("shows the agent's thinking as ghost text and sets its effort from the picker or /thinking", async () => {
-  const inputs = await openClaudeChat();
+  const inputs = await openTerminalChat();
 
   act(() => {
     latestStream()?.pushSnapshot(
@@ -103,35 +98,12 @@ test("shows the agent's thinking as ghost text and sets its effort from the pick
 });
 
 test('opens /models in terminal for OpenCode instead of sending an unsupported /model command', async () => {
-  const inputs: string[] = [];
-
-  await renderWebComponent(
-    <TerminalPanel
-      id="home"
-      directory="/workspace"
-      full={false}
-      onFullChange={() => {}}
-      onClose={() => {}}
-    />,
-    {
-      queryClient: shellRuns({
-        harness: 'opencode',
-        mark: 'opencode',
-        name: 'OpenCode',
-        interrupt: 'escape',
-      }),
-      handleRequest: async (request) => {
-        const url = new URL(request.url);
-
-        if (url.pathname === '/api/terminals/home/keys' && request.method === 'POST') {
-          return recordKeys(request, inputs);
-        }
-      },
-    },
-  );
-
-  fireEvent.click(await screen.findByRole('button', { name: 'Open OpenCode chat view' }));
-  await waitFor(() => expect(latestStream()).toBeDefined());
+  const inputs = await openTerminalChat({
+    harness: 'opencode',
+    mark: 'opencode',
+    name: 'OpenCode',
+    interrupt: 'escape',
+  });
 
   act(() => {
     latestStream()?.pushSnapshot(
@@ -159,7 +131,7 @@ test('opens /models in terminal for OpenCode instead of sending an unsupported /
 });
 
 test('searches prior sessions in the toolbar picker, resumes Claude sessions, and opens /resume in terminal', async () => {
-  const inputs = await openClaudeChat();
+  const inputs = await openTerminalChat();
 
   act(() => {
     latestStream()?.pushSnapshot(
@@ -215,30 +187,12 @@ test('searches prior sessions in the toolbar picker, resumes Claude sessions, an
 });
 
 test('opens the terminal picker for a harness that cannot resume a session directly', async () => {
-  const inputs: string[] = [];
-
-  await renderWebComponent(
-    <TerminalPanel
-      id="home"
-      directory="/workspace"
-      full={false}
-      onFullChange={() => {}}
-      onClose={() => {}}
-    />,
-    {
-      queryClient: shellRuns({ harness: 'pi', mark: 'pi', name: 'Pi', interrupt: 'escape' }),
-      handleRequest: async (request) => {
-        const url = new URL(request.url);
-
-        if (url.pathname === '/api/terminals/home/keys' && request.method === 'POST') {
-          return recordKeys(request, inputs);
-        }
-      },
-    },
-  );
-
-  fireEvent.click(await screen.findByRole('button', { name: 'Open Pi chat view' }));
-  await waitFor(() => expect(latestStream()).toBeDefined());
+  const inputs = await openTerminalChat({
+    harness: 'pi',
+    mark: 'pi',
+    name: 'Pi',
+    interrupt: 'escape',
+  });
 
   const stream = latestStream();
 
@@ -277,7 +231,7 @@ test('opens the terminal picker for a harness that cannot resume a session direc
 });
 
 test("shows a subagent's transcript only to read, and the session's again", async () => {
-  await openClaudeChat();
+  await openTerminalChat();
 
   act(() => {
     latestStream()?.pushSnapshot(claudeSnapshot({ revision: 1 }));

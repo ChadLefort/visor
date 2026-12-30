@@ -4,10 +4,10 @@ import { expect, test } from 'bun:test';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { TERMINAL_CHAT_LIMITS } from '@visor/shared/terminal/terminal-chat';
 
-import { claudeSnapshot, latestStream, openClaudeChat, reply } from './terminal-chat.fixture';
+import { claudeSnapshot, latestStream, openTerminalChat, reply } from './terminal-chat.fixture';
 
 test('keeps the messages newer ones push out of the window until the session changes', async () => {
-  await openClaudeChat();
+  await openTerminalChat();
 
   act(() => {
     latestStream()?.pushSnapshot(
@@ -57,7 +57,7 @@ test('keeps the reader on the same messages when a page of earlier ones lands ab
     toolArguments: '{"command":"ls"}',
   });
 
-  await openClaudeChat();
+  await openTerminalChat();
 
   act(() => {
     latestStream()?.pushSnapshot(

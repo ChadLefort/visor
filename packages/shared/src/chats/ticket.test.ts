@@ -92,6 +92,7 @@ it('leaves a reply that reached the owner where they asked out of Needs you, fin
   const states = [
     { status: 'waiting', unseenCompletion: true },
     { status: 'waiting', question: 'Which light?' },
+    { status: 'blocked' },
   ] as const;
 
   for (const state of states) {

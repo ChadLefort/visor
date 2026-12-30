@@ -33,59 +33,54 @@ export const useWriteDismissals = () => {
   });
 };
 
-// Undo outlives the row and the menu that dismissed it, so it writes without their mutation.
-const undoDismissal = (client: QueryClient, key: string) => {
-  writeDismissals({ remove: [key] }).then(
-    (needDismissals) => showDismissals(client, needDismissals),
-    (error: unknown) =>
-      toast.error("Couldn't undo the dismissal", {
-        error,
-        action: { label: 'Try again', onPress: () => undoDismissal(client, key) },
-      }),
-  );
-};
+type Failure = { title: string; id?: string };
 
-const dismissFailed =
-  (
-    client: QueryClient,
-    dismissal: NonNullable<NeedDismissalsRequest['add']>[number],
-    title: string,
-  ) =>
-  (error: unknown) =>
-    toast.error(title, {
-      id: dismissal.key,
+// oxlint-disable-next-line visor/comments -- TanStack Query drops a mutate call's callbacks once its row is gone
+const saveDismissals = async (
+  client: QueryClient,
+  json: NeedDismissalsRequest,
+  failure: Failure,
+): Promise<boolean> => {
+  try {
+    showDismissals(client, await writeDismissals(json));
+
+    return true;
+  } catch (error) {
+    toast.error(failure.title, {
+      id: failure.id,
       error,
-      retry: () => {
-        void writeDismissals({ add: [dismissal] }).then(
-          (needDismissals) => showDismissals(client, needDismissals),
-          dismissFailed(client, dismissal, title),
-        );
-      },
+      retry: () => void saveDismissals(client, json, failure),
     });
+
+    return false;
+  }
+};
 
 export const useDismissNeed = () => {
   const client = useQueryClient();
-  const write = useWriteDismissals();
 
-  const dismiss = (item: NeedsYouItem, mode: NeedDismissalMode) => {
+  const dismiss = async (item: NeedsYouItem, mode: NeedDismissalMode) => {
     const dismissal = needDismissal(item, mode, { now: Date.now(), timeZone: localTimeZone() });
+    const { key: id } = dismissal;
+    const { done, failed } = DISMISSAL_WORDS[mode];
 
-    write.mutate(
+    const saved = await saveDismissals(
+      client,
       { add: [dismissal] },
-      {
-        onSuccess: () =>
-          toast.show(DISMISSAL_WORDS[mode].done, {
-            id: dismissal.key,
-            detail: item.title,
-            action: { label: 'Undo', onPress: () => undoDismissal(client, dismissal.key) },
-          }),
-        onError: dismissFailed(
-          client,
-          dismissal,
-          `Couldn't ${DISMISSAL_WORDS[mode].failed} ${item.title}`,
-        ),
-      },
+      { title: `Couldn't ${failed} ${item.title}`, id },
     );
+
+    if (!saved) return;
+
+    toast.show(done, {
+      id,
+      detail: item.title,
+      action: {
+        label: 'Undo',
+        onPress: () =>
+          void saveDismissals(client, { remove: [id] }, { title: "Couldn't undo the dismissal" }),
+      },
+    });
   };
 
   return { dismiss };

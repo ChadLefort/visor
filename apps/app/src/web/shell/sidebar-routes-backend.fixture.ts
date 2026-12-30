@@ -4,7 +4,6 @@ import type { PinPlace } from '@visor/shared/home/pin-places';
 import { PinInputSchema, samePin } from '@visor/shared/home/pins';
 import type { PinInput } from '@visor/shared/home/pins';
 import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
-import type { NeedDismissal } from '@visor/shared/needs-you/needs-you-dismissals';
 import { moveProject, MoveProjectSchema } from '@visor/shared/projects/project-order';
 import type { ProjectMove } from '@visor/shared/projects/project-order';
 import { moveRow, MoveRowSchema } from '@visor/shared/sections/section-order';
@@ -12,7 +11,7 @@ import type { RowMove } from '@visor/shared/sections/section-order';
 
 import { archivedBackend } from '~/web/archive/archived-backend.fixture';
 import { deliverySettingsFixture, settingsFixture } from '~/web/settings/fixtures.test-utils';
-import { answerNeeds } from '~/web/tickets/needs-backend.fixture';
+import { answerNeeds, dismissalsBackend } from '~/web/tickets/needs-backend.fixture';
 
 import {
   sidebarArchived,
@@ -47,11 +46,9 @@ export const sidebarRoutesBackend = (query = '', { held, linkedHeld }: Held = {}
 
   const archived = archivedBackend(sidebarArchived(params), {
     open: sidebarRouteDashboard.chats,
-    moreFails: () => params.has('moreFails'),
   });
 
-  let dismissals: Record<string, unknown>[] = [];
-  const dismissalRequests: { add?: { key: string }[]; remove?: string[] }[] = [];
+  const dismissed = dismissalsBackend();
   const projectMoves: ProjectMove[] = [];
 
   const moveProjects = async (request: Request) => {
@@ -122,26 +119,9 @@ export const sidebarRoutesBackend = (query = '', { held, linkedHeld }: Held = {}
     const path = new URL(request.url).pathname;
     const state = params.get('codeState');
 
-    if (request.method === 'POST' && path === '/api/needs/dismissals') {
-      const body = (await request.json()) as { add?: { key: string }[]; remove?: string[] };
-      const { add = [], remove = [] } = body;
+    const dismissal = await dismissed.handle(request);
 
-      dismissalRequests.push(body);
-
-      if (params.has('dismissFails')) {
-        return Response.json({ error: "Couldn't save the dismissal." }, { status: 500 });
-      }
-
-      const at = new Date().toISOString();
-      const changed = new Set([...remove, ...add.map((item) => item.key)]);
-
-      dismissals = [
-        ...add.map((item) => ({ ...item, at })),
-        ...dismissals.filter((item) => !changed.has(String(item.key))),
-      ];
-
-      return Response.json(dismissals);
-    }
+    if (dismissal) return dismissal;
 
     if (request.method === 'POST' && path === '/api/projects/move') return moveProjects(request);
 
@@ -189,7 +169,7 @@ export const sidebarRoutesBackend = (query = '', { held, linkedHeld }: Held = {}
     const needs = await answerNeeds(request, () => ({
       dashboard: {
         ...(titles.size ? renamedDashboard(titles) : data),
-        needDismissals: dismissals as NeedDismissal[],
+        needDismissals: dismissed.dismissals(),
       },
       linked: (linkedHeld ?? Promise.resolve()).then(() =>
         params.has('empty') ? [] : sidebarLinkedNow,
@@ -217,8 +197,7 @@ export const sidebarRoutesBackend = (query = '', { held, linkedHeld }: Held = {}
     handleRequest,
     titles,
     archiveRequests: archived.requests,
-    dismissals: () => dismissals,
-    dismissalRequests,
+    dismissals: dismissed.dismissals,
     projectMoves,
     rowMoves,
     pinPlaces,

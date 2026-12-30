@@ -1,9 +1,7 @@
 import { expect, test } from 'bun:test';
 
 import type { Ticket } from '@visor/shared/chats/ticket';
-import { applyCompletionView, withCompletionView } from '@visor/shared/home/completion-views';
-import type { Dashboard } from '@visor/shared/home/dashboard';
-import { emptyDashboard } from '@visor/shared/home/dashboard.fixture';
+import { withCompletionView } from '@visor/shared/home/completion-views';
 import { LinkedItemSchema } from '@visor/shared/link/link';
 import type { LinkedNow } from '@visor/shared/link/link';
 import { priorityItems } from '@visor/shared/needs-you/priority';
@@ -65,34 +63,6 @@ test('a chat another instance asked for is never unread here, so it stays out of
     waiting: [],
     working: [],
   });
-});
-
-test('an old acknowledgment cannot clear a newer cached answer or another conversation', () => {
-  const unseen = { ...ticket, unseenCompletion: true as const };
-
-  const dashboard: Dashboard = emptyDashboard({
-    tickets: [unseen],
-    chats: [{ ...unseen, key: 'chat-2', conversationId: 'different-owner' }],
-  });
-
-  expect(
-    applyCompletionView(dashboard, { key: ticket.key, completion: 'answer-1', viewed: true })
-      .tickets[0]?.unseenCompletion,
-  ).toBe(true);
-  expect(
-    applyCompletionView(dashboard, { key: ticket.key, completion: 'answer-2', viewed: false })
-      .tickets[0]?.unseenCompletion,
-  ).toBe(true);
-
-  const viewed = applyCompletionView(dashboard, {
-    key: ticket.key,
-    completion: 'answer-2',
-    viewed: true,
-  });
-
-  expect(viewed.tickets[0]?.unseenCompletion).toBeUndefined();
-  expect(viewed.chats?.[0]?.unseenCompletion).toBe(true);
-  expect(viewed.tickets[0]?.status).toBe('completed');
 });
 
 test('linked summaries carry only owner-scoped presentation and keep approvals in Needs you', () => {
