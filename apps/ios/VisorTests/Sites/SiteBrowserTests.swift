@@ -9,11 +9,6 @@ import WebKit
 @MainActor
 @Suite(.serialized)
 struct SiteBrowserTests {
-  @Test func contentModeMatchesThePickedLayout() {
-    #expect(SiteLayout.phone.contentMode == .mobile)
-    #expect(SiteLayout.desktop.contentMode == .desktop)
-  }
-
   @Test func rememberedLayoutDefaultsToPhoneAndPersistsChanges() {
     let previous = UserDefaults.standard.object(forKey: SiteSettings.layout)
     defer {

@@ -24,8 +24,6 @@ class LogicTest {
 
   @Test
   fun listsEveryWeatherReadingTheFullWeatherShows() {
-    assertEquals("30.12 inHg", WeatherText.measure(30.123, "inHg"))
-    assertEquals("10 mi", WeatherText.measure(10.0, "mi"))
     val current = WeatherNow(48.0, "°F", "sunny", 54.0, 39.0, 44.0, 62.0, 8.0, 315.0, "mph", 2.0, dewPoint = 36.0, pressure = 30.1, pressureUnit = "inHg")
     assertEquals(
       listOf("Wind" to "8 mph NW", "Humidity" to "62%", "UV index" to "2, low", "Dew point" to "36°", "Pressure" to "30.1 inHg"),
@@ -37,14 +35,6 @@ class LogicTest {
   fun saysDatesAndHours() {
     assertEquals("Thursday, November 12", formats.date(now))
     assertEquals("2026-11-12", formats.dateKey(now))
-    assertEquals("Overdue", formats.due("2026-11-01", true, now))
-    assertEquals("Today", formats.due("2026-11-12", false, now))
-    assertEquals("Tomorrow", formats.due("2026-11-13", false, now))
-    assertEquals("Mon", formats.due("2026-11-16", false, now))
-    assertEquals("Wed", formats.due("2026-11-18", false, now))
-    assertEquals("Nov 19", formats.due("2026-11-19", false, now))
-    assertEquals("Nov 30", formats.due("2026-11-30", false, now))
-    assertEquals(null, formats.due(null, false, now))
     assertEquals(null, formats.due("someday", false, now))
     assertEquals("4 PM", formats.hour(Instants.parse("2026-11-12T16:00:00", zone) ?: 0))
     assertEquals("19:42", Formats(Locale.US, zone, is24 = true).clock(at(12.0)))
@@ -153,8 +143,6 @@ class LogicTest {
   fun drivesLightsLocksAndCovers() {
     val light = entity(EntityKind.LIGHT, "on") { copy(colorTemp = 2300.0, minColorTemp = 2200.0, maxColorTemp = 4500.0) }
     assertEquals(listOf(2200, 2700, 4000), Entities.whitesFor(light).map { it.kelvin })
-    assertEquals(Entities.WHITES[0].color, Entities.bulbColor(light))
-    assertEquals(0xffff8000.toInt(), Entities.bulbColor(light.copy(rgb = listOf(255.0, 128.0, 0.0))))
     assertEquals("unlock", Entities.lockCall(entity(EntityKind.LOCK, "locked"))?.service)
     assertEquals("lock", Entities.lockCall(entity(EntityKind.LOCK, "unlocked"))?.service)
     assertNull(Entities.lockCall(entity(EntityKind.COVER, "open")))

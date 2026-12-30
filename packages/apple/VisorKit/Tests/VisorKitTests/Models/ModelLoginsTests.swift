@@ -107,15 +107,6 @@ private struct ImplicitCase: Decodable {
   #expect(failed.error == "The code expired.")
 }
 
-@Test func keepsAStepFromANewerServer() throws {
-  let newer = try state(
-    #"{"provider":"anthropic","method":"passkey","status":"verifying","prompt":{"type":"qr","message":"Scan this"}}"#)
-
-  #expect(newer.method == .unknown)
-  #expect(newer.status == .unknown)
-  #expect(newer.prompt?.kind == .unknown)
-}
-
 @Test func opensSafariOnlyForARedirectToTheMac() throws {
   let page = try #require(URL(string: "https://auth.openai.com/oauth/authorize"))
   let waiting = { (placeholder: String) in

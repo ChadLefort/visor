@@ -425,23 +425,6 @@ private func seenJSON() throws -> [String: JSONValue] {
     #expect(try parsed("https://\(MobileAuthCallback.host)/app/other?claim=abc") == nil)
     #expect(try parsed("http://\(MobileAuthCallback.host)\(MobileAuthCallback.path)?claim=abc") == nil)
 
-    let knownCodes = [
-      codes.oidcUnavailable,
-      codes.passkeyUnavailable,
-      codes.providerUnavailable,
-      codes.invalidRequest,
-      codes.unauthorized,
-      codes.accessDenied,
-    ]
-    let messages = knownCodes.map(MobileAuthCallback.errorMessage(for:))
-
-    #expect(Set(messages).count == knownCodes.count)
-
-    for (code, message) in zip(knownCodes, messages) {
-      #expect(!message.isEmpty)
-      #expect(!message.contains(code))
-    }
-
     #expect(MobileAuthCallback.errorMessage(for: "custom_code").contains("custom_code"))
     #expect(TwoFactorMethod.trustDeviceDays > 0)
   }

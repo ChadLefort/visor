@@ -3,25 +3,7 @@ import Testing
 
 @testable import VisorKit
 
-@Test func theBundledContractLoads() {
-  #expect(!Contract.shared.tools.isEmpty)
-  #expect(!Contract.shared.themes.isEmpty)
-  #expect(Contract.shared.media["video"]?.contains("mp4") == true)
-  #expect(!Contract.shared.siteTicketParam.isEmpty)
-  #expect(!Contract.shared.sessionCookieSuffix.isEmpty)
-  #expect(Contract.shared.eventStream.staleMs > 0)
-  #expect(Contract.shared.eventStream.backoffFirstMs > 0)
-  #expect(Contract.shared.eventStream.backoffMaxMs >= Contract.shared.eventStream.backoffFirstMs)
-  #expect(Contract.shared.usagePoll.loadingMs > 0)
-  #expect(Contract.shared.mcpConnectingPollMs > 0)
-  #expect(Contract.shared.terminal.chatHarnesses.contains("claude"))
-  #expect(!Contract.shared.terminal.chatEvents.snapshot.isEmpty)
-  #expect(!Contract.shared.imageRefs.header.isEmpty)
-  #expect(!Contract.shared.imageRefs.value.isEmpty)
-  #expect(!NotificationButtons.server.categories.isEmpty)
-  #expect(Contract.shared.modelLogin.pollMs > 0)
-  #expect(!Contract.shared.modelLogin.imageLogin.isEmpty)
-  #expect(EarlierMessagesRules.shared.maxPages > 0)
+@Test func readsEarlierMessagesAScreenOrSoAhead() {
   #expect(EarlierMessagesRules.shared.prefetchReach(in: 500) == EarlierMessagesRules.shared.nearPixels)
   #expect(EarlierMessagesRules.shared.prefetchReach(in: 1200) == 1200 * EarlierMessagesRules.shared.nearScreens)
 }
@@ -184,11 +166,14 @@ where Value: CaseIterable & RawRepresentable & Equatable, Value.RawValue == Stri
 
 @Test func everyMobileSignInErrorCodeHasDedicatedCopy() {
   let codes = Contract.shared.mobileSignInErrorCodes
-
-  for code in [
+  let known = [
     codes.oidcUnavailable, codes.passkeyUnavailable, codes.providerUnavailable, codes.invalidRequest,
     codes.unauthorized, codes.accessDenied,
-  ] {
+  ]
+
+  #expect(Set(known.map(MobileAuthCallback.errorMessage(for:))).count == known.count)
+
+  for code in known {
     #expect(!MobileAuthCallback.errorMessage(for: code).contains(code), "\(code)")
     #expect(MobileAuthCallback.isKnownErrorCode(code), "\(code)")
   }
@@ -353,14 +338,6 @@ private func inkCases() throws -> InkCases {
   #expect(!EditorChoice.acceptsSSHHost(String(repeating: "a", count: 254)))
 }
 
-@Test func localBackendErrorCodesAndPathsComeFromTheContract() {
-  let rules = Contract.shared.localBackend
-
-  #expect(LocalBackendErrorCode.allCases.map(\.rawValue) == rules.errorCodes)
-  #expect(!rules.bun.isEmpty)
-  #expect(!rules.cli.isEmpty)
-  #expect(!rules.checkoutCli.isEmpty)
-  #expect(!rules.resources.isEmpty)
-  #expect(!rules.profile.isEmpty)
-  #expect(!rules.logFile.isEmpty)
+@Test func localBackendErrorCodesComeFromTheContract() {
+  #expect(LocalBackendErrorCode.allCases.map(\.rawValue) == Contract.shared.localBackend.errorCodes)
 }

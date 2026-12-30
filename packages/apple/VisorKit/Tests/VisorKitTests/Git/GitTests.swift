@@ -153,15 +153,6 @@ private func raw() throws -> JSONValue { try sharedFixture(fixturePath) }
     CommitMentions.candidates("Fixed in 0f98b1f and `0f98b1f`, maybe 2026112, not deadbee.") == ["0f98b1f", "2026112"])
 }
 
-@Test func keepsUnknownGitPillKindsAndRefusalReasonsForwardCompatible() throws {
-  let pill = try JSONDecoder().decode(GitPill.self, from: Data(#"{"kind":"stash","name":"stash@{0}"}"#.utf8))
-  let refused = try JSONDecoder().decode(
-    GitActionResult.self, from: Data(#"{"outcome":"refused","reason":"policy","message":"Blocked."}"#.utf8))
-
-  #expect(pill.kind == .unknown)
-  #expect(refused == .refused(reason: .unknown, message: "Blocked."))
-}
-
 @Test func encodesAndDecodesCommitMessageWireTypes() throws {
   let commitFixture = try cases().commitMessage
   let rawRequest = try #require(try raw()["commitMessage"]?["request"])

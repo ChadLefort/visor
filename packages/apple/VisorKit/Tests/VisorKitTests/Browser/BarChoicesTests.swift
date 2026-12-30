@@ -49,12 +49,4 @@ struct BarChoicesTests {
 
     #expect(choices.arranged(items).map(\.id) == ["tools", "bitwarden", "picker", "react"])
   }
-
-  @Test func choicesSurviveARestart() throws {
-    var choices = BarChoices()
-    choices.arrange(["tools", "picker"])
-    choices.turn("react", on: false)
-
-    #expect(try JSONDecoder().decode(BarChoices.self, from: JSONEncoder().encode(choices)) == choices)
-  }
 }

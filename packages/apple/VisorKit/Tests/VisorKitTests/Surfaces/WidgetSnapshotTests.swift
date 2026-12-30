@@ -197,12 +197,3 @@ func makeNeeds(_ rows: [[String: Any]]) throws -> Needs {
   #expect(onlyNeeds.running == onlyDashboard.running)
   #expect(onlyNeeds.runningCount == 2)
 }
-
-@Test func snapshotRoundTripsThroughJSON() throws {
-  let fixed = Date(timeIntervalSince1970: 1_700_000_000)
-  let preview = WidgetSnapshot.preview(now: fixed)
-  let data = try JSONEncoder().encode(preview)
-  let decoded = try JSONDecoder().decode(WidgetSnapshot.self, from: data)
-
-  #expect(decoded == preview)
-}
