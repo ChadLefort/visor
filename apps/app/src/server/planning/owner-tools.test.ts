@@ -206,10 +206,24 @@ test("Visor's own events are moved and dropped by the id the list gives", async 
 
   const range = { start: '2026-11-17', end: '2026-11-18', timeZone: 'America/Chicago' };
 
-  await act({ action: 'add', title: 'Dentist', time: at(15), location: 'Main Street' });
+  expect(
+    await act({ action: 'add', title: 'Dentist', time: at(15), location: 'Main Street' }),
+  ).toContain('Dentist');
 
   const [event] = await events.listCalendarEvents(range);
   const id = event?.id;
+
+  expect(event).toMatchObject({
+    title: 'Dentist',
+    body: '',
+    location: 'Main Street',
+    time: {
+      kind: 'timed',
+      start: '2026-11-17T21:00:00.000Z',
+      end: '2026-11-17T22:00:00.000Z',
+      timeZone: 'America/Chicago',
+    },
+  });
 
   await act({ action: 'edit', id, time: at(16) });
 
@@ -219,44 +233,6 @@ test("Visor's own events are moved and dropped by the id the list gives", async 
   expect(await act({ action: 'delete', id })).toBe('Deleted Dentist');
   expect(await events.listCalendarEvents(range)).toEqual([]);
   await expect(act({ action: 'edit', title: 'Which?' })).rejects.toThrow('edit needs `id`.');
-});
-
-test('an event goes on the Visor calendar at the time asked', async () => {
-  const { events, tool } = await fixture();
-
-  const time = {
-    kind: 'timed' as const,
-    start: '2026-11-17T15:00:00-06:00',
-    end: '2026-11-17T16:00:00-06:00',
-    timeZone: 'America/Chicago',
-  };
-
-  const result = await tool('calendar').execute(
-    { action: 'add', title: 'Dentist', time, location: 'Main Street' },
-    voiceChat,
-    context,
-  );
-
-  const listed = await events.listCalendarEvents({
-    start: '2026-11-17',
-    end: '2026-11-18',
-    timeZone: 'America/Chicago',
-  });
-
-  expect(listed).toMatchObject([
-    {
-      title: 'Dentist',
-      body: '',
-      location: 'Main Street',
-      time: {
-        kind: 'timed',
-        start: '2026-11-17T21:00:00.000Z',
-        end: '2026-11-17T22:00:00.000Z',
-        timeZone: 'America/Chicago',
-      },
-    },
-  ]);
-  expect(text(result)).toContain('Dentist');
 });
 
 test("the list has every calendar's events, soonest first", async () => {

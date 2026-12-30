@@ -4,7 +4,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { MemoryStorage } from '@earendil-works/pi-durable';
 import { configure, getConfig } from '@logtape/logtape';
 import type { LogRecord } from '@logtape/logtape';
 import type { Message } from '@visor/shared/chats/transcript';
@@ -18,6 +17,7 @@ import { createPlanningContext } from '~/server/planning/context';
 import type { Application } from '~/server/runtime/application';
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
+import { openTemporaryApplication } from '~/server/runtime/temporary-application.fixture';
 import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 
@@ -54,24 +54,9 @@ const captureLogs = async () => {
 };
 
 const openApp = async () => {
-  const root = await mkdtemp(join(tmpdir(), 'visor-prune-'));
+  const { app, close } = await openTemporaryApplication();
 
-  const config = {
-    ...loadConfig({}),
-    jiraProjects: { PROJ: [root] },
-    database: join(root, 'state.sqlite'),
-  };
-
-  const app = await openFixtureApplication({
-    config,
-    storage: new MemoryStorage(),
-    modelOptions: createFixtureModels().options,
-  });
-
-  cleanup.push(async () => {
-    await app.close();
-    await rm(root, { recursive: true, force: true });
-  });
+  cleanup.push(close);
 
   return app;
 };

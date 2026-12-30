@@ -215,8 +215,7 @@ import { createSites } from '~/server/sites/sites';
 import type { Sites } from '~/server/sites/sites';
 import { setSkillSlashOnly } from '~/server/skills/catalog';
 import { createSpeechActions } from '~/server/speech/actions';
-import { readDictation } from '~/server/speech/chosen-dictation';
-import { readVoice } from '~/server/speech/chosen-voice';
+import { dictationChoice, voiceChoice } from '~/server/speech/choices';
 import { createSpeech } from '~/server/speech/speech';
 import { removeImagesBefore } from '~/server/storage/rows';
 import { createStorageService } from '~/server/storage/service';
@@ -360,8 +359,8 @@ const createLocalServices = (
   );
 
   const choices = {
-    chosenVoice: () => readVoice(store),
-    chosenDictation: () => readDictation(store),
+    chosenVoice: () => voiceChoice.read(store),
+    chosenDictation: () => dictationChoice.read(store),
   };
 
   const speech =

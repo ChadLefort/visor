@@ -200,7 +200,6 @@
     "apps/app/src/server/push/notices.test.ts": 3,
     "apps/app/src/server/runtime/config.test.ts": 3,
     "apps/app/src/server/runtime/snapshot/snapshot.test.ts": 3,
-    "apps/app/src/server/speech/listen.test.ts": 3,
     "apps/app/src/server/terminals/route.test.ts": 3,
     "apps/app/src/server/web/tools.test.ts": 3,
     "apps/app/src/web/conversation/QuestionPrompt.test.tsx": 3,

@@ -1,22 +1,14 @@
 import { afterEach, expect, spyOn, test } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { MemoryStorage } from '@earendil-works/pi-durable';
 import { withFiles } from '@visor/shared/composer/uploads';
 
 import { profilePaths } from '~/server/database/profile-paths';
 import { SplitDoc } from '~/server/orchestration/documents';
 import type { StoredRun } from '~/server/orchestration/documents';
 import type { Application } from '~/server/runtime/application';
-import {
-  createFixtureModels,
-  FIXTURE_OWNER,
-  openFixtureApplication,
-} from '~/server/runtime/application.fixture';
-import { loadConfig } from '~/server/runtime/config.fixture';
+import { FIXTURE_OWNER } from '~/server/runtime/application.fixture';
+import { openTemporaryApplication } from '~/server/runtime/temporary-application.fixture';
 import { createUploads } from '~/server/uploads/uploads';
 
 const cleanup: (() => Promise<void>)[] = [];
@@ -26,19 +18,9 @@ afterEach(async () => {
 });
 
 const openApp = async () => {
-  const root = await mkdtemp(join(tmpdir(), 'visor-browser-actions-'));
-  const config = { ...loadConfig({ JIRA_WORKSPACE: root }), database: join(root, 'state.sqlite') };
+  const { app, close, config } = await openTemporaryApplication();
 
-  const app = await openFixtureApplication({
-    config,
-    storage: new MemoryStorage(),
-    modelOptions: createFixtureModels().options,
-  });
-
-  cleanup.push(async () => {
-    await app.close();
-    await rm(root, { recursive: true, force: true });
-  });
+  cleanup.push(close);
 
   return { app, uploads: createUploads(profilePaths(config.database).uploads) };
 };

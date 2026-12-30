@@ -29,6 +29,7 @@ import {
   settleChat,
 } from './application.fixture';
 import { loadConfig } from './config.fixture';
+import { openTemporaryApplication } from './temporary-application.fixture';
 
 const context = BACKGROUND_CONTEXT;
 const cleanup: (() => Promise<void>)[] = [];
@@ -786,26 +787,12 @@ describe('todos', () => {
   });
 
   test("a checklist that leaves out the owner's todos keeps them and names them back", async () => {
-    const root = await mkdtemp(join(tmpdir(), 'visor-todos-'));
     const { options, faux } = createFixtureModels();
     const replies: string[] = [];
 
-    const config = {
-      ...loadConfig({}),
-      jiraProjects: { PROJ: [root] },
-      database: join(root, 'state.sqlite'),
-    };
+    const { app, close } = await openTemporaryApplication({ modelOptions: options });
 
-    const app = await openFixtureApplication({
-      config,
-      storage: new MemoryStorage(),
-      modelOptions: options,
-    });
-
-    cleanup.push(async () => {
-      await app.close();
-      await rm(root, { recursive: true, force: true });
-    });
+    cleanup.push(close);
 
     faux.setResponses([
       async () => {
@@ -850,26 +837,12 @@ describe('todos', () => {
   });
 
   test("a full checklist from the agent is turned away rather than dropping the owner's todos", async () => {
-    const root = await mkdtemp(join(tmpdir(), 'visor-todos-'));
     const { options, faux } = createFixtureModels();
     const replies: string[] = [];
 
-    const config = {
-      ...loadConfig({}),
-      jiraProjects: { PROJ: [root] },
-      database: join(root, 'state.sqlite'),
-    };
+    const { app, close } = await openTemporaryApplication({ modelOptions: options });
 
-    const app = await openFixtureApplication({
-      config,
-      storage: new MemoryStorage(),
-      modelOptions: options,
-    });
-
-    cleanup.push(async () => {
-      await app.close();
-      await rm(root, { recursive: true, force: true });
-    });
+    cleanup.push(close);
 
     const items = Array.from({ length: 50 }, (_, index) => ({
       id: `step-${index}`,
@@ -1370,7 +1343,6 @@ describe('messages taken back', () => {
 
 describe('links', () => {
   test('a chat starts linked to an issue, and the owner links and unlinks a pull request', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'visor-links-'));
     const { options, faux } = createFixtureModels();
 
     const requests: string[] = [];
@@ -1385,22 +1357,9 @@ describe('links', () => {
       },
     ]);
 
-    const config = {
-      ...loadConfig({}),
-      jiraProjects: { PROJ: [root] },
-      database: join(root, 'state.sqlite'),
-    };
+    const { app, close } = await openTemporaryApplication({ modelOptions: options });
 
-    const app = await openFixtureApplication({
-      config,
-      storage: new MemoryStorage(),
-      modelOptions: options,
-    });
-
-    cleanup.push(async () => {
-      await app.close();
-      await rm(root, { recursive: true, force: true });
-    });
+    cleanup.push(close);
 
     const chat = await app.chats.createChat(
       { content: 'What is left here?', mode: 'folder', links: { linkedTicket: { key: 'PROJ-7' } } },
@@ -1437,27 +1396,13 @@ describe('links', () => {
 
 describe('rename', () => {
   test('the owner renames a chat everywhere it shows, without moving it up its list', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'visor-rename-'));
     const { options, faux } = createFixtureModels();
 
     faux.setResponses([fauxAssistantMessage('Noted.')]);
 
-    const config = {
-      ...loadConfig({}),
-      jiraProjects: { PROJ: [root] },
-      database: join(root, 'state.sqlite'),
-    };
+    const { app, close } = await openTemporaryApplication({ modelOptions: options });
 
-    const app = await openFixtureApplication({
-      config,
-      storage: new MemoryStorage(),
-      modelOptions: options,
-    });
-
-    cleanup.push(async () => {
-      await app.close();
-      await rm(root, { recursive: true, force: true });
-    });
+    cleanup.push(close);
 
     const chat = await app.chats.createChat(
       { content: 'Plan the footer change.', mode: 'folder' },

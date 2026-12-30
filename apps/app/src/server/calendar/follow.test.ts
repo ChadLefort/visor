@@ -1,14 +1,10 @@
 import { afterEach, expect, test } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
 
 import { createLinkedRecords } from '~/server/planning/linked-records';
-import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
-import { loadConfig } from '~/server/runtime/config.fixture';
+import { createFixtureModels } from '~/server/runtime/application.fixture';
+import { openTemporaryApplication } from '~/server/runtime/temporary-application.fixture';
 
 import { movedRun } from './follow';
 import { followMovedEvents } from './runtime';
@@ -51,25 +47,11 @@ test('a run keeps its place beside an event that moves, by days or by the minute
 });
 
 test('rescheduling an event moves the agent scheduled once from it, and nothing else', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'visor-follow-'));
   const { options } = createFixtureModels();
 
-  const config = {
-    ...loadConfig({}),
-    jiraProjects: { PROJ: [root] },
-    database: join(root, 'state.sqlite'),
-  };
+  const { app, close } = await openTemporaryApplication({ modelOptions: options });
 
-  const app = await openFixtureApplication({
-    config,
-    storage: new MemoryStorage(),
-    modelOptions: options,
-  });
-
-  cleanup.push(async () => {
-    await app.close();
-    await rm(root, { recursive: true, force: true });
-  });
+  cleanup.push(close);
 
   const input = {
     title: 'Release review',
@@ -117,24 +99,12 @@ test('rescheduling an event moves the agent scheduled once from it, and nothing 
   });
 });
 
-const openApp = async (prefix: string) => {
-  const root = await mkdtemp(join(tmpdir(), prefix));
-
-  const app = await openFixtureApplication({
-    config: {
-      ...loadConfig({}),
-      jiraProjects: { PROJ: [root] },
-      database: join(root, 'state.sqlite'),
-    },
-    storage: new MemoryStorage(),
-    modelOptions: createFixtureModels().options,
+const openApp = async () => {
+  const { app, close } = await openTemporaryApplication({
     now: () => Date.parse('2030-04-15T00:00:00.000Z'),
   });
 
-  cleanup.push(async () => {
-    await app.close();
-    await rm(root, { recursive: true, force: true });
-  });
+  cleanup.push(close);
 
   return app;
 };
@@ -156,7 +126,7 @@ const createLinkedCrons = async (app: Awaited<ReturnType<typeof openApp>>, event
 };
 
 test('an event move rolls back every schedule and the event if one run cannot move', async () => {
-  const app = await openApp('visor-follow-atomic-');
+  const app = await openApp();
 
   const input = {
     title: 'Release',
@@ -186,7 +156,7 @@ test('an event move rolls back every schedule and the event if one run cannot mo
 });
 
 test('a synced event move is kept, with the run it would put in the past left where it was', async () => {
-  const app = await openApp('visor-follow-synced-');
+  const app = await openApp();
 
   const event = await app.calendar.createCalendarEvent(
     {

@@ -6,7 +6,6 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
-import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
 import { needsOwner } from '@visor/shared/chats/ticket';
 import { DiscordUpdateSchema } from '@visor/shared/integrations/discord';
 import { RequestError } from '@visor/shared/responses';
@@ -15,9 +14,9 @@ import { eventually } from '@visor/testing/eventually.fixture';
 import * as z from 'zod';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
-import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
-import { loadConfig } from '~/server/runtime/config.fixture';
+import { createFixtureModels } from '~/server/runtime/application.fixture';
 import { createTaskClock } from '~/server/runtime/task-clock.fixture';
+import { openTemporaryApplication } from '~/server/runtime/temporary-application.fixture';
 import type { Speech } from '~/server/speech/speech';
 
 import type { DiscordConfig } from './config';
@@ -207,7 +206,6 @@ const openDiscordApp = async (
   script?: Parameters<ReturnType<typeof createFixtureModels>['faux']['setResponses']>[0],
   speech?: Speech,
 ) => {
-  const root = await mkdtemp(join(tmpdir(), 'visor-discord-'));
   const { options, faux } = createFixtureModels();
 
   if (script) faux.setResponses(script);
@@ -215,15 +213,7 @@ const openDiscordApp = async (
   const discord = fakeDiscord();
   const clock = createTaskClock();
 
-  const config = {
-    ...loadConfig({}),
-    jiraProjects: { PROJ: [root] },
-    database: join(root, 'state.sqlite'),
-  };
-
-  const app = await openFixtureApplication({
-    config,
-    storage: new MemoryStorage(),
+  const { app, close } = await openTemporaryApplication({
     modelOptions: options,
     secrets: createMemorySecretRows({ discord: bot }),
     speech: () => speech ?? fakeSpeech,
@@ -239,8 +229,7 @@ const openDiscordApp = async (
 
   cleanup.push(async () => {
     stopClock();
-    await app.close();
-    await rm(root, { recursive: true, force: true });
+    await close();
   });
 
   if (bot.token) await eventually(async () => (await app.dashboard()).discord?.connected);

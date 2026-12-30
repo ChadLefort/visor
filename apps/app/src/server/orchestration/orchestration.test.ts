@@ -22,6 +22,7 @@ import {
   seedProjects,
 } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
+import { openTemporaryApplication } from '~/server/runtime/temporary-application.fixture';
 import { BoardDoc, ItemDoc, requireItem } from '~/server/workflow/documents';
 import { readWords } from '~/server/workflow/owners-word';
 
@@ -672,7 +673,6 @@ test('a run the owner answers in its own conversation stops waiting and wakes th
 
 test('a chat hears it can start runs whether Orchestrator is on or not', async () => {
   const heard = async (orchestrator: boolean) => {
-    const root = await mkdtemp(join(tmpdir(), 'visor-split-chat-'));
     const { options, faux } = createFixtureModels();
     const prompts: string[] = [];
 
@@ -684,16 +684,12 @@ test('a chat hears it can start runs whether Orchestrator is on or not', async (
       }),
     );
 
-    const app = await openFixtureApplication({
-      config: { ...loadConfig({}), orchestrator, database: join(root, 'state.sqlite') },
-      storage: new MemoryStorage(),
+    const { app, close } = await openTemporaryApplication({
+      config: { jiraProjects: {}, orchestrator },
       modelOptions: options,
     });
 
-    cleanup.push(async () => {
-      await app.close();
-      await rm(root, { recursive: true, force: true });
-    });
+    cleanup.push(close);
 
     const owners = await app.chats.createChat({ content: 'Hi.', mode: 'folder' }, FIXTURE_OWNER);
 

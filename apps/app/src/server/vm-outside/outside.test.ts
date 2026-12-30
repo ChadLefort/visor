@@ -1,9 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
-import { MemoryStorage } from '@earendil-works/pi-durable';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import {
   LINK_CHAT_PATH,
@@ -19,8 +15,7 @@ import { listedVms, OWN_MACHINE, vmAddress, vmHere } from '@visor/shared/link/vm
 import { PeerRefusedError } from '~/server/link/peer-call';
 import { context } from '~/server/orchestration/peer-runs.fixture';
 import type { Application } from '~/server/runtime/application';
-import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
-import { loadConfig } from '~/server/runtime/config.fixture';
+import { openTemporaryApplication } from '~/server/runtime/temporary-application.fixture';
 import { defaultSettings } from '~/server/settings/settings';
 import { createMemorySettings } from '~/server/settings/settings.fixture';
 import { AsksSchema } from '~/server/vm-runs/asks';
@@ -54,19 +49,12 @@ afterEach(async () => {
 });
 
 const openApp = async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'visor-outside-'));
-
-  const app = await openFixtureApplication({
-    config: { ...loadConfig({}), database: join(directory, 'app.sqlite') },
-    storage: new MemoryStorage(),
-    modelOptions: createFixtureModels().options,
+  const { app, close } = await openTemporaryApplication({
+    config: { jiraProjects: {} },
     jiraReader: async () => [],
   });
 
-  cleanups.push(async () => {
-    await app.close();
-    await rm(directory, { recursive: true, force: true });
-  });
+  cleanups.push(close);
 
   return app;
 };

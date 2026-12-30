@@ -19,10 +19,8 @@ import {
   RECORDING_TOO_LARGE,
 } from '~/server/speech/actions';
 import type { createSpeechActions } from '~/server/speech/actions';
-import { saveListen } from '~/server/speech/listen';
 
-import { saveDictation } from './chosen-dictation';
-import { saveVoice } from './chosen-voice';
+import { dictationChoice, listenChoice, voiceChoice } from './choices';
 
 // oxlint-disable-next-line visor/comments -- base64 size overhead
 /** Base64 grows a recording by a third, and the rest is room for the JSON around it. */
@@ -30,7 +28,7 @@ const RECORDING_BODY_BYTES = MAX_RECORDING_BYTES * 1.5;
 
 const clip = paramOf(z.object({ id: z.string().regex(UPLOAD_ID) }));
 
-const dictationChoice = jsonBody(DictationChoiceSchema, {
+const chosenModel = jsonBody(DictationChoiceSchema, {
   message: 'Pick one of the dictation models.',
 });
 
@@ -44,12 +42,12 @@ export const createSpeechRoutes = (
     .post(
       '/listen',
       jsonBody(ListenInputSchema, { message: 'Say whether Listen is on.' }),
-      async (c) => c.json({ enabled: await saveListen(store, c.req.valid('json')) }),
+      async (c) => c.json({ enabled: await listenChoice.save(store, c.req.valid('json').enabled) }),
     )
     .post(
       '/voice',
       jsonBody(VoiceChoiceSchema, { message: 'Pick one of Visor’s voices.' }),
-      async (c) => c.json({ voice: await saveVoice(store, c.req.valid('json')) }),
+      async (c) => c.json({ voice: await voiceChoice.save(store, c.req.valid('json').voice) }),
     )
     .post(
       '/dictate',
@@ -59,10 +57,10 @@ export const createSpeechRoutes = (
       }),
       async (c) => c.json(await app.dictate(c.req.valid('json'))),
     )
-    .post('/dictation', dictationChoice, async (c) =>
-      c.json({ model: await saveDictation(store, c.req.valid('json')) }),
+    .post('/dictation', chosenModel, async (c) =>
+      c.json({ model: await dictationChoice.save(store, c.req.valid('json').model) }),
     )
-    .post('/dictation/install', dictationChoice, async (c) => {
+    .post('/dictation/install', chosenModel, async (c) => {
       app.installDictation(c.req.valid('json').model);
 
       return c.json(await app.status());

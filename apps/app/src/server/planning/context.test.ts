@@ -1,22 +1,14 @@
 import { afterEach, expect, test } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
-import { MemoryStorage } from '@earendil-works/pi-durable';
 import type { CalendarEventInput } from '@visor/shared/calendar/calendar';
 import { LinkedPlanningSchema } from '@visor/shared/todos/planning';
 
 import { CronsDoc, recordRun } from '~/server/crons/documents';
-import {
-  createFixtureModels,
-  FIXTURE_OWNER,
-  openFixtureApplication,
-} from '~/server/runtime/application.fixture';
-import { loadConfig } from '~/server/runtime/config.fixture';
+import { createFixtureModels, FIXTURE_OWNER } from '~/server/runtime/application.fixture';
+import { openTemporaryApplication } from '~/server/runtime/temporary-application.fixture';
 import { BoardDoc } from '~/server/workflow/documents';
 
 import { createPlanningContext } from './context';
@@ -35,19 +27,14 @@ afterEach(async () => {
 });
 
 const fixture = async () => {
-  const root = await mkdtemp(join(tmpdir(), 'pi-planning-context-'));
   const { options, faux } = createFixtureModels();
 
-  const app = await openFixtureApplication({
-    config: { ...loadConfig(), database: join(root, 'state.sqlite') },
-    storage: new MemoryStorage(),
+  const { app, close } = await openTemporaryApplication({
+    config: { jiraProjects: {} },
     modelOptions: options,
   });
 
-  cleanup.push(async () => {
-    await app.close();
-    await rm(root, { recursive: true, force: true });
-  });
+  cleanup.push(close);
 
   const planning = createPlanningContext({
     harness: () => app.harness,

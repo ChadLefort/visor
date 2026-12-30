@@ -1,14 +1,10 @@
 import { afterEach, expect, test } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
 import { createModels } from '@earendil-works/pi-ai/models';
 import { fauxAssistantMessage, fauxProvider } from '@earendil-works/pi-ai/providers/faux';
-import { MemoryStorage } from '@earendil-works/pi-durable';
 
-import { openFixtureApplication, settleChat } from '~/server/runtime/application.fixture';
-import { loadConfig } from '~/server/runtime/config.fixture';
+import { settleChat } from '~/server/runtime/application.fixture';
+import { openTemporaryApplication } from '~/server/runtime/temporary-application.fixture';
 
 const OWNER = { id: 'owner', username: 'owner', name: 'Owner' };
 const cleanup: (() => Promise<void>)[] = [];
@@ -34,18 +30,12 @@ const deepseek = () => {
 };
 
 test("a provider Visor doesn't offer still lists its models and runs chats", async () => {
-  const root = await mkdtemp(join(tmpdir(), 'visor-unoffered-'));
-
-  const app = await openFixtureApplication({
-    config: { ...loadConfig({}), database: join(root, 'state.sqlite') },
-    storage: new MemoryStorage(),
+  const { app, close } = await openTemporaryApplication({
+    config: { jiraProjects: {} },
     modelOptions: deepseek(),
   });
 
-  cleanup.push(async () => {
-    await app.close();
-    await rm(root, { recursive: true, force: true });
-  });
+  cleanup.push(close);
 
   const { models } = await app.models.availableModels();
 

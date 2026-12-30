@@ -1,7 +1,4 @@
 import { afterEach, expect, it } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
@@ -19,9 +16,9 @@ import type { Conversation, ConversationId, TaskId } from '@earendil-works/pi-du
 import { abortTask, startBackgroundTask } from '~/server/runtime/harness';
 import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
 
-import { createFixtureModels, FIXTURE_OWNER, openFixtureApplication } from './application.fixture';
+import { createFixtureModels, FIXTURE_OWNER } from './application.fixture';
 import { conversationCache, countCommits } from './commits';
-import { loadConfig } from './config.fixture';
+import { openTemporaryApplication } from './temporary-application.fixture';
 
 const context = BACKGROUND_CONTEXT;
 const cleanup: (() => Promise<void>)[] = [];
@@ -265,21 +262,13 @@ it('drops what two reads in a row left alone, and shares the rest with a read un
 });
 
 it('shows a change to one ticket on the next dashboard read and keeps the others', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'visor-commits-'));
   const { options, faux } = createFixtureModels();
 
   faux.setResponses([fauxAssistantMessage('One.'), fauxAssistantMessage('Two.')]);
 
-  const app = await openFixtureApplication({
-    config: { ...loadConfig({ JIRA_WORKSPACE: root }), database: join(root, 'state.sqlite') },
-    storage: new MemoryStorage(),
-    modelOptions: options,
-  });
+  const { app, close } = await openTemporaryApplication({ modelOptions: options });
 
-  cleanup.push(async () => {
-    await app.close();
-    await rm(root, { recursive: true, force: true });
-  });
+  cleanup.push(close);
 
   const chats = [
     await app.chats.createChat({ content: 'First chat', mode: 'folder' }, FIXTURE_OWNER),

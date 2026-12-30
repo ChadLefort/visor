@@ -1,13 +1,7 @@
 import { afterEach, expect, it } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-
-import { MemoryStorage } from '@earendil-works/pi-durable';
 
 import { mountRoutes } from '~/lib/http/routes.fixture';
-import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
-import { loadConfig } from '~/server/runtime/config.fixture';
+import { openTemporaryApplication } from '~/server/runtime/temporary-application.fixture';
 
 import { createSectionRoutes } from './route';
 
@@ -19,22 +13,9 @@ afterEach(async () => {
 });
 
 const openSections = async () => {
-  const root = await mkdtemp(join(tmpdir(), 'visor-section-route-'));
+  const { app, close } = await openTemporaryApplication();
 
-  const app = await openFixtureApplication({
-    config: {
-      ...loadConfig({}),
-      jiraProjects: { PROJ: [root] },
-      database: join(root, 'state.sqlite'),
-    },
-    storage: new MemoryStorage(),
-    modelOptions: createFixtureModels().options,
-  });
-
-  cleanup.push(async () => {
-    await app.close();
-    await rm(root, { recursive: true, force: true });
-  });
+  cleanup.push(close);
 
   const routes = mountRoutes('/api', createSectionRoutes(app.sections));
 

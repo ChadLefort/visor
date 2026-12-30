@@ -1,12 +1,8 @@
 import { afterEach, expect, test } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { AssistantMessage } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
-import { MemoryStorage } from '@earendil-works/pi-durable';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { startedChat } from '@visor/shared/chats/chats';
 import { RequestError } from '@visor/shared/responses';
@@ -18,11 +14,10 @@ import * as z from 'zod/mini';
 import {
   createFixtureModels,
   FIXTURE_OWNER,
-  openFixtureApplication,
   settleChat,
 } from '~/server/runtime/application.fixture';
-import { loadConfig } from '~/server/runtime/config.fixture';
 import type { ApplicationOptions } from '~/server/runtime/options';
+import { openTemporaryApplication } from '~/server/runtime/temporary-application.fixture';
 
 import { RemoteChatsDoc } from './remote-chats';
 
@@ -40,7 +35,6 @@ const ResultSchema = z.object({
 type Reply = () => Promise<string> | string | AssistantMessage;
 
 const openAgent = async (replies: Reply[], vmVisors?: ApplicationOptions['vmVisors']) => {
-  const root = await mkdtemp(join(tmpdir(), 'visor-chat-answer-'));
   const { options, faux } = createFixtureModels();
 
   faux.setResponses(
@@ -51,21 +45,12 @@ const openAgent = async (replies: Reply[], vmVisors?: ApplicationOptions['vmViso
     }),
   );
 
-  const app = await openFixtureApplication({
-    config: {
-      ...loadConfig({}),
-      jiraProjects: { PROJ: [root] },
-      database: join(root, 'state.sqlite'),
-    },
-    storage: new MemoryStorage(),
+  const { app, close } = await openTemporaryApplication({
     modelOptions: options,
     ...(vmVisors ? { vmVisors } : {}),
   });
 
-  cleanup.push(async () => {
-    await app.close();
-    await rm(root, { recursive: true, force: true });
-  });
+  cleanup.push(close);
 
   const { client: made, token } = await app.mcpTokens.clients.create({
     name: 'Codex',

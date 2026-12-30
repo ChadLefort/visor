@@ -3,10 +3,7 @@ import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { MemoryStorage } from '@earendil-works/pi-durable';
-
-import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
-import { loadConfig } from '~/server/runtime/config.fixture';
+import { openTemporaryApplication } from '~/server/runtime/temporary-application.fixture';
 import { moveSectionRow, readSectionOrder } from '~/server/sections/sections';
 
 const OWNER = { id: 'owner', username: 'owner', name: 'Owner' };
@@ -19,22 +16,9 @@ afterEach(async () => {
 });
 
 const openApp = async () => {
-  const root = await mkdtemp(join(tmpdir(), 'visor-sections-'));
+  const { app, close, root } = await openTemporaryApplication();
 
-  const app = await openFixtureApplication({
-    config: {
-      ...loadConfig({}),
-      jiraProjects: { PROJ: [root] },
-      database: join(root, 'state.sqlite'),
-    },
-    storage: new MemoryStorage(),
-    modelOptions: createFixtureModels().options,
-  });
-
-  cleanup.push(async () => {
-    await app.close();
-    await rm(root, { recursive: true, force: true });
-  });
+  cleanup.push(close);
 
   let minute = 0;
 

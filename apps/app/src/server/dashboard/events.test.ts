@@ -1,12 +1,9 @@
 import { afterEach, expect, setSystemTime, spyOn, test, vi } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { TextContent, ThinkingContent } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
-import { LiveDoc, MemoryStorage } from '@earendil-works/pi-durable';
+import { LiveDoc } from '@earendil-works/pi-durable';
 import type { ConversationId, Harness } from '@earendil-works/pi-durable';
 import { DEFAULT_SEARCH_ENGINE } from '@visor/shared/browser/search-engine';
 import { INSTANCES_EVENT, LINKED_NOW_EVENT } from '@visor/shared/link/instances';
@@ -21,12 +18,8 @@ import { MAC, relayedPanesFixture } from '~/server/browser/relay/link.fixture';
 import { JiraDoc } from '~/server/jira/jira';
 import { createProviderUsage } from '~/server/models/usage/provider-usage';
 import type { Application } from '~/server/runtime/application';
-import {
-  createFixtureModels,
-  openFixtureApplication,
-  settleChat,
-} from '~/server/runtime/application.fixture';
-import { loadConfig } from '~/server/runtime/config.fixture';
+import { settleChat } from '~/server/runtime/application.fixture';
+import { openTemporaryApplication } from '~/server/runtime/temporary-application.fixture';
 import {
   GUEST_ASKS_EVENT,
   GUEST_MEMORY_EVENT,
@@ -258,21 +251,13 @@ test('usage read again to the same limits sends nothing, and a change, a failure
 });
 
 const openStreams = async (keys: string[] = []) => {
-  const root = await mkdtemp(join(tmpdir(), 'visor-events-'));
-
-  const app = await openFixtureApplication({
-    config: { ...loadConfig({ JIRA_WORKSPACE: root }), database: join(root, 'state.sqlite') },
-    storage: new MemoryStorage(),
-    modelOptions: createFixtureModels().options,
-    jiraReader: async () => [],
-  });
+  const { app, close } = await openTemporaryApplication({ jiraReader: async () => [] });
 
   const abort = new AbortController();
 
   cleanups.push(async () => {
     abort.abort();
-    await app.close();
-    await rm(root, { recursive: true, force: true });
+    await close();
   });
 
   const tickets: ConversationId[] = [];

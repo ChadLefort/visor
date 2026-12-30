@@ -523,7 +523,10 @@ describe('createSessionMatcher', () => {
             message: {
               role: 'assistant',
               content: [
-                { type: 'text', text: 'Reopened the permissions single divider thread here.' },
+                {
+                  type: 'text',
+                  text: 'Committed and pushed to `origin/master`.\n\n**`adfced3d`**: Make Claude dotfiles portable and easy to restore',
+                },
               ],
             },
           },
@@ -545,7 +548,7 @@ describe('createSessionMatcher', () => {
         },
       ];
 
-      let screen = 'Welcome to Pi\r\n> ';
+      let screen = '\u001b[2J\u001b[HWelcome to Pi\r\n> ';
 
       const adapter: TranscriptAdapter = {
         ...piAdapter,
@@ -565,107 +568,19 @@ describe('createSessionMatcher', () => {
         readScreen: () => screen,
       };
 
-      expect((await matcher.resolve(pane)).state).toBe('waiting');
+      const blank = await matcher.resolve(pane);
+
+      expect(blank.state).toBe('waiting');
+      expect(blank.selected).toBeUndefined();
 
       candidates = [{ ...candidates[0], updatedAt: startedAtMs + 5000 }, candidates[1]];
-      screen = 'Reopened the permissions single divider thread here.\r\n> ';
+      screen =
+        '\u001b[32mCommitted and pushed to \u001b[34morigin/master\u001b[0m.\r\n\u001b[1madfced3d\u001b[0m: Make Claude dotfiles portable and easy to restore\r\n';
 
       const resolved = await matcher.resolve(pane);
 
       expect(resolved.state).toBe('ready');
       expect(resolved.selected?.id).toBe('sess-resumed');
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
-  });
-
-  test('matches an interactively resumed session from rendered terminal screen content', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'visor-match-screen-'));
-
-    try {
-      const otherPath = join(dir, 'other.jsonl');
-      const resumedPath = join(dir, 'resumed.jsonl');
-
-      await writeFile(
-        otherPath,
-        `${JSON.stringify({ type: 'session', id: 'sess-other', cwd: '/work/project' })}\n${JSON.stringify(
-          {
-            type: 'message',
-            id: 'm1',
-            message: {
-              role: 'assistant',
-              content: [{ type: 'text', text: 'Updated your email filters in Gmail cleanly.' }],
-            },
-          },
-        )}\n`,
-      );
-
-      await writeFile(
-        resumedPath,
-        `${JSON.stringify({ type: 'session', id: 'sess-resumed', cwd: '/work/project' })}\n${JSON.stringify(
-          {
-            type: 'message',
-            id: 'm2',
-            message: {
-              role: 'assistant',
-              content: [
-                {
-                  type: 'text',
-                  text: 'Committed and pushed to `origin/master`.\n\n**`adfced3d`**: Make Claude dotfiles portable and easy to restore',
-                },
-              ],
-            },
-          },
-        )}\n`,
-      );
-
-      const candidates: TranscriptCandidate[] = [
-        {
-          id: 'sess-other',
-          filePath: otherPath,
-          createdAt: startedAtMs - 100_000,
-          updatedAt: startedAtMs - 50_000,
-        },
-        {
-          id: 'sess-resumed',
-          filePath: resumedPath,
-          createdAt: startedAtMs - 200_000,
-          updatedAt: startedAtMs - 100_000,
-        },
-      ];
-
-      const adapter: TranscriptAdapter = {
-        ...piAdapter,
-        discover: async () => candidates,
-      };
-
-      const matcher = createSessionMatcher({
-        openFiles: async () => [],
-        processLaunch: launchedWith('pi'),
-      });
-
-      const blank = await matcher.resolve({
-        paneKey: 'pane-blank',
-        adapter,
-        env: { HOME: dir },
-        pid: 300,
-        readScreen: () => '\u001b[2J\u001b[HWelcome to Pi\r\n> ',
-      });
-
-      expect(blank.state).toBe('waiting');
-      expect(blank.selected).toBeUndefined();
-
-      const matched = await matcher.resolve({
-        paneKey: 'pane-resumed',
-        adapter,
-        env: { HOME: dir },
-        pid: 301,
-        readScreen: () =>
-          '\u001b[32mCommitted and pushed to \u001b[34morigin/master\u001b[0m.\r\n\u001b[1madfced3d\u001b[0m: Make Claude dotfiles portable and easy to restore\r\n',
-      });
-
-      expect(matched.state).toBe('ready');
-      expect(matched.selected?.id).toBe('sess-resumed');
       expect(stripAnsiForMatch('\u001b[32mHello\u001b[0m\u001b[1;1Hworld')).toBe('Hello world');
     } finally {
       await rm(dir, { recursive: true, force: true });

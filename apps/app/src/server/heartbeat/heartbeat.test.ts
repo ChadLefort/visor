@@ -1,11 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
-import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
 import { defaultHeartbeat, HeartbeatInputSchema } from '@visor/shared/crons/heartbeat';
 import type { HeartbeatSettings, HeartbeatView } from '@visor/shared/crons/heartbeat';
 import { eventually } from '@visor/testing/eventually.fixture';
@@ -15,9 +11,9 @@ import type { DiscordGateway } from '~/server/discord/gateway';
 import type { GhCommand } from '~/server/github/commands';
 import { HeartbeatDoc } from '~/server/heartbeat/documents';
 import type { Application } from '~/server/runtime/application';
-import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
-import { loadConfig } from '~/server/runtime/config.fixture';
+import { createFixtureModels } from '~/server/runtime/application.fixture';
 import { createTaskClock } from '~/server/runtime/task-clock.fixture';
+import { openTemporaryApplication } from '~/server/runtime/temporary-application.fixture';
 import { BoardDoc, requireItem } from '~/server/workflow/documents';
 
 const OWNER = '100000000000000001';
@@ -73,22 +69,13 @@ const fakes = () => {
 };
 
 const openHeartbeatApp = async (reply: string, gh?: GhCommand) => {
-  const root = await mkdtemp(join(tmpdir(), 'visor-heartbeat-'));
   const { options, faux } = createFixtureModels();
   const { sent, discord, gateway, home } = fakes();
   const clock = createTaskClock();
 
   faux.setResponses(Array.from({ length: 10 }, () => fauxAssistantMessage(reply)));
 
-  const config = {
-    ...loadConfig({}),
-    jiraProjects: { PROJ: [root] },
-    database: join(root, 'state.sqlite'),
-  };
-
-  const app = await openFixtureApplication({
-    config,
-    storage: new MemoryStorage(),
+  const { app, close } = await openTemporaryApplication({
     modelOptions: options,
     secrets: createMemorySecretRows({
       discord: { token: TOKEN },
@@ -104,8 +91,7 @@ const openHeartbeatApp = async (reply: string, gh?: GhCommand) => {
 
   cleanup.push(async () => {
     stopClock();
-    await app.close();
-    await rm(root, { recursive: true, force: true });
+    await close();
   });
 
   await eventually(async () => (await app.dashboard()).discord?.connected);

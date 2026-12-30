@@ -3,8 +3,7 @@ import type { VoiceId } from '@visor/shared/speech/speech';
 
 import type { FeatureContext } from '~/server/runtime/feature-context';
 
-import { readVoice } from './chosen-voice';
-import { readListen } from './listen';
+import { listenChoice, voiceChoice } from './choices';
 import { CLIP_LIMIT, speakable } from './speakable';
 import type { Speech } from './speech';
 
@@ -26,8 +25,8 @@ export const speechReadiness = async (speech: Speech, store: FeatureContext) => 
   const { hearing, speaking } = speech.recentStatus();
 
   const [listen, voice, dictation] = await Promise.all([
-    readListen(store),
-    readVoice(store),
+    listenChoice.read(store),
+    voiceChoice.read(store),
     speech.dictationStatus(),
   ]);
 

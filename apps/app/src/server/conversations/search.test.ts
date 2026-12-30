@@ -1,18 +1,14 @@
 import { afterEach, expect, test } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
 import { CompactionEntry } from '@earendil-works/pi-durable';
-import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
 import type { ShellCommand } from '@visor/shared/terminal/shell-command';
 
 import { SHELL_ENTRY } from '~/server/conversation-shell/documents';
 import { createChatSearch } from '~/server/conversations/search';
-import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
-import { loadConfig } from '~/server/runtime/config.fixture';
+import { createFixtureModels } from '~/server/runtime/application.fixture';
+import { openTemporaryApplication } from '~/server/runtime/temporary-application.fixture';
 import { BoardDoc } from '~/server/workflow/documents';
 
 const OWNER = { id: 'owner', username: 'owner', name: 'Owner' };
@@ -36,27 +32,13 @@ const command = (text: string, shared: boolean): ShellCommand => ({
 });
 
 const openChat = async (content: string) => {
-  const root = await mkdtemp(join(tmpdir(), 'visor-search-'));
   const { options, faux } = createFixtureModels();
 
   faux.setResponses([fauxAssistantMessage('Sure.')]);
 
-  const config = {
-    ...loadConfig({}),
-    jiraProjects: { PROJ: [root] },
-    database: join(root, 'state.sqlite'),
-  };
+  const { app, close } = await openTemporaryApplication({ modelOptions: options });
 
-  const app = await openFixtureApplication({
-    config,
-    storage: new MemoryStorage(),
-    modelOptions: options,
-  });
-
-  cleanup.push(async () => {
-    await app.close();
-    await rm(root, { recursive: true, force: true });
-  });
+  cleanup.push(close);
 
   const chat = await app.chats.createChat({ content, mode: 'folder' }, OWNER);
   const id = (await app.harness.snapshot(BoardDoc, app.root.id, context))?.tickets[chat.key];

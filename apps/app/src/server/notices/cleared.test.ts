@@ -1,15 +1,10 @@
 import { afterEach, expect, test } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
-import { MemoryStorage } from '@earendil-works/pi-durable';
 import { taskNotices } from '@visor/shared/notifications/notices';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { clearNotices } from '~/server/notices/cleared';
-import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
-import { loadConfig } from '~/server/runtime/config.fixture';
+import { openTemporaryApplication } from '~/server/runtime/temporary-application.fixture';
 
 const cleanup: (() => Promise<void>)[] = [];
 
@@ -18,24 +13,9 @@ afterEach(async () => {
 });
 
 const openApp = async () => {
-  const root = await mkdtemp(join(tmpdir(), 'visor-notices-'));
+  const { app, close } = await openTemporaryApplication();
 
-  const config = {
-    ...loadConfig({}),
-    jiraProjects: { PROJ: [root] },
-    database: join(root, 'state.sqlite'),
-  };
-
-  const app = await openFixtureApplication({
-    config,
-    storage: new MemoryStorage(),
-    modelOptions: createFixtureModels().options,
-  });
-
-  cleanup.push(async () => {
-    await app.close();
-    await rm(root, { recursive: true, force: true });
-  });
+  cleanup.push(close);
 
   return app;
 };

@@ -1,20 +1,12 @@
 import { afterEach, expect, mock, spyOn, test } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
-import { MemoryStorage } from '@earendil-works/pi-durable';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { PANE_LINK_PATH } from '~/server/browser/relay/pane-relay';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { savedLinks } from '~/server/link/link-state.fixture';
-import {
-  createFixtureModels,
-  openFixtureApplication,
-  settleChat,
-} from '~/server/runtime/application.fixture';
-import { loadConfig } from '~/server/runtime/config.fixture';
+import { settleChat } from '~/server/runtime/application.fixture';
+import { openTemporaryApplication } from '~/server/runtime/temporary-application.fixture';
 
 const cleanups: (() => Promise<void>)[] = [];
 
@@ -41,19 +33,12 @@ const following = () => {
 test('the dashboard says which synced reminders this instance holds, and that the leader is away', async () => {
   spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Fixture peers are offline.'));
 
-  const root = await mkdtemp(join(tmpdir(), 'visor-dashboard-held-'));
-
-  const app = await openFixtureApplication({
-    config: { ...loadConfig(), database: join(root, 'state.sqlite') },
-    storage: new MemoryStorage(),
-    modelOptions: createFixtureModels().options,
+  const { app, close } = await openTemporaryApplication({
+    config: { jiraProjects: {} },
     secrets: createMemorySecretRows({ link: following() }),
   });
 
-  cleanups.push(async () => {
-    await app.close();
-    await rm(root, { recursive: true, force: true });
-  });
+  cleanups.push(close);
 
   const switches = await eventually(
     async () => {
@@ -92,20 +77,14 @@ test("a chat's pane on the computer whose window shows it is on the board at onc
     Object.assign(answer, { preconnect: fetch.preconnect }),
   );
 
-  const root = await mkdtemp(join(tmpdir(), 'visor-dashboard-pane-'));
-
-  const app = await openFixtureApplication({
-    config: { ...loadConfig({ JIRA_WORKSPACE: root }), database: join(root, 'state.sqlite') },
-    storage: new MemoryStorage(),
-    modelOptions: createFixtureModels().options,
+  const { app, close } = await openTemporaryApplication({
     secrets: createMemorySecretRows({ link: following() }),
     jiraReader: async () => [],
   });
 
   cleanups.push(async () => {
     hanging.resolve(Response.json({ browsers: {} }));
-    await app.close();
-    await rm(root, { recursive: true, force: true });
+    await close();
   });
 
   await app.jira.createTicket({ key: 'PROJ-1', summary: 'Pane', description: '' });

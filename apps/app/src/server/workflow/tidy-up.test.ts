@@ -1,15 +1,12 @@
 import { afterEach, expect, test } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
-import { MemoryStorage, UsageDoc } from '@earendil-works/pi-durable';
+import { UsageDoc } from '@earendil-works/pi-durable';
 
-import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
-import { loadConfig } from '~/server/runtime/config.fixture';
+import { createFixtureModels } from '~/server/runtime/application.fixture';
+import { openTemporaryApplication } from '~/server/runtime/temporary-application.fixture';
 
 import { BoardDoc, TodosDoc } from './documents';
 import { AgentsDoc } from './subagents/documents';
@@ -59,29 +56,14 @@ const FINISHED_AGENTS = {
 } as const;
 
 test('tidy_up clears done checklist items and finished subagents, and keeps the open ones', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'visor-tidy-'));
-
-  const config = {
-    ...loadConfig({}),
-    jiraProjects: { PROJ: [root] },
-    database: join(root, 'state.sqlite'),
-  };
-
   const { options, faux } = createFixtureModels();
   const results: string[] = [];
 
   faux.setResponses(Array.from({ length: 6 }, () => tidyAgent(results)));
 
-  const app = await openFixtureApplication({
-    config,
-    storage: new MemoryStorage(),
-    modelOptions: options,
-  });
+  const { app, close } = await openTemporaryApplication({ modelOptions: options });
 
-  cleanup.push(async () => {
-    await app.close();
-    await rm(root, { recursive: true, force: true });
-  });
+  cleanup.push(close);
 
   const { key } = await app.chats.createChat({ content: 'Hello.', mode: 'folder' }, OWNER);
   const id = (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets[key];

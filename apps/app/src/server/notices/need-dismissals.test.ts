@@ -1,9 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
-import { MemoryStorage } from '@earendil-works/pi-durable';
 import type {
   NeedDismissal,
   NeedDismissalInput,
@@ -12,8 +8,7 @@ import { Hono } from 'hono';
 
 import { failure } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
-import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
-import { loadConfig } from '~/server/runtime/config.fixture';
+import { openTemporaryApplication } from '~/server/runtime/temporary-application.fixture';
 
 import { createDismissalSync } from './dismissal-sync';
 import { noticeDismissals } from './need-dismissals';
@@ -26,24 +21,9 @@ afterEach(async () => {
 });
 
 const openApp = async () => {
-  const root = await mkdtemp(join(tmpdir(), 'visor-dismissals-'));
+  const { app, close } = await openTemporaryApplication();
 
-  const config = {
-    ...loadConfig({}),
-    jiraProjects: { PROJ: [root] },
-    database: join(root, 'state.sqlite'),
-  };
-
-  const app = await openFixtureApplication({
-    config,
-    storage: new MemoryStorage(),
-    modelOptions: createFixtureModels().options,
-  });
-
-  cleanup.push(async () => {
-    await app.close();
-    await rm(root, { recursive: true, force: true });
-  });
+  cleanup.push(close);
 
   const http = new Hono<ApiEnv>().onError(failure).route('/api', createNoticeRoutes(app.notices));
 

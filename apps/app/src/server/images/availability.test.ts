@@ -1,18 +1,12 @@
 import { afterEach, expect, test } from 'bun:test';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import type { Context, Model, Models } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
-import { MemoryStorage } from '@earendil-works/pi-durable';
 
-import {
-  createFixtureModels,
-  openFixtureApplication,
-  settleChat,
-} from '~/server/runtime/application.fixture';
-import { loadConfig } from '~/server/runtime/config.fixture';
+import { createFixtureModels, settleChat } from '~/server/runtime/application.fixture';
+import { openTemporaryApplication } from '~/server/runtime/temporary-application.fixture';
 import { ownPiDirectory } from '~/server/setup/pi-directory.fixture';
 
 import { gateImageTool, hasImageLogin } from './availability';
@@ -57,14 +51,6 @@ const declaredTools = ({ messages }: Context) =>
   );
 
 test('a real conversation is only offered the tool once this machine has an image sign-in', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'visor-image-gate-'));
-
-  const config = {
-    ...loadConfig({}),
-    jiraProjects: { PROJ: [root] },
-    database: join(root, 'state.sqlite'),
-  };
-
   const { faux, options } = createFixtureModels();
   const offers: string[][] = [];
 
@@ -83,16 +69,9 @@ test('a real conversation is only offered the tool once this machine has an imag
     }),
   );
 
-  const app = await openFixtureApplication({
-    config,
-    storage: new MemoryStorage(),
-    modelOptions: options,
-  });
+  const { app, close } = await openTemporaryApplication({ modelOptions: options });
 
-  cleanup.push(async () => {
-    await app.close();
-    await rm(root, { recursive: true, force: true });
-  });
+  cleanup.push(close);
 
   const owner = { id: 'owner', username: 'owner', name: 'Owner' };
   const chat = await app.chats.createChat({ content: 'First', mode: 'folder' }, owner);

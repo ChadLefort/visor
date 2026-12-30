@@ -23,6 +23,7 @@ import {
 import type { Config } from '~/server/runtime/config';
 import { loadConfig } from '~/server/runtime/config.fixture';
 import { crashTask, cutOffTask } from '~/server/runtime/revive.fixture';
+import { openTemporaryApplication } from '~/server/runtime/temporary-application.fixture';
 import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
 
 const MINUTE = 60_000;
@@ -34,28 +35,16 @@ afterEach(async () => {
 });
 
 const openCronApp = async ({ settings }: { settings?: Partial<Config> } = {}) => {
-  const root = await mkdtemp(join(tmpdir(), 'visor-crons-'));
   const { options } = createFixtureModels();
   const clock = { offset: 0 };
 
-  const config = {
-    ...loadConfig({}),
-    ...settings,
-    jiraProjects: { PROJ: [root] },
-    database: join(root, 'state.sqlite'),
-  };
-
-  const app = await openFixtureApplication({
-    config,
-    storage: new MemoryStorage(),
+  const { app, close, root } = await openTemporaryApplication({
+    config: settings,
     modelOptions: options,
     now: () => Date.now() + clock.offset,
   });
 
-  cleanup.push(async () => {
-    await app.close();
-    await rm(root, { recursive: true, force: true });
-  });
+  cleanup.push(close);
 
   return { app, clock, root };
 };
