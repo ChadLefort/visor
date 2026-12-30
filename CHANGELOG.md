@@ -25,6 +25,7 @@ This release is about doing less, better. Visor is about 65,000 lines smaller, a
 
 - **Settings, Storage** shows what fills Visor's database and removes archived chats. Removing a chat now really deletes it.
 - **Pages ask for less.** Commits, file search, pull request images, the model picker and long lists load or scroll with fewer requests and less work.
+- **Your favorite models follow you into a VM.** A chat in a VM lists the same favorites and hidden models as your other chats, and starring one there no longer drops the rest.
 - **What failed says so.** Pages that couldn't load, saves that didn't go through and a browser pane that never opened now tell you why and offer to try again.
 - **Nothing you typed disappears quietly.** The iPhone asks before it drops an edited todo, event, cron, persona or memory, and removing a memory asks first.
 - **Read-only stages run fewer commands.** They refuse every `curl` and `rg` option that could write a file or start a program.
