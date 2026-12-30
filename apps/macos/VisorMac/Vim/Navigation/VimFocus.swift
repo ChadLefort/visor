@@ -148,11 +148,12 @@ final class VimFocus {
   func anchorView(for area: VimArea, in window: NSWindow) -> NSView? {
     anchors.removeAll { $0.view == nil }
 
-    return anchors.last { entry in
-      guard entry.area == area, let view = entry.view else { return false }
+    let shown = anchors.filter { $0.area == area }.compactMap(\.view).filter { view in
+      view.window === window && !view.isHiddenOrHasHiddenAncestor && !view.bounds.isEmpty
+    }
+    let focused = PaneStore.shared.shown.focused
 
-      return view.window === window && !view.isHiddenOrHasHiddenAncestor && !view.bounds.isEmpty
-    }?.view
+    return shown.last { ($0.windowPart as? PaneContainerView)?.pane == focused } ?? shown.last
   }
 
   func anchorFrame(for area: VimArea, in window: NSWindow) -> CGRect? {

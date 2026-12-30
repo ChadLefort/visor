@@ -22,6 +22,12 @@
           try await script.goUpAfterAnotherPane()
         },
       ]
+        + [1, 2].map { panes in
+          BenchStep(
+            "leave history search with \(panes) pane\(panes == 1 ? "" : "s")", .settling(),
+            prepare: { try await script.searchHistory(panes: panes) }
+          ) { try await script.leaveHistorySearch() }
+        }
     }
   }
 
@@ -58,6 +64,34 @@
       return try await frames.timed(
         "Control-K stayed in the composer.", until: { self.window.firstResponder is TranscriptDocument },
         act: { self.press("k", control: true) })
+    }
+
+    func searchHistory(panes: Int) async throws {
+      try await useVim(true)
+      try await arrange(tabs: 1, panes: panes)
+      try await openGitDrawer()
+      UserDefaults.standard.set(ConversationTab.history.rawValue, forKey: ConversationTab.storageKey)
+      try await frames.until("History listed no commit.") { BenchWindow.element("commit:", in: self.window) != nil }
+      PaneFocus.focus(.inspector, in: window)
+      try await frames.until("The history search didn't take the keys.") { self.searches }
+    }
+
+    func leaveHistorySearch() async throws -> BenchSample {
+      try await move("j", "Control-J stayed in the history search.") {
+        !self.searches && PaneFocus.inInspector(self.window.firstResponder, in: self.window)
+      } + move("k", "Control-K didn't go back to the history search.") { self.searches }
+        + move("h", "Control-H stayed in the drawer.") { self.window.firstResponder is TranscriptDocument }
+    }
+
+    private var searches: Bool {
+      PaneFocus.inInspector(window.firstResponder, in: window)
+        && TextVim.shared.isQuietNormal(for: window.firstResponder)
+    }
+
+    private func move(
+      _ key: Character, _ failure: String, until moved: @escaping () -> Bool
+    ) async throws -> BenchSample {
+      try await frames.timed(failure, until: moved, act: { self.press(key, control: true) })
     }
 
     private func press(_ key: Character, control: Bool = false, command: Bool = false) {

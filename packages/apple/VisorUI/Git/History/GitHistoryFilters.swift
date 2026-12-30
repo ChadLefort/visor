@@ -8,9 +8,6 @@ struct GitHistorySearch: View {
   private var queries: QueryStore? { client.map { app.queries(for: $0) } }
   @Binding var text: String
   @State private var pickingAuthors = false
-  #if os(macOS)
-    @FocusState private var typing: Bool
-  #endif
 
   var body: some View {
     searchRow
@@ -28,48 +25,32 @@ struct GitHistorySearch: View {
 
   #if os(macOS)
     private var searchRow: some View {
-      HStack(spacing: Space.xs) {
-        Image(systemName: "magnifyingglass")
-          .font(.system(size: 12.5))
-          .foregroundStyle(Palette.dim)
-          .accessibilityHidden(true)
-
-        TextField("Search by SHA, message or author", text: $text)
-          .textFieldStyle(.plain)
-          .font(.desk(.row))
-          .focused($typing)
+      VStack(alignment: .trailing, spacing: Space.xs) {
+        HStack(spacing: Space.xs) {
+          DeskSearchField(
+            prompt: "Search by SHA, message or author", text: $text, width: nil, identifier: "git-history-search"
+          )
+          .environment(\.toolbarItemSpaced, true)
           .verbatimInput()
-          .submitLabel(.search)
-          .accessibilityAddTraits(.isSearchField)
-          .accessibilityIdentifier("git-history-search")
 
-        VimFieldBadge(focused: typing)
-
-        if !text.isEmpty {
-          Button("Clear", systemImage: "xmark.circle.fill") { text = "" }
-            .labelStyle(.iconOnly)
-            .hint("Clear search")
-            .buttonStyle(.plain)
-            .foregroundStyle(Palette.dim)
+          authors
         }
 
-        accessories
+        if git.found != nil { HStack(spacing: Space.xs) { matches } }
       }
-      .padding(.vertical, Space.xs)
-      .frame(minHeight: 36)
-      .vimFieldChrome(focused: typing, in: RoundedRectangle(cornerRadius: Space.xs, style: .continuous), badge: nil)
-      .overlay(alignment: .bottom) { SidebarDivider() }
+      .padding(.top, Space.sm)
     }
   #else
     private var searchRow: some View {
       SearchField("Search by SHA, message or author", text: $text, identifier: "git-history-search") {
-        accessories
+        matches
+        authors
       }
     }
   #endif
 
   @ViewBuilder
-  private var accessories: some View {
+  private var matches: some View {
     if let found = git.found {
       Text(found.total == 0 ? "No matches" : "\(git.matchIndex + 1) of \(found.total)")
         .font(.caption.monospacedDigit())
@@ -83,7 +64,9 @@ struct GitHistorySearch: View {
         .disabled(found.matches.isEmpty)
         .hint("Next match")
     }
+  }
 
+  private var authors: some View {
     Button("Authors", systemImage: git.authors.isEmpty ? "person.2" : "person.2.fill") { pickingAuthors = true }
       .accessibilityIdentifier("git-authors")
       .hint("Authors")

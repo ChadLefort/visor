@@ -222,16 +222,12 @@ enum PaneKeys {
       }
     }
 
-    if PaneFocus.inInspector(in: window), side == .left || !store.chrome {
-      guard side == .left else { return nil }
+    if PaneFocus.inInspector(window.firstResponder, in: window) {
+      if side == .left { return run { leaveInspector(store, in: window) } }
 
-      return run {
-        if store.chrome {
-          store.jump(store.shown.focused)
-        } else {
-          PaneFocus.focus(.content, in: window)
-        }
-      }
+      if let move = PaneFocus.inspectorMove(side, in: window) { return run(true, move) }
+
+      if store.neighbor(side) == nil { return run {} }
     }
 
     if Keyboard.shared.preferences.vim, let move = BrowserFocus.move(side, in: window) { return run(true, move) }
@@ -253,6 +249,14 @@ enum PaneKeys {
     if BrowserFocus.keys(window.firstResponder) != nil { return nil }
 
     return store.outline.shown.panes.count > 1 || BrowserFocus.editsAddress(in: window) ? run {} : nil
+  }
+
+  private static func leaveInspector(_ store: PaneStore, in window: NSWindow) {
+    let pane = store.shown.focused
+
+    if PaneFocus.inInspector(store.canvas?.lastKeys(of: pane), in: window) { store.canvas?.forgetKeys(of: pane) }
+
+    PaneFocus.focus(.content, in: window)
   }
 
   private static func leftPane(in store: PaneStore) -> PaneID {

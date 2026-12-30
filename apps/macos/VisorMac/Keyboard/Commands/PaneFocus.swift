@@ -26,8 +26,8 @@ enum PaneFocus {
     return responder.isDescendant(of: sidebar.viewController.view)
   }
 
-  static func inInspector(in window: NSWindow) -> Bool {
-    guard let responder = responderView(window.firstResponder) else { return false }
+  static func inInspector(_ responder: NSResponder?, in window: NSWindow) -> Bool {
+    guard let responder = responderView(responder) else { return false }
 
     if let held = holds(responder, in: .inspector, of: window) { return held }
 
@@ -134,7 +134,9 @@ enum PaneFocus {
     }
 
     let current: Pane =
-      inRail(in: window) ? .rail : inSidebar(in: window) ? .sidebar : inInspector(in: window) ? .inspector : .content
+      inRail(in: window)
+      ? .rail
+      : inSidebar(in: window) ? .sidebar : inInspector(window.firstResponder, in: window) ? .inspector : .content
     let at = order.firstIndex(of: current) ?? order.firstIndex(of: .content) ?? 0
     let next = at + by
 
@@ -236,6 +238,48 @@ enum PaneFocus {
     guard let item = columns(in: window).first(where: { kind($0) == .inspector }) else { return }
 
     give(item, area: .inspector, in: window)
+  }
+
+  static func inspectorMove(_ side: PaneSide, in window: NSWindow) -> (() -> Void)? {
+    guard side == .up || side == .down, let room = room(of: .inspector, in: window),
+      let holder = responderView(window.firstResponder)
+    else { return nil }
+
+    let stops = stops(in: room.view, inside: room.frame)
+    let next =
+      if let at = stops.firstIndex(where: holder.isDescendant(of:)) {
+        side == .down ? at + 1 : at - 1
+      } else {
+        side == .down ? 0 : stops.count - 1
+      }
+
+    guard stops.indices.contains(next) else { return nil }
+
+    return {
+      TextVim.shared.landNormal(in: window) { window.makeFirstResponder(stops[next]) }
+      VimFocus.shared.land(on: .inspector, in: window)
+
+      if let table = stops[next] as? any KeyedRows { selectFirstRow(in: table) }
+    }
+  }
+
+  private static func stops(in view: NSView, inside rect: CGRect) -> [NSView] {
+    func found(in view: NSView) -> [NSView] {
+      let surface = (view as? NSScrollView).flatMap { $0.hasVerticalScroller ? $0 : nil }
+      let field = (view as? NSTextField)?.isEditable == true || (view as? NSTextView)?.isEditable == true
+
+      guard surface != nil || field else { return children(of: view).flatMap(found) }
+
+      return contains(view, in: rect) ? [surface?.documentView ?? view] : []
+    }
+
+    return found(in: view).sorted { top(of: $0) > top(of: $1) }
+  }
+
+  private static func top(of view: NSView) -> CGFloat {
+    let shown = view.enclosingScrollView ?? view
+
+    return shown.convert(shown.bounds, to: nil).maxY
   }
 
   // oxlint-disable-next-line visor/comments -- the workspace keeps places it left built, faded and deaf to clicks

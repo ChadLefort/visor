@@ -235,6 +235,8 @@ final class PaneCanvasView: NSView {
 
   func forgetKeys(of pane: PaneID) { hosts[pane]?.lastResponder = nil }
 
+  func lastKeys(of pane: PaneID) -> NSView? { hosts[pane]?.lastResponder }
+
   func handOver(_ pane: PaneID) -> PaneHandedPage? {
     guard window != nil, let host = hosts[pane], host.model === store.models[pane] else { return nil }
 

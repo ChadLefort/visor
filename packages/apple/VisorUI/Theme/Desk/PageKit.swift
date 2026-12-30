@@ -207,6 +207,7 @@
     var width: CGFloat? = 240
     var registration = TextVimRegistration(kind: .field, multiline: false, styled: true)
     var focusRequest: Binding<Bool>?
+    var identifier = "search"
     @Environment(\.vimKeys) private var vim
     @Environment(\.toolbarItemSpaced) private var spaced
     @Environment(\.toolbarNarrow) private var narrow
@@ -218,6 +219,8 @@
       HStack(spacing: Space.sm) {
         Image(systemName: "magnifyingglass").font(.system(size: 12.5)).foregroundStyle(Palette.dim)
         TextField(prompt, text: $text).fieldText().focused($focused)
+          .accessibilityAddTraits(.isSearchField)
+          .accessibilityIdentifier(identifier)
 
         if !text.isEmpty {
           Button("Clear", systemImage: "xmark.circle.fill") { text = "" }

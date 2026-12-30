@@ -150,7 +150,8 @@ struct KeyCommands {
 
   private func conversationMove(_ id: String) -> KeyCommand? {
     guard conversationKeys?.focusComposer != nil, id == "nav.pane-down" || id == "nav.pane-up", let window,
-      !PaneFocus.inRail(in: window), !PaneFocus.inSidebar(in: window), !PaneFocus.inInspector(in: window)
+      !PaneFocus.inRail(in: window), !PaneFocus.inSidebar(in: window),
+      !PaneFocus.inInspector(window.firstResponder, in: window)
     else { return nil }
 
     let typing = (window.firstResponder as? NSTextView)?.isEditable == true
