@@ -109,7 +109,6 @@ void visor_cef_navigate(void* tab_handle, const char* url);
 void visor_cef_go_back(void* tab_handle);
 void visor_cef_go_forward(void* tab_handle);
 void visor_cef_reload(void* tab_handle);
-void visor_cef_stop_load(void* tab_handle);
 // Chromium fetches and reads the icon, so a page can't pick an address for the app itself to ask.
 void visor_cef_download_icon(void* tab_handle, const char* icon_url);
 // Both answer on_download, and canceling also stops one that is running. Closing the tab cancels all of them.

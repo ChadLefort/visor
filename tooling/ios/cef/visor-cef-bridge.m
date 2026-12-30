@@ -412,59 +412,64 @@ static void tab_end_media(VisorCefTab* tab, cef_frame_t* loading) {
   }
 }
 
-typedef struct {
-  cef_display_handler_t handler;
-  _Atomic int ref_count;
-  VisorCefTab* tab;
-} VisorDisplayHandler;
+// Type's first member is the CEF struct, so CEF's pointer to its base is a pointer to Type.
+#define DEFINE_REFCOUNT(Type, ON_LAST)                                                  \
+  static void CEF_CALLBACK Type##_add_ref(cef_base_ref_counted_t* base) {               \
+    Type* self = (Type*)base;                                                           \
+    atomic_fetch_add_explicit(&self->ref_count, 1, memory_order_relaxed);               \
+  }                                                                                     \
+  static int CEF_CALLBACK Type##_release(cef_base_ref_counted_t* base) {                \
+    Type* self = (Type*)base;                                                           \
+    if (atomic_fetch_sub_explicit(&self->ref_count, 1, memory_order_acq_rel) == 1) {    \
+      ON_LAST;                                                                          \
+      free(self);                                                                       \
+      return 1;                                                                         \
+    }                                                                                   \
+    return 0;                                                                           \
+  }                                                                                     \
+  static int CEF_CALLBACK Type##_has_one_ref(cef_base_ref_counted_t* base) {            \
+    Type* self = (Type*)base;                                                           \
+    return atomic_load_explicit(&self->ref_count, memory_order_acquire) == 1;           \
+  }                                                                                     \
+  static int CEF_CALLBACK Type##_has_at_least_one_ref(cef_base_ref_counted_t* base) {   \
+    Type* self = (Type*)base;                                                           \
+    return atomic_load_explicit(&self->ref_count, memory_order_acquire) >= 1;           \
+  }                                                                                     \
+  static Type* alloc_##Type(size_t cef_size, int refs) {                                \
+    Type* self = (Type*)calloc(1, sizeof(Type));                                        \
+    cef_base_ref_counted_t* base = (cef_base_ref_counted_t*)self;                       \
+    atomic_init(&self->ref_count, refs);                                                \
+    base->size = cef_size;                                                              \
+    base->add_ref = Type##_add_ref;                                                     \
+    base->release = Type##_release;                                                     \
+    base->has_one_ref = Type##_has_one_ref;                                             \
+    base->has_at_least_one_ref = Type##_has_at_least_one_ref;                           \
+    return self;                                                                        \
+  }
 
-typedef struct {
-  cef_load_handler_t handler;
-  _Atomic int ref_count;
-  VisorCefTab* tab;
-} VisorLoadHandler;
+#define DEFINE_TAB_HANDLER(Type, CefType)                                               \
+  typedef struct {                                                                      \
+    CefType handler;                                                                    \
+    _Atomic int ref_count;                                                              \
+    VisorCefTab* tab;                                                                   \
+  } Type;                                                                               \
+  DEFINE_REFCOUNT(Type, tab_release(self->tab))                                         \
+  static Type* new_##Type(VisorCefTab* tab) {                                           \
+    Type* self = alloc_##Type(sizeof(CefType), 1);                                      \
+    self->tab = tab;                                                                    \
+    tab_retain(tab);                                                                    \
+    return self;                                                                        \
+  }
 
-typedef struct {
-  cef_life_span_handler_t handler;
-  _Atomic int ref_count;
-  VisorCefTab* tab;
-} VisorLifeSpanHandler;
-
-typedef struct {
-  cef_context_menu_handler_t handler;
-  _Atomic int ref_count;
-  VisorCefTab* tab;
-} VisorMenuHandler;
-
-typedef struct {
-  cef_request_handler_t handler;
-  _Atomic int ref_count;
-  VisorCefTab* tab;
-} VisorRequestHandler;
-
-typedef struct {
-  cef_download_handler_t handler;
-  _Atomic int ref_count;
-  VisorCefTab* tab;
-} VisorDownloadHandler;
-
-typedef struct {
-  cef_permission_handler_t handler;
-  _Atomic int ref_count;
-  VisorCefTab* tab;
-} VisorPermissionHandler;
-
-typedef struct {
-  cef_jsdialog_handler_t handler;
-  _Atomic int ref_count;
-  VisorCefTab* tab;
-} VisorDialogHandler;
-
-typedef struct {
-  cef_download_image_callback_t handler;
-  _Atomic int ref_count;
-  VisorCefTab* tab;
-} VisorIconDownload;
+DEFINE_TAB_HANDLER(VisorDisplayHandler, cef_display_handler_t)
+DEFINE_TAB_HANDLER(VisorLoadHandler, cef_load_handler_t)
+DEFINE_TAB_HANDLER(VisorLifeSpanHandler, cef_life_span_handler_t)
+DEFINE_TAB_HANDLER(VisorMenuHandler, cef_context_menu_handler_t)
+DEFINE_TAB_HANDLER(VisorRequestHandler, cef_request_handler_t)
+DEFINE_TAB_HANDLER(VisorDownloadHandler, cef_download_handler_t)
+DEFINE_TAB_HANDLER(VisorPermissionHandler, cef_permission_handler_t)
+DEFINE_TAB_HANDLER(VisorDialogHandler, cef_jsdialog_handler_t)
+DEFINE_TAB_HANDLER(VisorIconDownload, cef_download_image_callback_t)
 
 typedef struct {
   cef_client_t client;
@@ -480,70 +485,20 @@ typedef struct {
   VisorDialogHandler* dialog;
 } VisorClient;
 
-#define DEFINE_REFCOUNT(Type, field)                                                    \
-  static void CEF_CALLBACK Type##_add_ref(cef_base_ref_counted_t* base) {               \
-    Type* self = (Type*)base;                                                           \
-    atomic_fetch_add_explicit(&self->ref_count, 1, memory_order_relaxed);               \
-  }                                                                                     \
-  static int CEF_CALLBACK Type##_release(cef_base_ref_counted_t* base) {                \
-    Type* self = (Type*)base;                                                           \
-    if (atomic_fetch_sub_explicit(&self->ref_count, 1, memory_order_acq_rel) == 1) {    \
-      tab_release(self->tab);                                                           \
-      free(self);                                                                       \
-      return 1;                                                                         \
-    }                                                                                   \
-    return 0;                                                                           \
-  }                                                                                     \
-  static int CEF_CALLBACK Type##_has_one_ref(cef_base_ref_counted_t* base) {            \
-    Type* self = (Type*)base;                                                           \
-    return atomic_load_explicit(&self->ref_count, memory_order_acquire) == 1;           \
-  }                                                                                     \
-  static int CEF_CALLBACK Type##_has_at_least_one_ref(cef_base_ref_counted_t* base) {   \
-    Type* self = (Type*)base;                                                           \
-    return atomic_load_explicit(&self->ref_count, memory_order_acquire) >= 1;           \
-  }
-
-DEFINE_REFCOUNT(VisorDisplayHandler, handler)
-DEFINE_REFCOUNT(VisorLoadHandler, handler)
-DEFINE_REFCOUNT(VisorLifeSpanHandler, handler)
-DEFINE_REFCOUNT(VisorMenuHandler, handler)
-DEFINE_REFCOUNT(VisorRequestHandler, handler)
-DEFINE_REFCOUNT(VisorDownloadHandler, handler)
-DEFINE_REFCOUNT(VisorPermissionHandler, handler)
-DEFINE_REFCOUNT(VisorDialogHandler, handler)
-DEFINE_REFCOUNT(VisorIconDownload, handler)
-
-static void CEF_CALLBACK VisorClient_add_ref(cef_base_ref_counted_t* base) {
-  VisorClient* self = (VisorClient*)base;
-  atomic_fetch_add_explicit(&self->ref_count, 1, memory_order_relaxed);
-}
-static int CEF_CALLBACK VisorClient_release(cef_base_ref_counted_t* base) {
-  VisorClient* self = (VisorClient*)base;
-  if (atomic_fetch_sub_explicit(&self->ref_count, 1, memory_order_acq_rel) == 1) {
-    self->display->handler.base.release(&self->display->handler.base);
-    self->load->handler.base.release(&self->load->handler.base);
-    self->life->handler.base.release(&self->life->handler.base);
-    self->menu->handler.base.release(&self->menu->handler.base);
-    self->request->handler.base.release(&self->request->handler.base);
-    self->download->handler.base.release(&self->download->handler.base);
-    self->permission->handler.base.release(&self->permission->handler.base);
-    self->dialog->handler.base.release(&self->dialog->handler.base);
-    tab_release(self->tab);
-    free(self);
-    return 1;
-  }
-  return 0;
-}
-static int CEF_CALLBACK VisorClient_has_one_ref(cef_base_ref_counted_t* base) {
-  VisorClient* self = (VisorClient*)base;
-  return atomic_load_explicit(&self->ref_count, memory_order_acquire) == 1;
-}
-static int CEF_CALLBACK VisorClient_has_at_least_one_ref(cef_base_ref_counted_t* base) {
-  VisorClient* self = (VisorClient*)base;
-  return atomic_load_explicit(&self->ref_count, memory_order_acquire) >= 1;
+static void client_drop(VisorClient* self) {
+  self->display->handler.base.release(&self->display->handler.base);
+  self->load->handler.base.release(&self->load->handler.base);
+  self->life->handler.base.release(&self->life->handler.base);
+  self->menu->handler.base.release(&self->menu->handler.base);
+  self->request->handler.base.release(&self->request->handler.base);
+  self->download->handler.base.release(&self->download->handler.base);
+  self->permission->handler.base.release(&self->permission->handler.base);
+  self->dialog->handler.base.release(&self->dialog->handler.base);
+  tab_release(self->tab);
 }
 
-// Display handler callbacks
+DEFINE_REFCOUNT(VisorClient, client_drop(self))
+
 static void CEF_CALLBACK dh_on_address_change(
     cef_display_handler_t* base, cef_browser_t* browser, cef_frame_t* frame, const cef_string_t* url) {
   if (!frame || !frame->is_main(frame)) {
@@ -666,7 +621,6 @@ static void CEF_CALLBACK dh_on_media_access_change(
   });
 }
 
-// Load handler callbacks
 // Unlike an address change, this doesn't come when a page only changes its own address.
 static void CEF_CALLBACK lh_on_load_start(
     cef_load_handler_t* base, cef_browser_t* browser, cef_frame_t* frame, cef_transition_type_t transition) {
@@ -725,7 +679,6 @@ static void CEF_CALLBACK lh_on_load_error(
   });
 }
 
-// Life span handler callbacks
 static int CEF_CALLBACK lsh_on_before_popup(
     cef_life_span_handler_t* base,
     cef_browser_t* browser,
@@ -855,7 +808,6 @@ static void CEF_CALLBACK lsh_on_before_close(
   });
 }
 
-// Context menu handler callbacks
 static const int kInspectCommand = MENU_ID_USER_FIRST;
 
 static void CEF_CALLBACK mh_on_before_context_menu(
@@ -899,7 +851,6 @@ static int CEF_CALLBACK mh_on_context_menu_command(
   return 1;
 }
 
-// Request handler callbacks
 static void CEF_CALLBACK rh_on_render_process_terminated(
     cef_request_handler_t* base,
     cef_browser_t* browser,
@@ -952,7 +903,6 @@ static void CEF_CALLBACK rh_on_render_process_responsive(cef_request_handler_t* 
   });
 }
 
-// Download handler callbacks
 // CEF takes a missing callback for a no and drops the download without a word.
 static int CEF_CALLBACK dlh_can_download(
     cef_download_handler_t* base, cef_browser_t* browser, const cef_string_t* url, const cef_string_t* method) {
@@ -1030,7 +980,6 @@ static void CEF_CALLBACK dlh_on_download_updated(
   });
 }
 
-// Permission handler callbacks
 static int CEF_CALLBACK ph_on_request_media_access_permission(
     cef_permission_handler_t* base,
     cef_browser_t* browser,
@@ -1072,7 +1021,6 @@ static int CEF_CALLBACK ph_on_request_media_access_permission(
   return 1;
 }
 
-// Dialog handler callbacks
 static int tab_hold_dialog(VisorCefTab* tab, cef_browser_t* browser, cef_jsdialog_callback_t* callback) {
   if (browser) browser->base.release(&browser->base);
   if (!tab->holds_dialogs || tab->closed) {
@@ -1117,49 +1065,21 @@ static void CEF_CALLBACK jdh_on_reset_dialog_state(cef_jsdialog_handler_t* base,
   if (browser) browser->base.release(&browser->base);
 }
 
-// Client getters
-static cef_display_handler_t* CEF_CALLBACK client_get_display(cef_client_t* base) {
-  VisorClient* self = (VisorClient*)base;
-  self->display->handler.base.add_ref(&self->display->handler.base);
-  return &self->display->handler;
-}
-static cef_load_handler_t* CEF_CALLBACK client_get_load(cef_client_t* base) {
-  VisorClient* self = (VisorClient*)base;
-  self->load->handler.base.add_ref(&self->load->handler.base);
-  return &self->load->handler;
-}
-static cef_life_span_handler_t* CEF_CALLBACK client_get_life_span(cef_client_t* base) {
-  VisorClient* self = (VisorClient*)base;
-  self->life->handler.base.add_ref(&self->life->handler.base);
-  return &self->life->handler;
-}
-static cef_context_menu_handler_t* CEF_CALLBACK client_get_menu(cef_client_t* base) {
-  VisorClient* self = (VisorClient*)base;
-  self->menu->handler.base.add_ref(&self->menu->handler.base);
-  return &self->menu->handler;
-}
-static cef_request_handler_t* CEF_CALLBACK client_get_request(cef_client_t* base) {
-  VisorClient* self = (VisorClient*)base;
-  self->request->handler.base.add_ref(&self->request->handler.base);
-  return &self->request->handler;
-}
-static cef_download_handler_t* CEF_CALLBACK client_get_download(cef_client_t* base) {
-  VisorClient* self = (VisorClient*)base;
-  self->download->handler.base.add_ref(&self->download->handler.base);
-  return &self->download->handler;
-}
+#define DEFINE_CLIENT_GETTER(field, CefType)                                            \
+  static CefType* CEF_CALLBACK client_get_##field(cef_client_t* base) {                 \
+    VisorClient* self = (VisorClient*)base;                                             \
+    self->field->handler.base.add_ref(&self->field->handler.base);                      \
+    return &self->field->handler;                                                       \
+  }
 
-static cef_permission_handler_t* CEF_CALLBACK client_get_permission(cef_client_t* base) {
-  VisorClient* self = (VisorClient*)base;
-  self->permission->handler.base.add_ref(&self->permission->handler.base);
-  return &self->permission->handler;
-}
-
-static cef_jsdialog_handler_t* CEF_CALLBACK client_get_dialog(cef_client_t* base) {
-  VisorClient* self = (VisorClient*)base;
-  self->dialog->handler.base.add_ref(&self->dialog->handler.base);
-  return &self->dialog->handler;
-}
+DEFINE_CLIENT_GETTER(display, cef_display_handler_t)
+DEFINE_CLIENT_GETTER(load, cef_load_handler_t)
+DEFINE_CLIENT_GETTER(life, cef_life_span_handler_t)
+DEFINE_CLIENT_GETTER(menu, cef_context_menu_handler_t)
+DEFINE_CLIENT_GETTER(request, cef_request_handler_t)
+DEFINE_CLIENT_GETTER(download, cef_download_handler_t)
+DEFINE_CLIENT_GETTER(permission, cef_permission_handler_t)
+DEFINE_CLIENT_GETTER(dialog, cef_jsdialog_handler_t)
 
 // Answers questions pages would otherwise wait on forever, since nothing here shows Chromium's own. Private contexts
 // take their defaults from this one.
@@ -1190,7 +1110,6 @@ static void allow_unpacked_extensions(void) {
   ctx->base.base.release(&ctx->base.base);
 }
 
-// Public C ABI
 int visor_cef_init(
     const char* framework_dir,
     const char* main_bundle_dir,
@@ -1355,29 +1274,7 @@ typedef struct {
   _Atomic bool done;
 } VisorFlushCallback;
 
-static void CEF_CALLBACK VisorFlushCallback_add_ref(cef_base_ref_counted_t* base) {
-  VisorFlushCallback* self = (VisorFlushCallback*)base;
-  atomic_fetch_add_explicit(&self->ref_count, 1, memory_order_relaxed);
-}
-
-static int CEF_CALLBACK VisorFlushCallback_release(cef_base_ref_counted_t* base) {
-  VisorFlushCallback* self = (VisorFlushCallback*)base;
-  if (atomic_fetch_sub_explicit(&self->ref_count, 1, memory_order_acq_rel) == 1) {
-    free(self);
-    return 1;
-  }
-  return 0;
-}
-
-static int CEF_CALLBACK VisorFlushCallback_has_one_ref(cef_base_ref_counted_t* base) {
-  VisorFlushCallback* self = (VisorFlushCallback*)base;
-  return atomic_load_explicit(&self->ref_count, memory_order_acquire) == 1;
-}
-
-static int CEF_CALLBACK VisorFlushCallback_has_at_least_one_ref(cef_base_ref_counted_t* base) {
-  VisorFlushCallback* self = (VisorFlushCallback*)base;
-  return atomic_load_explicit(&self->ref_count, memory_order_acquire) >= 1;
-}
+DEFINE_REFCOUNT(VisorFlushCallback, )
 
 static void CEF_CALLBACK VisorFlushCallback_on_complete(cef_completion_callback_t* base) {
   VisorFlushCallback* self = (VisorFlushCallback*)base;
@@ -1394,15 +1291,9 @@ void visor_cef_flush_cookies(void) {
     return;
   }
 
-  VisorFlushCallback* cb = (VisorFlushCallback*)calloc(1, sizeof(VisorFlushCallback));
   // One ref stays here for polling completion; the second transfers to CEF.
-  atomic_init(&cb->ref_count, 2);
+  VisorFlushCallback* cb = alloc_VisorFlushCallback(sizeof(cef_completion_callback_t), 2);
   atomic_init(&cb->done, false);
-  cb->callback.base.size = sizeof(cef_completion_callback_t);
-  cb->callback.base.add_ref = VisorFlushCallback_add_ref;
-  cb->callback.base.release = VisorFlushCallback_release;
-  cb->callback.base.has_one_ref = VisorFlushCallback_has_one_ref;
-  cb->callback.base.has_at_least_one_ref = VisorFlushCallback_has_at_least_one_ref;
   cb->callback.on_complete = VisorFlushCallback_on_complete;
 
   gInsideCef++;
@@ -1443,15 +1334,7 @@ void* visor_cef_create_browser(
   tab->user_data = user_data;
   tab->parent_view = (__bridge NSView*)parent_nsview;
 
-  VisorDisplayHandler* dh = (VisorDisplayHandler*)calloc(1, sizeof(VisorDisplayHandler));
-  atomic_init(&dh->ref_count, 1);
-  dh->tab = tab;
-  tab_retain(tab);
-  dh->handler.base.size = sizeof(cef_display_handler_t);
-  dh->handler.base.add_ref = VisorDisplayHandler_add_ref;
-  dh->handler.base.release = VisorDisplayHandler_release;
-  dh->handler.base.has_one_ref = VisorDisplayHandler_has_one_ref;
-  dh->handler.base.has_at_least_one_ref = VisorDisplayHandler_has_at_least_one_ref;
+  VisorDisplayHandler* dh = new_VisorDisplayHandler(tab);
   dh->handler.on_address_change = dh_on_address_change;
   dh->handler.on_title_change = dh_on_title_change;
   dh->handler.on_auto_resize = dh_on_auto_resize;
@@ -1459,97 +1342,40 @@ void* visor_cef_create_browser(
   dh->handler.on_loading_progress_change = dh_on_loading_progress_change;
   dh->handler.on_media_access_change = dh_on_media_access_change;
 
-  VisorLoadHandler* lh = (VisorLoadHandler*)calloc(1, sizeof(VisorLoadHandler));
-  atomic_init(&lh->ref_count, 1);
-  lh->tab = tab;
-  tab_retain(tab);
-  lh->handler.base.size = sizeof(cef_load_handler_t);
-  lh->handler.base.add_ref = VisorLoadHandler_add_ref;
-  lh->handler.base.release = VisorLoadHandler_release;
-  lh->handler.base.has_one_ref = VisorLoadHandler_has_one_ref;
-  lh->handler.base.has_at_least_one_ref = VisorLoadHandler_has_at_least_one_ref;
+  VisorLoadHandler* lh = new_VisorLoadHandler(tab);
   lh->handler.on_loading_state_change = lh_on_loading_state_change;
   lh->handler.on_load_start = lh_on_load_start;
   lh->handler.on_load_error = lh_on_load_error;
 
-  VisorLifeSpanHandler* lsh = (VisorLifeSpanHandler*)calloc(1, sizeof(VisorLifeSpanHandler));
-  atomic_init(&lsh->ref_count, 1);
-  lsh->tab = tab;
-  tab_retain(tab);
-  lsh->handler.base.size = sizeof(cef_life_span_handler_t);
-  lsh->handler.base.add_ref = VisorLifeSpanHandler_add_ref;
-  lsh->handler.base.release = VisorLifeSpanHandler_release;
-  lsh->handler.base.has_one_ref = VisorLifeSpanHandler_has_one_ref;
-  lsh->handler.base.has_at_least_one_ref = VisorLifeSpanHandler_has_at_least_one_ref;
+  VisorLifeSpanHandler* lsh = new_VisorLifeSpanHandler(tab);
   lsh->handler.on_before_popup = lsh_on_before_popup;
   lsh->handler.on_after_created = lsh_on_after_created;
   lsh->handler.on_before_close = lsh_on_before_close;
   lsh->handler.do_close = lsh_do_close;
 
-  VisorMenuHandler* mh = (VisorMenuHandler*)calloc(1, sizeof(VisorMenuHandler));
-  atomic_init(&mh->ref_count, 1);
-  mh->tab = tab;
-  tab_retain(tab);
-  mh->handler.base.size = sizeof(cef_context_menu_handler_t);
-  mh->handler.base.add_ref = VisorMenuHandler_add_ref;
-  mh->handler.base.release = VisorMenuHandler_release;
-  mh->handler.base.has_one_ref = VisorMenuHandler_has_one_ref;
-  mh->handler.base.has_at_least_one_ref = VisorMenuHandler_has_at_least_one_ref;
+  VisorMenuHandler* mh = new_VisorMenuHandler(tab);
   mh->handler.on_before_context_menu = mh_on_before_context_menu;
   mh->handler.on_context_menu_command = mh_on_context_menu_command;
 
-  VisorRequestHandler* rh = (VisorRequestHandler*)calloc(1, sizeof(VisorRequestHandler));
-  atomic_init(&rh->ref_count, 1);
-  rh->tab = tab;
-  tab_retain(tab);
-  rh->handler.base.size = sizeof(cef_request_handler_t);
-  rh->handler.base.add_ref = VisorRequestHandler_add_ref;
-  rh->handler.base.release = VisorRequestHandler_release;
-  rh->handler.base.has_one_ref = VisorRequestHandler_has_one_ref;
-  rh->handler.base.has_at_least_one_ref = VisorRequestHandler_has_at_least_one_ref;
+  VisorRequestHandler* rh = new_VisorRequestHandler(tab);
   rh->handler.on_render_process_terminated = rh_on_render_process_terminated;
   rh->handler.on_render_process_unresponsive = rh_on_render_process_unresponsive;
   rh->handler.on_render_process_responsive = rh_on_render_process_responsive;
 
-  VisorDownloadHandler* dlh = (VisorDownloadHandler*)calloc(1, sizeof(VisorDownloadHandler));
-  atomic_init(&dlh->ref_count, 1);
-  dlh->tab = tab;
-  tab_retain(tab);
-  dlh->handler.base.size = sizeof(cef_download_handler_t);
-  dlh->handler.base.add_ref = VisorDownloadHandler_add_ref;
-  dlh->handler.base.release = VisorDownloadHandler_release;
-  dlh->handler.base.has_one_ref = VisorDownloadHandler_has_one_ref;
-  dlh->handler.base.has_at_least_one_ref = VisorDownloadHandler_has_at_least_one_ref;
+  VisorDownloadHandler* dlh = new_VisorDownloadHandler(tab);
   dlh->handler.can_download = dlh_can_download;
   dlh->handler.on_before_download = dlh_on_before_download;
   dlh->handler.on_download_updated = dlh_on_download_updated;
 
-  VisorPermissionHandler* ph = (VisorPermissionHandler*)calloc(1, sizeof(VisorPermissionHandler));
-  atomic_init(&ph->ref_count, 1);
-  ph->tab = tab;
-  tab_retain(tab);
-  ph->handler.base.size = sizeof(cef_permission_handler_t);
-  ph->handler.base.add_ref = VisorPermissionHandler_add_ref;
-  ph->handler.base.release = VisorPermissionHandler_release;
-  ph->handler.base.has_one_ref = VisorPermissionHandler_has_one_ref;
-  ph->handler.base.has_at_least_one_ref = VisorPermissionHandler_has_at_least_one_ref;
+  VisorPermissionHandler* ph = new_VisorPermissionHandler(tab);
   ph->handler.on_request_media_access_permission = ph_on_request_media_access_permission;
 
-  VisorDialogHandler* jdh = (VisorDialogHandler*)calloc(1, sizeof(VisorDialogHandler));
-  atomic_init(&jdh->ref_count, 1);
-  jdh->tab = tab;
-  tab_retain(tab);
-  jdh->handler.base.size = sizeof(cef_jsdialog_handler_t);
-  jdh->handler.base.add_ref = VisorDialogHandler_add_ref;
-  jdh->handler.base.release = VisorDialogHandler_release;
-  jdh->handler.base.has_one_ref = VisorDialogHandler_has_one_ref;
-  jdh->handler.base.has_at_least_one_ref = VisorDialogHandler_has_at_least_one_ref;
+  VisorDialogHandler* jdh = new_VisorDialogHandler(tab);
   jdh->handler.on_jsdialog = jdh_on_jsdialog;
   jdh->handler.on_before_unload_dialog = jdh_on_before_unload_dialog;
   jdh->handler.on_reset_dialog_state = jdh_on_reset_dialog_state;
 
-  VisorClient* client = (VisorClient*)calloc(1, sizeof(VisorClient));
-  atomic_init(&client->ref_count, 1);
+  VisorClient* client = alloc_VisorClient(sizeof(cef_client_t), 1);
   client->tab = tab;
   tab_retain(tab);
   client->display = dh;
@@ -1560,14 +1386,9 @@ void* visor_cef_create_browser(
   client->download = dlh;
   client->permission = ph;
   client->dialog = jdh;
-  client->client.base.size = sizeof(cef_client_t);
-  client->client.base.add_ref = VisorClient_add_ref;
-  client->client.base.release = VisorClient_release;
-  client->client.base.has_one_ref = VisorClient_has_one_ref;
-  client->client.base.has_at_least_one_ref = VisorClient_has_at_least_one_ref;
   client->client.get_display_handler = client_get_display;
   client->client.get_load_handler = client_get_load;
-  client->client.get_life_span_handler = client_get_life_span;
+  client->client.get_life_span_handler = client_get_life;
   client->client.get_context_menu_handler = client_get_menu;
   client->client.get_request_handler = client_get_request;
   client->client.get_download_handler = client_get_download;
@@ -1647,26 +1468,12 @@ void visor_cef_reload(void* tab_handle) {
   if (!tab->closed && tab->browser) tab->browser->reload(tab->browser);
 }
 
-void visor_cef_stop_load(void* tab_handle) {
-  if (!tab_handle) return;
-  VisorCefTab* tab = (VisorCefTab*)tab_handle;
-  if (!tab->closed && tab->browser) tab->browser->stop_load(tab->browser);
-}
-
 void visor_cef_download_icon(void* tab_handle, const char* icon_url) {
   VisorCefTab* tab = (VisorCefTab*)tab_handle;
   if (!tab || !icon_url || tab->closed || !tab->browser) return;
   cef_browser_host_t* host = tab->browser->get_host(tab->browser);
   if (!host) return;
-  VisorIconDownload* download = (VisorIconDownload*)calloc(1, sizeof(VisorIconDownload));
-  atomic_init(&download->ref_count, 1);
-  download->tab = tab;
-  tab_retain(tab);
-  download->handler.base.size = sizeof(cef_download_image_callback_t);
-  download->handler.base.add_ref = VisorIconDownload_add_ref;
-  download->handler.base.release = VisorIconDownload_release;
-  download->handler.base.has_one_ref = VisorIconDownload_has_one_ref;
-  download->handler.base.has_at_least_one_ref = VisorIconDownload_has_at_least_one_ref;
+  VisorIconDownload* download = new_VisorIconDownload(tab);
   download->handler.on_download_image_finished = icon_on_download_finished;
   cef_string_t url = make_cef_string(icon_url);
   host->download_image(host, &url, 1, 32, 0, &download->handler);
@@ -1816,29 +1623,7 @@ typedef struct {
   cef_registration_t* registration;
 } VisorDevToolsHandle;
 
-static void CEF_CALLBACK VisorDevToolsObserver_add_ref(cef_base_ref_counted_t* base) {
-  VisorDevToolsObserver* self = (VisorDevToolsObserver*)base;
-  atomic_fetch_add_explicit(&self->ref_count, 1, memory_order_relaxed);
-}
-
-static int CEF_CALLBACK VisorDevToolsObserver_release(cef_base_ref_counted_t* base) {
-  VisorDevToolsObserver* self = (VisorDevToolsObserver*)base;
-  if (atomic_fetch_sub_explicit(&self->ref_count, 1, memory_order_acq_rel) == 1) {
-    free(self);
-    return 1;
-  }
-  return 0;
-}
-
-static int CEF_CALLBACK VisorDevToolsObserver_has_one_ref(cef_base_ref_counted_t* base) {
-  VisorDevToolsObserver* self = (VisorDevToolsObserver*)base;
-  return atomic_load_explicit(&self->ref_count, memory_order_acquire) == 1;
-}
-
-static int CEF_CALLBACK VisorDevToolsObserver_has_at_least_one_ref(cef_base_ref_counted_t* base) {
-  VisorDevToolsObserver* self = (VisorDevToolsObserver*)base;
-  return atomic_load_explicit(&self->ref_count, memory_order_acquire) >= 1;
-}
+DEFINE_REFCOUNT(VisorDevToolsObserver, )
 
 static int CEF_CALLBACK dto_on_dev_tools_message(
     cef_dev_tools_message_observer_t* base,
@@ -1896,19 +1681,13 @@ void* visor_cef_devtools_attach(
   cef_browser_host_t* host = tab->browser->get_host(tab->browser);
   if (!host) return NULL;
 
-  VisorDevToolsObserver* obs =
-      (VisorDevToolsObserver*)calloc(1, sizeof(VisorDevToolsObserver));
   // One ref stays with our handle; the second transfers to CEF.
-  atomic_init(&obs->ref_count, 2);
+  VisorDevToolsObserver* obs =
+      alloc_VisorDevToolsObserver(sizeof(cef_dev_tools_message_observer_t), 2);
   atomic_init(&obs->detached, false);
   obs->on_message = on_message;
   obs->on_detached = on_detached;
   obs->user_data = user_data;
-  obs->observer.base.size = sizeof(cef_dev_tools_message_observer_t);
-  obs->observer.base.add_ref = VisorDevToolsObserver_add_ref;
-  obs->observer.base.release = VisorDevToolsObserver_release;
-  obs->observer.base.has_one_ref = VisorDevToolsObserver_has_one_ref;
-  obs->observer.base.has_at_least_one_ref = VisorDevToolsObserver_has_at_least_one_ref;
   obs->observer.on_dev_tools_message = dto_on_dev_tools_message;
   obs->observer.on_dev_tools_agent_attached = dto_on_dev_tools_agent_attached;
   obs->observer.on_dev_tools_agent_detached = dto_on_dev_tools_agent_detached;
