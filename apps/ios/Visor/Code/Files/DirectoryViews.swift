@@ -5,7 +5,6 @@ struct CodeView: View {
   @Environment(AppModel.self) private var app
   @State private var directories = Resource<[CodeDirectory]>()
   @State private var finderKind: CodeFinderState.PickerKind?
-  @State private var openedTarget: OpenedCodeFile?
 
   var body: some View {
     List {
@@ -43,14 +42,9 @@ struct CodeView: View {
     .sheet(item: $finderKind) { kind in
       if let list = directories.value, let first = list.first {
         PhoneCodeFinderSheet(initialKind: kind, directory: first, directories: list) { dir, path, line in
-          openedTarget = OpenedCodeFile(directory: dir, path: path, line: line)
+          app.path.append(.editor(dir, path, line: line))
         }
       }
-    }
-    .navigationDestination(item: $openedTarget) { target in
-      EditorScreen(directory: target.directory, path: target.path, line: target.line)
-        .toolbarTitleDisplayMode(.inline)
-        .ignoresOtherPanesKeyboard()
     }
     .overlay {
       if directories.value?.isEmpty == true {
@@ -62,14 +56,6 @@ struct CodeView: View {
     }
     .task { await directories.load(app.client) { _ in try await app.queries.fetch(CodeService.directories) } }
   }
-}
-
-private struct OpenedCodeFile: Identifiable, Hashable {
-  let directory: CodeDirectory
-  let path: String
-  let line: Int?
-
-  var id: String { "\(directory.path):\(path):\(line ?? 0)" }
 }
 
 extension CodeFinderState.PickerKind: Identifiable {
@@ -84,7 +70,6 @@ struct DirectoryView: View {
   @State private var fileQuery = ""
   @State private var historyQuery = ""
   @State private var finderKind: CodeFinderState.PickerKind?
-  @State private var openedTarget: OpenedCodeFile?
 
   init(directory: CodeDirectory, changes: Bool) {
     self.directory = directory
@@ -135,13 +120,8 @@ struct DirectoryView: View {
     }
     .sheet(item: $finderKind) { kind in
       PhoneCodeFinderSheet(initialKind: kind, directory: directory) { dir, path, line in
-        openedTarget = OpenedCodeFile(directory: dir, path: path, line: line)
+        app.path.append(.editor(dir, path, line: line))
       }
-    }
-    .navigationDestination(item: $openedTarget) { target in
-      EditorScreen(directory: target.directory, path: target.path, line: target.line)
-        .toolbarTitleDisplayMode(.inline)
-        .ignoresOtherPanesKeyboard()
     }
     .gitPrompts(git, client: app.client, isActive: git.opening == nil)
     .gitDestinations(git, client: app.client)
