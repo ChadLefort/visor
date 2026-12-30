@@ -5,7 +5,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import { APP_NAME } from '@visor/shared/build/desktop-runtime';
-import Electrobun, { BrowserView, BrowserWindow, Screen, Session, Utils } from 'electrobun/main';
+import Electrobun, { BrowserWindow, Screen, Session, Utils } from 'electrobun/main';
 
 import { createEditorHost } from '../src/desktop/editor-host';
 import { installedEditors, launchEditor } from '../src/desktop/editor-launch';
