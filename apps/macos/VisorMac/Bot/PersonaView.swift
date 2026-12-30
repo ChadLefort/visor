@@ -50,8 +50,7 @@ struct PersonaView: View {
     .padding(.vertical, Space.xs)
   }
 
-  // oxlint-disable-next-line visor/comments -- the agent rewrites SOUL.md on the server
-  /// Visor can rewrite the file, so a read replaces the text unless there's something typed to lose.
+  // oxlint-disable-next-line visor/comments -- Visor can rewrite SOUL.md on the server, so a read replaces the text unless there's something typed to lose
   private func load() async {
     await files.load(app.client) {
       let answer = try await $0.memory()

@@ -28,8 +28,7 @@ const artist = (hex: CliColors) => {
   const eye = new Uint32Array(STILL_EYE_CELLS ** 2);
   const look = eyePixels(eye, STILL_EYE_CELLS, inks);
 
-  // oxlint-disable-next-line visor/comments -- a terminal shows its own background through an image's clear pixels
-  // A theme's page isn't the terminal's color, so the page is part of the image.
+  // oxlint-disable-next-line visor/comments -- a terminal shows its own background through clear pixels, not the theme's page, so the page is part of the image
   const page = Uint32Array.from({ length: CELLS ** 2 }, (_, at) => {
     const glow = haloAt(at % CELLS, Math.floor(at / CELLS), HALO)?.strength ?? 0;
 

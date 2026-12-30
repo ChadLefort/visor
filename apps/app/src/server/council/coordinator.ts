@@ -37,8 +37,7 @@ export const coordinatorAlive = async (tx: Tx, run: Pick<StoredCouncilRun, 'coor
   const task = coordinatorTask(run);
   const found = task === undefined ? undefined : await tx.task(task);
 
-  // oxlint-disable-next-line visor/comments -- when Pi Durable calls a task completing
-  // A completing coordinator still has members running.
+  // oxlint-disable-next-line visor/comments -- a completing coordinator still has members running
   return found !== undefined && found.state.status !== 'terminal';
 };
 

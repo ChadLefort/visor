@@ -108,9 +108,7 @@ struct DrawerPresenter<Item: Identifiable, Drawer: View>: ViewModifier {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- SwiftUI has no portal; updateNSView runs on every presenter update
-/// SwiftUI has no portal, but a representable's update runs whenever its presenter updates, with the presenter's
-/// environment, so the drawer stays live like a sheet and closes when its presenter goes.
+// oxlint-disable-next-line visor/comments -- SwiftUI has no portal, but updateNSView runs on every presenter update with its environment, so the drawer stays live and closes with it
 private struct DrawerFeed<Drawer: View>: NSViewRepresentable {
   let drawers: ConversationDrawers
   let id: String

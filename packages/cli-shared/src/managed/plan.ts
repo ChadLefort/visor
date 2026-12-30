@@ -71,8 +71,7 @@ export const getPackageManagerLockfile = (cwd: string): string | null => {
   }
 };
 
-// oxlint-disable-next-line visor/comments -- package managers' frozen installs refuse to touch the lockfile
-/** A frozen install fails instead of rewriting the lockfile. */
+// oxlint-disable-next-line visor/comments -- a frozen install fails instead of rewriting the lockfile
 export const getInstallCommand = (cwd: string, { frozen = false } = {}) => {
   const { manager, declaration } = packageSelection(cwd);
 
@@ -130,9 +129,7 @@ export const getUpgradeCommand = (cwd: string, name: string, version: string, is
   return { command: manager, args };
 };
 
-// oxlint-disable-next-line visor/comments -- package managers' outdated support
-// npm misses `catalog:` dependencies and every dependency of a bun workspace member, so bun and pnpm
-// checkouts ask their own manager. yarn 2+ has no outdated command, so yarn checkouts ask npm.
+// oxlint-disable-next-line visor/comments -- npm misses `catalog:` and bun workspace members' dependencies, so bun and pnpm ask their own; yarn 2+ has no outdated, so yarn asks npm
 export const getOutdatedCommand = (cwd: string) => {
   const manager = getPackageManager(cwd);
 

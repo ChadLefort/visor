@@ -1519,8 +1519,7 @@ it('rolls back only the sharing listener on publisher spawn failure, timeout or 
 
       if (waits) {
         await spawned.promise;
-        // oxlint-disable-next-line visor/comments -- the fake clock fires before Bun reads the stream
-        // Read the partial line first, so a half registration taken as ready fails the test.
+        // oxlint-disable-next-line visor/comments -- the fake clock fires before Bun reads the stream, so read the partial line first or a half registration taken as ready would pass
         await flushMicrotasks();
         vi.runOnlyPendingTimers();
       }

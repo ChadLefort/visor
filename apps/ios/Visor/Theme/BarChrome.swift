@@ -2,8 +2,7 @@ import SwiftUI
 import UIKit
 
 extension BrandMark {
-  // oxlint-disable-next-line visor/comments -- the tab bar draws an image at its own size
-  // The tab bar draws an image at its own size, and the asset's is smaller than an SF Symbol's.
+  // oxlint-disable-next-line visor/comments -- the tab bar draws an image at its own size, and the asset's is smaller than an SF Symbol's
   var tabIcon: Image {
     let mark = UIImage(named: rawValue) ?? UIImage()
     let side: CGFloat = outlined ? 26 : 24
@@ -91,8 +90,7 @@ private struct PageTitleText: View {
     }
   }
 }
-// oxlint-disable-next-line visor/comments -- the navigation bar keeps the width it measured during a push
-// The bar keeps the width it measured during a push, so text that arrives later draws past it without adding any.
+// oxlint-disable-next-line visor/comments -- the navigation bar keeps the width it measured during a push, so text that arrives later draws past it without adding any
 private struct LateTail: Layout {
   let most: CGFloat
 
@@ -112,9 +110,7 @@ private struct LateTail: Layout {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- a leading toolbar item gets only its proposed width
-// A leading toolbar item gets only the width it's proposed, which leaves a Text a few letters, so this takes
-// the title's own width, up to a cap that leaves the bar's buttons room, and truncates past it.
+// oxlint-disable-next-line visor/comments -- a leading toolbar item gets only its proposed width, a few letters, so this takes the title's own, up to a cap that leaves the buttons room
 private struct CappedWidth: Layout {
   let most: CGFloat
 

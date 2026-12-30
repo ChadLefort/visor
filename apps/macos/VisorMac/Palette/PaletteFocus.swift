@@ -2,10 +2,7 @@ import AppKit
 import SwiftUI
 
 extension View {
-  // oxlint-disable-next-line visor/comments -- SwiftUI focus doesn't take first responder from AppKit views
-  /// SwiftUI's focus leaves an AppKit first responder (the composer's text view, a web view, the terminal) holding the
-  /// keys, so the palette takes it from the window, focuses its field, and hands it back on closing unless something
-  /// the palette ran took focus since.
+  // oxlint-disable-next-line visor/comments -- SwiftUI focus leaves an AppKit first responder (composer, web view, terminal) holding the keys, so the palette takes them and gives them back
   func takesWindowFocus(_ focus: @escaping () -> Void) -> some View {
     background { FocusTaker(focus: focus) }
   }
@@ -56,8 +53,7 @@ private final class TakerView: ClickThroughView {
 
     guard now === window || SavedFocus.owner(of: now) === field, saved?.restore(in: window) == true else { return }
 
-    // oxlint-disable-next-line visor/comments -- the palette still takes clicks while AppKit removes it
-    // The palette may have opened another page over the one that had the keys, which shows once the palette is gone.
+    // oxlint-disable-next-line visor/comments -- the palette takes clicks until AppKit removes it, and may have opened a page over the one that had the keys, so this waits for it to go
     Task { @MainActor in PageKeysView.giveUp(in: window) }
   }
 }

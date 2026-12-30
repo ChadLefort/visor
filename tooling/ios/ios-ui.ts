@@ -124,9 +124,7 @@ const build = async () => {
   return join(PRODUCTS, xctestrun);
 };
 
-// oxlint-disable-next-line visor/comments -- why Rex's shells get a home of their own
-// Its shells start in a home of their own, whose stand-ins answer for every agent CLI Visor offers,
-// so a test that starts an agent in a Rex window never starts the real one this Mac has.
+// oxlint-disable-next-line visor/comments -- stand-ins in a home of their own answer for every agent CLI Visor offers, so a test never starts the real one this Mac has
 const startRex = async (scratch: string) => {
   const home = join(scratch, 'rex-home');
   const bin = join(home, '.local/bin');
@@ -140,9 +138,7 @@ const startRex = async (scratch: string) => {
     });
   }
 
-  // oxlint-disable-next-line visor/comments -- zsh startup order
-  // zsh reads .zshrc in every interactive shell, login or not, after /etc/zprofile's path_helper
-  // has put the system's directories first, so the stand-ins go in front there.
+  // oxlint-disable-next-line visor/comments -- every interactive zsh reads .zshrc, after /etc/zprofile's path_helper puts the system's directories first, so the stand-ins go in front here
   writeFileSync(join(home, '.zshrc'), `path=(${JSON.stringify(bin)} $path)\n`);
   own(
     Bun.spawn(
@@ -180,9 +176,7 @@ const startRex = async (scratch: string) => {
   return `unix://${socket}`;
 };
 
-// oxlint-disable-next-line visor/comments -- WebKit loads Vite's unbundled modules one by one
-// The demos serve a production build: Vite's dev server sends the code page as about 1,400 modules,
-// which a busy simulator's WebKit took over a minute to load.
+// oxlint-disable-next-line visor/comments -- a production build, as Vite's dev server sends the code page as about 1,400 modules, which a busy simulator's WebKit took over a minute to load
 const buildWeb = async (outDir: string) => {
   const child = own(
     Bun.spawn(
@@ -447,8 +441,7 @@ try {
   await linkGhostty();
   rmSync(RESULTS, { recursive: true, force: true });
 
-  // oxlint-disable-next-line visor/comments -- the server bundle resolves packages from where it sits
-  // Inside the app, so the server bundle finds the app's node_modules.
+  // oxlint-disable-next-line visor/comments -- inside the app, since the server bundle resolves packages from where it sits and needs the app's node_modules
   const web = `${ROOT}/apps/app/test-results/ios-ui-web`;
 
   const [xctestrun, started] = await Promise.all([

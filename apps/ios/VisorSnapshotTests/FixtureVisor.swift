@@ -101,8 +101,7 @@ nonisolated final class FixtureVisor: URLProtocol, @unchecked Sendable {
       contentsOf: try #require(Bundle(for: FixtureVisor.self).url(forResource: "Fixtures/\(name)", withExtension: nil)))
   }
 
-  // oxlint-disable-next-line visor/comments -- relative dates format against the real clock
-  // Used two hours before now, so the sheet reads the same relative time on any day the snapshots run.
+  // oxlint-disable-next-line visor/comments -- two hours before now, since relative dates format against the real clock and must read the same on any day
   private static func worktrees() -> Data {
     let used = ISO8601.string(.now.addingTimeInterval(-2 * 60 * 60))
 

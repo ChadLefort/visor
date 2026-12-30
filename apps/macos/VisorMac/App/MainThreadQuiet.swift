@@ -1,9 +1,7 @@
 import CoreFoundation
 import Foundation
 
-// oxlint-disable-next-line visor/comments -- the main run loop sleeps between beforeWaiting and afterWaiting
-/// Waits until the main run loop has slept through a whole quiet stretch: nothing left to draw and nobody typing,
-/// scrolling or moving the pointer over the window. A busy main thread never sleeps, so it's never quiet.
+// oxlint-disable-next-line visor/comments -- a busy main thread never sleeps between beforeWaiting and afterWaiting, so a whole stretch asleep means nothing to draw and no input
 nonisolated enum MainThreadQuiet {
   private static let quiet: DispatchTimeInterval = .milliseconds(400)
 

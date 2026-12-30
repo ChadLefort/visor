@@ -48,8 +48,7 @@ const formatMatches = (matches: GrepMatch[]) => {
   return [...files].map(([path, lines]) => `${path}\n${lines.join('\n')}`).join('\n\n');
 };
 
-// oxlint-disable-next-line visor/comments -- FFF indexes on the host, outside any VM
-// FFF searches in the server, so it finds files outside a sandboxed chat's reach unless told.
+// oxlint-disable-next-line visor/comments -- FFF searches on the host, outside any VM, so it finds files outside a sandboxed chat's reach unless told
 const visibility = async (
   confinement: Confinement,
   directory: string,

@@ -47,8 +47,7 @@ const closeStream = (watch: Watch) => {
 };
 
 const startWatch = (directory: string) => {
-  // oxlint-disable-next-line visor/comments -- a hidden page has nothing to show
-  // Coming back looks again, which catches what it wasn't told while it stopped listening.
+  // oxlint-disable-next-line visor/comments -- a hidden page has nothing to show, so it stops listening, and coming back looks again for what it missed
   const wake = () => {
     if (document.hidden) closeStream(watch);
     else openStream(directory, watch);

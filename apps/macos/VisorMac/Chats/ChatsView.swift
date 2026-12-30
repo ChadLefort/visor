@@ -86,8 +86,7 @@ struct ChatsView: View {
     }
     .onChange(of: dashboard.map(RowMoves.Ordering.init)) { moves.settle($1) }
     .pageTools {
-      // oxlint-disable-next-line visor/comments -- AppKit popovers anchored at the toolbar's trailing edge open past the window
-      // The filter before the search field, so its popover opens inside the window rather than past its edge.
+      // oxlint-disable-next-line visor/comments -- a popover anchored at the toolbar's trailing edge opens past the window, so the filter sits before the search field
       if (listed?.menu ?? []).showsMenu(chosen: chosen) {
         PageTool {
           ConversationFilterMenu(label: "Filter chats", headings: listed?.menu ?? [], chosen: $chosen)

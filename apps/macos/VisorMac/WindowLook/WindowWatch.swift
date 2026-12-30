@@ -50,8 +50,7 @@ private final class WatchView: NSView {
     read()
   }
 
-  // oxlint-disable-next-line visor/comments -- AppKit's occlusion state
-  // No part of a window shows under other windows, minimized, hidden with its app or on another Space.
+  // oxlint-disable-next-line visor/comments -- AppKit calls a window occluded when it is covered by others, minimized, hidden with its app or on another Space
   private func read() {
     guard let window else { return }
 

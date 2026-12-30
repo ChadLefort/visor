@@ -170,8 +170,7 @@ private struct PullDiffSection: View {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- SwiftUI redraws whichever view reads the text
-/// What's typed on a line, apart from the pane so a keystroke doesn't draw the diff again.
+// oxlint-disable-next-line visor/comments -- SwiftUI redraws whichever view reads the text, so it lives apart from the pane and a keystroke doesn't draw the diff again
 @Observable
 private final class LineCommentDraft {
   var text = ""

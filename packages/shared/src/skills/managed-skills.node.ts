@@ -221,9 +221,7 @@ const readManifest = async (
   }
 };
 
-// oxlint-disable-next-line visor/comments -- pi parses skill front matter as YAML
-// Read as YAML, as pi reads it, so the description listed is the one agents see. Front matter pi
-// can't read either has none.
+// oxlint-disable-next-line visor/comments -- read as YAML, as pi reads it, so the listed description is the one agents see; front matter pi can't read has none
 const parseSkillDescription = (markdown: string) => {
   const fields = skillFrontMatter(markdown);
 

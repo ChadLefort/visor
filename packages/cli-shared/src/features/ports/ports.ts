@@ -77,8 +77,7 @@ export const readPorts = async (matchers: string[], run = runCapture): Promise<P
 
 type Stopping = { run?: typeof runCapture; kill?: typeof killProcess };
 
-// oxlint-disable-next-line visor/comments -- the system gives a finished process's id to a new one
-/** Looks again first: the list may be old, and its process id may be another program's by now. */
+// oxlint-disable-next-line visor/comments -- looks again first, since the list may be old and its process id may be another program's by now
 export const freePort = async (
   matchers: string[],
   { port, pid }: Pick<Port, 'port' | 'pid'>,

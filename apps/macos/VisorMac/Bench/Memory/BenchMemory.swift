@@ -2,9 +2,7 @@
   import AppKit
   import VisorKit
 
-  // oxlint-disable-next-line visor/comments -- malloc keeps freed pages a while, so a footprint falls only some time after
-  /// What hours of use leave behind: chats, panes and tabs opened and closed over and over. The first round warms the
-  /// app's caches up, and each reading waits for the footprint to rest.
+  // oxlint-disable-next-line visor/comments -- malloc keeps freed pages a while, so each reading waits for the footprint to rest; the first round only warms the caches up
   extension BenchScript {
     private static let rounds = 10
     private static let restless = 2_000_000.0

@@ -6,18 +6,14 @@ struct PaneTabs: View {
   @Environment(\.paneCue) private var cue
   @Environment(\.paneShown) private var shown
   let pane: PhonePane
-  // oxlint-disable-next-line visor/comments -- VoiceOver and a keyboard pick a tab without touching what covers it
-  // Set for a moment when the mascot's slot is picked without its button, as VoiceOver or a keyboard
-  // can, so the bar picks the tab shown again after.
+  // oxlint-disable-next-line visor/comments -- set for a moment when VoiceOver or a keyboard picks the mascot's slot without its button, so the bar picks the shown tab again after
   @State private var mascotPicked = false
   @State private var picks = 0
   @State private var composed = 0
-  // oxlint-disable-next-line visor/comments -- the bar runs to the screen's edge on an iPhone and is centered on a wide Duo
-  /// How far iOS keeps the mascot's tab from the window's side. Kept here, so its button comes back in place.
+  // oxlint-disable-next-line visor/comments -- how far iOS keeps the mascot's tab from the side, which differs on an iPhone and a wide Duo; kept so its button comes back in place
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var mascotInset = MascotButton.inset
-  // oxlint-disable-next-line visor/comments -- iOS draws a new tab view once with its bar before it hides the bar
-  /// Whether the pane has started to fade in, which one that opens beside another does so that bar is never seen.
+  // oxlint-disable-next-line visor/comments -- iOS draws a new tab view once with its bar before hiding it, so a pane that opens beside another fades in and that bar is never seen
   @State private var faded = false
 
   private enum Slot: Hashable {

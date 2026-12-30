@@ -104,8 +104,7 @@ const parseProcessTable = (
 ): { pid: number; program: string } | undefined => {
   const { byParent, rootRow } = indexProcessTable(output, rootPid);
 
-  // oxlint-disable-next-line visor/comments -- a shell runs a command in a process group it puts in front, and what its prompt and startup files read, like fnm's, in its own
-  // Only the group the terminal has in front runs in it. At the prompt that's the shell's own.
+  // oxlint-disable-next-line visor/comments -- a shell puts a command's process group in front, and runs what its prompt and startup files read, like fnm's, in its own
   const descendants =
     !rootRow || rootRow.front === rootRow.group
       ? []
@@ -189,8 +188,7 @@ export const folderLabel = (folder: string, home: string) => {
   return folder.startsWith(`${home}/`) ? `~${folder.slice(home.length)}` : folder;
 };
 
-// oxlint-disable-next-line visor/comments -- a shell only changes directory while it's at its prompt
-// A running program keeps the shell where it was, so the folder is read only once the shell is back in front.
+// oxlint-disable-next-line visor/comments -- a shell only changes directory at its prompt, so the folder is read only once the shell is back in front
 const lookAt = async (
   context: TerminalContext,
   session: Session,

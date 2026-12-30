@@ -46,9 +46,7 @@ export const featuredProviders = (providers: readonly ModelProvider[]) => ({
   rest: providers.filter((each) => rank(each) < 0),
 });
 
-// oxlint-disable-next-line visor/comments -- what its provider's own login does
-// Claude Code signs in by itself, and its provider's login only says so, so Visor shows how instead
-// of starting one.
+// oxlint-disable-next-line visor/comments -- Claude Code signs in by itself, and its provider's login only says so, so Visor shows how instead of starting one
 export const signsItselfIn = ({ id }: Pick<ModelProvider, 'id'>) => id === CLAUDE_CODE;
 
 export const CLAUDE_PLAN = {

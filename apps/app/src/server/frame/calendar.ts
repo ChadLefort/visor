@@ -69,12 +69,7 @@ export type FrameCalendarReader = {
 
 const CALENDAR_WAIT_MS = 10_000;
 
-// oxlint-disable-next-line visor/comments -- a calendar's first read can still be going at startup
-/**
- * Right after Visor starts, a calendar's first read may still be going, and the dashboard leaves its
- * events out meanwhile. Reading the same range joins that read, so Today looks again once it's done
- * rather than show a minute of no events on the frame.
- */
+// oxlint-disable-next-line visor/comments -- a calendar's first read can still be going at startup; reading its range joins it, so Today doesn't show a minute of no events
 export const todayDashboard = async (
   { dashboard, calendar }: { dashboard: () => Promise<Dashboard>; calendar?: FrameCalendarReader },
   now: number,

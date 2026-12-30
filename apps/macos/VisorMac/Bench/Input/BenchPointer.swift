@@ -1,15 +1,11 @@
 #if DEBUG
   import AppKit
 
-  // oxlint-disable-next-line visor/comments -- AppKit runs a List row's click in a tracking loop that reads queued events
-  /// Clicks, drags and wheel turns made of the events a mouse sends. Both halves of a click are queued before either
-  /// runs, as a row's tracking loop waits for the release inside the press.
+  // oxlint-disable-next-line visor/comments -- a List row's tracking loop waits for the release inside the press, so both halves of a click are queued before either runs
   struct BenchPointer {
     let window: NSWindow
 
-    // oxlint-disable-next-line visor/comments -- NSApplication.postEvent may be called from any thread
-    /// Clicks each point in turn, `seconds` apart. The later ones are queued from another thread, so they come on time
-    /// while the main thread is still busy with the first, as a person's would.
+    // oxlint-disable-next-line visor/comments -- queued from another thread, which postEvent allows, so later clicks come on time while the main thread is busy with the first
     func click(_ points: [CGPoint], every seconds: Double = 0) {
       for (index, point) in points.enumerated() {
         let after = seconds * Double(index)
@@ -18,8 +14,7 @@
           event(.leftMouseDown, at: point, after: after), event(.leftMouseUp, at: point, after: after + 0.05),
         ].compactMap(\.self)
         let app = NSApplication.shared
-        // oxlint-disable-next-line visor/comments -- AppKit declares postEvent for the main actor only, though its reference allows any thread
-        // Through its selector, as Swift keeps the method itself on the main actor; a missing argument reads as false.
+        // oxlint-disable-next-line visor/comments -- AppKit declares postEvent for the main actor only, though any thread may call it, so it goes by selector; a missing argument is false
         let queue = { @Sendable in
           for half in halves { _ = app.perform(NSSelectorFromString("postEvent:atStart:"), with: half, with: nil) }
         }

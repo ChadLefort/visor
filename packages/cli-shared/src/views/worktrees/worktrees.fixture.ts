@@ -20,8 +20,7 @@ const GIT_SETTINGS = [
   'user.email=test@example.com',
 ];
 
-// oxlint-disable-next-line visor/comments -- the owner's git config can sign commits or run hooks
-// The owner's hooks, signing and identity stay out of the throwaway repository.
+// oxlint-disable-next-line visor/comments -- the owner's git config can sign commits or run hooks, so it stays out of the throwaway repository
 export const git = (cwd: string, ...args: string[]) =>
   execa('git', [...GIT_SETTINGS.flatMap((setting) => ['-c', setting]), ...args], { cwd });
 

@@ -26,8 +26,7 @@ extension EnvironmentValues {
 }
 
 extension View {
-  // oxlint-disable-next-line visor/comments -- a page inside a tab view can't draw past its own frame
-  /// Paints the strip a pane keeps clear beside a bent fold or under the clock, for a page whose background isn't the app's.
+  // oxlint-disable-next-line visor/comments -- a page in a tab view can't draw past its frame, so this paints the strip by a fold or the clock for a page whose background isn't the app's
   func paneBackdrop(_ color: Color) -> some View { modifier(PaneBackdrop(color: color)) }
 }
 

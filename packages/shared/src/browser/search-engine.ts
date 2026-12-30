@@ -2,8 +2,7 @@ import * as z from 'zod/mini';
 
 import { isLocalHost } from '../sites/sites';
 
-// oxlint-disable-next-line visor/comments -- checked against each engine on 2026-12-22
-// Brave has no suggestUrl because it answers Bun's requests with 429 "Request refused".
+// oxlint-disable-next-line visor/comments -- checked on 2026-12-22; Brave has no suggestUrl because it answers Bun's requests with 429 "Request refused"
 export const SEARCH_ENGINES = [
   {
     id: 'duckduckgo',

@@ -49,7 +49,6 @@ struct VimRules: Decodable, Sendable {
 
 extension KeyChord {
   // oxlint-disable-next-line visor/comments -- the keymap's Mod is Command on a Mac
-  // Mod is Command here, as the web reads it on a Mac.
   func matches(_ press: VimPress) -> Bool {
     guard mod == press.command, ctrl == press.control, alt == press.option else { return false }
 

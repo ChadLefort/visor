@@ -1,9 +1,7 @@
 import SwiftUI
 import VisorKit
 
-// oxlint-disable-next-line visor/comments -- a WKWebView takes a moment to build and load, so one is kept ready
-/// Each pane's Code session, by pane, plus one warmed before Code first opens: a closed pane's session becomes that
-/// spare, so the next pane to open Code finds its editor page already loaded.
+// oxlint-disable-next-line visor/comments -- a WKWebView takes a moment to build and load, so one is warmed before Code first opens, and a closed pane's becomes the next spare
 extension CodeSession {
   private static var byPane: [PaneID: CodeSession] = [:]
   private static var spare: CodeSession?

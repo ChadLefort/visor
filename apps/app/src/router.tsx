@@ -64,8 +64,7 @@ export const getRouter = () => {
     // and Back puts it where it was. Kept by path, so a tab or filter in the URL leaves it alone.
     scrollToTopSelectors: ['window', '#main-content'],
     getScrollRestorationKey: (location) => location.pathname,
-    // oxlint-disable-next-line visor/comments -- a view transition's snapshot freezes what moves under it, like the launch intro
-    // Fades only on a new path (motion.css).
+    // oxlint-disable-next-line visor/comments -- a view transition's snapshot freezes what moves under it, like the launch intro, so it fades only on a new path (motion.css)
     defaultViewTransition: {
       types: ({ pathChanged, fromLocation, toLocation }) => {
         const withinSettings =

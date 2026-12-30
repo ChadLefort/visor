@@ -5,8 +5,7 @@
   vertical-align: middle;
 }
 
-/* oxlint-disable-next-line visor/comments -- WebKit repaints animated SVG <g> elements on the main thread */
-/* Separate stacked SVG layers let WebKit composite the arc and pupil rotations on the GPU. */
+/* oxlint-disable-next-line visor/comments -- WebKit repaints animated SVG <g> elements on the main thread; separate stacked layers let it turn the arc and pupil on the GPU */
 .loading-ring > .loading-ring-layer {
   grid-area: 1 / 1;
   display: block;
@@ -42,8 +41,7 @@
     transform: none;
   }
 
-  /* oxlint-disable-next-line visor/comments -- styles.css stops every animation with !important */
-  /* styles.css stops every animation under reduced motion; the arc's pulse is the still form. */
+  /* oxlint-disable-next-line visor/comments -- styles.css stops every animation with !important under reduced motion; the arc's pulse is the still form */
   .loading-ring:not([data-progress]) .loading-ring-turn {
     animation: loading-ring-pulse var(--ring-pulse) ease-in-out infinite alternate !important;
   }

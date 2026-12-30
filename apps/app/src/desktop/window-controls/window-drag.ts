@@ -42,12 +42,7 @@ const resized = (from: Frame, edge: WindowEdge, by: Point): Frame => {
   };
 };
 
-// oxlint-disable-next-line visor/comments -- how Chromium and X11 window managers treat a window without a title bar
-/**
- * Moves and resizes the window while the button is held. A window manager asked to do it can't,
- * because Chromium holds the pointer from the press on, and it gives an undecorated window no edges
- * to pull.
- */
+// oxlint-disable-next-line visor/comments -- Chromium holds the pointer from the press on, so a window manager can't do this, and it gives an undecorated window no edges to pull
 export const createWindowDrag = (window: DraggedWindow, pointer: Pointer) => {
   let following: ReturnType<typeof setInterval> | undefined;
 

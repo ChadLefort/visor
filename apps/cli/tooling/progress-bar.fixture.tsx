@@ -17,8 +17,7 @@ createRoot(renderer).render(<ProgressBar percentage={PERCENTAGE} width={10} colo
 const deadline = Date.now() + LIMIT_MS;
 let frame = '';
 
-// oxlint-disable-next-line visor/comments -- a build without effects never animates
-// The bar animates up to its value, so a build that drops effects never gets there.
+// oxlint-disable-next-line visor/comments -- the bar animates up to its value, so a build that drops effects never gets there
 while (!frame.endsWith(`${PERCENTAGE}%`) && Date.now() < deadline) {
   await Bun.sleep(POLL_MS);
   await renderOnce();

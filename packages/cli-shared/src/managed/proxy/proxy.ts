@@ -92,8 +92,7 @@ const readNames = async () =>
   z.safeParse(NamesSchema, JSON.parse(await readFile(namesFile(), 'utf8').catch(() => '{}'))).data
     ?.names ?? [];
 
-// oxlint-disable-next-line visor/comments -- clones of one repository share its directory name, and providers' fixed names share a domain
-// Names are kept machine-wide too, so another clone's worktrees, which `git worktree list` doesn't show, count.
+// oxlint-disable-next-line visor/comments -- machine-wide too: clones share a directory name, fixed names a domain, and `git worktree list` misses another clone's worktrees
 const takenHosts = async (workspace: string, repo: string) => {
   const self = await canonical(workspace);
 
@@ -185,8 +184,7 @@ export const saveRouting = async (
 
   const common = await git(workspace, ['rev-parse', '--path-format=absolute', '--git-common-dir']);
 
-  // oxlint-disable-next-line visor/comments -- two visors or terminals can name worktrees at the same moment
-  // One lock for every naming on this machine, so two worktrees naming themselves at once can't take the same name.
+  // oxlint-disable-next-line visor/comments -- one lock for every naming on this machine, so two worktrees naming themselves at once can't take the same name
   await mkdir(dirname(namesFile()), { recursive: true });
 
   const release = await lockfile.lock(namesFile(), {
@@ -365,8 +363,7 @@ const WORKTREE_COMMENT = '# worktree ';
 const OWNER_COMMENT = '# owner ';
 const VM_COMMENT = '# vm';
 
-// oxlint-disable-next-line visor/comments -- the worktree and each of its services can be served by different processes
-// One file per service, so a run that serves one service never rewrites or removes another's route.
+// oxlint-disable-next-line visor/comments -- one file per service, so a run that serves one service never rewrites or removes another's route
 export const routeFileName = (key: string, service: string) => `${key}.${service}.yaml`;
 
 export const routeFile = (key: string, service: string) =>
@@ -502,9 +499,7 @@ export const writeRoutes = async (
     routers[id] = router;
     services[id] = service;
 
-    // oxlint-disable-next-line visor/comments -- Traefik's file provider parses YAML, which allows comments
-    // JSON is valid YAML, and the comments name the worktree, since the file name is only a hash of its path, and the
-    // process serving it when that isn't managed services.
+    // oxlint-disable-next-line visor/comments -- JSON is valid YAML, and comments name the worktree, since the file name only hashes its path, and the process serving it if unmanaged
     writeFileAtomicSync(
       routeFile(routing.key, endpoint.service),
       [

@@ -8,11 +8,7 @@ const CLOSE_SECONDS = 60;
 
 export const UPDATE_FAILED = 'VISOR_UPDATE_FAILED';
 
-// oxlint-disable-next-line visor/comments -- Windows can't replace a folder while a program in it runs, and the installer never opens the app
-/**
- * Waits for this Visor to be gone, installs the new one in its place and opens it. The installer puts
- * the old one back when it fails, so what opens then is that, and it's told so.
- */
+// oxlint-disable-next-line visor/comments -- waits for Visor to close, as Windows can't replace a running app's folder; the installer opens nothing and restores the old app if it fails
 const installScript = (installer: string, launcher: string) => {
   const app = win32.dirname(win32.dirname(launcher));
 
@@ -29,7 +25,6 @@ const installScript = (installer: string, launcher: string) => {
 };
 
 // oxlint-disable-next-line visor/comments -- seen on Windows 11: what Bun starts ends with it, PowerShell started detached never runs its script, and what a PowerShell starts stays; -WorkingDirectory can't be a folder with brackets in its name
-/** The PowerShell this waits for starts the one that installs, which is still there once Visor closed. */
 export const installOnceClosed = async (installer: string, launcher: string) => {
   const args = `${QUIETLY.join(' ')} "${installScript(installer, launcher)}"`;
 

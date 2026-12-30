@@ -22,8 +22,7 @@ export type Shot = {
   realClock?: boolean;
 };
 
-// oxlint-disable-next-line visor/comments -- a child blocks once its stdout pipe fills
-// Reads on after the line `find` answers, so the server never blocks on a full pipe.
+// oxlint-disable-next-line visor/comments -- reads on after the line `find` answers, since a child blocks once its stdout pipe fills
 export const readLine = <T>(
   stream: ReadableStream<Uint8Array>,
   find: (line: string) => T | undefined,

@@ -22,11 +22,7 @@ type UpdateOptions = {
   download?: typeof fetch;
 };
 
-// oxlint-disable-next-line visor/comments -- the new app looks for its Linux build in the same folder
-/**
- * Downloads the latest release while Visor runs: the installer it gives back, and the Linux build the
- * new app needs, so Visor is away only while they're put in place.
- */
+// oxlint-disable-next-line visor/comments -- downloads while Visor runs, so it's away only for the install; the new app looks for its Linux build in the same folder
 export const downloadUpdate = async ({
   version,
   arch,

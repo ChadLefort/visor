@@ -2,10 +2,7 @@ import { capture } from '~/lib/processes/capture';
 
 const DEFAULT_TIMEOUT_MS = 250;
 
-// oxlint-disable-next-line visor/comments -- lsof's exit code and hangs on dead mounts
-// Output is kept whatever the exit code: lsof exits 1 when any part of a request fails, yet prints
-// what it found. The answer can't wait for the command to exit because lsof stuck on a dead mount
-// may outlast even SIGKILL.
+// oxlint-disable-next-line visor/comments -- lsof exits 1 when any part fails yet prints what it found, and stuck on a dead mount it can outlast SIGKILL, so don't wait for its exit
 const runBoundedCommand = async (
   argv: string[],
   {

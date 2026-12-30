@@ -72,8 +72,7 @@ const subtask = (parent: string, ...[key, summary, status, assignee]: Parameters
   return { ...item, fields: { ...item.fields, issuetype: { name: 'Sub-task', subtask: true } } };
 };
 
-// oxlint-disable-next-line visor/comments -- the bench opens it by its key
-// Not on any board, so the board and its tests stay as they are; the bench opens it by its key.
+// oxlint-disable-next-line visor/comments -- not on any board, so the board and its tests stay as they are; the bench opens it by its key
 const largeTicket = () => {
   const item = issue(
     LARGE_TICKET_KEY,

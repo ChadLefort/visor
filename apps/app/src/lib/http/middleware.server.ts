@@ -42,8 +42,7 @@ export const apiHeaders = defineMiddleware(async (c, next) => {
 
 const tagged = etag({ weak: true });
 
-// oxlint-disable-next-line visor/comments -- hono's etag reads the whole body, which an event stream never ends
-// Only a JSON answer is read whole to name its version, and not one streamed as it is.
+// oxlint-disable-next-line visor/comments -- hono's etag reads the whole body, which an event stream never ends, so only a JSON answer that isn't streamed gets a version
 export const jsonVersions = defineMiddleware(async (c, next) => {
   await next();
 
@@ -160,8 +159,7 @@ export const signedInAfter = (message: string) =>
 
     if (await signedIn(c)) return;
 
-    // oxlint-disable-next-line visor/comments -- Hono keeps prior response headers unless c.res is cleared
-    // Cleared first, or Hono carries the route's headers over to the refusal.
+    // oxlint-disable-next-line visor/comments -- Hono carries the route's headers over to the refusal unless c.res is cleared first
     c.res = undefined;
     c.res = json(401, { error: message });
   });

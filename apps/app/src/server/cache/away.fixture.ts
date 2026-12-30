@@ -4,8 +4,7 @@ import { BRIEF_CALL_MS } from '~/server/link/peer-call';
 
 const STEP_MS = 250;
 
-// oxlint-disable-next-line visor/comments -- the away watch polls every 30 s
-// A peer that's back may still read as away until the watch asks again, at most 30 s on.
+// oxlint-disable-next-line visor/comments -- a peer that's back may still read as away until the watch asks again, at most 30 s on
 const BACK_WITHIN_MS = 30_000 + BRIEF_CALL_MS;
 
 const flush = async () => {

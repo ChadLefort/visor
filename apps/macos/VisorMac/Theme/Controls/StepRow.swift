@@ -17,8 +17,7 @@ struct StepRow<Step: Identifiable, Head: View, Badge: View>: View {
   let steps: [Step]
   let current: Step.ID?
   let finished: (Step) -> Bool
-  // oxlint-disable-next-line visor/comments -- SwiftUI's ViewThatFits goes by a view's least width
-  /// Off, the row keeps its least width, so `ViewThatFits` can pass over it for a shorter one.
+  // oxlint-disable-next-line visor/comments -- ViewThatFits goes by a view's least width, so with this off the row keeps its own and can be passed over for a shorter one
   var scrolls = true
   @ViewBuilder let head: (Int, Step) -> Head
   @ViewBuilder let badge: (Step) -> Badge
@@ -113,9 +112,7 @@ nonisolated extension StepRole: LayoutValueKey {
   static let defaultValue = StepRole.head
 }
 
-// oxlint-disable-next-line visor/comments -- mirrors the desktop's flex: 1 1 auto stage grid in lifecycle.css
-/// Lays steps out as the web's stage bar does: each step's name, then a connector, with any badge under the name
-/// spanning the connector, so connectors share the spare width equally and a badge never widens its name.
+// oxlint-disable-next-line visor/comments -- as the web's flex: 1 1 auto stage grid in lifecycle.css: connectors share the spare width equally, and a badge spans one, never widening its name
 private struct StepStrip: PlainLayout {
   let fill: CGFloat?
   let spacing: CGFloat

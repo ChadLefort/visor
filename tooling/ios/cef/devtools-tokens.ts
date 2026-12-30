@@ -1,8 +1,7 @@
 import { scopeColor } from '@visor/editor/code-view/highlights';
 import { SYNTAX_THEMES } from '@visor/shared/appearance/themes';
 
-// oxlint-disable-next-line visor/comments -- the names of Chromium's own CSS variables
-/** Chromium's developer tools color code by the `--sys-color-token-*` variables named here. */
+// oxlint-disable-next-line visor/comments -- Chromium's developer tools color code by the `--sys-color-token-*` variables named here
 const TOKEN_SCOPES = {
   text: 'foreground',
   keyword: 'keyword',

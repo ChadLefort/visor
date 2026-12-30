@@ -7,8 +7,7 @@ final class PageRowsFocus {
   fileprivate(set) var held = false
 }
 
-// oxlint-disable-next-line visor/comments -- an NSTableView inside a SwiftUI ScrollView has the whole page laid out again as its rows scroll in
-/// Gives rows a page draws itself the keys and clicks of a table: it goes over them, as large as they are together.
+// oxlint-disable-next-line visor/comments -- an NSTableView in a SwiftUI ScrollView lays the whole page out again as rows scroll in, so this gives the page's own rows a table's keys and clicks
 struct PageRows: NSViewRepresentable {
   let count: Int
   let height: CGFloat
@@ -79,8 +78,7 @@ final class PageRowsView: NSView, KeyedRows {
     return super.resignFirstResponder()
   }
 
-  // oxlint-disable-next-line visor/comments -- AppKit sends every kind of mouse event to the view its hit test finds
-  /// Only plain clicks land here, so the rows below still show their menus and hints.
+  // oxlint-disable-next-line visor/comments -- AppKit sends every mouse event to the view its hit test finds, so only plain clicks land here and the rows below keep their menus and hints
   override func hitTest(_ point: NSPoint) -> NSView? {
     guard let event = NSApp.currentEvent, event.type == .leftMouseDown, !event.modifierFlags.contains(.control) else {
       return nil

@@ -16,8 +16,7 @@ const chrome = () => {
 
 export const chromeCpu = () => chrome().reduce((total, { cpuMs }) => total + cpuMs, 0);
 
-// oxlint-disable-next-line visor/comments -- top's MEM column is the footprint Activity Monitor shows
-/** What the bench's Chrome holds, every process of it, in the footprint the Mac app's own reading counts. */
+// oxlint-disable-next-line visor/comments -- top's MEM column is the footprint Activity Monitor shows, which the Mac app's own reading counts too
 export const chromeMemory = () => {
   const held = parseMemory(run(['top', '-l', '1', '-stats', 'pid,mem']));
 

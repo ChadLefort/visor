@@ -209,7 +209,6 @@ struct Contract: Decodable, Sendable {
 }
 
 // oxlint-disable-next-line visor/comments -- the first read of Contract.shared decodes all of contract.json, which blocks whoever reads it
-/// Starts reading the contract on another thread, so the app's first read waits on less of it or none.
 public enum ContractPreload {
   public static func start() {
     Task.detached(priority: .userInitiated) { _ = Contract.shared }

@@ -46,8 +46,7 @@ test.describe('in a kiosk', () => {
   });
 });
 
-// oxlint-disable-next-line visor/comments -- only a browser lays out the page
-// stage.test.ts holds the fit for each window size; this proves the page applies one.
+// oxlint-disable-next-line visor/comments -- stage.test.ts holds the fit for each window size; this proves the page applies one
 test.describe('in a window of another shape', () => {
   const [width, height] = [390, 844];
 

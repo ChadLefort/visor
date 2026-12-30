@@ -11,8 +11,7 @@ export const vmHere = (env: NodeJS.ProcessEnv = process.env) =>
 
 export const COPY_WORKTREES = '.worktrees';
 
-// oxlint-disable-next-line visor/comments -- devvm rm looks for unsaved work only inside a VM's own copy
-/** Where a project's worktrees go: inside the copy in a VM that has one, and beside the project elsewhere. */
+// oxlint-disable-next-line visor/comments -- devvm rm looks for unsaved work only inside a VM's own copy, so a project's worktrees go inside it there
 export const worktreesOf = (project: string, env: NodeJS.ProcessEnv = process.env) =>
   vmHere(env)?.copy ? join(project, COPY_WORKTREES) : defaultWorktreeDirectory(project);
 

@@ -1,7 +1,6 @@
 import type { ResultPromise } from 'execa';
 
-// oxlint-disable-next-line visor/comments -- ssh doesn't forward signals to the remote command
-// The stdin heartbeat survives ssh's missing signal forwarding, even a killed host group.
+// oxlint-disable-next-line visor/comments -- ssh doesn't forward signals to the remote command, so it watches a stdin heartbeat, which also ends if the host group is killed
 export const SUPERVISE = `
 group=
 watcher=

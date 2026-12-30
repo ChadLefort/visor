@@ -25,8 +25,7 @@ export const OWNER_PASSWORD_COPY = {
 export const usernameNote = (username: string) =>
   OWNER_PASSWORD_COPY.username.replace('{username}', () => username);
 
-// oxlint-disable-next-line visor/comments -- the sign-in page is open to anyone who can reach it
-// Whoever opens the page reads this, so it names neither the owner nor their computer.
+// oxlint-disable-next-line visor/comments -- anyone who can reach the sign-in page reads this, so it names neither the owner nor their computer
 export const NO_PASSWORD_COPY = {
   title: 'Set a password first',
   about:

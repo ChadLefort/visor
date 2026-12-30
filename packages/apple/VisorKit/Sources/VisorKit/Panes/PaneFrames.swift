@@ -38,8 +38,7 @@ public struct PaneFrames: Equatable, Sendable {
       height: from.height + (to.height - from.height) * part)
   }
 
-  // oxlint-disable-next-line visor/comments -- CGPath traps when the corners are bigger than half the rectangle
-  /// What is left to see of a pane behind the ones in front of it, or nil when none of them covers any of it.
+  // oxlint-disable-next-line visor/comments -- nil when nothing in front covers it; `shape` caps the corners, as CGPath traps on ones bigger than half the rectangle
   public static func uncovered(_ frame: CGRect, by front: [CGRect], radius: Double) -> CGPath? {
     let over = front.filter { !$0.intersection(frame).isEmpty }
 

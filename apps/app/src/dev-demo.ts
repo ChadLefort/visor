@@ -56,9 +56,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, () => void cleanup().finally(() => process.exit(0)));
 }
 
-// oxlint-disable-next-line visor/comments -- bench protocol reads this line after SIGUSR2
-// The bench asks for the demo's memory with SIGUSR2 and reads this line. A full collection first
-// makes the number follow what the demo keeps rather than when its collector last ran.
+// oxlint-disable-next-line visor/comments -- the bench sends SIGUSR2 and reads this line; a full collection first makes the number follow what the demo keeps
 process.on('SIGUSR2', () => {
   Bun.gc(true);
   console.log(`bench memory: ${process.memoryUsage().rss}`);
@@ -278,8 +276,7 @@ try {
 
     stopChrome = stop;
 
-    // oxlint-disable-next-line visor/comments -- Chrome's DevToolsActivePort file
-    // Chrome writes the port it took on this file's first line once DevTools listens.
+    // oxlint-disable-next-line visor/comments -- Chrome writes the port it took on the first line of DevToolsActivePort once DevTools listens
     const activePort = Bun.file(join(profileDirectory, 'DevToolsActivePort'));
 
     for (let attempt = 0; attempt < 40 && child.exitCode === null; attempt += 1) {
@@ -526,8 +523,7 @@ try {
       import('./server/frame/page-root'),
     ]);
 
-    // oxlint-disable-next-line visor/comments -- built server bundle stores runtime state on globalThis
-    // The built server keeps its runtime state on globalThis, so it serves this process's runtime.
+    // oxlint-disable-next-line visor/comments -- the built server keeps its runtime state on globalThis, so it serves this process's runtime
     const entry = DesktopServerEntrySchema.parse(await import(join(build, DESKTOP_RUNTIME.ssr)));
 
     return () => {

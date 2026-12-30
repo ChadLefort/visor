@@ -106,8 +106,7 @@
       }
     }
 
-    // oxlint-disable-next-line visor/comments -- SwiftUI keeps the pages behind the shown one in the window, unhidden and just as large
-    /// Every list that fills this view, since which of them is this page's own can't be told apart.
+    // oxlint-disable-next-line visor/comments -- every list that fills this view, since SwiftUI keeps other pages' lists in the window, unhidden and just as large
     private func tables() -> [NSTableView] {
       let known = found.allObjects
 
@@ -151,8 +150,7 @@
       return abs(box.width - mine.width) + abs(box.height - mine.height)
     }
 
-    // oxlint-disable-next-line visor/comments -- SwiftUI's List sets its table's style again whenever it likes, as on the way back to a page
-    /// Turns the highlight off again each time the List turns it on, also while its page is out of the window.
+    // oxlint-disable-next-line visor/comments -- SwiftUI's List turns its table's highlight on again whenever it likes, also while its page is out of the window
     private func keep(_ table: NSTableView) {
       guard holds.object(forKey: table) == nil else { return }
 
@@ -166,8 +164,7 @@
     private func strip(_ table: NSTableView) {
       if table.selectionHighlightStyle != .none { table.selectionHighlightStyle = .none }
 
-      // oxlint-disable-next-line visor/comments -- AppKit rings a List's table or scroll view, and focusEffectDisabled() doesn't reach the table
-      // AppKit can ring the whole list once it takes the keys, and SwiftUI's focusEffectDisabled() leaves the table's on.
+      // oxlint-disable-next-line visor/comments -- AppKit can ring a List's table or scroll view once it takes the keys, and focusEffectDisabled() doesn't reach the table
       for view in [table, table.enclosingScrollView].compactMap(\.self) where view.focusRingType != .none {
         view.focusRingType = .none
       }
@@ -177,9 +174,7 @@
       }
     }
 
-    // oxlint-disable-next-line visor/comments -- a List replaces its NSTableView, and AppKit highlights a row at mouse down
-    /// Follows every table in the window rather than the one found first, since a list that takes a loading one's
-    /// place brings a table of its own. AppKit highlights a row while the button is still down.
+    // oxlint-disable-next-line visor/comments -- watches every table, since a List can replace its own, and mid-change too, since AppKit highlights a row at mouse down
     private func watch() {
       stopObserving()
       observers = [NSTableView.selectionIsChangingNotification, NSTableView.selectionDidChangeNotification].map {

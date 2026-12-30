@@ -55,8 +55,7 @@ export const codexLogs: SessionLogs = {
 
       return [
         {
-          // oxlint-disable-next-line visor/comments -- what Codex writes to its logs
-          // Codex repeats a count when nothing was spent since, and then the session's total is the same.
+          // oxlint-disable-next-line visor/comments -- Codex repeats a count when nothing was spent since, and then the session's total is the same
           id: `${session.id}:${total.total_tokens}`,
           session: session.id,
           cwd: session.cwd,

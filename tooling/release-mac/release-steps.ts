@@ -39,8 +39,7 @@ const releaseVersion = async () => {
   return version;
 };
 
-// oxlint-disable-next-line visor/comments -- macOS clears the temporary folder by itself
-// Kept between tries, by commit, so a moved tag never picks up another commit's files.
+// oxlint-disable-next-line visor/comments -- kept between tries, as macOS clears the temporary folder by itself; by commit, so a moved tag never picks up another commit's files
 const KEPT = join(homedir(), 'Library/Caches/dev.visor.release');
 
 const removeKept = async (tag: string) => {

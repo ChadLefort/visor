@@ -93,7 +93,6 @@ extension VisorClient {
   public func devices() async throws -> DeviceList { try await get("/api/devices") }
 
   // oxlint-disable-next-line visor/comments -- Android emulators take a new serial once booted
-  /// An Android emulator changes the id it runs under on boot.
   public func bootDevice(_ id: String) async throws -> String {
     try await post(Self.devicePath(id, "boot"), as: DeviceID.self).id
   }
@@ -115,7 +114,6 @@ extension VisorClient {
       var request = try self.request(Self.devicePath(id, "video?format=h264"))
 
       // oxlint-disable-next-line visor/comments -- simulator video streams go silent while the screen is still
-      // An idle simulator sends nothing for as long as its screen doesn't change.
       request.timeoutInterval = .infinity
 
       return request
@@ -177,9 +175,7 @@ nonisolated private struct DeviceID: Decodable { let id: String }
 
 nonisolated private struct DeviceInputBatch: Encodable { let events: [DeviceInput] }
 
-// oxlint-disable-next-line visor/comments -- serve-sim and the Android emulator frame H.264 differently
-/// serve-sim sends tagged AVCC records for an iOS simulator; an Android emulator sends annex B access units,
-/// some behind a SEMU header.
+// oxlint-disable-next-line visor/comments -- serve-sim sends tagged AVCC records for iOS; an Android emulator sends annex B access units, some behind a SEMU header
 nonisolated public struct DeviceVideo {
   public enum Output {
     case size(CGSize)
@@ -189,8 +185,7 @@ nonisolated public struct DeviceVideo {
 
   private let platform: Device.Platform
   private var format: CMVideoFormatDescription?
-  // oxlint-disable-next-line visor/comments -- avcC lengthSizeMinusOne sets the NAL length prefix size
-  /// How many bytes give each NAL unit's length, as the avcC record says.
+  // oxlint-disable-next-line visor/comments -- how many bytes give each NAL unit's length, from the avcC record's lengthSizeMinusOne
   private var lengthSize = 4
   private var waitingForKey = true
 
@@ -230,8 +225,7 @@ nonisolated public struct DeviceVideo {
     var data = record
     var key: Bool?
 
-    // oxlint-disable-next-line visor/comments -- Android emulator SEMU packet header format
-    // SEMU wraps a packet in 16 bytes that say whether it holds a keyframe.
+    // oxlint-disable-next-line visor/comments -- an Android emulator's SEMU header takes 16 bytes and says whether the packet holds a keyframe
     if data.count > 16, data.prefix(4) == Data("SEMU".utf8), data[data.startIndex + 4] == 1 {
       key = data[data.startIndex + 5] & 1 == 1
       data = Data(data.dropFirst(16))

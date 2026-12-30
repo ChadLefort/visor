@@ -1,8 +1,6 @@
 import Foundation
 
-// oxlint-disable-next-line visor/comments -- without Runtime.enable, V8 adds a binding only to the script contexts that exist when it is asked
-/// What the DevTools session behind the Vim keys hears of the page. Turning the runtime on would bring the binding to
-/// every document by itself, but also everything the page logs, so each new document is told of and prepared instead.
+// oxlint-disable-next-line visor/comments -- without Runtime.enable, which also sends all the page logs, V8 binds only contexts that exist when asked, so each new document is prepared
 public enum PageMessage: Equatable, Sendable {
   case arrived(frame: String)
   case prepared(context: Int)

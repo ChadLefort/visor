@@ -1,10 +1,7 @@
 import AVFAudio
 import Foundation
 
-// oxlint-disable-next-line visor/comments -- AVAudioPlayerNode plays buffers in another rate at the wrong speed and gaps between scheduled pieces
-/// Visor's voice in the engine it shares with the mic. A reply plays as one buffer, converted once into the
-/// player's own format: buffers converted to another rate play at the wrong speed, and a clip handed over a
-/// piece at a time leaves a gap after each piece while the next is scheduled.
+// oxlint-disable-next-line visor/comments -- one buffer in the player's own format: AVAudioPlayerNode plays other rates at the wrong speed and leaves gaps between pieces
 nonisolated final class VoicePlayback: @unchecked Sendable {
   struct Unplayable: Error {}
 
@@ -52,8 +49,7 @@ nonisolated final class VoicePlayback: @unchecked Sendable {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- AVAudioPlayerNode.stop can drop scheduled buffers' completion handlers
-  // A stopped player can drop its buffers' completions without calling them, so hushing ends the reply itself.
+  // oxlint-disable-next-line visor/comments -- a stopped AVAudioPlayerNode can drop its buffers' completion handlers, so hushing ends the reply itself
   func hush() {
     player.stop()
     end(nil)
@@ -114,8 +110,7 @@ nonisolated final class VoicePlayback: @unchecked Sendable {
     var given = false
     var error: NSError?
 
-    // oxlint-disable-next-line visor/comments -- AVAudioConverter holds back resampler samples until the stream ends
-    // Ending the stream flushes the last few milliseconds the resampler holds back for the next input.
+    // oxlint-disable-next-line visor/comments -- ending the stream flushes the last few milliseconds AVAudioConverter holds back for the next input
     let status = converter.convert(to: output, error: &error) { _, state in
       state.pointee = given ? .endOfStream : .haveData
       defer { given = true }

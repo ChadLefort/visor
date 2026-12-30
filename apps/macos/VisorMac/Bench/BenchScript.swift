@@ -94,9 +94,7 @@
       return await scroll(list, for: seconds, speed: -speed)
     }
 
-    // oxlint-disable-next-line visor/comments -- AppKit posts these live-scroll notifications around a trackpad or wheel scroll
-    /// Moves `list` at `speed` points a second, negative toward its top, for `seconds`, then back, a step each frame,
-    /// between the notifications AppKit posts around a trackpad's scroll.
+    // oxlint-disable-next-line visor/comments -- AppKit posts these live-scroll notifications around a trackpad scroll; a negative speed goes toward the top, then back
     func scroll(_ list: NSScrollView, for seconds: Double, speed: Double) async -> BenchSample {
       await travel(list, for: seconds, speed: speed).sample
     }
@@ -267,8 +265,6 @@
     }
 
     // oxlint-disable-next-line visor/comments -- AppKit posts these around a resize the pointer drags
-    /// Narrows the window by up to 360 points and widens it back over two seconds, between the notifications AppKit
-    /// posts around a drag of the window's edge.
     func resize() async -> BenchSample {
       let start = window.frame
       let center = NotificationCenter.default
@@ -293,8 +289,7 @@
     private static let listSeconds = 1.0
     private static let minListTravel: CGFloat = 500
 
-    // oxlint-disable-next-line visor/comments -- macOS autocorrect would change the typed text
-    /// 200 lowercase characters, which `press` has keys for, with no word a Mac corrects.
+    // oxlint-disable-next-line visor/comments -- only lowercase, which press has keys for, and no word macOS would autocorrect
     static let typed = String(String(repeating: "the quick brown fox jumps over the lazy dog ", count: 5).prefix(200))
   }
 #endif

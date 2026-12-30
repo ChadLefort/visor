@@ -10,8 +10,7 @@ export const waitingPlace = ({ instance, chat }: RemoteWaiting): RemotePlace => 
   page: conversationPage('chat', chat.key),
 });
 
-// oxlint-disable-next-line visor/comments -- the address comes from another machine
-// Only the row's own instance vouches for the address it waits on, so it must be linked here too.
+// oxlint-disable-next-line visor/comments -- the address comes from another machine and only the row's own instance vouches for it, so it must be linked here too
 export const remotePlace = (item: RemoteItem, linked: (url: string) => boolean): RemotePlace =>
   item.remoteWaiting && linked(machineOf(item.remoteWaiting.instance.url))
     ? waitingPlace(item.remoteWaiting)

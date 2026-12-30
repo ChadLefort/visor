@@ -138,8 +138,7 @@ export const markSent = (directory: string | undefined, carried: CodeComment[], 
   });
 };
 
-// oxlint-disable-next-line visor/comments -- a tab switched away from loses its editor and builds another
-/** The comments on their way, kept apart from the box, which another tab or pane can draw again meanwhile. */
+// oxlint-disable-next-line visor/comments -- kept apart from the comment box, which another tab or pane can draw again while a comment is on its way
 const leaving = createStore<{ ids: readonly string[] }>(() => ({ ids: [] }));
 
 export const useIsSending = (id: string | undefined) =>

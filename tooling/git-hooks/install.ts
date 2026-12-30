@@ -9,8 +9,7 @@ import { git } from '../repo';
 
 const MARKER = 'Installed by tooling/git-hooks.ts';
 
-// oxlint-disable-next-line visor/comments -- Git GUIs run hooks without the login shell's PATH
-// A Git GUI may run hooks without the shell's PATH, so it falls back to where Bun installs itself.
+// oxlint-disable-next-line visor/comments -- Git GUIs may run hooks without the login shell's PATH, so it falls back to where Bun installs itself
 const gate = (before: string) => `#!/bin/sh
 # ${MARKER} on bun install.
 set -e
@@ -39,10 +38,7 @@ if git diff --cached --name-only | grep -q '^apps/frame/android/'; then
   echo "The frame's Android app changed: bun run check doesn't build it. Run bun run frame:test:kotlin, which needs a JDK and the Android SDK."
 fi
 `),
-  // oxlint-disable-next-line visor/comments -- Git runs pre-merge-commit, not pre-commit, for a clean merge
-  // Git runs this, not pre-commit, for a merge that commits by itself, so the merged result is
-  // checked like any other commit. A merge stopped on conflicts ends with git commit, which runs
-  // pre-commit instead, and a fast-forward makes no commit at all.
+  // oxlint-disable-next-line visor/comments -- Git runs this, not pre-commit, for a clean merge; a conflicted one ends with git commit and so pre-commit, and a fast-forward commits nothing
   'pre-merge-commit': gate(''),
 } as const;
 
@@ -51,8 +47,7 @@ type HookName = keyof typeof HOOKS;
 export const installGitHooks = async (cwd: string) => {
   const found = git(cwd, ['rev-parse', '--git-path', 'hooks']);
 
-  // oxlint-disable-next-line visor/comments -- bun install runs prepare outside a Git checkout too
-  // A packaged app or a copy without .git has nothing to hook.
+  // oxlint-disable-next-line visor/comments -- bun install runs prepare in a packaged app or a copy without .git too, which has nothing to hook
   if (found === undefined) return 'skipped';
 
   const directory = resolve(cwd, found.trim());
@@ -70,8 +65,7 @@ export const installGitHooks = async (cwd: string) => {
       continue;
     }
 
-    // oxlint-disable-next-line visor/comments -- devvm locks the hooks of a folder a VM shares
-    // Writing to a locked hook fails, even with the same text.
+    // oxlint-disable-next-line visor/comments -- devvm locks the hooks of a folder a VM shares, and writing to a locked one fails even with the same text
     if (existing === HOOKS[name]) {
       results[name] = 'current';
       continue;

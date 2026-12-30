@@ -1245,9 +1245,7 @@ it('sends a loopback sign-in to the owner for approval, and only that approval s
   );
   expect((await approveLoopback(f, 'short', loopback)).status).toBe(400);
 
-  // oxlint-disable-next-line visor/comments -- Better Auth checks the state cookie at the callback
-  // The provider sends its answer to the owner's browser, which never got the approving client's
-  // state cookie, so a program that approved for itself gets nothing.
+  // oxlint-disable-next-line visor/comments -- Better Auth checks the state cookie, which the owner's browser never got, so a program that approved for itself gets nothing
   const elsewhere = (await (await approveLoopback(f, pkce.challenge, loopback)).json()) as {
     url: string;
   };

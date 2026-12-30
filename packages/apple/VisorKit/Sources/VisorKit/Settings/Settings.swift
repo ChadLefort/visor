@@ -16,8 +16,7 @@ public struct SettingsUpdate: Encodable, Sendable {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- the server's strict settings schema refuses a key it doesn't know
-/// The phone saves the whole settings object back, so a key the server doesn't know fails every save.
+// oxlint-disable-next-line visor/comments -- the phone saves the whole settings object back, and the server's strict schema fails every save with a key it doesn't know
 public enum SettingKey: String, CaseIterable, Sendable {
   case provider, model, gitCommitModel, homeCards, homeUsage, workflow, workflows, workflowDefaultMode, jiraEnabled,
     jiraIntervalMs, jiraBoard, jiraBoards, jiraProjects, errorReports, releaseCheck, showThinking, thinkingLevel,

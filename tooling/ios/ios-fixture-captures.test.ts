@@ -9,8 +9,7 @@ import * as z from 'zod/mini';
 
 import { captured, CAPTURES, FIXTURES } from './ios-fixture-captures';
 
-// oxlint-disable-next-line visor/comments -- streams have no captured fixtures
-// The streams aren't captured, so only these schemas keep them to what the server sends.
+// oxlint-disable-next-line visor/comments -- streams have no captured fixtures, so only these schemas keep them to what the server sends
 const STREAMS: Record<string, Record<string, z.ZodMiniType>> = {
   'conversation.sse': {
     snapshot: z.object({

@@ -177,8 +177,7 @@ const spawnOf = (meta: CodexPayload): CodexSpawn | undefined => {
   };
 };
 
-// oxlint-disable-next-line visor/comments -- the size of what Codex writes ahead of the first message
-// Codex writes its instructions on the first line, over 20 KB, and the first message well after it.
+// oxlint-disable-next-line visor/comments -- Codex writes its instructions on the first line, over 20 KB, and the first message well after it
 const HEAD_SCAN_BYTES = 262_144;
 
 const codexCandidateMeta = async (filePath: string) => {

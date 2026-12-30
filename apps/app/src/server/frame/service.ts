@@ -244,11 +244,7 @@ const clockOf = ({ timeZone }: FrameDependencies) => ({
   timeZone: timeZone(),
 });
 
-// oxlint-disable-next-line visor/comments -- a linked instance can be asleep or gone
-/**
- * What the linked instances have on now, as last asked. Today reads it without waiting on a peer
- * that's asleep or gone; Today's watch asks again when one says it changed.
- */
+// oxlint-disable-next-line visor/comments -- a linked instance can be asleep or gone, so Today reads its last answer; Today's watch asks again when one says it changed
 const createLinkedReader = (linked: FrameDependencies['linked']) => {
   let latest: LinkedNeedsNow = [];
 
@@ -310,8 +306,7 @@ const todaySource = (parts: Parts): FrameSources['today'] => ({
     const ask = () => void parts.linked.refresh().then(changed);
     const stopCommits = parts.dependencies.watchCommits(changed);
     const stopLinked = parts.dependencies.watchLinked(ask);
-    // oxlint-disable-next-line visor/comments -- an instance sends no word when only time passed
-    // Events start and end, and todos come due, here and on the linked instances without a word.
+    // oxlint-disable-next-line visor/comments -- events start and end, and todos come due, here and on the linked instances without a word
     const stopMinutes = every(MINUTE, ask);
 
     ask();

@@ -35,8 +35,7 @@ type MascotProps = { rows: number; gazeAt: GazeAt };
 export const Mascot = ({ rows, gazeAt }: MascotProps) => {
   const image = useShowsImages();
   const covered = usePageCovered();
-  // oxlint-disable-next-line visor/comments -- a terminal draws an image's cells empty, so a popup's shade blends darker there
-  // Dots dim like the rest of the page.
+  // oxlint-disable-next-line visor/comments -- a terminal draws an image's cells empty, so a popup's shade blends darker there, while dots dim like the rest of the page
   const Eye = image && !covered ? ImageEye : DotEye;
   const t = (useFrame() * FRAME_MS) / 1000;
 

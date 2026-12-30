@@ -3,9 +3,7 @@
   import SwiftUI
   import VisorKit
 
-  // oxlint-disable-next-line visor/comments -- SwiftUI buttons take keyboard focus only with Keyboard Navigation on in System Settings
-  /// Lets Tab reach a sheet's buttons, checkboxes and menus, and not only its text fields, as SwiftUI leaves those out
-  /// until Keyboard Navigation is on in System Settings. With Vim on, its down and up keys step the same way.
+  // oxlint-disable-next-line visor/comments -- SwiftUI leaves a sheet's buttons, checkboxes and menus out of Tab until Keyboard Navigation is on in System Settings
   struct SheetKeys: NSViewRepresentable {
     enum Reach {
       case sheet
@@ -26,9 +24,7 @@
       case control(AnyObject)
     }
 
-    // oxlint-disable-next-line visor/comments -- AppKit calls local event monitors in the order they were added
-    /// The card whose ring has the keys. The app's own key monitor hears a key first, so it asks here before it scrolls
-    /// or runs a shortcut.
+    // oxlint-disable-next-line visor/comments -- AppKit calls key monitors in the order added, so the app's own hears a key first and asks here before it scrolls or runs a shortcut
     private(set) static weak var keyed: SheetKeysView?
 
     private static let adjustable: Set<NSAccessibility.Role> = [.slider, .incrementor]

@@ -63,8 +63,7 @@ export const followStream = (
       try {
         const response = await open(signal);
 
-        // oxlint-disable-next-line visor/comments -- sockets after the computer sleeps
-        // A laptop that slept leaves a connection that looks open and says nothing.
+        // oxlint-disable-next-line visor/comments -- a computer that slept leaves a connection that looks open and says nothing
         stale = setTimeout(() => silent.abort(), SSE_STALE_MS);
         await readConnection(response, handlers, {
           signal,

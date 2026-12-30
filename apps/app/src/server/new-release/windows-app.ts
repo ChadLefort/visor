@@ -31,8 +31,7 @@ const textOf = (path: string) =>
     .text()
     .catch(() => '');
 
-// oxlint-disable-next-line visor/comments -- the Windows app closes this backend before its installer runs, and writes why that stopped before it starts it again
-/** Why the update that this backend was closed for didn't happen, said once. */
+// oxlint-disable-next-line visor/comments -- the Windows app closes this backend to update, and writes why that failed before starting it again, so it's said once and removed
 export const takeFailure = (builds: string) => {
   const path = join(builds, WINDOWS_BUILDS.failure);
 

@@ -73,8 +73,7 @@ const agentDirectoryEnvironment = () => {
   };
 };
 
-// oxlint-disable-next-line visor/comments -- Bun's own config lookup
-// Bun reads the bunfig.toml of the directory it starts in, which here would be a project's own.
+// oxlint-disable-next-line visor/comments -- Bun reads the bunfig.toml of the directory it starts in, which here would be a project's own
 const backendProcess = (executable: string) => ({
   cwd: dirname(executable),
   extendEnv: false,
@@ -120,8 +119,7 @@ export const runDurableCli = async (args: string[], places: Places = {}) => {
   return 1;
 };
 
-// oxlint-disable-next-line visor/comments -- how long the backend CLI itself waits
-// A first start creates the profile and waits up to 15 seconds for the backend to answer.
+// oxlint-disable-next-line visor/comments -- a first start creates the profile and waits up to 15 seconds for the backend to answer
 const START_TIMEOUT_MS = 30_000;
 
 export const startDurable = async (places: Places = {}) => {

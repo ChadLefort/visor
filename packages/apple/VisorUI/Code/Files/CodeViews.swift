@@ -211,8 +211,7 @@ struct CodeLine: View {
   private static let spacing: CGFloat = 10
   private static let trailing: CGFloat = 16
 
-  // oxlint-disable-next-line visor/comments -- a SwiftUI lazy stack is only as wide as the rows it drew
-  // A lazy stack is only as wide as the rows it has drawn, so it's sized to the widest line up front.
+  // oxlint-disable-next-line visor/comments -- a SwiftUI lazy stack is only as wide as the rows it has drawn, so it's sized to the widest line up front
   static func width(_ lines: some Sequence<String>) -> CGFloat {
     let font = CodeFont.scaled(13)
     let widest = longest(20, of: lines).map { line in

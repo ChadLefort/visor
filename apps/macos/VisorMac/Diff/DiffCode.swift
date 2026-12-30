@@ -52,8 +52,7 @@ enum DiffMetrics {
     return ranges.count > 1 ? ranges : nil
   }
 
-  // oxlint-disable-next-line visor/comments -- CoreText shapes the whole line before it can suggest a break
-  /// Wraps plain text by counting, since every character is as wide: after the last space that fits, or mid-word.
+  // oxlint-disable-next-line visor/comments -- CoreText shapes the whole line before it can suggest a break, and every character is as wide, so this counts instead
   private static func wrapped(_ bytes: [UInt8], columns: Int) -> [CFRange] {
     let space = UInt8(ascii: " ")
     var ranges: [CFRange] = []

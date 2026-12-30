@@ -50,8 +50,7 @@ struct PanePicker: View {
     .accessibilityIdentifier("pane-picker")
   }
 
-  // oxlint-disable-next-line visor/comments -- VoiceOver presses a button without a touch
-  /// VoiceOver picks without the touch that focuses this pane, and what it picks opens in the focused one.
+  // oxlint-disable-next-line visor/comments -- VoiceOver picks without the touch that focuses this pane, and what it picks opens in the focused one
   private func pick(_ open: () -> Void) {
     typing = false
     app.panes.focus(pane.id)

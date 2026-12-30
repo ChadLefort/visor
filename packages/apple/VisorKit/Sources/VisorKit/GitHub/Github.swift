@@ -293,7 +293,6 @@ public struct GithubJobLog: Decodable, Sendable, Hashable {
   public let sections: [Section]
 
   // oxlint-disable-next-line visor/comments -- gh run view --log prefixes each line with a timestamp
-  /// gh stamps a time on each log line.
   public static func shown(_ lines: [String]) -> String {
     lines.map { $0.replacing(#/^\d{4}-\d{2}-\d{2}T[\d:.]+Z ?/#, with: "") }.joined(separator: "\n")
   }

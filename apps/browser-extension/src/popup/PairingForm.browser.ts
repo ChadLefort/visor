@@ -103,9 +103,7 @@ const test = base.extend<
   },
 });
 
-// oxlint-disable-next-line visor/comments -- Chrome's permission prompt can't be automated
-// Stands in for Chrome's prompt, which can't be clicked in automation. It closes the popup as the
-// real prompt does, leaving the request unanswered.
+// oxlint-disable-next-line visor/comments -- stands in for Chrome's prompt, which can't be automated; it closes the popup as the real one does, leaving the request unanswered
 const promptClosesPopup = (popup: Page) =>
   popup.evaluate(() => {
     Object.defineProperty(chrome.permissions, 'request', {

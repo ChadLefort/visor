@@ -7,8 +7,7 @@ import { sharedConfig } from './tooling/test-lanes/playwright-shared';
 
 const shared = sharedConfig('browser');
 
-// oxlint-disable-next-line visor/comments -- sharedConfig drops the owner's VISOR_* variables
-// After sharedConfig, which clears the owner's environment, so the workers inherit this directory.
+// oxlint-disable-next-line visor/comments -- after sharedConfig, which clears the owner's VISOR_* variables, so the workers inherit this directory
 prepareBuildsDirectory();
 
 // oxlint-disable-next-line visor/comments
@@ -25,8 +24,7 @@ export default defineConfig({
   // every file under it as a test, which hides unused files and exports.
   testMatch: '**/*.browser.ts',
   testIgnore: ignored,
-  // oxlint-disable-next-line visor/comments -- Playwright runs a project's dependencies only when it has tests
-  // A run builds only what its projects need. Builds run as tests, with no time limit.
+  // oxlint-disable-next-line visor/comments -- Playwright runs a project's dependencies only when it has tests, so a run builds only what it needs; builds are tests with no time limit
   projects: [
     {
       name: 'fixture pages setup',
@@ -40,7 +38,6 @@ export default defineConfig({
     {
       name: 'browser',
       // oxlint-disable-next-line visor/comments -- Playwright takes a project's testIgnore in place of the config's
-      // A project's ignores replace the config's rather than adding to them.
       testIgnore: [...ignored, 'apps/site/**', 'apps/frame/**'],
       dependencies: ['fixture pages setup'],
     },

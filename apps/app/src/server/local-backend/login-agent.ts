@@ -55,11 +55,7 @@ const appDaemon = (entry: string, executable: string) => {
   return installed ? resolve(entry) : undefined;
 };
 
-// oxlint-disable-next-line visor/comments -- who else starts a backend
-/**
- * One started from a checkout, a dev server or a Linux service like Tower's has its own way to
- * start at login.
- */
+// oxlint-disable-next-line visor/comments -- a backend started from a checkout, a dev server or a Linux service like Tower's has its own way to start at login
 export const daemonLaunch = (
   argv: readonly string[] = process.argv,
   executable = process.execPath,
@@ -245,8 +241,7 @@ const namedRunner = async (executable: string) => {
 
   if (await exists(downloaded)) return downloaded;
 
-  // oxlint-disable-next-line visor/comments -- file names on a Mac ignore case
-  // Looked up in the listing, since asking for Visor also finds the terminal download's visor command.
+  // oxlint-disable-next-line visor/comments -- file names on a Mac ignore case, so asking for Visor by path would also find the terminal download's visor command
   const names = await readdir(directory).catch((): string[] => []);
 
   return names.includes(background) ? join(directory, background) : executable;
@@ -288,12 +283,7 @@ type LoginAgentOptions = {
   systemctl: Systemctl;
 };
 
-// oxlint-disable-next-line visor/comments -- when launchd and systemd act on it
-/**
- * Visor's "run in the background": a LaunchAgent on a Mac, a systemd user service on
- * Linux, that starts the backend at login. It takes effect at the next login, so turning it on or
- * off never stops the backend serving this page.
- */
+// oxlint-disable-next-line visor/comments -- launchd and systemd act on it at the next login, so turning it on or off never stops the backend serving this page
 export const createLoginAgent = ({ launch, account, platform, systemctl }: LoginAgentOptions) => {
   const format = agentFormat(platform, systemctl);
 

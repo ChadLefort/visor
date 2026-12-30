@@ -91,9 +91,7 @@ struct TerminalFonts {
   #endif
 }
 
-// oxlint-disable-next-line visor/comments -- CoreText looks for a fallback font each time it lays out a symbol the font lacks
-/// Text already laid out in one size of font. Scrolling draws the same words again on other rows, and laying
-/// out a symbol the font lacks, like the ─ of a rule, means finding a font that has it.
+// oxlint-disable-next-line visor/comments -- CoreText finds a fallback font each time it lays out a symbol the font lacks, like ─, so laid-out text is reused as it scrolls
 final class TerminalLines {
   private struct Key: Hashable {
     let text: String
@@ -228,9 +226,7 @@ struct TerminalPainter {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- CoreText fallback fonts break the grid's column widths
-  // Runs of plain ASCII cells in one style draw as one string; anything wider draws in its own
-  // cell, so a wide character or a symbol from a fallback font can't push the grid out of line.
+  // oxlint-disable-next-line visor/comments -- plain ASCII runs draw as one string; wide characters and fallback-font symbols get a cell each so they can't push the grid out
   private func drawText(
     _ cells: [TerminalCell], columns: Range<Int>, y: CGFloat, frame: TerminalFrame, in context: CGContext
   ) {
@@ -283,16 +279,13 @@ struct TerminalPainter {
     _ text: String, like item: TerminalCell, at start: CGPoint, frame: TerminalFrame, in context: CGContext
   ) {
     context.setFillColor(textColor(of: item, in: frame).cgColor)
-    // oxlint-disable-next-line visor/comments -- CoreText draws upward
-    // The view's y runs down and CoreText's runs up.
+    // oxlint-disable-next-line visor/comments -- the view's y runs down and CoreText's runs up
     context.textMatrix = CGAffineTransform(scaleX: 1, y: -1)
     context.textPosition = CGPoint(x: start.x, y: start.y + fonts.regular.ascender.rounded())
     CTLineDraw(fonts.lines.line(text, font: fonts.face(bold: item.bold, italic: item.italic)), context)
   }
 
-  // oxlint-disable-next-line visor/comments -- Unicode emoji presentation, as desktop terminals draw it
-  // A symbol that's text unless asked otherwise, like Claude Code's ⏺, draws as text, as a desktop
-  // terminal shows it; an emoji like ✅, or one a program asked for in colour, keeps its colour.
+  // oxlint-disable-next-line visor/comments -- a symbol that's text by default, like Claude Code's ⏺, draws as text as in desktop terminals; an emoji like ✅ keeps its colour
   private static func asText(_ text: String) -> String {
     guard text.unicodeScalars.count == 1, let scalar = text.unicodeScalars.first, !scalar.isASCII,
       scalar.properties.isEmoji, !scalar.properties.isEmojiPresentation
@@ -369,9 +362,7 @@ struct TerminalPainter {
 }
 
 extension Terminal {
-  // oxlint-disable-next-line visor/comments -- full-screen programs like Claude Code take the wheel themselves
-  /// Scrolls by whole rows: a program on the whole screen, like Claude Code, scrolls itself, so it
-  /// gets the bytes to send; otherwise the scrollback moves and nothing needs sending.
+  // oxlint-disable-next-line visor/comments -- a full-screen program like Claude Code scrolls itself, so it gets the bytes to send; otherwise the scrollback moves
   func scrollOrWheel(rows: Int, at point: GridPoint) -> [UInt8] {
     let turns = wheel(rows: rows, column: point.column, row: point.row)
 

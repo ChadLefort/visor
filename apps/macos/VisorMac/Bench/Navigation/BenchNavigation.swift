@@ -117,8 +117,7 @@
       }
     }
 
-    // oxlint-disable-next-line visor/comments -- the app gives a transcript's row views to the next chat's rows
-    /// Whether another chat's rows show: most of them lie elsewhere in the document than the rows showing now.
+    // oxlint-disable-next-line visor/comments -- the app gives a transcript's row views to the next chat, so another chat shows when most rows lie elsewhere in the document
     func arrivingTranscript() -> () -> Bool {
       let before = transcriptRows()
 

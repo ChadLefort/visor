@@ -244,8 +244,7 @@ it('a repository that names no private registry gets no login, and gh is never a
   await ownerHas(`//${GITHUB}/:_authToken=home-token`);
   expect(await asked()).toEqual({ token: '', lines: [] });
 
-  // oxlint-disable-next-line visor/comments -- Git commits links as they are
-  // A committed link to the owner's own ~/.npmrc names nothing: only the repository's own file does.
+  // oxlint-disable-next-line visor/comments -- Git commits links as they are, so one to the owner's own ~/.npmrc names nothing: only the repository's own file does
   await symlink(join(root, 'home', '.npmrc'), join(root, 'repo', '.npmrc'));
   expect(await asked()).toEqual({ token: '', lines: [] });
 

@@ -1,10 +1,7 @@
 import XCTest
 
 final class TerminalOrderTests: DemoTestCase {
-  // oxlint-disable-next-line visor/comments -- a drag's press is shorter than the menu's
-  /// On the Rex demo's sessions alpha and beta, it moves the lower session above the other, and alpha's tab
-  /// two to the other side of one, and Rex keeps both. A drag lifts only from a press shorter than the one that
-  /// opens the menu, so a swipe from a header still scrolls the list.
+  // oxlint-disable-next-line visor/comments -- a drag lifts only from a press shorter than the one that opens the menu, so a swipe from a header still scrolls the list
   func testReordersRexSessionsAndTabs() async throws {
     try await RexSetup.alphaAndBeta()
     try visitLinkedTerminals(on: Demo.rexServer)

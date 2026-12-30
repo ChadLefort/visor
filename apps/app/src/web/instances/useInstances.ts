@@ -58,8 +58,7 @@ export const useSwitchingInstance = () => {
   return null;
 };
 
-// oxlint-disable-next-line visor/comments -- one server route serves two response shapes
-// One route answers for every instance, or for the one a url names, so each read checks its shape.
+// oxlint-disable-next-line visor/comments -- one route answers for every instance, or for the one a url names, so each read checks its shape
 const instanceStatus = async <T>(
   schema: z.core.$ZodType<T>,
   query: { url?: string; refresh?: 'true' },

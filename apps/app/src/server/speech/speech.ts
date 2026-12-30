@@ -211,8 +211,7 @@ const createVoiceInstaller = (
   };
 };
 
-// oxlint-disable-next-line visor/comments -- a model can take minutes to download, longer than a proxied request lives
-// Downloads run in the background, since a model can take minutes; one model downloads once.
+// oxlint-disable-next-line visor/comments -- a model can take minutes to download, longer than a proxied request lives, so downloads run in the background, one per model
 const createDictationInstaller = (directory: string, download: typeof fetch, done: () => void) => {
   const installing = new Map<DictationModelId, Promise<void>>();
 

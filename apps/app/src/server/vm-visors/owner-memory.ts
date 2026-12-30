@@ -80,8 +80,7 @@ export const createOwnerMemory = ({ profile, list, projects, memory }: Options) 
   const give = async (vm: string, request: Guest['request']) => {
     await loaded;
 
-    // oxlint-disable-next-line visor/comments -- the VM drops its own copy of every change listed as applied
-    // Listed before the memories are read, so what they hold includes all of them.
+    // oxlint-disable-next-line visor/comments -- the VM drops its own copy of every change listed as applied, so list them before reading the memories, which then include them all
     const done = [...(applied.get(vm) ?? [])];
     const memories = await memory.read(await placesOf(vm));
 

@@ -46,8 +46,7 @@ import { rowTime } from './layout-editor';
 import type { FrameLive } from './use-frame-stream';
 
 export type FaceProps = {
-  // oxlint-disable-next-line visor/comments -- mirrors how the wall frame sizes its cards
-  /** Carries the chips' shorter cell under a tab's area chips, as the frame sizes its cards. */
+  // oxlint-disable-next-line visor/comments -- carries the chips' shorter cell under a tab's area chips, as the wall frame sizes its cards
   card: FrameCard & CardSize;
   name: string;
   option?: FrameEntityOption;
@@ -142,8 +141,7 @@ const Dial: FC<FaceProps> = (props) => {
     <span className="fc-dial-wrap" data-mode={thermostat.state === 'heat' ? 'heat' : 'cool'}>
       <span className="fc-dial-area" data-steps={plan.steps}>
         {plan.steps === 'sides' && <Round by={-1} />}
-        {/* oxlint-disable-next-line visor/comments -- mirrors the wall frame's em-sized dial */}
-        {/* As on the frame, the dial's font size is its diameter, so its parts size in `em`. */}
+        {/* oxlint-disable-next-line visor/comments -- as on the wall frame, the dial's font size is its diameter, so its parts size in em */}
         <span className="fc-dial" style={{ fontSize: `${Math.floor(plan.diameter)}px` }}>
           <DialRing thermostat={thermostat} />
           <DialMiddle thermostat={thermostat} />

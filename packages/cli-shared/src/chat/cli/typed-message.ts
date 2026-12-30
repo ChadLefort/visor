@@ -35,8 +35,7 @@ const pathIn = (folder: string | undefined, path: string) => {
     : undefined;
 };
 
-// oxlint-disable-next-line visor/comments -- how the server tells @file from its other @ mentions
-// Only a word that names a file here is one. The server reads any other @ itself, like a model's.
+// oxlint-disable-next-line visor/comments -- only a word that names a file here is one; the server reads any other @ itself, like a model's
 const readWord = (word: string, folder: string | undefined): Part => {
   const named = word.startsWith('@') ? resolve(pathOf(word.slice(1))) : undefined;
 
@@ -64,8 +63,7 @@ const textSize = async (file: Blob) => {
   return isUtf8(bytes) && !bytes.includes(0) ? bytes.length : undefined;
 };
 
-// oxlint-disable-next-line visor/comments -- the server refuses a message whose files it can't include
-// A file that isn't text, or that doesn't fit, stays in the message as its path for the agent to open.
+// oxlint-disable-next-line visor/comments -- the server refuses a message with files it can't include, so one that isn't text or doesn't fit stays as its path for the agent
 const includedFiles = async (mentions: readonly FileMention[]) => {
   const files = [...new Map(mentions.map((mention) => [mention.path, mention])).values()];
 
@@ -88,8 +86,7 @@ const includedFiles = async (mentions: readonly FileMention[]) => {
     .slice(0, MAX_FILE_MENTIONS);
 };
 
-// oxlint-disable-next-line visor/comments -- the server hands a whole message to a machine it names
-// Beside a message, piped text goes in as a file, so an @ in a diff or a log is never read as a mention.
+// oxlint-disable-next-line visor/comments -- beside a message, piped text goes in as a file, or an @ in a diff or log could hand the whole message to a machine it names
 const pipedPart = (typed: Typed): Part => {
   const text = typed.piped.trim();
 

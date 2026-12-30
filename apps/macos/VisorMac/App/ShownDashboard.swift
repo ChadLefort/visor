@@ -1,9 +1,7 @@
 import SwiftUI
 import VisorKit
 
-// oxlint-disable-next-line visor/comments -- SwiftUI redraws every reader of an observed value, also one behind another at zero opacity
-/// The dashboard for a place's page. A page kept behind another holds the one it showed last, so a chat starting or
-/// ending redraws only the page on screen, and it draws the newest as it comes back.
+// oxlint-disable-next-line visor/comments -- SwiftUI redraws readers of an observed value even behind another page, so a page behind holds the dashboard it showed last
 @propertyWrapper
 struct ShownDashboard: DynamicProperty {
   private final class Held { var dashboard: Dashboard? }

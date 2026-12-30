@@ -55,8 +55,7 @@ const prepareFile = async (
 
     const edits = codeEditsFor(file.text, textEdits);
 
-    // oxlint-disable-next-line visor/comments -- empty write fails the whole batch downstream
-    // A write with nothing in it would fail the whole batch it went in.
+    // oxlint-disable-next-line visor/comments -- a write with no edits would fail the whole batch it went in
     if (!edits.length) return undefined;
 
     return {

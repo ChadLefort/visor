@@ -12,18 +12,15 @@
 
     static var main: Double { Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)) / 1_000_000 }
 
-    // oxlint-disable-next-line visor/comments -- proc_pid_rusage package idle wakeups are 0 on Apple silicon
-    /// The kernel's other count, of package idle wakeups, stays 0 on Apple silicon.
+    // oxlint-disable-next-line visor/comments -- proc_pid_rusage's other count, package idle wakeups, stays 0 on Apple silicon
     static var wakeups: Double { Double(counted.ri_interrupt_wkups) }
 
-    // oxlint-disable-next-line visor/comments -- ri_phys_footprint is Activity Monitor's Memory column
-    /// The bytes Activity Monitor shows as Memory: what the process dirtied, compressed pages included.
+    // oxlint-disable-next-line visor/comments -- ri_phys_footprint is Activity Monitor's Memory column, compressed pages included
     static var footprint: Double { Double(counted.ri_phys_footprint) }
 
     static var peakFootprint: Double { Double(counted.ri_lifetime_max_phys_footprint) }
 
     // oxlint-disable-next-line visor/comments -- Chromium's helpers are the app's children
-    /// The memory of each process the app started that still runs.
     static var helpers: [Double] {
       var children = [pid_t](repeating: 0, count: 256)
       let count = proc_listchildpids(getpid(), &children, Int32(MemoryLayout<pid_t>.stride * children.count))

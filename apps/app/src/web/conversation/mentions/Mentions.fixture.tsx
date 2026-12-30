@@ -54,8 +54,7 @@ client.setQueryData(DASHBOARD_KEY, {
   speech: { hearing: false, speaking: false, listen: false, voice: 'glados' },
 });
 
-// oxlint-disable-next-line visor/comments -- server assigns missing member colors
-// The server sends each member's color, picking one for a member that has none.
+// oxlint-disable-next-line visor/comments -- the server sends each member's color, picking one for a member that has none
 const link = {
   linked: true,
   self: MAC,

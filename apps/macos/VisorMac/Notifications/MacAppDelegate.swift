@@ -8,8 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
   private var following: Task<Void, Never>?
   private var alerting: Task<Void, Never>?
 
-  // oxlint-disable-next-line visor/comments -- UNUserNotificationCenter needs its delegate before launch finishes
-  // Before launch finishes, so a notification that launched the app reaches it.
+  // oxlint-disable-next-line visor/comments -- UNUserNotificationCenter needs its delegate before launch finishes, or a notification that launched the app never reaches it
   func applicationWillFinishLaunching(_ notification: Notification) {
     // oxlint-disable-next-line visor/comments -- macOS shows a held letter's accents instead of repeating it, unless an app's defaults say no
     UserDefaults.standard.register(defaults: ["ApplePressAndHoldEnabled": false])
@@ -77,8 +76,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     app.queries.paused = true
   }
 
-  // oxlint-disable-next-line visor/comments -- macOS keeps an app running through sleep
-  // macOS keeps the app running while the Mac sleeps, so its streams wake stale.
+  // oxlint-disable-next-line visor/comments -- macOS keeps the app running while the Mac sleeps, so its streams wake stale
   @objc private func woke() {
     Diagnostics.breadcrumb(.lifecycle, "wake")
     app.wake()
@@ -87,15 +85,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
 
   @objc private func schemeChanged() { ThemeStore.shared.follow(light: SystemScheme.light) }
 
-  // oxlint-disable-next-line visor/comments -- NSToolbar keeps its overflow menu's items after closing it
-  // AppKit fills a toolbar's overflow menu each time it opens but looks through what is left in it for every shortcut,
-  // and raises over an item whose button left with its page, so no ⌘ shortcut would run again.
+  // oxlint-disable-next-line visor/comments -- NSToolbar leaves old items in its overflow menu, and AppKit raises over one whose button left with its page, so no ⌘ shortcut would run again
   @objc private func menuClosed(_ note: Notification) {
     guard let menu = note.object as? NSMenu, menu.items.contains(where: { $0.representedObject is NSToolbarItem })
     else { return }
 
-    // oxlint-disable-next-line visor/comments -- AppKit runs the chosen item's action after tracking ends
-    // On the next pass, because AppKit still has to run the item just picked.
+    // oxlint-disable-next-line visor/comments -- AppKit runs the chosen item's action after tracking ends, so the menu empties on the next pass
     Task { menu.removeAllItems() }
   }
 

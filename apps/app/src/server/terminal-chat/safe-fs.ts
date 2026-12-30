@@ -50,8 +50,7 @@ const wholeLetters = (bytes: Uint8Array) => {
   return bytes.length - lead < needed ? lead : bytes.length;
 };
 
-// oxlint-disable-next-line visor/comments -- Bun.file's behavior for a missing file
-// Bun.file reads a missing file as empty, so the size comes from stat, which throws ENOENT.
+// oxlint-disable-next-line visor/comments -- Bun.file reads a missing file as empty, so the size comes from stat, which throws ENOENT
 const readBytes = async (filePath: string, start: number, end: number) => {
   const read = await Bun.file(filePath).slice(start, end).bytes();
   const bytes = read.subarray(0, wholeLetters(read));

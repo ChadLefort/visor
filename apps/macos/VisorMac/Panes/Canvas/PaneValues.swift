@@ -19,9 +19,7 @@ extension View {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- a nested NSHostingView shares no focused values with the window's scene
-/// What a page gives the window's menus and keys. A pane's hosting view shares no focused values with the scene,
-/// so the page hands them to its pane, republished whenever `stamp` changes.
+// oxlint-disable-next-line visor/comments -- a pane's hosting view shares no focused values with the window's scene, so the page hands them to its pane again whenever `stamp` changes
 protocol PaneValue {
   associatedtype Stamp: Equatable
 
@@ -75,9 +73,7 @@ enum PageToolEdge {
   case leading, trailing
 }
 
-// oxlint-disable-next-line visor/comments -- SwiftUI ToolbarContent can only be drawn by a window's toolbar
-/// A page's controls, said once and drawn two ways: as the window's toolbar items while the window is one page,
-/// and as views in the page's own bar inside a pane, since toolbar content can't be drawn anywhere but a toolbar.
+// oxlint-disable-next-line visor/comments -- SwiftUI ToolbarContent only draws in a window's toolbar, so a page's controls are said once and also drawn as views in a pane's own bar
 @MainActor
 protocol PageTools {
   associatedtype Bar: View
@@ -128,8 +124,7 @@ private struct PageToolToggle: ToggleStyle {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- AppKit's own capsule around a toolbar item group is always Liquid Glass
-/// Icon buttons in one capsule, drawn here so that it follows the window's look.
+// oxlint-disable-next-line visor/comments -- AppKit's own capsule around a toolbar item group is always Liquid Glass, so this draws one that follows the window's look
 struct PageToolGroup<Content: View>: PageTools {
   let content: Content
 
@@ -196,9 +191,7 @@ struct PageToolIf<Wrapped: PageTools>: PageTools {
 }
 
 extension PageTools {
-  // oxlint-disable-next-line visor/comments -- AppKit builds a toolbar item's view anew each time the item is added
-  /// Keeps the tools' toolbar items while they're hidden, for tools that come and go with the page's state, since
-  /// AppKit builds an added toolbar item's view anew. The page's own bar leaves hidden tools out.
+  // oxlint-disable-next-line visor/comments -- AppKit builds a toolbar item's view anew each time it's added, so tools that come and go stay there hidden; the page's own bar leaves them out
   func hidden(_ hidden: Bool) -> PageToolHidden<Self> { PageToolHidden(wrapped: self, hidden: hidden) }
 }
 
@@ -321,8 +314,7 @@ private struct PageBar<Leading: View, Trailing: View>: View {
     .overlay(alignment: .bottom) { Palette.text.opacity(0.06).frame(height: 1) }
   }
 
-  // oxlint-disable-next-line visor/comments -- the kit's toolbar controls are 40 pt tall and have no smaller size
-  /// The kit's controls are the toolbar's own 40 pt ones, which this bar is sized around.
+  // oxlint-disable-next-line visor/comments -- the kit's toolbar controls are 40 pt tall and have no smaller size, so this bar is sized around them
   private static var height: CGFloat { ControlHeight.regular + Space.xs }
 
   private func row(trailing edge: CGFloat) -> some View {

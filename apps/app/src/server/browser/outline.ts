@@ -98,8 +98,7 @@ const readColumn = (cells: readonly Cell[]): Column => {
   return { repeated: '', ...(kind && matching === cells.length ? { kind } : {}) };
 };
 
-// oxlint-disable-next-line visor/comments -- the page's own words are untrusted
-// Text in a row isn't quoted, so it can't hold what separates cells or numbers an element.
+// oxlint-disable-next-line visor/comments -- the page's own words are untrusted and unquoted here, so they can't hold what separates cells or numbers an element
 const cellText = (value: string) =>
   value.replaceAll('|', '¦').replaceAll(/\[((?:ref=)?e\d+)\]/g, '($1)');
 
@@ -256,8 +255,7 @@ class Outline {
     );
 
     for (const child of children) {
-      // oxlint-disable-next-line visor/comments -- Chrome's tree says a label twice
-      // A field's label is its name too.
+      // oxlint-disable-next-line visor/comments -- Chrome's tree says a field's label twice, as its text and as its name
       if (child.item.role === 'text' && said.has(child.item.name)) continue;
 
       this.write(child, depth, run ?? repeating.get(child.item.role));

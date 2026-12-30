@@ -14,8 +14,7 @@ extension CalendarList {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- the server's fallback, which the phone can't see
-  /// The server sends a new event to Visor instead of a calendar whose whole source is hidden.
+  // oxlint-disable-next-line visor/comments -- the server sends a new event to Visor instead of a calendar whose whole source is hidden
   public func newEventChoices(hidden: Set<String>) -> [CalendarInfo] {
     calendars.filter { $0.writable && !hidden.contains($0.source) }
   }

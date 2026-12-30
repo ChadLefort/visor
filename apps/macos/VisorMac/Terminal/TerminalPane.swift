@@ -128,9 +128,7 @@ private struct TerminalFailureView: View {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- the canvas draws no background, so the window's opacity shows through
-/// The canvas leaves its default background to what is behind it, so it follows the window's opacity like every
-/// other layer: a pane's own surface inside a pane, and this where the terminal stands alone.
+// oxlint-disable-next-line visor/comments -- the canvas draws no background, so what is behind it shows with the window's opacity: a pane's own surface, or this where it stands alone
 private struct TerminalBackdrop: View {
   let palette: TerminalPalette
 
@@ -270,9 +268,7 @@ private struct TerminalSurface: NSViewRepresentable {
     canvas.send = { [weak session] in session?.send($0) }
     canvas.sendTurns = { [weak session] in session?.scroll($0) }
     canvas.paste = { [weak session] in session?.paste($0) }
-    // oxlint-disable-next-line visor/comments -- the server replays a shell's output at the width it was printed
-    // The stream opens once the canvas knows its size, so a shell that was already running replays into a
-    // terminal as wide as the one it printed to, not into the 80 columns a terminal has before it is laid out.
+    // oxlint-disable-next-line visor/comments -- the server replays a shell at the width it was printed, so the stream opens once the canvas has its size, not at the default 80 columns
     canvas.onResize = { [weak session] in
       session?.resized(columns: $0, rows: $1)
       session?.start()

@@ -3,8 +3,7 @@ import Foundation
 public struct PushSettings: Decodable, Sendable, Hashable {
   public let devices: [PushDevice]
   public let apns: Bool
-  // oxlint-disable-next-line visor/comments -- what the server means by a missing relayUrl
-  /// Absent only when the server has no push relay, not when iPhone notifications are off.
+  // oxlint-disable-next-line visor/comments -- absent only when the server has no push relay, not when iPhone notifications are off
   public let relayUrl: URL?
   public let forward: String?
   public let error: String?
@@ -122,8 +121,7 @@ extension VisorClient {
     return try await get(Contract.shared.pushEndpoints.dismissed, as: Answer.self).ids
   }
 
-  // oxlint-disable-next-line visor/comments -- the server overrides this default
-  /// How often a page says what it shows until the server answers how often it wants to hear.
+  // oxlint-disable-next-line visor/comments -- how often a page says what it shows until the server answers how often it wants to hear
   public static var presenceEvery: Duration { .milliseconds(Contract.shared.presenceEveryMs) }
 
   @discardableResult

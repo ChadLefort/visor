@@ -13,8 +13,7 @@ const sectionOrderDoc = ownerDoc<{ sections: Record<string, string[]> }>(
 );
 
 export const readSectionOrder = async (feature: FeatureContext): Promise<SavedOrder> =>
-  // oxlint-disable-next-line visor/comments -- Pi Durable snapshots stop reading once settled
-  // A plain copy, so it still reads once the snapshot settles.
+  // oxlint-disable-next-line visor/comments -- a plain copy, as Pi Durable snapshots stop reading once settled
   structuredClone((await sectionOrderDoc.read(feature))?.sections ?? {});
 
 export const createSectionContext = (

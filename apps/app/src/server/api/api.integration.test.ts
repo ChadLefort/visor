@@ -686,8 +686,7 @@ describe('manual assigned Jira HTTP actions', () => {
   });
 });
 
-// oxlint-disable-next-line visor/comments -- the auth guard answers unknown paths like guarded ones
-// An unknown /api path is refused the same way, so each route is also asked signed in, to show it's there.
+// oxlint-disable-next-line visor/comments -- an unknown /api path is refused the same way, so each route is also asked signed in, to show it's there
 const GUARDED: (readonly ['GET' | 'POST', string])[] = [
   ['GET', '/api/dashboard'],
   ['GET', '/api/events'],

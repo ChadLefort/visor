@@ -132,8 +132,7 @@ const studio = async (args: string[]) => {
   console.log('Drizzle Studio can change and delete data in this database.');
   await owned(() =>
     withPinnedProfile({ database }, (profile) =>
-      // oxlint-disable-next-line visor/comments -- the SQLite driver decodes % in a database path
-      // A file URL, not the path: the driver decodes `%` in a path, which could name another file.
+      // oxlint-disable-next-line visor/comments -- a file URL, since the SQLite driver decodes `%` in a path, which could name another file
       runDrizzleKit(['studio', '--host', '127.0.0.1'], pathToFileURL(profile.path).href),
     ),
   );

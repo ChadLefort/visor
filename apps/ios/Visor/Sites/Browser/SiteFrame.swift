@@ -16,13 +16,10 @@ final class DesktopZoom {
   func look(at point: CGPoint) { frame?.look(at: point) }
 }
 
-// oxlint-disable-next-line visor/comments -- WebKit shapes a page like the web view it draws in
-/// Holds the page. The phone layout fills it. A desktop layout gets a window the size of a desktop screen, since
-/// WebKit shapes a page's window like the web view it draws in, and the screen shows whole and zooms up to 100%.
+// oxlint-disable-next-line visor/comments -- WebKit shapes a page like its web view, so a desktop layout gets a desktop-sized one, shown whole and zooming up to 100%
 final class SiteFrame: UIView, UIScrollViewDelegate, UIGestureRecognizerDelegate {
   let web: WKWebView
-  // oxlint-disable-next-line visor/comments -- WebKit draws a CSS pixel as a point at 100%
-  /// The desktop screen in points, the page's CSS pixels at 100%, or nil for the phone layout.
+  // oxlint-disable-next-line visor/comments -- the desktop screen in points, which are the page's CSS pixels at 100%, or nil for the phone layout
   var screen: CGSize? {
     didSet { if screen != oldValue { arrange() } }
   }
@@ -74,8 +71,7 @@ final class SiteFrame: UIView, UIScrollViewDelegate, UIGestureRecognizerDelegate
       return
     }
 
-    // oxlint-disable-next-line visor/comments -- WebKit insets the phone layout under the bars itself
-    // The phone layout runs under the bars and insets itself; the screen keeps clear of them instead.
+    // oxlint-disable-next-line visor/comments -- WebKit insets the phone layout under the bars itself; the desktop screen keeps clear of them instead
     let area = bounds.inset(by: safeAreaInsets)
 
     guard area.width > 0, area.height > 0, !zoom.isZooming, !zoom.isZoomBouncing else { return }
@@ -105,9 +101,7 @@ final class SiteFrame: UIView, UIScrollViewDelegate, UIGestureRecognizerDelegate
     setNeedsLayout()
   }
 
-  // oxlint-disable-next-line visor/comments -- WebKit adds and replaces its pinch recognizer as a page's zoom changes
-  // WebKit makes the page's pinch only once a page can zoom, and may make another, so each touch puts the page's
-  // pinch and drags behind the screen's before a gesture sees it.
+  // oxlint-disable-next-line visor/comments -- WebKit adds its pinch once a page can zoom and may replace it, so each touch puts the page's pinch and drags behind the screen's
   override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
     if screen != nil { zoom.lead(web) }
 
@@ -124,8 +118,7 @@ final class SiteFrame: UIView, UIScrollViewDelegate, UIGestureRecognizerDelegate
     refreshPreview()
   }
 
-  // oxlint-disable-next-line visor/comments -- WebKit's double tap zooms inside its own window
-  // WebKit's own double tap would zoom the page inside its window.
+  // oxlint-disable-next-line visor/comments -- WebKit's own double tap would zoom the page inside its window
   func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
     (other as? UITapGestureRecognizer)?.numberOfTapsRequired == 2 && other.view?.isDescendant(of: web) == true
   }

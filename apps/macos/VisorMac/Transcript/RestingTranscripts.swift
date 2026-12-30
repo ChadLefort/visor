@@ -66,8 +66,7 @@ final class RestingTranscripts {
     return leaving.firstIndex { $0.id == id && $0.deck === deck }.map { leaving.remove(at: $0) }
   }
 
-  // oxlint-disable-next-line visor/comments -- opening a chat always goes to its latest message
-  /// A chat opens at its latest message, so one left further up has none of the rows it needs next.
+  // oxlint-disable-next-line visor/comments -- opening a chat always goes to its latest message, so one left further up has none of the rows it needs next
   func rest(_ transcript: KeptTranscript) {
     transcript.rest()
 

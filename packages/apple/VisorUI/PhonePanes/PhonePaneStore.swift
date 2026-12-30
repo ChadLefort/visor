@@ -15,8 +15,7 @@
     let id: PaneID
     fileprivate(set) var navigation: Navigation
     var waiting = false
-    // oxlint-disable-next-line visor/comments -- NavigationStack builds a page again when its value in the path changes
-    /// Where a page has gone since it opened, by what it was opened with, which is what the path keeps.
+    // oxlint-disable-next-line visor/comments -- NavigationStack rebuilds a page when its path value changes, so the path keeps what it opened with and this where it went
     var turned: [Route: Route] = [:]
     private var asked: Asked?
 
@@ -48,8 +47,7 @@
 
     var isClosing: Bool { next?.panes.contains(pane) == false }
 
-    // oxlint-disable-next-line visor/comments -- the keyboard and a filled screen both draw a page's title over the other pane's half
-    /// Whether the finger has left where it picked the pane up, which can already be over the other pane.
+    // oxlint-disable-next-line visor/comments -- a keyboard or a filled screen can put the finger over the other pane before it has moved
     fileprivate var carried: Bool { hypot(point.x - start.x, point.y - start.y) > Self.reach }
 
     fileprivate init(_ pane: PaneID?, at point: CGPoint, wasFilled: Bool) {
@@ -70,8 +68,7 @@
 
     private(set) var layout: PhonePaneLayout
     private(set) var panes: [PhonePane]
-    // oxlint-disable-next-line visor/comments -- Observation tells every reader of a property about any write to it
-    /// Stored apart from `layout`, so dragging a divider doesn't redraw every page that reads where the app is.
+    // oxlint-disable-next-line visor/comments -- apart from `layout`, since Observation would redraw every page that reads where the app is while a divider is dragged
     private(set) var focused: PhonePane
     var window = PhoneWindow()
     var keyboard: Double?
@@ -109,8 +106,7 @@
       return layout.workspace.focusOrder.filter { $0 != id && shown.contains($0) }.compactMap(pane)
     }
 
-    // oxlint-disable-next-line visor/comments -- SwiftUI keeps the text typed in each page apart
-    /// Goes to the pane that already shows a chat, since one chat in two panes would keep two drafts of the same reply.
+    // oxlint-disable-next-line visor/comments -- one chat in two panes would keep two drafts of the same reply, so this goes to the pane that already shows it
     func goToPane(showing route: Route?, besides navigation: Navigation?) -> Bool {
       guard let chat = route?.chat, let pane = panes.first(where: { $0.route?.chat == chat }),
         pane.navigation !== navigation
@@ -284,8 +280,7 @@
       if focused.asking == .empty { focused.asking = nil }
     }
 
-    // oxlint-disable-next-line visor/comments -- several pages building at once would hold up the app's first frame
-    /// Builds the restored panes behind the focused one, each in a pass of its own.
+    // oxlint-disable-next-line visor/comments -- several panes building at once would hold up the app's first frame, so each builds in a pass of its own
     func buildWaiting() async {
       for pane in panes where pane.waiting {
         await Task.yield()
@@ -347,9 +342,7 @@
       return Kept(layout: layout.without(empty), pages: Dictionary(uniqueKeysWithValues: pages))
     }
 
-    // oxlint-disable-next-line visor/comments -- a pane whose id changes builds its tab view again
-    /// Shows another Visor's panes, or one at Home. The focused pane stays and only turns to other pages, so its tabs
-    /// aren't built again, and the rest get ids of their own.
+    // oxlint-disable-next-line visor/comments -- a pane whose id changes builds its tabs again, so the focused pane stays and only turns to other pages
     private func take(_ kept: Kept?) {
       var layout = kept?.layout ?? PhonePaneLayout(pane: focused.id)
       var others: [PhonePane] = []

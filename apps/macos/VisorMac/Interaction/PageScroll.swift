@@ -238,8 +238,7 @@ final class PageScrollView<Content: View>: NSScrollView, PageScrolling {
     if window?.firstResponder === room { window?.makeFirstResponder(nil) }
   }
 
-  // oxlint-disable-next-line visor/comments -- NSWindow hit tests a press once before it sends it, also one that only brings it forward, and SwiftUI keeps the ones a gesture wants
-  /// A press anywhere on the page gives it the keys, unless what was pressed takes them.
+  // oxlint-disable-next-line visor/comments -- NSWindow hit tests each press once, even one that only brings it forward, and SwiftUI keeps those a gesture wants, so the page takes the keys here
   override func hitTest(_ point: NSPoint) -> NSView? {
     let hit = super.hitTest(point)
 
@@ -264,8 +263,7 @@ final class PageScrollView<Content: View>: NSScrollView, PageScrolling {
     perform(#selector(settle), with: nil, afterDelay: Self.rest, inModes: [.common])
   }
 
-  // oxlint-disable-next-line visor/comments -- moving an NSHostingView in its window updates every view in it
-  /// Has AppKit and SwiftUI put the page where it's drawn, which hovering and clicking go by.
+  // oxlint-disable-next-line visor/comments -- moving an NSHostingView updates every view in it, so only this tells AppKit and SwiftUI where the page is drawn, which hover and clicks go by
   @objc func settle() {
     NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(settle), object: nil)
 
@@ -311,9 +309,7 @@ final class PageScrollView<Content: View>: NSScrollView, PageScrolling {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- AppKit sends mouse moves straight to the views its tracking areas name
-  /// Until the page settles, the pointer is over something else than AppKit thinks: a press settles it first, and
-  /// moves wait for it.
+  // oxlint-disable-next-line visor/comments -- AppKit sends mouse moves straight to tracked views, which are out of place until the page settles: a press settles it first, and moves wait
   private func watchPointer() {
     guard pointer == nil else { return }
 

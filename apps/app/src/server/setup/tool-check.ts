@@ -53,8 +53,7 @@ const setupCli = ({ bundled, ownCli }: ToolSetup) => {
 const TOOLS: Record<SetupTool, ToolSpec> = {
   git: { install: 'xcode-select --install' },
   gh: {
-    // oxlint-disable-next-line visor/comments -- gh added --active in 2.57, and Ubuntu 24.04 and Debian 13 have older ones
-    // Another account's expired sign-in fails the plain one, so it's only for a gh without --active.
+    // oxlint-disable-next-line visor/comments -- another account's expired sign-in fails the plain one, which is only for a gh older than 2.57, without --active, as on Ubuntu 24.04
     signIn: [
       ['auth', 'status', '--active'],
       ['auth', 'status'],
@@ -73,8 +72,7 @@ const LINUX_PACKAGES: { manager: string; install: string; packages: Packages }[]
     install: 'brew install',
     packages: { gh: 'gh' },
   },
-  // oxlint-disable-next-line visor/comments -- which gh versions Ubuntu and Debian package
-  // No gh: Ubuntu 24.04 has 2.45 and Debian 13 has 2.46, and `auth status --active` came in 2.57.
+  // oxlint-disable-next-line visor/comments -- no gh, as Ubuntu 24.04 has 2.45 and Debian 13 has 2.46, and `auth status --active` came in 2.57
   { manager: 'apt', install: 'sudo apt install', packages: { git: 'git' } },
   { manager: 'dnf', install: 'sudo dnf install', packages: { git: 'git', gh: 'gh' } },
   { manager: 'pacman', install: 'sudo pacman -S', packages: { git: 'git', gh: 'github-cli' } },

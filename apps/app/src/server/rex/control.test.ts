@@ -5,8 +5,7 @@ import { eventually } from '@visor/testing/eventually.fixture';
 import { rexFixture } from './bridge.fixture';
 import { AnySchema, openControl } from './control';
 
-// oxlint-disable-next-line visor/comments -- Bun's fake timers stop Bun.sleep
-// Fake timers stop Bun.sleep, which `eventually` polls with, so this waits on setImmediate instead.
+// oxlint-disable-next-line visor/comments -- fake timers stop Bun.sleep, which `eventually` polls with, so this waits on setImmediate instead
 const heard = async (check: () => boolean) => {
   while (!check()) {
     await new Promise((resolve) => {

@@ -3,10 +3,7 @@ import ImageIO
 import UniformTypeIdentifiers
 
 extension ImageAttachment {
-  // oxlint-disable-next-line visor/comments -- a share extension's memory can't hold a large photo decoded whole
-  /// A picture as a JPEG the server takes, read without decoding it whole: ImageIO draws it no larger
-  /// than the server's image side on its longest edge, so a share extension's small memory holds even
-  /// a large photo, then the quality steps down until its base64 fits the server's limit.
+  // oxlint-disable-next-line visor/comments -- a share extension can't hold a large photo decoded whole, so ImageIO draws it small, then quality drops until its base64 fits the limit
   public static func shrunk(_ source: CGImageSource) -> ImageAttachment? {
     thumbnail(source, side: AttachmentLimits.server.imageSide).flatMap(encoded)
   }

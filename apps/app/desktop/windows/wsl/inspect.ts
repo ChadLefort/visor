@@ -85,8 +85,7 @@ const look = async (wsl: Wsl, account: LinuxAccount) => {
   };
 };
 
-// oxlint-disable-next-line visor/comments -- WSL opens an imported or brand new distro as root
-/** Never root: such a distro is used as its first ordinary user, and one without any needs a user. */
+// oxlint-disable-next-line visor/comments -- WSL opens an imported or brand new distro as root, so its first ordinary user is used instead, and one without any needs a user
 export const inspectDistro = async (
   wsl: Wsl,
   distro: string,

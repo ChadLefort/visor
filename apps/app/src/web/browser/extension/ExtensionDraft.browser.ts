@@ -34,8 +34,7 @@ test('ordinary web pages and linked PWA frames never register as desktop receive
   expect(draft.receivers()).toEqual([]);
 });
 
-// oxlint-disable-next-line visor/comments -- happy-dom decodes no images
-// The drafting rules are in ExtensionDraft.test.tsx; only Chrome decodes what a send carries.
+// oxlint-disable-next-line visor/comments -- happy-dom decodes no images, so only Chrome can check what a send carries; the drafting rules are in ExtensionDraft.test.tsx
 test("a send carries each pick's screenshot as an image Chrome can draw", async ({
   page,
   openExtensionDraft,

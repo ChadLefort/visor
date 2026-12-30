@@ -184,9 +184,7 @@ private struct GithubTop: View {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- NSTableView widens its column to its widest row
-  /// The controls ride in the list as a row, and a row wider than the list widens the list's whole table, drawing every
-  /// row past both edges of the pane, so when they don't fit on one line the tabs scroll and the filters wrap.
+  // oxlint-disable-next-line visor/comments -- a row wider than the list widens its whole table past both edges of the pane, so when short of room the tabs scroll and filters wrap
   private var pageControls: some View {
     ViewThatFits(in: .horizontal) {
       HStack(spacing: Space.md) {

@@ -87,8 +87,7 @@ case "front":
 case "restore":
   if let pid = Int32(arguments[2]) { NSRunningApplication(processIdentifier: pid)?.activate() }
 case "trusted":
-  // oxlint-disable-next-line visor/comments -- AXIsProcessTrustedWithOptions can put up a permission prompt
-  // This call only reads the permission and never asks for it.
+  // oxlint-disable-next-line visor/comments -- AXIsProcessTrustedWithOptions can put up a permission prompt; this only reads the permission
   exit(AXIsProcessTrusted() ? 0 : 1)
 case "screen":
   // oxlint-disable-next-line visor/comments -- NSScreen.screens[0] has the menu bar; the Dock may cover a window, the menu bar can't

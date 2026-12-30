@@ -388,8 +388,7 @@ type PaneRefreshState = {
   getStatus: () => RexStatus | undefined;
   rebindWatcher: (dir: string, filePath?: string, extraPaths?: readonly string[]) => void;
   scheduleRefresh: () => void;
-  // oxlint-disable-next-line visor/comments -- what Rex reports
-  /** Rex says a pane is blocked, but not when it moves on to its next prompt. */
+  // oxlint-disable-next-line visor/comments -- Rex says a pane is blocked, but not when it moves on to its next prompt
   followScreen: () => void;
   screenReplies: () => readonly string[];
 };

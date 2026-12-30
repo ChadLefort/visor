@@ -252,8 +252,7 @@ extension TextVim {
 }
 
 enum ComposerPasteBridge {
-  // oxlint-disable-next-line visor/comments -- apps often put an image of copied text on the pasteboard too
-  // Copied text stays text, though apps often copy a picture of it too; copied files attach.
+  // oxlint-disable-next-line visor/comments -- apps often put an image of copied text on the pasteboard too, so copied text stays text; copied files attach
   static func attaches(_ board: NSPasteboard, _ intake: ComposerIntake) -> Bool {
     guard intake.accepts(board) else { return false }
 

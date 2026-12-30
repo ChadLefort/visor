@@ -36,12 +36,7 @@ export const firstAnswer = async (
 
 const SIGNALS = ['SIGINT', 'SIGTERM'] as const;
 
-// oxlint-disable-next-line visor/comments -- a terminal's Ctrl-C reaches only its own process group
-/**
- * The backend runs in its own process group, so a check stopped by Ctrl-C would leave it running
- * from a folder that's about to be deleted. Until released, a signal cleans up first and then exits
- * as the signal would have.
- */
+// oxlint-disable-next-line visor/comments -- the backend has its own process group, so Ctrl-C would leave it running in a folder about to be deleted; until released, signals clean up first
 export const stopOnSignals = (cleanUp: () => Promise<void>) => {
   let stopping = false;
 

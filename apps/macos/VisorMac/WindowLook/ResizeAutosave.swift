@@ -12,9 +12,7 @@ private struct ResizeAutosave: NSViewRepresentable {
 }
 
 extension NSSplitView {
-  // oxlint-disable-next-line visor/comments -- DrawerWidths owns the sidebar split width; AppKit's autosave writes UserDefaults and can misplace the toolbar separator if restored
-  /// Clears AppKit's autosave name on the sidebar NavigationSplitView so programmatic column toggles never write
-  /// UserDefaults or restore stale divider positions over the titlebar.
+  // oxlint-disable-next-line visor/comments -- DrawerWidths owns the sidebar width; AppKit's autosave writes UserDefaults and restores stale dividers that misplace the toolbar separator
   func dropSidebarAutosave() {
     guard let name = autosaveName, name.contains(Self.sidebarAutosave) else { return }
 

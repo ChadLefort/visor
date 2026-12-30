@@ -65,8 +65,7 @@ const createTray = (choose: (event: unknown) => void) => {
 
     tray.setVisible(true);
 
-    // oxlint-disable-next-line visor/comments -- Electrobun keeps every menu it was ever given
-    // So only a menu that says something new is sent.
+    // oxlint-disable-next-line visor/comments -- Electrobun keeps every menu it was ever given, so only one that says something new is sent
     if (signature === shown) return;
 
     shown = signature;
@@ -80,7 +79,6 @@ const createTray = (choose: (event: unknown) => void) => {
       tray?.setImage(icon);
     },
     // oxlint-disable-next-line visor/comments -- the taskbar loses every icon when Explorer restarts, and Electrobun doesn't add its own again
-    /** Adds the icon again if it should be there. */
     putBack: () => {
       if (!tray?.visible) return;
 

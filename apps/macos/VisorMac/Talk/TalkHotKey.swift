@@ -1,8 +1,7 @@
 import Carbon.HIToolbox
 import SwiftUI
 
-// oxlint-disable-next-line visor/comments -- Carbon hot keys need no Accessibility permission
-/// Carbon's hot keys need no Accessibility permission, which a global key monitor would.
+// oxlint-disable-next-line visor/comments -- Carbon hot keys need no Accessibility permission, which a global key monitor would
 enum TalkHotKey {
   private(set) static var label: String?
   private(set) static var shortcut: KeyboardShortcut?

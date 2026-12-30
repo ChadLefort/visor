@@ -12,9 +12,7 @@
   }
 
   extension View {
-    // oxlint-disable-next-line visor/comments -- a style above a List also draws the arrow a sidebar section hides
-    /// Folds from the label as well as the arrow. Goes on each group, since a style set above a sidebar's list also
-    /// brings back the arrow that `collapsible(false)` hides on its sections.
+    // oxlint-disable-next-line visor/comments -- goes on each group: set above a sidebar's list, it also brings back the arrow `collapsible(false)` hides on its sections
     func foldsFromLabel() -> some View { disclosureGroupStyle(FoldStyle()) }
   }
 

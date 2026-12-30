@@ -30,8 +30,7 @@ const logger = getLogger(['visor', 'vm-models']);
 
 const FAILED = 'Visor on your computer couldn’t run this model.';
 
-// oxlint-disable-next-line visor/comments -- pi-claude-code and other providers keep a session's state under this name
-/** A session no other VM and no chat on this computer can have, whatever name the VM gives. */
+// oxlint-disable-next-line visor/comments -- pi-claude-code and other providers keep a session's state under this name, so no other VM and no chat here may share it
 const sessionFor = (vm: string, sessionId: string) =>
   `vm-${createHash('sha256').update(vm).digest('hex').slice(0, 12)}-${sessionId}`;
 
@@ -126,8 +125,7 @@ const sentAs = (event: AssistantMessageEvent): Sent | undefined => {
         : undefined;
     }
     case 'done':
-      // oxlint-disable-next-line visor/comments -- how pi-ai's deferred replies work
-      // Nothing asks for a deferred reply, which only the provider that made it could fetch later.
+      // oxlint-disable-next-line visor/comments -- nothing asks for a deferred reply, which only the provider that made it could fetch later
       if (event.reason === 'deferred') return refusal(FAILED);
 
       return {

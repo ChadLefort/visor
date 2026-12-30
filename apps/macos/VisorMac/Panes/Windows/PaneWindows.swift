@@ -19,9 +19,7 @@ final class PaneWindows: NSObject, NSWindowDelegate {
   private var dragUp: Any?
   private var dragEscape: Any?
   private var dragPoll: Timer?
-  // oxlint-disable-next-line visor/comments -- an NSHostingView made during a SwiftUI update sends its toolbar to that scene
-  /// What a pane's page reads from the main window. It arrives during the main window's update, and a view made
-  /// then would send its toolbar items to the main window's toolbar, so the windows wait for the update to end.
+  // oxlint-disable-next-line visor/comments -- an NSHostingView made during a SwiftUI update sends its toolbar items to that scene's window, so the pane windows wait for the update to end
   var environment: PaneEnvironment? {
     didSet {
       if oldValue == nil { Task { @MainActor in reconcile() } }
@@ -64,9 +62,7 @@ final class PaneWindows: NSObject, NSWindowDelegate {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- AppKit leaves a Space behind when a full-screen window is closed
-  /// A full-screen window leaves full screen first: closed where it is, AppKit keeps its Space with nothing in it.
-  /// Only a dock that takes the keys brings the main window to the front.
+  // oxlint-disable-next-line visor/comments -- AppKit leaves an empty Space behind when a full-screen window is closed, so it leaves full screen first; only a dock with `keys` raises main
   func dock(_ pane: PaneID, to target: PaneDropTarget?, keys: Bool) async -> Bool {
     guard let window = windows[pane] else { return false }
 
@@ -435,8 +431,7 @@ final class PaneWindows: NSObject, NSWindowDelegate {
 
   func windowDidFailToExitFullScreen(_ window: NSWindow) { (window as? PaneWindow)?.leftFullScreen() }
 
-  // oxlint-disable-next-line visor/comments -- AppKit reports a window's frame over and over while it is dragged
-  /// AppKit reports the frame all through a drag, so it's kept once the window has been still for a moment.
+  // oxlint-disable-next-line visor/comments -- AppKit reports a window's frame all through a drag, so it's kept once the window has been still for a moment
   private func placed(_ window: PaneWindow?) {
     guard let window else { return }
 

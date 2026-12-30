@@ -21,8 +21,7 @@
 
       content
         .floatingGlass(Palette.panel, in: shape, opaque: true)
-        // oxlint-disable-next-line visor/comments -- text fields under a glassEffect draw their placeholder dimmer, even with no glass
-        // Keeps the search fields' placeholder as quiet as the system draws it on glass.
+        // oxlint-disable-next-line visor/comments -- a glassEffect, even with no glass, keeps the search fields' placeholder as dim as the system draws it on glass
         .glassEffect(.identity, in: shape)
         .overlay { shape.strokeBorder(Palette.text.opacity(0.12)) }
     }
@@ -30,8 +29,7 @@
 
   enum GlassBacking {
     case page
-    // oxlint-disable-next-line visor/comments -- an NSVisualEffectView blending behind the window draws over the window's own background
-    /// The desktop, for a panel beside the page with only the window's flat background under it.
+    // oxlint-disable-next-line visor/comments -- the desktop, for a panel beside the page: blending behind the window draws over the window's own flat background
     case desktop
   }
 
@@ -52,8 +50,7 @@
     let fill: Color
     let shape: S
     let backing: GlassBacking
-    // oxlint-disable-next-line visor/comments -- Liquid Glass lights every edge of its shape
-    /// Edges the glass runs past, where the caller's clip cuts off the light along its rim.
+    // oxlint-disable-next-line visor/comments -- Liquid Glass lights every edge of its shape, so it runs past these and the caller's clip cuts off the light along the rim
     let edges: Edge.Set
     let opaque: Bool
     @Environment(\.colorScheme) private var scheme
@@ -84,8 +81,7 @@
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- NSPopover draws its own glass
-  /// The system draws a popover's glass, so this only washes it. The fills reach into the safe area, under the arrow.
+  // oxlint-disable-next-line visor/comments -- NSPopover draws its own glass, so this only washes it; the fills reach into the safe area, under the arrow
   private struct PopoverGlass: ViewModifier {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var plain

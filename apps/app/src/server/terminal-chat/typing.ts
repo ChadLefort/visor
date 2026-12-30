@@ -21,9 +21,7 @@ const STILL_MS = 200;
 // A new session draws its input box only once it has started, and Claude Code reads a pasted
 // image path before it shows the image. Either can take seconds.
 const COMPOSER_MS = 5000;
-// oxlint-disable-next-line visor/comments -- how Claude Code behaves in a long session or on a busy machine
-// Claude Code can go seconds without redrawing and still take what was typed, all at once, when it
-// gets to it. The last wait is for that: giving up early reports a message that arrives as lost.
+// oxlint-disable-next-line visor/comments -- Claude Code can go seconds without redrawing, then take all that was typed, so giving up before the last wait reports a sent message as lost
 const PASTE_MS = 10_000;
 const ENTER_WAITS_MS = [1500, 1500, 8000];
 

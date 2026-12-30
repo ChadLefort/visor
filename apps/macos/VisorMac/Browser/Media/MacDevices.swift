@@ -3,8 +3,7 @@ import VisorKit
 
 enum MacDevices {
   #if DEBUG
-    // oxlint-disable-next-line visor/comments -- a test that reaches the real devices makes macOS ask for them
-    /// What a test has macOS refuse, while pages get Chromium's made-up devices and macOS is never asked.
+    // oxlint-disable-next-line visor/comments -- a test that reaches the real devices makes macOS ask, so it names what macOS refuses while pages get Chromium's made-up devices
     static var fakeRefusals: Set<PageDevice>? = UserDefaults.standard.bool(forKey: "VisorFakeMedia") ? [] : nil
 
     static var areFake: Bool { fakeRefusals != nil }

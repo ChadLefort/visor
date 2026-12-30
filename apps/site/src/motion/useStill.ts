@@ -22,12 +22,7 @@ const subscribe = (onChange: () => void) => {
   };
 };
 
-// oxlint-disable-next-line visor/comments -- React compares the first client render with the static page
-/**
- * Whether the page holds still, because the visitor's system asks for reduced motion or they paused
- * it here. The static page renders as if not, and hydration matches it before the first client
- * render takes the real value.
- */
+// oxlint-disable-next-line visor/comments -- the static page renders as if motion is on, and hydration must match it before the first client render takes the real value
 export const useStill = () =>
   useSyncExternalStore(
     subscribe,

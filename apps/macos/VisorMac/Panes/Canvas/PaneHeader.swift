@@ -324,9 +324,7 @@ struct PaneMenu: View {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- SwiftUI redraws every reader of an environment value each time it changes
-/// What the header's room allows, read from its own width, so dragging a divider redraws the header only when this
-/// changes instead of on every frame the pane's width does.
+// oxlint-disable-next-line visor/comments -- SwiftUI redraws every reader of an environment value when it changes, so a divider drag redraws the header only when what fits changes
 nonisolated private struct HeaderFit: Equatable, Sendable {
   var showSubtitle = false
   var preferSubtitle = false

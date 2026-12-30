@@ -2,18 +2,13 @@ import AppKit
 import SwiftUI
 import VisorKit
 
-// oxlint-disable-next-line visor/comments -- a hosting view taken out of its parent view loses its SwiftUI state, also when put back in the same window
-/// The transcripts of one conversation page. Each is added to the page's stage once and hidden while another chat
-/// shows, so a chat that was open a moment ago finds its rows built. The page's transcript list hands the shown one
-/// its rows and its place.
+// oxlint-disable-next-line visor/comments -- a hosting view taken out of its parent loses its SwiftUI state, even if put back, so each transcript is added to the stage once, then hidden
 final class TranscriptDeck {
   private(set) lazy var stage = TranscriptStage { [weak self] in self?.placeShown() }
   private var shown: KeptTranscript?
   private weak var slot: TranscriptSlot?
 
-  // oxlint-disable-next-line visor/comments -- SwiftUI updates a view once more after the view replacing it was made, then takes it down
-  /// The chat's transcript in the slot's place, made when none is kept for it. `seen` is whether the page itself can
-  /// be seen. Nothing for a slot another has taken over from, whose page is on its way out.
+  // oxlint-disable-next-line visor/comments -- SwiftUI updates a replaced view once more before taking it down, so a slot another took over from shows nothing; `seen` is the page's visibility
   func show<Parts: AnyObject>(
     _ scroll: TranscriptScroll, in slot: TranscriptSlot, seen: Bool,
     make: (WindowVisibility) -> (TranscriptController, Parts)
@@ -113,9 +108,7 @@ final class TranscriptStage: NSViewController {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- AppKit asks the view in front what a press lands on, and takes any view of the window for an answer
-/// Where a page's transcript list lies. The transcript itself is drawn on the page's stage, behind what the page
-/// puts in front of it, and takes this view's place and the presses that land on it.
+// oxlint-disable-next-line visor/comments -- the transcript lies on the page's stage, behind what covers it; AppKit takes any view of the window as a hit, so this slot passes presses to it
 final class TranscriptSlot: NSView {
   weak var deck: TranscriptDeck?
   fileprivate var left = false
@@ -146,8 +139,7 @@ private struct TranscriptStageView: NSViewControllerRepresentable {
 
   func updateNSViewController(_ stage: TranscriptStage, context: Context) {}
 
-  // oxlint-disable-next-line visor/comments -- AppKit adds up the constraints of every row to find a view's own size
-  /// The stage takes the space it is given. Without an answer AppKit goes through every row's views for one.
+  // oxlint-disable-next-line visor/comments -- without an answer AppKit adds up the constraints of every row to find the stage's size
   func sizeThatFits(
     _ proposal: ProposedViewSize, nsViewController: TranscriptStage, context: Context
   ) -> CGSize? {
@@ -164,9 +156,7 @@ extension EnvironmentValues {
 }
 
 extension View {
-  // oxlint-disable-next-line visor/comments -- SwiftUI throws a view's AppKit views away when the view's id changes
-  /// Keeps the transcripts of the chats shown in this view, which goes around what changes with the chat.
-  /// `covered` hides them as the pane they belong to is hidden.
+  // oxlint-disable-next-line visor/comments -- SwiftUI drops a view's AppKit views when its id changes, so this goes around what changes with the chat; `covered` hides them with their pane
   func keepsTranscripts(covered: Bool = false) -> some View { modifier(TranscriptsKept(covered: covered)) }
 }
 
@@ -175,8 +165,7 @@ private struct TranscriptsKept: ViewModifier {
   @State private var deck = TranscriptDeck()
 
   func body(content: Content) -> some View {
-    // oxlint-disable-next-line visor/comments -- an id on a SwiftUI view also builds the modifiers around it again, up to the next container
-    // The stack keeps the stage in the window when the id of the chat inside it changes.
+    // oxlint-disable-next-line visor/comments -- an id on a SwiftUI view also rebuilds the modifiers around it, up to the next container, so this stack keeps the stage in the window
     ZStack { content }
       .environment(\.transcriptDeck, deck)
       .background {

@@ -139,8 +139,7 @@ test("a diagram loads Visor's own copy of Mermaid, never a CDN's, on an opaque o
   expect(html).toContain(`<script src="${MERMAID_SCRIPT_PATH}"></script>`);
   expect(html).not.toContain('jsdelivr');
   expect(html).toContain('<pre class="mermaid">graph TD; A--&gt;B</pre>');
-  // oxlint-disable-next-line visor/comments -- browser behavior, checked in WebKit and Chromium
-  // `'self'` names Visor's address, which WebKit and Chromium both match from the sandboxed page.
+  // oxlint-disable-next-line visor/comments -- `'self'` names Visor's address, which WebKit and Chromium both match from the sandboxed page
   expect(policy).toContain("script-src 'self' ");
   expect(policy).toContain('sandbox allow-scripts');
   expect(policy).not.toContain('allow-same-origin');

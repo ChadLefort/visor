@@ -49,8 +49,7 @@ const marksOf = (entry: Entry) =>
     .map((block) => block.id || block.tool_use_id || (block.text || block.thinking).trim())
     .filter(Boolean);
 
-// oxlint-disable-next-line visor/comments -- Claude Code records the same message as text, then as blocks
-/** A message taken mid-turn, as blocks however it comes, so it keeps one id wherever it is read. */
+// oxlint-disable-next-line visor/comments -- Claude Code records the same message as text, then as blocks, so it's always read as blocks to keep one id
 export const messageBlocks = (content: unknown, images: readonly Block[] = []) =>
   typeof content === 'string' ? [{ type: 'text', text: content }, ...images] : content;
 

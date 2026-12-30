@@ -42,8 +42,7 @@ export const imageProvider: Provider = {
 
 const runtimes = createPromiseCache<string, ModelRuntime>();
 
-// oxlint-disable-next-line visor/comments -- ModelRuntime fixes its AuthStorage path when created
-// A runtime reads Pi's directory once, when it's made, so one directory never reads another's sign-in.
+// oxlint-disable-next-line visor/comments -- a ModelRuntime reads Pi's directory once, when it's made, so each directory has its own and never reads another's sign-in
 const imageRuntime = () =>
   runtimes.read(piAgentDir(), async () => {
     const { ModelRuntime } = await import('@earendil-works/pi-coding-agent');

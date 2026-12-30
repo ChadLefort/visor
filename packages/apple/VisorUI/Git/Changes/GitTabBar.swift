@@ -4,8 +4,7 @@ import SwiftUI
   extension View {
     func hidesTabBar() -> some View { self }
 
-    // oxlint-disable-next-line visor/comments -- AppKit menu bezel clips multi-line labels
-    /// A Mac menu boxes its label in a bezel a line tall, which clips the branch's two lines, so it draws as the row.
+    // oxlint-disable-next-line visor/comments -- a Mac menu's bezel is a line tall and clips the branch's two lines, so it draws as the row
     func branchMenuLook() -> some View {
       menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).padding(Space.xs).rowHighlight()
     }

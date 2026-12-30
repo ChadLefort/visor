@@ -85,9 +85,7 @@ const KINDS = {
   'mac wakeups': { unit: 'count', relative: 0.2, absolute: 20 },
   'mac memory': { unit: 'B', relative: 0.1, absolute: 8 * 1024 * 1024 },
   'mac size': { unit: 'B', relative: 0.01, absolute: 64 * 1024 },
-  // oxlint-disable-next-line visor/comments -- a p50 at the display refresh is stable to the microsecond
-  // A p50 at the display's refresh, 6.9 ms at 144 Hz, repeats to the microsecond, so the floor is
-  // well under one refresh: a p50 a refresh slower is half the frame rate.
+  // oxlint-disable-next-line visor/comments -- a p50 at the display's refresh (6.9 ms at 144 Hz) repeats to the microsecond, so the floor stays well under one refresh
   'mac frame': { unit: 'ms', relative: 0.2, absolute: 2 },
   'mac dropped': { unit: 'count', relative: 0.2, absolute: 10 },
   'mac hitch': { unit: 'ms/s', relative: 0.2, absolute: 40 },
@@ -127,8 +125,7 @@ const MetricSchema = z
     optional: z.optional(z.boolean()),
     budget: z.optional(z.number()),
     target: z.optional(z.number()),
-    // oxlint-disable-next-line visor/comments -- a prediction interval from the baseline's own runs
-    /** In a baseline, how far 99 of 100 further runs of the same code stay under past the value. */
+    // oxlint-disable-next-line visor/comments -- in a baseline, how far past the value 99 of 100 further runs of the same code stay under
     noise: z.optional(z.number()),
     informational: z.optional(z.boolean()),
   })

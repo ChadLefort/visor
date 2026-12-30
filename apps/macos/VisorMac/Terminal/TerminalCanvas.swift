@@ -3,8 +3,7 @@ import TerminalCore
 import VisorKit
 
 extension NSEvent {
-  // oxlint-disable-next-line visor/comments -- Ghostty's Mac app scrolls at these speeds
-  /// Twice as far as the fingers move, or three rows for each tick of a mouse wheel.
+  // oxlint-disable-next-line visor/comments -- as in Ghostty's Mac app: twice as far as the fingers move, or three rows for each tick of a mouse wheel
   fileprivate func scrolled(rowHeight: CGFloat) -> CGFloat {
     guard !hasPreciseScrollingDeltas else { return scrollingDeltaY * 2 }
     guard scrollingDeltaY != 0 else { return 0 }
@@ -35,9 +34,7 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient {
   var fixedGrid = false
   private var drawnSize = (columns: 0, rows: 0)
   var acceptsInput = true
-  // oxlint-disable-next-line visor/comments -- AppKit gives keys to one view per window, and only once it is in one
-  /// The terminal is the one the owner types into. It takes the keys when that becomes so, and when it first
-  /// reaches its window, rather than on every update, which would pull them back from a palette or a field.
+  // oxlint-disable-next-line visor/comments -- the keys are taken when this turns true or the view first reaches its window; on every update would pull them back from a palette or a field
   var wantsKeys = false {
     didSet { if wantsKeys, !oldValue { focus() } }
   }
@@ -71,8 +68,7 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient {
   private var scrollRemainder: CGFloat = 0
   private var pinchSize: CGFloat?
   private var anchor: GridPoint?
-  // oxlint-disable-next-line visor/comments -- AppKit focuses a clicked view, and its window, before the view hears of it
-  /// A click that gives the terminal focus is older than the focus, which tells it from a click for the program.
+  // oxlint-disable-next-line visor/comments -- AppKit focuses a clicked view before the view hears of it, so a click older than the focus is the one that gave it, not one for the program
   private var focusedSince: TimeInterval = 0
   private var pressedAt: TimeInterval = 0
   private(set) var selection: (start: GridPoint, end: GridPoint)?
@@ -111,16 +107,14 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient {
 
     if link != nil { findLink() }
 
-    // oxlint-disable-next-line visor/comments -- the terminal numbers its changed rows in its new size
-    // A mirrored pane that took another size draws every row in a new place, so its changed rows aren't enough.
+    // oxlint-disable-next-line visor/comments -- the terminal numbers its changed rows in its new size, so a mirrored pane that took another size is drawn again whole
     if fixedGrid, terminal.gridSize != drawnSize {
       needsDisplay = true
 
       return
     }
 
-    // oxlint-disable-next-line visor/comments -- icons and emoji from other fonts can be taller than the terminal's own
-    // A little more than the row, so what a taller glyph draws outside its row is drawn again too.
+    // oxlint-disable-next-line visor/comments -- icons and emoji from other fonts can be taller than the row, so a little more than the row is drawn again
     for rows in terminal.changedRows().rangeView {
       setNeedsDisplay(
         CGRect(
@@ -174,8 +168,7 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient {
 
     drawnSize = gridSize
 
-    // oxlint-disable-next-line visor/comments -- a Rex pane's emulator on the Mac owns its size
-    // A mirrored pane keeps the size its own terminal has, so it shows its bottom and scrolls sideways.
+    // oxlint-disable-next-line visor/comments -- a Rex pane's own emulator owns its size, so a mirrored pane keeps it, shows its bottom and scrolls sideways
     if fixedGrid {
       offsetX = painter.across(offsetX, columns: gridSize.columns, width: bounds.width)
       offsetY = max(CGFloat(gridSize.rows) * cell.height - bounds.height, 0)
@@ -244,9 +237,7 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient {
     if wantsKeys { focus() }
   }
 
-  // oxlint-disable-next-line visor/comments -- a pane with no view of its own to name gives its keys to the view hosting its page
-  /// A pane hands its keys to the view that hosts its page when it has no view of its own to name, as when it is
-  /// focused again from the sidebar. The terminal is what that pane types into, so it takes them from there.
+  // oxlint-disable-next-line visor/comments -- a pane with no view of its own to name, as when focused from the sidebar, gives its keys to the view hosting its page, so they come from there
   private func takeKeysFromHost() {
     guard wantsKeys, let holder = window?.firstResponder as? NSView,
       holder is PaneContainerView || holder.superview is PaneContainerView || holder === window?.contentView,
@@ -267,8 +258,7 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient {
     takeSize()
   }
 
-  // oxlint-disable-next-line visor/comments -- Rex gives a pane the size of whichever app asked for it last
-  /// Rex's own app may have taken the pane's size since, so a mirrored pane asks for it again when it's focused.
+  // oxlint-disable-next-line visor/comments -- Rex gives a pane the size of whichever app asked for it last, so a mirrored pane asks again when it's focused
   private func takeSize() {
     guard fixedGrid, window?.isKeyWindow == true, grid.columns > 0, grid.rows > 0 else { return }
 
@@ -301,8 +291,7 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient {
 
   override func doCommand(by selector: Selector) {}
 
-  // oxlint-disable-next-line visor/comments -- AppKit hands key equivalents to views before the main menu
-  /// The window offers ⌘ keys to its views before the menu bar, so the terminal's own come here first.
+  // oxlint-disable-next-line visor/comments -- AppKit offers ⌘ keys to a window's views before the main menu, so the terminal's own come here first
   override func performKeyEquivalent(with event: NSEvent) -> Bool {
     let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
 
@@ -378,9 +367,7 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient {
     125: .down, 126: .up, 115: .home, 119: .end, 116: .pageUp, 121: .pageDown,
   ]
 
-  // oxlint-disable-next-line visor/comments -- macOS composes accented characters with Option; the iPhone sends it as Meta
-  // Option is Meta, as on the iPhone's hardware keyboard, so Option and Control send the key itself
-  // rather than the character macOS would compose.
+  // oxlint-disable-next-line visor/comments -- Option is Meta, as on the iPhone's hardware keyboard, so it and Control send the key itself, not the character macOS would compose
   private static func key(_ event: NSEvent) -> (key: TerminalKey, modifiers: TerminalModifiers)? {
     let flags = event.modifierFlags
     var modifiers: TerminalModifiers = []
@@ -537,8 +524,7 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient {
 
   var keepsSideScroll: Bool { fixedGrid || terminal?.tracksMouse == true }
 
-  // oxlint-disable-next-line visor/comments -- AppKit delivers trackpad momentum as scroll events
-  // AppKit sends a flick's momentum as more scroll events, so they move the terminal like the fingers' own.
+  // oxlint-disable-next-line visor/comments -- AppKit sends a flick's momentum as more scroll events, so they move the terminal like the fingers' own
   override func scrollWheel(with event: NSEvent) {
     guard let terminal else { return }
 

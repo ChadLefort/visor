@@ -1,8 +1,6 @@
 import Foundation
 
-// oxlint-disable-next-line visor/comments -- iOS lets only the app remove a delivered notification
-// iOS lets only the app take a delivered notification away, so a silent push carries the cleared
-// ids, sealed like an alert since they name chats and tickets.
+// oxlint-disable-next-line visor/comments -- iOS lets only the app remove a delivered notification, so a silent push carries the cleared ids, sealed as they name chats and tickets
 public enum PushClearance {
   struct Content: Decodable {
     let cleared: [String]?

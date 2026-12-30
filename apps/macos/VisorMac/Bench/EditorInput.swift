@@ -1,9 +1,7 @@
 #if DEBUG
   import AppKit
 
-  // oxlint-disable-next-line visor/comments -- AppKit and WebKit take a queued event as they take a person's
-  /// Clicks and keys as a person makes them, queued to the app so each takes AppKit's whole path: event monitors,
-  /// hit testing, a List's own tracking loop and the web view's key handling.
+  // oxlint-disable-next-line visor/comments -- queued to the app, so each takes AppKit's whole path as a person's would: event monitors, hit testing, tracking loops, web view keys
   struct EditorInput {
     let window: NSWindow
 

@@ -3,13 +3,10 @@ import type { BackendStatus } from '@visor/shared/link/link';
 
 const logger = getLogger(['visor', 'backend']);
 
-// oxlint-disable-next-line visor/comments -- Bun's server.stop(true) cuts open connections at once.
-// The drain stops every listener with stop(true), so the restart waits for the response to this
-// request to reach the client. A graceful stop would wait on open event streams.
+// oxlint-disable-next-line visor/comments -- the drain's server.stop(true) cuts open connections, so this response needs time to go out, and a graceful stop would wait on event streams
 const RESPONSE_FLUSH_MS = 500;
 
-// oxlint-disable-next-line visor/comments -- clients read an update's progress once a second
-// So every open page hears that the install is next before this backend goes quiet.
+// oxlint-disable-next-line visor/comments -- clients read an update's progress once a second, so every open page hears the install is next before this backend goes quiet
 const INSTALL_NOTICE_MS = 1500;
 
 export type BackendRestart = {

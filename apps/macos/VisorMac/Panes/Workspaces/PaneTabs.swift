@@ -157,8 +157,7 @@ private struct PaneTab: View {
     .contentShape(Capsule())
     .onHover { hovered = $0 }
     .onTapGesture {
-      // oxlint-disable-next-line visor/comments -- NSEvent raises an exception when anything but a click is asked for its clickCount
-      // A tap can end on an event that isn't the click, and only a click can be asked for its clickCount.
+      // oxlint-disable-next-line visor/comments -- a tap can end on an event that isn't the click, and NSEvent raises an exception when that is asked for its clickCount
       let click = NSApp.currentEvent.flatMap { [.leftMouseDown, .leftMouseUp].contains($0.type) ? $0 : nil }
 
       if click?.clickCount == 2 { store.renamingTab = workspace.id } else { store.show(workspace.id) }

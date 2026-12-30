@@ -51,8 +51,7 @@ struct StatusChips: View {
       }
     }
     #if DEBUG
-      // oxlint-disable-next-line visor/comments -- launch argument the screenshot capture passes
-      // `-VisorShow model`, `context` or `usage` opens that chip's choices once it shows, so each can be captured.
+      // oxlint-disable-next-line visor/comments -- `-VisorShow model`, `context` or `usage` opens that chip's choices once it shows, for the screenshot capture
       .task { if let shown = DemoMode.panel.flatMap(Sheet.init(rawValue:)) { sheet = shown } }
     #endif
   }

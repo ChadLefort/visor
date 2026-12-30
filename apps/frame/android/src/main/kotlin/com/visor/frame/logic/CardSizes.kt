@@ -148,9 +148,7 @@ object SensorText {
   fun number(state: String): Double? = state.toDoubleOrNull()?.takeIf { it.isFinite() }
 
   fun value(value: Double, unit: String?): String {
-    // oxlint-disable-next-line visor/comments -- JVM number formatting differs from JavaScript's
-    // Rounds half up as JavaScript's Math.round does, and BigDecimal writes large readings without
-    // the E notation Double.toString switches to at 10 million.
+    // oxlint-disable-next-line visor/comments -- rounds half up as JavaScript's Math.round does, and BigDecimal avoids the E notation Double.toString switches to at 10 million
     val rounded = Math.floor(value * 10 + 0.5) / 10
     val text = BigDecimal.valueOf(rounded).stripTrailingZeros().toPlainString()
     return when {

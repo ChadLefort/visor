@@ -3,8 +3,7 @@
   import SwiftUI
 
   extension View {
-    // oxlint-disable-next-line visor/comments -- a macOS NavigationStack keeps covered pages mounted, and changing the stack's opacity shows them again
-    /// A page under another one hides itself, since the stack doesn't always do it.
+    // oxlint-disable-next-line visor/comments -- a macOS NavigationStack keeps covered pages mounted, and changing its opacity shows them again, so each page hides itself
     func shownOnTop(_ top: Bool) -> some View {
       opacity(top ? 1 : 0)
         .allowsHitTesting(top)
@@ -23,9 +22,7 @@
     func updateNSView(_ view: PageKeysView, context: Context) { view.top = top }
   }
 
-  // oxlint-disable-next-line visor/comments -- AppKit leaves the first responder alone when SwiftUI hides the view that has it
-  /// A covered page stays in the window, so its field would keep the keys and take what's typed on the page over it. It
-  /// gives them up instead, and has them back once it's shown again.
+  // oxlint-disable-next-line visor/comments -- AppKit leaves the keys with a field SwiftUI hides, so a covered page gives them up and has them back once shown
   final class PageKeysView: ClickThroughView {
     private static weak var left: PageKeysView?
 
@@ -37,8 +34,7 @@
 
         if !top { Self.left = self }
 
-        // oxlint-disable-next-line visor/comments -- SwiftUI changes what takes clicks after it updates its AppKit views
-        // Clicks reach the page on top only once this update is over.
+        // oxlint-disable-next-line visor/comments -- SwiftUI changes what takes clicks after it updates its AppKit views, so this waits for the update to end
         Task { @MainActor [weak self] in
           guard let self else { return }
 

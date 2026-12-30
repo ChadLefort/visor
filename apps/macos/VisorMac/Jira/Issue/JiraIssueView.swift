@@ -178,8 +178,7 @@ struct JiraIssueView: View {
     ForEach(detail.comments) { item in
       gap
 
-      // oxlint-disable-next-line visor/comments -- SwiftUI applies a modifier to each row of a view that makes several
-      // Each of the card's rows takes the comment's actions, so a right click anywhere on it offers them.
+      // oxlint-disable-next-line visor/comments -- SwiftUI applies a modifier to each row of a view that makes several, so a right click anywhere on the card offers the comment's actions
       MarkdownCard(text: item.body, images: .jira) {
         FeedAuthor(
           name: item.author?.name ?? "Someone", photo: item.author?.avatar, source: .jira, action: "commented",

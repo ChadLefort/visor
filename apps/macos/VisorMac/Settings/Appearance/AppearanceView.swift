@@ -34,8 +34,7 @@ struct AppearanceView: View {
       .disabled(draft != nil)
 
       if let shown = draft {
-        // oxlint-disable-next-line visor/comments -- SwiftUI's own unwrapping binding crashes here
-        // The fields read their binding once more after the draft is gone.
+        // oxlint-disable-next-line visor/comments -- the fields read their binding once more after the draft is gone, which crashes SwiftUI's own unwrapping binding
         ThemeEditor(draft: Binding(get: { draft ?? shown }, set: { draft = $0 }), saving: saving, save: save) {
           draft = nil
         }

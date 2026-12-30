@@ -150,8 +150,7 @@ export const countCommits = (harness: Harness) => {
       try {
         watcher(touched);
       } catch (error) {
-        // oxlint-disable-next-line visor/comments -- Pi Durable drops an observer that throws
-        // Thrown on, it would end every count here for good.
+        // oxlint-disable-next-line visor/comments -- Pi Durable drops an observer that throws, which would end every count here for good
         logger.error('A commit could not be passed on: {error}', { error });
       }
     }

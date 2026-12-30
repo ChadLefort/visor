@@ -151,8 +151,7 @@ private struct ColorChannels: View {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- NSColor gives gray no hue
-  /// A gray has no hue and black no saturation, so reading a color this drew back would move the other sliders.
+  // oxlint-disable-next-line visor/comments -- NSColor gives gray no hue and black no saturation, so reading back a color this drew would move the other sliders
   private func sync(_ next: String) {
     if Self.read(typed) != next { typed = next }
 

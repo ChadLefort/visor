@@ -15,8 +15,7 @@ public enum ISO8601 {
     return formatter
   }
 
-  // oxlint-disable-next-line visor/comments -- ISO8601DateFormatter parses through ICU, which is slow; NSCache is thread-safe
-  // Lists sort by the same timestamps every redraw, so each is parsed once.
+  // oxlint-disable-next-line visor/comments -- ISO8601DateFormatter parses slowly, through ICU, and lists sort by the same timestamps every redraw; NSCache is thread-safe
   nonisolated(unsafe) private static let parsed: NSCache<NSString, NSDate> = {
     let cache = NSCache<NSString, NSDate>()
 

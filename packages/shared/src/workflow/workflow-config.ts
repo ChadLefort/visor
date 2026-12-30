@@ -88,12 +88,7 @@ export const WorkflowStageSchema = z.strictObject({
 
 export type WorkflowStage = z.infer<typeof WorkflowStageSchema>;
 
-// oxlint-disable-next-line visor/comments -- outside request and config.json size limits
-/**
- * The most a workflow takes, as JSON. Settings save in one request of at most 64 KiB and live in
- * config.json, which is read up to 256 KiB with every other portable setting, so a workflow keeps
- * well under both.
- */
+// oxlint-disable-next-line visor/comments -- as JSON, well under the 64 KiB one Settings save takes and the 256 KiB read of config.json, shared with every portable setting
 const WORKFLOW_SIZE_LIMIT = 24 * 1024;
 
 export const STAGE_LIMIT = 24;

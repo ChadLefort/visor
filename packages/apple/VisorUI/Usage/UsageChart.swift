@@ -89,8 +89,7 @@ struct UsageChart: View {
       }
     }
     #if os(iOS)
-      // oxlint-disable-next-line visor/comments -- Swift Charts drops an axis label that overhangs the plot
-      // Charts drops a centred label that would overhang the plot's edge, as the last day's does on a phone.
+      // oxlint-disable-next-line visor/comments -- Swift Charts drops a centred label that would overhang the plot's edge, as the last day's does on a phone
       .chartXScale(range: .plotDimension(endPadding: 24))
     #endif
     .chartXSelection(value: $picked)

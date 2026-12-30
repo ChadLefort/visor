@@ -30,8 +30,7 @@ export const useFontRow = (): PageRow[] => {
     queryClient.setQueryData(TERMINAL_FONT_KEY, false);
   };
 
-  // oxlint-disable-next-line visor/comments -- Menlo and SF Mono have the arrow, and none of the Nerd Font icons
-  // Its icon has to show in the font that lacks the others.
+  // oxlint-disable-next-line visor/comments -- this icon has to show without the font: Menlo and SF Mono have the arrow, and none of the Nerd Font icons
   return [
     {
       id: 'font',

@@ -20,9 +20,7 @@ import { writeInfoPlist } from './info-plist';
 
 const mac = process.platform === 'darwin';
 
-// oxlint-disable-next-line visor/comments -- clang's compile time
-// clang takes a second or more, longer while the rest of the suite runs, so the launcher compiles
-// once for every test here instead of once each.
+// oxlint-disable-next-line visor/comments -- clang takes a second or more, so the launcher compiles once for every test here
 let launcherDirectory: string | undefined;
 let launcher = '';
 let background = '';

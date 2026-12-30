@@ -115,9 +115,7 @@ final class CEFDevToolsClient {
     return try await sendEncoded(id: id, json: json)
   }
 
-  // oxlint-disable-next-line visor/comments -- the DevTools protocol gives each attached session its own domains and message ids
-  /// Attaches to the page once more, so what this session turns on stays apart from what listeners and an agent see.
-  /// `receive` takes its messages as they came, with those of the frames and workers it attaches to.
+  // oxlint-disable-next-line visor/comments -- each attached session has its own domains and message ids, so what this turns on stays apart from what listeners and an agent see
   func openSession(_ receive: @escaping (String) -> Void) async throws -> String {
     let info = try await send("Target.getTargetInfo")["targetInfo"] as? [String: Any]
 

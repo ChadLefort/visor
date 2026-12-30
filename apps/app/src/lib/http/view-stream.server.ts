@@ -104,9 +104,7 @@ const changes = (pump: StreamPump, value: unknown) => {
   return data === undefined ? undefined : { event, data };
 };
 
-// oxlint-disable-next-line visor/comments -- views may skip intermediate states
-// A view can skip the states between reads, so one the client hasn't caught up on yet waits rather
-// than queueing more behind it, and only a client stalled for half a minute is cut off.
+// oxlint-disable-next-line visor/comments -- views may skip states, so one a client is behind on waits instead of queueing more, and only a 30 s stall cuts the client off
 const behind = (pump: StreamPump) => {
   if (pump.events.queued() <= 0) {
     pump.behindSince = undefined;

@@ -121,8 +121,7 @@ const THREAD_CHANGES = {
 
 type ThreadChange = keyof typeof THREAD_CHANGES;
 
-// oxlint-disable-next-line visor/comments -- GitHub thread ids are global
-// A thread id names it anywhere on GitHub, so it's checked to belong to this pull request first.
+// oxlint-disable-next-line visor/comments -- a thread id names it anywhere on GitHub, so it's checked to belong to this pull request first
 export const changeThread = async (
   command: GhCommand,
   repository: string,

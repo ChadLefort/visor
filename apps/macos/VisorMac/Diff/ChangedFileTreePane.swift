@@ -23,8 +23,7 @@ struct DiffSidebarFile: ChangedFile, Equatable {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- SwiftUI walks every row of a List whose body runs again
-/// The file being read, apart from the files so a scroll through the diff redraws the rows it marks and not the list.
+// oxlint-disable-next-line visor/comments -- SwiftUI walks every row of a List whose body runs again, so this is apart from the files and a scroll redraws only the rows it marks
 @Observable
 final class DiffSidebarMark {
   fileprivate(set) var current: String?
@@ -266,12 +265,9 @@ struct ChangedFileTreePane: View {
   }
 
   private func list(_ rows: [FileTree.Row]) -> some View {
-    // oxlint-disable-next-line visor/comments -- a sidebar List's selection pops NavigationSplitView's detail stack
-    // The tree keeps its cursor itself: a selection on a List in the sidebar column would send the page behind
-    // it back to its place's root each time the cursor moved.
+    // oxlint-disable-next-line visor/comments -- a sidebar List's selection sends the page behind it to its place's root each time the cursor moves, so the tree keeps its own cursor
     List {
-      // oxlint-disable-next-line visor/comments -- a List walks every row again when a row isn't always a single view
-      // The stack makes each row one view whatever is inside, so a row that changes doesn't have them all counted.
+      // oxlint-disable-next-line visor/comments -- a List walks every row again when a row isn't always a single view, so the stack makes each row one
       ForEach(rows) { row in
         HStack(spacing: 0) {
           if row.kind == .directory {
@@ -379,8 +375,7 @@ private struct TreeFollower: View {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- ScrollViewProxy.scrollTo has a List walk every row it holds
-/// Scrolls the list's own table to a row that's out of sight, which costs the same however many files there are.
+// oxlint-disable-next-line visor/comments -- ScrollViewProxy.scrollTo has a List walk every row, so this scrolls the list's own table, which costs the same however many there are
 private struct TreeReveal: NSViewRepresentable {
   let path: String?
   let row: Int?

@@ -12,8 +12,7 @@ struct PullGhost: View {
   var body: some View {
     let listed = listed
 
-    // oxlint-disable-next-line visor/comments -- AppKit takes a page's smallest height as the window's, and text at no width is very tall
-    // Outside a scroll view the title would push the whole window up without a fixed space around it.
+    // oxlint-disable-next-line visor/comments -- AppKit takes a page's least height as the window's, and text at no width is very tall, so the title needs a fixed space around it
     FilledSpace(anchor: .top) {
       if tab == .conversation {
         DetailPage {

@@ -1,9 +1,7 @@
 #if DEBUG
   import AppKit
 
-  // oxlint-disable-next-line visor/comments -- SwiftUI builds its accessibility tree for clients in other processes
-  /// Finds a control by name. SwiftUI builds its accessibility elements for a client in another process, so the script
-  /// that launched the bench looks: the app asks in `<out>.find` and reads the answer from `<out>.found`.
+  // oxlint-disable-next-line visor/comments -- SwiftUI builds its accessibility tree for other processes, so the launching script looks: <out>.find asks, <out>.found answers
   struct BenchFinder {
     enum How: String {
       case find, press

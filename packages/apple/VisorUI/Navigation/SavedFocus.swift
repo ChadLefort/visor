@@ -13,16 +13,13 @@
     func restore(in window: NSWindow) -> Bool {
       guard let view = owner as? NSView, view.window === window, window.makeFirstResponder(view) else { return false }
 
-      // oxlint-disable-next-line visor/comments -- AppKit selects a text field's whole text when it takes focus
-      // AppKit selects all of a text field's text when it becomes first responder, which the next key would replace.
+      // oxlint-disable-next-line visor/comments -- AppKit selects a text field's whole text when it takes focus, which the next key would replace
       if let selection, let editor = window.firstResponder as? NSTextView { editor.setSelectedRange(selection) }
 
       return true
     }
 
-    // oxlint-disable-next-line visor/comments -- AppKit's shared field editor
-    /// A text field edits through the window's shared field editor, which leaves the window once focus moves on, so the
-    /// field itself is what gets focus back.
+    // oxlint-disable-next-line visor/comments -- a field edits through the window's shared editor, which leaves once focus moves on, so the field itself gets focus back
     static func owner(of responder: NSResponder?) -> NSResponder? {
       guard let editor = responder as? NSTextView, editor.isFieldEditor else { return responder }
 

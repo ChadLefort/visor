@@ -123,8 +123,7 @@ const setup = async (config: VaultConfig = {}) => {
       calls: { args: string[]; session: string | null; clientId: string | null; stdin: string }[];
     };
 
-  // oxlint-disable-next-line visor/comments -- bw ends prior sessions on a new unlock
-  // Another unlock of the same vault, as the owner's own bw would make, ends Visor's session.
+  // oxlint-disable-next-line visor/comments -- bw ends prior sessions on a new unlock, as the owner's own bw would make
   const lapse = async () => {
     const saved = JSON.parse(await readFile(join(directory, 'state.json'), 'utf8'));
 

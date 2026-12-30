@@ -49,10 +49,7 @@ import { measureVisor } from './visor';
 
 const GROUP_NAMES = objectKeys(GROUPS);
 
-// oxlint-disable-next-line visor/comments -- Xcode, the simulator and Lighthouse make these groups slow
-// The iPhone's group needs Xcode and a simulator and takes about 20 minutes, the Mac's needs Xcode
-// and the screen for about 7, and Lighthouse's takes about 8, so each runs only when asked, on its
-// own, against a baseline of its own.
+// oxlint-disable-next-line visor/comments -- the iPhone's takes about 20 minutes, the Mac's 7 with the screen, Lighthouse's 8, so each runs alone, only when asked
 const SOLO_GROUPS: readonly Group[] = ['ios', 'mac', 'lighthouse'];
 
 const DEFAULT_GROUPS = GROUP_NAMES.filter((group) => !SOLO_GROUPS.includes(group));

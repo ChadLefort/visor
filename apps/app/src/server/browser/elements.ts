@@ -18,8 +18,7 @@ const NAMED = new RegExp(
   'i',
 );
 
-// oxlint-disable-next-line visor/comments -- models write these out of habit
-// The ways Playwright's own languages name an element, which models know by heart.
+// oxlint-disable-next-line visor/comments -- the ways Playwright's own languages name an element, which models write out of habit
 const BORROWED = [
   new RegExp(`^(?<role>[a-z]+):(?:has-text|text)\\((?<name>${ASKED.source})\\)$`, 'i'),
   new RegExp(`^role=(?<role>[a-z]+)\\[name=(?<name>${ASKED.source})i?\\]$`, 'i'),
@@ -137,8 +136,7 @@ const isInside = (
   holding: Holds,
 ) => surroundings(items, at).some((outer) => outer.role === role && holding(outer.items, name));
 
-// oxlint-disable-next-line visor/comments -- why a looser match can't stand in once one row says exactly this
-/** A row that says exactly "Customer 1" is the one meant, so "Customer 10" never gets its click. */
+// oxlint-disable-next-line visor/comments -- a row that says exactly "Customer 1" is the one meant, so "Customer 10" never gets its click
 const heldInside = (
   { items, elements }: Tree,
   inside: Named | undefined,

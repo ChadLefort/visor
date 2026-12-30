@@ -79,8 +79,7 @@ public struct KeyBindings: Equatable, Sendable {
       return first.held || first.key.wholeMatch(of: /F\d+/) != nil || ownPlainKey(action, first)
         ? nil : "This one works while typing, so hold ⌘, Ctrl or Alt with the key."
     default:
-      // oxlint-disable-next-line visor/comments -- Vim reads leading digits as a count
-      // Numbers before a motion count it, and they answer an agent's question in a conversation.
+      // oxlint-disable-next-line visor/comments -- digits before a motion count it, and they answer an agent's question in a conversation
       return !first.held && first.key.wholeMatch(of: /\d/) != nil ? "Numbers are taken here." : nil
     }
   }
@@ -134,8 +133,7 @@ public struct KeyBindings: Equatable, Sendable {
       ? "Enter, Esc, Tab, Backspace and Delete stay as they are; hold ⌘, Ctrl or Alt with them." : nil
   }
 
-  // oxlint-disable-next-line visor/comments -- off macOS Ctrl is the text-editing modifier, and Ctrl+C interrupts shells
-  /// Off macOS Ctrl is what edits while typing. Ctrl+C still closes a picker or stops a shell command.
+  // oxlint-disable-next-line visor/comments -- off macOS Ctrl is the text-editing modifier, but Ctrl+C still closes a picker or stops a shell command
   private static func editingProblem(_ action: KeyAction, _ first: KeyChord) -> String? {
     guard !first.alt, !first.shift, rules.editing.contains(first.key) else { return nil }
 

@@ -37,8 +37,7 @@ type LiveOptions<T> = {
 
 const CONNECTED: Connection = { status: 'connected' };
 
-// oxlint-disable-next-line visor/comments -- a laptop that wakes or changes networks drops every open connection once
-// The first drop of a working connection mostly mends at once, so it says nothing until a retry fails too.
+// oxlint-disable-next-line visor/comments -- a laptop that wakes or changes networks drops every connection once and mostly mends at once, so only a failed retry is reported
 const onDrop =
   (connection: LiveOptions<unknown>['connection']) =>
   (error?: unknown, first = false) => {

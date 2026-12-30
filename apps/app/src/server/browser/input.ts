@@ -41,11 +41,7 @@ export const pointAt = async (cdp: Cdp, point: Point) => {
   await mouse(cdp, 'mouseMoved', point);
 };
 
-// oxlint-disable-next-line visor/comments -- Chrome holds a lone move back until the page draws
-/**
- * Presses at a point and says whether it landed on the element it was aimed at. The three events
- * go together: a page that draws no frames holds a lone move back for seconds.
- */
+// oxlint-disable-next-line visor/comments -- the three events go together, since Chrome holds a lone move back for seconds on a page that draws no frames
 export const pressAt = async (cdp: Cdp, world: () => Promise<number>, point: Point) => {
   const left = { button: 'left', clickCount: 1 };
 
@@ -64,8 +60,7 @@ export const pressAt = async (cdp: Cdp, world: () => Promise<number>, point: Poi
 
     return LandedSchema.parse(answer);
   } catch (error) {
-    // oxlint-disable-next-line visor/comments -- a navigation takes the world the answer was in
-    // A press that opened another page, or closed this one, took the answer with it.
+    // oxlint-disable-next-line visor/comments -- a press that opened another page, or closed this one, took the world its answer was in
     if (error instanceof CommandFailed || error instanceof ConnectionClosed) return 'landed';
 
     throw error;
@@ -132,9 +127,7 @@ const CONTROL = 2;
 const META = 4;
 const SHIFT = 8;
 
-// oxlint-disable-next-line visor/comments -- Chrome only gets these as commands on macOS
-// macOS turns these shortcuts into editing commands before Chrome sees the key, so a key sent
-// straight to a page has to bring its command along.
+// oxlint-disable-next-line visor/comments -- macOS turns these shortcuts into editing commands before Chrome sees the key, so a key sent to a page has to bring its command
 const macEdit = (name: string, modifiers: number) => {
   if (name === 'a' && modifiers === META) return 'selectAll';
 
@@ -154,8 +147,7 @@ export type Stroke = {
 const OWNERS_CLIPBOARD =
   'That uses the owner’s own clipboard, so nothing was pressed. Fill a field with the type action, and read the page with a snapshot.';
 
-// oxlint-disable-next-line visor/comments -- the shortcuts Chrome itself turns into clipboard commands
-/** Pasting is turned down with either key, so a chat gets one answer wherever its page is open. */
+// oxlint-disable-next-line visor/comments -- the shortcuts Chrome turns into clipboard commands; pasting is refused with either key, so a chat gets one answer on any computer
 const usesClipboard = (name: string, modifiers: number, onMac: boolean) => {
   if (name === 'v') return Boolean(modifiers & (CONTROL | META));
 
@@ -211,8 +203,7 @@ const readStroke = (part: string, onMac: boolean): Stroke => {
   return { part, key, modifiers, held, ...(command ? { commands: [command] } : {}) };
 };
 
-// oxlint-disable-next-line visor/comments -- a Linux server can drive the browser in a Mac's window
-/** `onMac` is about the computer the browser runs on, which need not be this one. */
+// oxlint-disable-next-line visor/comments -- `onMac` is about the computer the browser runs on: a Linux server can drive the browser in a Mac's window
 export const readKeys = (keys: string, onMac: boolean): Stroke[] =>
   keys
     .trim()

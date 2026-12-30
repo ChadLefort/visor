@@ -43,7 +43,6 @@ const STYLE = -16;
 const SYSTEM_MENU_AND_BOXES = 0x08_00_00n | 0x02_00_00n | 0x01_00_00n;
 
 // oxlint-disable-next-line visor/comments -- Electrobun's window without a title bar leaves these out, and Windows then won't snap or maximize it
-/** Lets Windows snap, maximize and minimize a window that draws its own buttons. */
 const allowSnap = (user32: User32, handle: Pointer) => {
   const style = BigInt(user32.GetWindowLongPtrW(handle, STYLE));
 

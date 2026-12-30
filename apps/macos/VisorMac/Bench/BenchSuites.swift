@@ -160,7 +160,6 @@
     }
 
     // oxlint-disable-next-line visor/comments -- the demo's --long-lists seeds the archived chats, todos, Jira and GitHub rows
-    /// The long lists, from the demo's `--long-lists` rows, each scrolled fast the whole way.
     private static func lists(_ script: BenchScript) -> [BenchStep] {
       let pages: [(String, [Route])] = [
         ("archived chats", Place.chats.path + [.archived]), ("todos", Place.todos.path), ("jira", Place.jira.path),
@@ -181,7 +180,6 @@
     }
 
     // oxlint-disable-next-line visor/comments -- -VisorBenchTicket names another ticket for a survey against a real backend
-    /// The large demo ticket, or the one `-VisorBenchTicket` names.
     private static var ticket: String { UserDefaults.standard.string(forKey: "VisorBenchTicket") ?? "LAB-460" }
 
     private static func panes(_ script: BenchScript) -> [BenchStep] {
@@ -212,8 +210,6 @@
     ]
 
     // oxlint-disable-next-line visor/comments -- -VisorBenchShaped is name|title pairs, joined with |
-    /// The shaped chats `-VisorBenchShaped` names as `name|title` pairs, each opened, scrolled fast and slow, and
-    /// streamed into at its end.
     private static func shaped(_ script: BenchScript) -> [BenchStep] {
       let parts = (UserDefaults.standard.string(forKey: "VisorBenchShaped") ?? "").split(separator: "|").map(
         String.init)

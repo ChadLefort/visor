@@ -145,8 +145,7 @@ const cases = {
 
 const NOW = Date.UTC(2026, 10, 12, 15);
 
-// oxlint-disable-next-line visor/comments -- the fixtures read the clock and the zone as they load
-// The fixtures take their day keys from the local date, so they load in UTC, at one instant.
+// oxlint-disable-next-line visor/comments -- the fixtures read the clock and the zone as they load, so they load in UTC, at one instant
 process.env.TZ = 'UTC';
 setSystemTime(NOW);
 

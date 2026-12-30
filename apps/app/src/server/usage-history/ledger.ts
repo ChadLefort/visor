@@ -101,8 +101,7 @@ const countOn = async (scan: EntryScan, id: ConversationId, start: Kept): Promis
         continue;
       }
 
-      // oxlint-disable-next-line visor/comments -- Pi Durable scans a fork through its parent's history
-      // A fork's history holds its parent's entries too, which count only toward the parent.
+      // oxlint-disable-next-line visor/comments -- Pi Durable scans a fork through its parent's history, and those entries count only toward the parent
       if (entry.conversationId === id) addEntry(kept, entry);
 
       kept.through = entry.id;

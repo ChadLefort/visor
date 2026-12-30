@@ -61,8 +61,7 @@ final class RecentChats {
   }
 
   func keep(_ chat: OpenChat) {
-    // oxlint-disable-next-line visor/comments -- SwiftUI calls onDisappear at no set point before or after the views leave the window
-    // The chat's views may still be on screen while it is being left.
+    // oxlint-disable-next-line visor/comments -- SwiftUI may call onDisappear before the views leave the window, so the chat may still be on screen here
     Task { chat.rows.inlinePages.closeUnseen() }
 
     guard chat.signIn == signIn else { return }

@@ -174,8 +174,7 @@ export const createPoster = ({
     const { place, project } = placeIn(vm, chat, list);
     const { asides, fromOwner, said, origin, linkedFrom, limits, run } = start;
 
-    // oxlint-disable-next-line visor/comments -- the tunnel can drop after the VM got the request
-    // From here on the chat can be there and work in it, even when its answer gets lost.
+    // oxlint-disable-next-line visor/comments -- the tunnel can drop after the VM got the request, so from here on the chat can be there and work even when its answer gets lost
     await made.use(vm);
     list.expect(key, { origin, linkedFrom });
 

@@ -108,9 +108,7 @@ type TimePhase = <T>(phase: ModelLoadPhase, run: () => Promise<T> | T) => Promis
 
 const untimed: TimePhase = async (_phase, run) => run();
 
-// oxlint-disable-next-line visor/comments -- Pi resolves its default model at catalog load
-// Pi's runtime with the providers its packages add, registered before the catalog loads so a
-// package's provider can be Pi's default model too.
+// oxlint-disable-next-line visor/comments -- Pi picks its default model as the catalog loads, so package providers are registered first and one of theirs can be the default
 const loadRuntime = async (
   { createRuntime, onLateProviders }: ApplicationModelsOptions,
   time: TimePhase,

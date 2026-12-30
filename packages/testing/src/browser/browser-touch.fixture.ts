@@ -4,11 +4,7 @@ type TouchPoint = { x: number; y: number };
 
 const REST_FRAMES = 6;
 
-// oxlint-disable-next-line visor/comments -- Chrome's fling handling
-/**
- * Moves fingers and lifts them. Lifted while still moving they fling, and Chrome on Linux sends no
- * click for a tap that comes right after; with `rests` they stop first.
- */
+// oxlint-disable-next-line visor/comments -- fingers lifted while moving fling, and Chrome on Linux sends no click for a tap right after one; with `rests` they stop first
 export const moveTouches = async (
   page: Page,
   touches: { from: TouchPoint; to: TouchPoint }[],

@@ -5,9 +5,7 @@ import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 import { checksApi, jobUrl } from './checks-api.fixture';
 import type { ChecksApiOptions } from './checks-api.fixture';
 
-// oxlint-disable-next-line visor/comments -- happy-dom has no layout, touch or scrolling
-// Phones, touch, the log editor, scrolling and layout need Chrome; the checks' requests, menus,
-// navigation and log retries are in ChecksActions.test.tsx.
+// oxlint-disable-next-line visor/comments -- phones, touch, the log editor and scrolling need Chrome; requests, menus, navigation and log retries are in ChecksActions.test.tsx
 
 type FixtureOptions = ChecksApiOptions & { listOnly?: boolean };
 

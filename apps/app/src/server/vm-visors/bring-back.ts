@@ -77,8 +77,7 @@ const bringToWorktree = async (path: string, remote: string) => {
   return { branch, ahead };
 };
 
-// oxlint-disable-next-line visor/comments -- devvm's fetch also names branches that hold nothing new
-/** The VM's branches with commits that no other branch on this computer has. */
+// oxlint-disable-next-line visor/comments -- devvm's fetch also names branches that hold nothing new, so this keeps those with commits no other branch here has
 const unmerged = async (path: string, remote: string) => {
   const names = await linesOf(path, [
     'for-each-ref',

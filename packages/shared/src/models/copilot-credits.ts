@@ -25,8 +25,7 @@ const CopilotBillingSchema = z.object({
 
 export type CopilotCreditUse = { model: string; credits: number; worth: number; billed: number };
 
-// oxlint-disable-next-line visor/comments -- GitHub's billing API
-// Without a login to filter by, GitHub answers for the whole organization, and names no user.
+// oxlint-disable-next-line visor/comments -- without a login to filter by, GitHub's billing API answers for the whole organization and names no user
 export const parseCopilotCredits = (body: unknown, login: string): CopilotCreditUse[] | null => {
   const { data } = CopilotBillingSchema.safeParse(body);
 

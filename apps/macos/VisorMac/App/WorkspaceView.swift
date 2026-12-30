@@ -5,9 +5,7 @@ struct WorkspaceView: View {
   @Environment(AppModel.self) private var app
   @Environment(DrawerWidths.self) private var drawers
   @Environment(PaneStore.self) private var paneStore
-  // oxlint-disable-next-line visor/comments -- a window's first frame waits until SwiftUI has built everything its first update holds
-  /// The window goes on screen empty first, and the workspace, which takes a few hundred milliseconds to build, fills
-  /// it straight after with the page or panes last shown, when the saved dashboard already knows them.
+  // oxlint-disable-next-line visor/comments -- a window's first frame waits for its whole first update, and the workspace takes a few hundred ms, so the window shows empty first
   @State private var windowShown = false
   @AppStorage(HomeSizes.lastEye) private var startEye = HomeSizes.firstEye
 
@@ -93,8 +91,7 @@ private struct Workspace: View {
     } detail: {
       DockedPages(kept: kept, narrow: $narrow, roomy: $roomy)
         .paneHost { PaneArea() }
-        // oxlint-disable-next-line visor/comments -- a pushed SwiftUI page hides the toolbar items around its NavigationStack
-        // Around the stack these stay put as places change, but a pushed page hides them, so each declares its own.
+        // oxlint-disable-next-line visor/comments -- around the stack these stay put as places change, but a pushed page hides them, so each declares its own
         .windowItems(app)
         .environment(\.toolbarNarrow, narrow)
         .environment(\.toolbarRoomy, roomy)
@@ -103,8 +100,7 @@ private struct Workspace: View {
     .overlay(alignment: .topLeading) {
       SidebarLayerOverlay()
     }
-    // oxlint-disable-next-line visor/comments -- AppKit times the sidebar slide itself
-    // AppKit times the sidebar's slide itself, about 230 ms easing in and out, whatever animation SwiftUI passes.
+    // oxlint-disable-next-line visor/comments -- AppKit times the sidebar's slide itself, about 230 ms easing in and out, whatever animation SwiftUI passes
     .animation(still ? nil : DeskMotion.panel, value: keyboard.columns)
     .followsDockedHistorySwipe()
     .paneOverlay()
@@ -165,14 +161,12 @@ private struct DockedPages: View {
           .environment(\.placeBehind, root != place)
           .modifier(PageSeen(shown: top))
           .frame(width: size?.width, height: size?.height, alignment: .topLeading)
-          // oxlint-disable-next-line visor/comments -- a ZStack is as big as its biggest child
-          // A page behind takes only the room offered, so the size it froze at never widens the shown page.
+          // oxlint-disable-next-line visor/comments -- a ZStack is as big as its biggest child, so a page behind takes only the room offered and never widens the shown one
           .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
         }
       }
       .onGeometryChange(for: CGSize.self, of: \.size) { kept.resize(place, to: $0) }
-      // oxlint-disable-next-line visor/comments -- SwiftUI asks the root page about the Back button while a push starts
-      // While a page is being pushed SwiftUI asks this one, and AppKit crashes over a second Back button in one toolbar.
+      // oxlint-disable-next-line visor/comments -- SwiftUI asks the root page about Back while a push starts, and AppKit crashes over a second Back button in one toolbar
       .navigationBarBackButtonHidden()
       .navigationDestination(for: Route.self) { route in
         let top = stack.last == route && !paneChrome
@@ -188,8 +182,7 @@ private struct DockedPages: View {
           .modifier(WindowBackButton(app: app))
       }
     }
-    // oxlint-disable-next-line visor/comments -- NSSplitView gives a column at least its content's minimum width
-    // A page wider than the room it has would otherwise push the sidebar off the window's leading edge.
+    // oxlint-disable-next-line visor/comments -- NSSplitView gives a column its content's minimum width, so a wide page would push the sidebar off the window's leading edge
     .frame(minWidth: 0, maxWidth: .infinity)
     .onGeometryChange(for: Bool.self) { [room = ToolbarOverview.room(on: place)] in
       $0.size.width < room
@@ -207,10 +200,7 @@ private struct DockedPages: View {
     .onChange(of: place, initial: true) { _, place in kept.show(place) }
   }
 
-  // oxlint-disable-next-line visor/comments -- a replaced SwiftUI NavigationStack clears its path binding on the way out
-  // Each place's stack keeps its own path: switching places replaces the stack, and the one leaving clears
-  // its path as it goes, which must not land on the place just opened, nor on the pane that has the keys once
-  // the window is drawn as panes and this stack is the one leaving.
+  // oxlint-disable-next-line visor/comments -- a replaced NavigationStack clears its path binding on the way out, which must not clear the place just opened or the focused pane
   private func path(of place: Place, in navigation: Navigation) -> Binding<[Route]> {
     Binding {
       paneStore.chrome ? [] : (navigation.paths[place] ?? [])
@@ -273,9 +263,7 @@ private struct SidebarLayerOverlay: View {
 }
 
 extension View {
-  // oxlint-disable-next-line visor/comments -- SwiftUI toolbar item ordering for overlays
-  /// SwiftUI lists a window's toolbar items outer view first, and an overlay's after the content's, so declaring them
-  /// in an overlay puts them after the page's own items, Talk last.
+  // oxlint-disable-next-line visor/comments -- SwiftUI lists toolbar items outer view first and an overlay's after the content's, so in an overlay these follow the page's own
   fileprivate func windowItems(_ app: AppModel) -> some View {
     modifier(WindowItems(app: app))
   }
@@ -288,9 +276,7 @@ private struct WindowItems: ViewModifier {
   @Environment(\.toolbarRoomy) private var roomy
 
   func body(content: Content) -> some View {
-    // oxlint-disable-next-line visor/comments -- SwiftUI toolbar ordering: the system title is the toolbar's flexible room
-    // Pages title themselves with a toolbar item rather than the system title, which was the toolbar's flexible
-    // room; declared outside the page, this room comes before the page's own items and keeps them trailing.
+    // oxlint-disable-next-line visor/comments -- without the system title the toolbar has no flexible room; outside the page, this comes before its items and keeps them trailing
     content
       .toolbar { ToolbarSpacer(.flexible) }
       .overlay {
@@ -317,8 +303,7 @@ private struct WindowItems: ViewModifier {
               }
 
               if path.last != .settings, !paneStore.chrome {
-                // oxlint-disable-next-line visor/comments -- AppKit keeps the size it measured for an overflowed toolbar item
-                // Two items rather than one that shrinks, which would stay in the overflow menu after a sudden resize.
+                // oxlint-disable-next-line visor/comments -- AppKit keeps the size it measured for an overflowed item, so one that shrinks would stay in the overflow menu after a resize
                 if roomy, let jira = app.dashboard?.jira, jira.enabled {
                   ToolbarItem(placement: .navigation) {
                     HStack(spacing: 0) {
@@ -345,9 +330,7 @@ private struct WindowItems: ViewModifier {
                 .sharedBackgroundVisibility(.hidden)
                 .visibilityPriority(.high)
 
-              // oxlint-disable-next-line visor/comments -- AppKit toolbar inset at the window's edge
-              // AppKit ends the toolbar 4 pt from the window's edge, so this sets the last button as far from the
-              // window's side as from its top, in step with the rounded corner.
+              // oxlint-disable-next-line visor/comments -- AppKit ends the toolbar 4 pt from the window's edge, so this evens the last button's side and top gaps with the rounded corner
               ToolbarItem(placement: .primaryAction) {
                 TalkButton().padding(.trailing, Space.xs / 2).underPaneMap().vimLandingDim(.toolbar)
               }
@@ -360,16 +343,14 @@ private struct WindowItems: ViewModifier {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- AppKit crashes over a second Back button in one toolbar
-/// Only pushed pages have this, never the stack around them, so a toolbar never gets a second Back button.
+// oxlint-disable-next-line visor/comments -- AppKit crashes over a second Back button in one toolbar, so only pushed pages have this, never the stack around them
 private struct WindowBackButton: ViewModifier {
   let app: AppModel
   @Environment(PaneStore.self) private var paneStore
 
   func body(content: Content) -> some View {
     content.toolbar {
-      // oxlint-disable-next-line visor/comments -- SwiftUI puts a navigation stack's own back button before every item
-      // The stack's own back button would come before the room kept for the window's buttons, under them.
+      // oxlint-disable-next-line visor/comments -- SwiftUI puts the stack's own back button before every item, under the window's buttons, so this replaces it
       if let pop = popShown(app, in: paneStore) {
         ToolbarItem(placement: .navigation) {
           Button("Back", systemImage: "chevron.left", action: pop)
@@ -407,10 +388,7 @@ private struct TrailingWindowTools: View {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- SwiftUI redraws every reader of the focused values with the page
-/// The window's key commands, which know the conversation or page shown from the values it focuses. SwiftUI redraws
-/// whatever reads those each time the page redraws, and the window's frame redrawing redraws the page in turn, so
-/// the frame leaves reading them to the views that use the commands.
+// oxlint-disable-next-line visor/comments -- SwiftUI redraws every reader of the focused values with the page, and the window's frame redraws the page, so the frame never reads them
 private struct ShownCommands: DynamicProperty {
   @Environment(AppModel.self) private var app
 
@@ -470,9 +448,7 @@ private struct WindowKeys: ViewModifier {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- a conversation opened from a place stands in for that place's page
-/// Pops the shown place's stack, when its top page has somewhere to go back to: a conversation opened straight from a
-/// place stands in for the place's own page.
+// oxlint-disable-next-line visor/comments -- a conversation opened straight from a place stands in for that place's page, so it has nothing to go back to
 private func popShown(_ app: AppModel, in paneStore: PaneStore) -> (() -> Void)? {
   let docked = paneStore.docked.navigation
   let place = docked.shown(among: app.tabs)

@@ -36,8 +36,7 @@ export default {
     copy: STAGE_RESOURCES,
     buildFolder: BUILD,
     artifactFolder: ARTIFACTS,
-    // oxlint-disable-next-line visor/comments -- what Electrobun draws with on Linux
-    // The system webview (WebKitGTK) draws the app, and CEF the inline browser pane.
+    // oxlint-disable-next-line visor/comments -- on Linux the system webview (WebKitGTK) draws the app, and CEF the inline browser pane
     linux: {
       defaultRenderer: 'native',
       bundleCEF: true,

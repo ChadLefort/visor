@@ -42,11 +42,7 @@ const entriesAfter = async (tx: Tx, id: ConversationId, newest: EntryId) => {
   return items[0]?.id === newest && !next ? items.slice(1) : undefined;
 };
 
-// oxlint-disable-next-line visor/comments -- how Pi Durable numbers and keeps entries
-/**
- * The latest page of a conversation, read on from `kept` when that is an earlier read of it. Stored
- * entries never change and new ones always come after the newest, so only those are read.
- */
+// oxlint-disable-next-line visor/comments -- Pi Durable never changes stored entries and new ones always come after the newest, so only those are read on from `kept`
 export const readTranscriptPage = async (
   tx: Tx,
   id: ConversationId,

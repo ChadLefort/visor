@@ -196,15 +196,10 @@ const xcodebuild = (action: string, scheme: string, destination: string, derived
   ...xcodebuildArgs(action, scheme, ['-destination', destination, '-derivedDataPath', derived]),
 ];
 
-// oxlint-disable-next-line visor/comments -- which Xcode schemes hold which tests
-// The UI tests are in the Visor scheme, the snapshot tests and the hosted unit tests in their own.
-// Only the hosted unit tests run here; the others need demos or the pinned look, which
-// `bun run ios:ui` and `bun run ios:snapshots` set up.
+// oxlint-disable-next-line visor/comments -- only VisorTests run here; `bun run ios:ui` sets up the demos Visor's UI tests need, and `bun run ios:snapshots` the pinned look
 const SCHEMES = ['Visor', 'VisorSnapshots', 'VisorTests'];
 
-// oxlint-disable-next-line visor/comments -- why the app's steps spawn asynchronously
-// A signal's handler waits for a synchronous spawn to end, minutes for a build, so the app's steps run
-// asynchronously and the handler can stop the ones running.
+// oxlint-disable-next-line visor/comments -- a signal's handler waits for a synchronous spawn to end, minutes for a build, so the app's steps run asynchronously and can be stopped
 const buildApp = async (args: string[], signal: AbortSignal) => {
   const built = Bun.spawn(args, { cwd: ROOT, env, signal, stdout: 'pipe', stderr: 'pipe' });
 

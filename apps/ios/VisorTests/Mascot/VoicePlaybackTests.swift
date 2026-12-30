@@ -4,9 +4,7 @@ import Testing
 
 @testable import Visor
 
-// oxlint-disable-next-line visor/comments -- voice processing runs the mixer at 48 kHz stereo; AVSpeechSynthesizer writes 256-frame buffers
-/// Renders the playback offline at 48 kHz stereo, what voice processing gives the mixer, and listens to a
-/// 200 Hz to 2 kHz sweep at Piper's 22050 Hz in AVSpeechSynthesizer's 256-frame pieces.
+// oxlint-disable-next-line visor/comments -- as in the app: voice processing mixes at 48 kHz stereo, AVSpeechSynthesizer writes 256-frame buffers, Piper speaks at 22050 Hz
 @Suite(.timeLimit(.minutes(1)))
 struct VoicePlaybackTests {
   private static let rate = 48_000.0

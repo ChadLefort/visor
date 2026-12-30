@@ -30,11 +30,7 @@ const MAX_FRAMES = 50;
 
 const MAX_FRAME_URL = 4096;
 
-// oxlint-disable-next-line visor/comments -- the backend caps the whole request body
-/**
- * A frame's message goes through the backend in one request, beside the frame's address and origin,
- * so it fits in what's left; a sign-in's is a few KB.
- */
+// oxlint-disable-next-line visor/comments -- the backend caps the whole request body, so a message gets what's left beside the frame's address and origin; a sign-in's is a few KB
 const MAX_FRAME_MESSAGE = BROWSER_FRAME_BODY_BYTES - 2 * MAX_FRAME_URL - 1024;
 
 const literal = (value: string) => JSON.stringify(value);
@@ -285,7 +281,6 @@ const isOrigin = (value: string) => {
 const encoder = new TextEncoder();
 
 // oxlint-disable-next-line visor/comments -- the backend measures request bodies in bytes
-// Limits count UTF-8 bytes, as the backend reads a request.
 const fitsRelay = (data: unknown, limit: number) =>
   encoder.encode(JSON.stringify(data) ?? '').byteLength <= limit;
 

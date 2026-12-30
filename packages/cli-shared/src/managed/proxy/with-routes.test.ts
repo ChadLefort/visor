@@ -94,8 +94,7 @@ it('removes its routes when the action fails, and outlives Ctrl-C while it runs'
 
   await expect(
     serve(runningProxy(), async () => {
-      // oxlint-disable-next-line visor/comments -- a terminal sends Ctrl-C to the whole foreground process group
-      // The terminal's Ctrl-C reaches this process too, which has to outlive it to remove the routes.
+      // oxlint-disable-next-line visor/comments -- the terminal sends Ctrl-C to this process too, which has to outlive it to remove the routes
       expect(process.listenerCount('SIGINT')).toBe(listening + 1);
       throw new Error('dev server crashed');
     }),

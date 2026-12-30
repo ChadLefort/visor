@@ -18,8 +18,7 @@ export const createCapabilitiesReader = (
   },
   readBundled: (directory: string) => Promise<SkillChecks>,
 ) => {
-  // oxlint-disable-next-line visor/comments -- the bundled check may spawn the visor CLI
-  // Checking the bundled skills may start Visor's CLI, so a check holds while the skills do.
+  // oxlint-disable-next-line visor/comments -- checking the bundled skills may start Visor's CLI, so a check holds while the skills do
   const bundledChecks = createPromiseCache<string, SkillChecks>({ maxEntries: 4 });
 
   return async (): Promise<Capabilities> => {

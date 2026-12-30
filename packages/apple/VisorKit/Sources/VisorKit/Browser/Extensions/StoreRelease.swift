@@ -1,7 +1,6 @@
 import Foundation
 
-// oxlint-disable-next-line visor/comments -- the update service every Chromium browser asks
-/// The newest version the Chrome Web Store has of an extension, for the Chromium that asks.
+// oxlint-disable-next-line visor/comments -- from the update service every Chromium browser asks, for the version of Chromium that asks
 public struct StoreRelease: Equatable, Sendable {
   public let id: String
   public let version: String

@@ -139,9 +139,7 @@ final class TerminalSession {
     redraw()
   }
 
-  // oxlint-disable-next-line visor/comments -- Rex sends a program's output in pieces of about 1 KB
-  // A full-screen repaint comes in ten pieces or more, so drawing each as it lands shows half of one. The screen is
-  // still drawn ten times a second when a program never lets it go, or starts each repaint as the last one ends.
+  // oxlint-disable-next-line visor/comments -- Rex sends output in 1 KB pieces, so this waits for a whole repaint, but draws ten times a second if a program never lets go
   private func redraw() {
     guard terminal.holdsScreen else {
       held?.cancel()

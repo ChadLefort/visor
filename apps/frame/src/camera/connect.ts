@@ -85,8 +85,7 @@ const followSession = (
 
   const on = <N extends FrameCameraEventName>(name: N, handle: (data: CameraEvents[N]) => void) =>
     source.addEventListener(name, (received) => {
-      // oxlint-disable-next-line visor/comments -- how EventSource reports a dropped connection
-      // The browser's own connection error is an `error` event too, but carries no data.
+      // oxlint-disable-next-line visor/comments -- the browser's own connection error is an `error` event too, but carries no data
       const data = parsed(SCHEMAS[name], String(received.data));
 
       if (data) handle(data);

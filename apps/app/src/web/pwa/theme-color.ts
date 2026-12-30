@@ -17,8 +17,7 @@ export const followThemeColor = (color: string) => {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
 };
 
-// oxlint-disable-next-line visor/comments -- the Mac app's precompiled backend keeps no function's source, so toString() gives [native code]
-// Text, for the head: the colour the page draws in now, before any module loads.
+// oxlint-disable-next-line visor/comments -- text for the head, to run before any module loads; the Mac app's compiled backend keeps no function's source, so toString() won't do
 export const themeColorScript = `{
   const color = getComputedStyle(document.documentElement).getPropertyValue('--sidebar-solid').trim();
   if (color) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);

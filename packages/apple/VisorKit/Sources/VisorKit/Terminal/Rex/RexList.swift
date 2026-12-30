@@ -18,8 +18,7 @@ public final class RexList {
   @ObservationIgnored private var stream: LiveStream?
   @ObservationIgnored private var followed: VisorClient?
   @ObservationIgnored private var followers = 0
-  // oxlint-disable-next-line visor/comments -- Rex list reads race its stream
-  /// So a list read that began before a stream change doesn't put back the status it replaced.
+  // oxlint-disable-next-line visor/comments -- so a list read that began before a stream change doesn't put back the status it replaced
   @ObservationIgnored private var changedAt: [String: Int] = [:]
   @ObservationIgnored private var changes = 0
   @ObservationIgnored private var reading: Task<Void, Never>?
@@ -70,8 +69,7 @@ public final class RexList {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- SwiftUI navigation overlaps views
-  /// Views overlap as one pushes or pops another, so each `follow` pairs with a `stopFollowing`.
+  // oxlint-disable-next-line visor/comments -- SwiftUI views overlap as one pushes or pops another, so each `follow` pairs with a `stopFollowing`
   public func follow(_ client: VisorClient) {
     if client.server.origin != server { reset(for: client.server.origin) }
 
@@ -120,9 +118,7 @@ public final class RexList {
     statuses[block] = status
   }
 
-  // oxlint-disable-next-line visor/comments -- iOS sleep drops streams silently
-  // After the phone sleeps, a stream can still look open though what Rex sent meanwhile is lost, so a list on
-  // screen is read again.
+  // oxlint-disable-next-line visor/comments -- after the phone sleeps a stream can still look open though what Rex sent meanwhile is lost, so a list on screen is read again
   public func wake() async {
     guard let followed, let stream else { return }
 

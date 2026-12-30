@@ -7,8 +7,7 @@ type Draft<Edit> = { edit: Edit; basis: string };
 
 type ProposalDraft<Edit, Answer> = {
   proposed: Edit;
-  // oxlint-disable-next-line visor/comments -- why drafts track their source proposal
-  /** The proposal a draft was made from, so one replaced elsewhere leaves the draft behind. */
+  // oxlint-disable-next-line visor/comments -- names the proposal a draft was made from, so one replaced elsewhere leaves the draft behind
   signature: (edit: Edit) => string;
   problemOf: (edit: Edit) => string | undefined;
   save: UseMutationResult<Answer, Error, Edit>;
@@ -34,9 +33,7 @@ export const useProposalDraft = <Edit extends object, Answer>({
     const saved = savedOf(await save.mutateAsync(next));
     const savedBasis = saved && signature(saved);
 
-    // oxlint-disable-next-line visor/comments -- server trims text
-    // The server keeps text trimmed, so a draft the save changed goes on showing what the owner
-    // typed, now over the saved proposal. One saved as it stands is done, so Start skips the save.
+    // oxlint-disable-next-line visor/comments -- the server trims text, so a draft it changed keeps what was typed, over the saved proposal; one saved as is is done, so Start skips the save
     setDraft((current) =>
       current && savedBasis && savedBasis !== signature(current.edit)
         ? { edit: current.edit, basis: savedBasis }

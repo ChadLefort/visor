@@ -8,8 +8,7 @@ public struct ModelMark: Decodable, Sendable, Hashable {
   public let kind: Kind
   public let reason: String
 
-  // oxlint-disable-next-line visor/comments -- mirrors the shared TypeScript rule
-  /// As `unavailableModel` in `model-availability.ts` decides it.
+  // oxlint-disable-next-line visor/comments -- mirrors `unavailableModel` in the shared `model-availability.ts`
   public static func unavailable(_ model: ModelReference, marks: [ModelMark], runnable: Set<String>?) -> ModelMark? {
     if let refused = marks.first(where: {
       $0.kind == .refused && $0.provider == model.provider && $0.modelId == model.modelId

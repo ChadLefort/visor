@@ -217,8 +217,7 @@ type Shown = { appearance: Appearance; inline: boolean };
 
 const htmlBody = (body: string): Body => ({ body, type: 'text/html; charset=utf-8' });
 
-// oxlint-disable-next-line visor/comments -- how browsers read an SVG file
-// An SVG file needs its namespace, which models leave out as HTML doesn't.
+// oxlint-disable-next-line visor/comments -- an SVG file needs its namespace, which models leave out as HTML doesn't
 const withNamespace = (svg: string) =>
   svg.replace(/<svg\b(?![^>]*\sxmlns=)/i, '<svg xmlns="http://www.w3.org/2000/svg"');
 

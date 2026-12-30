@@ -165,8 +165,7 @@ const proxiedSites = (lan?: SiteHost) =>
     lan: () => lan,
   });
 
-// oxlint-disable-next-line visor/comments -- the test preload refuses any fetch beyond loopback
-// Loopback mirrors never take a dev server's port, so this listens on the network address but never calls it.
+// oxlint-disable-next-line visor/comments -- loopback mirrors never take a dev server's port, so this listens on the network address, but the test preload refuses any fetch to it
 test('proxied sites sharing port 80 each get a mirror at the network address, on a port of its own', async () => {
   const address = Object.values(networkInterfaces())
     .flat()

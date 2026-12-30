@@ -3,9 +3,7 @@ import { EYE_STEP_MS } from '@visor/brand/mascot-life';
 
 type Walk = { at: number[]; target: number[]; step?: ReturnType<typeof setTimeout> };
 
-// oxlint-disable-next-line visor/comments -- the sign-in page's greeting and the mark's own life both move one pupil
-// One walk per pupil, so the mark's own life and the greeting it reads take turns from where the
-// pupil really is.
+// oxlint-disable-next-line visor/comments -- one walk per pupil, so the mark's own life and the sign-in page's greeting take turns from where the pupil really is
 const walks = new WeakMap<Element, Walk>();
 
 const walkOf = (pupil: Element) => {

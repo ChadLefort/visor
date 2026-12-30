@@ -127,8 +127,7 @@ const followLive = (app: Application, conversationId: ConversationId) => {
       else {
         observation = attached;
 
-        // oxlint-disable-next-line visor/comments -- Pi Durable may advance before observeDoc resolves
-        // Calls that came before it was attached are later than the value it attached with.
+        // oxlint-disable-next-line visor/comments -- Pi Durable may advance before observeDoc resolves, so calls that came first are later than the value it attached with
         if (!changes) latest = attached?.value;
       }
     })

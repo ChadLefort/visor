@@ -8,8 +8,7 @@ import { RequestError } from '@visor/shared/responses';
 
 import pin from './copilot-server.json';
 
-// oxlint-disable-next-line visor/comments -- a test elsewhere enforces the pin
-// copilot.test.ts keeps the pin in step with bun.lock.
+// oxlint-disable-next-line visor/comments -- copilot.test.ts keeps the pin in step with bun.lock
 const COPILOT_SERVER: {
   version: string;
   integrity: Readonly<Partial<Record<string, string>>>;
@@ -37,7 +36,6 @@ const installedInCheckout = (platform: string) => {
 };
 
 // oxlint-disable-next-line visor/comments -- GitHub ships no checksum for some platforms
-/** A platform's package and the checksum it has to match, which is missing where GitHub builds none. */
 type CopilotTarget = { platform: string; integrity?: string };
 
 const hostTarget = (): CopilotTarget => {

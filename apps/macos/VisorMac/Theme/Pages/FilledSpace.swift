@@ -1,7 +1,6 @@
 import SwiftUI
 
-// oxlint-disable-next-line visor/comments -- SwiftUI looks for guides by placing every child again
-/// A layout without guides, which SwiftUI would look for by placing the whole page again.
+// oxlint-disable-next-line visor/comments -- SwiftUI looks for a layout's guides by placing every child again, so these have none
 nonisolated protocol PlainLayout: Layout {}
 
 nonisolated extension PlainLayout {
@@ -16,8 +15,7 @@ nonisolated extension PlainLayout {
   ) -> CGFloat? { nil }
 }
 
-// oxlint-disable-next-line visor/comments -- a ZStack measures all it holds and looks for its guides before it places it
-/// Puts whole pages on top of each other in the space it is given, without measuring any of them first.
+// oxlint-disable-next-line visor/comments -- a ZStack measures all it holds and looks for its guides before it places it; this stacks whole pages without measuring any first
 struct FilledSpace: PlainLayout {
   var anchor = UnitPoint.center
 

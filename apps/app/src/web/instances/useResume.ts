@@ -18,8 +18,7 @@ const startAt = (router: ReturnType<typeof useRouter>) => {
     return;
   }
 
-  // oxlint-disable-next-line visor/comments -- notifications open the app with this query param
-  // A notice opens the app with this, which it acts on and then takes out of the address.
+  // oxlint-disable-next-line visor/comments -- a notification opens the app with this, which it acts on and then takes out of the address
   if (!new URLSearchParams(location.search).has(INSTANCE_QUERY)) rememberPage(here);
 };
 

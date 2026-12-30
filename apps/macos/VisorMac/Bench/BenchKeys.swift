@@ -2,8 +2,6 @@
   import AppKit
 
   // oxlint-disable-next-line visor/comments -- ANSI virtual key codes, which key handlers read alongside the characters
-  /// Key presses posted to the bench's window as the keyboard would send them, with the ANSI key code each key
-  /// handler reads beside the characters.
   extension BenchScript {
     static let keyCodes: [Character: UInt16] = [
       "a": 0, "s": 1, "d": 2, "f": 3, "h": 4, "g": 5, "z": 6, "x": 7, "c": 8, "v": 9, "b": 11, "q": 12, "w": 13,
@@ -46,8 +44,7 @@
       return sample
     }
 
-    // oxlint-disable-next-line visor/comments -- NSEvent reads the rate from the keyboard driver, which no launch argument reaches
-    /// Every machine's held keys scroll at one rate, as fast a key repeat as System Settings offers, whatever its own is.
+    // oxlint-disable-next-line visor/comments -- the fastest repeat System Settings offers, on every machine; NSEvent reads it from the keyboard driver, past any launch argument
     private static let fixedRepeat: Void = {
       let fixed: @convention(block) (AnyObject) -> TimeInterval = { _ in keyRepeat }
 

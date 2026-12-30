@@ -426,9 +426,7 @@ test('a stream that falls behind gets nothing new until it catches up, and ends 
 
   await tick(0);
 
-  // oxlint-disable-next-line visor/comments -- a slow phone must not be cut off
-  // A reader that's behind gets nothing new, even as things commit, and no pings past its backlog,
-  // so a slow phone isn't cut off.
+  // oxlint-disable-next-line visor/comments -- a reader that's behind gets nothing new, and no pings past its backlog, so a slow phone isn't cut off
   for (let step = 0; step < 8; step++) {
     await poll();
     await tick(1500);

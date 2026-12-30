@@ -157,9 +157,7 @@ public enum TerminalLink {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- a quiet terminal sends nothing but the server's pings
-  /// Ends a stream that stops saying anything, as one does whose network is gone. Only a stream that has pinged can
-  /// be told from a quiet terminal.
+  // oxlint-disable-next-line visor/comments -- a quiet terminal sends nothing but the server's pings, so only a stream that has pinged can be told dead when it falls silent
   private static func endingWhenSilent(
     _ outputs: AsyncThrowingStream<TerminalOutput, any Error>, for limit: Duration
   ) -> AsyncThrowingStream<TerminalOutput, any Error> {

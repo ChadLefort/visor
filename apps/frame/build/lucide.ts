@@ -12,8 +12,7 @@ const IconModuleSchema = z.object({
 
 const resolved = (specifier: string) => fileURLToPath(import.meta.resolve(specifier));
 
-// oxlint-disable-next-line visor/comments -- lucide-react re-exports renamed icons
-/** Lucide keeps a renamed icon as a module that re-exports the one it names now. */
+// oxlint-disable-next-line visor/comments -- Lucide keeps a renamed icon as a module that re-exports the one it names now
 export const lucideIcon = async (name: string): Promise<LucideElement[]> => {
   const path = resolved(`lucide-react/icons/${name}`);
   const alias = /export \{ default \} from '\.\/([\w-]+)\.mjs'/.exec(await Bun.file(path).text());

@@ -225,9 +225,7 @@ const nextPoll = (runtime: WatchRuntime, intervalMs: number) => {
 const pollAgain = (runtime: WatchRuntime, context: Context, intervalMs: number) =>
   runtime.commit(async () => nextPoll(runtime, intervalMs), context);
 
-// oxlint-disable-next-line visor/comments -- what a Jira error can hold
-// Messages written for the owner, like a missing repository setting, are shown as they are, and a
-// failed read says what it can. Anything else may carry request details, so it stays generic.
+// oxlint-disable-next-line visor/comments -- messages written for the owner are shown as they are, and a failed read says what it can; anything else may carry request details
 const pollFailure = (error: unknown) => {
   if (error instanceof RequestError) return error.message;
 

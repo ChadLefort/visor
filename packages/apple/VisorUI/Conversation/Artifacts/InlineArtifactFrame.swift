@@ -12,15 +12,13 @@ extension InlineHostView {
     #if os(macOS)
       window != nil && !isHiddenOrHasHiddenAncestor && !visibleRect.isEmpty
     #else
-      // oxlint-disable-next-line visor/comments -- UICollectionView hides a cell it keeps for reuse and leaves it in its window
-      // The transcript keeps the cells that scrolled away, hidden, in its window.
+      // oxlint-disable-next-line visor/comments -- the transcript's UICollectionView keeps the cells that scrolled away in its window, hidden
       window != nil && !sequence(first: self, next: \.superview).contains(where: \.isHidden)
     #endif
   }
 }
 
-// oxlint-disable-next-line visor/comments -- the Mac transcript builds rows far off screen to measure them
-/// Where a row draws its page. The page opens once the owner can see it, since rows are also built only to measure them.
+// oxlint-disable-next-line visor/comments -- the Mac transcript also builds rows far off screen to measure them, so the page opens only once the owner can see it
 final class InlineArtifactHost: InlineHostView {
   private let page: InlineArtifactPage
   private let pages: InlineArtifactPages
@@ -94,8 +92,7 @@ final class InlineArtifactHost: InlineHostView {
       addGestureRecognizer(press)
     }
 
-    // oxlint-disable-next-line visor/comments -- iOS 26 goes back on a swipe anywhere on a navigation stack's content
-    // iOS goes back on a swipe anywhere on a chat, which would take the drag of a slider. Its edge still goes back.
+    // oxlint-disable-next-line visor/comments -- iOS 26 goes back on a swipe anywhere on a chat, which would take the drag of a slider; its edge still goes back
     @objc private func touched(_ press: UIGestureRecognizer) {
       switch press.state {
       case .began:

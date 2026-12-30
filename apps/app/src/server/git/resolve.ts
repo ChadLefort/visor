@@ -5,8 +5,7 @@ import type { Git } from './run';
 
 const FOUND = /^([a-f0-9]{40}(?:[a-f0-9]{24})?) commit$/;
 
-// oxlint-disable-next-line visor/comments -- git objects never change; a fetch can add matches
-// A commit found stays what it is. A hash not found, or matching several, may change with a fetch.
+// oxlint-disable-next-line visor/comments -- a commit found never changes, but a hash not found, or matching several, may change with a fetch
 const resolved = new LRUCache<string, GitResolvedCommit>({ max: 4096 });
 
 const lookUp = async (git: Git, asked: string[]): Promise<GitResolved['commits']> => {

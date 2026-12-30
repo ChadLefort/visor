@@ -11,8 +11,7 @@ export const useCodeColors = (kind: CodeKind) => {
   const theme = useSyntaxTheme();
   const syntaxStyle = useMarkdownSyntaxStyle();
 
-  // oxlint-disable-next-line visor/comments -- OpenTUI highlights again whenever the client it is given changes
-  // The same client each render, or every render would color the code again.
+  // oxlint-disable-next-line visor/comments -- OpenTUI highlights again whenever the client it is given changes, so every render gets the same one
   const treeSitterClient = useMemo(
     () => new CodeColors({ chats, theme, style: syntaxStyle, kind }),
     [chats, theme, syntaxStyle, kind],

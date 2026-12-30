@@ -13,8 +13,7 @@ import android.graphics.RectF
 import android.view.View
 import com.visor.frame.theme.Tokens
 
-// oxlint-disable-next-line visor/comments -- a TypeScript script writes the data
-/** Reads the path data tools/generate.ts writes: absolute M, L, C, Q and Z, a space between all parts. */
+// oxlint-disable-next-line visor/comments -- reads the path data tools/generate.ts writes: absolute M, L, C, Q and Z, a space between all parts
 fun svgPath(d: String) = Path().apply {
   val parts = d.split(' ').iterator()
   fun n() = parts.next().toFloat()

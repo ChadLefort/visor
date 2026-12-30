@@ -46,8 +46,7 @@ export const useLiveSnapshot = (key: string, paused = false) => {
 
   const inVm = snapshot.data ? worksInVm(snapshot.data.ticket) : listed?.inVm === true;
 
-  // oxlint-disable-next-line visor/comments -- A VM can be stopped or deleted while Visor itself runs
-  // So its chat is streamed only once it can be read, and never counts as Visor's connection.
+  // oxlint-disable-next-line visor/comments -- a VM can be stopped or deleted while Visor runs, so its chat streams only once it can be read and never counts as Visor's connection
   useEventStream(
     paused || covered || listed?.starting || (inVm && !snapshot.isSuccess)
       ? null

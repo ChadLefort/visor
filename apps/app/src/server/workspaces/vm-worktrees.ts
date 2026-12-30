@@ -16,8 +16,7 @@ import { hookGit, installPushHook } from './push-hook';
 
 const logger = getLogger(['visor', 'workspaces', 'vm-worktrees']);
 
-// oxlint-disable-next-line visor/comments -- Git locks the config that a repository's worktrees share
-// One at a time, since Git locks the config that a repository's worktrees share.
+// oxlint-disable-next-line visor/comments -- Git locks the config a repository's worktrees share, so they go one at a time
 const each = async (worktrees: readonly string[], skip: (worktree: string) => Promise<void>) => {
   for (const worktree of worktrees) {
     if (!(await worktreeRecord(worktree))) continue;

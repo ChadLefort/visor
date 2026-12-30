@@ -2,8 +2,7 @@ import { PRESENCE_EVERY_MS } from '@visor/shared/notifications/push';
 import type { PushPresence } from '@visor/shared/notifications/push';
 
 const FRESH_MS = PRESENCE_EVERY_MS * 2 + 5000;
-// oxlint-disable-next-line visor/comments -- how browsers treat hidden pages
-// Browsers slow a hidden page's timers to once a minute, and it still shows notifications.
+// oxlint-disable-next-line visor/comments -- browsers slow a hidden page's timers to once a minute, and it still shows notifications
 const ALERTS_MS = 3 * 60_000;
 const MAX_PAGES = 32;
 

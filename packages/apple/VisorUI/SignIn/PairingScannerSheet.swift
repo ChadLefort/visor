@@ -3,7 +3,6 @@ import VisorKit
 
 #if os(macOS)
   // oxlint-disable-next-line visor/comments -- a Mac has no camera scanner for the pairing code
-  /// A Mac can't scan the code, so it takes the pairing link itself.
   struct PairingScannerSheet: View {
     static let title = "Paste a link from Add a phone"
     static let symbol = "link"

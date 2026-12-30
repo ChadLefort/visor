@@ -1,9 +1,7 @@
 import SwiftUI
 import VisorKit
 
-// oxlint-disable-next-line visor/comments -- two ways to hide a calendar
-/// Hides calendars for every device through the server. The Calendar page's filter menu hides them on this
-/// iPhone only.
+// oxlint-disable-next-line visor/comments -- hides calendars for every device through the server; the Calendar page's filter menu hides them on this iPhone only
 struct CalendarsView: View {
   @Environment(AppModel.self) private var app
   let store: SettingsStore

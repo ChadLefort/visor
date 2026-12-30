@@ -62,8 +62,7 @@ extension Connector {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- the server's rule, in connectors/secrets.ts
-  /// Whether the server still has this secret for the address typed. It drops saved ones at a new address.
+  // oxlint-disable-next-line visor/comments -- the server drops saved secrets at a new address, the rule in connectors/secrets.ts
   public func keeps(_ field: Field, at draft: Draft, from settings: Settings) -> Bool {
     guard field.saved(settings) else { return false }
     guard let saved = settings.values["url"]?.string.flatMap(URL.init(string:)) else { return true }

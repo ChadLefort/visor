@@ -7,8 +7,7 @@ import Foundation
 public enum ExtensionScript {
   public static let binding = "visorBridge"
 
-  // oxlint-disable-next-line visor/comments -- Chromium names an unpacked extension after its folder unless its manifest has a key
-  /// Its key gives Visor's own extension this id in every copy of Visor. Only the public half is needed for that.
+  // oxlint-disable-next-line visor/comments -- Chromium names an unpacked extension after its folder unless its manifest has a key; the public half keeps this id in every copy of Visor
   public static let helperID = "acaeaahckdcdmdmedfjeocahbifbijfn"
 
   public static let helperManifest = """
@@ -22,8 +21,7 @@ public enum ExtensionScript {
     }
     """
 
-  // oxlint-disable-next-line visor/comments -- Chromium only lets an extension message another extension
-  /// Runs in a page of Visor's own extension, which other extensions can message and which can message them.
+  // oxlint-disable-next-line visor/comments -- Chromium only lets an extension message another extension, so this runs in a page of Visor's own extension
   public static let helper = """
     (() => {
       const say = (kind, body) => \(binding)(JSON.stringify({ kind, ...body }));

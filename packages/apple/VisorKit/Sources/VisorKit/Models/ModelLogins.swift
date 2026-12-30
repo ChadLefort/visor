@@ -16,9 +16,7 @@ public struct ModelLoginStatus: Decodable, Sendable, Equatable {
     return featured.compactMap { id in left.first { $0.id == id } } + left.filter { !featured.contains($0.id) }
   }
 
-  // oxlint-disable-next-line visor/comments -- ported from the shared setup rule, which reads the same fixture
-  /// The model setup saves when the owner hasn't picked one that works, ported from
-  /// `packages/shared/src/setup/implicit-model.ts`.
+  // oxlint-disable-next-line visor/comments -- what setup saves when the owner's pick doesn't work, ported from `packages/shared/src/setup/implicit-model.ts` with the same fixture
   public func implicitModel(current provider: String?) -> ImplicitModel? {
     if let provider, !provider.isEmpty {
       let known = providers.first { $0.id == provider }
@@ -54,8 +52,7 @@ public struct ModelLoginProvider: Decodable, Sendable, Hashable, Identifiable {
 
   public var canSignIn: Bool { signIn != nil || apiKey }
 
-  // oxlint-disable-next-line visor/comments -- its provider's login only throws
-  /// Claude Code signs in by itself, so Visor shows how instead of starting a sign-in that always fails.
+  // oxlint-disable-next-line visor/comments -- Claude Code signs in by itself and its provider's login only throws, so Visor shows how instead of starting one
   public var signsItselfIn: Bool { id == ClaudePlan.shared.id }
 }
 
@@ -106,9 +103,7 @@ public struct ModelLoginState: Decodable, Sendable, Equatable {
     public let verificationUri: String
   }
 
-  // oxlint-disable-next-line visor/comments -- ASWebAuthenticationSession has no http callback and doesn't show a failed load's address
-  /// Where the owner signs in. The browser sheet can neither show nor return a failed redirect to
-  /// the Mac's loopback address, while Safari leaves it in the address bar to copy.
+  // oxlint-disable-next-line visor/comments -- the browser sheet can't show or return a failed redirect to the Mac's loopback address, while Safari keeps it in the address bar to copy
   public enum Browser: Equatable, Sendable {
     case authSession(URL)
     case safari(URL)
@@ -179,9 +174,7 @@ public struct ModelLoginRules: Decodable, Sendable {
 
   public static var poll: Duration { .milliseconds(server.pollMs) }
 
-  // oxlint-disable-next-line visor/comments -- a provider page only ever redirects to its own registered callback
-  /// The app's own scheme, which no provider's page opens, so a browser sheet given it as its
-  /// callback stays until the owner closes it.
+  // oxlint-disable-next-line visor/comments -- no provider's page opens the app's own scheme, so a browser sheet given it as its callback stays until the owner closes it
   public static var neverCalledBack: String { Contract.shared.appUrlScheme }
 }
 

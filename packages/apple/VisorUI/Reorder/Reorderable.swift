@@ -30,9 +30,7 @@ extension View {
     modifier(Liftable(id: id, name: name, lift: lift))
   }
 
-  // oxlint-disable-next-line visor/comments -- what each closure argument means
-  /// A row the owner can hold and drag onto another, or that takes such drops only when it doesn't `lift`.
-  /// `landing` gets the held row's id and whether it is over this row's lower half.
+  // oxlint-disable-next-line visor/comments -- without `lifts` a row only takes drops; `landing` gets the held row's id and whether it is over this row's lower half
   func reorderable(
     _ id: String, name: String, dragging: Binding<String?>, lifts: Bool = true,
     landing: @escaping (_ held: String, _ below: Bool) -> ReorderLanding?

@@ -4,7 +4,6 @@ import type { BackendStatus } from '@visor/shared/link/link';
 const LOOK_EVERY_MS = 2000;
 
 // oxlint-disable-next-line visor/comments -- the Windows app unpacks its Linux build after its own installer ran
-/** How long a linked machine may be away while it changes versions. */
 const AWAY_MS = 15 * 60_000;
 
 const LONGEST_MS = 75 * 60_000;

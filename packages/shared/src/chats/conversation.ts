@@ -148,11 +148,7 @@ export const ConversationMessageSchema = z
     agent: z.optional(AgentSettingsSchema),
     handOff: z.optional(HandOffInputSchema),
     mentions: z.optional(MessageMentionsSchema),
-    // oxlint-disable-next-line visor/comments -- wire protocol field for clients without mention parsing
-    /**
-     * Set by a client that sends the owner's typed text without working out its mentions, for the
-     * server to read them from it.
-     */
+    // oxlint-disable-next-line visor/comments -- set by a client that sends typed text without working out its mentions, for the server to read them from it
     readMentions: z.optional(z.literal(true)),
     requestId: RequestIdSchema,
   })

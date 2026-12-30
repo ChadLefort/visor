@@ -108,9 +108,7 @@ private struct TerminalContent: View {
     // up with the keyboard. The colour runs on under the keyboard, whose rounded corners show what's
     // behind them.
     .padding(.bottom, footShown ? barHeight : 0)
-    // oxlint-disable-next-line visor/comments -- SwiftUI's soft scroll edge doesn't reach the terminal's own canvas
-    // The terminal draws its own canvas, which SwiftUI's soft scroll edge doesn't reach, so its rows would stop in a
-    // hard line under the bar; they fade there instead, as every other screen's do.
+    // oxlint-disable-next-line visor/comments -- SwiftUI's soft scroll edge doesn't reach the terminal's own canvas, so its rows fade here, or they'd stop in a hard line under the bar
     .overlay(alignment: .top) {
       let background = Color(uiColor: session.palette.background.platformColor)
 

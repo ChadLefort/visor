@@ -44,8 +44,7 @@ const drawing = <T>(bytes: number[], make: () => T) => {
     <A extends ArrayBufferView | null>(array: A) => {
       const byte = bytes.shift();
 
-      // oxlint-disable-next-line visor/comments -- guards against an endless retry loop
-      // A retry that never stops would spin here rather than fail.
+      // oxlint-disable-next-line visor/comments -- a retry that never stops would spin here rather than fail
       if (byte === undefined) throw new Error('Drew more ids than the test gave bytes for.');
 
       if (array instanceof Uint8Array) array.fill(byte);

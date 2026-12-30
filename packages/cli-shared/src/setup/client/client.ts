@@ -19,9 +19,7 @@ const gitName = async () => {
 const overSsh = Boolean(process.env.SSH_CONNECTION);
 
 export const setupClient = {
-  // oxlint-disable-next-line visor/comments -- what other commands leave in a profile
-  // Its log is there from the first start, while a password reset can make the database before it.
-  // A VM's Visor is started from outside the VM.
+  // oxlint-disable-next-line visor/comments -- the log is there from the first start, but a password reset can make the database first; a VM's Visor starts from outside it
   neverStarted: () =>
     !process.env.VISOR_VM_FOLDER && !existsSync(join(homedir(), VISOR_PROFILE, BACKEND_LOG)),
   start: startDurable,

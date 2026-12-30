@@ -40,8 +40,7 @@ final class PaneMap {
     if returnedFloating != nil { PaneWindows.shared.focus(nil) }
   }
 
-  // oxlint-disable-next-line visor/comments -- the map's view outlives `open` by its fade
-  /// The map's view stays for its fade, so the keys go back now and not when the view leaves.
+  // oxlint-disable-next-line visor/comments -- the map's view outlives `open` by its fade, so the keys go back now and not when the view leaves
   func close() {
     guard open else { return }
 

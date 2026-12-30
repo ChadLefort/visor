@@ -1,9 +1,7 @@
 import SwiftUI
 import VisorKit
 
-// oxlint-disable-next-line visor/comments -- the server filters the list, not the phone
-/// Unstarted Jira tickets assigned to the owner in the default board's Building statuses. The list comes from the
-/// dashboard, which leaves out every ticket already on the board; `assigned` is only the read that refreshes it.
+// oxlint-disable-next-line visor/comments -- the dashboard's list of unstarted tickets in Building statuses leaves out any on the board; `assigned` is only the read that refreshes it
 struct AssignedTickets: View {
   let candidates: [Dashboard.JiraState.Candidate]
   let assigned: Cached<[Dashboard.JiraState.Candidate]>

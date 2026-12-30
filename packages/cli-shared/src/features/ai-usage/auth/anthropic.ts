@@ -10,8 +10,7 @@ import { readJsonFile } from './json';
 
 const CLAUDE_CODE_KEYCHAIN_SERVICE = 'Claude Code-credentials';
 
-// oxlint-disable-next-line visor/comments -- a Keychain prompt nobody answers never ends on its own
-// A Keychain prompt nobody answers would hold the read forever, so it gives up after five seconds.
+// oxlint-disable-next-line visor/comments -- a Keychain prompt nobody answers never ends on its own, so the read gives up after five seconds
 const readClaudeKeychainJson = async (
   signal?: AbortSignal,
 ): Promise<Record<string, unknown> | null> => {

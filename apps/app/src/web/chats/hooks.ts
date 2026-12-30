@@ -116,8 +116,7 @@ export const useProjectChatCount = (path: string) =>
     queryKey: projectChatCountKey(path),
     queryFn: ({ signal }) =>
       call(conversations.projects.chats.$get({ query: { path } }, { init: { signal } })),
-    // oxlint-disable-next-line visor/comments -- gcTime 0 forces a fresh server count each open
-    // Read afresh each time the dialog opens, never a count from an earlier removal.
+    // oxlint-disable-next-line visor/comments -- read afresh each time the dialog opens, never a count from an earlier removal
     gcTime: 0,
     select: (answer) => answer.chats,
   });

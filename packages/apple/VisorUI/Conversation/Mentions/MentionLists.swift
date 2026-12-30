@@ -48,7 +48,6 @@ import VisorKit
   }
 
   // oxlint-disable-next-line visor/comments -- SwiftUI tracks what a view's body reads, so this leaf redraws for each key and list instead of the composer
-  /// A view of its own, so a new dashboard or key typed redraws nothing but it.
   private struct MentionReader: View {
     private struct Watched: Hashable {
       let origin: URL?

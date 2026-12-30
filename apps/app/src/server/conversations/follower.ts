@@ -13,8 +13,7 @@ type Held = { settled: number; commits: number; at: number; read: Promise<Snapsh
 
 type Followed = { streams: number; held?: Held; page?: TranscriptPage };
 
-// oxlint-disable-next-line visor/comments -- usage and settings change outside Pi Durable commits
-// Usage and settings live outside the Harness, so a stream reads them again at least this often.
+// oxlint-disable-next-line visor/comments -- usage and settings change outside Pi Durable's commits, so a stream reads them again at least this often
 const FOLLOW_REUSE_MS = 5000;
 
 const followsOn = (value: ConversationSnapshot, live: Readonly<LiveState>) =>

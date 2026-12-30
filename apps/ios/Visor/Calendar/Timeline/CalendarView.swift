@@ -4,8 +4,7 @@ import VisorKit
 struct CalendarView: View {
   @Environment(AppModel.self) private var app
   @AppStorage(CalendarSettings.scope) private var savedScope = CalendarSettings.defaultScope
-  // oxlint-disable-next-line visor/comments -- an AppStorage change lands outside withAnimation's transaction
-  // A change to an AppStorage value lands outside withAnimation's transaction, so the zoom runs on a copy.
+  // oxlint-disable-next-line visor/comments -- an AppStorage change lands outside withAnimation's transaction, so the zoom runs on a copy
   @State private var scope: CalendarScope
   @AppStorage(CalendarSettings.hidden) private var hiddenKeys = ""
   @State private var feed: CalendarFeed

@@ -37,8 +37,7 @@ struct GitHubText: View {
       } label: {
         MarkdownText(text: summary, plain: true)
           #if os(macOS)
-            // oxlint-disable-next-line visor/comments -- selectable SwiftUI text takes the clicks of a button around it
-            // The words can be selected, which would take the click that folds them.
+            // oxlint-disable-next-line visor/comments -- selectable SwiftUI text would take the click that folds it
             .allowsHitTesting(false)
           #endif
       }

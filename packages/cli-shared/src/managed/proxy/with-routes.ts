@@ -59,8 +59,7 @@ const ownedBy = (path: string, owner: ProcessOwner) => {
   }
 };
 
-// oxlint-disable-next-line visor/comments -- signal handlers can't wait for a promise before the process exits
-// Synchronous, so it can run from a signal handler, and it leaves a route another run has since taken.
+// oxlint-disable-next-line visor/comments -- synchronous, since a signal handler can't wait for a promise; it leaves a route another run has since taken
 const releaser = (routing: Routing, services: string[], owner: ProcessOwner) => () => {
   for (const service of services) {
     const path = routeFile(routing.key, service);
@@ -70,8 +69,7 @@ const releaser = (routing: Routing, services: string[], owner: ProcessOwner) => 
 };
 
 const holdSignals = (release: () => void) => {
-  // oxlint-disable-next-line visor/comments -- the terminal sends Ctrl-C to the whole foreground process group
-  // The foreground command gets Ctrl-C too and ends the action, so this process only waits for it.
+  // oxlint-disable-next-line visor/comments -- the terminal sends Ctrl-C to the foreground command too, which ends the action, so this process only waits for it
   const interrupt = () => {};
 
   const terminate = (signal: NodeJS.Signals) => {

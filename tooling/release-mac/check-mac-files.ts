@@ -88,8 +88,7 @@ const readLoginShells = async (visor: string, home: string, env: NodeJS.ProcessE
 
 type Backend = ReturnType<typeof capture>;
 
-// oxlint-disable-next-line visor/comments -- the packed `visor` exits 0 when it finds no backend to stop
-// The page answers a moment before the backend takes commands, so one stop can miss it.
+// oxlint-disable-next-line visor/comments -- the page answers before the backend takes commands, and `visor` exits 0 when it finds none to stop, so one stop can miss it
 const stopBackend = async (stop: () => Promise<void>, backend: Backend) => {
   const deadline = Date.now() + START_MS;
 
@@ -104,9 +103,7 @@ const stopBackend = async (stop: () => Promise<void>, backend: Backend) => {
   throw new Error("Visor for the terminal didn't stop.");
 };
 
-// oxlint-disable-next-line visor/comments -- `durable start` reads the OS account's home, whatever HOME says
-// It would also want the port the owner's own Visor holds, so the backend starts here with a free one
-// and without the login shell, and `visor` then finds and stops it.
+// oxlint-disable-next-line visor/comments -- `durable start` uses the OS account's home, whatever HOME says, and the port the owner's Visor holds, so the backend starts here on a free one
 const startAndStop = async (visor: string, scratch: string) => {
   const home = join(scratch, 'home');
   const app = join(visor, TERMINAL_PACKAGE.app);

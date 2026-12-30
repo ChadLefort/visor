@@ -9,8 +9,7 @@ export type VoicePhase = 'off' | 'starting' | 'listening' | 'transcribing' | 'ta
 
 export const useVoiceMode = (on: boolean, onTurn: (text: string) => void) => {
   const talking = useTalking();
-  // oxlint-disable-next-line visor/comments -- the /voice choice persists, so a chat can open already in voice mode
-  // A chat that opens already in voice mode starts muted, so the mic never opens on its own.
+  // oxlint-disable-next-line visor/comments -- the /voice choice persists, so a chat that opens already in voice mode starts muted and the mic never opens on its own
   const [muted, setMuted] = useState(on);
   const [wasOn, setWasOn] = useState(on);
   const [phase, setPhase] = useState<VoicePhase>('starting');

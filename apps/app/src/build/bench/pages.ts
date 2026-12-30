@@ -35,12 +35,7 @@ const isRoute = (src: string | null | undefined, routes: string[]) => {
   );
 };
 
-// oxlint-disable-next-line visor/comments -- Vite manifest and plugin bundle name sources differently
-/**
- * The chunks a page with these route files loads first: the entries and route chunks with
- * everything they import statically. Vite's manifest names sources from the app's root, while the
- * bundle the build hands its plugins names them by absolute path.
- */
+// oxlint-disable-next-line visor/comments -- entry and route chunks with all their static imports; Vite's manifest names sources from the app's root, plugin bundles by absolute path
 export const firstLoadChunks = <T extends ChunkNode>(
   graph: Record<string, T>,
   routes: string[],

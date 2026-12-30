@@ -31,8 +31,7 @@ public struct Forecast: Decodable, Sendable, Hashable {
     public let at: String
     public let temperature: Double
     public let condition: String
-    // oxlint-disable-next-line visor/comments -- the forecast's wire format
-    /// Chance of rain or snow, percent.
+    // oxlint-disable-next-line visor/comments -- chance of rain or snow, percent
     public let precipitation: Double?
 
     public var id: String { at }
@@ -40,8 +39,7 @@ public struct Forecast: Decodable, Sendable, Hashable {
   }
 
   public struct Day: Decodable, Sendable, Hashable, Identifiable {
-    // oxlint-disable-next-line visor/comments -- the forecast's wire format
-    /// Local date, `YYYY-MM-DD`.
+    // oxlint-disable-next-line visor/comments -- local date, `YYYY-MM-DD`
     public let date: String
     public let high: Double
     public let low: Double?

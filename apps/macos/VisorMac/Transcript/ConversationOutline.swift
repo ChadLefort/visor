@@ -81,8 +81,7 @@ final class OutlineTicksView: NSView {
 
   private var marks: [OutlineMark] = []
   private var indexByID: [String: Int] = [:]
-  // oxlint-disable-next-line visor/comments -- VoiceOver loses its place when an element it is on is replaced
-  /// The ticks as VoiceOver reads them, kept while the marks stay the same so it keeps its place.
+  // oxlint-disable-next-line visor/comments -- VoiceOver loses its place when the element it's on is replaced, so these are kept while the marks stay the same
   private var spoken: [OutlineTickAccessibilityElement] = []
   private weak var scroll: TranscriptScroll?
   private var currentID: String?
@@ -296,8 +295,7 @@ final class OutlineTicksView: NSView {
     CGRect(x: 0, y: CGFloat(index) * Self.side - scrollY, width: bounds.width, height: Self.side)
   }
 
-  // oxlint-disable-next-line visor/comments -- AppKit sends no mouse event when a view moves under a still pointer
-  /// Ticks that moved under a pointer at rest leave it over another tick, or over none.
+  // oxlint-disable-next-line visor/comments -- AppKit sends no mouse event when a view moves under a still pointer, so ticks that moved may leave it over another, or none
   private func followPointer() {
     guard hoveredIndex != nil, let window else { return }
 

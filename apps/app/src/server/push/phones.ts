@@ -117,8 +117,7 @@ export const askToRenew = async (state: PushState, now: number) => {
   );
 };
 
-// oxlint-disable-next-line visor/comments -- iOS throttles silent pushes
-// iOS may hold silent pushes back, so the app also asks what was cleared as it comes to the front.
+// oxlint-disable-next-line visor/comments -- iOS may hold silent pushes back, so the app also asks what was cleared as it comes to the front
 const quietPhones = async (
   state: PushState,
   batches: Omit<ApnsBackgroundContent, 'exp'>[],

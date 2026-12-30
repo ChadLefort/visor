@@ -1,9 +1,7 @@
 @_weakLinked import AppIntentsTesting
 import XCTest
 
-// oxlint-disable-next-line visor/comments -- AppIntentsTesting needs iOS 27.2 and is weak linked for 27.0
-/// Runs the intents Siri reaches through the system's own App Intents paths, without Siri. AppIntentsTesting needs
-/// iOS 27.2, and it's weak linked so the bundle still loads on 27.0.
+// oxlint-disable-next-line visor/comments -- runs Siri's intents through the system's App Intents paths; AppIntentsTesting needs iOS 27.2, so it's weak linked to load on 27.0
 @MainActor
 final class SiriTour: XCTestCase {
   private var visor: IntentDefinitions {
@@ -79,8 +77,7 @@ final class SiriTour: XCTestCase {
 
     let after = try await rows("TEST-436")
 
-    // oxlint-disable-next-line visor/comments -- the demo's TEST-436 is manual, so it stops before its next stage
-    // TEST-436 is manual: the approved stage runs in a moment and it waits on approving the next one.
+    // oxlint-disable-next-line visor/comments -- the demo's TEST-436 is manual: the approved stage runs in a moment, then it waits on approving the next one
     XCTAssertFalse(
       after.contains { $0.actions.contains { $0.id == "approve" && $0.stage == stage } },
       "TEST-436 still waits on approving \(stage)")

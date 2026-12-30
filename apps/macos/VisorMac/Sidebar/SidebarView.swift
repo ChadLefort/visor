@@ -47,9 +47,7 @@ struct SidebarView: View {
     .background { SidebarArrival() }
     .ignoresSafeArea(.container, edges: .top)
     .blursUnderModal()
-    // oxlint-disable-next-line visor/comments -- SidebarLayerHost sits above the split view content
-    // SidebarLayerHost sits above the split view's content, so the scrim the window draws behind modals doesn't
-    // reach it.
+    // oxlint-disable-next-line visor/comments -- SidebarLayerHost sits above the split view's content, so the scrim the window draws behind modals doesn't reach it
     .sidebarModalScrim()
   }
 }
@@ -82,8 +80,7 @@ private struct SidebarTree: View {
 
         if panel == .places {
           SidebarTools(search: search, reads: reads, place: place)
-          // oxlint-disable-next-line visor/comments -- the window's buttons sit in this header while the sidebar is open
-          // A narrow sidebar gives up the tools' gap from the corner before they reach the window's buttons.
+          // oxlint-disable-next-line visor/comments -- the window's buttons sit in this header while the sidebar is open, so a narrow one gives up this gap before the tools reach them
           Spacer(minLength: 0).frame(maxWidth: SidebarPanel.corner)
         }
       }
@@ -293,9 +290,7 @@ private struct ConversationGroups: View {
   ) -> some View {
     let open = folding ?? $folded[open: group.id]
 
-    // oxlint-disable-next-line visor/comments -- AppKit's section chevron and which SwiftUI sections show it
-    // AppKit's own section chevron sits trailing and shows on hover, so it's off and the header folds the rows instead.
-    // `Section(isExpanded:)` shows it again whatever `collapsible` says.
+    // oxlint-disable-next-line visor/comments -- AppKit's section chevron trails and shows on hover, so the header folds the rows; Section(isExpanded:) shows it whatever `collapsible` says
     Section {
       if open.wrappedValue || group.project != nil {
         ForEach(open.wrappedValue ? group.rows : group.rows.filter { $0.shows(selected) }) { row in
@@ -505,8 +500,7 @@ private struct SidebarHeader: View {
   }
 
   private func title(_ project: Project?) -> some View {
-    // oxlint-disable-next-line visor/comments -- SwiftUI Button swallows the press that starts a List drag
-    // A tap rather than a button, so a press on a project's name still lifts the group to drag it.
+    // oxlint-disable-next-line visor/comments -- a SwiftUI Button swallows the press that starts a List drag, so this is a tap and a project's name still lifts the group
     SidebarSectionLabel(
       project?.name ?? group.title, count: group.count, open: open, accent: project != nil && active
     ) {

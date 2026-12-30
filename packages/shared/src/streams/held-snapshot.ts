@@ -6,9 +6,7 @@ export type SnapshotPatch = z.infer<typeof SnapshotPatchSchema>;
 
 type Snapshot = Record<string, unknown>;
 
-// oxlint-disable-next-line visor/comments -- a reply patches the conversation once per token
-// Only what a patch changes is checked, against those keys' own schemas, so a long conversation
-// isn't checked whole for every token of a reply. The rest was checked when it arrived.
+// oxlint-disable-next-line visor/comments -- a reply patches the conversation once per token, so only the keys a patch changes are checked; the rest was checked when it arrived
 const checkedPatch = (
   schema: z.core.$ZodObject,
   base: Record<string, unknown>,
@@ -54,11 +52,7 @@ const checkedPatch = (
 
 type HeldChange = { previous?: Snapshot; patch?: SnapshotPatch; next: Snapshot };
 
-// oxlint-disable-next-line visor/comments -- the wire contract with the server
-/**
- * Rebuilds a stream's value from its last whole one and the patches since. An answer of undefined
- * means one was missed or malformed, so the stream has to open again for a whole value.
- */
+// oxlint-disable-next-line visor/comments -- rebuilds a value from its last whole one and the patches since; undefined means one was missed or malformed, so the stream has to reopen
 export const heldSnapshot = (schema: z.core.$ZodObject, split: string) => {
   let revision = -1;
   let held: Snapshot | undefined;

@@ -1,9 +1,7 @@
 import { dashboardTodos } from './actions';
 import type { StoredTodo } from './documents';
 
-// oxlint-disable-next-line visor/comments -- why this step is benched alone
-// The dashboard read's todo part, its slowest pure step: every recent todo parsed out of the
-// document, in the owner's order. The rest of the read waits on Pi Durable and the other calendars.
+// oxlint-disable-next-line visor/comments -- the dashboard read's slowest pure step, as the rest of the read waits on Pi Durable and the other calendars
 const owner = { id: 'owner', name: 'Demo Owner', username: 'demo' };
 const uuid = (index: number) => `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`;
 

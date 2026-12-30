@@ -10,8 +10,7 @@ enum GlassLevel: String, CaseIterable, Identifiable {
 
   func drawn(plain: Bool) -> GlassLevel { plain ? .solid : self }
 
-  // oxlint-disable-next-line visor/comments -- Apple asks for a dimming layer under glass that shows bright content
-  /// How much black a dark theme lays under a panel's glass, so dim text reads over a white desktop.
+  // oxlint-disable-next-line visor/comments -- Apple asks for a dimming layer under glass over bright content; this much black keeps a dark theme's dim text readable over a white desktop
   static let shade = 0.4
 
   var wash: Double {

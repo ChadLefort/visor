@@ -199,8 +199,7 @@ export const useLeaderKeys = () => {
     if (action && action !== 'pending') run(action, routeHistory, appKeys);
   });
 
-  // oxlint-disable-next-line visor/comments -- DOM capture phase runs before default scroll handling
-  // Capture runs first, so Space starts a leader key before the page scrolls.
+  // oxlint-disable-next-line visor/comments -- capture runs first, so Space starts a leader key before the page scrolls
   useEffect(() => {
     read.reset();
 

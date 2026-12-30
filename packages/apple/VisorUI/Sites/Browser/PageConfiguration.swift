@@ -6,8 +6,7 @@ extension WKWebViewConfiguration {
     websiteDataStore = storage
 
     #if canImport(UIKit)
-      // oxlint-disable-next-line visor/comments -- an iPhone's default
-      // Without it, any video that starts playing in the page takes the whole screen.
+      // oxlint-disable-next-line visor/comments -- without it, an iPhone plays any video in the page full screen
       allowsInlineMediaPlayback = true
     #endif
   }

@@ -1,8 +1,4 @@
-// oxlint-disable-next-line visor/comments -- Android deals rounds in another language
-/**
- * Every photo once in shuffled order, never opening on `last`, the photo just shown. Android's
- * PhotoOrder deals the same round from the same draws.
- */
+// oxlint-disable-next-line visor/comments -- never opens on `last`, the photo just shown; Android's PhotoOrder deals the same round from the same draws
 export const shuffleRound = (count: number, random: () => number, last?: number) => {
   const round = Array.from({ length: count }, (_, index) => index);
 

@@ -3,9 +3,7 @@ import { cpus, loadavg } from 'node:os';
 import { readMachineState, worstState } from './machine-state';
 import type { MachineState } from './machine-state';
 
-// oxlint-disable-next-line visor/comments -- mac-m1's own load on quiet nights
-// The share of its cores a machine may be using and still count as quiet. mac-m1's quiet nights
-// settle between 2.7 and 5 on 10 cores, still falling from the build before them.
+// oxlint-disable-next-line visor/comments -- the share of its cores a quiet machine may use; mac-m1's quiet nights settle between 2.7 and 5 on 10 cores, still falling from the build
 const QUIET_SHARE = 0.35;
 
 const SETTLE_CHECKS = 36;
@@ -21,8 +19,7 @@ export const unfit = ({ load, cores, state }: Machine) => [
     ? [`the load is ${load.toFixed(1)}, above ${quietLoad(cores).toFixed(1)} on ${cores} cores`]
     : []),
   ...(state?.lowPower ? ['low power mode is on'] : []),
-  // oxlint-disable-next-line visor/comments -- macOS thermal pressure levels
-  // 0 is nominal; from 1, moderate, macOS is holding the machine back for heat.
+  // oxlint-disable-next-line visor/comments -- macOS thermal pressure: 0 is nominal, and from 1, moderate, it holds the machine back for heat
   ...(state && state.thermalPressure > 0
     ? [`the machine is throttling for heat (thermal pressure ${state.thermalPressure})`]
     : []),

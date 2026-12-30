@@ -13,9 +13,7 @@ struct SidebarRowItem: View {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- SwiftUI runs a modifier's body again when the modifier's values change, not when its content does
-/// What a row does: its menu, drag and landing. Only the label knows whether the row is chosen, so lighting a row
-/// builds none of these again.
+// oxlint-disable-next-line visor/comments -- SwiftUI reruns a modifier's body only when its values change, so only the label knows the row is chosen and lighting it builds none of this
 private struct SidebarRowActions: ViewModifier {
   @Environment(AppModel.self) private var app
   @Environment(\.openURL) private var openURL

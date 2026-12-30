@@ -29,9 +29,7 @@ const workingLabel = (activity: Working) => (activity.retryAt ? 'retrying' : 'th
 
 const { periodMs, staggerMs, peak, rise, fall } = WORKING_SHIMMER;
 
-// oxlint-disable-next-line visor/comments -- React reattaches a ref callback whose identity changes
-// React reattaches a ref callback whose identity changes, so this one lives out here and the
-// render each second doesn't restart the letters' animations.
+// oxlint-disable-next-line visor/comments -- React reattaches a ref callback whose identity changes, so it lives out here, or each second's render would restart the animations
 const shimmer = (overlay: HTMLSpanElement | null) => {
   if (!overlay || prefersReducedMotion()) return;
 

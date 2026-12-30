@@ -4,8 +4,7 @@ import Testing
 @testable import VisorKit
 
 struct DeviceVideoTests {
-  // oxlint-disable-next-line visor/comments -- fixture bytes were generated with ffmpeg
-  // One 64 by 48 baseline frame from ffmpeg: its SPS, PPS and IDR slice.
+  // oxlint-disable-next-line visor/comments -- one 64 by 48 baseline frame from ffmpeg: its SPS, PPS and IDR slice
   private static let sps = hex("6742c00adc47b011000003000100000300320f122780")
   private static let pps = hex("68ce0f2c80")
   private static let slice = hex("65888404bc4628000a8bc7000128d8e0002fad2727275d75d75d75d780")

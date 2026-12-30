@@ -66,8 +66,7 @@ export const ReorderList = <Row extends { id: string }>({
     renderDropIndicator: (target) => <DropIndicator className="reorder-drop" target={target} />,
   });
 
-  // oxlint-disable-next-line visor/comments -- React Aria lists consume arrow keys to move focus
-  // Capture, so the move keys reach the row before the list takes an arrow to move focus.
+  // oxlint-disable-next-line visor/comments -- React Aria's lists take arrow keys to move focus, so capture gets the move keys to the row first
   const onKeyDownCapture = (event: KeyboardEvent<HTMLDivElement>) => {
     const row = event.target instanceof Element ? event.target.closest('[data-row]') : null;
     const id = row?.getAttribute('data-row');

@@ -6,8 +6,7 @@ import { fromMarkdown } from 'mdast-util-from-markdown';
 import { gfmFromMarkdown } from 'mdast-util-gfm';
 import { gfm } from 'micromark-extension-gfm';
 
-// oxlint-disable-next-line visor/comments -- the wall tablet runs Android 6
-/** The frame draws each level as another view, and an old tablet has little room to stack them. */
+// oxlint-disable-next-line visor/comments -- the frame draws each level as another view, and the wall tablet's Android 6 has little room to stack them
 const MAX_DEPTH = 6;
 const MAX_COLUMNS = 12;
 const MAX_CELLS = 200;

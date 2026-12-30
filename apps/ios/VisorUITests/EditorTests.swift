@@ -2,8 +2,7 @@ import VisorKit
 import XCTest
 
 final class EditorTests: DemoTestCase {
-  // oxlint-disable-next-line visor/comments -- ios:ui starts tests once the demo is idle
-  /// `bun run ios:ui` starts the tests once the demo is idle, after TEST-431 has made its worktree with src/banner.ts.
+  // oxlint-disable-next-line visor/comments -- ios:ui starts tests once the demo is idle, after TEST-431 has made its worktree with src/banner.ts
   private let folder = "TEST-431-add-greeting-banner"
 
   @MainActor

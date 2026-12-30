@@ -23,8 +23,7 @@ export type Wsl = {
   hold: (args: readonly string[], script: string, onLine: (line: string) => void) => Hold;
 };
 
-// oxlint-disable-next-line visor/comments -- Windows hands a program one command line, and wsl.exe splits it by rules of its own
-/** What passes through wsl.exe unchanged. Anything else goes over stdin. */
+// oxlint-disable-next-line visor/comments -- Windows gives wsl.exe one command line, which it splits by its own rules, so anything beyond these characters goes over stdin
 export const isPlainArgument = (value: string) => /^[\w@%+=:,./-]+$/.test(value);
 
 // oxlint-disable-next-line visor/comments -- wsl.exe before 0.64 ignores WSL_UTF8 and prints UTF-16
@@ -53,8 +52,7 @@ export const createWsl = (command: readonly string[] = [system32('wsl.exe')]): W
   };
 
   const options = {
-    // oxlint-disable-next-line visor/comments -- Windows can't replace a folder that a program works in, and the wslhost.exe that wsl.exe starts outlives a Visor that crashed
-    // Outside the app's own folder, so an update can always replace it.
+    // oxlint-disable-next-line visor/comments -- wslhost.exe can outlive a crashed Visor, and Windows can't replace a folder a program works in, so stay outside the app's folder
     cwd: homedir(),
     env: { ...process.env, WSL_UTF8: '1' },
     windowsHide: true,

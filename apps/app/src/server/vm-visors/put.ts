@@ -16,8 +16,7 @@ const LAUNCH = `printf '%s\\n' ${singleQuote(LAUNCHER)} > "$root/next/visor" && 
 
 const MARKERS = { visor: 'version', cli: 'cli-version', skills: 'skills-version' };
 
-// oxlint-disable-next-line visor/comments -- Visor answers until it has closed, so the next start would take the old one for its own
-/** Stops the VM's Visor and waits until it's gone, giving it 10 seconds to close by itself. */
+// oxlint-disable-next-line visor/comments -- Visor answers until it has closed, so the next start would take the old one for its own unless this waits until it's gone
 export const stopVisor = `pid="$(cat "$root/pid" 2>/dev/null || true)"
 runs() { [ -n "$pid" ] && grep -qs guest-serve "/proc/$pid/cmdline"; }
 if runs; then kill -TERM "$pid" || true; fi

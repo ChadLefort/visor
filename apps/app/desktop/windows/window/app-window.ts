@@ -143,8 +143,7 @@ const viewOf = (window: AppBrowserWindow): View => {
   };
 };
 
-// oxlint-disable-next-line visor/comments -- Electrobun never says that a page failed to load
-/** Calls `show` when the page has loaded, or after a while without it. */
+// oxlint-disable-next-line visor/comments -- Electrobun never says that a page failed to load, so the window shows after a while anyway
 const firstLoad = (show: () => void) => {
   const waited = setTimeout(show, SHOWN_ANYWAY_MS);
   let loaded = false;

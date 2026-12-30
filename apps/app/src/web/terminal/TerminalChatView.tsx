@@ -689,8 +689,7 @@ const useTerminalChatSession = (
   const snapshot = useChatHistory(stream.snapshot);
   const harness = snapshot?.harness ?? status.harness;
 
-  // oxlint-disable-next-line visor/comments -- Claude Code's /clear starts another session
-  // The agent has moved on from the session picked here, as `/clear` does.
+  // oxlint-disable-next-line visor/comments -- the agent has moved on from the session picked here, as Claude Code's /clear does
   if (selectedSession && snapshot && !stream.syncing && snapshot.sessionId !== selectedSession) {
     setSelectedSession(undefined);
   }

@@ -198,8 +198,7 @@ struct SetupFlow: View {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- SwiftUI's plain button style fades a disabled label, and WCAG asks for 4.5:1
-/// Keeps the names of steps still ahead as readable as the rest, though they can't be clicked yet.
+// oxlint-disable-next-line visor/comments -- SwiftUI's plain button style fades a disabled label below WCAG's 4.5:1, and the names of steps still ahead must stay readable
 private struct StepNameStyle: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
     configuration.label.opacity(configuration.isPressed ? 0.7 : 1)

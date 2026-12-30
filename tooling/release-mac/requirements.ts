@@ -88,8 +88,7 @@ const findIdentity = async () => {
   return developerIdentity(stdout, process.env.VISOR_SIGN_IDENTITY);
 };
 
-// oxlint-disable-next-line visor/comments -- macOS asks for the key's use at its first signature
-// Signing a throwaway program makes macOS ask now rather than in the middle of the build.
+// oxlint-disable-next-line visor/comments -- macOS asks for the key's use at its first signature, so a throwaway program makes it ask now rather than in the middle of the build
 const trySigning = async (identity: string) => {
   const directory = await mkdtemp(join(tmpdir(), 'visor-signing-'));
   const program = join(directory, 'program');

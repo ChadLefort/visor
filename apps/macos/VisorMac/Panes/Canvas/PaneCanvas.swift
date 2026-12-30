@@ -3,9 +3,7 @@ import QuartzCore
 import SwiftUI
 import VisorKit
 
-// oxlint-disable-next-line visor/comments -- an NSHostingView does not inherit the SwiftUI environment of the window it is added to
-/// What a pane's page reads from the window, which a hosting view of its own doesn't inherit. Whether its window
-/// can be seen it reads from the window it is in, which changes when the pane floats.
+// oxlint-disable-next-line visor/comments -- an NSHostingView doesn't inherit its window's environment; whether that window can be seen comes from the window itself, as a pane can float
 struct PaneEnvironment: ViewModifier {
   let app: AppModel
   let settings: SettingsModel
@@ -35,8 +33,7 @@ struct PaneCanvas: NSViewRepresentable {
     canvas.show(workspace, models: models, animated: !still)
   }
 
-  // oxlint-disable-next-line visor/comments -- AppKit adds up the constraints of every page to find a view's own size
-  /// The canvas takes the space it is given. Without an answer AppKit goes through every pane's page for one.
+  // oxlint-disable-next-line visor/comments -- without an answer AppKit adds up the constraints of every pane's page to find the canvas's size
   func sizeThatFits(_ proposal: ProposedViewSize, nsView: PaneCanvasView, context: Context) -> CGSize? {
     proposal.replacingUnspecifiedDimensions(by: .zero)
   }
@@ -142,8 +139,7 @@ final class PaneCanvasView: NSView {
     let tabbed = Set(store.workspaces.flatMap(\.panes))
     var departing: [PaneContainerView] = []
 
-    // oxlint-disable-next-line visor/comments -- a hidden NSHostingView keeps its whole SwiftUI tree alive
-    // A tab left behind keeps its panes' pages, so going back to it builds nothing.
+    // oxlint-disable-next-line visor/comments -- a hidden NSHostingView keeps its SwiftUI tree alive, so a tab left behind keeps its pages and going back to it builds nothing
     for (pane, host) in hosts where models[pane] !== host.model || !tabbed.contains(pane) {
       hosts[pane] = nil
 
@@ -160,8 +156,7 @@ final class PaneCanvasView: NSView {
       if let model = models[pane] { hosts[pane] = host(model) }
     }
 
-    // oxlint-disable-next-line visor/comments -- AppKit ends a gesture whose view leaves the window
-    // A pane dragged onto another tab stays in the window unseen until it is let go, so its drag goes on.
+    // oxlint-disable-next-line visor/comments -- AppKit ends a gesture whose view leaves the window, so a pane dragged onto another tab stays in it unseen until it's let go
     let dragged = PaneDrag.shared.item?.pane
 
     for (pane, host) in hosts where !leaving.contains(host) {
@@ -180,8 +175,7 @@ final class PaneCanvasView: NSView {
     if turns {
       turn(to: next, leaving: leaving, carries: leaving.count < onScreen.count)
     } else if animated, moved, !arrives, window != nil, !bounds.isEmpty {
-      // oxlint-disable-next-line visor/comments -- the first pass of a new hosting view or Chromium page can hold the main thread for several frames
-      // A new pane stands in its place at its full size from its first frame, so only panes that were there glide.
+      // oxlint-disable-next-line visor/comments -- a new hosting view or Chromium page can hold the main thread for several frames, so it starts at full size and only panes already there glide
       animate(next, from: old, departing: departing)
     } else {
       for host in departing { remove(host) }
@@ -358,8 +352,7 @@ final class PaneCanvasView: NSView {
 
   // MARK: Focus
 
-  // oxlint-disable-next-line visor/comments -- an AppKit local monitor sees a click before the view under it
-  /// The press reaches the monitor before the page, so the pane is the focused one by the time the click acts.
+  // oxlint-disable-next-line visor/comments -- an AppKit local monitor sees a click before the view under it, so the pane is the focused one by the time the click acts
   private func pressed(_ event: NSEvent) -> Bool {
     if event.type == .keyDown {
       return (event.window === window || event.window is PaneWindow) && KeyChord(event).map(PaneKeys.answers) == true

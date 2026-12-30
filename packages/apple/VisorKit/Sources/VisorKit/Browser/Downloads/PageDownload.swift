@@ -36,7 +36,6 @@ public struct PageDownload: Equatable, Identifiable, Sendable {
 }
 
 // oxlint-disable-next-line visor/comments -- the numbers are Chromium's own cef_download_interrupt_reason_t
-/// Why Chromium stopped a download, in words, by the numbers of its `cef_download_interrupt_reason_t`.
 public enum DownloadFailure {
   public static let agentTab =
     "An agent uses this tab, and agents can't save files. Open the page in a tab of your own."

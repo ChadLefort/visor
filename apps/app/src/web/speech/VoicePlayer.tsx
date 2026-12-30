@@ -95,8 +95,7 @@ const usePlayback = () => {
   const { playing, setPlaying, pause, play, startOnce } = usePlaying(audio);
   const [position, setPosition] = usePlayhead(audio, playing);
 
-  // oxlint-disable-next-line visor/comments -- React drops the element's listeners on unmount, so its pause never reports
-  // A player leaving mid-reply says it stopped, or voice mode would never listen again.
+  // oxlint-disable-next-line visor/comments -- React drops the element's listeners on unmount, so a player leaving mid-reply says it stopped, or voice mode would never listen again
   useEffect(() => {
     const element = audio.current;
 

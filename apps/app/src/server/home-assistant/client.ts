@@ -168,8 +168,7 @@ export const createHomeAssistantClient = (
             : undefined,
       }),
     services: () => call('/api/services', z.array(ServiceDomainSchema)),
-    // oxlint-disable-next-line visor/comments -- where Home Assistant keeps scripts and automations
-    // Home Assistant keeps an automation under its own `id` attribute and a script under its name.
+    // oxlint-disable-next-line visor/comments -- Home Assistant keeps an automation under its own `id` attribute and a script under its name
     steps: (entityId: string, { id }: EntityState['attributes']) => {
       const [domain = '', name = ''] = entityId.split('.');
 

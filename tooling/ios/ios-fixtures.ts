@@ -2,8 +2,7 @@ import { join } from 'node:path';
 
 import { captured, CAPTURES, FIXTURES } from './ios-fixture-captures';
 
-// oxlint-disable-next-line visor/comments -- fixtures regenerate from a live demo
-// `bun run ios:fixtures http://127.0.0.1:<port>` rewrites the fixtures from a demo started with `--port 0`.
+// oxlint-disable-next-line visor/comments -- `bun run ios:fixtures http://127.0.0.1:<port>` rewrites the fixtures from a live demo started with `--port 0`
 const origin = process.argv[2];
 
 if (!origin) {

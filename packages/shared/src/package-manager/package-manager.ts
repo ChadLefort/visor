@@ -8,8 +8,7 @@ export const LOCKFILES: readonly { file: string; manager: PackageManager }[] = [
   { file: 'package-lock.json', manager: 'npm' },
 ];
 
-// oxlint-disable-next-line visor/comments -- Corepack packageManager field format
-/** The manager a package.json's `packageManager` field names, as in `pnpm@9.1.0`. */
+// oxlint-disable-next-line visor/comments -- Corepack's `packageManager` field in package.json, as in `pnpm@9.1.0`
 export const declaredPackageManager = (declaration: unknown): PackageManager | undefined => {
   const name = typeof declaration === 'string' ? declaration.split('@')[0] : undefined;
 

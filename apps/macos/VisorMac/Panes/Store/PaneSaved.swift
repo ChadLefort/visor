@@ -2,9 +2,7 @@ import SwiftUI
 import VisorKit
 
 extension PaneStore {
-  // oxlint-disable-next-line visor/comments -- -captureFrame and -openPanes are passed by the screenshot capture scripts, -keepPanes by the bench
-  /// A screenshot launch shows what it was asked to, so it neither takes anything stored by an earlier run nor
-  /// leaves anything, unless the bench measures a launch into panes.
+  // oxlint-disable-next-line visor/comments -- screenshot launches (-captureFrame, -openPanes) neither read nor leave stored panes, unless the bench measures one with -keepPanes
   static var capturing: Bool {
     let defaults = UserDefaults.standard
 
@@ -77,9 +75,7 @@ private struct PaneSaved: ViewModifier {
 
     content
       .task(id: Ready(origin: origin, loaded: app.dashboard != nil)) {
-        // oxlint-disable-next-line visor/comments -- SwiftUI starts a task inside the layout pass that needs it
-        // SwiftUI starts this inside a layout pass, which opening a page can force halfway. The panes come back once
-        // that page is there, to take it in.
+        // oxlint-disable-next-line visor/comments -- SwiftUI starts this inside a layout pass, which opening a page can force halfway, so the panes come back once that page is there
         await Task.yield()
         SavedPanes.restore(into: store)
       }

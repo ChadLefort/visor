@@ -42,11 +42,7 @@ data class TabLayout(
   val center: Boolean = false,
 )
 
-// oxlint-disable-next-line visor/comments -- the server, not this parser, keeps cards in bounds
-/**
- * Owner layout v2 (`FrameLayoutSchema`). Parsed tolerantly: unknown/invalid cards are skipped.
- * Visor tidies a layout (`tidyLayout`) before it sends it, so cards arrive inside the grid and apart.
- */
+// oxlint-disable-next-line visor/comments -- owner layout v2 (`FrameLayoutSchema`); unknown or invalid cards are skipped, and the server's `tidyLayout` keeps cards in the grid and apart
 data class Layout(
   val scale: Float = FrameLayoutContract.DEFAULT_SCALE,
   val tabs: List<TabLayout> = emptyList(),

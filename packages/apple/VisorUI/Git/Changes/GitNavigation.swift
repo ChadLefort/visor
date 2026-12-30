@@ -11,8 +11,7 @@ private struct GitDestinations: ViewModifier {
   let git: GitModel
   let client: VisorClient?
   #if os(macOS)
-    // oxlint-disable-next-line visor/comments -- a pushed page takes the navigation stack's environment, not its opener's
-    /// A pushed page takes the navigation stack's environment, so the opener's drawer is handed over here.
+    // oxlint-disable-next-line visor/comments -- a pushed page takes the navigation stack's environment, not its opener's, so the opener's drawer is handed over here
     @Environment(\.gitPageDrawer) private var drawer
   #endif
 

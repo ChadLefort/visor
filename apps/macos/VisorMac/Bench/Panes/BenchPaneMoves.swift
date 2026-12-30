@@ -90,9 +90,7 @@
       }
     }
 
-    // oxlint-disable-next-line visor/comments -- only the window server starts an AppKit dragging session, from a press on a real mouse
-    /// Carries `item` over the panes and drops it at the window's trailing edge, through the calls the drop surface
-    /// makes for each move of a real drag. An app can't start a dragging session itself.
+    // oxlint-disable-next-line visor/comments -- only the window server starts a dragging session, from a real mouse press, so this makes the calls the drop surface makes for a drag
     private func drop(_ item: PaneDragItem, shown: @escaping () -> Bool) async throws -> BenchSample {
       let (drag, bounds, count) = (PaneDrag.shared, store.bounds, store.shown.panes.count)
       let path = [CGPoint(x: bounds.minX + 20, y: bounds.midY), CGPoint(x: bounds.maxX - 40, y: bounds.midY)]

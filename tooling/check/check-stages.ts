@@ -2,11 +2,7 @@ import { isSkippedLine } from '@visor/shared/build/skipped';
 
 import { HEALTH_SCORE } from './check-output';
 
-// oxlint-disable-next-line visor/comments -- CI's checks.yml runs these stages as steps of its own
-/**
- * The stages of `bun run check`, in order, each a package script a person can run on its own. CI's
- * check job runs each as a step of its own, and tooling/check/checks-workflow.test.ts holds it to this.
- */
+// oxlint-disable-next-line visor/comments -- CI's check job runs each of these package scripts as a step of its own, and tooling/check/checks-workflow.test.ts holds it to this
 export const STAGES = [
   { script: 'check:types', name: 'types' },
   { script: 'check:format', name: 'formatting' },

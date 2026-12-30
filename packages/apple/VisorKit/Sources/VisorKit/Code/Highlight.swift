@@ -3,8 +3,7 @@ import Foundation
 public struct CodeHighlight: Decodable, Sendable, Hashable {
   public struct Token: Sendable, Hashable {
     public let text: String
-    // oxlint-disable-next-line visor/comments -- the server's highlight colors are CSS hex strings
-    /// `#rrggbb`, or `#rrggbbaa` from some themes and dim terminal text.
+    // oxlint-disable-next-line visor/comments -- `#rrggbb`, or `#rrggbbaa` from some themes and dim terminal text
     public let color: String
     public let style: Int
     public let background: String?
@@ -43,12 +42,9 @@ public struct CodeHighlight: Decodable, Sendable, Hashable {
   public let theme: String
   public let background: String
   public let colors: [String]
-  // oxlint-disable-next-line visor/comments -- the server's packed run format, measured as JavaScript strings are
-  /// Each line's runs: `[length, color]`, `[length, color, style]` or `[length, color, style, background]`,
-  /// lengths in UTF-16 units.
+  // oxlint-disable-next-line visor/comments -- each line's runs: `[length, color, style, background]`, the last two optional, with lengths in UTF-16 units
   public let lines: [[[Int]]]
-  // oxlint-disable-next-line visor/comments -- the server sends ANSI output's plain text, which its runs index
-  /// Terminal output without its escape sequences, which the runs cover instead of the text sent.
+  // oxlint-disable-next-line visor/comments -- terminal output without its escape sequences, which the runs index instead of the text sent
   public let text: String?
 
   public var foreground: String { colors.first ?? "" }

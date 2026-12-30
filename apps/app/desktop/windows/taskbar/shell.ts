@@ -103,7 +103,6 @@ export const openShell = () => {
         succeeded('find a folder', symbols.SHGetFolderPathW(null, FOLDERS[name], null, 0, path)),
       ),
     // oxlint-disable-next-line visor/comments -- https://learn.microsoft.com/windows/win32/properties/props-system-appusermodel-id wants the id last
-    /** Names the window on the taskbar, and says what pinning it there opens. */
     identifyWindow: (window: Pointer, { id, name, launcher }: AppIdentity, icon: string) => {
       using properties = receive('name the window', (slot) =>
         symbols.SHGetPropertyStoreForWindow(window, PROPERTIES.id, slot),
@@ -117,7 +116,6 @@ export const openShell = () => {
       ]);
     },
     // oxlint-disable-next-line visor/comments -- Explorer keeps a pinned button's picture until its icon cache is dropped and the button is told, in that order
-    /** Has the taskbar and the desktop read an icon file again. */
     redrawIcon: (path: string) => {
       const file = wide(path);
 

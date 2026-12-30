@@ -1,6 +1,5 @@
 public struct TranscriptKeep<ID: Hashable> {
-  // oxlint-disable-next-line visor/comments -- a transcript holds its rows as hosting views with their layers
-  /// Going between two or three chats is the common case, and every transcript kept costs memory.
+  // oxlint-disable-next-line visor/comments -- each transcript kept costs memory for its rows' hosting views and layers, and going between two or three chats is the common case
   public static var most: Int { 2 }
 
   public private(set) var resting: [ID] = []

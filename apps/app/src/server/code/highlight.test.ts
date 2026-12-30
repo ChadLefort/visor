@@ -102,8 +102,7 @@ test('a file not colored before is colored for it when there is time', async () 
 test('a file comes without colors when none are asked for, it is large or they take too long', async () => {
   const long = { ...onDisk, text: `${SOURCE}\n`.repeat(4000) };
   const large = { ...onDisk, large: true as const };
-  // oxlint-disable-next-line visor/comments -- Bun fires setTimeout(0) about 1 ms late
-  // Bun runs a zero timeout a millisecond later, so the text needs several slices to outlast it.
+  // oxlint-disable-next-line visor/comments -- Bun fires setTimeout(0) about 1 ms late, so the text needs several slices to outlast it
   const slow = { ...onDisk, text: `${SOURCE}\n`.repeat(3000) };
 
   expect(await withQuickColors(onDisk, undefined)).toEqual(onDisk);
@@ -146,8 +145,7 @@ test('colors a large file in slices, so other work goes on meanwhile', async () 
 
   const big = { ...onDisk, path: 'big.ts', text: `${SOURCE}\n`.repeat(2500) };
 
-  // oxlint-disable-next-line visor/comments -- a zero timer runs only once pending microtasks are done
-  // With the theme warm, only a timer getting a turn between slices outlasts a zero wait.
+  // oxlint-disable-next-line visor/comments -- with the theme warm, only a timer getting a turn between slices outlasts a zero wait
   expect(await withQuickColors(big, 'dark-plus', 0)).toEqual(big);
 });
 

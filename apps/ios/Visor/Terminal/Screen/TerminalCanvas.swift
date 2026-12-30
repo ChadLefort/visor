@@ -16,8 +16,7 @@ final class TerminalCanvas: UIView, UIKeyInput {
   var selectionColor: TerminalColor?
   var fontSize = CGFloat(TerminalSettings.defaultFontSize) { didSet { if fontSize != oldValue { fontChanged() } } }
   var fixedGrid = false
-  // oxlint-disable-next-line visor/comments -- why a canvas would ignore its own size
-  /// Keeps its rows while its pane is dragged, or every step would resize the real shell.
+  // oxlint-disable-next-line visor/comments -- keeps its rows while its pane is dragged, or every step would resize the real shell
   var holdsGrid = false { didSet { if holdsGrid != oldValue { setNeedsLayout() } } }
   var preview: Preview?
   private var offsetX: CGFloat = 0

@@ -44,9 +44,7 @@ export const MAX_PICKS = 4;
 
 export const MAX_PICK_HTML = 1500;
 
-// oxlint-disable-next-line visor/comments -- Chrome runs it in the page's world and takes it as text
-// Runs in the page's own world, where frameworks leave their development details on elements.
-// It stays plain JavaScript: Chrome receives it as text.
+// oxlint-disable-next-line visor/comments -- runs in the page's world, where frameworks leave development details on elements, and stays plain JavaScript because Chrome takes it as text
 export const PICK_MEASURE = `function (maxHtml) {
   // Chrome gives a ::before or ::after as an object of its own, which only knows the element it belongs to.
   const node = window.CSSPseudoElement && this instanceof CSSPseudoElement ? this.element : this;

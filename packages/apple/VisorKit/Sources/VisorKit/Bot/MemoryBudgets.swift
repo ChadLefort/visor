@@ -24,7 +24,6 @@ extension MemoryBudget {
   private static var rules: MemoryBudgetRules { .shared }
 
   // oxlint-disable-next-line visor/comments -- the desktop's MemoryBudgets lists them in this order
-  /// The file budgets in the order the desktop lists them, then the longest entry.
   public static var all: [MemoryBudget] {
     let files = ["user", "memory", "project", "soul"].compactMap { file -> MemoryBudget? in
       guard let key = rules.settings[file], let fallback = rules.defaults[file] else { return nil }

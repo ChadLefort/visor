@@ -320,8 +320,7 @@ export const SettingsValuesSchema = z.strictObject(settingsShape);
 
 export type SettingsValues = z.infer<typeof SettingsValuesSchema>;
 
-// oxlint-disable-next-line visor/comments -- saving one refetches calendars elsewhere
-/** The settings the calendar's sources read, so saving one reads its calendars again. */
+// oxlint-disable-next-line visor/comments -- the settings the calendar's sources read, so saving one reads its calendars again
 export const CALENDAR_SETTING_KEYS = [
   'eventReminder',
   'hiddenCalendars',

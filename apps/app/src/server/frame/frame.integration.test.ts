@@ -735,8 +735,7 @@ describe('the frame API', () => {
 
     let done = false;
 
-    // oxlint-disable-next-line visor/comments -- session recheck interval is seconds, so only revoke ends it fast
-    // The stream's session check is seconds away, so only the revoke can end it this soon.
+    // oxlint-disable-next-line visor/comments -- the stream's session check is seconds away, so only the revoke can end it this soon
     while (!done) done = (await reader.read()).done;
   });
 

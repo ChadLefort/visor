@@ -18,8 +18,7 @@ export const encodeClaudeDirectory = (cwd: string) =>
 export const claudeSettingsPath = (env: NodeJS.ProcessEnv) =>
   join(claudeDirectory(env), 'settings.json');
 
-// oxlint-disable-next-line visor/comments -- where Claude Code writes
-/** Claude Code keeps what a session's subagents and workflows write in a directory named for it, beside its transcript. */
+// oxlint-disable-next-line visor/comments -- Claude Code keeps what a session's subagents and workflows write in a directory named for it, beside its transcript
 export const claudeSessionDirectory = (session: TranscriptCandidate) =>
   join(dirname(session.filePath), session.id);
 
@@ -95,9 +94,7 @@ const latestSession = async (directory: string, sessionId: string) => {
   }
 };
 
-// oxlint-disable-next-line visor/comments -- what Claude Code records of its processes
-// Claude Code names the session each running process is in at `sessions/<pid>.json` from launch,
-// before that session writes its transcript.
+// oxlint-disable-next-line visor/comments -- Claude Code names each running process's session at `sessions/<pid>.json` from launch, before that session writes its transcript
 export const claudeProcess = async (pid: number, env: NodeJS.ProcessEnv) => {
   const own = await readProcess(join(processesDirectory(env), `${pid}.json`));
 

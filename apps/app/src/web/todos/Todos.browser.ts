@@ -964,8 +964,7 @@ test('with Vim on, quick capture selects in visual mode, and its ring takes each
   page,
   openFixture,
 }) => {
-  // oxlint-disable-next-line visor/comments -- headless Chrome refuses clipboard writes
-  // A headless page can't write the clipboard, so the page keeps what a yank wrote.
+  // oxlint-disable-next-line visor/comments -- headless Chrome refuses clipboard writes, so the page keeps what a yank wrote
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'clipboard', {
       value: {

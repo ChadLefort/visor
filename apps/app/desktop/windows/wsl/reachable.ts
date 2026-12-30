@@ -7,8 +7,7 @@ const POLL_MS = 250;
 
 const MethodsSchema = z.object(AuthMethodsSchema.shape);
 
-// oxlint-disable-next-line visor/comments -- a Visor shared on a home network signs its own certificate
-/** Asks without a sign-in, so `anyCertificate` gives nothing away. */
+// oxlint-disable-next-line visor/comments -- a Visor shared on a home network signs its own certificate; this asks without a sign-in, so `anyCertificate` gives nothing away
 export const answersAsVisor = async (
   origin: string,
   {
@@ -31,8 +30,7 @@ export const answersAsVisor = async (
   }
 };
 
-// oxlint-disable-next-line visor/comments -- WSL forwards a distro's new port to Windows a moment after it opens
-/** Also keeps the one-time sign-in from going to another program that has the port on Windows. */
+// oxlint-disable-next-line visor/comments -- WSL forwards a distro's new port to Windows a moment late; until then another program there could get the one-time sign-in
 export const waitForVisor = async (origin: string, signal: AbortSignal) => {
   const started = performance.now();
 

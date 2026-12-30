@@ -34,8 +34,7 @@ final class GroupUpdates {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- the server that runs the update restarts at its end
-  /// Keeps what it read last while the server is away, which is how its own update looks from here.
+  // oxlint-disable-next-line visor/comments -- keeps what it read last while the server is away, which is how its own update looks from here
   private func load() async {
     guard let client else { return }
 

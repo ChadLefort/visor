@@ -62,8 +62,7 @@ const unlessUnreadable = <T>(reading: Promise<T>) =>
 const logsIn = async (folder: string) => {
   const paths = (await unlessUnreadable(readdir(folder, { recursive: true }))) ?? [];
 
-  // oxlint-disable-next-line visor/comments -- how Claude Code lays out its logs
-  // A session's own file sorts before its subagents', which can start in a deeper folder.
+  // oxlint-disable-next-line visor/comments -- a Claude Code session's own file sorts before its subagents', which can start in a deeper folder
   return paths
     .filter((path) => path.endsWith('.jsonl'))
     .toSorted()
@@ -172,8 +171,7 @@ const nothing = (timeZone: string): Counted => ({
   sessions: new Map(),
 });
 
-// oxlint-disable-next-line visor/comments -- pi-claude-code runs claude with --no-session-persistence
-// Visor's own Claude Code turns keep no log, so nothing read here is counted twice.
+// oxlint-disable-next-line visor/comments -- pi-claude-code runs claude with --no-session-persistence, so Visor's own turns keep no log and aren't counted twice
 export const createOutsideUsage = (env = process.env) => {
   let counted: Counted | undefined;
   const inTurn = createSerial();

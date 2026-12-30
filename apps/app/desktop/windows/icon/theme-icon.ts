@@ -24,7 +24,6 @@ const replaced = async (path: string, picture: Uint8Array) => {
 };
 
 // oxlint-disable-next-line visor/comments -- the taskbar keeps a pinned button's picture by the path of its icon file, and redraws it only for that path
-/** Draws the app's icons in the theme's color, always in the same two files. */
 export const createThemeIcon = ({ folder, wear, report }: ThemeIconOptions) => {
   const icons = { app: join(folder, 'visor.ico'), tray: join(folder, 'tray.ico') };
   let worn = '';

@@ -49,8 +49,7 @@ enum PaneKeys {
     return (PaneStore.shared.keyed != nil || PaneMap.shared.open) && ["panes.close", "panes.maximize"].contains(id)
   }
 
-  // oxlint-disable-next-line visor/comments -- SwiftUI refreshes a menu item's key and enabled state only when the menu opens
-  /// The Panes menu still offers what the panes allowed when it last opened, so their keys are answered here.
+  // oxlint-disable-next-line visor/comments -- SwiftUI refreshes a menu item's state only when the menu opens, so the Panes menu can be out of date and its keys are answered here
   static func answers(_ chord: KeyChord) -> Bool {
     if chord.mod, chord.ctrl, chord.shift, !chord.alt, let side = Self.arrow(chord.key) {
       let store = PaneStore.shared
@@ -99,9 +98,7 @@ enum PaneKeys {
     return taken ? nil : action
   }
 
-  // oxlint-disable-next-line visor/comments -- the shared key map gives one chord to an editor split key and a window area key
-  /// The shared keys give some chords two meanings by page: the editor's own splits on Code, the window's areas
-  /// elsewhere. Where both match what was pressed, the one whose page is showing is the one meant.
+  // oxlint-disable-next-line visor/comments -- the shared key map gives some chords both to the editor's splits and to the window's areas, so the page that is showing decides
   static func scoped<Found>(_ found: [Found], action: (Found) -> KeyAction, sequence: (Found) -> [KeyChord]) -> [Found]
   {
     let code = onCode(.shared)
@@ -145,8 +142,7 @@ enum PaneKeys {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- a live Rex terminal pane handles Ctrl-H/J/K/L directly if KeyMonitor passes it through
-  /// Moves focus across nested Rex panes first, then across neighbouring Visor panes or the sidebar at the edge.
+  // oxlint-disable-next-line visor/comments -- a live Rex terminal handles Ctrl-H/J/K/L itself if passed them, so this moves across its panes first, then to Visor's panes or the sidebar
   @discardableResult
   static func navigate(_ side: PaneSide) -> Bool {
     let store = PaneStore.shared
@@ -182,9 +178,7 @@ enum PaneKeys {
     return nil
   }
 
-  // oxlint-disable-next-line visor/comments -- the panes are drawn over the split view, outside its columns
-  /// Vim's window keys. The panes are drawn over the split view, so its columns know nothing of them: from the
-  /// sidebar the way right is into the focused pane, and from the leftmost pane the way left is the sidebar.
+  // oxlint-disable-next-line visor/comments -- the panes lie over the split view, so its columns don't know them: right from the sidebar is the focused pane, left of the first is the sidebar
   private static func vim(_ side: PaneSide, _ store: PaneStore) -> KeyCommand? {
     if store.active.rexWindow?.canMoveFocus(side) == true {
       return run { _ = store.active.rexWindow?.moveFocus(side) }

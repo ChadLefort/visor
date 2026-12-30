@@ -356,8 +356,7 @@ export const splitRepository = (repository: string) => {
   return rest.length ? { owner: '', name: '' } : { owner, name };
 };
 
-// oxlint-disable-next-line visor/comments -- the owner can rename a project, but not its checkout
-// By folder, since a project's name is the owner's to change.
+// oxlint-disable-next-line visor/comments -- matched by folder, since the owner can rename a project but not its checkout
 export const repositoryCheckouts = <P extends { path: string }>(
   projects: readonly P[],
   repository: string,
@@ -387,8 +386,7 @@ const writing = (limit: number, required: boolean) => {
 
 const optionalWriting = (limit: number) => z._default(writing(limit, false), '');
 
-// oxlint-disable-next-line visor/comments -- GitHub API body size limit
-/** GitHub's cap on a comment, review or pull request description body. */
+// oxlint-disable-next-line visor/comments -- GitHub's cap on a comment, review or pull request description body
 export const MAX_GITHUB_BODY = 65_000;
 
 export const GithubCommentInputSchema = z.object({ body: writing(MAX_GITHUB_BODY, true) });
@@ -494,8 +492,7 @@ export const GITHUB_REVIEW_LABELS: Record<GithubReviewEvent, string> = {
   REQUEST_CHANGES: 'Request changes',
 };
 
-// oxlint-disable-next-line visor/comments -- GitHub API review rules
-/** GitHub rejects an empty comment-only review, and asking for changes needs a reason. */
+// oxlint-disable-next-line visor/comments -- GitHub rejects an empty comment-only review, and asking for changes needs a reason
 export const reviewAccepts = (review: {
   event: GithubReviewEvent;
   body: string;

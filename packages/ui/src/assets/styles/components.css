@@ -189,8 +189,7 @@
   cursor: not-allowed;
 }
 
-/* oxlint-disable-next-line visor/comments -- nested opacity compounds in CSS */
-/* The box dims once; its input and buttons don't dim again inside it. */
+/* oxlint-disable-next-line visor/comments -- nested opacity compounds, so the box dims once and its input and buttons don't dim again inside it */
 .field-box[data-disabled] [data-disabled] {
   opacity: 1;
 }
@@ -205,8 +204,7 @@
 
 .field .password-input input {
   flex: 1;
-  /* oxlint-disable-next-line visor/comments -- border-box sizing of the wrapper border */
-  /* The box draws the 1px border, so the input is two pixels shorter to match a plain field. */
+  /* oxlint-disable-next-line visor/comments -- the box draws the 1px border, so the input is two pixels shorter to match a plain field */
   min-height: calc(var(--control-height) - 2px);
   padding: 0 44px 0 var(--space-3);
   border-radius: var(--radius-sm);
@@ -1051,9 +1049,7 @@ input[data-vim]:not([data-vim='insert']) {
   outline-offset: var(--focus-ring-offset);
 }
 
-/* oxlint-disable-next-line visor/comments -- glow variable is set by MascotMark */
-/* The mascot's accent glow, which MascotMark sets from @visor/brand/mascot. Reduced transparency
-   drops it. */
+/* oxlint-disable-next-line visor/comments -- MascotMark sets the glow from @visor/brand/mascot */
 .mascot-mark {
   filter: var(--mascot-glow);
 }
@@ -1234,8 +1230,7 @@ input[data-vim]:not([data-vim='insert']) {
   margin-top: -7px;
 }
 
-/* oxlint-disable-next-line visor/comments -- the site's Vite build has no @custom-media support */
-/* PHONE_QUERY written out, since the site imports this file and doesn't expand @custom-media. */
+/* oxlint-disable-next-line visor/comments -- PHONE_QUERY written out, since the site imports this file and its Vite build doesn't expand @custom-media */
 @media (max-width: 760px) {
   .toast-region {
     top: 0;

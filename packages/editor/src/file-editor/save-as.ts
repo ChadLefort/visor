@@ -13,8 +13,7 @@ export const writeTarget = (argString = '') => {
 type NewFile = { folder: string; path: string; text: string };
 
 export const writeNewFile = async ({ folder: directory, path, text }: NewFile) => {
-  // oxlint-disable-next-line visor/comments -- the server refuses oversized saves after the file exists
-  // Checked before the file is made, so a save the server would refuse leaves no empty file behind.
+  // oxlint-disable-next-line visor/comments -- the server refuses an oversized save only after the file exists, which would leave an empty file behind
   if (new TextEncoder().encode(text).byteLength > MAX_CODE_FILE_BYTES) {
     throw new Error(CODE_TOO_BIG_TO_SAVE);
   }

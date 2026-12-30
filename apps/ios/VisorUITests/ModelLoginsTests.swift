@@ -1,10 +1,7 @@
 import VisorKit
 import XCTest
 
-// oxlint-disable-next-line visor/comments -- XCUITest can't drive ASWebAuthenticationSession or Safari, which run out of process
-/// The seeded demo starts signed in to Anthropic and GitHub Copilot, and its one login lasts the
-/// whole shard, so each test puts its provider back. The browser sheet and Safari run outside the
-/// app, so these answer in the app's own fields.
+// oxlint-disable-next-line visor/comments -- the demo's one login lasts the whole shard, so each test puts its provider back; XCUITest can't drive the browser sheet or Safari
 final class ModelLoginsTests: DemoTestCase {
   private func openProviders() {
     visit(.settings)
@@ -41,8 +38,7 @@ final class ModelLoginsTests: DemoTestCase {
     XCTAssertTrue(app.staticTexts["K7QF-2MXP"].waitForExistence(timeout: 10), "No device code to copy")
     shot("model-login-device")
 
-    // oxlint-disable-next-line visor/comments -- apps/app/src/demo/setup.ts finishes it after FINISH_MS
-    // The demo finishes a sign-in like this one four seconds after it starts.
+    // oxlint-disable-next-line visor/comments -- apps/app/src/demo/setup.ts finishes a sign-in like this one FINISH_MS after it starts
     XCTAssertTrue(more.waitForExistence(timeout: 15), "GitHub Copilot didn't come back under Connected")
     XCTAssertTrue(app.staticTexts["Signed in to GitHub Copilot."].exists)
   }

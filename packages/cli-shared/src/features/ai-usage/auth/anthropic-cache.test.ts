@@ -60,7 +60,6 @@ const cachedSuccess = {
 const realPlatform = Object.getOwnPropertyDescriptor(process, 'platform');
 
 // oxlint-disable-next-line visor/comments -- which store Claude Code uses follows the platform
-// Claude Code's login store follows the platform, so these tests pick theirs.
 const usePlatform = () => Object.defineProperty(process, 'platform', { value: 'darwin' });
 
 const restorePlatform = () => {

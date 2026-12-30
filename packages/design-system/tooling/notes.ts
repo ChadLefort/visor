@@ -1,6 +1,4 @@
-// oxlint-disable-next-line visor/comments -- generator elsewhere fills in color-mix notes
-// The design-system generator resolves `{alias}` placeholders and adds what each color-mix token
-// mixes, read from tokens.css.
+// oxlint-disable-next-line visor/comments -- the design-system generator resolves `{alias}` placeholders and adds what each color-mix token in tokens.css mixes
 
 const STAGES = {
   'stage-new': 'New work, not started.',

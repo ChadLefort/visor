@@ -29,8 +29,7 @@ export const closeOwners = async () => {
   for (const close of closers.splice(0).toReversed()) await close();
 };
 
-// oxlint-disable-next-line visor/comments -- devvm never runs in tests, and the `visor` CLI is what runs it
-/** A `visor` CLI that writes down each branch it's told to send, and takes a moment over it. */
+// oxlint-disable-next-line visor/comments -- devvm never runs in tests, so this `visor` CLI writes down each branch it's told to send, and takes a moment over it
 const standInCli = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-vm-tickets-cli-'));
   const cli = join(root, 'visor');

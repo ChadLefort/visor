@@ -32,8 +32,7 @@ public struct SentPaneCommand: Decodable, Equatable, Sendable {
   public let command: PaneCommand
   private let expiresAt: Double
 
-  // oxlint-disable-next-line visor/comments -- the server stops waiting at expiresAt and tells the model the outcome is uncertain
-  /// Whether the server has given up on it and told the model so, after which doing it would surprise both.
+  // oxlint-disable-next-line visor/comments -- the server gives up at expiresAt and tells the model so, after which doing it would surprise both
   public func lapsed(at now: Date = .now) -> Bool { now.timeIntervalSince1970 * 1000 > expiresAt }
 
   public init?(_ event: ServerSentEvent) {
@@ -130,7 +129,6 @@ public struct PanesAnswer: Codable, Equatable, Sendable {
   static func cut(_ text: String) -> String { String(text.prefix(PaneHostRules.shared.textLength)) }
 
   // oxlint-disable-next-line visor/comments -- web addresses carry sign-in tokens in their query and fragment
-  /// A web page's address without its query and fragment, which can hold a token.
   public static func address(_ url: URL) -> String {
     guard var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return url.host() ?? "" }
 

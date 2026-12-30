@@ -81,8 +81,7 @@ const HARNESS_WRAPPER_TAGS = [
   /<ide_opened_file>[\s\S]*?<\/ide_opened_file>/gi,
   /<ide_selection>[\s\S]*?<\/ide_selection>/gi,
   /<environment_context>[\s\S]*?<\/environment_context>/gi,
-  // oxlint-disable-next-line visor/comments -- how Codex writes its session file
-  // Codex sends the project's AGENTS.md as a message of the user's.
+  // oxlint-disable-next-line visor/comments -- Codex sends the project's AGENTS.md as a message of the user's
   /# AGENTS\.md instructions[^\n]*\s*<INSTRUCTIONS>[\s\S]*?<\/INSTRUCTIONS>/gi,
 ];
 

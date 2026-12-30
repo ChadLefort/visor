@@ -1,7 +1,6 @@
 import Foundation
 
-// oxlint-disable-next-line visor/comments -- Chromium's developer tools take their look from CSS variables
-/// Chromium's developer tools are a web page that reads its colors and fonts from custom properties on its root.
+// oxlint-disable-next-line visor/comments -- Chromium's developer tools are a web page that reads its colors and fonts from custom properties on its root
 public struct DevToolsLook: Sendable {
   private static let family = "Visor Mono"
   private static let codeSize = 12

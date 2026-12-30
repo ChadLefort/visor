@@ -2,9 +2,7 @@ import AppKit
 import SwiftUI
 import VisorKit
 
-// oxlint-disable-next-line visor/comments -- SwiftUI's keyboardShortcut(.return) ignores a held Shift
-/// Sends or saves what a field holds, also with the key for it. SwiftUI's own shortcut takes ⇧⌘↩ for ⌘↩, and the
-/// button would get it before the menu's Maximize Pane.
+// oxlint-disable-next-line visor/comments -- SwiftUI's keyboardShortcut(.return) takes ⇧⌘↩ for ⌘↩, and the button would get it before the menu's Maximize Pane
 struct SaveButton: View {
   let title: String
   var symbol: String?

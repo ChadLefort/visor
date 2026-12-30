@@ -1,19 +1,15 @@
 import Observation
 import SwiftUI
 
-// oxlint-disable-next-line visor/comments -- SwiftUI builds a page's whole view graph again each time it's shown anew
-/// The places visited since launch, whose pages stay built behind the shown one, so going back to one is instant.
+// oxlint-disable-next-line visor/comments -- SwiftUI rebuilds a page's whole view graph each time it's shown anew, so visited pages stay built behind the shown one
 @Observable
 final class KeptPages {
-  // oxlint-disable-next-line visor/comments -- Chromium, WebKit and the terminals' Metal layers hold on to their surfaces while in a window
-  /// Pages that cost far more to keep than a list does, so only one of the last few places shown keeps its own.
+  // oxlint-disable-next-line visor/comments -- Chromium, WebKit and Metal terminals hold their surfaces while in a window, so only the last few places shown keep these pages
   private static let heavy: Set<Place> = [.sites, .terminal, .code]
   private static let recently = 3
 
   private(set) var places: [Place] = []
-  // oxlint-disable-next-line visor/comments -- SwiftUI lays a hidden view out again whenever the room it's offered changes
-  /// The room each page had when last shown, kept out of observation so a live resize or a sliding sidebar doesn't
-  /// redraw the workspace; a page sent behind keeps the room it had, so it isn't laid out on every frame of either.
+  // oxlint-disable-next-line visor/comments -- a hidden page keeps its last room, or SwiftUI lays it out on every resize frame; unobserved, so a resize doesn't redraw the workspace
   @ObservationIgnored private var sizes: [Place: CGSize] = [:]
   @ObservationIgnored private var size = CGSize.zero
   @ObservationIgnored private var recent: [Place] = []

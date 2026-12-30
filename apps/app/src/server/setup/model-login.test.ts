@@ -12,8 +12,7 @@ import { ownPiDirectory } from './pi-directory.fixture';
 
 const piDirectory = ownPiDirectory();
 
-// oxlint-disable-next-line visor/comments -- the real sign-out touches the owner's Keychain
-// The real sign-out also deletes Antigravity's entry from the owner's Keychain.
+// oxlint-disable-next-line visor/comments -- the real sign-out also deletes Antigravity's entry from the owner's Keychain
 const antigravity = await import('@visor/antigravity/provider');
 const antigravitySignOuts: string[] = [];
 
@@ -122,8 +121,7 @@ const fakeRuntime = () => {
   return { runtime, keys, devices };
 };
 
-// oxlint-disable-next-line visor/comments -- sign-in continues asynchronously after the call returns
-// A sign-in runs on in the background after start or answer returns, so tests wait for its state.
+// oxlint-disable-next-line visor/comments -- a sign-in runs on in the background after start or answer returns, so tests wait for its state
 const loginWhen = (login: ModelLogin, ready: (state: ModelLoginState) => boolean) =>
   eventually(async () => {
     const { login: state } = await login.status();
@@ -346,8 +344,7 @@ test('a sign-in carries the installation’s device id, which Sign in with ChatG
   await login.start('openai', 'api_key');
   await asked(login);
 
-  // oxlint-disable-next-line visor/comments -- Pi persists the device id in its directory
-  // The id Pi saved in its own directory, so every later sign-in sends the same one.
+  // oxlint-disable-next-line visor/comments -- Pi saves the device id in its directory, so every later sign-in sends the same one
   const saved = SettingsManager.create(tmpdir(), piDirectory).getOrCreateDeviceId();
 
   expect(devices).toEqual([saved]);

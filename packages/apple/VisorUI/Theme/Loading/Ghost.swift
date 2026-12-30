@@ -172,8 +172,7 @@ struct GhostLines: View {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- SwiftUI may run a TextRenderer off the main thread
-// SwiftUI can draw text off the main thread, where the theme store can't be read, so the color comes in.
+// oxlint-disable-next-line visor/comments -- SwiftUI may run a TextRenderer off the main thread, where the theme store can't be read, so the color comes in
 private struct Bones: TextRenderer {
   let color: Color
 
@@ -210,8 +209,7 @@ private struct Ghost: ViewModifier {
       .accessibilityLabel(label ?? "")
       .accessibilityHidden(label == nil)
       .background { if label != nil, !still { GhostLeaving(shown: shown || follows ? 1 : 0) } }
-      // oxlint-disable-next-line visor/comments -- a List draws a new row's first state changes without their animation
-      // A list drops animations started as its row appears, so both start a turn later.
+      // oxlint-disable-next-line visor/comments -- a List drops animations started as its row appears, so both start a turn later
       .task {
         withAnimation(.easeOut(duration: still ? 0 : 0.26).delay(0.15)) { shown = true }
       }
@@ -235,9 +233,7 @@ private struct Ghost: ViewModifier {
   private typealias NativeRepresentable = UIViewRepresentable
 #endif
 
-// oxlint-disable-next-line visor/comments -- SwiftUI animates List rows in and out by sliding them
-/// Crossfades from a ghost to what loaded in its place. SwiftUI's own animation would slide a list's rows, so Core
-/// Animation fades what the ghost sat in from what it last drew to what it draws now, however the two are laid out.
+// oxlint-disable-next-line visor/comments -- SwiftUI's animation would slide a List's rows, so Core Animation fades from what the ghost's place last drew to what it draws now
 private struct GhostLeaving: View, Animatable {
   var shown: Double
   @State private var marker = GhostMarker()
@@ -248,8 +244,7 @@ private struct GhostLeaving: View, Animatable {
   }
 
   var body: some View {
-    // oxlint-disable-next-line visor/comments -- lists keep a removed row's views in the window to use again
-    // A list hides a removed row instead of taking it out of the window, so the marker hears of it from here.
+    // oxlint-disable-next-line visor/comments -- a List hides a removed row and keeps its views in the window, so the marker hears of it from here
     Placed(marker: marker, shown: shown).onDisappear { marker.leave() }
   }
 

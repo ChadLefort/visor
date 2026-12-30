@@ -38,8 +38,7 @@ extension VoiceEngine.MicrophoneOff {
 
 extension WhisperStore {
   static var transcribesOnGPU: Bool {
-    // oxlint-disable-next-line visor/comments -- iOS refuses GPU work from background apps
-    // Ask Visor's island transcribes in the background, where iOS refuses GPU work.
+    // oxlint-disable-next-line visor/comments -- Ask Visor's island transcribes in the background, where iOS refuses GPU work
     #if canImport(UIKit)
       UIApplication.shared.applicationState != .background
     #else

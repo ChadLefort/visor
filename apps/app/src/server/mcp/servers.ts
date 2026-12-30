@@ -279,8 +279,7 @@ const readServers = (context: McpServersContext) => {
   try {
     context.servers = context.options.servers();
   } catch (error) {
-    // oxlint-disable-next-line visor/comments -- Bun's JSON errors quote the text they stopped at
-    // The error can hold a token from the file, so only its kind is logged.
+    // oxlint-disable-next-line visor/comments -- Bun's JSON errors quote the text they stopped at, which can hold a token, so only the error's kind is logged
     logger.warning("Pi's mcp.json could not be read, so its last known servers stay: {reason}", {
       reason: errorCode(error) ?? 'its contents are not valid',
     });

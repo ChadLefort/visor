@@ -3,8 +3,7 @@ import LocalAuthentication
 import OSLog
 import Security
 
-// oxlint-disable-next-line visor/comments -- Keychain access groups share items with app extensions
-/// An item with an access group is shared with the app's extensions; one without stays the app's own.
+// oxlint-disable-next-line visor/comments -- an item with an access group is shared with the app's extensions; one without stays the app's own
 public struct KeychainItem: Sendable {
   public enum Protection: Sendable {
     case biometry

@@ -78,8 +78,7 @@ export const openJiraLogins = async ({
     return { url, email, token };
   };
 
-  // oxlint-disable-next-line visor/comments -- a poll of Jira may be under way, and its answer is dropped once the login it asked with is gone
-  /** Clears what the old login left behind while no login is in place, so a failure leaves the old one to try again from. */
+  // oxlint-disable-next-line visor/comments -- no login is in place while the old one's data clears, so a poll under way drops its answer; a failure puts the old login back
   const replace = async (
     next: typeof current,
     kept: typeof last | JiraLogin,

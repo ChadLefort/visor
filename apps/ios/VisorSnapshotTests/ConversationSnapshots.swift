@@ -84,9 +84,7 @@ extension Snapshots {
       named: "new-chat-where")
   }
 
-  // oxlint-disable-next-line visor/comments -- a drawing bug at this height
-  // A transcript a little taller than its screen once drew nothing when it opened, though its rows had frames, so
-  // the transcript's own list is drawn in a screen a little shorter than its rows.
+  // oxlint-disable-next-line visor/comments -- a transcript a little taller than its screen once drew nothing when it opened, though its rows had frames
   @Test func transcriptJustTallerThanTheScreen() async throws {
     let (app, model) = try await conversation()
     defer { model.stop() }

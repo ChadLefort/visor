@@ -6,9 +6,7 @@ extension View {
     modifier(PaneHost(panes: panes()))
   }
 
-  // oxlint-disable-next-line visor/comments -- NavigationSplitView owns navigation for every stack inside its columns
-  /// The panes, drawn over the split view. A split view owns navigation for every stack inside its columns, so a
-  /// pane's own stack in the detail column never shows the page pushed on it; over the split view it does.
+  // oxlint-disable-next-line visor/comments -- NavigationSplitView owns navigation for every stack in its columns, so a pane's own stack would never show a pushed page there; over it, it does
   func paneOverlay() -> some View {
     overlay { PaneLayer() }
   }
@@ -30,9 +28,7 @@ private struct PaneHost<Panes: View>: ViewModifier {
       }
     }
     .id(asPanes)
-    // oxlint-disable-next-line visor/comments -- NavigationSplitView pops the detail stack when sidebar selection changes on the same pass
-    // Let the sidebar selection settle to the remaining pane before mounting the one-pane detail stack, or
-    // NavigationSplitView's selection sync pops its pushed route back to root.
+    // oxlint-disable-next-line visor/comments -- NavigationSplitView pops the pushed route if the sidebar selection changes on the same pass, so the one-pane stack mounts after it settles
     .onChange(of: store.chrome, initial: true) { _, now in
       if now {
         hosted = true
@@ -42,9 +38,7 @@ private struct PaneHost<Panes: View>: ViewModifier {
         }
       }
     }
-    // oxlint-disable-next-line visor/comments -- SwiftUI pops the detail stack when its own geometry is observed
-    // Measured from a background: with onGeometryChange on the stack itself, the split view pops a route pushed
-    // along with a change of the sidebar's selection, such as a conversation opened at launch.
+    // oxlint-disable-next-line visor/comments -- with onGeometryChange on the stack itself, the split view pops a route pushed along with a sidebar selection change, as at launch
     .background {
       Color.clear.onGeometryChange(for: CGRect.self) {
         $0.frame(in: .global)
@@ -119,8 +113,7 @@ private struct PaneLayer: View {
           .blursUnderModal()
       }
 
-      // oxlint-disable-next-line visor/comments -- a navigation stack puts a pushed page above its own overlay
-      // Out here rather than over the detail's stack, which draws a page pushed on it above an overlay of its own.
+      // oxlint-disable-next-line visor/comments -- a navigation stack draws a pushed page above its own overlay, so this sits outside the detail's stack
       NewChatComposer()
         .mounted(at: .overlays)
         .frame(width: area.width, height: area.height)

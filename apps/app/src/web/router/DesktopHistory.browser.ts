@@ -46,8 +46,7 @@ test('a swipe back over code scrolls it first, then goes back once the code is a
   await expect.poll(() => code.evaluate((element) => element.scrollLeft)).toBe(0);
   await expect(page).toHaveURL('/?from=code');
 
-  // oxlint-disable-next-line visor/comments -- DesktopHistory's gesture gap, kept in another module
-  // Past the quiet spell after which DesktopHistory takes the next wheel as a new gesture.
+  // oxlint-disable-next-line visor/comments -- past the quiet spell after which DesktopHistory takes the next wheel as a new gesture
   await page.clock.runFor(300);
 
   for (let step = 0; step < 12; step++) void page.mouse.wheel(-40, 0).catch(() => undefined);

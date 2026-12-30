@@ -4,8 +4,7 @@ import type { Gaze } from '@visor/brand/dither/eye';
 import { onThemePainted } from '../themes/cache';
 import { eyeOn } from './eye-on';
 
-// oxlint-disable-next-line visor/comments -- browsers hand out frames a little early or late
-// A little under 1/30 s, so a frame that comes a hair early on a 60 Hz screen still counts.
+// oxlint-disable-next-line visor/comments -- a little under 1/30 s, so a frame the browser hands out a hair early on a 60 Hz screen still counts
 export const FRAME = 30;
 
 const STILL_FOR = 3000;

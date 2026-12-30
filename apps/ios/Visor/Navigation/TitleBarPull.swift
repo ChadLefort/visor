@@ -2,9 +2,7 @@ import SwiftUI
 import UIKit
 import VisorKit
 
-// oxlint-disable-next-line visor/comments -- SwiftUI never sees touches on UIKit's navigation bars
-/// Pulling a page's title down opens the palette, and holding it picks its pane up. Both recognizers sit on the window,
-/// since SwiftUI builds new navigation bars as it goes.
+// oxlint-disable-next-line visor/comments -- SwiftUI never sees touches on UIKit's navigation bars and builds new bars as it goes, so both recognizers sit on the window
 struct TitleBarPull: UIViewRepresentable {
   let panes: PhonePaneStore
   let pulling: (CGFloat) -> Void
@@ -62,9 +60,7 @@ struct TitleBarPull: UIViewRepresentable {
     }
 
     @objc private func moved(_ pan: UIPanGestureRecognizer) {
-      // oxlint-disable-next-line visor/comments -- a pan's translation starts only once it begins
-      // Measured from where the finger went down: the pan's own translation starts only when it begins, after the
-      // finger has moved, and a quick pull lost enough that way to fall short.
+      // oxlint-disable-next-line visor/comments -- a pan's own translation starts only once it begins, after the finger has moved, and a quick pull lost enough that way to fall short
       let progress = min(max((pan.location(in: nil).y - touchedAt) / Self.distance, 0), 1.2)
 
       switch pan.state {
@@ -133,8 +129,7 @@ struct TitleBarPull: UIViewRepresentable {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- UIKit knows a title only in the middle of its bar, and a menu elsewhere looks like a button
-/// Goes behind a title that is a menu at the bar's leading side, so holding it is told from holding a button.
+// oxlint-disable-next-line visor/comments -- UIKit knows a title only mid-bar, so this goes behind one that's a menu at the leading side, to tell holding it from holding a button
 struct TitleMark: UIViewRepresentable {
   func makeUIView(context: Context) -> Mark {
     let mark = Mark()

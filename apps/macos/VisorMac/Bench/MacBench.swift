@@ -155,9 +155,7 @@
       return (measured, failures)
     }
 
-    // oxlint-disable-next-line visor/comments -- a tiling window manager may resize a new window after it first shows
-    /// A step's iterations, taken again once if something resized the window while they ran, as a tiling window
-    /// manager can a while after the window opens.
+    // oxlint-disable-next-line visor/comments -- a tiling window manager may resize a new window a while after it shows, so iterations it disturbed are taken once more
     private static func repeating(_ step: BenchStep, _ script: BenchScript) async throws -> [[String: Any]] {
       for _ in 0..<2 {
         if try !BenchWindow.size(script.window) { try await script.rest(0.5) }

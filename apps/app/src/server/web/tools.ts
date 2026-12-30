@@ -256,9 +256,7 @@ const hop = async ({ send, resolve }: WebClient, url: string, signal?: AbortSign
   return undefined;
 };
 
-// oxlint-disable-next-line visor/comments -- fetch follows redirects to private hosts
-// Runs outside the sandbox, so every hop is vetted, or a page could redirect to this computer's
-// DevTools or the LAN.
+// oxlint-disable-next-line visor/comments -- fetch follows redirects outside the sandbox, so every hop is vetted, or a page could redirect to this computer's DevTools or the LAN
 const direct = async (client: WebClient, url: string, signal?: AbortSignal) => {
   const deadline = within(signal);
 
@@ -395,8 +393,7 @@ export const createWebTools = (options: WebOptions = {}) => {
   const client: WebClient = {
     preferences: options.preferences ?? (async (): Promise<WebPreferences> => ({})),
     resolve: options.resolve ?? resolveHost,
-    // oxlint-disable-next-line visor/comments -- fetch forwards headers on redirect
-    // A redirect would carry a search key's header to wherever it points.
+    // oxlint-disable-next-line visor/comments -- fetch forwards headers on redirect, which would carry a search key to wherever it points
     send: (url, init, signal) =>
       fetch(url, {
         redirect: 'error',

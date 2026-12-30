@@ -335,11 +335,7 @@ export const createApplicationModelState = (
 
 export type ApplicationModelState = Awaited<ReturnType<typeof createApplicationModelState>>;
 
-// oxlint-disable-next-line visor/comments -- pi-ai's model objects hold more than streamSimple
-/**
- * The models the Harness streams from. Each layer changes only `streamSimple` and passes the rest
- * through.
- */
+// oxlint-disable-next-line visor/comments -- pi-ai's model objects hold more than streamSimple, so each layer changes only that and passes the rest through
 export const harnessModels = (
   state: ApplicationModelState,
   fast: Pick<FastMode, 'models'>,

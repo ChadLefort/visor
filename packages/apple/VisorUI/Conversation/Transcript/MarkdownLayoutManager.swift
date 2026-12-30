@@ -7,14 +7,12 @@ import Foundation
   import AppKit
 #endif
 
-// oxlint-disable-next-line visor/comments -- TextKit paragraph styles can't draw quote bars or code-fence boxes
-/// Draws quote bars, rounded inline code chips, code-fence boxes, and mention chips in TextKit.
+// oxlint-disable-next-line visor/comments -- TextKit paragraph styles can't draw quote bars, rounded code chips, code-fence boxes or mention chips
 nonisolated final class MarkdownLayoutManager: NSLayoutManager {
   override func fillBackgroundRectArray(
     _ rects: UnsafePointer<CGRect>, count: Int, forCharacterRange range: NSRange, color: ProseColor
   ) {
-    // oxlint-disable-next-line visor/comments -- NSLayoutManager fills the selection through this call too
-    // The text's own background is a chip, already drawn; the selection comes through here too and stays square.
+    // oxlint-disable-next-line visor/comments -- the text's own background is a chip, already drawn; NSLayoutManager fills the selection through this call too, and it stays square
     guard ProseLook.codeRadius > 0, let storage = textStorage, range.location < storage.length,
       storage.attribute(.backgroundColor, at: range.location, effectiveRange: nil) as? ProseColor == color
     else {
@@ -22,8 +20,7 @@ nonisolated final class MarkdownLayoutManager: NSLayoutManager {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- NSLayoutManager clips its own background fills to the text container
-  /// Drawn here rather than as TextKit's background fill, which cuts a chip off at the text's edge.
+  // oxlint-disable-next-line visor/comments -- TextKit's own background fill cuts a chip off at the text container's edge
   private func drawCodeChips(
     in storage: NSTextStorage, characters: NSRange, origin: CGPoint, context: CGContext
   ) {
@@ -52,8 +49,7 @@ nonisolated final class MarkdownLayoutManager: NSLayoutManager {
     CGPath(roundedRect: chip, cornerWidth: ProseLook.codeRadius, cornerHeight: ProseLook.codeRadius, transform: nil)
   }
 
-  // oxlint-disable-next-line visor/comments -- NSLayoutManager's background rects run to the edge of a line that wraps
-  /// One chip per line round the code's own glyphs: the rects TextKit hands over reach the edge of a wrapped line.
+  // oxlint-disable-next-line visor/comments -- the rects TextKit hands over reach the edge of a line that wraps, so each line's chip goes round the code's own glyphs
   private func codeChips(_ range: NSRange, in storage: NSTextStorage, origin: CGPoint) -> [CGRect] {
     let code = glyphRange(forCharacterRange: range, actualCharacterRange: nil)
     var chips: [CGRect] = []

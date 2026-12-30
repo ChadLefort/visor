@@ -9,11 +9,7 @@ const download = async (src: string) => {
   return URL.createObjectURL(await response.blob());
 };
 
-// oxlint-disable-next-line visor/comments -- how Safari and Cloudflare behave
-/**
- * The address of a recording once all of it is here. Safari only plays a video from a server that
- * can send parts of a file, and Cloudflare always sends a static file whole.
- */
+// oxlint-disable-next-line visor/comments -- Safari only plays video from a server that sends parts of a file, and Cloudflare sends static files whole, so all of it loads first
 export const load = (src: string) => {
   const file = files.get(src) ?? download(src);
 

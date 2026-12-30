@@ -61,8 +61,7 @@ export const vmChoices = (
   const sharing = vmsSharing(vms, folder);
   const usable = vms.filter((vm) => vm.folder === folder || sharing.includes(vm));
 
-  // oxlint-disable-next-line visor/comments -- devvm has one VM per folder, and won't copy a repo another VM mounts
-  // So a directory with a VM gets no second one, while each new worktree of it can have its own.
+  // oxlint-disable-next-line visor/comments -- devvm has one VM per folder and won't copy a repo another VM mounts, so a new worktree gets its own only when every VM here is a clone
   const fresh = newWorktree && usable.every((vm) => vm.clone);
 
   return [

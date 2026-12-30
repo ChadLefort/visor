@@ -13,7 +13,6 @@ final class WindowVisibility {
 }
 
 extension EnvironmentValues {
-  // oxlint-disable-next-line visor/comments -- only the Mac's main window reports whether it can be seen
-  /// Views outside the Mac's main window, as on the phone, always count as seen.
+  // oxlint-disable-next-line visor/comments -- only the Mac's main window reports whether it can be seen, so views elsewhere, as on the phone, always count as seen
   @Entry var windowVisibility = WindowVisibility.always
 }

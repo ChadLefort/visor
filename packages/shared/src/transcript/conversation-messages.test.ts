@@ -97,8 +97,7 @@ it('keeps mixed prose and actual tool call identity in order without duplicate r
   expect(messages[1]?.text).toBe('');
 });
 
-// oxlint-disable-next-line visor/comments -- the iPhone app reads this file
-// The iPhone app reads the same transcripts, as the stream sends them, in its own port.
+// oxlint-disable-next-line visor/comments -- the iPhone app reads these same transcripts, as the stream sends them, in its own port
 it.each(fixtures.map((fixture) => [fixture.name, fixture] as const))(
   'reads the open question and suggested replies when %s',
   (_name, fixture) => {

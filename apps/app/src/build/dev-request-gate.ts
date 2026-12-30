@@ -16,10 +16,7 @@ type DevResponse = {
   end(body: string): unknown;
 };
 
-// oxlint-disable-next-line visor/comments -- Vite runs its middleware ahead of Visor's handler
-// Vite's dev server answers its own modules before Visor sees a request, so pages get the built
-// server's Host and Origin checks here. The API checks its own, as in the built server, so what it
-// serves cross-site, like the local launch and a diagram's Mermaid, reaches it.
+// oxlint-disable-next-line visor/comments -- Vite's dev server answers its modules before Visor sees a request, so pages get the Host and Origin checks here; the API checks its own
 export const devRequestGate =
   (config: { origin: string }) =>
   (request: DevRequest, response: DevResponse, next: () => void) => {

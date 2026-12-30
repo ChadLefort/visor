@@ -8,8 +8,7 @@ import { devvmSshConfig } from '@visor/shared/vms/ssh-config.node';
 
 const logger = getLogger(['visor', 'vm-visors']);
 
-// oxlint-disable-next-line visor/comments -- devvm writes its SSH config again each time one of its VMs starts or stops
-/** Calls `changed` when a VM starts or stops, also one that a person started in a terminal. */
+// oxlint-disable-next-line visor/comments -- devvm writes its SSH config again each time one of its VMs starts or stops, also from a terminal
 export const createVmWatch = (changed: () => void) => {
   const path = devvmSshConfig();
   let watcher: FSWatcher | undefined;

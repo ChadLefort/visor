@@ -3,8 +3,7 @@ import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixtur
 import { openSettingsLayout } from '../settings-layout.fixture';
 import { backupsBackend } from './backups.fixture';
 
-// oxlint-disable-next-line visor/comments -- Playwright's page clock
-// The rest is in BackupSettings.test.tsx; this one runs the page's clock past a reconnect's wait.
+// oxlint-disable-next-line visor/comments -- runs the page's clock past a reconnect's wait, which needs Playwright; the rest is in BackupSettings.test.tsx
 test('Back up now confirms the restart, shows it, then reconnects to the new start', async ({
   page,
   openFixture,

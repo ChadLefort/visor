@@ -21,8 +21,7 @@ type Landed = TerminalChatSent & { id: string };
 
 const LOGGED_WITHIN_MS = 10_000;
 
-// oxlint-disable-next-line visor/comments -- what Claude Code leaves out of its log
-// Claude Code answers its own commands without logging them as messages.
+// oxlint-disable-next-line visor/comments -- Claude Code answers its own commands without logging them as messages
 const COMMAND = /^[/!]/;
 
 const fromOwner = ({ role, source }: Message) => role === 'user' && source !== 'agent';

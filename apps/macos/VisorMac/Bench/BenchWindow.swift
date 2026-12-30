@@ -2,8 +2,7 @@
   import AppKit
 
   enum BenchWindow {
-    // oxlint-disable-next-line visor/comments -- tiling window managers resize standard windows and leave dialogs where they are
-    /// Calls each of the app's windows a dialog, so a tiling window manager leaves it at the size the bench gives it.
+    // oxlint-disable-next-line visor/comments -- a tiling window manager resizes standard windows but leaves dialogs, so each of the app's windows calls itself a dialog
     static func keepFromTiling() {
       NotificationCenter.default.addObserver(forName: NSWindow.didUpdateNotification, object: nil, queue: nil) { _ in
         MainActor.assumeIsolated {
@@ -32,8 +31,7 @@
     static func size(_ window: NSWindow) throws -> Bool {
       guard let size = CaptureFrame.size else { throw BenchFailure("-captureFrame names no size.") }
 
-      // oxlint-disable-next-line visor/comments -- macOS Dock and menu bar overlap rules
-      // The Dock may overlap the window; the menu bar can't, so the room is the screen below it.
+      // oxlint-disable-next-line visor/comments -- the Dock may overlap the window but the menu bar can't, so the room is the screen below it
       guard
         let screen = NSScreen.screens.first(where: {
           $0.frame.width >= size.width && $0.visibleFrame.maxY - $0.frame.minY >= size.height
@@ -67,7 +65,6 @@
     }
 
     // oxlint-disable-next-line visor/comments -- macOS occlusion counts a fully covered window as hidden
-    /// Another window over the whole of this one, so macOS counts it as hidden, as under another app's window.
     static func cover(_ window: NSWindow) async throws -> NSWindow {
       let cover = NSWindow(contentRect: window.frame, styleMask: .borderless, backing: .buffered, defer: false)
 
@@ -95,9 +92,7 @@
       }
     }
 
-    // oxlint-disable-next-line visor/comments -- AppKit window coordinates grow upward
-    /// The message box of `list`'s chat: the editable text view over the lower half of its column, or nearest below
-    /// it, as the transcript scrolls on under its composer. Window coordinates grow upward.
+    // oxlint-disable-next-line visor/comments -- the message box lies over the lower half of the chat's column or nearest below it; AppKit window coordinates grow upward
     static func editor(below list: NSScrollView, in window: NSWindow) -> NSView? {
       let room = list.convert(list.bounds, to: nil)
 
@@ -116,8 +111,7 @@
       "\(editors(in: window).count) editable fields"
     }
 
-    // oxlint-disable-next-line visor/comments -- an NSTextField edits through its window's shared field editor
-    /// Editable text views and text fields; a text field types into its window's field editor once it's focused.
+    // oxlint-disable-next-line visor/comments -- a text field types into its window's shared field editor once it's focused, so both text views and text fields count
     private static func editors(under view: NSView?) -> [NSView] {
       guard let view else { return [] }
 
@@ -127,7 +121,6 @@
     }
 
     // oxlint-disable-next-line visor/comments -- SwiftUI's accessibility nodes answer NSAccessibility's methods without declaring the protocol
-    /// The first accessibility element whose identifier starts with `prefix`.
     static func element(_ prefix: String, in window: NSWindow) -> AnyObject? {
       element(under: window) { $0.accessibilityIdentifier?()?.hasPrefix(prefix) == true }
     }
@@ -237,8 +230,7 @@
       return ((view as? Kind).map { [$0] } ?? []) + view.subviews.flatMap { views(under: $0) }
     }
 
-    // oxlint-disable-next-line visor/comments -- the display link stops while its window is hidden
-    // On the clock and not the display link, which stops while its window is hidden.
+    // oxlint-disable-next-line visor/comments -- on the clock, since the display link stops while its window is hidden
     private static func poll(_ what: String, every milliseconds: Int = 20, _ met: () -> Bool) async throws {
       let deadline = ContinuousClock.now + .seconds(10)
 

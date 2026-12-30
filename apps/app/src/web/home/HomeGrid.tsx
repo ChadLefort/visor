@@ -9,8 +9,7 @@ import { homeCell } from './home-card-size';
 import type { HomeCardSize } from './home-card-size';
 
 const homeLayout = (cards: readonly HomeCard[], hidden: readonly HomeCard[], measured: number) => {
-  // oxlint-disable-next-line visor/comments -- tests without layout measure zero
-  // Before the grid is measured, as in a test without layout, it lays out at Home's widest.
+  // oxlint-disable-next-line visor/comments -- before the grid is measured, as in a test without layout, it lays out at Home's widest
   const width = measured || HOME_WIDEST;
   const wide = width >= HOME_WIDE;
   const cell = homeCell(width);

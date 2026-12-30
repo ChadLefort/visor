@@ -1,7 +1,6 @@
 import { execa } from 'execa';
 
-// oxlint-disable-next-line visor/comments -- macOS has no setsid, which the supervisor needs only to start a process group
-/** Runs what Visor sends a VM over ssh in a shell here, whose stdin stays open as ssh's does. */
+// oxlint-disable-next-line visor/comments -- bash stands in for ssh, with stdin held open as ssh's is; macOS has no setsid, which the supervisor needs only to start a process group
 export const runInShell = async (remote: string, input = '', env: Record<string, string> = {}) => {
   const child = execa(
     'bash',

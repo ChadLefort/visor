@@ -29,12 +29,10 @@ const directory = async () => {
   return path;
 };
 
-// oxlint-disable-next-line visor/comments -- the test home that @visor/testing makes
-// Test isolation puts stand-ins for visor and others first on every PATH.
+// oxlint-disable-next-line visor/comments -- the test home that @visor/testing makes puts stand-ins for visor and others first on every PATH
 const WITHOUT_STAND_INS = '${PATH#*/.refusing-bin:}';
 
-// oxlint-disable-next-line visor/comments -- login shells print profile output before the command runs
-// The owner's home, and a login shell whose profile greets them before it reports Terminal's PATH.
+// oxlint-disable-next-line visor/comments -- login shells print what the profile says before the command runs, so this one greets the owner before it reports Terminal's PATH
 const terminal = async (path: (home: string) => string) => {
   const home = await directory();
   const shell = join(await directory(), 'zsh');

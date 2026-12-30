@@ -179,8 +179,7 @@ const keep = (
     return pageIds.slice(0, -MOST_PAGES);
   }, context);
 
-// oxlint-disable-next-line visor/comments -- a real click may open a tab, which Chrome gives to nobody
-/** Makes the tabs that a chat's own pages opened the chat's too, so it can use and close them. */
+// oxlint-disable-next-line visor/comments -- a real click may open a tab, which Chrome gives to nobody, so it becomes the chat's to use and close
 export const adoptOpenedPages = async (
   api: ToolExecutionApi,
   endpoint: string,

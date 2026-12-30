@@ -12,8 +12,7 @@ const logger = getLogger(['visor', 'new-release', 'update']);
 
 const ERROR_LENGTH = 1000;
 
-// oxlint-disable-next-line visor/comments -- a process keeps the folder it was started in, also once another one has its name
-/** Visor works in the folder an install replaces, so it leaves for the install and comes back to the new one. */
+// oxlint-disable-next-line visor/comments -- a process stays in the folder it started in even after an install replaces it, so Visor leaves first and comes back to the new one
 const fromOutside =
   (install: Install): Install =>
   async () => {

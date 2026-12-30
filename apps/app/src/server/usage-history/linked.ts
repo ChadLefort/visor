@@ -85,8 +85,7 @@ export const readLinkedUsage = async (
   return { chats: read.flatMap(({ chats }) => chats ?? []), note: noteOf(self, read) };
 };
 
-// oxlint-disable-next-line visor/comments -- how linked instances can share agents' logs
-// Two instances on one machine read the same logs, so a session counts from the first that has it.
+// oxlint-disable-next-line visor/comments -- two linked instances on one machine read the same agents' logs, so a session counts from the first that has it
 export const countedOnce = (chats: readonly ChatSpend[]) => {
   const sessions = new Set<string>();
 

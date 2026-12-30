@@ -1,8 +1,6 @@
 import Foundation
 
-// oxlint-disable-next-line visor/comments -- Chromium tells an extension its tabs' ids, but not the app around it
-/// The id an extension knows a tab by. Chromium only says it as the sender of a message, so the extension's own script
-/// in the page sends one, and a page of the extension answers with it.
+// oxlint-disable-next-line visor/comments -- Chromium tells a tab's id only as a message's sender, so the extension's script in the page sends one and its own page answers
 enum ExtensionTab {
   private struct Message: Decodable {
     struct Params: Decodable { let context: World? }
@@ -21,8 +19,7 @@ enum ExtensionTab {
     let result: Reply?
   }
 
-  // oxlint-disable-next-line visor/comments -- Chromium runs no extension's script in such a page
-  /// Nothing for a page without the extension's script, like an empty tab or one that failed to load.
+  // oxlint-disable-next-line visor/comments -- nil for a page Chromium runs no extension's script in, like an empty tab or one that failed to load
   static func id(of page: CEFDevToolsClient, for origin: String) async throws -> Int? {
     let (messages, feed) = AsyncStream.makeStream(of: Message.self)
     let watch = page.addListener { _, _ in

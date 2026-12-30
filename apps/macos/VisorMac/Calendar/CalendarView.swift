@@ -231,9 +231,7 @@ private struct CalendarRoom {
   let width: CGFloat
   let mode: CalendarMode
 
-  // oxlint-disable-next-line visor/comments -- NSToolbar folds the items it has no room for into its overflow menu
-  /// The toolbar has no room for the calendar's own controls beside the window's in a narrow window or pane, so they
-  /// take a row over the board there, as the web's second header row does.
+  // oxlint-disable-next-line visor/comments -- NSToolbar folds what it has no room for into its overflow menu, so in a narrow window or pane these controls take a row over the board
   var inline: Bool { width > 0 && width < 1000 }
 
   var fitsDayPanel: Bool { mode != .agenda && width - CalendarDayList.width(in: width) >= 760 }

@@ -2,9 +2,7 @@ import AppKit
 import SwiftUI
 import VisorKit
 
-// oxlint-disable-next-line visor/comments -- SwiftUI split view focus behaviour
-/// SwiftUI keeps each column in an item of the split view behind `NavigationSplitView`, and gives the first control in
-/// one the keys when its view takes them.
+// oxlint-disable-next-line visor/comments -- NavigationSplitView keeps each column in a split view item, and gives the first control in one the keys when its view takes them
 enum PaneFocus {
   enum Pane {
     case rail, sidebar, content, inspector
@@ -272,9 +270,7 @@ enum PaneFocus {
     return shown.convert(shown.bounds, to: nil).maxY
   }
 
-  // oxlint-disable-next-line visor/comments -- the workspace keeps places it left built, faded and deaf to clicks
-  /// Whether a click reaches the view. The workspace keeps a place it left built behind the shown one, so a list or
-  /// an editor counts only then.
+  // oxlint-disable-next-line visor/comments -- the workspace keeps places it left built behind the shown one, faded and deaf to clicks, so a list or editor counts only if a click reaches it
   static func isShown(_ view: NSView) -> Bool {
     (view is any KeyedRows ? view.scrollAround ?? view : view).takesClicks
   }

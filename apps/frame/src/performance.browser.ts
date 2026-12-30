@@ -64,9 +64,7 @@ test('runs nothing while idle but the photo timer and the clock', async ({
   frame,
   openFrame,
 }) => {
-  // oxlint-disable-next-line visor/comments -- photo fades and clock ticks would skew the measurement
-  // An hour a photo, so no swap's fade lands in the window watched below, and the start of a
-  // minute, so no clock tick does either.
+  // oxlint-disable-next-line visor/comments -- an hour a photo and the start of a minute, so no photo's fade or clock tick lands in the window watched below
   frame.push('photos', fixturePhotos(3600));
   await page.clock.install({ time: new Date('2026-11-11T12:00:01Z') });
   await instrument(page);

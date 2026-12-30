@@ -6,9 +6,7 @@ enum VimControlRow: Hashable {
   case topBar, runHeader, pageTools, browserBar, browserAddress
 }
 
-// oxlint-disable-next-line visor/comments -- SwiftUI buttons take keyboard focus only with Keyboard Navigation on in System Settings
-/// Vim's cursor on a row of controls. SwiftUI buttons only take the keys when Keyboard Navigation is on in System
-/// Settings, so the cursor finds the row's controls through accessibility, rings the one it is on and presses it.
+// oxlint-disable-next-line visor/comments -- SwiftUI buttons take the keys only with Keyboard Navigation on in System Settings, so the cursor finds and presses them by accessibility
 @MainActor
 final class VimControls {
   static let shared = VimControls()
@@ -231,8 +229,7 @@ final class VimControls {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- SwiftUI's accessibility nodes answer NSAccessibility's methods without declaring the protocol, and a button that fills its row keeps its old accessibility width when the window is resized
-  /// Takes the address field's frame from its anchor, as SwiftUI keeps telling the width it had before a resize.
+  // oxlint-disable-next-line visor/comments -- SwiftUI's accessibility nodes don't declare NSAccessibility, and a row-filling button keeps its old width on resize, so `address` has its frame
   private func collect(
     _ node: AnyObject, into found: inout [Control], address: CGRect?, depth: Int, inside: (CGRect) -> Bool
   ) {

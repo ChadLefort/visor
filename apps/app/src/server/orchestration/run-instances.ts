@@ -102,8 +102,7 @@ export const createRunInstances = (
   };
 
   const forget = (repository: string) => {
-    // oxlint-disable-next-line visor/comments -- lru-cache can loop forever here
-    // Collected first, since lru-cache can loop forever when a key goes while it's being walked.
+    // oxlint-disable-next-line visor/comments -- lru-cache can loop forever when a key goes while it's being walked, so they're collected first
     const stale = [...answers.keys()].filter((key) => key.startsWith(`${repository} `));
 
     for (const key of stale) answers.delete(key);

@@ -51,9 +51,7 @@ export const useSkillYaml = (needed: boolean) => {
   return needed ? (yaml ?? loaded) : undefined;
 };
 
-// oxlint-disable-next-line visor/comments -- mirrors pi's skill loader rules
-// Accepted the way pi's skill loader accepts one: a description is required, and a missing name is
-// the folder's.
+// oxlint-disable-next-line visor/comments -- follows pi's skill loader: a description is required, and a missing name is the folder's
 export const skillReader =
   ({ isMap, isScalar, parseDocument }: Yaml): ReadSkill =>
   (text, path) => {

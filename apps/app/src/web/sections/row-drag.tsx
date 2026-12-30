@@ -13,8 +13,7 @@ import { useConversationPage } from '~/web/router/workspace-state';
 
 import { ROW_TYPE, RowOrderContext } from './row-order';
 
-// oxlint-disable-next-line visor/comments -- GridListItem passes on no drag or key handlers
-// React Aria drops a row's drag and key handlers, so they go on through its render.
+// oxlint-disable-next-line visor/comments -- React Aria's GridListItem drops a row's drag and key handlers, so they go on through its render
 export const useRowDrag = (id: string): GridListItemProps['render'] => {
   const order = use(RowOrderContext);
   const ordered = order?.ordered(id) ? order : undefined;

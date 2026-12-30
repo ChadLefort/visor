@@ -3,8 +3,7 @@ import { param, searchSchema } from '@visor/ui/search-params';
 
 import { rememberSearch } from '~/web/router/remembered-search';
 
-// oxlint-disable-next-line visor/comments -- TanStack Router types every page's search together
-// Not `range`, which Servers' pages read with other values.
+// oxlint-disable-next-line visor/comments -- not `range`, which Servers' pages read with other values, as TanStack Router types every page's search together
 export const UsageSearchSchema = searchSchema({ span: param(UsageRangeSchema) });
 
 export const rememberOverviewRange = rememberSearch('/usage', UsageSearchSchema);

@@ -52,11 +52,7 @@ const signables = async (root: string) => {
 type SigningOptions = {
   identity?: string | SigningIdentity;
   entitlements: string;
-  // oxlint-disable-next-line visor/comments -- Xcode signs an app's extensions with entitlements of their own
-  /**
-   * The native app that carries the backend payload: its own entitlements, while its nested code,
-   * like Xcode's, keeps those it was built with.
-   */
+  // oxlint-disable-next-line visor/comments -- the native host app gets its own entitlements, while its nested code, like Xcode's extensions, keeps those it was built with
   host: { entitlements: string };
   run: (command: string[]) => Promise<void>;
 };

@@ -14,8 +14,7 @@ struct ConversationView: View {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- SwiftUI runs a view again for each new value of the environment it reads
-/// Reads the pane's width in the page's place, so a pane that changes width doesn't run the whole page.
+// oxlint-disable-next-line visor/comments -- SwiftUI runs a view again for each new value of the environment it reads, so this reads the pane's width in the page's place
 private struct ConversationDrawer<Drawer: View>: ViewModifier {
   let showsAgent: Bool
   let open: Bool
@@ -62,8 +61,7 @@ private struct ConversationPage: View {
     )
     .id(visit.id)
     .keepsTranscripts(covered: showsDiff)
-    // oxlint-disable-next-line visor/comments -- macOS lists windows in the Window menu by title
-    // The window keeps the title for its Window menu.
+    // oxlint-disable-next-line visor/comments -- macOS lists windows in the Window menu by title, so the window keeps one
     .navigationTitle(title)
     .navigationSubtitle(subtitle)
     .paneTitle(PaneTitle(title: title, subtitle: subtitle))
@@ -348,8 +346,7 @@ private struct ConversationPage: View {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- SwiftUI makes an NSMenu of a toolbar menu's items, for the overflow menu, each time they update
-/// The More menu's items, a view of their own so that only their chat updates them, not every change on the page.
+// oxlint-disable-next-line visor/comments -- SwiftUI makes an NSMenu of these for the overflow menu each time they update, so in a view of their own only their chat updates them
 private struct MoreActions: View {
   let visit: ConversationVisit
   let ticket: Ticket
@@ -375,10 +372,7 @@ struct DiffReview: Hashable, Identifiable {
   var id: String { scope ?? "" }
 }
 
-// oxlint-disable-next-line visor/comments -- SwiftUI replaces \.dismiss whenever a navigationDestination updates
-/// The chat's prompts, which leave the page once the chat is removed. SwiftUI replaces `\.dismiss` each time a page is
-/// pushed or its destination updates, so `ConversationView` reading it would rebuild the drawer it hands to its Git
-/// pages, update their destination and never finish laying out.
+// oxlint-disable-next-line visor/comments -- SwiftUI replaces dismiss whenever a destination updates, so ConversationView reading it would update its Git pages and never settle
 private struct LeavingPrompts: ViewModifier {
   @Environment(\.dismiss) private var dismiss
   let ticket: Ticket

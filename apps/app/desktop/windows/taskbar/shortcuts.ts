@@ -27,8 +27,7 @@ const read = (shell: Shell, path: string) => {
   try {
     return shell.readShortcut(path);
   } catch {
-    // oxlint-disable-next-line visor/comments -- these folders hold every app's shortcuts, and Windows refuses to read a damaged one
-    // One that can't be read isn't the app's own.
+    // oxlint-disable-next-line visor/comments -- these folders hold every app's shortcuts, and a damaged one that Windows refuses to read isn't the app's own
     return undefined;
   }
 };

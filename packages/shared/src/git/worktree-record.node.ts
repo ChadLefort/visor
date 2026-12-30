@@ -10,8 +10,7 @@ export const worktreeRecord = async (worktree: string) => {
   return record ? resolve(worktree, record) : undefined;
 };
 
-// oxlint-disable-next-line visor/comments -- devvm locks with macOS's immutable flag, which Node's stat leaves out
-// The immutable flag refuses a write with EPERM, where file permissions refuse it with EACCES.
+// oxlint-disable-next-line visor/comments -- devvm locks with macOS's immutable flag, which Node's stat leaves out; it refuses a write with EPERM, where file permissions give EACCES
 const immutable = (path: string) =>
   access(path, constants.W_OK).then(
     () => false,

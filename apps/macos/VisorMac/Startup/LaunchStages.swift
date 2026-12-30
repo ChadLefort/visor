@@ -1,9 +1,7 @@
 import SwiftUI
 import VisorKit
 
-// oxlint-disable-next-line visor/comments -- SwiftUI builds everything an update adds within one main-thread pass
-/// The workspace mounts a piece per frame, page first, so no single pass builds all of it. Home's cards take a
-/// frame each after `cards`, and `overlays` follows the last one it shows.
+// oxlint-disable-next-line visor/comments -- SwiftUI builds all an update adds in one pass, so the workspace mounts a piece per frame; Home's cards take one each after `cards`, then `overlays`
 enum LaunchStage {
   case page
   case toolbar

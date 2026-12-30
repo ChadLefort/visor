@@ -28,9 +28,7 @@ export const usePage = () => {
     requestedKey && !CHAT_ID.test(requestedKey) ? [requestedKey] : [],
   );
 
-  // oxlint-disable-next-line visor/comments -- the router changes address after the data does
-  // One that changed kind stays open while its address catches up, rather than the list showing.
-  // It's read against the view the key came from, not the one the router is on its way to.
+  // oxlint-disable-next-line visor/comments -- the address changes after the data does, so an item that changed kind stays open, read against the view its key came from
   const openView = useOpenView();
   const moved = movedItemView(dashboard.data, requestedKey, openView);
 

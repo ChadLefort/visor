@@ -429,8 +429,7 @@ const plain = (block: Block): JsonObject =>
     : { type: block.type, text: block.text };
 
 const forCaller = (api: ToolExecutionApi, result: ToolExecutionResult): ToolExecutionResult => {
-  // oxlint-disable-next-line visor/comments -- Pi Durable hands a script any structured output as success
-  // A script's call only fails when the failure comes without structured output.
+  // oxlint-disable-next-line visor/comments -- Pi Durable hands a script any structured output as success, so a failure goes without it
   if (result.isError) return result;
 
   const blocks = Array.isArray(result.output) ? result.output : [];

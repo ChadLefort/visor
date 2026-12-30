@@ -171,8 +171,7 @@ const releaseLine = ({ title, url, command }: NewRelease) =>
   command ? `${title}. Update with ${command}, or see ${url}` : `${title}: ${url}`;
 
 const logNewRelease = async (client: BackendClient, log: (message: string) => void) => {
-  // oxlint-disable-next-line visor/comments -- the CLI can be newer than the backend that runs
-  // A backend from before this question refuses it.
+  // oxlint-disable-next-line visor/comments -- the CLI can be newer than the backend that runs, which then refuses this question
   const release = await client.newRelease().catch(() => undefined);
 
   if (release) log(releaseLine(release));

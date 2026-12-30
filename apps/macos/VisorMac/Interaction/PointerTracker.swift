@@ -1,8 +1,7 @@
 import SwiftUI
 
 extension View {
-  // oxlint-disable-next-line visor/comments -- SwiftUI's onHover stops in a pane whose Chromium page had the keys
-  /// `onHover` for a control that shares its pane with a web page.
+  // oxlint-disable-next-line visor/comments -- SwiftUI's onHover stops in a pane whose Chromium page had the keys, so controls that share a pane with a web page use this
   func onPointer(_ changed: @escaping (Bool) -> Void) -> some View {
     background { PointerTracker(changed: changed) }
   }
@@ -21,8 +20,7 @@ private final class PointerTrackingView: ClickThroughView {
 
   override init(frame: CGRect) {
     super.init(frame: frame)
-    // oxlint-disable-next-line visor/comments -- since macOS 14 a view that doesn't clip has a visibleRect larger than its bounds
-    // Without it the tracked rect reaches past the control, and neighbours light up together.
+    // oxlint-disable-next-line visor/comments -- since macOS 14 a view that doesn't clip has a visibleRect past its bounds, so neighbours would light up together
     clipsToBounds = true
     addTrackingArea(
       NSTrackingArea(

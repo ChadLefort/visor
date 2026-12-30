@@ -131,8 +131,7 @@ struct PaletteResults {
       }
     }
 
-    // oxlint-disable-next-line visor/comments -- Jira and GitHub searches answer slower than local ones
-    // Jira and GitHub answer last, so they go below and the rows above don't move when they arrive.
+    // oxlint-disable-next-line visor/comments -- Jira and GitHub answer last, so they go below and the rows above don't move when they arrive
     let all: [PaletteSection?] =
       hasQuery
       ? [

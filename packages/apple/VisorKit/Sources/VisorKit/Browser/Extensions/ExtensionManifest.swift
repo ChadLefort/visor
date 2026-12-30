@@ -89,7 +89,6 @@ public struct ExtensionManifest: Decodable, Equatable, Sendable {
   }
 
   // oxlint-disable-next-line visor/comments -- Chromium reads manifests with a parser that takes comments
-  /// Chrome allows comments in a manifest.
   public init(json: Data) throws {
     let decoder = JSONDecoder()
 
@@ -103,8 +102,7 @@ public struct ExtensionManifest: Decodable, Equatable, Sendable {
     ExtensionAccess(permissions: granted, sites: (hosts ?? []) + (scripts ?? []).flatMap { $0.matches ?? [] })
   }
 
-  // oxlint-disable-next-line visor/comments -- what Chrome's activeTab permission means
-  /// Whether it reads a page only after a click on its button, which Chrome calls activeTab.
+  // oxlint-disable-next-line visor/comments -- Chrome's activeTab permission reads a page only after a click on the extension's button
   public var readsOnClick: Bool {
     granted.contains("activeTab") && !(hosts ?? []).contains { ExtensionAccess.host($0) == "*" }
   }
@@ -157,8 +155,7 @@ public struct ExtensionShortcut: Equatable, Sendable {
     "Space": " ", "Home": "Home", "End": "End", "PageUp": "PageUp", "PageDown": "PageDown", "Delete": "Delete",
   ]
 
-  // oxlint-disable-next-line visor/comments -- Chrome's rule for suggested_key on a Mac
-  /// On a Mac, Chrome reads Ctrl as Command and MacCtrl as Control.
+  // oxlint-disable-next-line visor/comments -- on a Mac, Chrome reads Ctrl in suggested_key as Command and MacCtrl as Control
   static func chord(_ text: String) -> KeyChord? {
     var parts = text.split(separator: "+").map(String.init)
 

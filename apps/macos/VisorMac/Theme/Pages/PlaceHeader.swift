@@ -22,8 +22,7 @@ struct PlaceHeader<Detail: View, Actions: View>: View {
 }
 
 extension View {
-  // oxlint-disable-next-line visor/comments -- AppKit's inset table style pads above its first row
-  /// An inset List on the Mac starts its first row 10 pt down, so a page header riding in one takes that back.
+  // oxlint-disable-next-line visor/comments -- AppKit's inset table style starts its first row 10 pt down, so a page header riding in one takes that back
   func placeHeaderRow() -> some View {
     padding(.top, DesktopPage.top - 10).cardPageRow()
   }
@@ -57,8 +56,7 @@ struct PageSearch: View {
 
   var body: some View {
     if open || staysOpen || !text.isEmpty {
-      // oxlint-disable-next-line visor/comments -- NSTableView widens its column to its widest row
-      // A narrow page shrinks the field rather than its header row growing past the list.
+      // oxlint-disable-next-line visor/comments -- NSTableView widens its column to its widest row, so on a narrow page the field shrinks rather than the header growing past the list
       DeskSearchField(prompt: prompt, text: $text, width: nil, focusRequest: $requestingFocus)
         .frame(maxWidth: 290)
         .layoutPriority(1)
@@ -80,8 +78,7 @@ struct PageSearch: View {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- SwiftUI NavigationStack keeps covered pages alive
-/// A page pushed over it in a navigation stack keeps it alive, so its Command-R holds only while it shows.
+// oxlint-disable-next-line visor/comments -- NavigationStack keeps covered pages alive, so this one's Command-R holds only while it shows
 struct RefreshButton: View {
   let refresh: () async -> Void
   @State private var running = false

@@ -118,11 +118,7 @@ type Options = {
   githubFetch?: GithubFetch;
 };
 
-// oxlint-disable-next-line visor/comments -- git runs `ssh [options] <host> <command>`
-/**
- * A project with a VM's copy of it and a bare repository in place of GitHub. A stand-in `ssh`
- * answers for GitHub, and a stand-in `visor` fetches from the copy.
- */
+// oxlint-disable-next-line visor/comments -- git runs `ssh [options] <host> <command>`, so a stand-in answers for GitHub, and a stand-in `visor` fetches from the VM's copy
 export const openBranches = async ({
   key = KEY,
   workflow = {},

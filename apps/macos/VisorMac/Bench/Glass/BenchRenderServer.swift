@@ -3,7 +3,6 @@
   import IOKit
 
   // oxlint-disable-next-line visor/comments -- WindowServer runs as another user, whose times only the setuid ps may read
-  /// WindowServer's CPU time, read through `ps`, and the GPU's use, sampled ten times a second.
   final class BenchRenderServer {
     private var timer: Timer?
     private var uses: [Double] = []

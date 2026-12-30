@@ -335,9 +335,7 @@ const withIgnored = async (entry: Indexed, now: () => number) => {
 };
 
 const codeTree = async (entry: Indexed, now: () => number): Promise<CodeTree> => {
-  // oxlint-disable-next-line visor/comments -- the file watcher sees no change when a commit or staging changes Git status
-  // Commits and staging change Git status without a file change the watcher sees, so the tree
-  // refreshes it, at most every few seconds since a refresh blocks while it walks the repository.
+  // oxlint-disable-next-line visor/comments -- the watcher misses Git status changes from commits and staging; a refresh blocks while it walks the repository, so it's rate limited
   const due = now() - (entry.statusAt ?? 0) >= STATUS_REFRESH_MS;
 
   if (due) {

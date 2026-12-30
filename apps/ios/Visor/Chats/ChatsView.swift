@@ -143,8 +143,7 @@ struct ChatsView: View {
 
   private var open: [Ticket] { (app.dashboard?.conversations ?? []).filter { !$0.isArchived } }
 
-  // oxlint-disable-next-line visor/comments -- linked Visors don't say what started an item
-  // Linked items don't say what started them, so filters leave other Visors out.
+  // oxlint-disable-next-line visor/comments -- linked Visors don't say what started an item, so filters leave them out
   private var linkedShown: [LinkedNow] {
     app.group.now.filter { chosen.isEmpty && (!linked($0).isEmpty || ($0.error != nil && !app.group.quiet($0))) }
   }

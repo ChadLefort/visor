@@ -357,9 +357,7 @@ test('a check that fails for anything but a linked Visor not answering ends the 
 test('timeout never redelivers a dispatched mutation and late results fail closed', async () => {
   const f = await fixture();
 
-  // oxlint-disable-next-line visor/comments -- Bun's fake timers also fake Bun.sleep
-  // Faked before the command is sent so its timeout runs here. Bun fakes Bun.sleep as well, which
-  // eventually() waits with, so this waits a turn with setImmediate instead.
+  // oxlint-disable-next-line visor/comments -- faked before the command so its timeout runs here; Bun fakes Bun.sleep too, which eventually() waits with, so this uses setImmediate
   vi.useFakeTimers();
 
   try {

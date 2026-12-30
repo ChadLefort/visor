@@ -496,8 +496,7 @@ const waitForServices = async (system: ServiceSystem, files: WorkspaceFiles, sta
   }
 };
 
-// oxlint-disable-next-line visor/comments -- a provider bakes its dependencies' origins into a service's launch env
-// A missing service the kept ones depend on gets new origins, so those go too and start again with it.
+// oxlint-disable-next-line visor/comments -- a service's launch env holds its dependencies' origins, so one that depends on a missing service starts again with it
 const keepable = (provider: ManagedProvider, kept: Recorded[], missing: Set<string>) => {
   let keep = kept;
 
@@ -741,8 +740,7 @@ const startWorkspace = async (
     state.phone = [];
     delete state.support;
   } else {
-    // oxlint-disable-next-line visor/comments -- a phone server proxies to the API ports it started with
-    // Phone servers call the APIs, so they go with any service that stops or starts again.
+    // oxlint-disable-next-line visor/comments -- a phone server proxies to the API ports it started with, so it goes with any service that stops or starts again
     const phones = drop.length ? (state.phone ?? []) : [];
 
     await stopProcesses(system, [...drop, ...phones]);

@@ -66,8 +66,7 @@ test('launch times carry only known steps and plain numbers', () => {
 });
 
 test("the line says how long after the backend's control socket answered the launcher saw it", async () => {
-  // oxlint-disable-next-line visor/comments -- startup marks are once per process
-  // The backend marks its control socket once per process, and whichever mark came first stands.
+  // oxlint-disable-next-line visor/comments -- the backend marks its control socket once per process, and whichever mark came first stands
   markStartup('control socket');
 
   const readyAt = controlSocketReadyAt() ?? 0;

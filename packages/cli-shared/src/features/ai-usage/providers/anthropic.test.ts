@@ -28,8 +28,7 @@ let home: string;
 
 const realPlatform = Object.getOwnPropertyDescriptor(process, 'platform');
 
-// oxlint-disable-next-line visor/comments -- which store Claude Code uses follows the platform
-// On Linux Claude Code's login is the credentials file these tests write.
+// oxlint-disable-next-line visor/comments -- on Linux Claude Code's login is the credentials file these tests write
 const usePlatform = () => Object.defineProperty(process, 'platform', { value: 'linux' });
 
 const restorePlatform = () => {

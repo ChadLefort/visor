@@ -3,8 +3,7 @@
   import VisorKit
 
   extension BenchSuites {
-    // oxlint-disable-next-line visor/comments -- the demo's --long-lists adds this pull request
-    /// The Files of the demo's pull request with 300 files and 18,000 lines.
+    // oxlint-disable-next-line visor/comments -- the demo's --long-lists adds this pull request, with 300 files and 18,000 lines
     private static let largeDiff = Route.pullFiles("aperture/test-chambers", 1300)
 
     static func diffs(_ script: BenchScript) -> [BenchStep] {

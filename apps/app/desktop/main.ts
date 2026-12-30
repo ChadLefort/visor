@@ -105,9 +105,7 @@ const startApplication = async (
   return application;
 };
 
-// oxlint-disable-next-line visor/comments -- Electrobun dom-ready never fires if the webview fails to load
-// Warm launches defer hashing the bundled runtime until the page loads, with this ceiling
-// in case the web view never finishes loading.
+// oxlint-disable-next-line visor/comments -- Electrobun's dom-ready never fires if the webview fails to load, so the runtime check that waits for the page runs after this anyway
 const WARM_RUNTIME_CHECK_FALLBACK_MS = 10_000;
 
 const { promise: pageLoaded, resolve: markPageLoaded } = Promise.withResolvers<void>();

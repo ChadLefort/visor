@@ -254,8 +254,7 @@ private struct KeyCatcher: NSViewRepresentable {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- AppKit finds drag destinations by registered types, not hit testing
-/// Clicks and typing reach the field under it; only drags look for a view by the types it takes.
+// oxlint-disable-next-line visor/comments -- AppKit finds drag destinations by registered types, not hit testing, so clicks and typing still reach the field under this
 final class KeyCatcherView: ClickThroughView {
   enum Order: Int {
     case menu, composer

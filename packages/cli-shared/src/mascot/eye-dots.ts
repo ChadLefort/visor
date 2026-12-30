@@ -7,8 +7,7 @@ import type { Theme } from '@visor/shared/appearance/themes';
 import { eyeInks } from './eye-inks';
 import { isDarkColor } from './mark-image';
 
-// oxlint-disable-next-line visor/comments -- how Unicode lays out braille
-// A braille character holds two dots across and four down, in one colour.
+// oxlint-disable-next-line visor/comments -- a braille character holds two dots across and four down, in one colour
 const DOTS = [
   { x: 0, y: 0, bit: 1 },
   { x: 0, y: 1, bit: 2 },
@@ -58,8 +57,7 @@ export const eyeDots = (hex: CliColors, rows: number, gaze: Gaze, t: number): Ey
     const ink = mostUsed(dots.map((dot) => dot.ink));
     const bits = dots.reduce((sum, dot) => (dot.ink === ink ? sum + dot.bit : sum), 0);
 
-    // oxlint-disable-next-line visor/comments -- some fonts draw empty braille as faint circles
-    // An empty cell is a space, since some fonts draw a braille character with no dots as eight hollow ones.
+    // oxlint-disable-next-line visor/comments -- an empty cell is a space, since some fonts draw a braille character with no dots as eight hollow ones
     return ink ? { char: String.fromCodePoint(BLANK + bits), fg: toHex(inks[ink]) } : { char: ' ' };
   };
 

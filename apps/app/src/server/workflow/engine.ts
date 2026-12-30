@@ -1160,9 +1160,7 @@ const link = async (options: EngineOptions, key: string, links: ItemLinks) =>
     if (links.unlinkPullRequest) removePull(item, links.unlinkPullRequest);
   });
 
-// oxlint-disable-next-line visor/comments -- the board lists conversations by updatedAt
-// The owner's own hand on a conversation. It leaves `updatedAt` be, since clearing a card
-// shouldn't bring the conversation back up its list.
+// oxlint-disable-next-line visor/comments -- the board lists conversations by `updatedAt`, so this leaves it be, as clearing a card shouldn't bring the conversation back up
 const tidy = async (
   options: EngineOptions,
   key: string,

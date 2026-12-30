@@ -38,8 +38,7 @@ const READY = 'ready';
 
 export type SetupMessage = SetupAction | { action: typeof READY };
 
-// oxlint-disable-next-line visor/comments -- Electrobun gives every frame of a window the same way to reach the app
-/** What the setup page said, once it is known to be that page and to offer what it asks for. */
+// oxlint-disable-next-line visor/comments -- every frame of an Electrobun window can message the app, so only the setup page's token and an action it offers count
 export const readSetupMessage = (
   detail: unknown,
   { token, offers }: { token: string; offers: (action: string) => boolean },
@@ -55,11 +54,7 @@ export const readSetupMessage = (
   return action && offers(action.action) ? action : undefined;
 };
 
-// oxlint-disable-next-line visor/comments -- WebView2 drops a script sent before the page has loaded
-/**
- * Runs in the setup page. It sends clicks on `data-action` buttons and submitted forms, and lets the
- * app change what the card shows once it has said it is ready.
- */
+// oxlint-disable-next-line visor/comments -- WebView2 drops a script sent before the page has loaded, so the page says when it is ready for the app to change the card
 export const setupPreload = (token: string) => `(() => {
   const send = action => window.__electrobunSendToHost({ token: ${JSON.stringify(token)}, ...action });
   document.addEventListener('click', event => {

@@ -1,7 +1,6 @@
 import AppKit
 
-// oxlint-disable-next-line visor/comments -- macOS keeps an app running from memory after its files are replaced
-/// An update puts the new Visor.app in this one's place while this one is still open.
+// oxlint-disable-next-line visor/comments -- macOS keeps an app running from memory after an update puts a new Visor.app in its place
 enum ReplacedApp {
   private static let versionKey = "CFBundleShortVersionString"
 

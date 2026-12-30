@@ -24,8 +24,7 @@ const REFUSALS = 2;
 
 const MARKER = 'local-network-restart';
 
-// oxlint-disable-next-line visor/comments -- an aborted delay rejects
-// A stopped watch ends at the loop's own check, not with an error.
+// oxlint-disable-next-line visor/comments -- an aborted delay rejects, and a stopped watch should end at the loop's own check, not with an error
 const pause = (ms: number, signal?: AbortSignal) =>
   delay(ms, undefined, { signal, ref: false }).catch((error: unknown) => {
     if (!signal?.aborted) throw error;

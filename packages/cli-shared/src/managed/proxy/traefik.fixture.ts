@@ -7,8 +7,7 @@ import type { ProxyProbe } from './proxy';
 
 type RouteFile = { http: { routers: object; services: Record<string, object> } };
 
-// oxlint-disable-next-line visor/comments -- proxies already running mount this directory, so it can't move
-// Written out here, not imported, so a test fails if the route files move.
+// oxlint-disable-next-line visor/comments -- running proxies mount this directory, so it can't move; written out, not imported, so a test fails if it does
 export const routeDirectory = () => sharedStatePath('managed-proxy');
 
 export const withoutComments = (text: string) =>

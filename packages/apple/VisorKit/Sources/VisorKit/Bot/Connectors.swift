@@ -55,7 +55,6 @@ public enum Connector: String, CaseIterable, Decodable, Sendable, Identifiable {
     public var problem: String? { connection.state == .error ? status?.error ?? connection.text : nil }
 
     // oxlint-disable-next-line visor/comments -- the server leaves a service's login empty when it needs one
-    /// Nothing works until its login is typed in, for the first time or again.
     public var needsLogin: Bool { connection.state == .off || connection.state == .error }
   }
 

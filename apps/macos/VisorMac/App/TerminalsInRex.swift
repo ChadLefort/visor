@@ -38,8 +38,7 @@ final class Terminals {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- Rex's documented URL scheme only opens its settings
-/// Rex's only documented link opens its settings, not a session, so this offers Rex itself.
+// oxlint-disable-next-line visor/comments -- Rex's only documented link opens its settings, not a session, so this offers Rex itself
 struct TerminalRouteScreen: View {
   private static let rex = "com.superlogical.rex"
 

@@ -280,9 +280,7 @@ export const ownedEventStream = (
       () => {
         beats++;
 
-        // oxlint-disable-next-line visor/comments -- views give clients 30 s to catch up
-        // A stream still sending isn't idle, and a ping queued behind its backlog would cut off a
-        // client that a view gives half a minute to catch up.
+        // oxlint-disable-next-line visor/comments -- a stream still sending isn't idle, and a ping behind its backlog would cut off a client that views give 30 s to catch up
         if (queued() > 0) return;
 
         write(namedPing && beats % namedPing.every === 0 ? namedPing.text : ping);

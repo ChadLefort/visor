@@ -116,8 +116,7 @@ const prefixJobLog = (job: string, steps: Step[], log: string) => {
 
 const JOB_BYTES = 1024 * 1024;
 
-// oxlint-disable-next-line visor/comments -- GitHub job logs carry ANSI color codes, stripped after this read
-// Room for the color codes stripped before the log is cut to CI_LOG_MAX_BYTES.
+// oxlint-disable-next-line visor/comments -- room for the ANSI color codes stripped before the log is cut to CI_LOG_MAX_BYTES
 const LOG_TAIL_BYTES = 4 * CI_LOG_MAX_BYTES;
 
 const readLogTail = async (body: ReadableStream<Uint8Array> | null) => {

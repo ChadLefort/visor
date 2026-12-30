@@ -2,8 +2,7 @@ import AppKit
 import VisorKit
 import os
 
-// oxlint-disable-next-line visor/comments -- Chromium keeps which extensions there are and which are on, so nothing here saves that
-/// Lets Chrome extensions work in panes: they ask Visor which tabs there are, and Visor tells them what happens.
+// oxlint-disable-next-line visor/comments -- lets Chrome extensions work in panes; Chromium tells which run, and ExtensionLibrary saves the list, so nothing here does
 @Observable
 final class ExtensionBridge {
   static let shared = ExtensionBridge()
@@ -45,8 +44,7 @@ final class ExtensionBridge {
 
   private var windows: ExtensionWindows { .shared }
 
-  // oxlint-disable-next-line visor/comments -- Chromium reads the pipe as soon as it starts, before its extensions run
-  /// Call before Chromium starts, so no extension's worker runs without Visor's answers.
+  // oxlint-disable-next-line visor/comments -- call before Chromium starts, which reads the pipe at once, so no extension's worker runs without Visor's answers
   func listen() {
     guard pipe.isReserved else { return }
 
@@ -150,9 +148,7 @@ final class ExtensionBridge {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- Chromium forgets what DevTools loaded at the next start, but keeps an extension that reloads itself
-  /// Reloading once makes Chromium keep an extension for good. It waits until the extension has set itself up and
-  /// nothing of it runs, so the reload cuts nothing short.
+  // oxlint-disable-next-line visor/comments -- Chromium forgets what DevTools loaded at its next start unless the extension reloads itself, which waits until nothing of it runs
   private func keep(_ id: String) async throws {
     guard let helper else { throw CDPError.unavailable }
 
@@ -229,8 +225,7 @@ final class ExtensionBridge {
 
   func add(_ anchor: ExtensionAnchorView) { anchors.add(anchor) }
 
-  // oxlint-disable-next-line visor/comments -- SwiftUI keeps the old layout's views alive while the new ones appear
-  // A bar that changes its layout has its old and new buttons for a moment, so there can be more than one.
+  // oxlint-disable-next-line visor/comments -- SwiftUI keeps the old layout's views alive while the new ones appear, so a button can have two anchors for a moment
   private func anchor(for button: String, in session: BrowserSession) -> NSView? {
     anchors.allObjects.first { $0.button == button && $0.session === session && $0.window != nil }
   }
@@ -264,8 +259,7 @@ final class ExtensionBridge {
       window.attachedSheet == nil, let session = PaneStore.shared.shownBrowser, let tab = session.shown
     else { return false }
 
-    // oxlint-disable-next-line visor/comments -- how Chrome reads suggested_key
-    // Chrome names the key itself, so 9 with Shift is still 9.
+    // oxlint-disable-next-line visor/comments -- Chrome names a suggested_key by the key itself, so 9 with Shift is still 9
     let key = typed.key.count == 1 ? event.characters(byApplyingModifiers: [])?.lowercased() : nil
     let chord = KeyChord(mod: typed.mod, ctrl: typed.ctrl, alt: typed.alt, shift: typed.shift, key: key ?? typed.key)
 
@@ -358,8 +352,7 @@ final class ExtensionBridge {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- chrome.debugger leaves out other extensions' pages
-  /// A page of an extension isn't in the helper's list, but can say its own number.
+  // oxlint-disable-next-line visor/comments -- chrome.debugger leaves out other extensions' pages, but such a page can say its own number
   private static func ownNumber(_ page: CEFDevToolsClient) async -> Int? {
     let script = "(self.chrome?.tabs?.getCurrent?.native ?? chrome.tabs.getCurrent)().then((tab) => tab?.id)"
     let reply = try? await page.send(

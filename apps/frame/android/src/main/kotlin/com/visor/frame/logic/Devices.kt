@@ -11,8 +11,7 @@ object Devices {
   private const val MOST_SPEEDS = 6
   private val QUARTERS = listOf(25, 50, 75, 100)
 
-  // oxlint-disable-next-line visor/comments -- mirrors the shared TypeScript rule
-  /** As `apps/frame/src/home/fans.ts` gives them, checked against its cases in SharedCasesTest. */
+  // oxlint-disable-next-line visor/comments -- mirrors apps/frame/src/home/fans.ts, checked against its cases in SharedCasesTest
   fun fanSpeeds(entity: Entity): List<FanSpeed> {
     val count = entity.speeds ?: return emptyList()
     if (count < 2) return emptyList()

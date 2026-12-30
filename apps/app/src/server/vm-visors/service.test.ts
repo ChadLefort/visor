@@ -451,8 +451,7 @@ const begin = async (visors: VmVisors, input: Parameters<VmVisors['start']>[0], 
 
   const starts = Bun.file(vmStartsPath(profiles.get(visors) ?? ''));
 
-  // oxlint-disable-next-line visor/comments -- the dashboard lists a chat before the rest of its start is over
-  // Waits for the start itself, as links and saves go on after the chat is listed.
+  // oxlint-disable-next-line visor/comments -- the dashboard lists a chat before its links and saves are done, so this waits for the start itself
   await eventually(async () => {
     const start = (await starts.exists()) ? (await starts.json())[key] : undefined;
 

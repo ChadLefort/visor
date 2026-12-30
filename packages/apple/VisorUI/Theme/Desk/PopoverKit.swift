@@ -30,8 +30,7 @@
     @ViewBuilder let content: Content
 
     var body: some View {
-      // oxlint-disable-next-line visor/comments -- SwiftUI ScrollView ideal height is its content height
-      // A scroll view's ideal height is its content's, so the panel hugs short content and scrolls long content.
+      // oxlint-disable-next-line visor/comments -- a ScrollView's ideal height is its content's, so the panel hugs short content and scrolls long content
       ScrollView {
         VStack(alignment: .leading, spacing: 0) { content }.padding(.bottom, Space.xxs)
       }
@@ -40,9 +39,7 @@
       .frame(width: width)
       .frame(maxHeight: maxHeight)
       .fixedSize(horizontal: false, vertical: true)
-      // oxlint-disable-next-line visor/comments -- NSPopover clips content and draws its own edge
-      // The system popover clips its content to its own 18 pt glass shape and draws the edge, arrow and shadow; an edge
-      // of ours would sit inside the system's as a second line.
+      // oxlint-disable-next-line visor/comments -- NSPopover clips content to its own 18 pt glass shape and draws the edge, so an edge of ours would show as a second line
       .popoverSurface()
       .vimArea(.popover, dims: false)
     }
@@ -368,8 +365,7 @@
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- NSPopover closes on a click's mouse-down, or on its mouse-up while a text field in it has focus, and the anchor's action runs on that same mouse-up
-  /// The click that closed the popover can't also open it again, so the popover stays shut until that click is over.
+  // oxlint-disable-next-line visor/comments -- NSPopover closes on mouse-down, or mouse-up with a text field focused, as the anchor's action runs, so it stays shut until the click ends
   private struct AnchoredPopover<Popover: View>: ViewModifier {
     @Binding var isPresented: Bool
     let attachmentAnchor: PopoverAttachmentAnchor
@@ -406,8 +402,7 @@
     @Entry var underModal = false
   }
 
-  // oxlint-disable-next-line visor/comments -- NSPopover closes on a click, never on a key
-  /// A shortcut can open the palette or another place while a popover is open, which would leave it over them.
+  // oxlint-disable-next-line visor/comments -- NSPopover closes on a click, never on a key, so a shortcut that opens the palette or another place would leave it over them
   private struct ClosesUnderCover: ViewModifier {
     @Binding var isPresented: Bool
     @Environment(\.underModal) private var underModal

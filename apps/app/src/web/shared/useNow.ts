@@ -4,9 +4,7 @@ type Clock = { read: () => number; subscribe: (listener: () => void) => () => vo
 
 const clocks = new Map<number, Clock>();
 
-// oxlint-disable-next-line visor/comments -- React Strict Mode resubscribes after unmount
-// A clock leaves once nothing watches it, so the next to read one starts from now. React's Strict
-// Mode subscribes again after unsubscribing a component it has just mounted, which brings it back.
+// oxlint-disable-next-line visor/comments -- a clock leaves once nothing watches it, so the next starts from now; Strict Mode subscribes again after unsubscribing, which brings it back
 const createClock = (every: number): Clock => {
   const listeners = new Set<() => void>();
   let now = Date.now();

@@ -433,8 +433,7 @@ const cdpMessage = (
   }
 };
 
-// oxlint-disable-next-line visor/comments -- Bun fake timers quirk
-// Bun's fake timers also hold Bun.sleep, so a test on the fake clock awaits the command itself instead of polling with eventually.
+// oxlint-disable-next-line visor/comments -- Bun's fake timers also hold Bun.sleep, so a test awaits the command itself instead of polling with eventually
 const commandArrives = (state: ChromeState, method: string) =>
   new Promise<void>((resolve) => {
     state.awaited.set(method, resolve);
@@ -1274,8 +1273,7 @@ describe(suite, () => {
   it('bounds metadata timeouts and honors an already-aborted request without opening a socket', async () => {
     const { state, tools } = fakeChrome();
     const expired = new AbortController();
-    // oxlint-disable-next-line visor/comments -- Bun fake timers quirk
-    // Bun's fake timers leave AbortSignal.timeout alone.
+    // oxlint-disable-next-line visor/comments -- Bun's fake timers leave AbortSignal.timeout alone
     const timeouts = spyOn(AbortSignal, 'timeout').mockReturnValue(expired.signal);
 
     state.metadataSilent = true;
@@ -1377,8 +1375,7 @@ describe(suite, () => {
   it('waits for a loading page whose own script keeps it busy', async () => {
     const { state, tools } = fakeChrome();
 
-    // oxlint-disable-next-line visor/comments -- CDP command timeouts are 2 s and 10 s
-    // Past the 2 s other commands get.
+    // oxlint-disable-next-line visor/comments -- past the 2 s other commands get
     state.slow = { method: 'Page.createIsolatedWorld', ms: 5000 };
     vi.useFakeTimers();
 
@@ -1560,8 +1557,7 @@ describe(suite, () => {
   it('gives a screenshot longer than other commands while Chrome draws the page', async () => {
     const { state, tools } = fakeChrome();
 
-    // oxlint-disable-next-line visor/comments -- CDP command timeouts are 2 s and 10 s
-    // Past the 2 s other commands get, inside the screenshot's own 10 s.
+    // oxlint-disable-next-line visor/comments -- past the 2 s other commands get, inside the screenshot's own 10 s
     state.slow = { method: 'Page.captureScreenshot', ms: 5000 };
     vi.useFakeTimers();
 

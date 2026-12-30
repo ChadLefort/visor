@@ -152,9 +152,7 @@ private struct PaneMapView: View {
 private final class PointerBox {
   var last: CGPoint?
 
-  // oxlint-disable-next-line visor/comments -- SwiftUI reports a hover when a view moves under a still pointer
-  /// A tile that moves under a pointer that is standing still reports a hover too, as when a pane closes from
-  /// the map, so only a pointer that has itself moved picks a tile.
+  // oxlint-disable-next-line visor/comments -- SwiftUI reports a hover when a tile moves under a still pointer, as when a pane closes, so only a pointer that itself moved picks a tile
   func hovered(_ phase: HoverPhase, over pane: PaneID, settled: Bool, map: PaneMap) {
     guard case .active(let at) = phase else { return }
 

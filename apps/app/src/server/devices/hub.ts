@@ -14,9 +14,7 @@ const READY_TIMEOUT = 30_000;
 const KILL_GRACE = 3000;
 const IDLE_STOP = 60_000;
 
-// oxlint-disable-next-line visor/comments -- expo-device-hub prints its port and token in a startup link
-// The hub's startup link carries the port it bound and its session token; the token itself never
-// reaches a log.
+// oxlint-disable-next-line visor/comments -- the hub's startup link carries the port it bound and its session token; the token itself never reaches a log
 const READY = /\/\/localhost:(\d+)\/\?token=([A-Za-z0-9._~-]+)/;
 
 const hubPackage = () => Bun.resolveSync('expo-device-hub/package.json', import.meta.dir);

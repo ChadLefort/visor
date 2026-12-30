@@ -9,8 +9,7 @@ import * as z from 'zod/mini';
 import { connectHarness } from './connect';
 import { ENDPOINT, fakeBackend } from './connect.fixture';
 
-// oxlint-disable-next-line visor/comments -- the test preload sets HOME for Codex and Pi
-// The test preload's home, where Codex's config and Pi's agent directory are found as in production.
+// oxlint-disable-next-line visor/comments -- the test preload's HOME, where Codex's config and Pi's agent directory are found as in production
 const home = requireTestHome();
 const codexHome = join(home, '.codex');
 const piDirectory = join(home, '.pi', 'agent');

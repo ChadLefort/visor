@@ -77,8 +77,7 @@ final class DiffPlace {
     withAnimation(.snappy) { proxy.scroll(to: jump) }
   }
 
-  // oxlint-disable-next-line visor/comments -- SwiftUI at times ends an animated scrollTo in a lazy stack where it began
-  /// Puts the last jump in place once its glide ends, which SwiftUI at times does where it began.
+  // oxlint-disable-next-line visor/comments -- SwiftUI at times ends an animated scrollTo in a lazy stack where it began, so this puts the jump in place once its glide ends
   fileprivate func land(_ proxy: ScrollViewProxy) {
     guard let landing else { return }
 

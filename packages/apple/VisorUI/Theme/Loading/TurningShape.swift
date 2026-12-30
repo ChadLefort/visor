@@ -64,8 +64,7 @@ struct TurningShape<Outline: Shape>: View {
     case pulsing(Double, Double)
   }
 
-  // oxlint-disable-next-line visor/comments -- AppKit lays the whole window out for each frame SwiftUI animates
-  /// Core Animation turns the shape in the render server, so a running agent's ring costs the app nothing per frame.
+  // oxlint-disable-next-line visor/comments -- AppKit lays out the window for each frame SwiftUI animates, but Core Animation turns the shape in the render server for free
   private struct TurningLayer<Outline: Shape>: NSViewRepresentable {
     let outline: Outline
     let stroke: StrokeStyle?

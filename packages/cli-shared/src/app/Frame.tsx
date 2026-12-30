@@ -45,8 +45,7 @@ export const Frame = ({ rail, iconsOnly = false, menu, children }: FrameProps) =
   const railWidth = rail ? (iconsOnly ? RAIL_ICON_WIDTH : RAIL_WIDTH) : 0;
   const paneGap = rail ? MARGIN.paneGap : 0;
 
-  // oxlint-disable-next-line visor/comments -- the renderer fills the background, not a view
-  // The theme's panel fills the background, so views draw no fills of their own.
+  // oxlint-disable-next-line visor/comments -- the renderer fills the background with the theme's panel, so views draw no fills of their own
   return (
     <box flexDirection="column" width="100%" height="100%" paddingX={MARGIN.x}>
       <TitleBar narrow={compact} />

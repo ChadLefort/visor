@@ -250,9 +250,7 @@ extension AppModel {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- the backend's launch command hands out a fresh claim even when one is already signed in
-  /// Whether the session kept from the last launch still signs in to the backend just launched, so its fresh claim
-  /// can go unused and the window keeps the connection it opened with.
+  // oxlint-disable-next-line visor/comments -- the backend's launch command always hands out a fresh claim, which can go unused when the last launch's session still signs in
   private func holdsSession(at server: Server) async -> Bool {
     guard let client, client.server.origin == server.origin else { return false }
 

@@ -3,8 +3,7 @@ import { existsSync } from 'node:fs';
 import { createLoginAgent, daemonLaunch, userSystemctl } from './login-agent';
 import { resolveOwnerAccount } from './owner-environment';
 
-// oxlint-disable-next-line visor/comments -- containers have no login session
-// A backend in a container has no login session of its own to start it.
+// oxlint-disable-next-line visor/comments -- a container has no login session to start a backend
 const inContainer = () => existsSync('/run/.containerenv') || existsSync('/.dockerenv');
 
 export const createBackground = () => {

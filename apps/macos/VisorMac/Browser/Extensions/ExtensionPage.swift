@@ -1,7 +1,6 @@
 import AppKit
 
-// oxlint-disable-next-line visor/comments -- Chromium gives an extension's powers to its own pages only
-/// A page of an extension's own that isn't a tab: hidden, or shown in a popover.
+// oxlint-disable-next-line visor/comments -- Chromium gives an extension's powers to its own pages only; this one isn't a tab, but hidden or shown in a popover
 final class ExtensionPage {
   let view = NSView(frame: NSRect(x: 0, y: 0, width: 1, height: 1))
   private var created: CheckedContinuation<Void, Never>?

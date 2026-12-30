@@ -3,8 +3,7 @@ import { environmentManager, QueryClient, queryOptions } from '@tanstack/react-q
 import { resultData } from './result';
 import type { Result } from './result';
 
-// oxlint-disable-next-line visor/comments -- how TanStack Query treats a terminal
-// Without a window TanStack Query takes itself for a server, where no refetchInterval runs.
+// oxlint-disable-next-line visor/comments -- without a window TanStack Query takes itself for a server, where no refetchInterval runs
 environmentManager.setIsServer(() => false);
 
 export const queryClient = new QueryClient({
@@ -34,8 +33,7 @@ type ItemQueryOptions<T> = {
 
 export const itemQuery = <T>({ key, read, passing = false }: ItemQueryOptions<T>) => ({
   ...resultQuery(key, async ({ signal }) => {
-    // oxlint-disable-next-line visor/comments -- each read starts a gh or jira process
-    // Moving down a list lights one item after another, so only the one you stop on is read.
+    // oxlint-disable-next-line visor/comments -- each read starts a gh or jira process, so moving down a list reads only the item you stop on
     if (passing) await Bun.sleep(SETTLES_MS);
 
     signal.throwIfAborted();

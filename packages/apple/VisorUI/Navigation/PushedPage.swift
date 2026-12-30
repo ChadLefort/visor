@@ -5,9 +5,7 @@ extension EnvironmentValues {
 }
 
 extension View {
-  // oxlint-disable-next-line visor/comments -- the Mac's places share one NavigationStack, where any page still built can push
-  /// Pushes a page for an item. The Mac keeps places it left built behind the shown one, and a page one of them pushed
-  /// would cover the place opened next, so it's pushed again only once its place is back.
+  // oxlint-disable-next-line visor/comments -- the Mac keeps places it left built, and a page one pushes would cover the next place, so it's pushed once its place is back
   func pushesPage<Item: Hashable>(
     for item: Binding<Item?>, @ViewBuilder page: @escaping (Item) -> some View
   )

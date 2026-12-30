@@ -17,8 +17,7 @@ export const fanSpeeds = ({ speeds }: Pick<FrameEntity, 'speeds'>) => {
   }));
 };
 
-// oxlint-disable-next-line visor/comments -- the Android generator emits these as JVM tests
-/** The Android frame's `Devices.fanSpeeds` tests are generated from these too. */
+// oxlint-disable-next-line visor/comments -- the Android frame's `Devices.fanSpeeds` tests are generated from these too
 export const FRAME_FAN_SPEED_CASES: readonly {
   name: string;
   speeds?: number;

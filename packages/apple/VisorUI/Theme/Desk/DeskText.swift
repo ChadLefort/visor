@@ -1,8 +1,7 @@
 #if os(macOS)
   import SwiftUI
 
-  // oxlint-disable-next-line visor/comments -- macOS text styles run 10 to 13 points and don't follow a text size setting
-  /// The sizes the Mac app's words come in. Symbols are sized to the frame or the words beside them.
+  // oxlint-disable-next-line visor/comments -- macOS text styles run 10 to 13 points and ignore a text size setting; symbols are sized to the frame or words beside them
   enum DeskText: CGFloat {
     case tag = 11
     case caption = 12

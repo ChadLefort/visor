@@ -38,8 +38,7 @@ const problemOf = (snapshot: ConversationSnapshot) => {
     : undefined;
 };
 
-// oxlint-disable-next-line visor/comments -- the server leaves these statuses alone while it answers
-// A completed ticket, or one that needs approval, keeps that status while the agent answers.
+// oxlint-disable-next-line visor/comments -- a completed ticket, or one that needs approval, keeps that status while the agent answers
 const isAnswering = ({ responseActivity, permission }: ConversationSnapshot) =>
   Boolean(responseActivity) && !permission;
 

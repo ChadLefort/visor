@@ -1,7 +1,6 @@
 import Foundation
 
-// oxlint-disable-next-line visor/comments -- ported from the shared TypeScript rule
-/// Beszel formatting and meter tone rules, ported from `packages/shared/src/integrations/beszel-format.ts`.
+// oxlint-disable-next-line visor/comments -- ported from `packages/shared/src/integrations/beszel-format.ts`
 public enum ServerText {
   public enum Tone: String, Sendable {
     case normal, warning, danger

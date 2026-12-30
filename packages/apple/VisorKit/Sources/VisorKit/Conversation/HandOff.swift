@@ -18,8 +18,7 @@ public struct HandOff: Decodable, Sendable, Hashable, Identifiable {
   public var instanceName: String { instance.name }
   public var askedForModel: Bool { model != nil }
 
-  // oxlint-disable-next-line visor/comments -- mirrors the shared TypeScript rule
-  /// As `couldNotStartOn` in `hand-offs.ts` says it.
+  // oxlint-disable-next-line visor/comments -- mirrors `couldNotStartOn` in the shared `hand-offs.ts`
   public var trouble: String {
     let words = Sentences.shared.handOffFailed
     let lead = continued == true ? words.carryOn.replacing("{chat}", with: chat?.summary ?? "") : words.start

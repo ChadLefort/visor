@@ -72,7 +72,6 @@ export type ServerRange = z.infer<typeof ServerRangeSchema>;
 export const ServersQuerySchema = z.strictObject({ range: z.optional(ServerRangeSchema) });
 
 // oxlint-disable-next-line visor/comments -- PocketBase record id format
-/** PocketBase's record ids, like a system's in Beszel: lowercase letters and digits. */
 export const BESZEL_ID = /^[a-z0-9]{1,32}$/;
 
 export const BESZEL_CONTAINER_ID = /^[a-fA-F0-9]{12,64}$/;

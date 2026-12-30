@@ -29,8 +29,7 @@ final class SeenAnswers {
 
     guard sent.insert(id).inserted else { return }
 
-    // oxlint-disable-next-line visor/comments -- Task.immediate runs to the first suspension before returning
-    // Runs the mutation's optimistic edit before this returns, so the row leaves in the click's own update.
+    // oxlint-disable-next-line visor/comments -- Task.immediate runs the mutation's optimistic edit before this returns, so the row leaves in the click's own update
     Task.immediate { [weak self] in
       let read = try? await queries.mutate(mutation)
 

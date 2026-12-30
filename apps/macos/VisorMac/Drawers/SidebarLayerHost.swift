@@ -40,9 +40,7 @@ final class SidebarSlideAnchorView: ClickThroughView {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- Core Animation clips a layer mask to the layer's own bounds and NSTableView drops rows outside its ancestor bounds
-/// Keeps the sidebar hosted at its full open width above the split view so collapsing the column to the rail never
-/// clips the layer mask or destroys the sidebar list's rows.
+// oxlint-disable-next-line visor/comments -- a layer mask clips to its layer's bounds and NSTableView drops rows outside its ancestor's, so the sidebar stays hosted at full width
 struct SidebarLayerHost<Content: View>: NSViewRepresentable {
   let slide: SidebarSlide
   let openWidth: CGFloat
@@ -67,9 +65,7 @@ struct SidebarLayerHost<Content: View>: NSViewRepresentable {
       openWidth: openWidth, wingInteractive: wingInteractive, hidden: hidden)
   }
 
-  // oxlint-disable-next-line visor/comments -- AppKit adds up the constraints of every row to find a view's own size
-  /// The sidebar takes the space it is given. Without an answer AppKit goes through its whole list for one on every
-  /// frame it scrolls.
+  // oxlint-disable-next-line visor/comments -- without an answer AppKit adds up the constraints of every row for the sidebar's own size on every frame it scrolls
   func sizeThatFits(
     _ proposal: ProposedViewSize, nsView: SidebarLayerContainer<Content>, context: Context
   ) -> CGSize? {
@@ -104,9 +100,7 @@ final class SidebarLayerContainer<Content: View>: NSView, WindowPart {
     host.layerContentsRedrawPolicy = .never
     host.sizingOptions = []
     host.safeAreaRegions = []
-    // oxlint-disable-next-line visor/comments -- AppKit rings a first-responder hosting view around its focused SwiftUI item
-    // Clicking the rail makes this hosting view the first responder, and AppKit then draws its own focus ring around
-    // the rail, which .focusEffectDisabled() doesn't reach. The rail and sidebar show Vim's rings instead.
+    // oxlint-disable-next-line visor/comments -- AppKit rings a first-responder hosting view, which .focusEffectDisabled() doesn't reach; the rail and sidebar show Vim's rings instead
     host.focusRingType = .none
     host.translatesAutoresizingMaskIntoConstraints = true
     addSubview(host)
@@ -170,9 +164,7 @@ final class SidebarLayerContainer<Content: View>: NSView, WindowPart {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- AppKit re-entrancy during layout
-/// Calls back in the display pass of the next AppKit commit, after layout, where views AppKit is still laying out can
-/// be moved.
+// oxlint-disable-next-line visor/comments -- calls back in its own layout and again in the display pass, once AppKit is done laying out the views that can't be moved during it
 final class DisplayPassHook: ClickThroughView {
   var onDisplay: (() -> Void)?
 

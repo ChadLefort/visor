@@ -3,9 +3,7 @@ import { flushSync } from 'react-dom';
 
 export const prefersReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// oxlint-disable-next-line visor/comments -- element.animate() needs literal timing
-// The panel timing in packages/design-system/README.md's motion rules. Web Animations take a literal
-// duration and easing, so this can't use the CSS motion tokens.
+// oxlint-disable-next-line visor/comments -- Web Animations take a literal duration and easing, so this repeats the panel timing in packages/design-system/README.md's motion rules
 export const PANEL_TIMING = { duration: 220, easing: 'cubic-bezier(0.2, 0, 0, 1)' };
 
 // Hold the final keyframe with fill: 'forwards' until flushSync(done) commits, avoiding a flash.

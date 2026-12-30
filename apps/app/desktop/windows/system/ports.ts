@@ -23,11 +23,7 @@ const netstat = () =>
     }).stdout,
   ).text();
 
-// oxlint-disable-next-line visor/comments -- https://learn.microsoft.com/windows/win32/winsock/time-wait-state
-/**
- * WSL on the PC's own network shares its ports, and Windows holds one for up to two minutes after
- * the last connection to it ended.
- */
+// oxlint-disable-next-line visor/comments -- WSL on the PC's own network shares its ports, and Windows holds one for up to two minutes after its last connection ends (TIME_WAIT)
 export const visorPortsFreed = async (signal: AbortSignal, connections = netstat) => {
   const deadline = performance.now() + LONGEST_WAIT_MS;
 

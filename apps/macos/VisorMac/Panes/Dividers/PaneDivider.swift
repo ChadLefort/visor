@@ -168,8 +168,7 @@ final class PaneDividerView: NSView {
 
   // MARK: Keys
 
-  // oxlint-disable-next-line visor/comments -- macOS Full Keyboard Access tabs to views that can become key views
-  /// With Full Keyboard Access on, Tab reaches the divider, and the arrows, Home, End and Return then move it.
+  // oxlint-disable-next-line visor/comments -- with Full Keyboard Access on, Tab reaches the divider, and the arrows, Home, End and Return then move it
   override var acceptsFirstResponder: Bool { NSApp.isFullKeyboardAccessEnabled }
 
   override var canBecomeKeyView: Bool { NSApp.isFullKeyboardAccessEnabled }

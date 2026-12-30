@@ -4,8 +4,7 @@ import VisorKit
 
 typealias PanePageView = NSHostingView<ModifiedContent<PaneRoot, PaneEnvironment>>
 
-// oxlint-disable-next-line visor/comments -- SwiftUI draws a change a pass after AppKit has moved the view
-/// A pane's edge, apart from its page so the canvas can hide it in the very frame a move starts.
+// oxlint-disable-next-line visor/comments -- SwiftUI draws a change a pass after AppKit moved the view, so the edge is apart from the page and can hide in the very frame a move starts
 final class PaneEdgeView: NSHostingView<PaneEdge> {
   convenience init(_ pane: PaneID) {
     self.init(rootView: PaneEdge(pane: pane))
@@ -26,9 +25,7 @@ extension PanePageView {
     self.init(rootView: PaneRoot(model: model).modifier(environment))
   }
 
-  // oxlint-disable-next-line visor/comments -- NSHostingView bridges toolbar items to its window by default
-  /// A docked pane's page keeps its controls in its own bar, so nothing of it goes to the window's toolbar. In a
-  /// window of its own they go there.
+  // oxlint-disable-next-line visor/comments -- NSHostingView bridges toolbar items to its window by default, but a docked pane's page keeps its controls in its own bar
   func settle(floating: Bool) {
     sizingOptions = floating ? .standardBounds : []
     safeAreaRegions = floating ? .all : []

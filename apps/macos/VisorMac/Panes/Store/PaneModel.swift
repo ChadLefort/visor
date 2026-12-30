@@ -234,9 +234,7 @@ final class PaneModel: Identifiable {
     if depth == spot.path.count { lastTitle = (spot, title.title) }
   }
 
-  // oxlint-disable-next-line visor/comments -- a page leaves the view tree while its tab isn't showing
-  /// What the top page last called itself, which outlives the page while its tab is hidden, as long as the pane
-  /// still shows that page.
+  // oxlint-disable-next-line visor/comments -- a page leaves the view tree while its tab is hidden, so its last title is kept as long as the pane still shows that page
   var steadyTitle: String? { lastTitle.flatMap { $0.spot == spot ? $0.title : nil } }
 
   private var spot: History.Spot { History.Spot(place: navigation.tab, path: navigation.paths[navigation.tab] ?? []) }
@@ -259,8 +257,7 @@ final class PaneModel: Identifiable {
 
   func published(at depth: Int) -> PaneTitle? { titles[depth]?.title }
 
-  // oxlint-disable-next-line visor/comments -- SwiftUI draws a page a pass or more after it was asked for
-  /// Whether the content has something of its own to show, so the picker over it can go.
+  // oxlint-disable-next-line visor/comments -- SwiftUI draws a page a pass or more after it was asked for, so the picker stays over it until it has something of its own to show
   var settled: Bool {
     switch showing {
     case .page: landed == spot
@@ -273,9 +270,7 @@ final class PaneModel: Identifiable {
 
   func land(on place: Place, _ path: [Route]) { landed = History.Spot(place: place, path: path) }
 
-  // oxlint-disable-next-line visor/comments -- Observation tells of a navigation change only in a later pass, after SwiftUI has drawn
-  /// Runs a choice from the picker and turns to the page it went to in the same pass, so what the pane held before is
-  /// never drawn again.
+  // oxlint-disable-next-line visor/comments -- Observation tells of a navigation change only after SwiftUI has drawn, so this turns in the same pass and the old content is never drawn again
   func take(_ choice: () -> Void, calling name: Held) {
     let before = Shown(navigation)
     let turned = watches

@@ -154,8 +154,7 @@ const handle = (message: {
 
   const { id, method, params } = message;
 
-  // oxlint-disable-next-line visor/comments -- ACP's cancel protocol
-  // ACP has an agent end a cancelled prompt by answering it with stopReason cancelled.
+  // oxlint-disable-next-line visor/comments -- ACP has an agent end a cancelled prompt by answering it with stopReason cancelled
   if (method === 'session/cancel') {
     const sessionId = String(params?.sessionId);
     const pending = hanging.get(sessionId);

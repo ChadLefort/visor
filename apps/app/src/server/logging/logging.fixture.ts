@@ -16,8 +16,7 @@ export const captureLogs = () => {
     if (next === undefined) delete process.env.VISOR_LOG_LEVEL;
     else process.env.VISOR_LOG_LEVEL = next;
 
-    // oxlint-disable-next-line visor/comments -- LogTape colors output on a TTY
-    // A terminal gets colors; the plain text a log file gets reads the same wherever tests run.
+    // oxlint-disable-next-line visor/comments -- LogTape colors output on a TTY, and tests must read the same plain text wherever they run
     const terminal = process.stdout.isTTY;
 
     process.stdout.isTTY = false;

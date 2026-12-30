@@ -1,8 +1,6 @@
 import SwiftUI
 
-// oxlint-disable-next-line visor/comments -- a SwiftUI List masks rows and drops drags on iOS
-/// Every list of swipeable rows scrolls in this rather than a `List`: a `List` masks each row to its card, which
-/// cuts a swiped row square at the card's edge, and its rows' drop destinations never receive a drag on iOS.
+// oxlint-disable-next-line visor/comments -- every list of swipeable rows uses this: a `List` cuts a swiped row square at its card's edge, and its rows never receive a drop on iOS
 struct CardList<Content: View>: View {
   @ViewBuilder let content: Content
 

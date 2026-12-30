@@ -27,8 +27,7 @@ const runUsageCommand = async (
   request: ProviderUsageRequest,
   signal: AbortSignal,
 ) => {
-  // oxlint-disable-next-line visor/comments -- spawn errors include the executable path
-  // Spawning throws for a missing or unrunnable executable, and that error names its path.
+  // oxlint-disable-next-line visor/comments -- spawning throws for a missing or unrunnable executable, and that error names its path
   const result = await capture([executable, '--ai-usage-json'], {
     input: `${JSON.stringify(request)}\n`,
     signal,

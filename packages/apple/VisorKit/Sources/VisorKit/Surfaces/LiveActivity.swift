@@ -56,8 +56,7 @@ public struct RunsActivity: Codable, Sendable, Hashable {
     /// Seconds since 1970, as the server's pushes send it. A `Date` would decode a pushed number as
     /// seconds since 2001.
     public var startedAt: TimeInterval
-    // oxlint-disable-next-line visor/comments -- the server's pushes leave it out of a ticket's run
-    /// True only for a chat, which has no stages: its stage is its status line, as "Working".
+    // oxlint-disable-next-line visor/comments -- true only for a chat, which has no stages, so its stage is its status line; the server leaves it out of a ticket's run
     public var chat: Bool?
     public var instance: Instance?
     public var mac: String?
@@ -75,8 +74,7 @@ public struct RunsActivity: Codable, Sendable, Hashable {
     public var id: String { instance.map { RunsActivity.linkedID($0.url, key) } ?? key }
     public var isChat: Bool { chat == true }
 
-    // oxlint-disable-next-line visor/comments -- the key format the TypeScript side writes
-    /// The Rex pane an agent's row stands for, read from its key, `rexPaneKey` in `packages/shared/src/rex/rex.ts`.
+    // oxlint-disable-next-line visor/comments -- reads the key `rexPaneKey` writes in `packages/shared/src/rex/rex.ts`
     public var pane: (session: String, block: String)? {
       guard key.hasPrefix("rex:") else { return nil }
 

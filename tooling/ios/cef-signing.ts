@@ -12,11 +12,9 @@ const HELPER_ENTITLEMENTS = join(import.meta.dir, 'cef/helper.entitlements');
 
 type ChromiumSigning = {
   identity: string;
-  // oxlint-disable-next-line visor/comments -- signMacRelease signs the rest again and keeps the entitlements it finds
-  /** Without it only the helpers are signed, ad hoc, for a release that signs the whole app itself. */
+  // oxlint-disable-next-line visor/comments -- without it only the helpers are signed, ad hoc, as signMacRelease signs the whole app again and keeps the entitlements it finds
   everything: boolean;
-  // oxlint-disable-next-line visor/comments -- macOS refuses code under the hardened runtime a device it has no entitlement for, without asking
-  /** Without it macOS refuses the app the microphone and camera and never asks, as a test needs. */
+  // oxlint-disable-next-line visor/comments -- without it macOS refuses the app the microphone and camera under the hardened runtime and never asks, as a test needs
   devices: boolean;
   run: (command: string[]) => Promise<unknown>;
 };
@@ -29,8 +27,7 @@ export const signChromium = async (
   const sign = async (target: string, signer: string, entitlements?: string) => {
     const args = ['codesign', '--force', '--sign', signer, '--options', 'runtime'];
 
-    // oxlint-disable-next-line visor/comments -- Apple's notary service and codesign set this
-    // Notarization rejects code without a secure timestamp; ad hoc signatures can't carry one.
+    // oxlint-disable-next-line visor/comments -- notarization rejects code without a secure timestamp, and ad hoc signatures can't carry one
     if (signer !== '-') args.push('--timestamp');
 
     if (entitlements) args.push('--entitlements', entitlements);

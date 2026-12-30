@@ -39,8 +39,7 @@ export const useOrderDrag = <E extends HTMLElement = HTMLElement>(
 
   const landing = order?.landing(id);
 
-  // oxlint-disable-next-line visor/comments -- React Aria's useDrop keeps a drag from targets around it
-  // Off unless this one can take the drag, so a drag over it can still land on the group it sits in.
+  // oxlint-disable-next-line visor/comments -- React Aria's useDrop keeps a drag from targets around it, so it's off unless this can take the drag, which can then land on the group outside
   const { dropProps, isDropTarget } = useDrop({
     ref,
     isDisabled: !landing,
@@ -65,7 +64,6 @@ export const useMoveKeys = (shown: string) => {
   const moved = useRef<HTMLElement>(null);
 
   // oxlint-disable-next-line visor/comments -- React re-inserts a moved element, which blurs it
-  // React moves an element by inserting it again, which takes focus off it.
   useLayoutEffect(() => {
     moved.current?.focus();
     moved.current = null;

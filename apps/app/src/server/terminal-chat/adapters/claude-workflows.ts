@@ -68,8 +68,7 @@ const names = (directory: string) => readdir(directory).catch((): string[] => []
 
 type Run = { id: string; directory: string; journal: string; updatedAt: number };
 
-// oxlint-disable-next-line visor/comments -- how Claude Code records a run
-// Claude Code writes a run's record only when it ends, and one cut off with its process never gets it.
+// oxlint-disable-next-line visor/comments -- Claude Code writes a run's record only when it ends, and one cut off with its process never gets it
 const stateOf = async (run: Run, record: string, processStartedAt: number) => {
   const endedAt = await modified(record);
 

@@ -37,8 +37,7 @@ public struct ExtensionLayout: Equatable, Sendable {
 
   public init(windows: [Window] = []) { self.windows = windows }
 
-  // oxlint-disable-next-line visor/comments -- the extension's own Chromium adds the rest, as far as its permissions allow
-  /// What the extensions' script asks for. It names tabs only by their number.
+  // oxlint-disable-next-line visor/comments -- names tabs only by their number; the extension's own Chromium adds the rest, as far as its permissions allow
   public var answer: [[String: Any]] {
     windows.map { window in
       [

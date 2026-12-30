@@ -183,16 +183,14 @@ const buildOptions = (): UserConfig['build'] => ({
         throw new Error(`React Compiler: ${log.message}`);
       }
 
-      // oxlint-disable-next-line visor/comments -- react-compiler-runtime starts with this directive
-      // It only speaks to the compiler, which has run by now, so the bundle can lose it.
+      // oxlint-disable-next-line visor/comments -- react-compiler-runtime starts with this directive for the compiler, which has run by now, so the bundle can lose it
       if (log.code === 'MODULE_LEVEL_DIRECTIVE' && log.message.includes('"use no memo"')) return;
 
       handler(level, log);
     },
     output: {
       codeSplitting: { groups: CHUNK_GROUPS },
-      // oxlint-disable-next-line visor/comments -- the Linux packages' tar format holds file names up to 100 characters
-      // Rolldown adds every page that shares a chunk to its name, after a ~.
+      // oxlint-disable-next-line visor/comments -- the Linux packages' tar format holds names up to 100 characters, and Rolldown adds every page sharing a chunk to its name, after a ~
       chunkFileNames: ({ name }) => `assets/${name.split('~', 1)[0]}-[hash].js`,
     },
   },

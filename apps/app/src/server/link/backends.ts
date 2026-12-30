@@ -77,15 +77,13 @@ export const parseBackendAction = (input: unknown) =>
 
 type BackendAction = ReturnType<typeof parseBackendAction>;
 
-// oxlint-disable-next-line visor/comments -- what another machine may ask of this one
-/** The caller only says when. This Visor asks GitHub which version is the latest and gets it itself. */
+// oxlint-disable-next-line visor/comments -- another machine only says when to update, and this Visor asks GitHub for the latest version and gets it itself
 const update = (state: LinkState) => {
   const { updater } = state.options;
 
   if (!updater) throw new RequestError('unavailable', 'This Visor can’t update itself.');
 
-  // oxlint-disable-next-line visor/comments -- two machines can start an update of the same group at once
-  // Restarting now would end that run before it reached the others.
+  // oxlint-disable-next-line visor/comments -- two machines can start an update of the same group at once, and restarting now would end this one's run before it reached the others
   if (updater.leads()) {
     throw new RequestError('unavailable', 'It’s updating the others itself, and comes last.');
   }

@@ -28,8 +28,7 @@ const response = (path: string, init?: RequestInit) => {
   return result;
 };
 
-// oxlint-disable-next-line visor/comments -- mascotPng writes no PNG row filters
-// An RGBA PNG's pixels as hex colours, rows of columns; mascotPng writes no row filters.
+// oxlint-disable-next-line visor/comments -- mascotPng writes no PNG row filters, so an RGBA image's pixels read straight from the inflated bytes
 const pixels = (png: Buffer) => {
   const width = png.readUInt32BE(16);
   const rows = inflateSync(png.subarray(png.indexOf('IDAT') + 4, png.indexOf('IEND') - 8));
@@ -107,8 +106,7 @@ describe('public PWA responses', () => {
   });
 
   it('draws the launch image as the eye alone in the middle, where the intro has it', async () => {
-    // oxlint-disable-next-line visor/comments -- the iPhone 17's screen
-    // The iPhone 17: 402 by 874 points at three pixels to a point.
+    // oxlint-disable-next-line visor/comments -- the iPhone 17's screen, 402 by 874 points at three pixels to a point
     const at = pixels(await png('/pwa/splash-dark-1206x2622.png'));
 
     for (const [x, y] of [

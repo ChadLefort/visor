@@ -84,8 +84,7 @@ const ranCommand = ({ id, command, ...ran }: Ran): Message => ({
   },
 });
 
-// oxlint-disable-next-line visor/comments -- how Claude Code records shell commands
-/** A `!` command the owner ran in Claude Code, which records it and its output as two of their messages. */
+// oxlint-disable-next-line visor/comments -- Claude Code records a `!` command the owner ran and its output as two of their messages
 export const recordClaudeBash = (
   rawText: string,
   id: string,

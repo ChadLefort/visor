@@ -48,8 +48,7 @@ const OPTION_NAMES: Record<string, string> = {
 
 export const vacuumOptionLabel = (option: string) => OPTION_NAMES[option] ?? humanize(option);
 
-// oxlint-disable-next-line visor/comments -- vacuum makers' apps set what custom levels mean
-// Set up in the vacuum's own app, so they mean nothing picked here.
+// oxlint-disable-next-line visor/comments -- set up in the vacuum's own app, so they mean nothing picked here
 const CUSTOM = new Set(['custom', 'custom_water_flow']);
 
 export const shownVacuumOptions = (options: readonly string[] | undefined, current?: string) =>

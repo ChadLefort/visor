@@ -18,7 +18,6 @@ const pullImagePath = (repository: string, number: string) =>
   `/api/github/pulls/${repository}/${number}/image`;
 
 // oxlint-disable-next-line visor/comments -- the iPhone app fills these placeholders
-/** With `:repository` and `:number` for the iPhone app to fill in. */
 export const GITHUB_IMAGE_PATH = pullImagePath(':repository', ':number');
 
 export const githubImageSrc = (pull: { repository: string; number: number }, source: string) =>

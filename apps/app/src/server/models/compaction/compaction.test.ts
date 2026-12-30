@@ -56,8 +56,7 @@ const startOf = (models: ReturnType<typeof createModels>) => {
   return start;
 };
 
-// oxlint-disable-next-line visor/comments -- Pi's own estimate
-// Pi counts 3.5 characters to a token.
+// oxlint-disable-next-line visor/comments -- Pi counts 3.5 characters to a token
 const textOf = (tokens: number) => 'word '.repeat(Math.ceil((tokens * 3.5) / 5));
 
 const summarizes = async (
@@ -113,8 +112,7 @@ test('a large model summarizes from its early start, and only with the switch on
 });
 
 test('a model whose usual start already comes first keeps it', async () => {
-  // oxlint-disable-next-line visor/comments -- Pi Durable's default policy
-  // Pi starts 49,152 tokens before the window ends, which is 360,848 here.
+  // oxlint-disable-next-line visor/comments -- Pi Durable starts 49,152 tokens before the window ends, which is 360,848 here
   const models = createLargeModels(410_000);
 
   expect(startOf(models)).toBeGreaterThan(360_848);

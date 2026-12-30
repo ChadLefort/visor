@@ -164,11 +164,7 @@ export const LinkedItemSchema = z.object({
   remoteWaiting: z.optional(RemoteWaitingSchema),
   snoozedUntil: z.optional(z.string().check(z.refine(isDateString))),
   readable: z.optional(z.literal(true)),
-  // oxlint-disable-next-line visor/comments -- other instances' wire data
-  /**
-   * What started the chat when the owner didn't. An origin this one doesn't know reads as missing
-   * rather than losing the instance's whole list.
-   */
+  // oxlint-disable-next-line visor/comments -- what started a chat the owner didn't; an origin this Visor doesn't know reads as missing rather than losing the instance's whole list
   origin: z.catch(z.optional(z.enum(CHAT_ORIGINS)), undefined),
   repliedThere: z.optional(z.literal(true)),
   runs: z.catch(z.optional(z.array(RunRowSchema)), undefined),
@@ -209,8 +205,7 @@ export const LINK_SIGNED_HEADERS = [
 
 const versionText = z.string().check(z.regex(RELEASE_VERSION));
 
-// oxlint-disable-next-line visor/comments -- what older instances answer
-/** An instance from before 0.3.0 leaves this out, and can't be told to update. */
+// oxlint-disable-next-line visor/comments -- an instance from before 0.3.0 leaves this out, and can't be told to update
 export const OwnUpdateSchema = z.object({
   state: z.enum(['ready', 'updating', 'by-hand']),
   to: z.optional(versionText),

@@ -90,9 +90,7 @@ struct RingRefresh: ViewModifier {
   }
 
   #if canImport(UIKit)
-    // oxlint-disable-next-line visor/comments -- SwiftUI's refresh control reads the UIKit appearance proxy
-    // SwiftUI's .refreshable draws a UIRefreshControl that takes its tint from the appearance proxy, so a clear
-    // tint hides the spinner while keeping its pull, its trigger and its haptic.
+    // oxlint-disable-next-line visor/comments -- .refreshable takes its tint from UIRefreshControl's appearance, so clear hides the spinner but keeps its pull, trigger and haptic
     static func hideSystemSpinner() {
       UIRefreshControl.appearance().tintColor = .clear
     }
@@ -122,9 +120,7 @@ struct RingRefresh: ViewModifier {
         .onScrollGeometryChange(for: Edge.self) {
           Edge(top: $0.contentInsets.top, offset: min($0.contentOffset.y, 0))
         } action: { _, edge in
-          // oxlint-disable-next-line visor/comments -- UIRefreshControl grows the scroll view's inset while refreshing
-          // The refresh control adds its own height to the top inset while it runs, so the gap is measured from
-          // the inset it had at rest.
+          // oxlint-disable-next-line visor/comments -- UIRefreshControl adds its height to the top inset while it runs, so the gap is measured from the inset at rest
           _ = state.edgeChanged(top: edge.top, offset: edge.offset, rules: rules)
         }
         .refreshable { @MainActor in

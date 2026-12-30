@@ -14,8 +14,7 @@ import { bringBack } from './bring-back';
 keepEnvironment('PATH', 'VISOR_CLI_PATH');
 afterEach(removeRepos);
 
-// oxlint-disable-next-line visor/comments -- stands in for what devvm does over SSH
-/** A repository with a VM's copy of it, and a stand-in `visor` that fetches from that copy. */
+// oxlint-disable-next-line visor/comments -- the stand-in `visor` fetches from the VM's copy, as devvm does over SSH
 const setup = async ({ worktree = false, clone = true, fetched = {} } = {}) => {
   const { root, path: project } = await makeRepo({ 'a.ts': '1\n' });
   const folder = worktree ? join(root, 'repo.worktrees', 'PROJ-1') : project;

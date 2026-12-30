@@ -133,15 +133,12 @@ const listServices = async (client: HomeAssistantClient, args: Args) => {
   return found ? serviceLines(domain, found.services) : `Home Assistant has no ${domain} services.`;
 };
 
-// oxlint-disable-next-line visor/comments -- Home Assistant's rule for services that return data
-// Home Assistant refuses these services, and runs nothing, unless their answer is asked for.
+// oxlint-disable-next-line visor/comments -- Home Assistant refuses these services, and runs nothing, unless their answer is asked for
 const answersOnly = async (client: HomeAssistantClient, domain: string, service: string) =>
   (await client.services()).find((entry) => entry.domain === domain)?.services[service]?.response
     ?.optional === false;
 
-// oxlint-disable-next-line visor/comments -- what Home Assistant's service call returns
-// Home Assistant answers with what changed during the call, and says nothing of an id it doesn't
-// have or a device that is slow or was that way already.
+// oxlint-disable-next-line visor/comments -- Home Assistant answers with what changed during the call, leaving out unknown ids and devices that are slow or were that way already
 const unchangedLines = async (client: HomeAssistantClient, ids: string[], home: HomeUnits) => {
   const asked = ids.filter((id) => ENTITY_ID.test(id));
 

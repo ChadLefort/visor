@@ -317,11 +317,7 @@ export const PkceCodeVerifierSchema = z
     ),
   );
 
-// oxlint-disable-next-line visor/comments -- RFC 8252 8.6: any local program can listen on a loopback port
-/**
- * The page on Visor's own origin where the owner signs an app in. A loopback callback could be any
- * local program listening on a port, so the owner approves it here first (RFC 8252 section 8.6).
- */
+// oxlint-disable-next-line visor/comments -- the owner approves an app here first, since any local program could be listening on a loopback callback's port (RFC 8252 section 8.6)
 export const MOBILE_SIGN_IN_PAGE = '/sign-in/phone';
 
 export const MobileSignInMethodSchema = z.enum(['passkey', 'oidc']);

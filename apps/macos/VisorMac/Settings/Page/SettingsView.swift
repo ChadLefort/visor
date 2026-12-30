@@ -15,8 +15,7 @@ struct SettingsView: View {
   @Environment(AppModel.self) private var app
   @Environment(\.windowVisibility) private var window
   @Environment(SettingsModel.self) private var settings
-  // oxlint-disable-next-line visor/comments -- SwiftUI builds a page's whole view graph again each time it's shown anew
-  /// The pages shown last, newest last, which stay built behind the shown one so going back to one is instant.
+  // oxlint-disable-next-line visor/comments -- SwiftUI builds a page's view graph again each time it's shown anew, so the last few pages, newest last, stay built behind the shown one
   @State private var kept: [String] = []
 
   var body: some View {

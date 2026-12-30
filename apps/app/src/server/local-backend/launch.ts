@@ -46,16 +46,11 @@ type LaunchDependencies = {
 type DaemonStart = {
   account?: () => Promise<OwnerAccount>;
   environment?: Promise<NodeJS.ProcessEnv | undefined>;
-  // oxlint-disable-next-line visor/comments -- macOS judges a process by the one responsible for it
-  /**
-   * The Mac app's main executable, which keeps the backend as its child so macOS judges the backend
-   * as the app, with its Local Network and other permissions, after the window that started it quits.
-   */
+  // oxlint-disable-next-line visor/comments -- the Mac app's main executable keeps the backend as its child, so macOS gives it the app's permissions even after the window's process quits
   keeper?: string;
 };
 
-// oxlint-disable-next-line visor/comments -- WSL and Ubuntu each set the clock when Windows' own is wrong
-// The wall clock can jump a minute at any moment, so what waits this long uses performance.now().
+// oxlint-disable-next-line visor/comments -- WSL and Ubuntu each set the clock when Windows' own is wrong, so it can jump a minute, and waits this long use performance.now()
 const BACKEND_WAIT_MS = 15_000;
 
 const LOCALE = /^[A-Za-z0-9_.@-]{1,64}$/;
@@ -184,9 +179,7 @@ const bundleExecutable = async (directory: string) => {
   return result?.ok ? result.stdout.trim() : undefined;
 };
 
-// oxlint-disable-next-line visor/comments -- macOS judges a process's permissions by the one responsible for it
-// Only the bundle's own CFBundleExecutable has the app's identity. Kept by any other program in the
-// bundle, the backend is detached from the app and macOS drops its LAN connections.
+// oxlint-disable-next-line visor/comments -- only the bundle's CFBundleExecutable has the app's identity, and macOS drops the LAN connections of a backend that any other program keeps
 export const bundledKeeper = async (
   executable = process.execPath,
   platform: string = process.platform,
@@ -412,16 +405,13 @@ export const ensureBackend = async (
   const held =
     dependencies.held ?? ((profile: string) => profileHeld(join(profile, PROFILE_DATABASE)));
 
-  // oxlint-disable-next-line visor/comments -- a backend takes the profile's lock before its control socket answers
-  // A backend that holds the profile but doesn't answer yet is still starting, or is one this
-  // launcher can't speak to: another would only fail on its lock, so this waits for the first.
+  // oxlint-disable-next-line visor/comments -- a backend locks the profile before its control socket answers, and another would only fail on that lock, so this waits for the first
   if (await held(root)) return waitForBackend(connect, identity, askedAt, HELD_UNANSWERED);
 
   await clearStartupError(root).catch(() => {});
   await launchWithPrivateLog(options, root, uid, dependencies.spawn);
   dependencies.onSpawned?.();
 
-  // oxlint-disable-next-line visor/comments -- the clock of a WSL distro can jump back by a minute
-  // An older refusal is gone by now, so this one counts whatever time it says.
+  // oxlint-disable-next-line visor/comments -- a WSL distro's clock can jump back a minute, and any older refusal is gone by now, so this one counts whatever time it says
   return waitForBackend(connect, identity, 0);
 };

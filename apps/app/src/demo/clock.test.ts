@@ -5,9 +5,7 @@ import { moveClock } from './clock';
 
 const YEAR = 365 * 24 * 60 * 60 * 1000;
 
-// oxlint-disable-next-line visor/comments -- a vm realm keeps the patched Date.now out of the test process
-// In a realm of its own, from its source, as a page runs it, so this process keeps its clock. The
-// realm's own clock reads `clock.now`, so a test moves time instead of waiting for it.
+// oxlint-disable-next-line visor/comments -- a vm realm runs the source as a page does and keeps this process's clock; it reads `clock.now`, so a test moves time without waiting
 const movedRealm = (offset: number) => {
   const clock = { now: Date.now() };
   const realm = { moveClock: undefined, clock };

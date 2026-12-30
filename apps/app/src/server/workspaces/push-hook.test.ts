@@ -36,9 +36,7 @@ const git = (cwd: string, ...args: string[]) => pushing(cwd, {}, ...args);
 
 let template = '';
 
-// oxlint-disable-next-line visor/comments -- Git links worktrees by absolute path
-// A remote with main, a checkout of it, and a worktree on a feature branch. Git links a worktree by
-// absolute paths unless told otherwise, so relative ones let each test copy this instead of running git.
+// oxlint-disable-next-line visor/comments -- Git links worktrees by absolute path unless told otherwise, so relative ones let each test copy this instead of running git
 beforeAll(async () => {
   template = await mkdtemp(join(tmpdir(), 'visor-push-hook-template-'));
 
@@ -76,8 +74,7 @@ const setup = async () => {
   return { source, worktree, ran, passes };
 };
 
-// oxlint-disable-next-line visor/comments -- Git's pre-push stdin format
-// Git resolves however a push was spelled into one stdin line per ref before pre-push runs.
+// oxlint-disable-next-line visor/comments -- Git resolves however a push was spelled into one stdin line per ref before pre-push runs
 const prePush = ({ passes, worktree }: { passes: string; worktree: string }, lines: string[]) => {
   const hook = join(passes, '..', PUSH_HOOKS, 'passing', 'pre-push');
 

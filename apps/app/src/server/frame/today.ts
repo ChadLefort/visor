@@ -171,8 +171,7 @@ const linkText = (link: string) => {
   }
 };
 
-// oxlint-disable-next-line visor/comments -- meeting links carry their password
-// A link shows as its site, since the frame can't open it and a meeting link carries its password.
+// oxlint-disable-next-line visor/comments -- a link shows as its site, since the frame can't open it and a meeting link carries its password
 export const notesText = (text: string | undefined, format: RichTextFormat) => {
   const plain = richTextPlain(text ?? '', format)
     .replace(LINK, linkText)

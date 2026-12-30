@@ -37,9 +37,7 @@ enum ProseLook {
     nonisolated static let codeRadius: CGFloat = 0
     nonisolated static let codeChipHeight: CGFloat = 0
     nonisolated static let codePad: CGFloat = 0
-    // oxlint-disable-next-line visor/comments -- a non-scrolling UITextView lays out its whole height at once
-    // A text view that doesn't scroll lays out and draws its whole height at once, so a very long
-    // reply splits into a few views rather than one several screens tall.
+    // oxlint-disable-next-line visor/comments -- a UITextView that doesn't scroll lays out its whole height at once, so a very long reply splits into a few views
     static let longestRun = 1500
 
     static func heading(_ level: Int) -> Font {
@@ -75,8 +73,7 @@ enum ProseLook {
     nonisolated static let codeRadius: CGFloat = 6
     nonisolated static let codeChipHeight: CGFloat = 21
     nonisolated static let codePad: CGFloat = 4
-    // oxlint-disable-next-line visor/comments -- AppKit tiles a long text view up to the texture size
-    // AppKit draws a long text view in tiles, so a reply stays one selectable run until it nears a texture's height.
+    // oxlint-disable-next-line visor/comments -- AppKit draws a long text view in tiles, so a reply stays one selectable run until it nears a texture's height
     static let longestRun = 30_000
 
     static func heading(_ level: Int) -> Font {

@@ -1,8 +1,7 @@
 import SwiftUI
 
 #if os(macOS)
-  // oxlint-disable-next-line visor/comments -- macOS text style point sizes
-  /// The Mac's text styles run 10 to 13 points, so each style takes the board's size.
+  // oxlint-disable-next-line visor/comments -- the Mac's text styles run 10 to 13 points, so each style takes the board's size
   enum ChatFont {
     static let title3 = Font.desk(.cardTitle)
     static let body = Font.desk(.reading)

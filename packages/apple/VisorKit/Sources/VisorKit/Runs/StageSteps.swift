@@ -45,8 +45,7 @@ extension Ticket {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- JavaScript's indexOf returns -1 for a missing item
-  /// A stage the workflow no longer has stands before every stage, as JavaScript's `indexOf` finds it at -1.
+  // oxlint-disable-next-line visor/comments -- a stage the workflow no longer has stands before every stage, as JavaScript's `indexOf` finds it at -1
   private var standingResults: [StageResult] {
     guard let last = results.lastIndex(where: { $0.outcome == "returned" }), let target = results[last].returnedTo,
       !target.isEmpty

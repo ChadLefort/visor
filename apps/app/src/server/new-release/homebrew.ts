@@ -59,11 +59,7 @@ type Watched = {
   onPercent: (percent: number) => void;
 };
 
-// oxlint-disable-next-line visor/comments -- how Homebrew 7 names a download in its cache, seen in its download_strategy folder
-/**
- * Homebrew says nothing about how far a download is, but the file it writes starts with the hash of
- * its address and ends in `.incomplete`.
- */
+// oxlint-disable-next-line visor/comments -- Homebrew 7 doesn't report download progress, but its cache file starts with the hash of the address and ends in `.incomplete`
 const watchDownload = async ({ url, cache, download, onPercent }: Watched) => {
   const size = await download(url, { method: 'HEAD', signal: AbortSignal.timeout(HEAD_MS) }).then(
     ({ headers }) => Number(headers.get('content-length')),

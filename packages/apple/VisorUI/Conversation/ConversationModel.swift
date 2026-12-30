@@ -265,8 +265,7 @@ final class ConversationModel {
 
     waiting = waiting.map(update.merging(over:)) ?? update
 
-    // oxlint-disable-next-line visor/comments -- a stream's events arrive as separate main-actor hops, often several a frame
-    // Applied on the main queue's next turn, so a burst of events redraws once.
+    // oxlint-disable-next-line visor/comments -- a stream's events arrive as separate main-actor hops, often several a frame, so applying them on the next turn redraws once
     if first { DispatchQueue.main.async { [weak self] in MainActor.assumeIsolated { self?.flush() } } }
   }
 

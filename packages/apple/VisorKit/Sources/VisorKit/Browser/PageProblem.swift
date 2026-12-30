@@ -24,9 +24,7 @@ public enum PageProblem: Equatable, Sendable {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- the numbers are Chromium's own cef_termination_status_t
-/// How Chromium says a page's process ended, by the numbers of its `cef_termination_status_t`. On the Mac it reports a
-/// page that filled its memory as crashed, with the same exit code as any other crash.
+// oxlint-disable-next-line visor/comments -- the numbers of Chromium's cef_termination_status_t; on the Mac a page that filled its memory is reported like any other crash
 public enum PageEnd: Int32, Sendable {
   case quit
   case killed

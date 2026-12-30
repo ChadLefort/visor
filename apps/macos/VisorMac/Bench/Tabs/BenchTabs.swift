@@ -74,8 +74,7 @@
         "A new tab", [BenchClick(point: plus) { self.store.workspaces.count > count }], shown: { true })
     }
 
-    // oxlint-disable-next-line visor/comments -- AppKit runs a context menu in a tracking loop of its own, which holds the main thread
-    /// Closed as its menu does it, since a tab has no button that closes it.
+    // oxlint-disable-next-line visor/comments -- a tab has no close button, and its context menu's tracking loop would hold the main thread, so this closes it as the menu does
     func closeTab() async throws -> BenchSample {
       let closing = store.shownID
 
@@ -96,7 +95,6 @@
     }
 
     // oxlint-disable-next-line visor/comments -- a tab shows itself once a drag has hovered it for PaneTabs.switchHover
-    /// Drags a pane over another tab, waits there until Visor shows that tab, and drops the pane at its right edge.
     func movePaneToTab() async throws -> BenchSample {
       let pane = store.shown.panes[1]
       let target = store.workspaces[1].id

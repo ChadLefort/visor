@@ -215,9 +215,7 @@ private struct ComposerTextField: View {
       .onChange(of: selection.wrappedValue) { before, _ in
         if before != nil { reportCaret() }
       }
-      // oxlint-disable-next-line visor/comments -- SwiftUI leaves a bound caret at its old offset on outside edits
-      // SwiftUI keeps a bound caret at its old offset when the text changes from outside the field, so a picked
-      // mention or command would take the next words in its middle. Deferred like NewChatComposer's, past focusing.
+      // oxlint-disable-next-line visor/comments -- SwiftUI keeps a bound caret's offset on outside edits, so a picked mention would take the next words in its middle; deferred past focusing
       .onChange(of: text) { _, next in
         guard next != typed else { return }
 
@@ -247,8 +245,7 @@ private struct ComposerTextField: View {
       #if os(macOS)
         source.updateTyped($0)
       #else
-        // oxlint-disable-next-line visor/comments -- where the caret comes from differs by platform
-        // Only the Mac's field tells the buffer where its caret is, and a mention is looked for at the caret.
+        // oxlint-disable-next-line visor/comments -- only the Mac's field tells the buffer where its caret is, and a mention is looked for at the caret
         source.setText($0)
       #endif
     }

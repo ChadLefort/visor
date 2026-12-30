@@ -8,8 +8,7 @@ import { SESSION_KEY } from '~/web/data/query-keys';
 const readSession = (signal: AbortSignal) =>
   request(AUTH_ENDPOINTS.session, SessionSchema, { signal });
 
-// oxlint-disable-next-line visor/comments -- Chrome hands a preloaded answer to the next read of its path, however old it is
-/** Uses up what the page asked for before anyone signed in, so signing in gets new answers. */
+// oxlint-disable-next-line visor/comments -- Chrome gives a preloaded answer to the next read of its path, however old, so this uses up the ones from before sign-in
 const dropPreloads = (signal: AbortSignal) => {
   const links = document.querySelectorAll<HTMLLinkElement>('link[rel="preload"][as="fetch"]');
 

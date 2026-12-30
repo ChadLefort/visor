@@ -1,9 +1,7 @@
 #if os(macOS) && DEBUG
   import AppKit
 
-  // oxlint-disable-next-line visor/comments -- a window capture leaves out what is behind the window
-  /// The picture `-VisorBackdrop <png path>` names, in place of the desktop behind the window, so a capture of the
-  /// window alone shows its glass over something. It keeps to the middle of the window whichever panel shows it.
+  // oxlint-disable-next-line visor/comments -- a capture of the window alone leaves out the desktop, so `-VisorBackdrop <png path>` puts a picture behind the glass
   final class WindowPicture: NSView {
     private static let picture = UserDefaults.standard.string(forKey: "VisorBackdrop").flatMap(
       NSImage.init(byReferencingFile:))

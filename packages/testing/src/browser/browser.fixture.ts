@@ -138,7 +138,6 @@ export const keepScreen = async (
   if (!process.env.KEEP_SCREENS) return;
 
   // oxlint-disable-next-line visor/comments -- web fonts shift layout, settled after two frames
-  // The fonts, then two frames for the layout they change.
   await page.evaluate(() =>
     document.fonts.ready.then(
       () =>
@@ -250,8 +249,7 @@ export const animationsDone = (element: Locator) =>
     Promise.all(
       root
         .getAnimations({ subtree: true })
-        // oxlint-disable-next-line visor/comments -- Web Animations never settles finished for an endless animation
-        // An endless one, like a loading ring's turn or the mascot's float, never finishes.
+        // oxlint-disable-next-line visor/comments -- an endless animation, like a loading ring's turn or the mascot's float, never settles `finished`
         .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
         // One cancelled part way, as when what it animated went away, is done too.
         .map((animation) => animation.finished.catch(() => undefined)),
@@ -358,11 +356,7 @@ export const stampedKeys = async (page: Page) => {
   };
 };
 
-// oxlint-disable-next-line visor/comments -- Mod and Ctrl are one key off a Mac
-/**
- * Vim's move up or right a pane, where the page also has an app shortcut on ⌘K or ⌘L. Off a Mac that
- * shortcut is Ctrl+K or Ctrl+L and wins, so the move is Vim's longer way there.
- */
+// oxlint-disable-next-line visor/comments -- off a Mac the app's ⌘K and ⌘L shortcuts are Ctrl+K and Ctrl+L and win over Vim's pane move, so it goes Vim's longer way
 export const movePane = async (page: Page, key: 'k' | 'l') => {
   if (process.platform !== 'darwin') await page.keyboard.press('Control+w');
 

@@ -2,9 +2,7 @@ import AppKit
 import SwiftUI
 import VisorKit
 
-// oxlint-disable-next-line visor/comments -- SwiftUI focus doesn't take first responder from AppKit views
-/// The map's keys. A pane's page can be an AppKit view holding the keys (a terminal, an editor, a web page), which
-/// SwiftUI's focus doesn't take them from, so the map has a view of its own that does, and gives them back.
+// oxlint-disable-next-line visor/comments -- SwiftUI focus doesn't take the keys from an AppKit view in a pane (terminal, editor, web page), so a view of the map's own does, and returns them
 struct PaneMapKeys: NSViewRepresentable {
   let map: PaneMap
 
@@ -70,8 +68,7 @@ final class PaneMapKeyView: ClickThroughView {
     if let chord = KeyChord(event) { map.press(chord) }
   }
 
-  // oxlint-disable-next-line visor/comments -- AppKit hands the first responder to whatever asks for it
-  /// A pane closed or a workspace shown from the map gives the keys to a pane, and the map takes them back.
+  // oxlint-disable-next-line visor/comments -- a pane closed or a workspace shown from the map gives a pane the first responder, so the map takes it back
   override func resignFirstResponder() -> Bool {
     DispatchQueue.main.async { [weak self] in
       guard let self, let window = self.window, self.map.open, window.firstResponder !== self else { return }

@@ -16,8 +16,7 @@
     private init() {}
 
     func start() {
-      // oxlint-disable-next-line visor/comments -- AppKit sends no start or end for a mouse wheel's scroll, and no end for a scroll view that leaves
-      // Of a scroll's notifications only this one comes for a mouse wheel too, so a rest after the last ends it.
+      // oxlint-disable-next-line visor/comments -- AppKit sends no end for a mouse wheel or a scroll view that leaves, only this, so a rest after the last one ends the scroll
       NotificationCenter.default.addObserver(
         self, selector: #selector(scrolled(_:)), name: NSScrollView.didLiveScrollNotification, object: nil)
     }
@@ -33,9 +32,7 @@
       if !scrolling { check(after: Self.rest) }
     }
 
-    // oxlint-disable-next-line visor/comments -- AppKit works out where a movable window can be dragged after every layout
-    /// AppKit works out again where a window can be dragged from after every layout, unless it can't be dragged, and a
-    /// list lays out on every frame it scrolls.
+    // oxlint-disable-next-line visor/comments -- AppKit works out where a movable window can be dragged after every layout, and a list lays out on every frame it scrolls
     private func hold(_ next: NSWindow) {
       guard window !== next, next.isMovable else { return }
 

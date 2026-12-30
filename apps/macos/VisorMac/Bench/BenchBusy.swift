@@ -3,8 +3,6 @@
   import VisorKit
 
   // oxlint-disable-next-line visor/comments -- the sample terminal echoes what it's sent, so it prints with no shell behind it
-  /// Prints a build log line into the sample terminal each frame, which echoes what it's sent: a terminal busy with
-  /// output and no shell behind it.
   final class BenchTerminalPump {
     private var timer: Timer?
     private var line = 0

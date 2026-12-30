@@ -1,10 +1,6 @@
 import { encode } from 'uqr';
 
-// oxlint-disable-next-line visor/comments -- why level M, the QR byte limit and the native twin
-/**
- * Level M survives a photo taken at an angle or in glare without making the code much denser, and
- * version 40 holds at most 2,331 bytes. The native frame's `logic/Qr.kt` draws the same codes.
- */
+// oxlint-disable-next-line visor/comments -- level M survives an angle or glare without a much denser code, version 40 holds 2,331 bytes, and the native logic/Qr.kt draws the same codes
 
 export type QrCode = { version: number; mask: number; size: number; dark: boolean[] };
 
@@ -13,9 +9,7 @@ export const QUIET_ZONE = 4;
 const MOST_BYTES = 2331;
 
 export const encodeQr = (text: string): QrCode | undefined => {
-  // oxlint-disable-next-line visor/comments -- TextEncoder and uqr input behavior
-  // TextEncoder writes a lone surrogate as U+FFFD, as the native frame does. uqr takes bytes only as
-  // a plain array, and would choose numeric or alphanumeric mode for a string.
+  // oxlint-disable-next-line visor/comments -- TextEncoder writes a lone surrogate as U+FFFD, as the native frame does; uqr takes bytes only as an array and picks other modes for a string
   const bytes = Array.from(new TextEncoder().encode(text));
 
   if (bytes.length > MOST_BYTES) return undefined;

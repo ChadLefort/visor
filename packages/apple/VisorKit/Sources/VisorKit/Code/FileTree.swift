@@ -1,8 +1,6 @@
 import Foundation
 
-// oxlint-disable-next-line visor/comments -- kept in step with the web's tree by shared fixtures
-/// Mirrors the web's file tree (`@pierre/trees` in `DirectoryTree.tsx`); `file-tree.fixtures.json` holds both
-/// to the same rows.
+// oxlint-disable-next-line visor/comments -- mirrors the web's `@pierre/trees` in `DirectoryTree.tsx`; `file-tree.fixtures.json` holds both to the same rows
 public struct FileTree: Sendable {
   public struct Row: Sendable, Hashable, Identifiable {
     public enum Kind: Sendable, Hashable {
@@ -88,8 +86,7 @@ public struct FileTree: Sendable {
       for node in nodes {
         let childMatched = node.kind == .directory ? markMatches(node.children) : false
         let haystack = node.kind == .directory ? "\(node.path)/" : node.path
-        // oxlint-disable-next-line visor/comments -- NSString's search is over three times as fast as Swift's here
-        // This runs on every path for each letter typed, so it searches as NSString, which is much faster.
+        // oxlint-disable-next-line visor/comments -- this runs on every path for each letter typed, and NSString's search is over three times as fast as Swift's here
         let selfMatched = (haystack.lowercased() as NSString).contains(search)
 
         if selfMatched || childMatched {
@@ -224,8 +221,7 @@ extension FileTree {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- @pierre/path-store sorts by UTF-16 code units
-// Mirrors `@pierre/path-store`'s `sort.ts`, which compares by UTF-16 code units, as JavaScript does.
+// oxlint-disable-next-line visor/comments -- mirrors `@pierre/path-store`'s `sort.ts`, which compares by UTF-16 code units, as JavaScript does
 extension FileTree {
   private enum Token: Equatable {
     case text(String)

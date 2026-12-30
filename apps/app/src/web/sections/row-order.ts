@@ -139,7 +139,6 @@ export const useRowOrder = (dashboard: Dashboard | undefined) => {
         if (placement) apply(id, placement);
       },
       // oxlint-disable-next-line visor/comments -- React Aria selects a row on the press that starts a drag
-      // React Aria picks a row as the press that starts its drag goes down.
       setDragging: (id) => {
         if (id !== undefined) deselect(id);
 

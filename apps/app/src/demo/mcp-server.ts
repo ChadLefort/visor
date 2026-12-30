@@ -2,9 +2,7 @@ import { isJsonRpcRequest, JSON_RPC_ERROR_CODES } from '@earendil-works/pi-mcp';
 import type { JsonRpcResponse } from '@earendil-works/pi-mcp';
 import * as z from 'zod/mini';
 
-// oxlint-disable-next-line visor/comments -- MCP stdio transport framing
-// The demo's working MCP server: newline-delimited JSON-RPC on stdin and stdout, as MCP's stdio
-// transport speaks it. It exits when Visor closes its stdin.
+// oxlint-disable-next-line visor/comments -- MCP's stdio transport: newline-delimited JSON-RPC on stdin and stdout, ending when Visor closes stdin
 const TOOLS = [
   {
     name: 'find_chamber',
@@ -40,8 +38,7 @@ const result = (method: string, params: unknown) => {
 for await (const line of console) {
   const message: unknown = line ? JSON.parse(line) : undefined;
 
-  // oxlint-disable-next-line visor/comments -- JSON-RPC notifications get no response
-  // A blank line or a notification wants no answer.
+  // oxlint-disable-next-line visor/comments -- a blank line or a JSON-RPC notification gets no response
   if (!isJsonRpcRequest(message)) continue;
 
   const { id, method, params } = message;

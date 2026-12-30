@@ -62,8 +62,7 @@ export const FRAME_COOKIE = 'visor_frame';
 export const FRAME_LIMITS = {
   devices: 8,
   deviceName: 60,
-  // oxlint-disable-next-line visor/comments -- the values the frame reports
-  /** What the frame says it shows: `idle`, `night`, `voice` or a tab's id. */
+  // oxlint-disable-next-line visor/comments -- what the frame reports it shows: `idle`, `night`, `voice` or a tab's id
   showing: 40,
   pinned: 64,
   photos: 500,
@@ -240,8 +239,7 @@ const chat = {
   instance: z.optional(FrameInstanceSchema),
 };
 
-// oxlint-disable-next-line visor/comments -- linked Visors can run different versions
-/** A chat as one instance gives it to another, whose version can differ, so it's only words. */
+// oxlint-disable-next-line visor/comments -- linked Visors can run different versions, so a chat crosses between them only as words
 export const FrameChatWordsSchema = z.object({
   ...chat,
   messages: z
@@ -320,7 +318,6 @@ export const FrameMediaControlSchema = z.enum(['seek', 'volume', 'shuffle', 'rep
 export type FrameMediaControl = z.infer<typeof FrameMediaControlSchema>;
 
 // oxlint-disable-next-line visor/comments -- both frames step through repeat taps in this order
-/** In the order a tap on a speaker's repeat button steps through them. */
 export const FRAME_MEDIA_REPEATS = ['off', 'all', 'one'] as const;
 
 export const FrameEntitySchema = z.object({
@@ -605,15 +602,10 @@ export const FRAME_PHOTO_FITS = {
  */
 export const FRAME_PHOTO_FOCUS = [0.5, 0.4] as const satisfies readonly [number, number];
 
-// oxlint-disable-next-line visor/comments -- must match the web frame's idle.css
-/**
- * How the slideshow fits a photo: it covers the screen when that crops at most `cropLimit` of it,
- * and two portraits side by side keep `pairGap` px between them, as the web frame's `idle.css` draws.
- */
+// oxlint-disable-next-line visor/comments -- matches the web frame's idle.css: a photo fills the screen if that crops at most `cropLimit`, and paired portraits sit `pairGap` px apart
 export const FRAME_PHOTO_FIT = { cropLimit: 0.1, pairGap: 16 } as const;
 
-// oxlint-disable-next-line visor/comments -- must match the web frame's idle.css
-/** How long the slideshow's crossfade takes, as `idle.css` draws it, and how soon it moves past a photo that didn't load. */
+// oxlint-disable-next-line visor/comments -- `fadeMs` must match the crossfade in the web frame's idle.css; `retryMs` is how soon it moves past a photo that didn't load
 export const FRAME_SLIDESHOW = { fadeMs: 1200, retryMs: 10_000 } as const;
 
 export const FRAME_GATES = {
@@ -722,11 +714,7 @@ const DAY_MS = 86_400_000;
 
 const wrap = (value: number, size: number) => ((value % size) + size) % size;
 
-// oxlint-disable-next-line visor/comments -- avoids screen burn-in
-/**
- * How far the night clock moves from the middle on a local date (`month` from 1), in px, so a still
- * clock doesn't burn into the screen: a new place each day, within 24 across and 12 down.
- */
+// oxlint-disable-next-line visor/comments -- avoids screen burn-in: a new place each local date (`month` from 1), within 24 px across and 12 px down of the middle
 export const frameNightOffset = (year: number, month: number, day: number) => {
   const days = Math.round((Date.UTC(year, month - 1, day) - Date.UTC(2020, 0, 1)) / DAY_MS);
 
@@ -922,8 +910,7 @@ export const FramePageSchema = z.object({
 export type FramePage = z.infer<typeof FramePageSchema>;
 
 export const FrameScreenSchema = z.object({
-  // oxlint-disable-next-line visor/comments -- the tabs in DEFAULT_FRAME_LAYOUT
-  /** `today`, `home`, `weather`, `calendar` or `tab-<n>`. */
+  // oxlint-disable-next-line visor/comments -- `today`, `home`, `weather` or `calendar` from DEFAULT_FRAME_LAYOUT, or `tab-<n>`
   id: z.string().check(z.minLength(1), z.maxLength(40)),
   title: z.string().check(z.minLength(1), z.maxLength(FRAME_TITLE_MAX)),
   areaChips: z.boolean(),
@@ -1067,8 +1054,7 @@ export const FrameEventNames = [
  */
 export const FRAME_SERVERS_EVENT = 'servers';
 
-// oxlint-disable-next-line visor/comments -- Visor, the web frame and the Android frame share it
-/** `silenceMs` is two missed pings and some slack before a frame calls the link dead. */
+// oxlint-disable-next-line visor/comments -- Visor and both frames share it; `silenceMs` is two missed pings and some slack before a frame calls the link dead
 export const FRAME_STREAM = {
   pingMs: 30_000,
   silenceMs: 70_000,
@@ -1078,16 +1064,14 @@ export const FRAME_STREAM = {
 
 export const FRAME_NOTICE_MS = 6000;
 
-// oxlint-disable-next-line visor/comments -- the web and Android frames hold a home control the same way
-/** After Home Assistant took a change, what the owner set waits this long for it to report back. */
+// oxlint-disable-next-line visor/comments -- both frames keep what the owner set this long after Home Assistant takes a change, for it to report back
 export const FRAME_HOME_SETTLE_MS = 10_000;
 
 export const FRAME_CHAT = { pollMs: 5000, listenMs: 60_000 } as const;
 
 export const FRAME_LINK_TITLE_MAX = 90;
 
-// oxlint-disable-next-line visor/comments -- the web and Android frames reveal a reply the same way
-/** Past this many words a voice reply shows whole, rather than starting dozens of animations at once. */
+// oxlint-disable-next-line visor/comments -- in both frames a voice reply longer than this shows whole, rather than starting dozens of animations at once
 export const FRAME_REVEAL_WORDS = 40;
 
 export const FrameStreamSchemas = {

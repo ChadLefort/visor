@@ -198,8 +198,7 @@ extension View {
     modifier(TerminalDraftSync(key: key, draft: draft))
   }
 
-  // oxlint-disable-next-line visor/comments -- agent CLIs take media as file paths
-  /// The agent in a terminal reads photos and videos from their paths, and nothing else.
+  // oxlint-disable-next-line visor/comments -- agents in a terminal read photos and videos only from their file paths
   func terminalAttachmentPickers(
     draft: TerminalDraftState, draftKey: String, onDismiss: @escaping () -> Void = {}
   ) -> some View {

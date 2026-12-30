@@ -20,14 +20,11 @@ enum MainWindowOpener {
 
 extension View {
   // oxlint-disable-next-line visor/comments -- SwiftUI scenes each start with an empty environment
-  /// What every one of the app's scenes reads, since each starts with an empty environment.
   func sceneRoot(_ app: AppModel) -> some View {
     modifier(SceneRoot(app: app))
   }
 
-  // oxlint-disable-next-line visor/comments -- a hosting view loses what it inherits once it leaves the window
-  /// What any of the app's views may read. A hosted view needs it handed over too: it only inherits these while it's in
-  /// the window, and SwiftUI may still draw it after that.
+  // oxlint-disable-next-line visor/comments -- a hosting view loses what it inherits once it leaves the window, and SwiftUI may still draw it, so it needs these handed over
   func sceneObjects(_ app: AppModel) -> some View {
     let drawers = DrawerWidths.shared
 

@@ -12,8 +12,7 @@ export const UploadedFileSchema = z.object({
 
 export type UploadedFile = z.infer<typeof UploadedFileSchema>;
 
-// oxlint-disable-next-line visor/comments -- Settings, not this schema, clears terminal uploads
-/** A terminal's upload belongs to no conversation, so it's kept apart, where Settings can clear it. */
+// oxlint-disable-next-line visor/comments -- a terminal's upload belongs to no conversation, so it's kept apart, where Settings can clear it
 export const UploadQuerySchema = z.object({
   name: z.string(),
   terminal: z.optional(z.literal('1')),

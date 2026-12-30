@@ -1,8 +1,7 @@
 import { evaluate, FrameSchema, frameTree, isolatedWorld } from './cdp';
 import type { Cdp, Frame } from './cdp';
 
-// oxlint-disable-next-line visor/comments -- how long Chrome lets a script run
-/** How long a frame has to answer, well inside the 10 s Chrome gets to run a script. */
+// oxlint-disable-next-line visor/comments -- how long a frame has to answer, well inside the 10 s Chrome gets to run a script
 const REPLY_MS = 1500;
 
 /** The least time worth posting with: Firebase's frame answers after a round trip to its page. */

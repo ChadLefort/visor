@@ -18,9 +18,7 @@ const lookOf = (appearance: Appearance) => {
 
 type DiagramLook = { appearance: Appearance; inline: boolean };
 
-// oxlint-disable-next-line visor/comments -- Mermaid's own behavior on a failed run
-// Mermaid empties the source while it draws, so a page whose Mermaid fails puts the source back
-// in the theme's text with a line saying why, rather than leaving the browser's black on dark.
+// oxlint-disable-next-line visor/comments -- Mermaid empties the source while it draws, so when it fails the page puts it back in the theme's colors with a line saying why
 export const diagramPage = (title: string, source: string, { appearance, inline }: DiagramLook) => {
   const { schemes, color, dark } = lookOf(appearance);
 

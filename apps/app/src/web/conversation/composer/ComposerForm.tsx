@@ -414,9 +414,7 @@ const useComposerOpen = () => {
     setOpen(true);
   };
 
-  // oxlint-disable-next-line visor/comments -- browsers focus a button on pointerdown, before its click
-  // A button takes focus as the pointer goes down, and growing then would move it from under the
-  // pointer before its press lands; the field grows the box as soon as it's focused.
+  // oxlint-disable-next-line visor/comments -- browsers focus a button on pointerdown, so growing then would move it from under the pointer before its press lands
   const focus = (event: FocusEvent<HTMLElement>) => {
     if (event.target.closest('.composer-editor')) enter(event);
     else stay(event);

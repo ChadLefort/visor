@@ -1,8 +1,7 @@
 import type { Message } from '@visor/shared/chats/transcript';
 import { useState } from 'react';
 
-// oxlint-disable-next-line visor/comments -- a cached snapshot can be older than the chat's latest reply
-// Only a reply to a turn seen running here reads aloud, so a stale snapshot catching up stays quiet.
+// oxlint-disable-next-line visor/comments -- a cached snapshot can be older than the chat's latest reply, so only a reply to a turn seen running here reads aloud
 export const useReadAloud = (messages: readonly Message[], settled: boolean) => {
   const [opened] = useState(() => new Set(messages.map((message) => message.id)));
   const [sawTurn, setSawTurn] = useState(!settled);

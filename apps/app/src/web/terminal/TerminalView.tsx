@@ -74,8 +74,7 @@ const streamOutput = (
 
     replayed = true;
 
-    // oxlint-disable-next-line visor/comments -- ghostty-web throws on an empty string
-    // A new shell's first event is its empty scrollback.
+    // oxlint-disable-next-line visor/comments -- a new shell's first event is its empty scrollback, and ghostty-web throws on an empty string
     if (typeof chunk === 'string' && chunk) show(chunk);
   });
   source.addEventListener(SSE_EVENTS.exit, () => {

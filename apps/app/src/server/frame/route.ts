@@ -74,11 +74,7 @@ const MAX_PAIRING = 8;
 const SETTINGS_BYTES =
   FRAME_TABS_MAX * FRAME_PAGES_MAX * FRAME_PAGE_CARDS_MAX * FRAME_CARD_BYTES + 65_536;
 
-// oxlint-disable-next-line visor/comments -- SSE comments never reach the page's EventSource
-/**
- * A comment keeps the connection open each heartbeat without waking the page; a named ping, as
- * often as the frame expects one, lets it tell a dead link from a quiet one.
- */
+// oxlint-disable-next-line visor/comments -- an SSE comment holds the connection without waking the page; a named ping lets the frame tell a dead link from a quiet one
 const FRAME_PING = {
   text: NAMED_PING.text,
   every: Math.round(FRAME_STREAM.pingMs / SSE_PING_MS),

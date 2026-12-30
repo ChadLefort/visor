@@ -31,11 +31,7 @@ const { scripts } = z
   .object({ scripts: z.record(z.string(), z.string()) })
   .parse(JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')));
 
-// oxlint-disable-next-line visor/comments -- bun run check's stages run these
-/**
- * The test files `bun run check` runs in its generated-file and budget stages. The lanes leave them
- * out, so each runs once.
- */
+// oxlint-disable-next-line visor/comments -- `bun run check` runs these in its generated-file and budget stages, so the lanes leave them out
 const CHECK_TESTS = [scripts['check:generated'], scripts['check:budgets']]
   .flatMap((script = '') => script.split(/\s+/))
   .filter((word) => /\.test\.tsx?$/.test(word));
@@ -85,11 +81,7 @@ export const componentTests = (root: string) =>
 
 const ASKS_FOR_A_MAC = /\bmacTest\b|\bprocess\.platform\s*[!=]==\s*'darwin'/;
 
-// oxlint-disable-next-line visor/comments -- the rule for what CI runs on a Mac
-/**
- * The test files with a test only a Mac runs. Such a test skips itself elsewhere with `macTest` or
- * by `process.platform`, and that is what puts its file here, so no list has to name it.
- */
+// oxlint-disable-next-line visor/comments -- a test only a Mac runs skips itself elsewhere with `macTest` or by `process.platform`, which puts its file here, so no list has to name it
 export const macTests = (root: string) =>
   testFiles(root, ALL_TESTS, (text) => ASKS_FOR_A_MAC.test(text));
 
@@ -146,12 +138,7 @@ export const lanesOf = (
   return [...fileLane('main', parallel, main), ...rest];
 };
 
-// oxlint-disable-next-line visor/comments -- bun --changed follows imports only
-/**
- * Files every test depends on without importing them: those of every affected run, the lanes
- * script and this module, and what the preload loads before each file. `--changed` follows
- * imports alone, so a change to one of these runs everything.
- */
+// oxlint-disable-next-line visor/comments -- bun --changed follows imports only, so a change to a file every test depends on without importing it runs everything
 const RUNS_EVERYTHING = [...UNIMPORTED, /^tooling\/test-lanes\/(test-lanes|lanes)\.ts$/];
 
 const PRELOADS = BUNFIG.test.preload.map((preload) => preload.replace(/^\.\//, ''));

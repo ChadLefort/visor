@@ -4,9 +4,7 @@ import VisorKit
 enum ElementPicker {
   private static let margin = 24.0
 
-  // oxlint-disable-next-line visor/comments -- Chromium's highlight has fills but no outline, and it names a node only once the document was asked for
-  /// Waits for a click on an element and tells of each one the pointer comes over. An empty highlight keeps
-  /// Chromium from drawing its own, since the pane draws the outline.
+  // oxlint-disable-next-line visor/comments -- Chromium's highlight has no outline, so an empty one hides it and the pane draws its own; it names nodes only after a document request
   static func choose(in tab: BrowserTab, over: @escaping (Int) -> Void) async throws -> Int? {
     let cdp = try tab.ensureDevTools()
     let listener = cdp.addListener(

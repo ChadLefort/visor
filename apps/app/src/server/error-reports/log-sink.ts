@@ -5,8 +5,7 @@ import type { ErrorReporter } from './sentry';
 const templateOf = ({ rawMessage }: LogRecord) =>
   typeof rawMessage === 'string' ? rawMessage : rawMessage.join('{}');
 
-// oxlint-disable-next-line visor/comments -- LogTape's message has the values filled in; rawMessage doesn't
-// The template is sent, never the message, so logged values don't leak.
+// oxlint-disable-next-line visor/comments -- LogTape's message has the values filled in, so only the template is sent and logged values don't leak
 export const errorReportSink =
   (reporter: Pick<ErrorReporter, 'capture'>): Sink =>
   (record) => {

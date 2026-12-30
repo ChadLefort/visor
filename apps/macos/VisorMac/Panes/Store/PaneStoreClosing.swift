@@ -50,9 +50,7 @@ extension PaneStore {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- the server keeps a detached pane shell and replays it when reattached
-  /// A closed pane waits here for Reopen Closed Pane. An idle terminal is only detached, since the server keeps its
-  /// shell and replays it; one running a program was asked about, and ends. A browser's developer tools end too.
+  // oxlint-disable-next-line visor/comments -- the server keeps and replays a detached shell, so Reopen Closed Pane brings back an idle terminal; one running a program ends, as do dev tools
   func remember(_ pane: PaneID, of workspace: PaneWorkspace) {
     guard let model = models[pane] else { return }
 
@@ -74,9 +72,7 @@ extension PaneStore {
     closed = Array(closed.prefix(Self.remembered))
   }
 
-  // oxlint-disable-next-line visor/comments -- a terminal the server detached has no screen left to draw
-  /// Takes panes out of the tabs. One the window still shows keeps its session and its look until its picture has
-  /// gone; then it is detached if Reopen Closed Pane can bring it back, and ended if not.
+  // oxlint-disable-next-line visor/comments -- a detached terminal has no screen left to draw, so a pane still shown keeps its session until its picture is gone, then is detached or ended
   func drop(_ panes: [PaneID]) {
     for pane in panes {
       guard let model = models.removeValue(forKey: pane) else { continue }

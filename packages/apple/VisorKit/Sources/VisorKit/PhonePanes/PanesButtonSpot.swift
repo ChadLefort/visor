@@ -3,8 +3,7 @@ import CoreGraphics
 public struct PanesButtonSpot: Equatable, Sendable {
   public static let side = 48.0
   private static let margin = 4.0
-  // oxlint-disable-next-line visor/comments -- an iPhone's screen has round corners that cut off anything lower
-  /// As far from the bottom as iOS keeps its own tab bar, which clears the screen's round corners.
+  // oxlint-disable-next-line visor/comments -- as far from the bottom as iOS keeps its own tab bar, which clears the screen's round corners
   private static let foot = 21.0
   private static let messageBox = 130.0
   private static let inset = margin + side / 2

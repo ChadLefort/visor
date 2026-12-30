@@ -11,8 +11,7 @@ export const devicesApi = hc<DevicesApp>(API);
 
 const device = devicesApi.devices[':id'];
 
-// oxlint-disable-next-line visor/comments -- Hono client keeps params raw and drops base
-// The browser loads these itself. Hono's client leaves a param as it is and drops the base from a path.
+// oxlint-disable-next-line visor/comments -- the browser loads these paths itself, and Hono's client leaves a param raw and drops the base from a path
 const deviceParam = (id: string) => ({ param: { id: encodeURIComponent(id) } });
 
 export const videoPath = (id: string, format: VideoFormat) =>

@@ -52,8 +52,7 @@ final class PaneWindow: NSWindow {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- AppKit ignores toggleFullScreen while a window is still going full screen
-  /// A window asked to leave while it was still going full screen is asked again once it has.
+  // oxlint-disable-next-line visor/comments -- AppKit ignores toggleFullScreen while a window is still going full screen, so one asked to leave meanwhile is asked again once it has
   func enteredFullScreen() {
     if !leaving.isEmpty { toggleFullScreen(nil) }
   }

@@ -50,9 +50,7 @@ public struct PageKeys: Equatable, Sendable {
     return .take
   }
 
-  // oxlint-disable-next-line visor/comments -- Chromium runs the page in another process, so a key's effect is only known once the page reports it
-  /// A key the page got can move the focus into a field, so until the page has said where the focus is it gets the
-  /// next one too.
+  // oxlint-disable-next-line visor/comments -- the page runs in another process and a key may focus a field, so until it says where the focus is it gets the next key too
   public mutating func passed() { waiting = true }
 
   public mutating func landed() { handsOver = false }

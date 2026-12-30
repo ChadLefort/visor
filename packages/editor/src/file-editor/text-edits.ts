@@ -19,8 +19,7 @@ export const codeEditsFor = (text: string, edits: readonly TextEdit[]): CodeEdit
 
   const ending = text.includes('\r\n') ? '\r\n' : '\n';
 
-  // oxlint-disable-next-line visor/comments -- relies on Array.prototype.sort being stable
-  // The sort is stable, so edits at one place land in the order they came.
+  // oxlint-disable-next-line visor/comments -- sort is stable, so edits at one place land in the order they came
   return edits
     .map(({ range, newText }) => ({
       from: offset(range.start),

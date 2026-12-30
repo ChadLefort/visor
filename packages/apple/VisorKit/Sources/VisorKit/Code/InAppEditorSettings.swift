@@ -48,7 +48,6 @@ public struct InAppEditorSettings: Codable, Equatable, Sendable {
   }
 
   // oxlint-disable-next-line visor/comments -- the languages a device opened stay on it, so opening a file saves nothing
-  /// The settings the server keeps under `editor`, over the defaults; the languages a device has opened stay on it.
   public init(saved: JSONValue?) {
     var merged = JSONValue.encoding(Self.defaults).object ?? [:]
 

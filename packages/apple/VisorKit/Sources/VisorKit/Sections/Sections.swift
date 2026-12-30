@@ -1,9 +1,7 @@
 import Foundation
 
 extension Dashboard {
-  // oxlint-disable-next-line visor/comments -- the server owns where a row lives and its place there
-  /// A list section's chats and tickets in the order the server keeps. It holds every open one that lives there, those
-  /// a view shows above it too, so a view leaves those out and shows the rest as they come.
+  // oxlint-disable-next-line visor/comments -- every open row that lives here, in the server's order, even those a view shows above it, so a view leaves those out
   public struct Section: Decodable, Sendable, Hashable {
     public let id: String
     public let keys: [String]

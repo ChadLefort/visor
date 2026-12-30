@@ -9,9 +9,7 @@ final class HeaderFrames {
 
   func hide(_ id: String) { hidden[id] = frames.removeValue(forKey: id) }
 
-  // oxlint-disable-next-line visor/comments -- SwiftUI's onGeometryChange doesn't fire for a view that reappears unmoved
-  /// A header that comes back unmoved (from another tab or a pushed page) reports no geometry change, so it takes back
-  /// the frame it had; without that its landing stays gone until the app restarts.
+  // oxlint-disable-next-line visor/comments -- onGeometryChange doesn't fire for a header that comes back unmoved, so it takes back its old frame or its landing stays gone
   func show(_ id: String) {
     if frames[id] == nil { frames[id] = hidden.removeValue(forKey: id) }
   }

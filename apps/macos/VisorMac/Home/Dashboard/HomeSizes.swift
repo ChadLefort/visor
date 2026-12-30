@@ -26,8 +26,7 @@ struct HomeSizes {
   let title: CGFloat
   let row: CGFloat
 
-  // oxlint-disable-next-line visor/comments -- JetBrains Mono line box is taller than the web's
-  /// JetBrains Mono's line box runs taller than the desktop's, so its gaps are the desktop's less the difference.
+  // oxlint-disable-next-line visor/comments -- JetBrains Mono's line box runs taller here than on the web, so these gaps are the web's less the difference
   var greeting: HomeGreetingGaps {
     HomeGreetingGaps(title: title, lines: 14, size: 38, tracking: 0.02, weight: .ultraLight)
   }

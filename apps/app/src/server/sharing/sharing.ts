@@ -717,9 +717,7 @@ export const startLanSharing = async (
     siteHost: () => ({ address: input.address, hostname, tls: { cert, key } }),
   };
 
-  // oxlint-disable-next-line visor/comments -- dns-sd is only on a Mac, Avahi only on Linux
-  // Only a Mac's name comes from the publisher below. On Linux the advertiser publishes it with
-  // Avahi, so the server serves at once.
+  // oxlint-disable-next-line visor/comments -- dns-sd is only on a Mac, and on Linux the advertiser publishes the name with Avahi, so the server serves at once
   if (process.platform !== 'darwin') {
     session.state = 'advertising';
 

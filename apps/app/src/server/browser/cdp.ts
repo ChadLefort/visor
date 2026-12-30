@@ -14,12 +14,7 @@ export const CDP_TIMEOUT_MS = 2000;
  */
 const NAVIGATE_MS = 20_000;
 
-// oxlint-disable-next-line visor/comments -- how Chrome answers its debugging commands
-/**
- * A screenshot waits for Chrome to draw the page, and a snapshot for it to walk the whole tree. The
- * page's own thread answers the others, so a script that keeps it busy holds them up, and a click or
- * a key answers only once the page's own handler for it has finished.
- */
+// oxlint-disable-next-line visor/comments -- Chrome answers these once it draws, walks the tree or the page's thread is free, and a click or key only after the page's handler ends
 const PAGE_THREAD_MS = 10_000;
 
 const ON_PAGE_THREAD = new Set<CdpMethod>([
@@ -493,7 +488,6 @@ export const frameTree = async (send: Cdp['send']) =>
 const WorldSchema = z.object({ executionContextId: PositiveIdSchema });
 
 // oxlint-disable-next-line visor/comments -- CDP isolated worlds are hidden from page scripts
-/** A world of its own in the frame, which the page's scripts can't reach. */
 export const isolatedWorld = async (send: Cdp['send'], frameId: string, worldName: string) =>
   parseReply(WorldSchema, await send('Page.createIsolatedWorld', { frameId, worldName }))
     .executionContextId;

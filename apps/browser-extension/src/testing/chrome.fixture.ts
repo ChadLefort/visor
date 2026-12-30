@@ -186,8 +186,7 @@ export const chromeFixture = () => {
 
         let result: unknown;
 
-        // oxlint-disable-next-line visor/comments -- capture modules keep these functions private
-        // Matched by name, as the capture modules keep some of these page-side functions private.
+        // oxlint-disable-next-line visor/comments -- matched by name, as the capture modules keep some of these page-side functions private
         switch (injection.func.name) {
           case 'installDomCapture':
             break;

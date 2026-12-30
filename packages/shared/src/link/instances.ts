@@ -41,7 +41,6 @@ export const MAX_INSTANCES = 20;
 export const RECOVERY_KEY = 'visor:instances:recovery';
 
 // oxlint-disable-next-line visor/comments -- a `u` pattern counts code points, where `length` counts UTF-16 units
-/** Counted in code points, not UTF-16 units. */
 export const MAX_INSTANCE_NAME = 40;
 
 const NAME = new RegExp(`^[^\\p{Cc}]{1,${MAX_INSTANCE_NAME}}$`, 'u');

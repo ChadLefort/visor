@@ -121,9 +121,7 @@ private func wirePane(_ id: String, _ rect: String) -> String {
       == ["a": [0, 0, 0.6, 1], "c": [0.6, 0, 0.2, 1], "b": [0.8, 0, 0.2, 1]])
 }
 
-// oxlint-disable-next-line visor/comments -- Rex's layout tree, not the rectangles, decides which pane spans
-// Two 2x2 tabs, one split down first and one across first, have the same rectangles, so only Rex's tree tells
-// which pane spans the top once one of the four moves.
+// oxlint-disable-next-line visor/comments -- 2x2 tabs split down first or across first have the same rectangles, so only Rex's tree tells which pane spans the top after a move
 @Test func previewsAMoveInATwoByTwoFromRexsTree() throws {
   let quarter = { (x: Int, y: Int) in "[\(Double(x) / 2),\(Double(y) / 2),0.5,0.5]" }
   let rows = try decoded(

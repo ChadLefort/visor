@@ -14,8 +14,7 @@ struct DiffFileLines<Note: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    // oxlint-disable-next-line visor/comments -- a lazy stack counts every row again when a row isn't always a single view
-    // The stack makes each piece one view whatever it is.
+    // oxlint-disable-next-line visor/comments -- a lazy stack counts every row again when a row isn't always a single view, so the stack makes each piece one
     ForEach(text.pieces) { piece in
       VStack(spacing: 0) {
         switch piece {

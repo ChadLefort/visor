@@ -28,8 +28,7 @@ export const readLines = async (
 
     deliver([buffered]);
   } finally {
-    // oxlint-disable-next-line visor/comments -- cancel() rejects on a stream that already errored
-    // A stream that failed has already thrown the error that matters.
+    // oxlint-disable-next-line visor/comments -- cancel() rejects on a stream that already errored, and that error, the one that matters, was already thrown
     await reader.cancel().catch(() => undefined);
   }
 };

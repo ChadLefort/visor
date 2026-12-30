@@ -48,8 +48,7 @@ export const piLogs: SessionLogs = {
       return [
         {
           ...session,
-          // oxlint-disable-next-line visor/comments -- what Pi writes to a forked session
-          // A forked session's file starts with copies of its parent's entries, IDs and times included.
+          // oxlint-disable-next-line visor/comments -- a forked Pi session's file starts with copies of its parent's entries, IDs and times included
           id: `${entry.id}:${timestamp}`,
           at: timestamp,
           provider,

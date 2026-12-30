@@ -99,9 +99,7 @@ struct PaneCommands: Commands {
     item("Pane Below", "panes.focus-down")
   }
 
-  // oxlint-disable-next-line visor/comments -- macOS menus work with no window open
-  /// A menu works with the window closed too, so it brings the window back first, unless the key is for a floating
-  /// pane's window alone. The command is read first, while it still knows which window had the keys.
+  // oxlint-disable-next-line visor/comments -- menus work with no window open, so this brings it back, unless the key is for a floating pane; the command is read first, while focus is known
   private func item(_ title: String, _ action: String) -> some View {
     let enabled = !app.signedOut && KeyCommands(app: app).command(action)?.enabled == true
 

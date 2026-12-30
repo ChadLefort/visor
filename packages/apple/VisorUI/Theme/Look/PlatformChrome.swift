@@ -98,8 +98,7 @@ extension View {
     #endif
   }
 
-  // oxlint-disable-next-line visor/comments -- macOS sheets size to their content, collapsing a List or Form
-  /// A Mac sheet sizes itself to its content, which leaves a list or form a sliver of a window.
+  // oxlint-disable-next-line visor/comments -- a Mac sheet sizes itself to its content, which leaves a List or Form a sliver of a window
   func drawerSize() -> some View {
     #if canImport(UIKit)
       self

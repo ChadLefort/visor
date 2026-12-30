@@ -8,8 +8,7 @@ struct HomeRingButton: View {
   var body: some View {
     let tightest = HomeUsageLimit.tightest(app).first
 
-    // oxlint-disable-next-line visor/comments -- toolbar buttons tint their labels as one-color symbols
-    // A plain view keeps its number; a toolbar button would draw it as a one-color symbol.
+    // oxlint-disable-next-line visor/comments -- a toolbar button would draw this as a one-color symbol; a plain view keeps its number
     UsageRingFace(tightest: tightest)
       .frame(width: 44, height: 44)
       .controlGlass(in: .circle)

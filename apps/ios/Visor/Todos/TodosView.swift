@@ -221,8 +221,7 @@ private struct TodoLists {
 }
 
 extension View {
-  // oxlint-disable-next-line visor/comments -- how TodoDrop lands
-  /// A held todo lands after this one when it comes from above, and before it from below, as `TodoDrop` places it.
+  // oxlint-disable-next-line visor/comments -- as `TodoDrop` places it, a held todo lands after this one when it comes from above, and before it from below
   @ViewBuilder
   fileprivate func todoReorderable(
     _ todo: OwnerTodo, in list: [String]?, lists: TodoLists, dragging: Binding<String?>,
@@ -241,9 +240,7 @@ extension View {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- VoiceOver merges a Button label's children into one element
-  /// The row's circle and its done-ask act on their own: buttons over the places the row's label draws them, since
-  /// buttons inside the label would join the row's one element.
+  // oxlint-disable-next-line visor/comments -- VoiceOver merges a Button label's children into one element, so the circle and done-ask are buttons over where the label draws them
   fileprivate func todoControls(_ todo: OwnerTodo, toggle: @escaping () -> Void) -> some View {
     overlayPreferenceValue(TodoControlBounds.self) { bounds in
       GeometryReader { proxy in

@@ -219,8 +219,7 @@ public enum HomeGrid {
     readingOrder(place(place(cards.filter { !hides($0, off: off) }) + cards.filter { hides($0, off: off) }))
   }
 
-  // oxlint-disable-next-line visor/comments -- mirrors the shared TypeScript rule
-  /// The cards Home shows with these views off, as `shownHomeCards` lays them.
+  // oxlint-disable-next-line visor/comments -- mirrors the shared `shownHomeCards`
   public static func shown(_ cards: [HomeCard], off: [String]) -> [HomeCard] {
     let placed = place(cards.filter { !hides($0, off: off) })
     let filled = Set(placed.compactMap(\.box).flatMap { $0.y..<$0.y + $0.h })

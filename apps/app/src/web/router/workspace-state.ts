@@ -200,8 +200,7 @@ export const useZenMode = (key: string | undefined, pending: boolean) => {
   const { zen } = useWorkspaceSearch();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
-  // oxlint-disable-next-line visor/comments -- mid-navigation the router has the next path but the open page's params
-  // Read against the open page, so a chat on its way in keeps focus.
+  // oxlint-disable-next-line visor/comments -- mid-navigation the params are still the open page's, so this reads the open page and a chat on its way in keeps focus
   const open = useOpenView();
   const left = zen === true && !pending && !key && carriesItem(open);
 

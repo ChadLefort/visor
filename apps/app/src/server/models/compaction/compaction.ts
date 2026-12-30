@@ -12,8 +12,7 @@ type CompactedModels = Pick<Models, 'getModels' | 'getProvider'> & PlanSignIns;
 const onPlan = (models: CompactedModels, provider: string) => {
   const auth = models.getProvider(provider)?.auth;
 
-  // oxlint-disable-next-line visor/comments -- Pi's record of a sign-in can be older than the sign-in
-  // Codex takes only a plan, so it counts as one before Pi reads the sign-in again.
+  // oxlint-disable-next-line visor/comments -- Pi's record of a sign-in can be older than the sign-in, and Codex takes only a plan, so it counts as one before Pi reads it again
   if (auth?.oauth?.isSubscription && !auth.apiKey) return true;
 
   return models.isUsingSubscription?.(provider) === true;
@@ -25,8 +24,7 @@ const startEarly = (model: Model<Api>, billedPerToken: boolean) => {
   if (start === undefined) return [];
 
   const usual = DEFAULT_COMPACTION_POLICY;
-  // oxlint-disable-next-line visor/comments -- Pi Durable's compaction policy
-  // Pi Durable counts back from the limit where a chat has to wait, which stays where it is.
+  // oxlint-disable-next-line visor/comments -- Pi Durable counts back from the limit where a chat has to wait, which stays where it is
   const backgroundTokens = model.contextWindow - usual.reserveTokens - start;
 
   return backgroundTokens > usual.backgroundTokens

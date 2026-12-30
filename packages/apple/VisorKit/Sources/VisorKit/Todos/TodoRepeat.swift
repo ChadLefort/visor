@@ -32,8 +32,7 @@ public enum TodoRepeat: String, Sendable, CaseIterable {
       time: String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0), current: current)
   }
 
-  // oxlint-disable-next-line visor/comments -- Calendar weekdays start at 1, cron's at 0
-  /// `weekday` counts from 0 for Sunday, as cron does, not from 1 as Calendar does.
+  // oxlint-disable-next-line visor/comments -- `weekday` counts from 0 for Sunday, as cron does, not from 1 as Calendar does
   func schedule(weekday: Int, day: Int, time: String, current: JSONValue?) -> JSONValue? {
     switch self {
     case .never: nil

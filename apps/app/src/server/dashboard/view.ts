@@ -366,8 +366,7 @@ export const createDashboardReader = (
   const reuseTickets = conversationCache<Ticket>(commits);
   const checkedArchived = conversationCache<Ticket>(commits);
 
-  // oxlint-disable-next-line visor/comments -- the one input of a row outside its conversation
-  // Work without a plan of its own takes its list of stages from the workflow in Settings.
+  // oxlint-disable-next-line visor/comments -- work without a plan of its own takes its list of stages from the workflow in Settings
   core.settings.watch(reuseTickets.clear);
 
   const refreshBrowsers = memoPromise(

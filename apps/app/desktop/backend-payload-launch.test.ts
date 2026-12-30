@@ -20,9 +20,7 @@ const SOURCE = join(import.meta.dir, '../src/server/local-backend');
 
 const source = (path: string) => JSON.stringify(join(import.meta.dir, '..', path));
 
-// oxlint-disable-next-line visor/comments -- TanStack Start's pages build only through Vite
-// The server bundle the backend loads, without the web app's pages: the API, its sign-in and the
-// runtime are the real ones.
+// oxlint-disable-next-line visor/comments -- TanStack Start's pages build only through Vite, so this bundle leaves them out; its API, sign-in and runtime are the real ones
 const SERVER_ENTRY = `import { isApiPath } from ${JSON.stringify(join(import.meta.dir, '../../../packages/shared/src/navigation/web-shell.ts'))};
 import { getRuntime } from ${source('src/server/runtime/runtime.server.ts')};
 
@@ -51,8 +49,7 @@ export default {
 };
 `;
 
-// oxlint-disable-next-line visor/comments -- compiling the backend ahead of time takes minutes
-// Stands in for the compiled backend: a program that becomes the same daemon, run by Bun.
+// oxlint-disable-next-line visor/comments -- compiling the backend ahead of time takes minutes, so Bun runs a program that becomes the same daemon
 const BACKEND_PROGRAM = `import { join } from 'node:path';
 
 const args = process.argv.slice(2);

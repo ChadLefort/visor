@@ -218,9 +218,7 @@ final class CodeSession {
     finishMove()
   }
 
-  // oxlint-disable-next-line visor/comments -- the server's file listing leaves out files Git ignores
-  /// A file the listing leaves out can only come from a restored tab or a link, so the editor drops it instead of
-  /// showing why it can't open it.
+  // oxlint-disable-next-line visor/comments -- the listing leaves out files Git ignores, so one it lacks came from a restored tab or a link, and the editor drops it without an error
   func lists(_ path: String) -> Bool? {
     guard let directory, let tree = trees[directory.path]?.raw else { return nil }
 
@@ -346,8 +344,7 @@ final class CodeSession {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- the server tells only of files it lists, and .git isn't one
-  /// A commit or a new branch changes no file, so nothing tells of it and Git's status is asked for.
+  // oxlint-disable-next-line visor/comments -- the server tells only of files it lists, and a commit or new branch changes none of those, so Git's status is asked for
   func followStatus(_ client: VisorClient?, in window: WindowVisibility) async {
     guard let directory, let client else { return }
 

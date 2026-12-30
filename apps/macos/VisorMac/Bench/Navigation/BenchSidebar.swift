@@ -2,10 +2,7 @@
   import AppKit
   import VisorKit
 
-  // oxlint-disable-next-line visor/comments -- SwiftUI's sidebar List gives each section's header a table row of its own
-  /// Where the rail's tiles and the sidebar's rows are, in window points: the places and rows the app lists, matched
-  /// to the rail's scroll view and the table of Work's sidebar, which lists the demo's project chats. A list that doesn't
-  /// have the rows the app says fails the step.
+  // oxlint-disable-next-line visor/comments -- SwiftUI's sidebar List gives each section's header a table row of its own; a list without the rows the app lists fails the step
   extension BenchScript {
     static let chatsClicked = 5
     private static let headingInset: CGFloat = 40
@@ -60,8 +57,7 @@
       }
     }
 
-    // oxlint-disable-next-line visor/comments -- a finished chat nobody opened is listed in Needs you until it's seen
-    /// Marks finished chats seen, which moves them from Needs you to their project, so opening one moves no row.
+    // oxlint-disable-next-line visor/comments -- a finished chat stays in Needs you until it's seen, so this marks them seen and opening one moves no row
     func seeFinishedChats() async throws {
       guard let client = app.client else { throw BenchFailure("Not connected to the demo.") }
 
@@ -109,8 +105,7 @@
       }
     }
 
-    // oxlint-disable-next-line visor/comments -- the heading's tap area ends with its title, short of the row's middle
-    /// The first project's heading, over its title, as the rest of its row takes no click.
+    // oxlint-disable-next-line visor/comments -- the heading's tap area ends with its title, so the point lies over the title, not the row's middle
     func projectHeading() async throws -> (table: NSTableView, point: CGPoint) {
       let table = try await sidebarTable()
       let groups = groups

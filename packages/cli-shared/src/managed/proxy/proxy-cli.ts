@@ -47,8 +47,7 @@ const printStatus = async (json: boolean) => {
   return 0;
 };
 
-// oxlint-disable-next-line visor/comments -- citty runs a command's own run after its subcommand too
-// Each subcommand exits, so run only answers a bare `visor proxy`.
+// oxlint-disable-next-line visor/comments -- citty runs a command's own run after its subcommand too, but each subcommand exits, so run only answers a bare `visor proxy`
 export const proxyCommand = <Config extends CliConfig>(context: CommandContext<Config>) =>
   defineCommand({
     meta: {

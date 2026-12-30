@@ -4,7 +4,6 @@
 
   extension BenchSuites {
     // oxlint-disable-next-line visor/comments -- the demo's --long-lists gives this server its containers and sensors
-    /// The page of the demo's busiest server, scrolled with the wheel to its end and back.
     static func servers(_ script: BenchScript) -> [BenchStep] {
       let page = showing(script, Place.servers.path + [.server(BenchScript.busyServer, "atlas")])
 

@@ -8,8 +8,7 @@ extension KeyChord {
     "End": .end, "PageUp": .pageUp, "PageDown": .pageDown, " ": .space,
   ]
 
-  // oxlint-disable-next-line visor/comments -- AppKit menu items take only single-press shortcuts
-  /// The menu shortcut for a single press held with ⌘ or Ctrl, plus backtick for pane mode.
+  // oxlint-disable-next-line visor/comments -- AppKit menu items take only single presses held with ⌘ or Ctrl; bare backtick is allowed for pane mode
   var shortcut: KeyboardShortcut? {
     guard mod || ctrl || (!held && !shift && key == "`"),
       let key = Self.named[key] ?? key.first.map({ KeyEquivalent($0) })

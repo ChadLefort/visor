@@ -20,9 +20,7 @@ struct PaneHandle: View {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- a SwiftUI Menu opens on touch down and takes the drag
-/// One place to tap for the menu and to drag. A SwiftUI menu would take the finger before the drag starts, so the
-/// button under it has no touches of its own and is opened by a tap.
+// oxlint-disable-next-line visor/comments -- a SwiftUI Menu opens on touch down and takes the drag, so the button under this has no touches of its own and is opened by a tap
 private struct PaneGrip: UIViewRepresentable {
   let gap: PhoneGap
   let panes: PhonePaneStore

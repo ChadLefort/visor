@@ -1,9 +1,7 @@
 #if os(macOS)
   import SwiftUI
 
-  // oxlint-disable-next-line visor/comments -- SwiftUI's own animations stop while the main thread builds the next page
-  /// Fades from a page to the one that takes its place, as the page leaves. Core Animation holds the old page's picture
-  /// and runs the fade itself.
+  // oxlint-disable-next-line visor/comments -- SwiftUI's animations stop while the main thread builds the next page, so Core Animation fades a picture of the old one
   final class PageFade: ClickThroughView {
     var armed = false
 

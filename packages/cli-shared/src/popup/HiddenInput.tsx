@@ -14,8 +14,7 @@ type HiddenInputProps = {
 const typed = ({ ctrl, meta, sequence }: KeyEvent) =>
   !ctrl && !meta && /^\P{Cc}+$/u.test(sequence) ? sequence : undefined;
 
-// oxlint-disable-next-line visor/comments -- what OpenTUI has no option for
-// OpenTUI's own input can't hide what it holds, so this one draws a dot for each character.
+// oxlint-disable-next-line visor/comments -- OpenTUI's own input can't hide what it holds, so this one draws a dot for each character
 export const HiddenInput = ({ focused, placeholder, first = '', onText }: HiddenInputProps) => {
   const hex = useHex();
   const text = useRef(first);

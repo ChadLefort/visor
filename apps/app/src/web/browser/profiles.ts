@@ -14,8 +14,7 @@ const GENERAL_PROFILE = 'persist:visor-_general';
 
 const PROJECT_PROFILE = 'persist:visor-_project-';
 
-// oxlint-disable-next-line visor/comments -- profile names allow few characters
-// Hashed twice over, as a profile name may only use a few characters and a path uses any.
+// oxlint-disable-next-line visor/comments -- a profile name allows few characters and a path uses any, so the path is hashed, twice over
 const hex = (text: string, seed?: number) => fnv1a(text, seed).toString(16).padStart(8, '0');
 
 const projectProfile = (path: string) =>

@@ -3,9 +3,7 @@ import SwiftUI
 import VisorKit
 import WebKit
 
-// oxlint-disable-next-line visor/comments -- SwiftUI keeps a leaving view's NSView in its window until its transition ends
-/// Which of a session's boxes shows its web view: the newest one in a window, so an older box still leaving in a
-/// transition never takes the web view back from a newer one.
+// oxlint-disable-next-line visor/comments -- SwiftUI keeps a leaving view in its window until its transition ends, so the newest box in a window gets the web view
 final class EditorPlacement {
   private var boxes: [Weak<EditorBox>] = []
 

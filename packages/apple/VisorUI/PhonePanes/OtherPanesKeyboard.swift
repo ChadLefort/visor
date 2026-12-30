@@ -2,9 +2,7 @@ import SwiftUI
 
 #if os(iOS)
   extension View {
-    // oxlint-disable-next-line visor/comments -- iOS lifts every page on screen for a keyboard, whichever pane it's for
-    /// Leaves a page as it is under a keyboard that types in another pane, also when that pane covers it. Each pushed
-    /// page needs it, since iOS lifts them one by one.
+    // oxlint-disable-next-line visor/comments -- iOS lifts every page for any pane's keyboard, also one that covers the page, and one by one, so each pushed page needs this
     func ignoresOtherPanesKeyboard() -> some View { modifier(OtherPanesKeyboard()) }
   }
 
@@ -21,9 +19,7 @@ import SwiftUI
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- SwiftUI paints no background where the bar and the keyboard leave a page no room
-  /// Gives UIKit's own view behind a page the page's color. Where a pane's bar and another pane's keyboard leave the page
-  /// no room, SwiftUI doesn't paint behind the bar and that view shows, in black or white.
+  // oxlint-disable-next-line visor/comments -- where a bar and another pane's keyboard leave a page no room, SwiftUI paints nothing and UIKit's view shows black or white
   private struct PageBackdrop: UIViewRepresentable {
     let color: UIColor
 

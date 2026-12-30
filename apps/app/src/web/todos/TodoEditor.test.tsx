@@ -144,8 +144,7 @@ it('the save key in the notes saves the todo as Save does, and Save Page stays s
   const notes = await screen.findByRole('tab', { name: 'Preview' });
   const key = isMac() ? { metaKey: true } : { ctrlKey: true };
 
-  // oxlint-disable-next-line visor/comments -- the browser's Save Page shortcut
-  // A key the editor didn't take would reach the browser, which opens Save Page.
+  // oxlint-disable-next-line visor/comments -- a key the editor didn't take would reach the browser, which opens Save Page
   expect(fireEvent.keyDown(notes, { key: 's', code: 'KeyS', ...key })).toBe(false);
   await waitFor(() => expect(document.querySelector('.form-modal')).toBeNull());
   expect(page.requests.map(({ body }) => body)).toMatchObject([{ title: 'Plan it all' }]);

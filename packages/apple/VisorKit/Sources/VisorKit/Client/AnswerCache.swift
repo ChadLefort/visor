@@ -1,15 +1,12 @@
 import Foundation
 
-// oxlint-disable-next-line visor/comments -- URLSession answers a 304 with whatever answer it kept for the path
-/// Keeps answers where `kept` does, but only successful ones. URLSession also keeps a 404 or a 410, and when the server
-/// later says that the app's own copy is unchanged, it hands that failure back instead.
+// oxlint-disable-next-line visor/comments -- URLSession keeps a 404 or a 410 too, and hands it back when the server says the app's copy is unchanged, so only successes are kept
 final class AnswerCache: URLCache, @unchecked Sendable {
   private let kept: URLCache
 
   init(_ kept: URLCache) {
     self.kept = kept
-    // oxlint-disable-next-line visor/comments -- URLSession offers a cache nothing to keep unless its own capacity allows it
-    // The same room as `kept`, though nothing is ever stored here.
+    // oxlint-disable-next-line visor/comments -- URLSession offers a cache nothing to keep unless its own capacity allows it, though nothing is ever stored here
     super.init(memoryCapacity: kept.memoryCapacity, diskCapacity: kept.diskCapacity, diskPath: nil)
   }
 

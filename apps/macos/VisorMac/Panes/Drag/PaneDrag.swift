@@ -83,9 +83,7 @@ final class PaneDrag {
   @ObservationIgnored private var resign: NSObjectProtocol?
   @ObservationIgnored private var origin: CGPoint?
   @ObservationIgnored private var outside = false
-  // oxlint-disable-next-line visor/comments -- SwiftUI keeps sending a gesture's changes after Escape
-  /// SwiftUI keeps reporting a gesture until the button comes up, so one cancelled with Escape stays cancelled
-  /// until then, and its release drops nothing.
+  // oxlint-disable-next-line visor/comments -- SwiftUI keeps reporting a gesture after Escape until the button comes up, so a cancelled one stays cancelled and its release drops nothing
   @ObservationIgnored private(set) var isCancelled = false
 
   init(store: PaneStore, app: AppModel) {
@@ -121,9 +119,7 @@ final class PaneDrag {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- a pane's NSHostingView has its own global coordinate space
-  /// A drag that starts inside a pane reports its place in that pane's own hosting view, so the pointer is read
-  /// from the window instead.
+  // oxlint-disable-next-line visor/comments -- a pane's NSHostingView has its own global coordinate space, so the pointer is read from the window instead
   func carry(_ item: PaneDragItem) {
     guard let canvas = store.canvas, let window = canvas.window else { return }
 
@@ -422,8 +418,7 @@ extension View {
     pages: (() -> [Route]?)?
   ) -> some View {
     if let pages {
-      // oxlint-disable-next-line visor/comments -- a macOS List drags a row itself when .draggable is at the row's root
-      // The List then never tells the row that its drag began, so the row's drag sits inside a stack.
+      // oxlint-disable-next-line visor/comments -- with .draggable at a row's root a macOS List drags it itself and never tells the row its drag began, so it sits inside a stack
       HStack(spacing: 0) {
         liftable(id, name: name) { now in
           lift(now)

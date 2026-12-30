@@ -34,8 +34,7 @@ export const createStartWorktrees = ({ made, addWorktree, discardWorktree }: Wor
   };
 
   return {
-    // oxlint-disable-next-line visor/comments -- two chats starting together could otherwise pick the same free branch
-    /** Makes worktrees one at a time, as each takes the next free branch. */
+    // oxlint-disable-next-line visor/comments -- each takes the next free branch, and two chats starting together could otherwise pick the same one
     add: (project: string, chat: NewChatInput, claim: (path: string) => void) => {
       const added = adding.then(async () => {
         const worktree = await addWorktree(project, chat);

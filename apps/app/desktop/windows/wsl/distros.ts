@@ -25,8 +25,7 @@ const parseDistros = (list: string): Distro[] =>
     return name ? [{ name, isDefault: mark === '*', wsl: version === '1' ? 1 : 2 }] : [];
   });
 
-// oxlint-disable-next-line visor/comments -- wsl.exe leaves the code out for having no distro, and translates the sentence
-/** Current versions print no code when there is no distro. Older ones do, as `Wsl/WSL_E_…`. */
+// oxlint-disable-next-line visor/comments -- without a distro, current wsl.exe prints a translated sentence and no code; older versions print one, as `Wsl/WSL_E_…`
 const failureCode = ({ stdout }: WslResult) => /\bWsl\/[\w/]+/.exec(stdout)?.[0];
 
 const readFailedList = async (wsl: Wsl, list: WslResult): Promise<WslState> => {

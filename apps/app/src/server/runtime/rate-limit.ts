@@ -3,8 +3,7 @@ const MAX_KEYS = 10_000;
 
 export const createKeyedRateLimit = ({
   limit,
-  // oxlint-disable-next-line visor/comments -- tests swap Date.now after the limiter exists
-  // Read Date.now per call rather than holding the function, so a clock swapped in later counts.
+  // oxlint-disable-next-line visor/comments -- read Date.now per call, not once, as tests swap it after the limiter exists
   now = () => Date.now(),
 }: {
   limit: number;

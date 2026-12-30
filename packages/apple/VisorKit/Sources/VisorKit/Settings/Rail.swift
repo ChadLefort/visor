@@ -65,9 +65,7 @@ public enum Rail {
     return arranged
   }
 
-  // oxlint-disable-next-line visor/comments -- the rows were numbered when the list was drawn
-  /// The order with its listed rows moved, each taking the unlisted entries after it along. Rows numbered for another
-  /// order, one that changed during a drag, leave this one as it is.
+  // oxlint-disable-next-line visor/comments -- each row takes the unlisted entries after it along; rows numbered for an order that changed during a drag leave this one as it is
   public static func rebuilt(_ order: [String], rows: [Int], listed: (String) -> Bool) -> [String] {
     guard rows.sorted() == order.indices.filter({ listed(order[$0]) }) else { return order }
 

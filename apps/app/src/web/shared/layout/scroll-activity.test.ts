@@ -60,9 +60,7 @@ it('marks the page itself when the document scrolls, and clears every mark when 
   expect(vi.getTimerCount()).toBe(0);
 });
 
-// oxlint-disable-next-line visor/comments -- browser pointercancel eats the following click
-// Touches on a row of a list, each at a moment the test picks. A lift that stops the press ends
-// it with a pointercancel and eats the click that follows.
+// oxlint-disable-next-line visor/comments -- a lift that stops the press ends it with a pointercancel and eats the click that follows
 const touches = () => {
   const list = document.createElement('ul');
   const row = document.createElement('li');
@@ -80,8 +78,7 @@ const touches = () => {
     list.remove();
   });
 
-  // oxlint-disable-next-line visor/comments -- happy-dom doesn't model trusted events
-  // A real finger's events are trusted, which happy-dom doesn't model.
+  // oxlint-disable-next-line visor/comments -- a real finger's events are trusted, which happy-dom doesn't model
   const touch = (type: string, id: number, x: number, y: number) => {
     const event = new PointerEvent(type, {
       bubbles: true,

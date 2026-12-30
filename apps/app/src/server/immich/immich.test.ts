@@ -350,9 +350,7 @@ test('the disk cache drops the least recently shown photos past its cap', async 
   const filler = join(where, `${asset(8)}-1280x800.jpg`);
 
   await utimes(first, old, old);
-  // oxlint-disable-next-line visor/comments -- sparse files take no disk space
-  // Sparse, so it fills the cache to its cap without taking the disk. The same preview makes a
-  // photo of the same size, so the next one goes just past the cap.
+  // oxlint-disable-next-line visor/comments -- sparse, so it fills the cache to its cap without taking the disk, and the next photo, of the same size, goes just past the cap
   await writeFile(filler, '');
   await truncate(filler, 400 * 1024 * 1024 - (await stat(first)).size);
   await cache.read(asset(2));

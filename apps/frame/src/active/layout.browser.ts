@@ -484,10 +484,7 @@ test('a swipe over a scrolling list goes back to the last page of the tab before
   await nav.getByRole('button', { name: 'Today' }).tap();
   await expect(dots).toHaveCount(0);
 
-  // oxlint-disable-next-line visor/comments -- the board's slow CPU and Chrome's scroll handling
-  // From over Today's todo list, which scrolls up and down but leaves a sideways move to the frame.
-  // On a slow CPU, as on the board, the browser has time to take the move for a scroll of the list
-  // if the list let it.
+  // oxlint-disable-next-line visor/comments -- starts over Today's todo list; on a CPU as slow as the board's, the browser would take the sideways move for a scroll if the list let it
   await expect
     .poll(() =>
       page.evaluate(() => Boolean(document.elementFromPoint(600, 600)?.closest('.card-scroll'))),

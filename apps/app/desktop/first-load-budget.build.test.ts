@@ -65,7 +65,6 @@ it('builds every main page within its first-load budget, with no chunks that imp
     else process.env.NODE_ENV = runner;
   }
 
-  // oxlint-disable-next-line visor/comments -- the browser runs one side of an ES module cycle first
-  // Pages that load such chunks in another order crash, as a value isn't there yet.
+  // oxlint-disable-next-line visor/comments -- the browser runs one side of a module cycle first, so pages that load such chunks in another order crash on a missing value
   expect([...imports.keys()].filter(inCircle)).toEqual([]);
 }, 240_000);

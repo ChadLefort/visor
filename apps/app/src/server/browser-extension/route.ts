@@ -59,9 +59,7 @@ const budget = (concurrent: number, perMinute: number) => ({
 export const createExtensionClientRoutes = (service: BrowserExtensionService) => {
   const budgets = {
     public: budget(8, 120),
-    // oxlint-disable-next-line visor/comments -- own budget keeps unauthenticated callers from exhausting captures
-    // A paired extension's captures have room of their own, so requests from anyone who can reach
-    // the address can't use it up.
+    // oxlint-disable-next-line visor/comments -- a paired extension's captures have room of their own, so unauthenticated callers can't use it up
     capture: budget(8, 120),
     control: budget(24 + MAX_CONTROL_GRANTS, 900),
   };

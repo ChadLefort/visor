@@ -8,8 +8,7 @@ const AHEAD: Gaze = { x: 0, y: 0 };
 export const pixelOf = ([red, green, blue]: Color, alpha = 255) =>
   ((alpha << 24) | (blue << 16) | (green << 8) | red) >>> 0;
 
-// oxlint-disable-next-line visor/comments -- the wall frame's tablet drops frames while it collects garbage
-/** Draws the eye into pixels it is given, and allocates nothing after this first call. */
+// oxlint-disable-next-line visor/comments -- allocates nothing after the first call, since the wall frame's tablet drops frames while it collects garbage
 export const eyePixels = (
   pixels: Uint32Array,
   cells: number,

@@ -35,8 +35,7 @@ struct TerminalRouteScreen: View {
     case .terminal(let id, let member): TerminalScreen.shell(id, on: member)
     case .terminals: TerminalsView()
     case .rexTerminal(let session, let block, let member):
-      // oxlint-disable-next-line visor/comments -- NavigationStack reuses a destination's view when only its value changes
-      // A pane picked on another Visor takes the terminal's place in the path, which keeps the view without this.
+      // oxlint-disable-next-line visor/comments -- NavigationStack reuses a view when only its value changes, so without this a pane picked on another Visor would keep the old terminal
       TerminalScreen(source: .rex(session: session, block: block, on: member)).id(route)
     default: EmptyView()
     }

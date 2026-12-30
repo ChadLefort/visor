@@ -57,9 +57,7 @@ const usePendingVariables = (cache: MutationCache, mutationKey: MutationKey) => 
   const subscribe = useCallback(
     (changed: () => void) =>
       cache.subscribe((event) => {
-        // oxlint-disable-next-line visor/comments -- TanStack Query tells React a timeout later, also in useMutationState
-        // A dropped card would be drawn once where it was. The end of a change does wait, behind the
-        // answer it leaves in the query cache.
+        // oxlint-disable-next-line visor/comments -- TanStack Query tells React a timeout later, so a dropped card would show once where it was; an end does wait, behind its cached answer
         if (starts(event)) changed();
         else notifyManager.schedule(changed);
       }),

@@ -17,9 +17,7 @@ const FINISH_MS = 4000;
 
 const SEEDED = ['anthropic', 'github-copilot'];
 
-// oxlint-disable-next-line visor/comments -- mirrors the steps of Pi's Anthropic OAuth in pi-ai
-// Pi's Anthropic sign-in asks how first. Its browser login can end on the redirect to the Mac by
-// itself, while a copied code has to be pasted.
+// oxlint-disable-next-line visor/comments -- mirrors Pi's Anthropic OAuth in pi-ai: the browser login can end on the redirect by itself, while a copied code has to be pasted
 const ANTHROPIC_METHODS: ModelLoginState['prompt'] = {
   type: 'select',
   message: 'Select Anthropic login method:',

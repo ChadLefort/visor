@@ -13,8 +13,7 @@ export type HeldValue = {
 const PATCH_GROWTH_HEADER = 'X-Visor-Patches';
 const PATCH_GROWTH_VALUE = 'grow';
 
-// oxlint-disable-next-line visor/comments -- installed apps drop a patch key they don't know without failing
-/** Only a client that sends these gets `grow`. */
+// oxlint-disable-next-line visor/comments -- installed apps drop a patch key they don't know without failing, so only a client that sends these gets `grow`
 export const PATCH_GROWTH_HEADERS = { [PATCH_GROWTH_HEADER]: PATCH_GROWTH_VALUE } as const;
 
 export const wantsPatchGrowth = (headers: Headers) =>

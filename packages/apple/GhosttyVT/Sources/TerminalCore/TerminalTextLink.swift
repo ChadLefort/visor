@@ -59,8 +59,7 @@ extension Terminal {
     return String(decoding: bytes, as: UTF8.self)
   }
 
-  // oxlint-disable-next-line visor/comments -- programs like Claude Code break long lines themselves and link each piece
-  // A linked text can go on over several rows, each with the same address.
+  // oxlint-disable-next-line visor/comments -- programs like Claude Code break long lines themselves and link each piece to the same address
   private func spans(of address: String, around row: Int) -> [TerminalTextLink.Span] {
     let size = gridSize
     let linked = { (row: Int) in
@@ -73,9 +72,7 @@ extension Terminal {
     return Array(above.reversed().joined()) + below.joined()
   }
 
-  // oxlint-disable-next-line visor/comments -- Ghostty's own pattern for a web address
-  // An address may hold parentheses, but not the punctuation or brackets around it.
-  // One character at a time: a repeat inside a repeat takes twice as long for every dot after an address.
+  // oxlint-disable-next-line visor/comments -- Ghostty's own pattern, one character at a time: a repeat inside a repeat takes twice as long for every dot after an address
   private static let address = try? NSRegularExpression(
     pattern:
       #"https?://(?:\[[:0-9a-f]+\](?::[0-9]+)?|[\w\-.~:/?#@!$&*+,;=%]|(?<=[\w\-.~:/?#@!$&*+,;=%])[(\[]\w*[)\]])+(?<![,.:;!?])"#,
@@ -153,8 +150,7 @@ extension Terminal {
     return wraps
   }
 
-  // oxlint-disable-next-line visor/comments -- Ghostty keeps an empty cell beside a wide character
-  /// Nil for the empty half of a wide character, which is no gap in the text.
+  // oxlint-disable-next-line visor/comments -- nil for the empty cell Ghostty keeps beside a wide character, which is no gap in the text
   private func written(column: Int, row: Int) -> String? {
     var data = GhosttyCell()
     var wide = GHOSTTY_CELL_WIDE_NARROW

@@ -1104,9 +1104,7 @@ const syncSelectionOnFocus = (view: EditorView) => {
 export const attachSession = (session: FileSession, parent: HTMLElement, events: SessionEvents) => {
   const twinView = showing.get(session.key)?.view;
   const { view, reused } = openView(session, parent, events);
-  // oxlint-disable-next-line visor/comments -- CodeMirror caches selectionRange across DOM detach
-  // A reused view's DOM was detached, so focusing it resets the browser selection to offset 0 while
-  // CodeMirror's cached selectionRange still holds the old node; sync DOM selection on first focus.
+  // oxlint-disable-next-line visor/comments -- a reused view's DOM was detached, so focus puts the browser selection at 0 while CodeMirror's cached selectionRange still holds the old node
   const stopFocusSync = reused ? syncSelectionOnFocus(view) : undefined;
   const releaseServer = connectLanguageServer(session, view);
 

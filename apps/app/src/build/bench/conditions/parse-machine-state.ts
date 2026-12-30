@@ -13,8 +13,7 @@ export const parseMachineState = (
   load: number,
 ) => ({
   peakLoad: load,
-  // oxlint-disable-next-line visor/comments -- pmset names the setting powermode on Macs with a high power mode
-  // 1 is low power under either name. A Mac with neither has no such mode.
+  // oxlint-disable-next-line visor/comments -- pmset names it powermode on Macs with a high power mode; 1 is low power under either name, and a Mac with neither has no such mode
   lowPower: /\b(?:low)?powermode\s+1\b/.test(power),
   thermalPressure: numberIn(thermal, /thermalpressurelevel\s+(\d+)/),
   freeMemoryPercent: numberIn(memory, /^(\d+)$/m),

@@ -10,8 +10,7 @@ import kotlin.io.encoding.Base64
 import org.json.JSONException
 import org.json.JSONObject
 
-// oxlint-disable-next-line visor/comments -- the shape is owned by TypeScript
-/** Base64url JSON matching `FrameSetupSchema` in `packages/frame-shared/src/wire/frame.ts`. */
+// oxlint-disable-next-line visor/comments -- base64url JSON matching `FrameSetupSchema` in packages/frame-shared/src/wire/frame.ts
 class FrameSetup private constructor(
   val origin: String,
   val fingerprint: String,

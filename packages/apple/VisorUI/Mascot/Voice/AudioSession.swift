@@ -46,7 +46,6 @@ nonisolated enum AudioSession {
     }
   #else
     // oxlint-disable-next-line visor/comments -- AVAudioSession is iOS-only
-    // Mac apps share the sound hardware without a session to claim.
     static func start(_ use: Use) throws {}
     static func end(_ use: Use) {}
   #endif

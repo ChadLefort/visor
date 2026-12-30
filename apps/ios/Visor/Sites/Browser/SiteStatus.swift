@@ -21,8 +21,7 @@ struct SiteLoadOverlay: View {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- SwiftUI rebuilds toolbar menus when SitePage.body updates
-// Separate Color.clear view so title updates stay out of SitePage.body and initial onChange always mounts.
+// oxlint-disable-next-line visor/comments -- SwiftUI rebuilds toolbar menus when SitePage.body updates, so title updates stay here, on a Color.clear that always mounts for onChange
 struct SiteHistorySync: View {
   @Environment(AppModel.self) private var app
   let browser: SiteBrowser

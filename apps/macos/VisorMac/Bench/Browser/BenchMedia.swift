@@ -3,8 +3,6 @@
   import VisorKit
 
   // oxlint-disable-next-line visor/comments -- the bench passes Chromium its fake devices, so macOS never asks
-  /// What pages that ask for the microphone and camera are told and what the person is asked, on pages the bench
-  /// serves and with Chromium's made-up devices.
   extension BenchScript {
     private var session: BrowserSession { BrowserPlace.shared.model.session }
 

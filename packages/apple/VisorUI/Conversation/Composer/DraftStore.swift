@@ -78,13 +78,10 @@ final class DraftStore {
 
   private static let storageKey = "visor.composer.drafts"
   private static let stashStorageKey = "visor.composer.stashes"
-  // oxlint-disable-next-line visor/comments -- SwiftUI redraws every reader of a stored setting on any defaults write
-  /// Typing writes once it pauses: each write to the defaults redraws every view that reads a stored setting.
+  // oxlint-disable-next-line visor/comments -- each write to the defaults redraws every view that reads a stored setting, so typing writes once it pauses
   private static let writePause: Duration = .seconds(1)
 
-  // oxlint-disable-next-line visor/comments -- iOS ends a backgrounded app without notice
-  // The last moment the app is sure to run: a phone's app is ended in the background without a word, and a Mac's
-  // quits.
+  // oxlint-disable-next-line visor/comments -- the last moment the app is sure to run: iOS ends a backgrounded app without notice, and a Mac's app quits
   #if canImport(UIKit)
     private static let leaving = UIApplication.didEnterBackgroundNotification
   #else

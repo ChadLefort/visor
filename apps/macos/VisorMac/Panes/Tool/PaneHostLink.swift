@@ -50,9 +50,7 @@ private struct PaneHostLink: ViewModifier {
       }
   }
 
-  // oxlint-disable-next-line visor/comments -- -captureFrame launches come from the screenshot capture scripts
-  /// Holds the stream and does each command in turn. A screenshot launch stays off it, so a real tool call never
-  /// lands in a window nobody sees, and a sleeping Mac lets go of it rather than be chosen while it times out.
+  // oxlint-disable-next-line visor/comments -- a screenshot launch (-captureFrame) stays off, or a tool call lands in a window nobody sees; a sleeping Mac lets go rather than time out
   private func answer() async {
     guard awake, open, let client = app.client, Self.enabled else { return }
 

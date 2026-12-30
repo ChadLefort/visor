@@ -31,8 +31,7 @@ enum Appearance {
     updateIcon(choice)
   }
 
-  // oxlint-disable-next-line visor/comments -- iOS puts up an alert each time an icon changes, and macOS restyles only the standard one
-  /// Auto keeps the standard icon, or iOS would put up its alert at every sunset.
+  // oxlint-disable-next-line visor/comments -- iOS puts up an alert each time the icon changes, so Auto keeps the standard one, the only one macOS restyles
   static func updateIcon(_ choice: ThemeChoice) {
     let theme: VisorTheme? =
       if iconFollowsTheme, case .picked(let theme) = choice, theme.id != VisorTheme.oneDark.id { theme } else { nil }

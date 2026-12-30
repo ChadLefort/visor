@@ -57,8 +57,7 @@ it('takes the frame app’s APK and says what Visor holds', async () => {
   await card.findByText(/^2\.1\.0 · build 20100 · signed 430F70E2…050B · added /);
   expect(card.getByRole('button', { name: 'Replace the APK' })).toBeTruthy();
   expect(saved.at(-1)).toEqual({ uploaded: real.size });
-  // oxlint-disable-next-line visor/comments -- a frame reports its own build
-  // The frame in this view doesn't say its build, so Android can't be promised anything.
+  // oxlint-disable-next-line visor/comments -- the frame in this view doesn't say its build, so Android can't be promised anything
   expect(status(card)).toContain('hasn’t said which build');
   expect(update(card).hasAttribute('disabled')).toBe(true);
 });

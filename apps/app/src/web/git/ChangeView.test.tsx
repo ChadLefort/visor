@@ -9,9 +9,7 @@ import type { ReactNode } from 'react';
 import { fileDiffQuery, statusQuery } from './git-api';
 import { fixtureStatus } from './git-backend.fixture';
 
-// oxlint-disable-next-line visor/comments -- Bun can't load @pierre/diffs' worker
-// Bun can't start @pierre/diffs' worker, and the pool's retries call requestAnimationFrame after
-// happy-dom has gone, which fails the run between tests.
+// oxlint-disable-next-line visor/comments -- Bun can't start @pierre/diffs' worker, and the pool's retries call requestAnimationFrame after happy-dom has gone, which fails the run
 await mock.module('@visor/editor/code-view/DiffWorkerPool', () => ({
   DiffWorkerPool: ({ children }: { children: ReactNode }) => children,
 }));

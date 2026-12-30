@@ -114,8 +114,7 @@ export const compileBackendAot = async ({
 
     const result = await Bun.build({
       entrypoints,
-      // oxlint-disable-next-line visor/comments -- BunFS external resolution joins paths relative to root against cwd
-      // Flattened chunks under bundleDir resolve external RESOURCE_PACKAGES from cwd even after build dirs are removed.
+      // oxlint-disable-next-line visor/comments -- BunFS joins externals' paths from root onto cwd, so with this root chunks find RESOURCE_PACKAGES from cwd once the build dirs are gone
       root: bundleDir,
       target: 'bun',
       minify: { whitespace: true, syntax: true },

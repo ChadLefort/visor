@@ -28,8 +28,7 @@ public enum RexOrder {
     return place(order, id, beside: shown[at + step], after: step > 0)
   }
 
-  // oxlint-disable-next-line visor/comments -- how Rex's move action places an item
-  // Rex places an item before the one it names, or at the end when it names none.
+  // oxlint-disable-next-line visor/comments -- Rex places an item before the one it names, or at the end when it names none
   public static func before(_ id: String, in order: [String]) -> String? {
     guard let at = order.firstIndex(of: id), order.indices.contains(at + 1) else { return nil }
 

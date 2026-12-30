@@ -146,7 +146,6 @@ private struct NoticeMark: View {
 
 enum SystemAlerts {
   // oxlint-disable-next-line visor/comments -- macOS keeps alert permission in System Settings
-  /// Notifications in System Settings, where macOS keeps whether Visor may show alerts.
   static let settings = MacPermissionInfo.all.first { $0.id == Permission.notifications }.flatMap {
     URL(string: $0.pane)
   }

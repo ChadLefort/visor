@@ -2,8 +2,7 @@
   import CoreServices
   import Foundation
 
-  // oxlint-disable-next-line visor/comments -- Chromium writes straight to the path it is given and replaces what is there
-  /// Holds one download until it is whole, so the folder it is meant for never gets half a file or loses one.
+  // oxlint-disable-next-line visor/comments -- Chromium writes straight to the path it is given and replaces what is there, so a download is held apart until it is whole
   public struct DownloadFolder: Sendable {
     private let folder: URL
     private let staging: URL

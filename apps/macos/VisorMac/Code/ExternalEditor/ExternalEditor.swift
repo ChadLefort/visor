@@ -33,8 +33,7 @@ enum ExternalEditorKind: String, Codable, CaseIterable, Identifiable {
 
   var installed: Bool { self == .system || app != nil }
 
-  // oxlint-disable-next-line visor/comments -- Multiplexer Links, not Neovim, handles multiplexer-links://nvim
-  /// Neovim opens through Multiplexer Links, so its app's icon isn't Neovim's and it shows its own mark instead.
+  // oxlint-disable-next-line visor/comments -- Neovim opens through Multiplexer Links, whose icon isn't Neovim's, so it shows its own mark instead
   var appIcon: NSImage? {
     guard self != .neovim, let app else { return nil }
 
@@ -201,8 +200,7 @@ enum ExternalEditor {
     origin.host()?.trimmingCharacters(in: CharacterSet(charactersIn: "[]")).lowercased()
   }
 
-  // oxlint-disable-next-line visor/comments -- ProcessInfo.hostName blocks on a name lookup that can take seconds
-  /// Loopback names answer without the computer's own name, which takes a blocking lookup to read.
+  // oxlint-disable-next-line visor/comments -- loopback names answer first, since ProcessInfo.hostName blocks on a name lookup that can take seconds
   nonisolated static func isThisMac(_ origin: URL) -> Bool {
     guard let name = hostName(origin) else { return false }
 
@@ -276,8 +274,7 @@ private struct EditorLaunch {
 
     try await workspace.open([URL(filePath: target.project)], withApplicationAt: finder, configuration: .init())
 
-    // oxlint-disable-next-line visor/comments -- macOS runs a .command file opened through its default app
-    // A file opens in the text editor, never through its own association, which could run a .command file.
+    // oxlint-disable-next-line visor/comments -- macOS runs a .command file opened through its default app, so a file always opens in the text editor
     if let file = target.file, let text = workspace.urlForApplication(toOpen: .plainText) {
       try await workspace.open([URL(filePath: file)], withApplicationAt: text, configuration: .init())
     }
@@ -308,8 +305,7 @@ private struct EditorLaunch {
   }
 
   private func zedArguments(ssh: String?) -> [String] {
-    // oxlint-disable-next-line visor/comments -- Zed's CLI takes a single ssh:// path
-    // Zed takes one SSH path, so a file opens alone and Zed picks its window.
+    // oxlint-disable-next-line visor/comments -- Zed's CLI takes a single ssh:// path, so a file opens alone and Zed picks its window
     if let ssh, let file = target.file {
       return ["ssh://\(ssh)\(Self.uriPath(file))\(target.line.map { ":\($0):1" } ?? "")"]
     }

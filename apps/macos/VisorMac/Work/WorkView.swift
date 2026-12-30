@@ -136,8 +136,7 @@ struct WorkView: View {
     .onChange(of: dashboard?.projects) { moves.settle() }
     .onChange(of: dashboard.map(RowMoves.Ordering.init)) { rows.settle($1) }
     .pageTools {
-      // oxlint-disable-next-line visor/comments -- macOS popover placement near the window edge
-      // The filter before the search field, so its popover opens inside the window rather than past its edge.
+      // oxlint-disable-next-line visor/comments -- before the search field, so its popover opens inside the window rather than past its edge
       if (listed?.menu ?? []).showsMenu(chosen: chosen) {
         PageTool {
           ConversationFilterMenu(label: "Filter work", headings: listed?.menu ?? [], chosen: $chosen)

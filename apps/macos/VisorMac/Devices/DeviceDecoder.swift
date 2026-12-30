@@ -63,9 +63,7 @@ actor DeviceDecoder {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- VideoToolbox decodes synchronously without the asynchronous flag
-/// Where the decoder's callback leaves its frame; it runs before the decode call returns, as the frame is decoded
-/// without the asynchronous flag.
+// oxlint-disable-next-line visor/comments -- VideoToolbox decodes synchronously without the asynchronous flag, so the callback leaves its frame here before the decode call returns
 nonisolated private final class DecodedFrame: @unchecked Sendable {
   var surface: IOSurface?
 }

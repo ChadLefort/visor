@@ -163,8 +163,7 @@ struct PullFilesView: View {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- SwiftUI keeps a section's header pinned while its rows show
-  // A section's header stays pinned while any of its lines show, so the first header on screen is the file being read.
+  // oxlint-disable-next-line visor/comments -- a section's header stays pinned while any of its lines show, so the first header on screen is the file being read
   private var current: String? { picked ?? files?.first { onScreen.contains($0.path) }?.path }
 
   private func fileHeader(_ file: PatchFile, toggle: @escaping () -> Void) -> some View {

@@ -1,13 +1,10 @@
 import Foundation
 
-// oxlint-disable-next-line visor/comments -- uBlock Origin Lite only takes settings from its own pages
-/// What Visor asks of uBlock Origin Lite, as scripts for a page of its own. Each answers with `UBlockSites`.
+// oxlint-disable-next-line visor/comments -- uBlock Origin Lite only takes settings from its own pages, so these scripts run in one and answer with `UBlockSites`
 public enum UBlockRules {
-  // oxlint-disable-next-line visor/comments -- uBlock clears every rule id outside this range when it updates
-  /// uBlock numbers its own rules below 5,000,000 and a person's from 9,000,000, and clears both on an update.
+  // oxlint-disable-next-line visor/comments -- uBlock numbers its own rules below 5,000,000 and a person's from 9,000,000, and clears both on an update
   private static let localRule = 7_000_000
-  // oxlint-disable-next-line visor/comments -- the priority uBlock gives a site it is off on
-  /// The same as uBlock gives a site it is off on, which no blocking rule reaches.
+  // oxlint-disable-next-line visor/comments -- the priority uBlock gives a site it is off on, which no blocking rule reaches
   private static let priority = 2_000_000
 
   private static let localAddresses =
@@ -20,9 +17,7 @@ public enum UBlockRules {
     address.absoluteString.range(of: localAddresses, options: [.regularExpression, .caseInsensitive]) != nil
   }
 
-  // oxlint-disable-next-line visor/comments -- uBlock's strict blocking swaps a page for one of its own
-  /// Leaves local addresses alone, and blocks what a page loads but never the page itself, which uBlock would replace
-  /// with a page of its own.
+  // oxlint-disable-next-line visor/comments -- leaves local addresses alone, and never blocks the page itself, which uBlock would replace with a page of its own
   public static func start() throws -> String {
     let rule: JSONValue = .object([
       "id": .number(Double(localRule)),

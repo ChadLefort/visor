@@ -5,8 +5,7 @@ import { isVisorPage, siteId } from './sites';
 import type { SiteList } from './sites';
 import fixture from './sites.fixtures.json';
 
-// oxlint-disable-next-line visor/comments -- Swift tests decode the same fixture
-// The iPhone app decodes the same answer in SitesTests.swift, so it has to stay what the server sends.
+// oxlint-disable-next-line visor/comments -- the iPhone app decodes this same fixture in SitesTests.swift, so it has to stay what the server sends
 fixture satisfies SiteList;
 
 test.each(rules.ids)('$address is the site $id', ({ address, id }) => {

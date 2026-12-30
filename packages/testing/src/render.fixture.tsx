@@ -24,9 +24,7 @@ export type RenderOptions = {
 // Raise Testing Library's 1 s default for waitFor/findBy so busy parallel runs don't flake.
 configure({ asyncUtilTimeout: 5000 });
 
-// oxlint-disable-next-line visor/comments -- React reads this global to know act() is in use
-// The `pure` build adds no hooks, so the preload can load this from inside one; React still needs to
-// know renders run inside act(), which the main build would have set up.
+// oxlint-disable-next-line visor/comments -- the `pure` build adds no hooks, so the preload can load this inside one, but React must then be told that renders run inside act()
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 export const testQueryClient = () =>
@@ -113,8 +111,7 @@ const settleHappyDom = () => {
 
   const { device, navigation, fetch: loads } = happyDom.data.happyDOM.settings;
 
-  // oxlint-disable-next-line visor/comments -- happy-dom says light unless told
-  // Dark, so Auto, the default theme, draws One Dark as in the browser tests.
+  // oxlint-disable-next-line visor/comments -- happy-dom says light unless told; dark makes Auto, the default theme, draw One Dark as in the browser tests
   device.prefersColorScheme = 'dark';
 
   navigation.disableMainFrameNavigation = true;

@@ -150,9 +150,7 @@ final class SidebarSlide {
 
   func clearSplitAutosave() { splitView?.dropSidebarAutosave() }
 
-  // oxlint-disable-next-line visor/comments -- unfolding gives the details drawer room back from the sidebar's open width
-  /// The open width can change mid-slide, as unfolding the column lets an open details drawer take room back from it,
-  /// so the expand cleanup waits for the column to reach the width it now has.
+  // oxlint-disable-next-line visor/comments -- unfolding lets an open details drawer take room back from the open width mid-slide, so cleanup waits for the width it now has
   func follow(openWidth: CGFloat) {
     lastOpenWidth = openWidth
 
@@ -425,9 +423,7 @@ extension SidebarSlide {
     splitView = foundSplit
     sidebarWrapper = foundWrapper
 
-    // oxlint-disable-next-line visor/comments -- NavigationSplitView paints an AppKit glass backdrop inside its sidebar column
-    // Keep the split column as an invisible geometry holder so SidebarLayerHost owns the stationary sidebar surface
-    // without shrinking or clipping its list when the column folds to the rail.
+    // oxlint-disable-next-line visor/comments -- NavigationSplitView paints glass inside its sidebar column, so it stays as invisible geometry and SidebarLayerHost draws the sidebar
     if let foundWrapper, sidebarHost != nil, foundWrapper.alphaValue != 0 {
       foundWrapper.alphaValue = 0
     }

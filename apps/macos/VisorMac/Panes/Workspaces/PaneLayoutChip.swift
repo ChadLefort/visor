@@ -37,8 +37,7 @@ struct PaneLayoutChip: View {
 }
 
 extension View {
-  // oxlint-disable-next-line visor/comments -- AppKit draws toolbar items above the window's content
-  /// The toolbar's items are drawn above the window's content, the modal's scrim included, so they dim themselves.
+  // oxlint-disable-next-line visor/comments -- AppKit draws toolbar items above the window's content, a modal's scrim included, so they dim themselves
   func underPaneMap() -> some View { underWindowModal() }
 }
 

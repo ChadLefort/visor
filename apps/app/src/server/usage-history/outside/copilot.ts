@@ -75,8 +75,7 @@ const createShutdownTotals = () => {
 
     totals.set(model, total);
 
-    // oxlint-disable-next-line visor/comments -- older Copilot CLI versions
-    // Older versions start a resumed session's totals from zero again.
+    // oxlint-disable-next-line visor/comments -- older Copilot CLI versions start a resumed session's totals from zero again
     return Object.values(spent).some((count) => count < 0) ? total : spent;
   };
 };
@@ -108,8 +107,7 @@ export const copilotLogs: SessionLogs = {
 
         recordsRequests = true;
 
-        // oxlint-disable-next-line visor/comments -- what Copilot's CLI writes to its logs
-        // A request can be recorded in several sessions' files, each time with the same accounting.
+        // oxlint-disable-next-line visor/comments -- Copilot's CLI can record a request in several sessions' files, each time with the same accounting
         const request = accounting ? `${accounting.sourceSessionId}:${accounting.sequence}` : id;
 
         return [{ ...said, id: request, model, usage: usageOf(tokens) }];

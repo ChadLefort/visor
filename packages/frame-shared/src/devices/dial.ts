@@ -48,8 +48,7 @@ export const cardPixels = (size: CardSize, scale: number) => {
   };
 };
 
-// oxlint-disable-next-line visor/comments -- must match frame cards.css layout
-// Mirrors the scale-1 layout dimensions in the frame's cards/cards.css.
+// oxlint-disable-next-line visor/comments -- must match the scale-1 layout dimensions in the frame's cards/cards.css
 const DIAL_PARTS = {
   padTop: 14,
   padSide: 18,

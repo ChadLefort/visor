@@ -120,9 +120,7 @@ final class InlineArtifactPage {
   private static func plain(_ link: String) -> String { link.removingPercentEncoding ?? link }
 }
 
-// oxlint-disable-next-line visor/comments -- WebKit gives each open page a process of its own
-/// Kept by the transcript rather than the rows, so a page scrolled away and back is as the owner left it. Each open
-/// page has a process of its own, so only the last few stay open off screen.
+// oxlint-disable-next-line visor/comments -- WebKit gives each open page a process, so only a few stay open; the transcript keeps them so one scrolled back is as the owner left it
 final class InlineArtifactPages {
   private static let most = 4
   private static let all: NSHashTable<InlineArtifactPages> = {

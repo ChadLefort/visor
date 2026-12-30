@@ -199,9 +199,7 @@ private struct ReorderItem: ViewModifier {
           reorder.frames[id] = $0
         }
         .scaleEffect(held && !reduceMotion ? 1.03 : 1)
-        // oxlint-disable-next-line visor/comments -- SwiftUI reports measured frames a layout pass late
-        // Offset from the frame it has in this very pass, sliding or not, so the held item stays under the pointer while
-        // its slot moves beneath it; a measured frame arrives a pass late and would make it hop.
+        // oxlint-disable-next-line visor/comments -- SwiftUI reports measured frames a layout pass late, which would make the held item hop, so this reads its frame in this very pass
         .visualEffect { content, proxy in
           let now = proxy.frame(in: .named(space)).origin
 

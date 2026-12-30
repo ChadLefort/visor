@@ -10,8 +10,7 @@ import * as z from 'zod/mini';
 
 import { areFew } from './limits';
 
-// oxlint-disable-next-line visor/comments -- where pi-claude-code keeps this
-/** Where pi-claude-code keeps the reply as Claude sent it, to replay it word for word. */
+// oxlint-disable-next-line visor/comments -- where pi-claude-code keeps the reply as Claude sent it, to replay it word for word
 const REPLAY_RECORD = 'claude-code.native-assistant.v1';
 
 const JsonObjectSchema = z.custom<JsonObject>(
@@ -160,8 +159,7 @@ type AskedMessage = z.infer<typeof MessageSchema>;
 
 type AskedReply = Extract<AskedMessage, { role: 'assistant' }>;
 
-// oxlint-disable-next-line visor/comments -- how pi-ai's OpenAI Responses adapters replay thinking
-// They send a thinking block's parsed signature as an item of its own, whatever type it names.
+// oxlint-disable-next-line visor/comments -- pi-ai's OpenAI Responses adapters send a thinking block's parsed signature as an item of its own, whatever type it names
 const SENDS_SIGNATURES: ReadonlySet<Api> = new Set([
   'openai-responses',
   'openai-codex-responses',
@@ -177,8 +175,7 @@ const ReasoningSchema = z.object({
   status: z.nullish(z.enum(['in_progress', 'completed', 'incomplete'])),
 });
 
-// oxlint-disable-next-line visor/comments -- how two of pi-ai's adapters replay thinking
-// openai-completions sends the JSON in a signature on as it is, and pi-messages sends whole messages.
+// oxlint-disable-next-line visor/comments -- pi-ai's openai-completions sends the JSON in a signature on as it is, and pi-messages sends whole messages
 const SENDS_DETAILS: ReadonlySet<Api> = new Set(['openai-completions', 'pi-messages']);
 
 const detail = {

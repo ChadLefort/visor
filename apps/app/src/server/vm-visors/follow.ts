@@ -26,8 +26,7 @@ const eventsOf = async (guest: Guest) => {
     .pipeThrough(new EventSourceParserStream({ maxBufferSize: ANSWER_BYTES }));
 };
 
-// oxlint-disable-next-line visor/comments -- the VM's dashboard keeps an archived chat for as long as it runs
-/** A chat that left its VM's list while it still exists there: archived, and done running. */
+// oxlint-disable-next-line visor/comments -- the VM's dashboard keeps an archived chat for as long as it runs, so one that left the list but still exists is archived and done
 const leftList = (chat: Ticket): Ticket => ({
   archivedAt: new Date().toISOString(),
   ...chat,

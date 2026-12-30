@@ -112,8 +112,7 @@ export const useInlineReport = (
     reported: size !== undefined,
     tooTall,
     cut: tooTall || size?.wide === true,
-    // oxlint-disable-next-line visor/comments -- CSS viewport units follow the frame's height
-    // A page of 100vh would come back taller each time if it started at the height it last had.
+    // oxlint-disable-next-line visor/comments -- CSS viewport units follow the frame's height, so a 100vh page started at its last height would come back taller each time
     frameHeight: shownHeight(size?.height),
     held: size ? undefined : held,
   };

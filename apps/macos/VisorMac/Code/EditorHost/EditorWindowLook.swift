@@ -8,8 +8,7 @@ enum EditorWindowLook {
   }
 
   static func clear(_ web: WKWebView) {
-    // oxlint-disable-next-line visor/comments -- WKWebView has no public setting to stop its opaque background
-    // A Mac web view paints an opaque backdrop under its page, and only this key turns it off.
+    // oxlint-disable-next-line visor/comments -- a WKWebView paints an opaque backdrop under its page, and with no public setting for it, only this key turns it off
     web.setValue(false, forKey: "drawsBackground")
     web.underPageBackgroundColor = .clear
   }

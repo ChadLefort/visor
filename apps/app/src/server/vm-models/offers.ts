@@ -50,8 +50,7 @@ const FROM_PACKAGE = `${PACKAGE_NOT_IN_VM}, because it could run its own tools o
 
 const NOT_SET_UP = 'This model isn’t set up in Visor on your computer. Pick another model.';
 
-// oxlint-disable-next-line visor/comments -- a Pi package's provider can be an agent with its own tools
-/** Why a VM can't use a provider here: only ones known to run no tools on this computer answer it. */
+// oxlint-disable-next-line visor/comments -- a Pi package's provider can be an agent with its own tools, so a VM gets only ones known to run none on this computer
 export const refusedForVm = (
   { fromPackage }: Pick<OfferState, 'fromPackage'>,
   model: { provider: string },

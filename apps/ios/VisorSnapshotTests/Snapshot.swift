@@ -27,9 +27,7 @@ func assertLook(
   let traits = UITraitCollection {
     $0.userInterfaceStyle = .dark
     $0.displayScale = scene.screen.scale
-    // oxlint-disable-next-line visor/comments -- the simulator inherits the Mac display's gamut
-    // Left unset, the gamut follows the Mac's display: Display P3 draws 16-bit extended-range images whose
-    // saturated pixels no longer compare with the sRGB reference images.
+    // oxlint-disable-next-line visor/comments -- unset, the gamut follows the Mac's display, and Display P3's 16-bit images no longer compare with the sRGB references
     $0.displayGamut = .SRGB
   }
   let layout: SwiftUISnapshotLayout =

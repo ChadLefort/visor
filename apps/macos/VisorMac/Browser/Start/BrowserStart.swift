@@ -86,8 +86,7 @@ struct StartStop: Identifiable, Hashable {
   static func id(_ section: NewTab.SectionID, _ url: String) -> String { "\(section.rawValue) \(url)" }
 }
 
-// oxlint-disable-next-line visor/comments -- SwiftUI buttons take keyboard focus only with Keyboard Navigation on in System Settings
-/// Takes the keys for the page's tiles, buttons and rows, which SwiftUI gives none while Keyboard Navigation is off.
+// oxlint-disable-next-line visor/comments -- SwiftUI buttons take keyboard focus only with Keyboard Navigation on in System Settings, so this takes the keys for them
 final class StartKeysView: NSView, VimJumpingTarget {
   let start: BrowserStart
   var open: (String) -> Void = { _ in }

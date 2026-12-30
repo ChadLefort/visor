@@ -26,8 +26,7 @@ const draw = (doc: string, cursor = doc.length) => {
     decorations.between(0, doc.length, (from, to, decoration) => {
       const spec = decoration.spec as { class?: string; widget?: unknown };
 
-      // oxlint-disable-next-line visor/comments -- @codemirror/language's syntaxHighlighting generates its mark classes
-      // Syntax colors come as marks with generated classes; only the composer's own count here.
+      // oxlint-disable-next-line visor/comments -- @codemirror/language gives syntax colors generated classes; only the composer's own marks count here
       if (spec.class && !spec.class.startsWith('cm-md')) return;
 
       const kind = spec.class ?? (spec.widget ? 'bullet' : 'hidden');

@@ -34,15 +34,13 @@ const stepped = <T, F>(steps: (T & { ms: number })[], frame: (step: T) => F) => 
 const BLINK = stepped(blinkFrames(), ({ lid }) => ({ transform: lidAt(lid) }));
 const SCAN = stepped(scanSteps(), ({ x }) => ({ x }));
 
-// oxlint-disable-next-line visor/comments -- the startup screen is in the server's HTML, before any script runs
-// The scan is CSS, so the startup screen's mascot looks around before the app's script runs.
+// oxlint-disable-next-line visor/comments -- CSS, because the startup screen is in the server's HTML and its mascot looks around before any script runs
 export const SCAN_CSS = `@media (prefers-reduced-motion: no-preference){.mascot-scanning:not([data-awake='false']) .mascot-pupil{animation:mascot-scan ${SCAN.total}ms infinite}}
 @keyframes mascot-scan{${SCAN.frames.map(({ offset, x }) => `${(offset * 100).toFixed(3)}%{translate:${String(x)}px 0;animation-timing-function:step-end}`).join('')}}`;
 
 export const cancelAll = (animations: (Animation | undefined)[]) => {
   for (const animation of animations) {
-    // oxlint-disable-next-line visor/comments -- Web Animations rejects finished on cancel
-    // Cancelling rejects `finished`, which nothing here waits on.
+    // oxlint-disable-next-line visor/comments -- cancelling rejects `finished`, which nothing here waits on
     animation?.finished.catch(() => {});
     animation?.cancel();
   }

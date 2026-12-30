@@ -180,8 +180,7 @@ const LANDING_MS = 10 * 60_000;
 const PASSING_FAILURE =
   /no space left|disk quota exceeded|unable to create|permission denied|read-only file system|died of signal/i;
 
-// oxlint-disable-next-line visor/comments -- git translates its messages to the locale
-// Untranslated, since what went wrong is read from git's English stderr.
+// oxlint-disable-next-line visor/comments -- git translates its messages to the locale, and what went wrong is read from its English stderr
 const landingGit = async (args: readonly string[]) => {
   const ran = await captureGit(args, {
     stderr: 'pipe',

@@ -113,9 +113,7 @@ struct RouterTests {
     #expect(app.paletteOpen)
   }
 
-  // oxlint-disable-next-line visor/comments -- hosted tests share the simulator app's defaults
-  /// The tests run inside the app, so whatever the simulator's Visor last saved, the tab bar's places
-  /// above all, goes first. `PlaceStore.shared` read its defaults once already, so it's reset as well.
+  // oxlint-disable-next-line visor/comments -- hosted tests share the simulator app's saved defaults, which PlaceStore.shared has already read once, so both are reset
   private func fixtureApp() throws -> AppModel {
     UserDefaults.standard.removePersistentDomain(forName: try #require(Bundle.main.bundleIdentifier))
     PlaceStore.shared.reset()

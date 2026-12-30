@@ -13,8 +13,7 @@ public enum PromptKind: Sendable {
   case picker, field
 }
 
-// oxlint-disable-next-line visor/comments -- the web's input counts its selection in UTF-16 units
-// The cursor and anchor count UTF-16 units, as the web's do.
+// oxlint-disable-next-line visor/comments -- the cursor and anchor count UTF-16 units, as the web's input does
 public struct PromptState: Sendable, Equatable {
   public var text: String
   public var cursor: Int

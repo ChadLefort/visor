@@ -20,8 +20,7 @@ export const preloadable = <Props extends object>(
         return component;
       },
       (error: unknown) => {
-        // oxlint-disable-next-line visor/comments -- React renders again when a promise it waits on rejects
-        // A new import on that render would fail and render again, so a shown one keeps its failure.
+        // oxlint-disable-next-line visor/comments -- React renders again when a promise it waits on rejects, and a new import then would fail again, so a shown one keeps its failure
         if (!shown) loading = undefined;
 
         throw error;

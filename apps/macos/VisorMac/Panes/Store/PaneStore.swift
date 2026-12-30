@@ -17,9 +17,7 @@ final class PaneStore {
   var workspaces: [PaneWorkspace] { didSet { changed() } }
   var shownID: String { didSet { changed() } }
   private(set) var bar: PaneBar
-  // oxlint-disable-next-line visor/comments -- Observation invalidates every reader of a property on any write to it
-  /// The parts of the shown tab that the window's frame, sidebar and menus follow, kept apart from its shares so a
-  /// divider drag redraws only the panes.
+  // oxlint-disable-next-line visor/comments -- Observation invalidates every reader of a property on any write, so this is kept apart from the shares and a divider drag redraws only the panes
   private(set) var outline: PaneOutline
   var models: [PaneID: PaneModel]
   private(set) var active: PaneModel

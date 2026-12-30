@@ -11,9 +11,7 @@
       Int(NSPageDownFunctionKey): "PageDown",
     ].merging((1...12).map { (Int(NSF1FunctionKey) + $0 - 1, "F\($0)") }) { name, _ in name }
 
-    // oxlint-disable-next-line visor/comments -- matches the DOM KeyboardEvent.key format
-    /// A press as the shared keys write it: a held letter lowercase with Shift spelled out, a plain one carrying
-    /// Shift in its case, as `event.key` does on the web.
+    // oxlint-disable-next-line visor/comments -- as the shared keys write it: a held letter lowercase with Shift spelled out, a plain one with Shift in its case like `event.key`
     init?(_ event: NSEvent) {
       guard let typed = event.charactersIgnoringModifiers, let scalar = typed.unicodeScalars.first else { return nil }
 

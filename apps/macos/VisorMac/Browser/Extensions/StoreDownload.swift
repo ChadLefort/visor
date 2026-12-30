@@ -47,8 +47,7 @@ enum StoreDownload {
   private static func data(from address: URL) async throws -> Data {
     var request = URLRequest(url: address)
 
-    // oxlint-disable-next-line visor/comments -- URLSession fills these in from the Mac
-    // Without these, URLSession sends this Mac's languages and system version.
+    // oxlint-disable-next-line visor/comments -- without these, URLSession sends this Mac's languages and system version
     request.setValue("Visor", forHTTPHeaderField: "User-Agent")
     request.setValue("en", forHTTPHeaderField: "Accept-Language")
 

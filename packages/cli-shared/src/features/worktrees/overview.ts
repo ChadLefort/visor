@@ -59,8 +59,7 @@ export const runningServices = (status: ManagedResult<'status'> | undefined) => 
   ...new Set(status?.services.map((endpoint) => endpoint.service)),
 ];
 
-// oxlint-disable-next-line visor/comments -- every visor and repository on this machine writes to the one route directory
-// Route files are shared by every repository's worktrees, so live ones elsewhere aren't orphans.
+// oxlint-disable-next-line visor/comments -- every repository's worktrees share the one route directory, so live routes elsewhere aren't orphans
 const keysInUseElsewhere = async () => {
   const routings = await Promise.all(
     (await runningWorkspaces()).map(({ workspace }) =>
@@ -250,8 +249,7 @@ export const staleLabel = ({ reason, workspace, key }: StaleRoutes) =>
     ? `Routes from an unknown worktree ${key.slice(0, 8)}`
     : `${reason === 'gone' ? 'Orphaned' : 'Stale'} routes from ${basename(workspace ?? key)}`;
 
-// oxlint-disable-next-line visor/comments -- another run can write a route file of the same name after the overview loads
-/** Removes what is still stale in a group the overview showed, since a run may have taken its names since. */
+// oxlint-disable-next-line visor/comments -- removes only what is still stale, since another run may have taken a route file's name after the overview loaded
 export const removeStale = async (
   managed: ManagedClient,
   repo: string,

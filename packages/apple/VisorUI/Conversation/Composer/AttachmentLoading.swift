@@ -21,7 +21,6 @@ struct PickedMovie: Transferable {
   }
 
   // oxlint-disable-next-line visor/comments -- PhotosPicker deletes the transferred file once handed over
-  // The picker deletes its copy once it's handed over.
   static func keep(_ file: URL) throws -> PickedMovie {
     let directory = FileManager.default.temporaryDirectory.appending(path: "picked-\(UUID().uuidString)")
 

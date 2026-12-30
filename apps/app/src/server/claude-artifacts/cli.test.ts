@@ -61,8 +61,7 @@ const fakeClaude = async () => {
   await chmod(command, 0o700);
   await writeFile(join(dir, 'status'), '{"loggedIn":true}');
   process.env.PI_CLAUDE_CODE_COMMAND = command;
-  // oxlint-disable-next-line visor/comments -- pi-claude-code keeps the provider env at module level
-  // A provider auth check earlier in this process can pin another Claude Code over process.env.
+  // oxlint-disable-next-line visor/comments -- pi-claude-code keeps its env at module level, so an earlier auth check in this process can pin another Claude Code over process.env
   expect(claudeCodeEnv().PI_CLAUDE_CODE_COMMAND).toBe(command);
 
   const reply = async (stdout: string, { code = 0, stderr = '' } = {}) => {

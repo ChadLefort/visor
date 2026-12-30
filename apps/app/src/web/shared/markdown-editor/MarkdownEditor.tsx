@@ -126,8 +126,7 @@ type Mention = { query: string; start: number; top: number; left: number };
 
 const MENTION_WIDTH = 240;
 
-// oxlint-disable-next-line visor/comments -- CodeMirror's behavior
-// A new measure replaces a waiting one with the same key, so closing can drop one about to open.
+// oxlint-disable-next-line visor/comments -- CodeMirror replaces a waiting measure that has the same key, so closing can drop one about to open
 const MENTION_MEASURE = 'mention';
 
 const findMention = (view: EditorView, show: (mention: Mention | undefined) => void) => {

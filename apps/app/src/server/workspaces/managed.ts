@@ -39,8 +39,7 @@ type WorkspaceRequest = {
   services: string[];
 };
 
-// oxlint-disable-next-line visor/comments -- storage buckets and the like may allow only localhost
-// A proxy name is also served at localhost.
+// oxlint-disable-next-line visor/comments -- a proxy name is also served at localhost, as storage buckets and the like may allow only that
 const endpoints = (services: ManagedEndpoint[], catalog: ManagedService[]): TicketService[] =>
   services.map(({ service, origin, port }) => {
     const kind = catalog.find(({ id }) => id === service)?.kind;
@@ -364,8 +363,7 @@ const prepareInput = async (
       branch: request.branch,
       ...(base ? { base } : {}),
       setupFiles: [...new Set([...(settings.managedSetupFiles ?? []), ...files])],
-      // oxlint-disable-next-line visor/comments -- the visor CLI refuses to rename a worktree's existing host
-      // A worktree that's already checked out keeps the name its dev servers answer at.
+      // oxlint-disable-next-line visor/comments -- the visor CLI refuses to rename a worktree's existing host, so a checked-out one keeps the name its dev servers answer at
       host: checkedOut ? undefined : ticketHost(item),
       mode: 'host' as const,
     };
@@ -441,8 +439,7 @@ const prepare = async (
   const live =
     existing?.workspace && (await isWorktree(existing.workspace)) ? existing.workspace : undefined;
 
-  // oxlint-disable-next-line visor/comments -- git refuses to check a branch out in a second worktree
-  // A branch already checked out, in a worktree Visor made or one made by hand, is where work moves.
+  // oxlint-disable-next-line visor/comments -- git refuses to check a branch out in a second worktree, so work moves to the one that has it, Visor's or made by hand
   const { branch, checkedOut } = await chooseBranch(state, asked);
   const request = { ...asked, branch };
 

@@ -172,16 +172,14 @@ type Step = {
   act: Act;
 };
 
-// oxlint-disable-next-line visor/comments -- a skip link is off screen until it has focus
-// What a press can't reach, like a skip link that shows only on focus, still answers its own click.
+// oxlint-disable-next-line visor/comments -- what a press can't reach, like a skip link that is off screen until it has focus, still answers its own click
 const press = async ({ scope, cdp, current, world, objectId, act }: Step) => {
   const aim = await aimAt(cdp, objectId, true);
 
   if ('x' in aim) {
     const pressed = await pressAt(cdp, world, aim);
 
-    // oxlint-disable-next-line visor/comments -- a frame keeps its input from the page around it
-    // Nothing on the page heard it, so it may have gone into a frame that slid in, and trying again could repeat it.
+    // oxlint-disable-next-line visor/comments -- a frame keeps its input from the page, so the press may have gone into one that slid in, and trying again could repeat it
     if (pressed === 'unseen') {
       throw refused('covered', ' It may have gone into a frame there, so it wasn’t tried again.');
     }
@@ -221,8 +219,7 @@ const withoutPicker = async <T>(cdp: Cdp, work: () => Promise<T>) => {
   try {
     return await work();
   } finally {
-    // oxlint-disable-next-line visor/comments -- DevTools sessions are shared in the Mac app
-    // The Mac app's pages share one session, which would otherwise keep the owner's own file pickers shut.
+    // oxlint-disable-next-line visor/comments -- the Mac app's pages share one DevTools session, which would otherwise keep the owner's own file pickers shut
     await cdp.send('Page.setInterceptFileChooserDialog', { enabled: false }).catch(() => {});
   }
 };

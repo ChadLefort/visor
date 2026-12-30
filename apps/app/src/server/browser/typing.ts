@@ -15,11 +15,7 @@ export const HOLDS_SECRET = `((field) => field.type === 'password' ||
   (field.getAttribute?.('autocomplete') || '').toLowerCase().split(/\\s+/)
     .some((word) => ${JSON.stringify(SECRET_HINTS)}.includes(word)))`;
 
-// oxlint-disable-next-line visor/comments -- what a script can and can't see of a closed shadow root
-/**
- * Says what the next key would go into. A closed shadow root hides its fields from every script but
- * one that starts inside it, so an element that could have one is handed back to be looked into.
- */
+// oxlint-disable-next-line visor/comments -- a closed shadow root hides its fields from scripts that start outside it, so an element that could have one is handed back to look into
 const FOCUSED = `function() {
   const own = [];
   for (let root = this.getRootNode(); root.host; root = root.host.getRootNode()) own.push(root);
@@ -114,7 +110,6 @@ const strikeAll = async (into: Typing, strokes: readonly Stroke[]) => {
 
     await strike(into.cdp, stroke);
     // oxlint-disable-next-line visor/comments -- editors read the selection on the next frame
-    // Editors read where the cursor went on the next frame.
     await drawn(into);
   }
 
@@ -125,8 +120,7 @@ export const pressKeys = async (into: Typing, strokes: readonly Stroke[]) => {
   try {
     return await strikeAll(into, strokes);
   } catch (error) {
-    // oxlint-disable-next-line visor/comments -- a popup closes itself on the key that answers it
-    // A key can close the page it goes to, like a sign-in popup.
+    // oxlint-disable-next-line visor/comments -- a key can close the page it goes to, like a sign-in popup
     if (error instanceof ConnectionClosed) return undefined;
 
     throw error;

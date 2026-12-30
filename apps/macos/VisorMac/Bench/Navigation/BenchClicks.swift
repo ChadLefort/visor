@@ -7,9 +7,7 @@
     let lit: () -> Bool
   }
 
-  // oxlint-disable-next-line visor/comments -- a display link can call before SwiftUI lays a change out
-  /// When what a click changed was on screen: the frame after the one that first saw it, since the first can come
-  /// before the change is laid out.
+  // oxlint-disable-next-line visor/comments -- a display link can call before SwiftUI lays a change out, so this takes the frame after the one that first saw it
   private struct BenchMark {
     private var seen = false
     private(set) var at: CFTimeInterval?
@@ -96,8 +94,7 @@
 
         guard settles else { return now - arrived < Self.quiet }
 
-        // oxlint-disable-next-line visor/comments -- a display link can call before the run loop ends a long stretch
-        // A stretch still running isn't in `lastBusy` yet, so quiet counts once the next frame finds it too.
+        // oxlint-disable-next-line visor/comments -- a display link can call before the run loop ends a long stretch, so quiet counts once the next frame finds it too
         let quiet = now - max(meter.lastBusy, answered, arrived) >= Self.quiet
 
         defer { quietBefore = quiet }

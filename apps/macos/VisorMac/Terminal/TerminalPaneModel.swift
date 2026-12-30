@@ -127,8 +127,7 @@ final class TerminalPaneModel {
     Task { await SystemLinks.open(SitesService.reachable(link, from: client)) }
   }
 
-  // oxlint-disable-next-line visor/comments -- macOS runs programs, and what opens in Terminal, when they are opened
-  /// Opens a file as Finder would, but only shows one that would run.
+  // oxlint-disable-next-line visor/comments -- macOS runs programs, and what opens in Terminal, when they're opened, so those are only shown in Finder
   private static func openFile(_ file: URL) {
     let file = file.resolvingSymlinksInPath()
     let app = NSWorkspace.shared.urlForApplication(toOpen: file)
@@ -263,8 +262,7 @@ final class TerminalPaneModel {
     open(app)
   }
 
-  // oxlint-disable-next-line visor/comments -- the server keeps a pane shell with no subscriber and replays it
-  /// Stops showing the terminal. A pane's own shell stays on the server, which replays it to the next `open`.
+  // oxlint-disable-next-line visor/comments -- the server keeps a pane's own shell with no subscriber and replays it to the next `open`
   func detach() {
     run += 1
     opening = nil
@@ -320,9 +318,7 @@ final class TerminalPaneModel {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- a server refuses a signed-out client as it refuses a shell it no longer has
-  /// A refusal reads the same whether the shell is gone or the server won't answer this client at all. In the
-  /// second case no new shell is named either, and the pane keeps the one it had for when the server answers.
+  // oxlint-disable-next-line visor/comments -- a server refuses a signed-out client as it does a lost shell, so if no new shell is named either, the pane keeps the one it had
   private func keepLost() {
     guard let lost, case .own(nil, let place) = shell else { return }
 
@@ -345,9 +341,7 @@ final class TerminalPaneModel {
     return .shell(id, on: nil)
   }
 
-  // oxlint-disable-next-line visor/comments -- the server answers 409 once it holds as many pane shells as it allows
-  /// The server refuses a shell past its limit with 409. A closed pane's shell, kept for Reopen Closed Pane, then
-  /// gives its room up.
+  // oxlint-disable-next-line visor/comments -- the server answers 409 at its limit of pane shells, so a closed pane's shell, kept for Reopen Closed Pane, gives up its room
   private func named(_ client: VisorClient, at place: PaneShellPlace) async throws -> String {
     do {
       return try await ShellConnection.startPaneShell(client, in: place, host: PaneInstall.id, agent: agent)
@@ -385,9 +379,7 @@ final class TerminalPaneModel {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- the server answers 400 or 404 for a shell it no longer has
-  /// The server refuses a shell it no longer has, as after it restarted, and a pane's own shell then starts again
-  /// where it was. A shell that was never seen live and is refused is a real failure, and stays one.
+  // oxlint-disable-next-line visor/comments -- the server answers 400 or 404 for a shell it lost, as after a restart, so it starts again in place; one never seen live is a real failure
   private func changed(_ session: TerminalSession, wasBusy: Bool) {
     if wasBusy, session.foreground?.busy == false, !watched { finished = true }
 

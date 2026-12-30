@@ -2,9 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '@visor/testing/browser/browser.fixture';
 import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
-// oxlint-disable-next-line visor/comments -- happy-dom has no layout or touch
-// What a search keeps and clears is in PageSearch.test.tsx; this keeps where it docks and expands,
-// taps on its menus, and how a stack lines up.
+// oxlint-disable-next-line visor/comments -- docking, taps and how a stack lines up need layout and touch; what a search keeps and clears is in PageSearch.test.tsx
 
 const phone = 390;
 const FIELD = '.page-search input[type=search], .mobile-filter-bar input[type=search]';

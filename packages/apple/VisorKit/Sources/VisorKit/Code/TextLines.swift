@@ -1,7 +1,5 @@
 extension StringProtocol {
-  // oxlint-disable-next-line visor/comments -- Swift reads a Windows line ending as one character
-  /// The text's lines, without their endings. Splitting at `"\n"` leaves lines with Windows endings in one piece,
-  /// since Swift counts `"\r\n"` as a character of its own.
+  // oxlint-disable-next-line visor/comments -- Swift reads a Windows line ending as one character, so splitting at a plain newline would leave those lines in one piece
   public var textLines: [SubSequence] {
     split(omittingEmptySubsequences: false) { $0 == "\n" || $0 == "\r\n" }
   }

@@ -1,11 +1,7 @@
 #if DEBUG
   import AppKit
 
-  // oxlint-disable-next-line visor/comments -- CVDisplayLink/NSView display link timing semantics
-  /// The main window's display link, which calls once for each refresh the main thread is free to take. The time
-  /// between two calls is a frame's duration: one refresh while the app keeps up, and a whole number more when the
-  /// main thread was busy past one. So it counts layout and drawing on the main thread, which is where the app's own
-  /// work runs, and not a frame the render server or the GPU presented late.
+  // oxlint-disable-next-line visor/comments -- the link calls only when the main thread is free, so it counts frames the app's own work made late, not the render server or GPU
   final class BenchFrames: NSObject {
     private(set) var refresh: Double = 0
     private var link: CADisplayLink?
@@ -18,8 +14,7 @@
 
       let link = view.displayLink(target: self, selector: #selector(tick))
 
-      // oxlint-disable-next-line visor/comments -- a running display link wakes the CPU each refresh
-      // Paused whenever nothing waits on it, so the link's own wakeups stay out of the idle readings.
+      // oxlint-disable-next-line visor/comments -- a running display link wakes the CPU each refresh, so it pauses to keep its wakeups out of the idle readings
       link.isPaused = true
       link.add(to: .main, forMode: .common)
       self.link = link

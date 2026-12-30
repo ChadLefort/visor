@@ -16,14 +16,12 @@ data class Placement(val left: Float, val top: Float, val right: Float, val bott
 object PhotoFit {
   fun portrait(width: Int, height: Int) = height > width
 
-  // oxlint-disable-next-line visor/comments -- mirrors the shared TypeScript rule
-  /** `framePhotoCovers` in `@visor/frame-shared/wire/frame`, tested against its `FIT_CASES`. */
+  // oxlint-disable-next-line visor/comments -- mirrors `framePhotoCovers` in @visor/frame-shared/wire/frame, tested against its `FIT_CASES`
   fun covers(width: Int, height: Int, boxWidth: Int, boxHeight: Int): Boolean {
     val scale = max(boxWidth / width.toFloat(), boxHeight / height.toFloat())
     val across = 1 - boxWidth / (width * scale)
     val down = 1 - boxHeight / (height * scale)
-    // oxlint-disable-next-line visor/comments -- float rounding quirk
-    // In floats a crop of exactly the limit comes out a hair over it.
+    // oxlint-disable-next-line visor/comments -- in floats a crop of exactly the limit comes out a hair over it
     return across <= PHOTO_CROP_LIMIT + 1e-4f && down <= PHOTO_CROP_LIMIT + 1e-4f
   }
 

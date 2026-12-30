@@ -5,8 +5,7 @@ final class LinkedInstanceTests: DemoTestCase {
   func testLinkedSwitch() throws {
     try launchShowingGLaDOS()
 
-    // oxlint-disable-next-line visor/comments -- the demo's meetings fill Home's three rows
-    // Home shows only the three most urgent needs, which GLaDOS's demo fills with meetings timed from its start.
+    // oxlint-disable-next-line visor/comments -- Home shows only the three most urgent needs, which the demo fills with meetings timed from its start
     let all = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'All '")).firstMatch
 
     XCTAssertTrue(all.waitForExistence(timeout: 10), "GLaDOS's Home has no All")

@@ -1,6 +1,4 @@
-// oxlint-disable-next-line visor/comments -- timings measured on the simulator
-// Seconds each class took on its last measured full run, so the shards take about as long as each
-// other. A class missing here still runs, in the shard that takes whatever the others don't name.
+// oxlint-disable-next-line visor/comments -- seconds on the simulator in the last measured full run, to even out shards; a class missing here runs in the shard that takes the rest
 const CLASS_SECONDS: Record<string, number> = {
   TerminalTests: 266,
   GitTests: 191,

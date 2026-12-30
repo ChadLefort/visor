@@ -4,7 +4,6 @@
 
   extension BenchSuites {
     // oxlint-disable-next-line visor/comments -- the demo's --long-lists seeds the archived chats, tickets, pull requests and files these scroll
-    /// The sidebar's lists, long ones from the demo's `--long-lists`, scrolled with the wheel.
     static func sidebars(_ script: BenchScript) -> [BenchStep] {
       let unfolded = { (place: Place) in
         {

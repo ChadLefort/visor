@@ -189,9 +189,7 @@ final class HistorySwipe {
       }
 
       return true
-    // oxlint-disable-next-line visor/comments -- WKWebView steps its own history on the side buttons
-    // Both halves of the press are kept from the view under the pointer, so a web view (the editor, a site) doesn't
-    // also step its own history.
+    // oxlint-disable-next-line visor/comments -- WKWebView steps its own history on the side buttons, so both halves of the press are kept from the view under the pointer
     // oxlint-disable-next-line visor/comments -- AppKit numbers a mouse's side buttons 3 and 4
     case .otherMouseDown where [3, 4].contains(event.buttonNumber):
       guard let target = activeTarget(for: event, requireInsideStage: false) else { return true }
@@ -254,9 +252,7 @@ final class HistorySwipe {
 
     let lean = HistorySwipePhysics.lean(x: pendingX, y: pendingY)
 
-    // oxlint-disable-next-line visor/comments -- NSScrollView takes the rest of a gesture to its own thread once it begins
-    // Responsive scrolling keeps the rest of a gesture from the event monitor once a scroll view has its first
-    // events, so the transcript gets none until the gesture has picked a direction, then all of them in order.
+    // oxlint-disable-next-line visor/comments -- NSScrollView takes a gesture to its own thread once it has the first events, so they are held until it picks a direction, then sent in order
     guard lean != .undecided else {
       held.append(event)
 
@@ -301,8 +297,7 @@ final class HistorySwipe {
     return false
   }
 
-  // oxlint-disable-next-line visor/comments -- Chromium answers a few events into the gesture
-  /// The picture of the page is taken while the page is still being asked, so the stage has it when the swipe comes.
+  // oxlint-disable-next-line visor/comments -- Chromium answers a few events into the gesture, so the picture is taken while it's still being asked and is ready when the swipe comes
   private func makeOffer(_ target: HistorySwipeTarget, web: NSView, direction: HistoryDirection, travel: Travel) {
     guard let page = target.model.values.pageHistory else { return }
 
@@ -438,8 +433,7 @@ final class HistorySwipe {
     case .ended, .cancelled:
       finishGesture(at: event.timestamp, cancelled: event.phase == .cancelled)
 
-      // oxlint-disable-next-line visor/comments -- Chromium keeps a scroll open until it sees its end
-      // A page that saw the gesture begin has to see it end too.
+      // oxlint-disable-next-line visor/comments -- Chromium keeps a scroll open until it sees its end, so a page that saw the gesture begin has to see it end too
       return active.overPage
     default:
       return false
@@ -509,8 +503,7 @@ final class HistorySwipe {
       if stage.isAnimatingOrActive {
         stage.tearDown()
       } else if model.isPage, webPage(in: pane, on: stage) != nil {
-        // oxlint-disable-next-line visor/comments -- the window server takes a picture only asynchronously
-        // A web page's picture would come after the page has left, so its older one goes too.
+        // oxlint-disable-next-line visor/comments -- the window server takes a picture only asynchronously, so a web page's would come after it has left, and its older one goes too
         HistorySnapshotCache.shared.remove(spotKey(of: model))
       }
     }

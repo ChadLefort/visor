@@ -2,9 +2,7 @@ import AppKit
 import QuartzCore
 import SwiftUI
 
-// oxlint-disable-next-line visor/comments -- SwiftUI .offset steps AppKit scroll/table hosts on the main thread every frame
-/// Hosts an already laid-out SwiftUI panel inside a clipped layer-backed view and slides it on the GPU render server
-/// with Core Animation sublayerTransform, avoiding main-thread SwiftUI and AppKit layout passes during the slide.
+// oxlint-disable-next-line visor/comments -- SwiftUI's offset steps AppKit scroll and table hosts on the main thread every frame, so Core Animation slides this on the render server
 struct LayerSlide<Content: View>: NSViewRepresentable {
   let width: CGFloat
   let offsetX: CGFloat
@@ -34,8 +32,7 @@ struct LayerSlide<Content: View>: NSViewRepresentable {
 }
 
 extension CALayer {
-  // oxlint-disable-next-line visor/comments -- Core Animation draws the layer's own value again once an animation is over
-  /// Plays one part of a drawer's slide. The caller sets the value it ends on.
+  // oxlint-disable-next-line visor/comments -- Core Animation draws the layer's own value again once an animation is over, so the caller sets the value it ends on
   func slide(_ keyPath: String, from: CGFloat, to: CGFloat, key: String) {
     let slide = CABasicAnimation(keyPath: keyPath)
 
@@ -58,8 +55,7 @@ struct HostedRoot<Content: View>: View {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- an NSHostingView's root view doesn't follow the SwiftUI environment it sits in
-/// What a hosted panel's look reads from the environment; a change hands the panel a new root.
+// oxlint-disable-next-line visor/comments -- an NSHostingView's root view doesn't follow the SwiftUI environment it sits in, so a change here hands the panel a new root
 struct HostedLook: Equatable {
   private let scheme: ColorScheme
   private let reduceTransparency: Bool
@@ -125,9 +121,7 @@ final class LayerSlideContainer<Content: View>: NSView {
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()
 
-    // oxlint-disable-next-line visor/comments -- SwiftUI re-adds platform views to a new superview mid-update
-    // SwiftUI moves this view to another superview in the same window when the drawer opens or closes, which must
-    // not cut the slide short and lose its settle.
+    // oxlint-disable-next-line visor/comments -- SwiftUI moves this to another superview in the same window as the drawer toggles, which must not cut the slide short or lose its settle
     guard window !== shownIn else { return }
 
     shownIn = window

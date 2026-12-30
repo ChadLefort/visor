@@ -228,8 +228,7 @@ struct QuestionPrompt: View {
     advance(from: asked, with: Answer(selected: selected.sorted(), custom: text.isEmpty ? nil : text))
   }
 
-  // oxlint-disable-next-line visor/comments -- SwiftUI runs a button again for a click that lands before its row is redrawn
-  /// Takes an answer only for the question it was drawn under, so a second fast click can't answer the next one unseen.
+  // oxlint-disable-next-line visor/comments -- SwiftUI runs a button again for a click before its row redraws, so a fast second click can't answer the next question unseen
   private func advance(from asked: Int, with next: Answer) {
     guard asked == step else { return }
 

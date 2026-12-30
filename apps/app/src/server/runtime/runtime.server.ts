@@ -235,9 +235,7 @@ const backendRestart = createBackendRestart({
       throw new Error('process.execve is not available in this runtime.');
     }
 
-    // oxlint-disable-next-line visor/comments -- Bun quirk seen by running a compiled build
-    // A compiled build's argv[1] is its embedded entry, which it adds again on its own, and a
-    // program file isn't among its arguments.
+    // oxlint-disable-next-line visor/comments -- a compiled Bun build's argv[1] is its embedded entry, which it adds again on its own, and argv holds no program file
     const args = isCompiled()
       ? [...compiledBackendArguments(), ...process.argv.slice(2)]
       : [...process.execArgv, ...process.argv.slice(1)];

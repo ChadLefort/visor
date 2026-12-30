@@ -306,8 +306,7 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
 
   public var hasAgents: Bool { !agents.isEmpty || !runs.isEmpty }
 
-  // oxlint-disable-next-line visor/comments -- the server's send-now sends the whole queue
-  /// The message Send now shows by. It sends everything queued, so only the last one offers it.
+  // oxlint-disable-next-line visor/comments -- the server's send-now sends everything queued, so only the last message offers it
   public var sendsNow: TerminalChatQueued.ID? {
     canSendNow == true ? queued.last { $0.handedBack != true && $0.sending != true }?.id : nil
   }

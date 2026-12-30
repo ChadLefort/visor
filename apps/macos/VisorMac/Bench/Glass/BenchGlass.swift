@@ -27,8 +27,7 @@
   }
 
   extension BenchScript {
-    // oxlint-disable-next-line visor/comments -- WindowServer composites glass, and its blur runs on the GPU, neither in the app's process
-    /// A step with the milliseconds of CPU WindowServer took and the share of the GPU in use while it ran.
+    // oxlint-disable-next-line visor/comments -- WindowServer composites glass and its blur runs on the GPU, neither in the app's process, so this reads both while the step runs
     func drawn(_ step: () async throws -> BenchSample) async throws -> BenchSample {
       let server = try BenchRenderServer()
       let started = CACurrentMediaTime()

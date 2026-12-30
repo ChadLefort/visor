@@ -15,8 +15,7 @@ public enum ConnectorService {
     return connector == .beszel ? saved.invalidating(ServersService.root) : saved
   }
 
-  // oxlint-disable-next-line visor/comments -- the settings route keeps every field a request leaves out
-  /// Saves a choice beside the login as soon as it's made. The server wants the address with every save.
+  // oxlint-disable-next-line visor/comments -- the settings route keeps every field a request leaves out, but wants the address with every save
   public static func change(
     _ connector: Connector, _ settings: Connector.Settings, _ update: [String: JSONValue]
   ) -> Mutation<Connector.Settings> {

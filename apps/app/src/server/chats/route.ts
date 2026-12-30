@@ -34,9 +34,7 @@ type ChatRoutesApp = {
   definitions: (project?: string) => Promise<readonly MentionAgentDefinition[]>;
 };
 
-// oxlint-disable-next-line visor/comments -- mirrors where the web's new chat reads subagents
-// A project's own subagents count beside the global ones, as in the web's new chat; any other
-// folder has the global ones alone.
+// oxlint-disable-next-line visor/comments -- a project's own subagents count beside the global ones, as in the web's new chat; any other folder has the global ones alone
 const projectDefinitions = async (app: ChatRoutesApp, folder?: string) =>
   app.definitions(folder && (await app.projects()).includes(folder) ? folder : undefined);
 

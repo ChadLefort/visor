@@ -18,9 +18,7 @@ export const runCommand = async (command: string[], cwd?: string) => {
   if ((await child.exited) !== 0) throw new Error(`${command[0]} failed.`);
 };
 
-// oxlint-disable-next-line visor/comments -- tiffutil's HiDPI check pairs the 1x and 2x images
-// The DMG window's background at 1x and 2x in one TIFF, so it's sharp on any display. brand:build
-// draws both PNGs in Chromium, which sets the lockup's words in JetBrains Mono.
+// oxlint-disable-next-line visor/comments -- tiffutil pairs the 1x and 2x PNGs, which brand:build draws in Chromium to set the lockup's words in JetBrains Mono
 const dmgBackground = async (directory: string) => {
   const tiff = join(directory, 'background.tiff');
 
@@ -44,8 +42,7 @@ export type NotarizeOptions = {
 
 const TRIES = 3;
 
-// oxlint-disable-next-line visor/comments -- how Apple's tools take a dropped connection
-// notarytool, stapler and codesign each quit when they lose Apple, and all can run again.
+// oxlint-disable-next-line visor/comments -- notarytool, stapler and codesign each quit when they lose Apple, and all can run again
 const askApple = async (
   command: string[],
   { run = runCommand, retryMs = 30_000 }: NotarizeOptions,
@@ -100,8 +97,7 @@ export const notarizeAndStaple = async (path: string, options: NotarizeOptions =
   const credentials = notaryCredentials(options.profile);
 
   if (path.endsWith('.app')) {
-    // oxlint-disable-next-line visor/comments -- stapler staples an app, not a zip
-    // Notarizing a zip of the app lets its ticket be stapled before it goes in the DMG.
+    // oxlint-disable-next-line visor/comments -- stapler staples an app, not a zip, so the app is notarized as a zip and stapled before it goes in the DMG
     await submitZipped(path, credentials, options);
     await staple(path, options);
 
@@ -219,9 +215,7 @@ export const packageMacRelease = async (app: string, release: MacRelease) => {
 
   await signAndNotarize(app, release);
 
-  // oxlint-disable-next-line visor/comments -- dmgbuild writes .DS_Store without Finder
-  // Finder's window for the DMG: the app and Applications on the background's tiles. dmgbuild writes
-  // the layout itself, so this works without a GUI session, over SSH or in CI.
+  // oxlint-disable-next-line visor/comments -- dmgbuild writes the window's layout without Finder, so this works without a GUI session, over SSH or in CI
   await runCommand([
     dmgbuild,
     '--from',

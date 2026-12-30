@@ -2,9 +2,7 @@ import CryptoKit
 import Foundation
 import Security
 
-// oxlint-disable-next-line visor/comments -- the layout of a CRX3 file, from Chromium's crx3.proto
-/// An extension as the Chrome Web Store sends it: a zip behind a header with the signatures over it. Like Chrome, this
-/// takes only a file that every signature in it fits, with the extension's own key and Google's among them.
+// oxlint-disable-next-line visor/comments -- a CRX3 is a zip behind signatures, per crx3.proto; like Chrome, all of them must fit, the extension's own key and Google's among them
 public struct StorePackage: Sendable {
   public enum Damage: Error, Equatable {
     case format, signature, otherExtension

@@ -3,9 +3,7 @@ import QuartzCore
 import SwiftUI
 import VisorKit
 
-// oxlint-disable-next-line visor/comments -- AppKit asks every view in a window for a key equivalent
-/// AppKit offers a ⌘ key to every view in the window, so a pane that isn't the focused one turns it down for the
-/// page inside it.
+// oxlint-disable-next-line visor/comments -- AppKit offers a ⌘ key to every view in a window, so a pane that isn't the focused one turns it down for the page inside it
 final class PaneContainerView: NSView, WindowPart {
   let pane: PaneID
   weak var model: PaneModel?
@@ -46,8 +44,7 @@ final class PaneContainerView: NSView, WindowPart {
 
   func isLaidOut(at target: CGRect) -> Bool { motionBaseFrame == target && motionTargetFrame == target }
 
-  // oxlint-disable-next-line visor/comments -- a web page is laid out by the browser's own process
-  /// A web page follows a divider live. The other panes slide with it and take their new size once the pointer rests.
+  // oxlint-disable-next-line visor/comments -- the browser's own process lays out a web page, so it follows a divider live; other panes slide and take their size once the pointer rests
   var laysOutLive: Bool { if case .browser = model?.showing { true } else { false } }
 
   override func layout() {
@@ -383,9 +380,7 @@ extension PaneCanvasView {
 
     let now = CACurrentMediaTime()
 
-    // oxlint-disable-next-line visor/comments -- SwiftUI finishes most of a hosting view's layout when the transaction commits
-    // Most of a layout's cost comes after it, as the window commits, so it counts until the next frame, which the
-    // main thread then gets to late.
+    // oxlint-disable-next-line visor/comments -- SwiftUI does most of a hosting view's layout when the transaction commits, so its cost counts until the next frame, which comes late
     if let laid = live.laidOut {
       pace.laidOut(laid.pane, from: laid.from, to: max(laid.to, now - (link.targetTimestamp - link.timestamp)))
       live.laidOut = nil
@@ -450,8 +445,7 @@ extension PaneCanvasView {
   // MARK: Layout glide
 
   func animate(_ workspace: PaneWorkspace, from old: [PaneID: CGRect], departing: [PaneContainerView]) {
-    // oxlint-disable-next-line visor/comments -- Core Animation shows a transaction as soon as it commits
-    // The panes go to their final sizes and are laid out unseen, so the window keeps its picture until they glide.
+    // oxlint-disable-next-line visor/comments -- Core Animation shows a transaction once it commits, so in this one panes are laid out at their final sizes and the window keeps its picture
     CATransaction.begin()
     CATransaction.setDisableActions(true)
     finish()
@@ -511,8 +505,7 @@ extension PaneCanvasView {
       moves.append(move)
     }
 
-    // oxlint-disable-next-line visor/comments -- the panes are see-through, so one lying over another would show it
-    // The focused pane passes in front of the ones that move, and those in front of the ones that stay.
+    // oxlint-disable-next-line visor/comments -- the panes are see-through, so the focused one passes in front of those that move, and those in front of the ones that stay
     func depth(_ move: PaneFrameRun.Move) -> Int {
       move.host.pane == workspace.focused ? 0 : move.from != move.to ? 1 : 2
     }
@@ -561,9 +554,7 @@ extension PaneCanvasView {
     store.left(host.pane)
   }
 
-  // oxlint-disable-next-line visor/comments -- the window behind the panes shows through them
-  /// Where a pane is once the one beside it has grown over its place: pushed out past that pane's edge. The panes are
-  /// see-through, so a pane under another would show.
+  // oxlint-disable-next-line visor/comments -- the panes are see-through, so one whose place a neighbour grew over is pushed out past that neighbour's edge rather than left under it
   private static func pushed(
     _ frame: CGRect, among near: [PaneID: CGRect], by grown: [PaneID: CGRect]
   ) -> CGRect? {

@@ -59,8 +59,7 @@ struct PaneStage: View {
       }
       .animation(.easeOut(duration: 0.18), value: panes.mover == nil)
     }
-    // oxlint-disable-next-line visor/comments -- iOS moves the page itself as a Duo turns or folds
-    // On what moves the panes rather than their frames, which also change as a Duo turns or folds and iOS moves them.
+    // oxlint-disable-next-line visor/comments -- on what moves the panes, not their frames, which also change as a Duo turns or folds, when iOS moves the page itself
     .animation(motion, value: panes.layout)
     .animation(motion, value: panes.keyboard)
     .environment(\.paneColumn, several && panes.window.column != nil)
@@ -87,8 +86,7 @@ struct PaneStage: View {
 }
 
 private struct PanePage: View {
-  // oxlint-disable-next-line visor/comments -- the soft scroll edge blurs a page up to its frame and stops there in a line
-  /// Ends the page softly where it starts inside its card, above the bar's buttons.
+  // oxlint-disable-next-line visor/comments -- the soft scroll edge blurs a page up to its frame and stops there in a line, so this ends the page softly inside its card
   private static let fade: CGFloat = 10
 
   @Environment(AppModel.self) private var app
@@ -155,8 +153,7 @@ extension EdgeInsets {
     self.init(top: clear.top, leading: clear.leading, bottom: clear.bottom, trailing: clear.trailing)
   }
 
-  // oxlint-disable-next-line visor/comments -- a UIKit tab view finds the window's safe area itself and a SwiftUI view here doesn't
-  /// How far the window's safe area reaches into a pane.
+  // oxlint-disable-next-line visor/comments -- how far the window's safe area reaches into a pane, which a UIKit tab view finds itself and a SwiftUI view here doesn't
   fileprivate init(_ window: PhoneWindow, over place: PhonePaneFrame) {
     let frame = place.frame
 

@@ -7,8 +7,7 @@ extension View {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- SwiftUI's onMoveCommand never hears keys an NSHostingView inside it was given
-/// The steps around a `PageScroll`, which hands them the arrow keys its page was pressed with.
+// oxlint-disable-next-line visor/comments -- SwiftUI's onMoveCommand never hears keys given to an NSHostingView inside it, so a `PageScroll` hands its arrow keys to the steps around it
 struct TakeArrowStep {
   fileprivate let take: (MoveCommandDirection) -> Void
 
@@ -49,8 +48,7 @@ private struct ArrowStepsAnchor: NSViewRepresentable {
   func updateNSView(_ view: ArrowStepsView, context: Context) { view.focus = focus }
 }
 
-// oxlint-disable-next-line visor/comments -- SwiftUI's focusable() has no view of its own for AppKit to make first responder
-/// Marks where the steps are, so landing on a page finds them among its views.
+// oxlint-disable-next-line visor/comments -- SwiftUI's focusable() has no view AppKit can make first responder, so this marks where the steps are among a page's views
 final class ArrowStepsView: ClickThroughView {
   fileprivate var focus: () -> Void
 

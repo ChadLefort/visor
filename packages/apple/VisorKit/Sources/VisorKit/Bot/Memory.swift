@@ -30,8 +30,7 @@ public struct MemorySummary: Decodable, Sendable, Hashable, Identifiable {
   public let enabled: Bool
   public let entries: [MemoryEntry]
 
-  // oxlint-disable-next-line visor/comments -- a JavaScript string's length counts UTF-16 units
-  /// Counted in UTF-16 units, as the server counts a budget.
+  // oxlint-disable-next-line visor/comments -- counted in UTF-16 units, as the server counts a budget by a JavaScript string's length
   public var used: Int { entries.map(\.text).joined(separator: MemoryBudgetRules.shared.entrySeparator).utf16.count }
 
   public var nearlyFull: Bool { Double(used) > Double(limit) * MemoryBudgetRules.shared.nearlyFull }
@@ -61,8 +60,7 @@ public struct MemoryEntry: Decodable, Sendable, Hashable, Identifiable {
   public var id: String { text }
 }
 
-// oxlint-disable-next-line visor/comments -- mirrors MEMORY_WORDS from the shared package
-/// What Settings, Memory says, as `MEMORY_WORDS` in `@visor/shared/agents/memory` has it.
+// oxlint-disable-next-line visor/comments -- mirrors `MEMORY_WORDS` in `@visor/shared/agents/memory`
 public struct MemoryWords: Decodable, Sendable {
   public struct Group: Decodable, Sendable {
     public let id: String

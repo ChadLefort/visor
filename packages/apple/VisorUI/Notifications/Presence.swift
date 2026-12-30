@@ -16,9 +16,7 @@ final class Presence {
 
   func shows(where matches: (OnScreen) -> Bool) -> Bool { pages.contains { matches($0.shown.screen) } }
 
-  // oxlint-disable-next-line visor/comments -- the server drops presence that stops reporting
-  /// The server forgets a page that stops saying what it shows, so this reports what `showing` gives as often as the
-  /// server asks. The page counts as on screen until this is cancelled.
+  // oxlint-disable-next-line visor/comments -- the server forgets a page that stops reporting, so this reports as often as it asks; the page is on screen until this is cancelled
   func follow(_ showing: () -> Shown) async {
     let page = Page(showing())
     var every = VisorClient.presenceEvery
@@ -37,8 +35,7 @@ final class Presence {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- how the server counts a closed app
-  // The server counts a closed app as looking for up to two missed reports, taking what finished as seen.
+  // oxlint-disable-next-line visor/comments -- the server counts a closed app as looking for up to two missed reports, taking what finished as seen
   func background() {
     away = true
     for page in pages { tell(page, showing: nil) }

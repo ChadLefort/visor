@@ -59,9 +59,7 @@
       try await frames.until("Undoing and ⌘S didn't put \(path) back.", within: 10) { read() == before }
     }
 
-    // oxlint-disable-next-line visor/comments -- a sealed demo refuses a save whose held settings come back reordered
-    /// Saves Edit files in Visor on the server as another device would, with the settings exactly as the server sent
-    /// them, which a sealed demo needs.
+    // oxlint-disable-next-line visor/comments -- a sealed demo refuses a save whose held settings come back reordered, so they go back exactly as the server sent them
     func editInApp(_ on: Bool) async throws {
       let script = """
         const read = await fetch('/api/settings').then((response) => response.json());
@@ -357,9 +355,7 @@
 
     func rest(_ seconds: Double) async throws { try await Task.sleep(for: .seconds(seconds)) }
 
-    // oxlint-disable-next-line visor/comments -- WebKit passes a queued NSEvent's keys to the page only from the window server
-    /// Escape as the page's focused element gets it, for the web finder and palette, which WebKit doesn't hand keys
-    /// queued inside the app.
+    // oxlint-disable-next-line visor/comments -- WebKit passes keys to the page only from the window server, not ones queued in the app, so the focused element gets Escape by script
     func pageEscape() async {
       let script = """
         // A dialog that hasn't moved focus into itself yet still closes on an Escape inside it.
@@ -424,9 +420,7 @@
           hit === table || hit.isDescendant(of: table)
         else { throw BenchFailure("Something covers the tree's row for \(path).") }
 
-        // oxlint-disable-next-line visor/comments -- a List row ignores clicks an app posts to itself, from inside or out
-        // The row takes the press as VoiceOver gives it, which runs the row's own action: no click an app can post,
-        // from inside it or another process, makes a SwiftUI List row select.
+        // oxlint-disable-next-line visor/comments -- no click an app can post, from inside or another process, selects a SwiftUI List row, so this presses it as VoiceOver does
         if try await finder.element(
           named: path, within: point.minX...point.maxX, ys: (point.minY - 12)...(point.maxY + 12), by: .press)
           != nil
@@ -440,8 +434,7 @@
       throw BenchFailure("The tree's row for \(path) didn't take a press.")
     }
 
-    // oxlint-disable-next-line visor/comments -- AppKit hosts a SwiftUI List in an NSTableView
-    /// The table AppKit draws a session's tree in: the one with its rows, nearest the left of its editor.
+    // oxlint-disable-next-line visor/comments -- AppKit hosts a SwiftUI List in an NSTableView; the tree's is the one with its rows, nearest the left of its editor
     private func tree(of session: CodeSession) -> NSTableView? {
       let editor = session.shownWebView.map { $0.convert($0.bounds, to: nil).minX } ?? .infinity
 
@@ -464,7 +457,6 @@
     }
 
     // oxlint-disable-next-line visor/comments -- EditorTab's help names the file's folder and name, which is its path
-    /// A tab, by the help its button carries, which is the file's path.
     private func tab(_ path: String) async throws -> CGRect? {
       guard let web = session.shownWebView else { return nil }
 

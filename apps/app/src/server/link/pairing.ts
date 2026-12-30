@@ -340,8 +340,7 @@ const joinGroup = async (
   });
 };
 
-// oxlint-disable-next-line visor/comments -- a device in between can end the first step's unpinned TLS and read the id
-// So the group's invite also takes the nonce the asker committed to, which only went over pinned TLS.
+// oxlint-disable-next-line visor/comments -- a device in between can end the first step's unpinned TLS and read the id, so the invite also takes the nonce, sent only over pinned TLS
 const askToJoin = async (state: PairingState, outgoing: Outgoing, origin: string) => {
   const { id, at, ca, url, nonce: mine } = outgoing;
 

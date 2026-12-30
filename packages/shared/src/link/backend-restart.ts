@@ -71,8 +71,7 @@ export const restartSkip = (backend?: Status | null) => {
 
 export const canRestart = (backend?: Status | null) => restartSkip(backend) === undefined;
 
-// oxlint-disable-next-line visor/comments -- why the order matters
-// This instance relays the others' restarts, so restarting it first would cut the rest off.
+// oxlint-disable-next-line visor/comments -- this instance relays the others' restarts, so restarting it first would cut the rest off
 export const restartOrder = (urls: readonly string[], self: string) =>
   [...new Set(urls)].sort((a, b) => Number(a === self) - Number(b === self));
 

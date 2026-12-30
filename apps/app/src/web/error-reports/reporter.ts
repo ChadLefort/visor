@@ -27,8 +27,7 @@ const reportable = (error: unknown) =>
     (error instanceof TypeError && /fetch|network|load failed/i.test(error.message))
   );
 
-// oxlint-disable-next-line visor/comments -- how TanStack Router calls defaultOnCatch
-// The router passes React's error info too, which Sentry would read as a hint.
+// oxlint-disable-next-line visor/comments -- TanStack Router passes React's error info too, which Sentry would read as a hint
 const report = (error: unknown) => void captureException(error);
 
 const listen = (client: QueryClient, router: AnyRouter) => {

@@ -133,11 +133,7 @@ export const withConversations = (
 export const ticketPulls = (ticket: Pick<Ticket, 'pullRequest' | 'pullRequests'>): PullRequest[] =>
   ticket.pullRequests ?? (ticket.pullRequest ? [ticket.pullRequest] : []);
 
-// oxlint-disable-next-line visor/comments -- a run's history can't be unlinked
-/**
- * What a conversation is linked to. A Jira run's own ticket and the pull requests its finished
- * stacked parts opened are `fixed`: they're its history, so they can't be unlinked.
- */
+// oxlint-disable-next-line visor/comments -- `fixed` links are a run's history, its Jira ticket and the pull requests its finished stacked parts opened, so they can't be unlinked
 export const linksOf = (item: Ticket) => ({
   tickets: [
     ...(item.source === 'jira' ? [{ id: item.key, fixed: true }] : []),

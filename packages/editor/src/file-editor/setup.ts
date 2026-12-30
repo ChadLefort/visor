@@ -253,8 +253,7 @@ const SHARED_KEYS = [
 // inserting: elsewhere it moves on, as any other focus would.
 const VIM_KEYS = [
   ...closeBracketsKeymap,
-  // oxlint-disable-next-line visor/comments -- CodeMirror's Mod is Ctrl off a Mac
-  // Its Mod-/ comments a line, and off a Mac that's Ctrl-/, the terminal's key.
+  // oxlint-disable-next-line visor/comments -- Mod-/ comments a line, but off a Mac CodeMirror's Mod is Ctrl, and Ctrl-/ is the terminal's key
   ...defaultKeymap.filter(
     ({ key, mac }) => !mac?.startsWith('Ctrl-') && (isMac() || key !== 'Mod-/'),
   ),
@@ -296,8 +295,7 @@ type FileStateOptions = {
   theme: SyntaxTheme;
   vim: boolean;
   readOnly: boolean;
-  // oxlint-disable-next-line visor/comments -- the server sets it for files past its limit
-  /** Too big for the syntax worker, so left uncolored. */
+  // oxlint-disable-next-line visor/comments -- the server sets it for files too big for the syntax worker, so they stay uncolored
   plain?: boolean;
   seed?: SyntaxSeed;
 };
@@ -472,8 +470,7 @@ export const fileEditorState = ({
     ],
   });
 
-// oxlint-disable-next-line visor/comments -- CodeMirror's language packages bring their own syntax colors
-/** Indenting and bracket matching for the file's language. The syntax worker alone does its colors. */
+// oxlint-disable-next-line visor/comments -- only for indenting and bracket matching: CodeMirror's language packages bring their own colors, but the syntax worker alone does those
 export const loadLanguage = async (view: EditorView, path: string) => {
   const description = LanguageDescription.matchFilename(languages, path);
   const support = await description?.load().catch(() => undefined);

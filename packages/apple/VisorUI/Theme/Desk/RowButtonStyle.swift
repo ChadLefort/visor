@@ -1,9 +1,7 @@
 #if os(macOS)
   import SwiftUI
 
-  // oxlint-disable-next-line visor/comments -- a List cell holding a Button in one of SwiftUI's own styles, or in any ButtonStyle, takes twice as long to build
-  /// `.plain` for a button inside a `List` row. `.plain` itself, like every `ButtonStyle`, doubles the time a row takes
-  /// to scroll in.
+  // oxlint-disable-next-line visor/comments -- `.plain`, like every ButtonStyle, doubles the time a List row takes to scroll in, so this is a PrimitiveButtonStyle
   struct RowButtonStyle: PrimitiveButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
       RowButton(configuration: configuration) { label, pressed in label.opacity(pressed ? 0.6 : 1) }

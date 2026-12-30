@@ -6,9 +6,7 @@ const rows = Array.from(
 
 const page = `<!doctype html><title>Test chambers</title><style>body{font:15px/1.5 system-ui;margin:2rem auto;max-width:60rem}article{border-bottom:1px solid #8884;padding:1rem 0}</style><h1>Test chambers</h1><script src="/ads/banner.js"></script>${rows.join('')}`;
 
-// oxlint-disable-next-line visor/comments -- localhost and 127.0.0.1 are two origins on one server
-// Asks for what its address names and says in its title what it was told. With `frame`, a page of
-// another origin inside it does the asking.
+// oxlint-disable-next-line visor/comments -- asks for what its address names and titles itself with the answer; `frame` asks from another origin inside it, localhost or 127.0.0.1
 const media = `<!doctype html><title>waiting</title><h1>A page that asks</h1><script>
 const query = new URLSearchParams(location.search);
 const tell = (text) => (parent === window ? (document.title = text) : parent.postMessage(text, '*'));

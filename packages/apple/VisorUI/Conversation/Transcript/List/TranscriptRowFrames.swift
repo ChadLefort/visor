@@ -129,9 +129,7 @@ final class TranscriptRowFrames {
     }
   #endif
 
-  // oxlint-disable-next-line visor/comments -- running-average estimates made the screen jump as rows came on
-  // A row keeps the estimate it was first given until it is measured: estimates that followed the running average
-  // moved every unmeasured row above the screen, and so the screen, each time a row came on.
+  // oxlint-disable-next-line visor/comments -- a row keeps its first estimate until it's measured: ones that followed the running average moved the screen each time a row came on
   private func height(_ key: Key) -> CGFloat {
     if let height = kept.heights[key] ?? kept.estimates[key] { return height }
 

@@ -48,8 +48,7 @@ private struct LoginSheet: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(\.connectorStore) private var store
   let connector: Connector
-  // oxlint-disable-next-line visor/comments -- a draft is the sheet's only state of what it shows
-  /// What's typed while the login is open to change. Without one the sheet shows what's connected.
+  // oxlint-disable-next-line visor/comments -- what's typed while the login is open to change; without one the sheet shows what's connected
   @State private var draft: Connector.Draft?
   @State private var saving = false
   @State private var disconnecting = false

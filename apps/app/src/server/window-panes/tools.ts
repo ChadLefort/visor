@@ -174,8 +174,7 @@ const requireShape = (args: PanesParameters) => {
   }
 };
 
-// oxlint-disable-next-line visor/comments -- web addresses carry sign-in tokens in their query and fragment
-// A page's query and fragment can hold tokens, so neither leaves the owner's window through here.
+// oxlint-disable-next-line visor/comments -- a page's query and fragment can hold sign-in tokens, so neither leaves the owner's window through here
 const withoutQueries = (layout: PanesLayout): PanesLayout => ({
   ...layout,
   panes: layout.panes.map((pane) => {

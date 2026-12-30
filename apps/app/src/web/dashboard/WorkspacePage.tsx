@@ -59,8 +59,7 @@ export const WorkspacePage = ({ tickets }: { tickets: TicketsSheet }) => {
       tabIndex={-1}
     >
       {pull}
-      {/* oxlint-disable-next-line visor/comments -- the connection notice already covers this */}
-      {/* A failed refresh over data still shown is the connection notice's to mention. */}
+      {/* oxlint-disable-next-line visor/comments -- a failed refresh over data still shown is the connection notice's to mention */}
       {dashboard.error && !dashboard.data && <QueryErrorNotice query={dashboard} />}
       {jira?.error && <ErrorNotice>Jira sync: {jira.error}</ErrorNotice>}
       {jira?.waiting && <ErrorNotice>Jira sync: {jira.waiting}</ErrorNotice>}

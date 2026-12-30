@@ -3,8 +3,7 @@ import type { Message } from './transcript';
 
 type Turn = { status: Ticket['status']; messages: Message[] };
 
-// oxlint-disable-next-line visor/comments -- a snapshot carries only the newest messages
-// The transcript is the latest page of entries, so an anchor can scroll out of a long turn.
+// oxlint-disable-next-line visor/comments -- a snapshot carries only the newest messages, so an anchor can scroll out of a long turn
 export const turnMessages = ({ messages }: Pick<Turn, 'messages'>, after?: string) => {
   const index = after ? messages.findIndex((message) => message.id === after) : -1;
 

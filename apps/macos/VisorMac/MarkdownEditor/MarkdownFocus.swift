@@ -42,8 +42,7 @@ private struct MarkdownWritingSurface: View {
   @Environment(MarkdownFocus.self) private var markdownFocus
   @Environment(VimFocus.self) private var vimFocus
   @Environment(\.desktopLayout) private var desktopLayout
-  // oxlint-disable-next-line visor/comments -- a Binding kept in an Observable object doesn't invalidate this view when its source changes
-  /// The surface keeps its own copy, so Write and Preview always show the same text; each edit is passed back.
+  // oxlint-disable-next-line visor/comments -- a Binding kept in an Observable object doesn't invalidate this view, so it keeps its own copy for Write and Preview and passes each edit back
   @State private var draft = ""
   @State private var previewing = false
   @State private var pendingFormat: MarkdownFormatAction?

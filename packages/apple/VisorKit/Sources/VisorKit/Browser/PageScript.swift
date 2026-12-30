@@ -1,8 +1,6 @@
 import Foundation
 
-// oxlint-disable-next-line visor/comments -- an isolated world has the page's document but its own globals and prototypes
-/// Runs in an isolated world of its own, so the page can neither see it nor answer in its place. It tells the app
-/// whether what has the focus takes typing, and scrolls what the reader sees move.
+// oxlint-disable-next-line visor/comments -- an isolated world has the page's document but its own globals, so the page can neither see this nor answer in its place
 public enum PageScript {
   public static let world = "Visor keys"
   public static let binding = "visorKeys"

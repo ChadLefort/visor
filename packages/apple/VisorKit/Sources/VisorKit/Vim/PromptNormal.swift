@@ -60,7 +60,6 @@ struct PromptNormal {
     if quiet && (key == keys.escape || key == "q") { return state.done(action: .close) }
 
     // oxlint-disable-next-line visor/comments -- the picker's list opens its highlighted row on Enter by itself
-    // Enter goes on to the picker's list, which opens the highlighted row.
     if key == keys.enter { return passing() }
 
     guard let move = resultMove(key), counting else { return nil }

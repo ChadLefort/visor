@@ -107,8 +107,7 @@ const RootPage = () => {
   const { queryClient } = Route.useRouteContext();
   const search = Route.useSearch();
   const phone = usePhoneHost(search.phone === true);
-  // oxlint-disable-next-line visor/comments -- moving around Code drops URL search params
-  // Moving around the Code view drops the address's host flags too, so the first ones stay.
+  // oxlint-disable-next-line visor/comments -- moving around the Code view drops the address's host flags, so the first ones stay
   const [mac] = useState(search.mac === true);
   const theme = useHostTheme(search.theme);
 

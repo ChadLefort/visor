@@ -8,8 +8,7 @@ import { DialogTrigger } from 'react-aria-components';
 type PickerPopoverProps = {
   label: string;
   icon: ReactNode;
-  // oxlint-disable-next-line visor/comments -- gh is slow to answer
-  /** The list takes a gh call, so it starts reading as the pointer or focus arrives. */
+  // oxlint-disable-next-line visor/comments -- gh is slow to answer, so the list starts reading as the pointer or focus arrives
   prefetch: (client: QueryClient) => Promise<unknown>;
   children: ReactNode;
 };

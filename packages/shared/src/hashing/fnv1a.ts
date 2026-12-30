@@ -1,5 +1,4 @@
-// oxlint-disable-next-line visor/comments -- UTF-16 units would split emoji surrogates
-/** 32-bit FNV-1a over the text's code points, so two different emoji hash apart. */
+// oxlint-disable-next-line visor/comments -- 32-bit FNV-1a over code points, so two different emoji hash apart; UTF-16 units would split their surrogates
 export const fnv1a = (text: string, seed = 0x81_1c_9d_c5) => {
   let hash = seed;
 

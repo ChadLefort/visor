@@ -34,8 +34,7 @@
   extension BenchScript {
     private var store: PaneStore { .shared }
 
-    // oxlint-disable-next-line visor/comments -- AppKit queues keys pressed while the main thread is busy and sends them in one run loop turn
-    /// Presses Command-T and the letters after it in one turn, as fast typing arrives while the tab is still built.
+    // oxlint-disable-next-line visor/comments -- AppKit sends keys pressed while the main thread is busy in one run loop turn, as fast typing arrives while the tab is still built
     func typeIntoNewTab() async throws -> BenchSample {
       let search = "code"
 

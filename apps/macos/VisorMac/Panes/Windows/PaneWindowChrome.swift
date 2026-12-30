@@ -12,9 +12,7 @@ private struct InPaneWindow: ViewModifier {
   let model: PaneModel
   let floating: Bool
 
-  // oxlint-disable-next-line visor/comments -- SwiftUI toolbar item ordering for overlays, and AppKit's overflow menu
-  /// SwiftUI lists an overlay's toolbar items after the content's, so Dock comes after the page's own controls.
-  /// AppKit folds the last items into its overflow menu first in a narrow window, which the name and Dock stay out of.
+  // oxlint-disable-next-line visor/comments -- SwiftUI lists an overlay's toolbar items last, so Dock follows the page's; AppKit overflows the last first, so the name and Dock are kept out
   func body(content: Content) -> some View {
     content
       .overlay(alignment: .top) {
@@ -117,8 +115,7 @@ private struct PaneDockButtons: View {
 
       button("Dock in the main window", "rectangle.righthalf.inset.filled", "panes.float") { windows.dock(pane) }
     }
-    // oxlint-disable-next-line visor/comments -- AppKit toolbar inset at the window's edge
-    // AppKit ends the toolbar 4 pt from the window's edge.
+    // oxlint-disable-next-line visor/comments -- AppKit ends the toolbar 4 pt from the window's edge
     .padding(.trailing, Space.md - ToolbarButtonStyle.itemGap)
   }
 

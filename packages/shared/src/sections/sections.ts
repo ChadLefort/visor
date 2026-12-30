@@ -11,12 +11,7 @@ export const SectionIdSchema = z.union([
 
 export type SectionId = z.infer<typeof SectionIdSchema>;
 
-// oxlint-disable-next-line visor/comments -- iOS and web read the dashboard's sections by this
-/**
- * A sidebar section's chats and tickets in their saved order. It holds every open one that lives
- * there, including those a client shows above it, like pinned ones or ones that need the owner, so
- * each goes back to its place when it leaves there.
- */
+// oxlint-disable-next-line visor/comments -- every open chat and ticket in saved order, even ones a client shows above it like pinned ones, so each goes back to its place after
 export const SectionSchema = z.object({ id: SectionIdSchema, keys: z.array(z.string()) });
 
 export type Section = z.infer<typeof SectionSchema>;

@@ -73,9 +73,7 @@
         if swallow { lastOpened = CACurrentMediaTime() }
         cancel()
 
-        // oxlint-disable-next-line visor/comments -- AppKit controls release without acting outside the window
-        // The press already opened its preview, so the click it ends must not also press the view under it: the
-        // release goes to a point outside the window, where buttons and rows let go without acting.
+        // oxlint-disable-next-line visor/comments -- the press already opened its preview, so its release goes to a point outside the window, where buttons and rows don't act on it
         if swallow { return released(event) }
       default: break
       }
@@ -83,9 +81,7 @@
       return event
     }
 
-    // oxlint-disable-next-line visor/comments -- AppKit List/Table rows run their own tracking loop
-    // A row of a List or Table follows the press in a tracking loop of its own, whose drags and release never reach
-    // this monitor, so the press is watched until it opens: the button still down, the pointer still where it pressed.
+    // oxlint-disable-next-line visor/comments -- a List or Table row tracks the press in its own loop, whose drags and release never reach this monitor, so this polls instead
     private func watch() async {
       let clock = ContinuousClock()
       let start = clock.now
@@ -154,8 +150,7 @@
   }
 
   final class PressTarget: ClickThroughView {
-    // oxlint-disable-next-line visor/comments -- SwiftUI hover skips covered views
-    /// SwiftUI's hover, which a view covered by another doesn't get.
+    // oxlint-disable-next-line visor/comments -- SwiftUI's hover, which a view covered by another doesn't get
     var hovered = false
     var holding: (Bool) -> Void = { _ in }
     var open: () -> Void = {}

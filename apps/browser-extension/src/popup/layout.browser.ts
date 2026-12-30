@@ -5,8 +5,7 @@ import { CROWDED_TITLES, expect, POPUP_VIEW, test } from './page.fixture';
 
 test.use(POPUP_VIEW);
 
-// oxlint-disable-next-line visor/comments -- Chrome caps a popup's height
-// Cut to the popup's own height, as Chrome shows it.
+// oxlint-disable-next-line visor/comments -- Chrome caps a popup's height, so the screenshot is cut to the height Chrome shows
 const screenshot = (page: Page, name: string) =>
   keepScreen(page, name, {
     scale: 'css',

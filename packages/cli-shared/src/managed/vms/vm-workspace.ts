@@ -255,8 +255,7 @@ const playwrightHosts = async (workspace: string) => {
   return text.includes('playwright-core') ? PLAYWRIGHT_HOSTS : [];
 };
 
-// oxlint-disable-next-line visor/comments -- devvm's clone has only what Git tracks
-// The files the plan names that Git doesn't track go in beside the clone.
+// oxlint-disable-next-line visor/comments -- devvm's clone has only what Git tracks, so the plan's other files go in beside it
 const copyIn = async (workspace: string, files: string[]) => {
   const found: string[] = [];
 
@@ -338,8 +337,7 @@ const makeOwnVm = async (
     hosts: [...(await playwrightHosts(workspace)), ...(plan?.hosts ?? [])],
   });
 
-// oxlint-disable-next-line visor/comments -- the VM runs Linux, and native packages differ from macOS ones
-// Packages install inside the VM, since native ones built for this machine won't run there.
+// oxlint-disable-next-line visor/comments -- packages install inside the Linux VM, since native ones built for this machine won't run there
 export const prepareVm = async (
   provider: Planned,
   workspace: string,
@@ -418,8 +416,7 @@ export const openPorts = async (workspace: string, ports: number[]) => {
   if (folder && ports.length) await forwardPorts(folder, ports.map(String));
 };
 
-// oxlint-disable-next-line visor/comments -- devvm gives no other VM a port that a running VM lists
-/** Takes ports that nothing serves on any more out of a worktree's VM. */
+// oxlint-disable-next-line visor/comments -- devvm gives no other VM a port that a running VM lists, so ports nothing serves on any more are taken out
 export const closePorts = async (workspace: string, ports: number[]) => {
   const folder = await vmFolderOf(workspace);
 

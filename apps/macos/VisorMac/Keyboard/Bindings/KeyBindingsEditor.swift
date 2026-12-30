@@ -5,9 +5,7 @@ struct KeyBindingsEditor: View {
   @Environment(AppModel.self) private var app
 
   var body: some View {
-    // oxlint-disable-next-line visor/comments -- SwiftUI skips a child whose inputs are unchanged
-    // The dashboard refreshes every few seconds. Reading it here and handing the list only the two values it uses
-    // keeps those refreshes from re-diffing every row.
+    // oxlint-disable-next-line visor/comments -- SwiftUI skips a child whose inputs are unchanged, so reading the dashboard here keeps its constant refreshes from re-diffing every row
     KeyBindingsList(saved: KeyBindings(app.dashboard), off: app.dashboard?.sidebar?.off ?? [])
   }
 }
@@ -264,8 +262,7 @@ private struct BoundKey: View {
   private static let corner: CGFloat = 5
 
   var body: some View {
-    // oxlint-disable-next-line visor/comments -- JetBrains Mono lacks the modifier glyphs
-    // The system face, as macOS menus show keys: the mono face has no ⌘ or ⇧ and falls back to a small bold one.
+    // oxlint-disable-next-line visor/comments -- JetBrains Mono has no ⌘ or ⇧ and falls back to a small bold one, so keys use the system face, as macOS menus do
     Button(action: change) {
       Text(label)
         .font(.desk(.body, weight: .medium))

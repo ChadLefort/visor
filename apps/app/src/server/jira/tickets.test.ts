@@ -12,8 +12,7 @@ afterEach(() => {
 const finder = (
   exists = mock(async (key: string): Promise<boolean | undefined> => ISSUES.has(key)),
 ) => {
-  // oxlint-disable-next-line visor/comments -- lru-cache behavior
-  // lru-cache dates entries by performance.now, which fake timers leave alone.
+  // oxlint-disable-next-line visor/comments -- lru-cache dates entries by performance.now, which fake timers leave alone
   vi.useFakeTimers();
   spyOn(performance, 'now').mockImplementation(() => Date.now());
 

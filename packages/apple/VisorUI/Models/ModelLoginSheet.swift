@@ -75,8 +75,7 @@ struct ModelLoginSheet: View {
         _ = try await SignInBrowser(anchor: anchor).authenticate(
           url: page, callback: .customScheme(ModelLoginRules.neverCalledBack))
       } catch {
-        // oxlint-disable-next-line visor/comments -- ASWebAuthenticationSession reports the owner's Cancel as canceledLogin
-        // A provider's page never opens the app, so the owner closing the browser sheet is the way back.
+        // oxlint-disable-next-line visor/comments -- a provider's page never opens the app, so the owner closes the sheet to come back, which is reported as canceledLogin
         if (error as? ASWebAuthenticationSessionError)?.code != .canceledLogin {
           app.failure = error.localizedDescription
         }
@@ -266,8 +265,7 @@ private struct AnswerField: View {
 
   private var typed: String { value.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-  // oxlint-disable-next-line visor/comments -- Pi's Copilot sign-in takes a blank Enterprise domain
-  // A blank answer is allowed for text: Copilot asks for an Enterprise domain, blank for github.com.
+  // oxlint-disable-next-line visor/comments -- a blank answer is allowed: Copilot asks for an Enterprise domain, blank for github.com
   private func send() {
     let sent = typed
 

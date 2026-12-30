@@ -22,9 +22,7 @@ enum PaneLook {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- SwiftUI skips a child view whose stored values are the ones it had
-/// Every change to a tab, a drag or the vim cursor runs this for each pane, and it hands the page only what those
-/// say about its own pane, so a pane nothing happened to stops here.
+// oxlint-disable-next-line visor/comments -- SwiftUI skips a child whose values are unchanged; any tab, drag or vim change runs this for each pane, and it hands on only its own pane's
 struct PaneRoot: View {
   let model: PaneModel
   @Environment(PaneStore.self) private var store
@@ -126,9 +124,7 @@ private struct PaneSpoken: ViewModifier {
 }
 
 extension View {
-  // oxlint-disable-next-line visor/comments -- AppKit backs an inspector column with Liquid Glass of its own
-  /// AppKit backs an inspector column with glass of its own, so the column paints the surface it stands on: the
-  /// window's backdrop, and inside a pane the pane's fill over it.
+  // oxlint-disable-next-line visor/comments -- AppKit backs an inspector column with glass of its own, so it paints the surface it stands on: the window's backdrop and, in a pane, its fill
   func inspectorSurface() -> some View { modifier(InspectorSurface()) }
 }
 
@@ -147,10 +143,7 @@ private struct InspectorSurface: ViewModifier {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- SwiftUI builds a view again when an if around it takes the other branch
-/// What comes over a pane's page: the dimming of the panes the vim cursor isn't in, and in a window of its own the
-/// blur and picture viewer the main window has. The page stays out of every `if`, so it isn't built again when it
-/// floats or docks.
+// oxlint-disable-next-line visor/comments -- SwiftUI builds a view again when an `if` around it takes the other branch, so the page stays out of every `if` as it floats or docks
 private struct PaneCover: ViewModifier {
   let pane: PaneID
   let floating: Bool
@@ -295,8 +288,7 @@ private struct PanePage: View {
         if let root = place.path.first { RouteScreen(route: root) } else { HomeView() }
       }
       .modifier(ShownOnTop(route: nil, place: place, model: model))
-      // oxlint-disable-next-line visor/comments -- SwiftUI asks the root page about the Back button while a push starts
-      // While a page is being pushed SwiftUI asks this one, and AppKit crashes over a second Back button in one toolbar.
+      // oxlint-disable-next-line visor/comments -- SwiftUI asks the root page about the Back button while a push starts, and AppKit crashes over a second Back button in one toolbar
       .navigationBarBackButtonHidden()
       .navigationDestination(for: Route.self) { route in
         screen(route)
@@ -323,9 +315,7 @@ private struct PanePage: View {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- a replaced SwiftUI NavigationStack clears its path binding on the way out
-  /// A stack that is replaced when its pane changes place, leaves pane mode or floats clears its path as it goes,
-  /// which the pane keeps.
+  // oxlint-disable-next-line visor/comments -- a NavigationStack replaced when its pane moves, floats or leaves pane mode clears its path as it goes, which the pane must keep
   private func path(of place: Place, in navigation: Navigation) -> Binding<[Route]> {
     Binding {
       navigation.paths[place] ?? []
@@ -339,9 +329,7 @@ private struct PanePage: View {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- SwiftUI can build a pushed page with the destination closure from before the push
-/// Shows a page only while it is the top of its place's stack. SwiftUI can build a pushed page with the closure from
-/// before the push, so the page reads the path itself rather than taking what that closure captured.
+// oxlint-disable-next-line visor/comments -- SwiftUI can build a pushed page with the destination closure from before the push, so the page reads the path itself to see if it's on top
 private struct ShownOnTop: ViewModifier {
   let route: Route?
   let place: Place

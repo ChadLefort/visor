@@ -47,8 +47,7 @@ extension VisorClient {
       BackupsSnapshot.self, from: data(for: request(Self.backupPath(name), method: "DELETE")).0)
   }
 
-  // oxlint-disable-next-line visor/comments -- a dropped HTTP response may still have reached the server
-  /// A dropped answer may have been taken, so the caller waits for the new start rather than asking twice.
+  // oxlint-disable-next-line visor/comments -- a dropped answer may still have reached the server, so the caller waits for the new start rather than asking twice
   public func restartForBackup(bootId: String, restoring name: String? = nil) async throws {
     try await send(name.map { Self.backupPath($0) + "/restore" } ?? "/api/backups", ["bootId": bootId])
   }

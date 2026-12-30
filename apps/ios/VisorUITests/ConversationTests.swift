@@ -32,8 +32,7 @@ final class ConversationTests: DemoTestCase {
 
     let problem = app.staticTexts["Can't show the artifact"].firstMatch
 
-    // oxlint-disable-next-line visor/comments -- the simulator took 14 s to start WebKit's processes on a loaded Mac
-    // A loaded Mac can take over 15 s to start the simulator's first web page, so the viewer's own limit decides.
+    // oxlint-disable-next-line visor/comments -- a loaded Mac can take over 15 s to start WebKit's processes in the simulator, so the viewer's own limit decides
     XCTAssertTrue(waitUntil(timeout: 75) { page.exists || problem.exists }, "The viewer never stopped loading")
     XCTAssertFalse(problem.exists, "The artifact opened no page")
 
@@ -210,9 +209,7 @@ final class ConversationTests: DemoTestCase {
     let reply = try XCTUnwrap(lowest(start))
     let right = app.windows.firstMatch.frame.maxX
 
-    // oxlint-disable-next-line visor/comments -- SwiftUI accessibility frames differ from drawn bounds
-    // SwiftUI frames the bubble's element around its text and the row's avatar, not the drawn bubble, so the
-    // test checks which side it sits on rather than its edge.
+    // oxlint-disable-next-line visor/comments -- SwiftUI frames the bubble's element around its text and the avatar, not the drawn bubble, so this checks its side, not its edge
     XCTAssertTrue(
       mine.minX < reply.minX + 40 && right - mine.maxX > 80,
       "Off, the owner's message didn't sit on the reply's side: \(mine) \(reply)")
@@ -290,10 +287,7 @@ final class ConversationTests: DemoTestCase {
     try await expectNotPulled(by: "Arrived at the top \(run): summarise the chamber results.")
   }
 
-  // oxlint-disable-next-line visor/comments -- UIKit draws no row off screen
-  /// Sends `content` while the reader is away from the latest reply, then follows the arrow down to its reply once
-  /// Visor holds it. The reply lands below the screen, where the transcript draws no row for it, so the chat's stream
-  /// says when it's there.
+  // oxlint-disable-next-line visor/comments -- the reply lands below the screen, where UIKit draws no row for it, so the chat's stream says when it's there
   private func expectNotPulled(by content: String) async throws {
     let latest = app.buttons["Latest message"]
 
@@ -321,7 +315,6 @@ final class ConversationTests: DemoTestCase {
       let (events, _) = try await URLSession.shared.bytes(from: url)
 
       // oxlint-disable-next-line visor/comments -- the server's chat stream opens with the whole chat
-      // A chat's stream opens with all of the chat, so its first event is enough.
       for try await line in events.lines where line.hasPrefix("data: ") {
         let opened = try JSONDecoder().decode(Opened.self, from: Data(line.dropFirst(6).utf8))
 

@@ -342,8 +342,7 @@ extension EnvironmentValues {
   @Entry var drawerSlide = DrawerSlideState.idle
 }
 
-// oxlint-disable-next-line visor/comments -- macOS text styles run about 4 pt smaller than iOS ones
-/// The web's history row: 14 px subjects and 12 px bylines; the phone keeps its text styles.
+// oxlint-disable-next-line visor/comments -- the web's 14 px subjects and 12 px bylines on the Mac, whose text styles run about 4 pt smaller than iOS ones
 private enum HistoryRowFont {
   #if os(macOS)
     static let subject = Font.desk(.row)

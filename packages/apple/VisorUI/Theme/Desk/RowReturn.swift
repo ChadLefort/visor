@@ -3,9 +3,7 @@
   import SwiftUI
 
   extension View {
-    // oxlint-disable-next-line visor/comments -- SwiftUI's onKeyPress follows its own focus, which a list in a nested NSHostingView often never gets
-    /// Runs when Return is pressed while this list has the keys, for a list in a details drawer. SwiftUI often doesn't
-    /// notice that a list hosted there got the keys, and then never calls `onKeyPress`.
+    // oxlint-disable-next-line visor/comments -- for a list in a details drawer: SwiftUI often misses that a list in a nested NSHostingView has the keys and skips onKeyPress
     func onRowReturn(_ act: @escaping () -> KeyPress.Result) -> some View {
       background { RowReturn(act: act) }
     }

@@ -2,8 +2,7 @@ import SwiftUI
 import VisorKit
 
 extension EnvironmentValues {
-  // oxlint-disable-next-line visor/comments -- the wall frame belongs to this Mac's own Visor, not the one being viewed
-  /// Whose connectors a view shows, when it isn't the Visor on screen.
+  // oxlint-disable-next-line visor/comments -- whose connectors a view shows when it isn't the Visor on screen: the wall frame belongs to this Mac's own Visor
   @Entry var connectorStore: QueryStore?
 }
 

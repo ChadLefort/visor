@@ -1,9 +1,7 @@
 import VisorKit
 import XCTest
 
-// oxlint-disable-next-line visor/comments -- the demo's shared tickets
-/// Stops short of Start: starting TEST-415 would empty Assigned and add rows to Needs you for every class after this
-/// one on the shard's demo. RouterTests covers what Start posts and opens.
+// oxlint-disable-next-line visor/comments -- starting TEST-415 would change Assigned and Needs you for every later class on the shard's demo; RouterTests covers Start
 final class WorkTests: DemoTestCase {
   private var chambers: XCUIElement { labelled("test-chambers, ") }
   private var turrets: XCUIElement { labelled("turret-calibration, ") }

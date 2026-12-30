@@ -139,8 +139,7 @@
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- SwiftUI's plain button style fades a disabled label to half
-  /// `.plain` fades a disabled row until its reason can't be read, so the row draws its own disabled look.
+  // oxlint-disable-next-line visor/comments -- `.plain` fades a disabled row until its reason can't be read, so the row draws its own disabled look
   private struct CheckRowStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View { configuration.label }
   }
@@ -251,8 +250,7 @@
         .menuChoices()
     }
 
-    // oxlint-disable-next-line visor/comments -- SwiftUI draws a Picker's choices in a Menu as toggles, in the toggle style around it
-    /// A toggle style made of several views, like a settings row's, would turn each choice in a menu into as many items.
+    // oxlint-disable-next-line visor/comments -- SwiftUI draws a Picker's menu choices as toggles, so a toggle style of several views would split each into as many items
     func menuChoices() -> some View { toggleStyle(.automatic) }
 
     func boardCapsule(prominent: Bool, pressed: Bool) -> some View {

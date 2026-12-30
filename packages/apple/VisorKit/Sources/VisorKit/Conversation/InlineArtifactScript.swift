@@ -1,8 +1,6 @@
-// oxlint-disable-next-line visor/comments -- an isolated world has the page's document but its own globals and prototypes
-/// Runs in a world of its own around an inline page, with `app` as where it posts what the page's owner does.
+// oxlint-disable-next-line visor/comments -- an isolated world has the page's document but its own globals; `app` is where it posts what the page's owner does
 public enum InlineArtifactScript {
-  // oxlint-disable-next-line visor/comments -- WebKit follows a right-click or a Ctrl-click with a trusted auxclick or click
-  /// A page can stop the menu of a right-click or a Ctrl-click, and neither asks for the link to open.
+  // oxlint-disable-next-line visor/comments -- WebKit follows a right-click or Ctrl-click with a trusted auxclick or click even if the page stops the menu, and neither asks for the link
   public static var reports: String {
     """
     addEventListener('message', ({ data }) => {
@@ -21,9 +19,7 @@ public enum InlineArtifactScript {
     """
   }
 
-  // oxlint-disable-next-line visor/comments -- WebKit sends no focusout when a focused element is removed
-  /// An element the page removes loses the focus without an event, so a click or a key says where it is once the page
-  /// has answered it.
+  // oxlint-disable-next-line visor/comments -- WebKit sends no focusout when a focused element is removed, so a click or a key reports the focus once the page has answered it
   public static let focusAndWheel = """
     const focus = () => {
       const at = document.activeElement;

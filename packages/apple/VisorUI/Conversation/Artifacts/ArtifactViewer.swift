@@ -443,8 +443,7 @@ final class ArtifactPageDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- WebKit reports nothing while its web content process hasn't started
-  // WebKit reports nothing while its process hasn't started, and doesn't finish a page while one of its files hangs.
+  // oxlint-disable-next-line visor/comments -- WebKit reports nothing while its process hasn't started, and doesn't finish a page while one of its files hangs
   private func ranOutOfTime(_ web: WKWebView?) {
     guard !load.shown, load.problem == nil else { return }
 
@@ -469,9 +468,7 @@ final class ArtifactPageDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
   ) async -> WKNavigationActionPolicy {
     guard let frame = action.targetFrame, frame.isMainFrame, let target = action.request.url else { return .allow }
 
-    // oxlint-disable-next-line visor/comments -- WebKit asks about a jump within the page too, and its address has a fragment
-    // The cookie left the store after the first load, so a page can't load itself again. Putting the cookie back for it
-    // would let its script do that without end.
+    // oxlint-disable-next-line visor/comments -- the cookie is gone after the first load, and putting it back would let a script reload forever; jumps within the page have a fragment
     if Self.sameDocument(target, url) {
       return committed && (action.navigationType == .reload || target.fragment == nil) ? .cancel : .allow
     }
@@ -490,8 +487,7 @@ final class ArtifactPageDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
     return nil
   }
 
-  // oxlint-disable-next-line visor/comments -- WKWebView cookie store drops cookies without SameSite
-  // The session cookie carries no SameSite, so it leaves the store before the page can send it back.
+  // oxlint-disable-next-line visor/comments -- the session cookie carries no SameSite, so this deletes it before the page can send it back
   func webView(
     _ webView: WKWebView, decidePolicyFor response: WKNavigationResponse
   ) async -> WKNavigationResponsePolicy {

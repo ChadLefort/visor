@@ -9,8 +9,7 @@ final class InlineWebView: ArtifactPageView {
       autoresizingMask = .width
     #else
       autoresizingMask = .flexibleWidth
-      // oxlint-disable-next-line visor/comments -- WebKit tells the page and the app nothing when Open Link is chosen
-      // The menu of a long press would offer an Open Link that does nothing.
+      // oxlint-disable-next-line visor/comments -- a long press would offer an Open Link that does nothing, as WebKit tells neither the page nor the app when it's chosen
       allowsLinkPreview = false
       scrollView.isScrollEnabled = false
       scrollView.contentInsetAdjustmentBehavior = .never
@@ -20,8 +19,7 @@ final class InlineWebView: ArtifactPageView {
   @available(*, unavailable)
   required init?(coder: NSCoder) { nil }
 
-  // oxlint-disable-next-line visor/comments -- CSS viewport units follow the web view's height
-  // A page of 100vh plus a margin would be taller than its last height each time it loaded in that height.
+  // oxlint-disable-next-line visor/comments -- 100vh follows the web view's height, so a page of 100vh plus a margin would grow each time it loaded in its last height
   @discardableResult
   override func load(_ request: URLRequest) -> WKNavigation? {
     frame.size.height = InlineArtifactRules.shared.startHeight
@@ -44,8 +42,7 @@ final class InlineWebView: ArtifactPageView {
       }
     }
 
-    // oxlint-disable-next-line visor/comments -- WebKit reports a link opened from its menu as it reports one a script clicks
-    // An inline page opens only a link the owner clicked, and WebKit doesn't say who chose this one.
+    // oxlint-disable-next-line visor/comments -- an inline page opens only a link the owner clicked, and WebKit reports one opened from its menu like one a script clicks
     override var refusedMenuItems: Set<String> {
       super.refusedMenuItems.union([
         "WKMenuItemIdentifierOpenLink", "WKMenuItemIdentifierOpenLinkInNewWindow",
@@ -55,9 +52,7 @@ final class InlineWebView: ArtifactPageView {
       ])
     }
 
-    // oxlint-disable-next-line visor/comments -- WebKit takes the wheel even when a page has nowhere to scroll
-    // WebKit keeps every wheel event, so the transcript would stop under the pointer. The page gets a swipe sideways,
-    // and one over a box of its own that can still scroll that way.
+    // oxlint-disable-next-line visor/comments -- WebKit keeps every wheel event, so the page gets only sideways swipes and ones over a box that can still scroll, or the transcript stops
     override func scrollWheel(with event: NSEvent) {
       if event.phase == .began || (event.phase.isEmpty && event.momentumPhase.isEmpty) { takesWheel = nil }
 
@@ -72,9 +67,7 @@ final class InlineWebView: ArtifactPageView {
   #endif
 }
 
-// oxlint-disable-next-line visor/comments -- how WebKit's content worlds and message events meet
-/// The page posts its reports to its own window, as it would to a web page around it. This listens there from a world
-/// the page's scripts can't reach, so only a link the owner clicked leaves the app.
+// oxlint-disable-next-line visor/comments -- the page posts reports to its own window; this listens from a world its scripts can't reach, so only links the owner clicked leave the app
 final class InlineArtifactReports: NSObject, WKScriptMessageHandler {
   private static let name = "visorInlineArtifact"
   private weak var page: InlineArtifactPage?
@@ -88,8 +81,7 @@ final class InlineArtifactReports: NSObject, WKScriptMessageHandler {
       run(InlineArtifactScript.focusAndWheel, in: content)
     #endif
 
-    // oxlint-disable-next-line visor/comments -- no content security policy covers WebRTC, and each frame has its own copy
-    // The server takes WebRTC from the page itself, but a frame inside has its own.
+    // oxlint-disable-next-line visor/comments -- no content security policy covers WebRTC, and the server takes it only from the page itself, while a frame inside has its own
     content.addUserScript(
       WKUserScript(
         source: """

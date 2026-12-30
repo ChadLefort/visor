@@ -250,8 +250,7 @@ const rejectFailed = async (session: FileSession, failure: unknown) => {
   } else session.publish({ saving: false, error: errorText(failure) });
 };
 
-// oxlint-disable-next-line visor/comments -- comparing never writes, so mixed endings are safe
-// Taking the disk's side while comparing only changes what's shown, unlike rejecting, which writes.
+// oxlint-disable-next-line visor/comments -- taking the disk's side while comparing never writes, so mixed endings are safe there; rejecting writes
 const whyNotRejected = ({ readOnly, mixedEndings, comparing }: FileSession) => {
   if (readOnly) return 'Turn on Edit files in Visor to reject changes';
 

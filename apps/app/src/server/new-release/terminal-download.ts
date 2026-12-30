@@ -58,8 +58,7 @@ const unpackRelease = async (
   return next;
 };
 
-// oxlint-disable-next-line visor/comments -- the documented folder, ~/.local/share/visor, also holds pi-sessions
-/** Replaces only what a release brings, so anything else in the folder stays. */
+// oxlint-disable-next-line visor/comments -- the documented folder, ~/.local/share/visor, also holds pi-sessions, so this replaces only what a release brings
 const exchange = async (root: string, next: string, previous: string) => {
   const undo: (() => Promise<void>)[] = [];
 

@@ -164,8 +164,7 @@ private struct JiraBoardCard: View {
   }
 
   private func card(move: @escaping () -> Void) -> some View {
-    // oxlint-disable-next-line visor/comments -- SwiftUI Button swallows the mouse-down a drag needs
-    // A Button keeps the mouse-down a drag starts with, so the card takes its click itself.
+    // oxlint-disable-next-line visor/comments -- a SwiftUI Button swallows the mouse-down a drag starts with, so the card takes its click itself
     JiraCard(issue: issue, in: column, of: board, linked: linked, look: .desk, visor: visor)
       .onTapGesture {
         guard !PressMonitor.shared.consumeOpened() else { return }
@@ -210,8 +209,7 @@ extension JiraCard.Look {
       summary: .desk(.title, weight: .medium), summaryLineSpacing: 3.3, summaryTracking: -0.2, keyHeight: 19,
       detail: .desk(.caption), avatar: 22,
       unassigned: 15, unassignedSymbol: "person",
-      // oxlint-disable-next-line visor/comments -- Retina displays draw half points as whole pixels
-      // Half a point per cell is whole pixels on Retina.
+      // oxlint-disable-next-line visor/comments -- half a point per mascot cell is whole pixels on Retina
       mark: MascotLayer.canvas(showing: 25), markBox: 22,
       padding: EdgeInsets(top: 13, leading: 13, bottom: 13, trailing: 13),
       radius: Space.sm,

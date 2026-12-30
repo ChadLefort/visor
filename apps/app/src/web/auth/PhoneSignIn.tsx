@@ -71,9 +71,7 @@ export const PhoneSignIn: FC<PhoneSignInProps> = ({
           <ErrorNotice>This sign-in link isn't valid. Start again in the Visor app.</ErrorNotice>
         )}
         {signIn.error && <ErrorNotice>{errorText(signIn.error)}</ErrorNotice>}
-        {/* oxlint-disable-next-line visor/comments -- Safari asks for a passkey only after a tap */}
-        {/* Safari asks for a passkey only after a tap, and a loopback app needs the owner's
-            approval, so the page doesn't start on its own. */}
+        {/* oxlint-disable-next-line visor/comments -- Safari asks for a passkey only after a tap, and a loopback app needs the owner's approval, so the page doesn't start on its own */}
         {valid && (
           <Button
             className="button button-primary"

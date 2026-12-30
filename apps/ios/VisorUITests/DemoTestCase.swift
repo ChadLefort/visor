@@ -15,9 +15,7 @@ enum Demo {
   /// `VISOR_DEMO_HEADER`, `Name: value`, is the header the bench's gate in front of a demo on the
   /// Mac's LAN address lets in.
   static let header = environment["VISOR_DEMO_HEADER"].map { ["-VisorHeader", $0] } ?? []
-  // oxlint-disable-next-line visor/comments -- the system's note on an icon change
-  /// Keeps the icon put: one that follows the demo's theme makes the system note the change in an alert over the app,
-  /// whenever the theme arrives, and the simulator keeps the icon from one test to the next.
+  // oxlint-disable-next-line visor/comments -- an icon that follows the theme makes the system show an alert over the app, and the simulator keeps the icon between tests
   static let steadyIcon = ["-iconFollowsTheme", "<false/>"]
 }
 
@@ -152,10 +150,7 @@ extension XCTestCase {
 @MainActor
 class DemoTestCase: XCTestCase {
   var app: XCUIApplication!
-  // oxlint-disable-next-line visor/comments -- XCUITest relaunches keep app data
-  /// The app forgets what it saved the first time a test launches it with this, so no test sees what one before it
-  /// changed, and the test's own relaunches keep what it saved. It also opens past the intro, which would take the
-  /// test's first tap.
+  // oxlint-disable-next-line visor/comments -- XCUITest relaunches keep app data, so a new id clears it once per test; the intro would take the test's first tap
   nonisolated private let fresh = ["-VisorFresh", UUID().uuidString, "-VisorSkipIntro", "YES"]
 
   var springboard: XCUIApplication { XCUIApplication(bundleIdentifier: "com.apple.springboard") }
@@ -195,8 +190,7 @@ class DemoTestCase: XCTestCase {
     linked.tap()
   }
 
-  // oxlint-disable-next-line visor/comments -- demos are shared within a test shard
-  /// Demos are shared within a shard, so a failed run still leaves the settings as it found them.
+  // oxlint-disable-next-line visor/comments -- demos are shared within a test shard, so a failed run must still put the settings back
   @discardableResult
   func restoresSettings() async throws -> SettingsSnapshot {
     let start: SettingsSnapshot = try await DemoAPI.get("/api/settings")

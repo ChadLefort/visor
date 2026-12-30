@@ -1,7 +1,6 @@
 import SwiftUI
 
-// oxlint-disable-next-line visor/comments -- macOS Window menu and Mission Control read the window title
-/// The window keeps the title for its Window menu and Mission Control.
+// oxlint-disable-next-line visor/comments -- the Window menu and Mission Control read the window's title
 struct PageTitleBar<TitleMenu: View>: ViewModifier {
   let title: String
   let more: String?
@@ -59,8 +58,7 @@ struct PageTitleLabel: View {
   @Environment(\.toolbarNarrow) private var narrow
 
   var body: some View {
-    // oxlint-disable-next-line visor/comments -- NSToolbar gives an item its ideal width and folds the ones after it away
-    // A long title is cut short here, or it would push the window's own buttons into the overflow menu.
+    // oxlint-disable-next-line visor/comments -- NSToolbar gives an item its ideal width, so a long title would push the window's own buttons into the overflow menu
     WrappingRow(spacing: 0, widest: narrow ? 240 : 480) {
       VStack(alignment: .leading, spacing: 1) {
         Text(title).font(.desk(.reading, weight: .semibold)).foregroundStyle(Palette.text)

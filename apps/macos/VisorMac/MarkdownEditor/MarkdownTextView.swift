@@ -322,8 +322,7 @@ private struct MarkdownTextViewRepresentable: NSViewRepresentable {
 
     layoutManager.delegate = glyphDelegate
     container.widthTracksTextView = true
-    // oxlint-disable-next-line visor/comments -- an NSTextView draws nothing outside its container
-    // A code chip that opens a line reaches this far past it.
+    // oxlint-disable-next-line visor/comments -- an NSTextView draws nothing outside its container, and a code chip that opens a line reaches this far past it
     container.lineFragmentPadding = ProseLook.codePad
     layoutManager.addTextContainer(container)
     storage.addLayoutManager(layoutManager)
@@ -398,8 +397,7 @@ private struct MarkdownTextViewRepresentable: NSViewRepresentable {
 
       context.coordinator.syncingText = true
       textView.string = text
-      // oxlint-disable-next-line visor/comments -- NSTextView registers no undo for a set string and keeps the old steps
-      // The undo steps name ranges of the text just replaced, and AppKit raises on one past the new end.
+      // oxlint-disable-next-line visor/comments -- NSTextView keeps its old undo steps when its string is set, and AppKit raises on one whose range is past the new end
       context.coordinator.history.removeAllActions()
       context.coordinator.select(target, in: textView)
     } else if selectionChanged {
@@ -430,8 +428,7 @@ private struct MarkdownTextViewRepresentable: NSViewRepresentable {
     weak var textView: LiveMarkdownNSTextView?
     var glyphDelegate: MarkdownGlyphDelegate?
     let styler = MarkdownLiveStyler()
-    // oxlint-disable-next-line visor/comments -- NSTextView's undo steps don't retain its text storage
-    /// The editor's own undo steps. In the window's they outlive the editor, and undoing one then crashes.
+    // oxlint-disable-next-line visor/comments -- undo steps don't retain the text storage, so in the window's undo manager they would outlive the editor and crash when undone
     let history = UndoManager()
     var takesTyping = true
     var syncingText = false

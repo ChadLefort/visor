@@ -2,16 +2,13 @@
   import AppKit
   import SwiftUI
 
-  // oxlint-disable-next-line visor/comments -- SwiftUI's macOS DatePicker always draws AppKit's bezel
-  /// SwiftUI's DatePicker always draws AppKit's bezel and dark fill, so this hosts a borderless NSDatePicker.
+  // oxlint-disable-next-line visor/comments -- SwiftUI's macOS DatePicker always draws AppKit's bezel and dark fill, so this hosts a borderless NSDatePicker
   struct ClockField: View {
     let label: String
     @Binding var time: Date
 
     var body: some View {
-      // oxlint-disable-next-line visor/comments -- NSDatePicker intrinsic width includes an undrawn stepper
-      // AppKit's intrinsic width leaves room for a stepper this style doesn't draw, so the field takes its own width
-      // and centres the time in it.
+      // oxlint-disable-next-line visor/comments -- NSDatePicker's own width leaves room for a stepper this style doesn't draw, so the field sets its width
       ClockPicker(time: $time, color: NSColor(Palette.text))
         .frame(width: 76)
         .fieldBox()

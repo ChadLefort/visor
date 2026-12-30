@@ -13,9 +13,7 @@ struct MarkdownTable: View {
   var columns: [MarkdownColumn] = []
   @Environment(\.dynamicTypeSize) private var typeSize
 
-  // oxlint-disable-next-line visor/comments -- ViewThatFits proposes nothing to measure a choice's ideal width
-  /// The table fits its columns to the width when their narrowest widths fit it; ViewThatFits asks the first choice's
-  /// ideal width, which is that narrowest width, so a wider table falls to the second, which scrolls sideways.
+  // oxlint-disable-next-line visor/comments -- ViewThatFits proposes nothing to get the first choice's ideal width, its narrowest, so a wider table falls to the second, which scrolls
   var body: some View {
     let cells = TableCells.of(rows, columns: columns, style: MarkdownStyle.current(size: typeSize))
 
@@ -29,9 +27,7 @@ struct MarkdownTable: View {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- SwiftUI calls a Layout's methods outside the main actor's isolation
-/// A table's cells as attributed text, with each column's one-line width, measured once for a look. A Layout reads
-/// it, which Swift treats as outside the main actor.
+// oxlint-disable-next-line visor/comments -- a Layout reads this outside the main actor; the widths are measured once for a look
 nonisolated final class TableCells: @unchecked Sendable {
   let texts: [[NSAttributedString]]
   let natural: [CGFloat]
@@ -97,8 +93,7 @@ nonisolated final class TableCells: @unchecked Sendable {
     band = style.headingColor.withAlphaComponent(0.05)
 
     #if os(macOS)
-      // oxlint-disable-next-line visor/comments -- AppKit measures an aligned line across the whole width offered
-      // Aligned once the natural widths are known: an aligned line measures as wide as the room it's given.
+      // oxlint-disable-next-line visor/comments -- AppKit measures an aligned line as wide as the room offered, so cells align only once the natural widths are known
       for (column, side) in aligned.prefix(columns).enumerated() where side != .leading {
         let paragraph = NSMutableParagraphStyle()
 
@@ -241,8 +236,7 @@ nonisolated final class TableCells: @unchecked Sendable {
         #if os(macOS)
           let text = texts[row][column]
 
-          // oxlint-disable-next-line visor/comments -- NSAttributedString draws a background as a bare square
-          // A string drawn by itself has square backgrounds, so a cell with code goes through the layout that rounds them.
+          // oxlint-disable-next-line visor/comments -- NSAttributedString draws a background as a bare square, so a cell with code goes through the layout that rounds them
           if text.has(.backgroundColor) {
             let (storage, layout, container) = Self.laid(text, width: room.width)
             let glyphs = layout.glyphRange(for: container)
@@ -262,8 +256,7 @@ nonisolated final class TableCells: @unchecked Sendable {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- AppKit walks a moving page's NSViews each frame for the drag region
-/// A Canvas rather than an NSView, which AppKit would walk each frame of a scroll for the window's drag region.
+// oxlint-disable-next-line visor/comments -- a Canvas, since AppKit would walk an NSView each frame of a scroll for the window's drag region
 private struct DrawnTable: View {
   let cells: TableCells
   let scrolls: Bool

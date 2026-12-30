@@ -29,8 +29,7 @@ private struct SavedDraft: ViewModifier {
       .onChange(of: paneCue?.focused) { takeSaved() }
   }
 
-  // oxlint-disable-next-line visor/comments -- SwiftUI keeps a page's state while another page covers it
-  /// The chat may have been written to or sent in another pane since this page last had the keys.
+  // oxlint-disable-next-line visor/comments -- SwiftUI keeps a covered page's state, and the chat may have been written to or sent in another pane since this one last had the keys
   private func takeSaved() {
     let saved = DraftStore.shared.draft(for: key)
     let savedImages = DraftStore.shared.images[key] ?? []

@@ -32,9 +32,7 @@ extension PaneCanvasView {
     return workspace.panes.compactMap { hosts[$0] }.filter { $0.superview === self && !$0.isHidden }
   }
 
-  // oxlint-disable-next-line visor/comments -- Chromium blanks a page the moment its view leaves the window, ahead of this app's next frame
-  /// The panes of the tab that opens are laid out and drawn unseen while the tab before stays in the window. A tab
-  /// with a pane that is on screen already is shown at once.
+  // oxlint-disable-next-line visor/comments -- Chromium blanks a page once its view leaves the window, so the old tab stays while the next draws unseen, unless a pane of it is already on screen
   func turn(to next: PaneWorkspace, leaving: [PaneContainerView], carries: Bool) {
     let turn = PaneCanvasTurn(leaving: leaving, rule: PaneTurn(shown: carries))
     let panes = next.panes.compactMap { hosts[$0] }
@@ -79,8 +77,7 @@ extension PaneCanvasView {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- AppKit ends a gesture whose view leaves the window
-  /// A pane dragged onto another tab stays in the window unseen until it is let go, so its drag goes on.
+  // oxlint-disable-next-line visor/comments -- AppKit ends a gesture whose view leaves the window, so a pane dragged onto another tab stays in it unseen until it's let go
   func endTurn() {
     guard let turn else { return }
 

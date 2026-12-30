@@ -38,7 +38,6 @@ const runHead = (
   const context = { window, document, CSSStyleSheet, sessionStorage, Date: { now: () => NOW } };
 
   // oxlint-disable-next-line visor/comments -- the head script reruns on some navigations
-  // The head runs again on some navigations.
   runInNewContext(launchIntroScript, context);
   runInNewContext(launchIntroScript, context);
 

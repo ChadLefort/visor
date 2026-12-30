@@ -3,8 +3,7 @@ import { expect, test } from '@visor/testing/browser/browser.fixture';
 
 const option = (page: Page, login: string) => page.locator(`[role="option"][data-key="${login}"]`);
 
-// oxlint-disable-next-line visor/comments -- happy-dom has no layout
-// Picking, rollback and dismissing are in Reviewers.test.tsx; here is how a row lines up.
+// oxlint-disable-next-line visor/comments -- happy-dom has no layout; picking, rollback and dismissing are in Reviewers.test.tsx
 test("lines up a reviewer option's login and suggestion beside its avatar", async ({
   page,
   openFixture,

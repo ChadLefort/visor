@@ -2,8 +2,7 @@ import SwiftUI
 import VisorKit
 
 struct PaneColumn: View {
-  // oxlint-disable-next-line visor/comments -- iOS has no way to ask where it draws these, so they were measured on the Duo
-  /// Where iOS draws one pane's tabs, its mascot tab and its first bar button, so none of them move when panes open.
+  // oxlint-disable-next-line visor/comments -- where iOS draws one pane's tabs, mascot tab and first bar button, measured on the Duo as iOS can't say, so none move when panes open
   private static let margin = MascotButton.columnInset
   private static let button = MascotButton.columnSide
   private static let firstButton: CGFloat = 174

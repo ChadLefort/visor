@@ -11,8 +11,7 @@ const ranges = (subnets: [string, number][]) => {
   return list;
 };
 
-// oxlint-disable-next-line visor/comments -- node BlockList matches IPv4-mapped IPv6 against IPv4 ranges
-// BlockList reads an IPv4-mapped IPv6 address, like ::ffff:127.0.0.1, against the IPv4 ranges.
+// oxlint-disable-next-line visor/comments -- BlockList matches an IPv4-mapped IPv6 address, like ::ffff:127.0.0.1, against the IPv4 ranges
 const THIS_COMPUTER = ranges([
   ['127.0.0.0', 8],
   ['0.0.0.0', 32],
@@ -20,9 +19,7 @@ const THIS_COMPUTER = ranges([
   ['::1', 128],
 ]);
 
-// oxlint-disable-next-line visor/comments -- IANA special-purpose registry
-// IANA's special-purpose ranges that aren't globally reachable, with multicast, 6to4, Teredo and
-// SIIT's IPv4-translated addresses.
+// oxlint-disable-next-line visor/comments -- IANA's special-purpose ranges that aren't globally reachable, with multicast, 6to4, Teredo and SIIT's IPv4-translated addresses
 const NOT_PUBLIC = ranges([
   ['0.0.0.0', 8],
   ['10.0.0.0', 8],
@@ -57,9 +54,7 @@ const NOT_PUBLIC = ranges([
 const NAT64_PREFIX = '64:ff9b::';
 const NAT64 = ranges([[NAT64_PREFIX, 96]]);
 
-// oxlint-disable-next-line visor/comments -- RFC 6052 NAT64 layout
-// NAT64 (RFC 6052) carries the IPv4 address it reaches in its last 32 bits, which URL writes as
-// at most two groups after the prefix.
+// oxlint-disable-next-line visor/comments -- NAT64 (RFC 6052) carries the IPv4 address in its last 32 bits, which URL writes as at most two groups after the prefix
 const nat64Target = (address: string) => {
   const groups = address.slice(NAT64_PREFIX.length).split(':').filter(Boolean);
 
@@ -97,9 +92,7 @@ export type ResolveHost = (hostname: string) => Promise<string[]>;
 export const resolveHost: ResolveHost = async (hostname) =>
   (await lookup(hostname, { all: true })).map(({ address }) => address);
 
-// oxlint-disable-next-line visor/comments -- URL refuses zoned IPv6 addresses
-// A resolver answers bare addresses; URL writes them the way the checks above read hosts. A
-// link-local answer can carry a zone, like fe80::1%en0, which URL refuses.
+// oxlint-disable-next-line visor/comments -- spelled by URL, as the checks above read hosts; a link-local answer can carry a zone, like fe80::1%en0, which URL refuses
 const urlHost = (address: string) => {
   const bare = address.replace(/%.*$/, '');
 
@@ -116,12 +109,7 @@ const reachedHosts = async (hostname: string, resolve: ResolveHost) => {
 
 type PublicRequest = { url: string; headers: Record<string, string>; tls?: { serverName: string } };
 
-// oxlint-disable-next-line visor/comments -- fetch re-resolves names (DNS rebinding)
-/**
- * An http or https URL as one request per address its host has, each naming that address, or none
- * when any address is private or the name has none. fetch resolves a name again by itself, and
- * the name can answer differently by then.
- */
+// oxlint-disable-next-line visor/comments -- fetch resolves a name again and may get another answer (DNS rebinding), so each request names an address; one private address means none
 export const publicRequests = async (
   url: string,
   resolve: ResolveHost,

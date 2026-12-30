@@ -2,9 +2,7 @@ import type { Stage, Ticket, TicketStatus } from './ticket';
 
 type StagedWork = Pick<Ticket, 'results' | 'stages' | 'status' | 'stage'>;
 
-// oxlint-disable-next-line visor/comments -- how the server records a return
-// Going back runs the target stage and the ones after it again, so their results from before the
-// last return no longer count.
+// oxlint-disable-next-line visor/comments -- going back runs the target stage and the ones after it again, so their results from before the last return no longer count
 const standingResults = (ticket: StagedWork) => {
   const last = ticket.results.findLastIndex((result) => result.outcome === 'returned');
   const target = ticket.results[last]?.returnedTo;

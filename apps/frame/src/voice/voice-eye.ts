@@ -6,8 +6,7 @@ import type { TalkPhase } from '@visor/brand/talk-eye';
 import { talkDotLight, talkDots } from '@visor/brand/talk-eye/dots';
 import type { FrameVoice } from '@visor/frame-shared/wire/frame';
 
-// oxlint-disable-next-line visor/comments -- browsers hand out frames a little early or late
-// A little under 1/30 s, so a frame that comes a hair early on a 60 Hz screen still counts.
+// oxlint-disable-next-line visor/comments -- a little under 1/30 s, so a frame that comes a hair early on a 60 Hz screen still counts
 const FRAME_MS = 30;
 
 const PHASES = {

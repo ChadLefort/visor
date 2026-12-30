@@ -31,8 +31,7 @@ enum BrandMark: String {
 
   var outlined: Bool { Self.outlined(rawValue) }
 
-  // oxlint-disable-next-line visor/comments -- how tooling/ios/ios-icon-sets.ts names what it draws
-  /// The web's line icons, which look small at the size a solid logo is drawn beside SF Symbols.
+  // oxlint-disable-next-line visor/comments -- tooling/ios/ios-icon-sets.ts names the web's line icons this way, and they look small at a solid logo's size
   static func outlined(_ asset: String) -> Bool { asset.hasPrefix("Icon-") }
 }
 

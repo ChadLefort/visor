@@ -57,9 +57,7 @@ struct ScrollHold: UIViewRepresentable {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- UIKit menus and drags hold long presses back
-  // The context menu and drag interactions around a hold keep every UILongPressGestureRecognizer
-  // under them back until a still finger lifts.
+  // oxlint-disable-next-line visor/comments -- context menu and drag interactions around a hold keep every UILongPressGestureRecognizer under them back until a still finger lifts
   final class Press: UIGestureRecognizer {
     weak var coordinator: Coordinator?
     var duration = Duration.zero
@@ -115,8 +113,7 @@ struct ScrollHold: UIViewRepresentable {
       coordinator?.letGo()
     }
 
-    // oxlint-disable-next-line visor/comments -- UIScrollView's pan stalls behind a waiting recognizer
-    // A scroll view's pan mustn't wait for the hold, or the list stalls under a finger.
+    // oxlint-disable-next-line visor/comments -- a scroll view's pan mustn't wait for the hold, or the list stalls under a finger
     override func shouldBeRequiredToFail(by other: UIGestureRecognizer) -> Bool {
       !(other.view is UIScrollView)
     }

@@ -9,8 +9,7 @@ public enum PageDevice: String, CaseIterable, Codable, Sendable {
 }
 
 public struct MediaRequest: Equatable, Identifiable, Sendable {
-  // oxlint-disable-next-line visor/comments -- the numbers are Chromium's own cef_media_access_permission_types_t
-  /// The numbers of `cef_media_access_permission_types_t`. The other two are for recording the screen.
+  // oxlint-disable-next-line visor/comments -- the numbers of Chromium's cef_media_access_permission_types_t, whose other two are for recording the screen
   private static let permissions: [PageDevice: UInt32] = [.microphone: 1, .camera: 2]
 
   public let id: UInt32

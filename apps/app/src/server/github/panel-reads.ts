@@ -439,11 +439,7 @@ const SuiteSchema = lenient({
   }),
 });
 
-// oxlint-disable-next-line visor/comments -- how GitHub's concurrency groups end a run
-/**
- * One push can start a workflow twice on the same commit, and the repository's concurrency then
- * cancels the older run. That copy isn't a failure or a skip, so its checks drop out.
- */
+// oxlint-disable-next-line visor/comments -- one push can start a workflow twice, and concurrency cancels the older run; that copy isn't a failure or a skip, so it drops out
 const currentChecks = (contexts: readonly unknown[]) => {
   const checks = contexts.flatMap((context) => {
     const check = parseGithubCheck(context);
@@ -612,8 +608,7 @@ const ViewedFilesSchema = lenient({
   }),
 });
 
-// oxlint-disable-next-line visor/comments -- GitHub's Viewed marks
-// What the owner marked Viewed on GitHub; GitHub clears a mark itself once the file changes again.
+// oxlint-disable-next-line visor/comments -- what the owner marked Viewed on GitHub, which clears a mark itself once the file changes again
 export const readViewedFiles = async (
   command: GhCommand,
   repository: string,
@@ -673,9 +668,7 @@ export const readPullId = async (command: GhCommand, repository: string, number:
   return data.repository.pullRequest.id;
 };
 
-// oxlint-disable-next-line visor/comments -- GitHub answers 406 for a diff over 20,000 lines
-// GitHub won't send a pull request's whole diff past 20,000 lines, but it still lists each file's
-// own patch, leaving out only one too large by itself.
+// oxlint-disable-next-line visor/comments -- GitHub answers 406 for a diff over 20,000 lines, but lists each file's own patch, leaving out only one too large by itself
 const DIFF_TOO_LARGE = /diff exceeded the maximum/i;
 
 const PullFileSchema = lenient({
@@ -688,9 +681,7 @@ const PullFileSchema = lenient({
 
 type PullFile = z.infer<typeof PullFileSchema>;
 
-// oxlint-disable-next-line visor/comments -- @pierre/diffs reads only a 100% similarity as a pure rename
-// GitHub doesn't say how alike a renamed file is, and diff readers take only 100% as a rename
-// with no changes, which is one GitHub sends no patch for.
+// oxlint-disable-next-line visor/comments -- GitHub gives no similarity, and @pierre/diffs reads only 100% as a pure rename, which is one GitHub sends no patch for
 const renameLines = (from: string, to: string, patch: string) => [
   `similarity index ${patch ? 50 : 100}%`,
   `rename from ${from}`,

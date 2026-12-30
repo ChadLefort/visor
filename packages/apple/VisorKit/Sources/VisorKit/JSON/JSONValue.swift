@@ -25,7 +25,6 @@ public enum JSONValue: Sendable, Hashable {
   }
 
   // oxlint-disable-next-line visor/comments -- Swift traps on Int(_:) for a Double no Int can hold
-  /// The number as an `Int`, or nothing when it has a fraction or no `Int` can hold it.
   public var integer: Int? { number.flatMap { Int(exactly: $0) } }
 
   public var bool: Bool? {

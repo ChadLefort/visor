@@ -164,8 +164,7 @@ const readGit = async (root: string, args: readonly string[], input?: string) =>
 
 const SUBMODULE = /^160000 [^\t]*\t(.+)$/s;
 
-// oxlint-disable-next-line visor/comments -- git check-ignore exits with 128 when any path is inside a submodule
-// check-ignore answers for no path at all once one is inside a submodule, so each repository is asked for its own.
+// oxlint-disable-next-line visor/comments -- git check-ignore exits with 128 once any path is inside a submodule, so each repository is asked for its own
 const ignoredBySubmodule = async (root: string, paths: readonly string[]): Promise<string[]> => {
   const { entries } = await readGit(root, ['ls-files', '-z', '--stage']);
 
@@ -227,11 +226,7 @@ export const refuseIgnored = async (root: string, paths: readonly string[]): Pro
   return ignored;
 };
 
-// oxlint-disable-next-line visor/comments -- the file index reads .gitignore files but not Git's excludes files
-/**
- * Everything Git ignores under the root, with ignored directories as one entry ending in `/`. The
- * file index reads .gitignore files but not Git's excludes files, so its listing goes through this.
- */
+// oxlint-disable-next-line visor/comments -- the file index doesn't read Git's excludes files, so its listing goes through this; an ignored directory is one entry ending in `/`
 export const ignoredPaths = async (root: string): Promise<Set<string>> => {
   if (!(await findGitLocations(root))) return new Set();
 

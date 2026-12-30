@@ -7,8 +7,7 @@ const once = (video: HTMLVideoElement, event: string) =>
     video.addEventListener(event, resolve, { once: true });
   });
 
-// oxlint-disable-next-line visor/comments -- how Safari behaves
-// Safari leaves a video that hasn't played blank until it seeks to another frame than its first.
+// oxlint-disable-next-line visor/comments -- Safari leaves a video that hasn't played blank until it seeks to another frame than its first
 const START = 0.05;
 
 export const moveTo = async (video: HTMLVideoElement, second: number) => {
@@ -62,8 +61,7 @@ export const usePlaying = ({
       await video.play();
     };
 
-    // oxlint-disable-next-line visor/comments -- how Safari behaves
-    // Safari refuses to play while the phone saves power.
+    // oxlint-disable-next-line visor/comments -- Safari refuses to play while the phone saves power
     play().catch((error: unknown) => {
       if (error instanceof DOMException && error.name === 'NotAllowedError') onFail(true);
     });

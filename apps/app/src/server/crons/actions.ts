@@ -36,8 +36,7 @@ type CronActionOptions = FeatureContext & {
   requireModelForVm: (model: ModelChoice | undefined) => Promise<void>;
 };
 
-// oxlint-disable-next-line visor/comments -- which chats Visor starts by itself
-/** `unattended` is a chat nobody started by hand: a cron's, the heartbeat's, the memory review's or one they started. */
+// oxlint-disable-next-line visor/comments -- `unattended` is a chat nobody started by hand: a cron's, the heartbeat's, the memory review's or one they started
 type CronCaller = { sandboxed: boolean; unattended?: boolean; ownerReplied?: boolean };
 
 const refuseSandboxed = (caller?: CronCaller) => {

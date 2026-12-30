@@ -15,9 +15,7 @@ final class PermissionGuide: NSObject, NSWindowDelegate {
   private var reopens = 0
   private var goneSince: Date?
 
-  // oxlint-disable-next-line visor/comments -- the backend sees some grants only after it restarts
-  /// `reopens`: whether to bring the pane back if Settings closes with the permission still off, which only makes
-  /// sense where a grant shows up live.
+  // oxlint-disable-next-line visor/comments -- `reopens` brings the pane back if Settings closes with the permission off, only for grants seen live; some need a backend restart
   func show(_ permission: Permission, reopens: Bool, closed: @escaping () -> Void) {
     close()
     self.closed = closed
@@ -136,9 +134,7 @@ final class PermissionGuide: NSObject, NSWindowDelegate {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- macOS 27 renamed the Accessibility list twice and 27.3 refuses dropped tiles
-/// What the guide asks for on this macOS. Accessibility's list was renamed on macOS 27.0 and again on 27.3, where no
-/// list takes dragged tiles any more; there Visor goes in with the list's + button.
+// oxlint-disable-next-line visor/comments -- macOS 27.0 and 27.3 each renamed the Accessibility list, and from 27.3 no list takes dragged tiles, so Visor goes in with its + button
 struct GuideWords {
   let instruction: String
   let more: String?

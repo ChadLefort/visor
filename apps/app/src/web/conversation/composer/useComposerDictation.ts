@@ -14,8 +14,7 @@ const DICTATE_COMMAND = 'composer.dictate';
 
 export type VoiceModeSwitch = { on: boolean; end: () => void };
 
-// oxlint-disable-next-line visor/comments -- Vim and the page also take Escape
-// Escape cancels from anywhere while the mic listens, ahead of Vim and the page's own keys.
+// oxlint-disable-next-line visor/comments -- Vim and the page also take Escape, so this hears it first, from anywhere, while the mic listens
 const useCancelOnEscape = (listening: boolean, cancel: () => void) => {
   useEffect(() => {
     if (!listening) return;
@@ -52,8 +51,7 @@ export const useComposerDictation = ({ field, onVoice, voiceMode }: Options) => 
     refocus.current = true;
   });
 
-  // oxlint-disable-next-line visor/comments -- a display: none element can't take focus
-  // The message box is hidden behind the bar until Whisper is done, so it takes focus once it's back.
+  // oxlint-disable-next-line visor/comments -- a display: none element can't take focus, so the message box takes it once Whisper is done and the box is back
   useEffect(() => {
     if (dictation.phase !== 'idle' || !refocus.current) return;
 

@@ -76,8 +76,7 @@ struct ShellMessage: View {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- the web app's ShellCommandEntry shows a running command this way
-/// Closed until it's asked for, and then all of it in a box that scrolls and stays where it was read.
+// oxlint-disable-next-line visor/comments -- closed until asked for, then all of it in a box that stays where it was read, like the web's ShellCommandEntry
 private struct RunningShellOutput: View {
   @Environment(TranscriptRowState.self) private var rows
   let shell: Message.ShellCommand

@@ -1,8 +1,7 @@
 import CryptoKit
 import Foundation
 
-// oxlint-disable-next-line visor/comments -- the system may empty the Caches folder whenever it needs the space
-// Answers kept in Caches, one folder per Visor and owner, so a screen opened after launch draws what it showed last time.
+// oxlint-disable-next-line visor/comments -- one Caches folder per Visor and owner, which the system may empty, so a screen opened after launch draws what it showed last time
 public actor QueryDisk {
   static let limit = 64 << 20
   static let room = 48 << 20
@@ -26,8 +25,7 @@ public actor QueryDisk {
     return owner.map { server.appending(path: $0, directoryHint: .isDirectory) }
   }
 
-  // oxlint-disable-next-line visor/comments -- outside the sandbox, Caches is shared by every app of the user
-  // The bundle's folder keeps the Mac app's answers apart from other apps'.
+  // oxlint-disable-next-line visor/comments -- outside the sandbox every app of the user shares Caches, so the bundle's folder keeps the Mac app's answers apart
   private static var root: URL? {
     FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
       .appending(path: Bundle.main.bundleIdentifier ?? "Visor", directoryHint: .isDirectory)

@@ -21,8 +21,7 @@ enum StartupTimeline {
   private static var watcher: CFRunLoopObserver?
   private static var waiting: CFRunLoopObserver?
 
-  // oxlint-disable-next-line visor/comments -- the kernel's process start time predates dyld
-  /// Milliseconds since the kernel started the process, before dyld loaded anything.
+  // oxlint-disable-next-line visor/comments -- milliseconds since the kernel started the process, before dyld loaded anything
   nonisolated static var sinceLaunch: Double {
     var now = timeval()
 
@@ -143,9 +142,7 @@ enum StartupTimeline {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- each main run loop pass starts at beforeTimers (or afterWaiting) and handles one batch of timers, sources and observers before the next
-  /// Each pass of the main run loop runs to its end before input gets through, so a pass longer than a frame is a
-  /// stall the owner can feel.
+  // oxlint-disable-next-line visor/comments -- each main run loop pass, from beforeTimers or afterWaiting, runs to its end before input gets through, so one over a frame is a stall people feel
   private static func watchMainThread() {
     var started: Double?
     let activities =
@@ -183,9 +180,7 @@ extension View {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- a nested CATransaction's completion block runs once the outermost transaction has committed and has no animations left
-/// Runs `step` once the Core Animation transaction now open has committed, which is when what it drew goes to the
-/// render server.
+// oxlint-disable-next-line visor/comments -- a nested CATransaction completes once the outermost has committed with no animations left, when what it drew goes to the render server
 @MainActor func afterCommit(_ step: @escaping () -> Void) {
   CATransaction.begin()
   CATransaction.setCompletionBlock { MainActor.assumeIsolated { step() } }

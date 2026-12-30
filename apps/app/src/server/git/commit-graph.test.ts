@@ -13,8 +13,7 @@ setGitIdentity();
 
 const commitGraph = createCommitGraph();
 
-// oxlint-disable-next-line visor/comments -- git graph reads trigger background writes
-// The graph's own reads start writes in the background, which the next test must not run into.
+// oxlint-disable-next-line visor/comments -- the graph's own reads start writes in the background, which the next test must not run into
 afterEach(async () => {
   await commitGraph.settled();
   await removeRepos();

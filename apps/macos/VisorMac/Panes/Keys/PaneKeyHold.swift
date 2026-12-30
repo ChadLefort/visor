@@ -1,9 +1,7 @@
 import AppKit
 import VisorKit
 
-// oxlint-disable-next-line visor/comments -- AppKit hands out queued keys before SwiftUI's next pass builds the page
-/// Keeps what is typed while a pane is still on its way to the screen and the old tab's box has the keys, and types it
-/// into the pane once it has them.
+// oxlint-disable-next-line visor/comments -- AppKit hands out queued keys before SwiftUI builds the page, so what's typed while a pane is on its way is kept and typed into it after
 final class PaneKeyHold {
   private unowned let canvas: PaneCanvasView
   private var pane: PaneID?

@@ -549,8 +549,7 @@
   left: 0;
 }
 
-/* oxlint-disable-next-line visor/comments -- matches the frame app's cards.css spacing */
-/* The frame's climate dial, spaced as its cards.css is, so the shared dialPlan fits it. */
+/* oxlint-disable-next-line visor/comments -- spaced as the frame's cards.css spaces its climate dial, so the shared dialPlan fits it */
 .fc-light[data-look='climate-dial'] {
   gap: 0;
 }

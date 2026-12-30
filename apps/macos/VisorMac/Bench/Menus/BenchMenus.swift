@@ -84,9 +84,7 @@
       return sample
     }
 
-    // oxlint-disable-next-line visor/comments -- SwiftUI leaves the sidebar out of its window's accessibility tree
-    /// Settings' own pages in its sidebar, placed from the rows it lists: what the list's height leaves for each
-    /// group's title has to be a line of text, or the list isn't the one the app describes.
+    // oxlint-disable-next-line visor/comments -- SwiftUI leaves the sidebar out of the accessibility tree, so pages are placed by its rows, checked by the height left for group titles
     private func settingsPages() throws -> [(page: String, point: CGPoint)] {
       let groups = SettingsModel().groups(app).filter { !$0.rows.isEmpty }
       let rows = groups.flatMap(\.rows)

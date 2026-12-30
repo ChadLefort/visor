@@ -17,9 +17,7 @@ import { vmSshCommand } from '~/server/vms/ssh';
 
 import type { Terminals } from './sessions';
 
-// oxlint-disable-next-line visor/comments -- the Mac names, opens and watches a pane shell in three separate requests
-// A pane names its shell, opens it and watches it in three requests, so one that is not opened yet
-// has been given up only once it has stayed that way longer than those take.
+// oxlint-disable-next-line visor/comments -- the Mac names, opens and watches a pane shell in three requests, so one is given up only after staying unopened longer than those take
 const UNOPENED_MS = 10_000;
 
 const IDLE_MS = 60 * 60 * 1000;

@@ -43,9 +43,7 @@ public enum LocalImage {
     return decodeURI(path) ?? path
   }
 
-  // oxlint-disable-next-line visor/comments -- matches JavaScript decodeURI semantics
-  // As JavaScript's decodeURI reads it: an escape for a character that means something in an address,
-  // like %23 or %3F, stays as written, and a malformed escape or broken UTF-8 fails the whole path.
+  // oxlint-disable-next-line visor/comments -- as JavaScript's decodeURI: escapes like %23 or %3F stay as written, and a malformed escape or broken UTF-8 fails the whole path
   private static func decodeURI(_ text: String) -> String? {
     let kept = Set(";/?:@&=+$,#".utf8)
     let bytes = Array(text.utf8)

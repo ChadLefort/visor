@@ -1,5 +1,4 @@
-// oxlint-disable-next-line visor/comments -- Android generator carries these to Kotlin
-/** Words both frame clients show. tools/generate.ts in apps/frame/android carries them to Kotlin as FrameCopy. */
+// oxlint-disable-next-line visor/comments -- words both frame clients show; apps/frame/android/tools/generate.ts carries them to Kotlin as FrameCopy
 export const FRAME_COPY = {
   allClear: 'All clear',
   nothingNeedsYou: 'Nothing needs you right now.',

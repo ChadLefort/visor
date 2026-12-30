@@ -207,8 +207,7 @@ private struct Nested: Error {
   let depth: Int
 }
 
-// oxlint-disable-next-line visor/comments -- JSONDecoder parses the data once, however often its containers are read
-/// A snapshot read once: typed, and its head (all but the messages) kept as JSON for patches to apply to.
+// oxlint-disable-next-line visor/comments -- JSONDecoder parses the data once, so this reads it typed and keeps its head, all but the messages, as JSON for patches to apply to
 private struct Whole: Decodable {
   private enum CodingKeys: String, CodingKey { case revision, value }
 

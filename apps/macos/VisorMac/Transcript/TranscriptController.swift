@@ -140,9 +140,7 @@ final class TranscriptController: NSViewController, TranscriptScrolling {
     }
 
     if next == ids, changed == [TranscriptScroll.typingRow], typesAtTheEnd {
-      // oxlint-disable-next-line visor/comments -- SwiftUI reports the cell's new height through onGeometryChange
-      // Only the reply typing at the end changed: its cell takes the new text and reports its own height, which
-      // `resized` lays out without measuring or arranging the rest.
+      // oxlint-disable-next-line visor/comments -- only the reply being typed changed: its cell reports its height through onGeometryChange, and `resized` lays it out without arranging the rest
       let width = rows.rowWidth(across: across)
 
       bind(TranscriptScroll.typingRow, owner: ownerWidth(in: width))

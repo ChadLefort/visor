@@ -1,11 +1,6 @@
 import type { ModelChoice } from '../models/model-options';
 
-// oxlint-disable-next-line visor/comments -- how Antigravity works
-/**
- * Providers that VMs don't get yet, and the one that has the same models under the same IDs.
- * Antigravity's agent runs its own tools, so it would have to run inside the VM, and there's no safe
- * way to give it the owner's Google sign-in there.
- */
+// oxlint-disable-next-line visor/comments -- Antigravity's agent runs its own tools, and a VM can't safely hold the owner's Google sign-in, so VMs use google, with the same model IDs
 const SAME_MODELS: Readonly<Record<string, string>> = { antigravity: 'google' };
 
 export const NOT_IN_VMS: readonly string[] = Object.keys(SAME_MODELS);

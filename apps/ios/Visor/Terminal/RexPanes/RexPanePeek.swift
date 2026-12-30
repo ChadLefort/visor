@@ -2,8 +2,7 @@ import Observation
 import SwiftUI
 import VisorKit
 
-// oxlint-disable-next-line visor/comments -- a full-screen cover cancels the touch that's still down
-// An overlay rather than a full-screen cover, which would cancel the touch still holding the map.
+// oxlint-disable-next-line visor/comments -- an overlay, since a full-screen cover would cancel the touch still holding the map
 @Observable
 final class RexPanePeek {
   let window: String

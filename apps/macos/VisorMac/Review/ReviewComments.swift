@@ -1,9 +1,7 @@
 import SwiftUI
 import VisorKit
 
-// oxlint-disable-next-line visor/comments -- sent comments are kept in the web page's storage, which only a page reads
-/// The comments on a review's lines. The changes page keeps what was sent and places it, as it does for a chat's
-/// diff, so the review has that page loaded out of sight and draws what it reports.
+// oxlint-disable-next-line visor/comments -- sent comments live in the changes page's web storage, so the review loads that page out of sight and draws what it reports
 @Observable
 final class ReviewComments {
   let page: EditorBridge

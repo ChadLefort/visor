@@ -2,11 +2,7 @@ import AppKit
 import Observation
 import SwiftUI
 
-// oxlint-disable-next-line visor/comments -- SwiftUI can keep several hosts of one tab alive, and AppKit lets a view have one superview
-/// The one place that decides where a tab's page is drawn. SwiftUI keeps several hosts of the same tab alive at once,
-/// such as the Browser place's page in a pane and in a hidden tab or a leaving layout, and the page view can sit in
-/// only one of them, so it goes to the host shown most recently and comes back to another shown host when that one
-/// is hidden, has no room, leaves its window or goes away.
+// oxlint-disable-next-line visor/comments -- SwiftUI keeps several hosts of one tab alive, but a view has one superview, so the page goes to the one shown last that can hold it
 final class BrowserPageHosts {
   let page: NSView
   let keys: BrowserPageKeys?
@@ -50,9 +46,7 @@ final class BrowserPageHosts {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- Chromium lays a page out in another process, and sizes sent faster than it draws pile up
-  /// Gives the page the size of its host. While a divider is dragged the next size waits until the page has drawn
-  /// the last one.
+  // oxlint-disable-next-line visor/comments -- Chromium lays pages out in another process and sizes sent faster than it draws pile up, so a drag's next size waits for the last draw
   fileprivate func fit() {
     guard let host = page.superview, page.frame != host.bounds, !(paced && drawing) else { return }
 
@@ -151,8 +145,7 @@ final class BrowserTabHost: NSView {
     if hosts.page.superview === self { hosts.fit() }
   }
 
-  // oxlint-disable-next-line visor/comments -- Chromium draws each new document in a view of its own, and AppKit gives a removed view's keys to the window
-  /// Hands the keys on to the page's next view when the one that had them goes.
+  // oxlint-disable-next-line visor/comments -- each new document draws in a view of its own, and AppKit gives a removed view's keys to the window, so they go on to the next view
   private func keepKeys(in window: NSWindow) {
     if let view = window.firstResponder as? NSView, view.isDescendant(of: hosts.page) {
       held = view

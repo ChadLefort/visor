@@ -192,9 +192,7 @@ extension View {
 }
 
 struct CardSlice: View {
-  // oxlint-disable-next-line visor/comments -- AppKit indents inset List rows by its own margin
-  /// AppKit indents an inset List's rows by its own margin on top of their insets; `flush` takes it back so the card
-  /// and its row highlights reach the card edges.
+  // oxlint-disable-next-line visor/comments -- AppKit indents inset List rows by its own margin on top of their insets, so this takes it back and the card reaches its edges
   static let flush = EdgeInsets(top: 0, leading: -listMargin, bottom: 0, trailing: -listMargin)
   private static let listMargin: CGFloat = 16
 

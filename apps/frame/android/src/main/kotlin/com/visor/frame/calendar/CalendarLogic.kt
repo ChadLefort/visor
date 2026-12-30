@@ -47,8 +47,7 @@ data class DayKey(val year: Int, val month: Int, val day: Int) : Comparable<DayK
   companion object {
     private val PATTERN = Regex("""^(\d{4})-(\d{2})-(\d{2})$""")
 
-    // oxlint-disable-next-line visor/comments -- GregorianCalendar's default switch from the Julian calendar
-    // Proleptic like `Instants.days`, rather than Julian before 1582 as GregorianCalendar is by default.
+    // oxlint-disable-next-line visor/comments -- proleptic like `Instants.days`, as GregorianCalendar is Julian before 1582 by default
     private fun utc(ms: Long = 0L): Calendar =
       GregorianCalendar(TimeZone.getTimeZone("UTC"), Locale.ROOT).apply {
         gregorianChange = Date(Long.MIN_VALUE)

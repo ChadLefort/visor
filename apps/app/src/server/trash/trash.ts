@@ -17,8 +17,7 @@ const encodedPath = (path: string) => path.split(sep).map(encodeURIComponent).jo
 
 const linuxDataHome = () => process.env.XDG_DATA_HOME || join(homeDirectory(), '.local', 'share');
 
-// oxlint-disable-next-line visor/comments -- symlink swap race
-/** An entry by its pinned parent, so a link swapped in along the path can't redirect the move. */
+// oxlint-disable-next-line visor/comments -- held by its pinned parent, so a symlink swapped in along the path can't redirect the move
 type TrashEntry = { directory: Handle; name: string };
 
 // The pinned parent's path, since the Mac's Trash takes paths; the timeout stops the tool itself.

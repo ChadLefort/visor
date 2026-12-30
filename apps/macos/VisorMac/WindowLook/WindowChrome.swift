@@ -213,8 +213,7 @@ private final class ChromeView: NSView {
       attachHook(to: bar)
     }
 
-    // oxlint-disable-next-line visor/comments -- _NSThemeWidget ignores re-entrant setFrameOrigin during layout
-    // Defer repositioning to NSDisplayCycle's display phase in the same commit, after layout clears re-entrancy.
+    // oxlint-disable-next-line visor/comments -- _NSThemeWidget ignores a re-entrant setFrameOrigin during layout, so this waits for NSDisplayCycle's display phase in the same commit
     scheduleDisplaySync()
   }
 
@@ -335,9 +334,7 @@ private final class ChromeView: NSView {
     return keys.contains { $0 != SidebarSlide.lightsAnimationKey }
   }
 
-  // oxlint-disable-next-line visor/comments -- AppKit moves the title bar into a window over this one in full screen
-  /// Full screen moves the title bar into a window over this one, and that window's content view paints a solid
-  /// layer of its own over the sidebar's column, which covers the sidebar's top row.
+  // oxlint-disable-next-line visor/comments -- full screen moves the title bar into a window over this one, whose content view paints a solid layer over the sidebar's top row
   private static func clearSidebarBar(in window: NSWindow) {
     guard let bar = WindowLights.buttons(in: window).first?.superview?.superview?.superview, bar.window !== window
     else { return }
@@ -354,19 +351,15 @@ private final class ChromeView: NSView {
     CATransaction.commit()
   }
 
-  // oxlint-disable-next-line visor/comments -- NSSplitView draws column seams
-  /// AppKit draws a hairline and a shadow where each column of a split view meets the next.
+  // oxlint-disable-next-line visor/comments -- NSSplitView draws a hairline and a shadow where each column meets the next
   private static func hideSeams(of split: NSSplitView) {
     for part in split.subviews {
       let kind = NSStringFromClass(type(of: part))
 
-      // oxlint-disable-next-line visor/comments -- NSSplitView toggles its seam views itself
-      // AppKit shows and hides these itself as columns open and close, so they go clear rather than hidden.
+      // oxlint-disable-next-line visor/comments -- AppKit shows and hides the seams itself as columns open and close, so they go clear rather than hidden
       if seams.contains(kind) { part.alphaValue = 0 }
 
-      // oxlint-disable-next-line visor/comments -- NSSplitViewItem glass draws an edge rim
-      // A column's own glass draws a rim along its edges, the dark line beside the sidebar, in a backdrop layer
-      // beside the one showing the column's views.
+      // oxlint-disable-next-line visor/comments -- a column's glass draws its edge rim, the dark line by the sidebar, in a backdrop layer beside the one showing the column's views
       guard kind == "_NSSplitViewItemViewWrapper" else { continue }
 
       for case let glass as NSGlassEffectView in part.subviews {
@@ -388,9 +381,7 @@ private final class ChromeView: NSView {
   private static let seams: Set<String> = ["NSSplitDividerView", "_NSSplitViewShadowView"]
 }
 
-// oxlint-disable-next-line visor/comments -- the full screen title bar window takes clicks meant for the page under it
-/// The title bar's own window lies over the page in full screen and takes every click in its strip, so the ones that
-/// land between its toolbar items go on to the page.
+// oxlint-disable-next-line visor/comments -- the title bar's own window covers the top strip in full screen, so clicks between its toolbar items go on to the page
 private final class ClicksThrough: NSView {
   private weak var page: NSWindow?
 

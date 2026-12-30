@@ -213,8 +213,7 @@ type MultiplexRuntime = {
 };
 
 const discardBody = (response: Response) => {
-  // oxlint-disable-next-line visor/comments -- Chrome holds a response nobody reads open
-  // Chrome keeps a request whose answer is never read alive for as long as the page lives.
+  // oxlint-disable-next-line visor/comments -- Chrome keeps a request whose answer is never read alive for as long as the page lives
   void response.body?.cancel().catch(() => {});
 };
 
@@ -866,8 +865,7 @@ export const createStreamMultiplexer = (options: StreamMultiplexerOptions = {}) 
       stopReconnectWait(runtime);
       runtime.reconnectAttempt = 0;
 
-      // oxlint-disable-next-line visor/comments -- stream owners reopen from their error listener
-      // A listener can reopen as it fails, so the map is cleared first to keep that new channel.
+      // oxlint-disable-next-line visor/comments -- a stream's owner can reopen from its error listener, so the map is cleared first to keep that new channel
       const live = Array.from(runtime.channels.values());
 
       runtime.channels.clear();

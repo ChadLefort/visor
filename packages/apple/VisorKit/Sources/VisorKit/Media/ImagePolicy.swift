@@ -46,7 +46,6 @@ public enum ImagePolicy: Hashable, Sendable {
 
 struct ImagePaths: Decodable, Sendable {
   let local: String
-  // oxlint-disable-next-line visor/comments -- server sends a route template
-  /// With `:repository` and `:number` to fill in.
+  // oxlint-disable-next-line visor/comments -- a route template with `:repository` and `:number` to fill in
   let github: String
 }

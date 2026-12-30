@@ -1,8 +1,7 @@
 import SwiftUI
 import VisorKit
 
-// oxlint-disable-next-line visor/comments -- SwiftUI runs a view's whole body again when a value it reads changes
-/// Read only by the parts of Home that move with the message box, so resizing it leaves the cards alone.
+// oxlint-disable-next-line visor/comments -- SwiftUI runs a view's whole body again when a value it reads changes, so only the parts that move with the message box read this
 @Observable
 private final class HomeComposerRoom {
   var composer = HomeSizes.restingComposer

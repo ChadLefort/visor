@@ -23,9 +23,7 @@ extension VisorClient {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- the server replaces the whole appearance on each save
-  /// `POST /api/appearance` replaces the whole appearance, so this sends back what the dashboard holds, sidebar
-  /// layouts and custom themes the phone doesn't model included, with the change made.
+  // oxlint-disable-next-line visor/comments -- the server replaces the whole appearance on each save, so this sends back the layouts and custom themes the phone doesn't model too
   private func changeAppearance(_ change: (inout [String: JSONValue]) -> Void) async throws {
     struct Listed: Decodable { let appearance: JSONValue? }
 

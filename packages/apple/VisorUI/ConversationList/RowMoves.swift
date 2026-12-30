@@ -1,8 +1,7 @@
 import SwiftUI
 import VisorKit
 
-// oxlint-disable-next-line visor/comments -- how long a move shows before the server's order
-/// The order a move shows at once, kept until the dashboard sends another order or the move fails.
+// oxlint-disable-next-line visor/comments -- the order a move shows at once, kept until the dashboard sends another or the move fails
 @Observable final class RowMoves {
   struct Ordering: Equatable {
     let sections: [Dashboard.Section]?
@@ -78,9 +77,7 @@ struct RowStep: Identifiable {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- the shared rule works on what the list shows
-/// The rows a list lets the owner arrange, as it shows them: its pinned ones, then each section's. A row moves within
-/// its own group, and a row from a section dropped into Pinned is pinned in the place it lands.
+// oxlint-disable-next-line visor/comments -- as the list shows them: a row moves within its own group, or into Pinned, where it's pinned in the place it lands
 struct RowPlaces {
   let pinned: [String]
   let sections: [[String]]

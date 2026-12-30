@@ -12,19 +12,14 @@ export const TERMINAL_PACKAGE = {
   directory: 'visor',
   visor: 'visor',
   bun: 'bun',
-  // oxlint-disable-next-line visor/comments -- macOS names a login item after its program's file, and file names on a Mac ignore case
-  /** The Mac's Bun again, for the login item to run. Beside `visor` it would be the same file. */
+  // oxlint-disable-next-line visor/comments -- macOS names a login item after its program's file, so this is Bun again; beside `visor` it would be the same file, as Macs ignore case
   background: `bin/${DESKTOP_RUNTIME.helpers.background}`,
   app: 'apps/app',
   build: 'apps/app/build.json',
   backendCli: 'apps/app/src/server/local-backend/cli.ts',
 } as const;
 
-// oxlint-disable-next-line visor/comments -- why it isn't the Caskroom, where Homebrew unpacks it
-/**
- * Where Homebrew puts the download, under its prefix. The Caskroom's folder is named for the version
- * and goes with it, which would strand a backend that starts at login.
- */
+// oxlint-disable-next-line visor/comments -- Homebrew's Caskroom folder is named for the version and goes with it, which would strand a backend that starts at login
 export const HOMEBREW_TERMINAL = { cask: 'visor-cli', directory: 'lib/visor' } as const;
 
 // oxlint-disable-next-line visor/comments -- the Windows app and the backend it runs in WSL are two programs on two systems
@@ -41,11 +36,7 @@ export const WINDOWS_BUILDS = {
   progress: '.update-progress',
 } as const;
 
-// oxlint-disable-next-line visor/comments -- how it differs from a checkout on disk
-/**
- * The unpacked download that the code at `from` runs in. It's laid out like a checkout, but it
- * records its build, and has no Git history and nothing to build with.
- */
+// oxlint-disable-next-line visor/comments -- the unpacked download around `from`: laid out like a checkout, but it records its build and has no Git history or build tools
 export const unpackedDownload = (from: string) => {
   for (let root = from; ; root = dirname(root)) {
     if (existsSync(join(root, TERMINAL_PACKAGE.build))) return root;

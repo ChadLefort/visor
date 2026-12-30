@@ -39,9 +39,7 @@ export const UNTRACEABLE: Partial<Record<(typeof RESOURCE_PACKAGES)[number], Unt
   '@earendil-works/pi-coding-agent': {
     // Its extension loader hands this to extensions by path, for their pi-ai imports.
     imports: [`${AGENT}/dist/core/extensions/pi-ai-extension-view.js`],
-    // oxlint-disable-next-line visor/comments -- pi-coding-agent tells its model to read these files
-    // Its model reads its README, docs, examples and changelog, though not the docs' pictures; it
-    // finds those, its themes and its export page from its package directory.
+    // oxlint-disable-next-line visor/comments -- pi-coding-agent's model reads its README, docs, examples and changelog; it finds those, its themes and export page from its package
     files: [
       `${AGENT}/{README.md,CHANGELOG.md}`,
       `${AGENT}/docs/**/*.{md,json}`,
@@ -60,8 +58,7 @@ export const UNTRACEABLE: Partial<Record<(typeof RESOURCE_PACKAGES)[number], Unt
     scripts: [`${HUB}/dist/server/cli.mjs`],
     // oxlint-disable-next-line visor/comments -- serve-sim starts its helpers by paths it computes
     files: [`${HUB}/vendor/serve-sim/dist/{bin,simax}/**`],
-    // oxlint-disable-next-line visor/comments -- expo-device-hub ships 17 MB of phone models with its own web pages
-    // The hub's own web pages, which Visor never opens: it draws the devices itself.
+    // oxlint-disable-next-line visor/comments -- the hub's own web pages, with 17 MB of phone models, which Visor never opens because it draws the devices itself
     unopened: [`${HUB}/dist/client/**`, `${HUB}/vendor/serve-emu/dist/ui/**`],
   },
 };

@@ -16,27 +16,18 @@ import {
   testEnvironment,
 } from './isolation';
 
-// oxlint-disable-next-line visor/comments -- Bun reruns a preload for every file it isolates
-// Bun runs this preload again for every file it isolates, as `bun run test` does, so everything here
-// is per file. Without `--isolate` it runs once for the whole run and its timeout holds only for the
-// first file, so a focused run of several files passes `--isolate`.
+// oxlint-disable-next-line visor/comments -- Bun reruns this for every file it isolates; without `--isolate` it runs once and its timeout holds only for the first file, so pass it
 
-// oxlint-disable-next-line visor/comments -- Bun reads no test timeout from bunfig.toml
-// Integration tests wait on real stream ticks, session checks and child processes, which a busy
-// parallel run can stretch well past Bun's 5s default, so they get room enough that only a
-// real failure runs out. Bun reads no timeout from bunfig.toml, so it's set here.
+// oxlint-disable-next-line visor/comments -- Bun reads no timeout from bunfig.toml, and a busy parallel run can stretch real streams and child processes well past its 5s default
 setDefaultTimeout(30_000);
 
-// oxlint-disable-next-line visor/comments -- Bun's --rerun-each skips the preload
-// `--rerun-each` runs the file again without this preload, so every run makes the whole home again.
+// oxlint-disable-next-line visor/comments -- `--rerun-each` runs the file again without this preload, so every run makes the whole home again
 const home = mkdtempSync(join(tmpdir(), 'visor-test-home-'));
 const makeHome = () => refusingTools(home);
 const removeHome = () => rmSync(home, { recursive: true, force: true });
 const SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
 
-// oxlint-disable-next-line visor/comments -- Bun never runs an isolated file's exit listeners
-// Stopped by a signal, the process still takes its home with it, then goes the way the signal says.
-// An isolated file's `exit` listeners never run, so a signal is the only other way out.
+// oxlint-disable-next-line visor/comments -- Bun never runs an isolated file's `exit` listeners, so a signal has to remove the home here, then end the process its own way
 const onSignal = (signal: NodeJS.Signals) => {
   removeHome();
 
@@ -50,10 +41,7 @@ for (const signal of SIGNALS) process.on(signal, onSignal);
 beforeAll(makeHome);
 afterAll(removeHome);
 
-// oxlint-disable-next-line visor/comments -- Bun loads a module once per process, across test files
-// A component test file has a DOM of its own. Its tests each start from a clean page and stores, here
-// rather than in the render fixture, since one process can run several files with the fixture
-// loaded only once.
+// oxlint-disable-next-line visor/comments -- here and not in the render fixture, which Bun loads once per process across files, so each test starts from a clean page and stores
 afterEach(async () => {
   if (typeof document === 'undefined') return;
 
@@ -70,9 +58,7 @@ forgetOwnerEnvironment();
 
 const refusing = makeHome();
 
-// oxlint-disable-next-line visor/comments -- Bun's transpiler cache path comes from the environment
-// Child Bun processes get homes of their own too, but share one transpiler cache, so each doesn't
-// transpile the whole server again before it can start.
+// oxlint-disable-next-line visor/comments -- child Bun processes get their own homes but share one transpiler cache, so each doesn't transpile the whole server before it can start
 process.env.BUN_RUNTIME_TRANSPILER_CACHE_PATH ??= join(tmpdir(), 'visor-test-transpiler-cache');
 
 Object.assign(process.env, {
@@ -83,8 +69,7 @@ Object.assign(process.env, {
 
 guardIsolation();
 
-// oxlint-disable-next-line visor/comments -- Bun's named imports of node:fs are copies
-// Bun's named imports of node:fs are copies the guard can't reach, so it's mocked in whole.
+// oxlint-disable-next-line visor/comments -- Bun's named imports of node:fs are copies the guard can't reach, so it's mocked in whole
 const files = guardFiles(
   { ...(await import('node:fs')) },
   { ...(await import('node:fs/promises')) },
@@ -96,10 +81,7 @@ await mock.module('node:fs/promises', () => files.promises);
 afterEach(failIfTouched);
 afterAll(failIfTouched);
 
-// oxlint-disable-next-line visor/comments -- Bun reads HOME once, as it starts
-// Bun reads the home once, as it starts, and ignores HOME changing after. App, CLI and package
-// modules, and libraries like Pi, call `homedir()` in some twenty places, so it answers the test
-// home here rather than in each, and so does the account `userInfo()` reads, which ignores HOME.
+// oxlint-disable-next-line visor/comments -- Bun reads HOME once, as it starts, and `userInfo()` ignores it, so both answer the test home here, not in each of some twenty callers
 const os = { ...(await import('node:os')) };
 
 // oxlint-disable-next-line no-restricted-syntax -- this is where the preload swaps the owner's home for the test home

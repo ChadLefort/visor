@@ -117,8 +117,7 @@ it('completing a repeating todo adds its next occurrence once, however often it 
   expect(completed.status).toBe(200);
   expect(await completed.json()).toMatchObject({ completedAt: expect.any(String), revision: 1 });
 
-  // oxlint-disable-next-line visor/comments -- recurrence dedupe rule across instances
-  // Every instance that completes it makes the same next one, so sync sees only one.
+  // oxlint-disable-next-line visor/comments -- every instance that completes it makes the same next one, so sync sees only one
   expect((await request(`/api/todos/${monthly.id}/reopen`, cookie, { revision: 1 })).status).toBe(
     200,
   );

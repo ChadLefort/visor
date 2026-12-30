@@ -4,8 +4,7 @@ import type { Cdp, CdpConnect } from './cdp';
 
 const logger = getLogger(['visor', 'browser', 'awake']);
 
-// oxlint-disable-next-line visor/comments -- why it is held between steps rather than set for each
-/** Menus close when their page loses focus, so one script's steps share a single waking. */
+// oxlint-disable-next-line visor/comments -- menus close when their page loses focus, so one script's steps share a single waking
 const HELD_MS = 10_000;
 
 type Held = { cdp: Promise<Cdp>; timer: ReturnType<typeof setTimeout> };
@@ -20,8 +19,7 @@ const letGo = async (waking: Promise<Cdp>) => {
   try {
     const cdp = await waking;
 
-    // oxlint-disable-next-line visor/comments -- DevTools sessions are shared in the Mac app
-    // The Mac app's pages share one session, which would otherwise keep this on.
+    // oxlint-disable-next-line visor/comments -- the Mac app's pages share one DevTools session, which would otherwise keep this on
     await focus(cdp, false).finally(() => cdp.close());
   } catch (error) {
     logger.debug('A page closed before it could go back to sleep: {error}', { error });

@@ -20,7 +20,6 @@ const signedIn = (token: string | null): ExecResult =>
       };
 
 // oxlint-disable-next-line visor/comments -- the real gh reads the owner's login
-// What `gh auth token` answers. The real gh would read the owner's login.
 let gh = async () => signedIn('fake-gh-token');
 
 const shell = await import('@visor/cli-shared/process/shell');

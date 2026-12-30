@@ -2,8 +2,7 @@ import { inflateSync } from 'node:zlib';
 
 export type Rgba = { width: number; height: number; pixels: Uint8Array };
 
-// oxlint-disable-next-line visor/comments -- how Bun writes PNGs, which its docs don't promise
-// Without compression Bun writes 8-bit RGBA rows with no filter, so anything else is refused.
+// oxlint-disable-next-line visor/comments -- uncompressed, Bun writes 8-bit RGBA rows with no filter, which its docs don't promise, so anything else is refused
 export const readPixels = async (image: Bun.Image): Promise<Rgba> => {
   const png = await image.png({ compressionLevel: 0 }).bytes();
   const view = new DataView(png.buffer, png.byteOffset, png.byteLength);

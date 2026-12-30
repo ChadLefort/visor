@@ -281,9 +281,7 @@ const loadWithSession = (
   }
 };
 
-// oxlint-disable-next-line visor/comments -- Linux desktops have no Dock
-// Linux has nothing to bring a hidden window back, so closing it quits, and the backend carries on
-// as it does after Quit Visor.
+// oxlint-disable-next-line visor/comments -- Linux has no Dock to bring a hidden window back, so closing it quits, and the backend carries on as after Quit Visor
 const guardNativeClose = (state: HostState, window: HostWindow) => {
   window.on('will-close', (event: unknown) => {
     if (state.allowNativeClose) {

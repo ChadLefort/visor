@@ -2,8 +2,7 @@ import Observation
 import VisorKit
 
 final class DiffColors {
-  // oxlint-disable-next-line visor/comments -- Observation redraws every view that read the property a change touches
-  /// One file's colors, on their own so that only the views showing that file draw again when they arrive.
+  // oxlint-disable-next-line visor/comments -- one file's colors on their own, so Observation redraws only the views showing that file when they arrive
   @Observable
   final class File {
     fileprivate(set) var highlight: CodeHighlight?
@@ -44,8 +43,7 @@ final class DiffColors {
 
     guard shown == nil || shown != ThemeStore.shared.theme.syntax, !file.hunks.isEmpty else { return nil }
 
-    // oxlint-disable-next-line visor/comments -- SwiftUI cancels a view's task once a lazy stack drops the view
-    // A file scrolled past is dropped within this wait, so its colors never queue ahead of the ones being read.
+    // oxlint-disable-next-line visor/comments -- SwiftUI cancels the task of a file scrolled past within this wait, so its colors never queue ahead of the ones being read
     guard (try? await Task.sleep(for: Self.rest)) != nil else { return nil }
 
     return await Highlighter.highlight(.init(text: Self.text(of: file.hunks), path: file.path), client: client)

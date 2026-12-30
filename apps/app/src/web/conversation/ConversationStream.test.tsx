@@ -25,9 +25,7 @@ const { openFixtureStream, StreamFixture } = await import('./ConversationStream.
 
 let stream: ReturnType<typeof openFixtureStream> | undefined;
 
-// oxlint-disable-next-line visor/comments -- reduced motion skips typing; reveal.test covers it
-// The reply shows as it arrives, as with motion reduced, so this follows the stream rather than its
-// typing, which reveal.test.ts covers.
+// oxlint-disable-next-line visor/comments -- with motion reduced the reply shows as it arrives, so this follows the stream; reveal.test.ts covers the typing
 const device = () =>
   (window as { happyDOM?: { settings: { device: { prefersReducedMotion: string } } } }).happyDOM
     ?.settings.device;

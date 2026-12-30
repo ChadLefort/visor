@@ -92,8 +92,7 @@ public enum DevToolsLink {
       };
     """
 
-  // oxlint-disable-next-line visor/comments -- the order the front end starts in
-  /// It connects before it loads extensions, which ask for the tab's id as they load.
+  // oxlint-disable-next-line visor/comments -- the front end connects before it loads extensions, which ask for the tab's id as they load
   public static func script(tab: Int?) -> String {
     """
     (() => {

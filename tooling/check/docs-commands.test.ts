@@ -52,8 +52,7 @@ const WRITTEN_ON_DEMAND = new Set([
   'apps/app/perf/baseline-lighthouse.json',
 ]);
 
-// oxlint-disable-next-line visor/comments -- Git matches a pattern ending in / only to a known directory
-// A path that isn't there could be a file or a directory, so it's checked as both.
+// oxlint-disable-next-line visor/comments -- Git matches a pattern ending in / only to a known directory, so a path that isn't there is checked as a file and as a directory
 const ignored = (path: string) =>
   [path, `${path}/`].some((each) => git(root, ['check-ignore', '--quiet', each]) !== undefined);
 
@@ -110,8 +109,7 @@ test('every link and repository path the docs name exists', async () => {
     for (const [, target = ''] of text.matchAll(LINK)) {
       const path = relative(root, join(root, here, target.replace(/[#?].*$/, '')));
 
-      // oxlint-disable-next-line visor/comments -- GitHub serves links above the repository, like releases
-      // Web links, anchors, site routes and GitHub's own pages aren't files here.
+      // oxlint-disable-next-line visor/comments -- web links, anchors, site routes and GitHub's own pages above the repository, like releases, aren't files here
       if (/^(?:[a-z][\w+.-]*:|[#/])/.test(target) || path.startsWith('..')) continue;
 
       if (!existsSync(join(root, path)) && !generated(path)) missing.push(`${page}: ${target}`);

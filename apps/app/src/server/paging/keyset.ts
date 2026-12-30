@@ -1,14 +1,11 @@
 type Keyed = { at: string; key: string };
 
-// oxlint-disable-next-line visor/comments -- locale order and code units disagree
-// One plain code-unit order for sorting and for the cursor, so a page that ends among rows of the
-// same millisecond picks up exactly where it stopped, where a locale's order would disagree.
+// oxlint-disable-next-line visor/comments -- one code-unit order for the sort and the cursor, as a locale's would disagree and a page ending within one millisecond would resume wrongly
 const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 const newestFirst = (a: Keyed, b: Keyed) => compare(b.at, a.at) || compare(a.key, b.key);
 
 // oxlint-disable-next-line visor/comments -- ISO 8601 times have no spaces
-// The cursor is the last row's time and key; an ISO time has no space in it.
 const cursorOf = ({ at, key }: Keyed) => `${at} ${key}`;
 
 const after = (cursor: string) => {

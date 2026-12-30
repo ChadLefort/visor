@@ -14,8 +14,7 @@ struct MascotButton: View {
   static let side: CGFloat = 62
   static let inset: CGFloat = 21
 
-  // oxlint-disable-next-line visor/comments -- iOS has no way to ask where it draws these, so they were measured on the Duo
-  /// The same tab's frame where iOS puts the tabs in a column at the window's side.
+  // oxlint-disable-next-line visor/comments -- the same tab's frame where iOS puts the tabs in a column at the side, measured on the Duo as iOS has no way to ask
   static let columnSide: CGFloat = 48
   static let columnInset: CGFloat = 24
 

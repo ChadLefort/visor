@@ -36,8 +36,7 @@ struct PullView: View {
   }
 
   var body: some View {
-    // oxlint-disable-next-line visor/comments -- NavigationStack pushes a new page in when its root changes which views it is made of
-    // One view for every tab, or the navigation stack slides each of them in like a page of its own.
+    // oxlint-disable-next-line visor/comments -- NavigationStack pushes a new page in when its root changes which views it's made of, so every tab shares one view
     FilledSpace(anchor: .top) {
       if let detail {
         switch tab {

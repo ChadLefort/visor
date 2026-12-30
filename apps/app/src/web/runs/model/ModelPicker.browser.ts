@@ -205,8 +205,7 @@ const checkSelectionAndDismissal = async (page: Page, beforeSelection: string) =
 
   const star = page.locator('[aria-label^="Add Model 178"]');
 
-  // oxlint-disable-next-line visor/comments -- React Aria's lists let clicks through while they scroll
-  // Playwright then scrolls the star to an edge to try again, which scrolls the sheet shut.
+  // oxlint-disable-next-line visor/comments -- React Aria's lists let clicks through while they scroll, and Playwright's retry scrolls the star to an edge, which scrolls the sheet shut
   await expect(star).toHaveCSS('pointer-events', 'auto');
   await star.click();
   await expect(page.locator('[aria-label^="Remove Model 178"]')).toHaveAttribute(
@@ -302,9 +301,7 @@ test.beforeEach(async ({ page, openFixture }) => {
   await expect(page.locator(TRIGGER)).toBeAttached();
 });
 
-// oxlint-disable-next-line visor/comments -- happy-dom has no layout or virtual scrolling
-// Layout at each width, phone sheets, virtual scrolling and choosing a row need Chrome; the filters,
-// catalogs and thinking menu's keys are in ModelPicker.test.tsx.
+// oxlint-disable-next-line visor/comments -- layout, phone sheets, virtual scrolling and choosing a row need Chrome; filters, catalogs and thinking keys are in ModelPicker.test.tsx
 for (const width of [390, 320, 1440]) {
   test(`keeps model search, favorites, virtualization and selection at ${width}px`, async ({
     page,

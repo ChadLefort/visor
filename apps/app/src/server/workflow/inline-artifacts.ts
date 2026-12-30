@@ -10,13 +10,10 @@ export type ArtifactReach = {
 
 const EMBEDDED = 'data: blob:';
 
-// oxlint-disable-next-line visor/comments -- who can publish on each CDN
-// cdnjs reviews the libraries it hosts. On jsdelivr or unpkg anyone can publish a file.
+// oxlint-disable-next-line visor/comments -- cdnjs reviews the libraries it hosts, while on jsdelivr or unpkg anyone can publish a file
 export const INLINE_LIBRARIES = 'https://cdnjs.cloudflare.com';
 
-// oxlint-disable-next-line visor/comments -- why an inline page gets less than an opened one
-// An inline page runs without being opened, so like a picture in a reply it can't reach a server its
-// author picked.
+// oxlint-disable-next-line visor/comments -- an inline page runs without being opened, so like a picture in a reply it can't reach a server its author picked
 export const INLINE_REACH: ArtifactReach = {
   code: `${INLINE_LIBRARIES} ${EMBEDDED}`,
   media: EMBEDDED,
@@ -107,8 +104,7 @@ const FIRST = `<!doctype html>
 </script>
 `;
 
-// oxlint-disable-next-line visor/comments -- which viewport tag browsers follow
-// A page's own viewport comes before this, and the last one counts.
+// oxlint-disable-next-line visor/comments -- browsers follow the last viewport tag, and a page's own comes before this
 const LAST =
   '\n<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">';
 

@@ -9,8 +9,7 @@ public struct TicketChecks: Decodable, Sendable, Hashable {
     public let link: TicketLinks.Link
   }
 
-  // oxlint-disable-next-line visor/comments -- GitHub's commit status API predates check runs
-  /// A commit status that isn't a workflow run, as GitHub's older checks report.
+  // oxlint-disable-next-line visor/comments -- a commit status that isn't a workflow run, from GitHub's commit status API, which predates check runs
   public struct Status: Decodable, Sendable, Hashable, Identifiable {
     public let context: String
     public let state: String

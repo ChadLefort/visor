@@ -11,8 +11,7 @@ export const coverTiltAt = (tilt: number) =>
     Math.abs(each.position - tilt) < Math.abs(best.position - tilt) ? each : best,
   ).position;
 
-// oxlint-disable-next-line visor/comments -- the Android generator emits these as JVM tests
-/** The Android frame's `Devices.tiltAt` tests are generated from these too. */
+// oxlint-disable-next-line visor/comments -- the Android frame's `Devices.tiltAt` tests are generated from these too
 export const FRAME_TILT_CASES: readonly {
   tilt: number;
   shows: (typeof FRAME_COVER_TILTS)[number]['position'];

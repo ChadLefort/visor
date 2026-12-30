@@ -1,7 +1,6 @@
 import SwiftUI
 
-// oxlint-disable-next-line visor/comments -- SwiftUI can't show an alert from under a sheet
-/// A sheet carries its own, since an alert from the screen under a sheet can't show over it.
+// oxlint-disable-next-line visor/comments -- SwiftUI can't show an alert from the screen under a sheet, so a sheet carries its own
 private struct FailureAlert: ViewModifier {
   @Environment(AppModel.self) private var app
 

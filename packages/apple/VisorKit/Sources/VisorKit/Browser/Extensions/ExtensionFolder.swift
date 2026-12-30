@@ -1,8 +1,6 @@
 import Foundation
 
-// oxlint-disable-next-line visor/comments -- Chromium loads an unpacked extension's files from disk as it needs them
-/// Where one extension is unpacked. Chromium reads the files for as long as it runs, so a new version waits beside the
-/// one in use.
+// oxlint-disable-next-line visor/comments -- Chromium reads an unpacked extension's files for as long as it runs, so a new version waits beside the one in use
 public struct ExtensionFolder: Sendable {
   private let root: URL
 

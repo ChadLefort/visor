@@ -32,9 +32,7 @@ export const xcodebuild = (
 
 export const BENCH_APP = ['-xcconfig', `${APPLE}/Bench.xcconfig`];
 
-// oxlint-disable-next-line visor/comments -- the bench's launch arguments are read only in Debug builds; Debug with -O keeps DEBUG set
-// The benches drive the demo through launch arguments only a Debug build reads, so they build Debug
-// with Release's optimization, which leaves DEBUG set.
+// oxlint-disable-next-line visor/comments -- the benches use launch arguments only a Debug build reads, so they build Debug with Release's optimization, which leaves DEBUG set
 export const OPTIMIZED = ['SWIFT_OPTIMIZATION_LEVEL=-O', 'SWIFT_COMPILATION_MODE=wholemodule'];
 
 export const bytesIn = (path: string): number =>

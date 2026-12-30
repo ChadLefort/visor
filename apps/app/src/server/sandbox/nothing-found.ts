@@ -24,8 +24,7 @@ const decidesAlone = ({ commands, operators }: AndOr) =>
   operators.every((operator) => operator === '&&') &&
   commands.slice(0, -1).every((step) => QUIET.has(nameOf(step) ?? ''));
 
-// oxlint-disable-next-line visor/comments -- the shell's own ways to stop or change what a failure does
-// After these the exit code 1 could be an earlier command's.
+// oxlint-disable-next-line visor/comments -- after these the exit code 1 could be an earlier command's
 const ENDS_EARLY = /\b(?:exec|exit|return|set|trap)\b/;
 
 const decider = (script: string) => {

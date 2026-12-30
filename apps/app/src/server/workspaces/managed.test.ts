@@ -731,8 +731,7 @@ test('closing while dev servers start waits for them, then stops them', async ()
   launched.resolve({ services: [] });
   await Promise.all([starting, closing]);
 
-  // oxlint-disable-next-line visor/comments -- stop reads the harness before its first await
-  // Stopping reads the workspace as soon as it's asked, so a close that didn't wait reads it here.
+  // oxlint-disable-next-line visor/comments -- stopping reads the workspace as soon as it's asked, so a close that didn't wait reads it here
   expect(events.slice(events.indexOf('start'), events.indexOf('released') + 1)).toEqual([
     'start',
     'released',

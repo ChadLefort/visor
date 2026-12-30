@@ -296,8 +296,7 @@ const storedTime = (time: z.infer<typeof EventTimeSchema>, zone = localTimeZone(
       }
     : time;
 
-// oxlint-disable-next-line visor/comments -- Pi checks a call against `format` itself
-// Without Zod's own patterns for these, which are 300 characters each.
+// oxlint-disable-next-line visor/comments -- Pi checks a call against `format` itself, and Zod's own patterns for these are 300 characters each
 const schema = <T extends z.ZodMiniType>(type: T) =>
   z.toJSONSchema(type, {
     override: ({ jsonSchema }) => {

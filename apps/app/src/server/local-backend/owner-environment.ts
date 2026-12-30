@@ -91,11 +91,7 @@ const absolutePath = (path: string, home: string) =>
 
 const ENVIRONMENT_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
-// oxlint-disable-next-line visor/comments -- object literal assignment of __proto__ sets the prototype
-/**
- * The pairs as an environment, or undefined when a name is unusable or repeats. Each is defined
- * rather than assigned, so a name like __proto__ stays a name.
- */
+// oxlint-disable-next-line visor/comments -- assigning __proto__ sets the prototype, so each name is defined instead
 const environmentFrom = (pairs: [string, string][]) => {
   const environment: NodeJS.ProcessEnv = {};
 
@@ -113,8 +109,7 @@ const environmentFrom = (pairs: [string, string][]) => {
   return environment;
 };
 
-// oxlint-disable-next-line visor/comments -- how bash passes a function it exports
-// bash exports a function as BASH_FUNC_name%%, which only another bash can use.
+// oxlint-disable-next-line visor/comments -- bash exports a function as BASH_FUNC_name%%, which only another bash can use
 const EXPORTED_FUNCTION = 'BASH_FUNC_';
 
 const parseOwnerEnvironment = (bytes: Buffer, home: string) => {
@@ -140,9 +135,7 @@ const parseOwnerEnvironment = (bytes: Buffer, home: string) => {
   return { ...env, PATH: path };
 };
 
-// oxlint-disable-next-line visor/comments -- what bash and dash do with a descriptor they inherit
-// macOS's own bash closes 3 to 19 as it starts as a login shell. On Linux, sh can be dash, which
-// can't write to a descriptor of two digits.
+// oxlint-disable-next-line visor/comments -- macOS's bash closes 3 to 19 as it starts as a login shell, and on Linux sh can be dash, which can't write to a two-digit descriptor
 const ENVIRONMENT_FD = process.platform === 'darwin' ? 20 : 3;
 
 const killShell = (child: ChildProcess) => {
@@ -189,8 +182,7 @@ const watchEnvironmentShell = (
     if (size > (options.maxBytes ?? SHELL_READ_MAX_BYTES)) stop();
     else chunks.push(chunk);
   });
-  // oxlint-disable-next-line visor/comments -- the order Bun reports a child's exit and its output in
-  // Bun can say the shell closed before the last of the environment arrives, so this waits for both.
+  // oxlint-disable-next-line visor/comments -- Bun can report the shell's exit before the last of its output arrives, so this waits for both
   Promise.all([once(child, 'exit'), finished(output)]).then(
     ([[code]]) => {
       clearTimeout(timer);

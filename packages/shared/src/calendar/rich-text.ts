@@ -6,8 +6,7 @@ type ElementContent = Extract<RootContent, { type: 'element' }>['children'][numb
 
 export type RichTextFormat = 'html' | 'text';
 
-// oxlint-disable-next-line visor/comments -- source calendars' description formats
-// Google descriptions are HTML; Home Assistant's and Visor's own are plain text.
+// oxlint-disable-next-line visor/comments -- Google descriptions are HTML; Home Assistant's and Visor's own are plain text
 export const descriptionFormat = (source: 'pi' | 'home-assistant' | 'google'): RichTextFormat =>
   source === 'google' ? 'html' : 'text';
 

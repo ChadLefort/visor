@@ -31,8 +31,7 @@ const revealing = (text: string, from: number) => {
   );
 };
 
-// oxlint-disable-next-line visor/comments -- CodeMirror redraws lines, which would replay a CSS animation
-// The words play in once; the next edit drops them, so a redraw never plays them again.
+// oxlint-disable-next-line visor/comments -- CodeMirror redraws lines, which would play the words' animation again, so the next edit drops them
 const revealed = StateField.define<DecorationSet>({
   create: () => Decoration.none,
   update: (words, transaction) => {

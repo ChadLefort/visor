@@ -22,8 +22,7 @@ import type { createSpeechActions } from '~/server/speech/actions';
 
 import { dictationChoice, listenChoice, voiceChoice } from './choices';
 
-// oxlint-disable-next-line visor/comments -- base64 size overhead
-/** Base64 grows a recording by a third, and the rest is room for the JSON around it. */
+// oxlint-disable-next-line visor/comments -- base64 grows a recording by a third, and the rest is room for the JSON around it
 const RECORDING_BODY_BYTES = MAX_RECORDING_BYTES * 1.5;
 
 const clip = paramOf(z.object({ id: z.string().regex(UPLOAD_ID) }));

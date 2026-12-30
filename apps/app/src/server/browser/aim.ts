@@ -1,5 +1,4 @@
-// oxlint-disable-next-line visor/comments -- how browsers hand out input
-/** What is under the pointer or has the cursor when it is really inside another document, often another site's. */
+// oxlint-disable-next-line visor/comments -- with one of these under the pointer or holding the cursor, input goes to another document, often another site's
 export const IN_FRAME = JSON.stringify(['iframe', 'frame', 'object', 'embed']);
 
 const STEADY_MS = 1000;

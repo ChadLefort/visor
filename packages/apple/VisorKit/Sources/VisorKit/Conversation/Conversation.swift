@@ -11,8 +11,7 @@ public struct ImageAttachment: Codable, Sendable, Hashable {
   public let data: String?
   /// A same-origin path the server serves the picture's bytes at, for a picture it sent by reference.
   public let url: String?
-  // oxlint-disable-next-line visor/comments -- read from the picture's own header
-  /// In pixels; nil when its header can't be read.
+  // oxlint-disable-next-line visor/comments -- in pixels; nil when the picture's header can't be read
   public let pixelSize: CGSize?
   private let digest: Int
 
@@ -220,8 +219,7 @@ public struct PendingMessage: Decodable, Sendable, Hashable, Identifiable {
   public var content: MessagePick.Split { MessagePick.split(text: text, images: []) }
 }
 
-// oxlint-disable-next-line visor/comments -- newer servers can send unknown levels
-/// A level a newer server names keeps its name, so choosing another model or fast mode sends it back unchanged.
+// oxlint-disable-next-line visor/comments -- a level only a newer server knows keeps its name, so choosing another model or fast mode sends it back unchanged
 public enum ThinkingLevel: NamedOpenEnum, Encodable, Sendable, Hashable {
   case off, minimal, low, medium, high, xhigh, max
   case other(String)
@@ -594,8 +592,7 @@ public struct ProviderUsage: Decodable, Sendable, Hashable {
 
   public var answered: Bool { account?.status == "success" }
 
-  // oxlint-disable-next-line visor/comments -- server loading state semantics
-  /// A read the server started and hasn't finished, so asking again soon brings its answer.
+  // oxlint-disable-next-line visor/comments -- a read the server started and hasn't finished, so asking again soon brings its answer
   public var loading: Bool { state == "loading" }
 
   public static var loadingPoll: Duration { .milliseconds(Contract.shared.usagePoll.loadingMs) }

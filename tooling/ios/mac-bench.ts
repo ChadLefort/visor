@@ -22,8 +22,7 @@ const DERIVED = keptDerivedData(`visor-mac-bench-${basename(ROOT)}`);
 const APP = join(DERIVED, 'test/Build/Products/Debug/VisorMac.app');
 const RELEASE = join(DERIVED, 'release/Build/Products/Release/VisorMac.app');
 
-// oxlint-disable-next-line visor/comments -- menu bar height on a 2560x1440 display
-// The owner's display is 2560x1440, which leaves this under the menu bar.
+// oxlint-disable-next-line visor/comments -- what the owner's 2560x1440 display leaves under the menu bar
 const LARGEST_WINDOW = { width: 2560, height: 1410 };
 const ITERATIONS = 5;
 
@@ -50,8 +49,7 @@ const SUITES = [
 
 const OWN_DEMOS = new Set<string>(['lists', 'sidebars', 'servers', 'diffs', 'editor']);
 
-// oxlint-disable-next-line visor/comments -- the scenario checks what pages are told and measures nothing
-/** Checks rather than measures, so it runs only when named. */
+// oxlint-disable-next-line visor/comments -- checks what pages are told and measures nothing, so it runs only when named
 const NAMED_ONLY = 'browser-media';
 
 const SCENARIOS = [
@@ -77,9 +75,7 @@ const SAVED_PANES = 2;
 
 type Scenario = (typeof SCENARIOS)[number];
 
-// oxlint-disable-next-line visor/comments -- Swift treats warnings as errors per target, not per file
-// A warning in code the bench doesn't own mustn't stop it measuring, and Swift fails on warnings
-// for a whole target or none, so the bench reads its own files' warnings from the log instead.
+// oxlint-disable-next-line visor/comments -- a warning in others' code mustn't stop the bench, and Swift fails on them only per target, so it reads its own files' warnings from the log
 const MEASURE_ONLY = ['SWIFT_TREAT_WARNINGS_AS_ERRORS=NO'];
 
 const OWN_FILES = [
@@ -202,9 +198,7 @@ const served = async (scenario: string, helper: string, out: string, exited: Pro
 
 const LAUNCH_MS = 1_200_000;
 
-// oxlint-disable-next-line visor/comments -- other agents may run separate VisorMac instances on this Mac
-// The app each launch started, from the file it writes its process id to: other agents may run their
-// own copies of the app on this Mac, which the bench never touches.
+// oxlint-disable-next-line visor/comments -- by the process id each launch writes, as other agents may run their own copies of the app on this Mac, which the bench never touches
 const launched = new Set<number>();
 
 const quitApps = () => {
@@ -274,10 +268,7 @@ const target = (scenario: string, { run }: Launch) => [
 
 const FLOAT_MS = 20_000;
 
-// oxlint-disable-next-line visor/comments -- AeroSpace tiles every new window unless its CLI floats it
-// AeroSpace, a tiling window manager, tiles each new window to a share of the screen unless its
-// command line floats it, after which the app takes the size it asks for. Floating a window again
-// moves it back to where AeroSpace last floated it, so each is floated once.
+// oxlint-disable-next-line visor/comments -- AeroSpace tiles every new window unless its CLI floats it; floating one again moves it back to where it last floated, so each is floated once
 const floatWindows = async (bundle: string, exited: Promise<unknown>) => {
   if (!Bun.which('aerospace')) return;
 
@@ -378,8 +369,7 @@ const forget = ({ id, keychain }: Identity) => {
   // oxlint-disable-next-line visor/comments -- defaults delete leaves an empty plist behind
   rmSync(join(homedir(), 'Library/Preferences', `${id}.plist`), { force: true });
 
-  // oxlint-disable-next-line visor/comments -- macOS asks before another build reads an item, never before one is made or deleted
-  // The browser's key goes too: macOS would ask before letting the next build read it.
+  // oxlint-disable-next-line visor/comments -- the browser's key too: macOS would ask before letting the next build read it, but never asks before an item is made or deleted
   for (const service of [keychain, `${keychain} Safe Storage`]) {
     Bun.spawnSync(['security', 'delete-generic-password', '-s', service], {
       stdout: 'ignore',
@@ -510,14 +500,11 @@ const test = async (run: Run) => {
     rmSync(scratch, { recursive: true, force: true });
   };
 
-  // oxlint-disable-next-line visor/comments -- open launches the app outside this process tree
-  // The app isn't this process's child, so a signal that ends the bench has to quit it too.
+  // oxlint-disable-next-line visor/comments -- open launches the app outside this process tree, so a signal that ends the bench has to quit it too
   exitOnSignal(cleanUp);
 
   try {
-    // oxlint-disable-next-line visor/comments -- macOS checks a new binary on its first launch
-    // The first launch after a build pays for macOS checking the new binary, and leaves the window
-    // at the size the others open at.
+    // oxlint-disable-next-line visor/comments -- macOS checks a new binary on its first launch, so this one pays for that and leaves the window at the size the others open at
     requireEverySuite(await launch('launch', context));
 
     const measured = await measure(context, identity);

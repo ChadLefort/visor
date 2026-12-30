@@ -26,8 +26,7 @@ struct TerminalChatActions {
     openTerminal()
   }
 
-  // oxlint-disable-next-line visor/comments -- what the agents' own thinking command does without a level
-  /// An empty level opens the agent's own thinking picker.
+  // oxlint-disable-next-line visor/comments -- an empty level opens the agent's own thinking picker
   func setThinking(_ level: String) {
     SlashCommands.terminalThinking(harness: harness, level, app: app, type: type, show: openTerminal)
   }

@@ -260,11 +260,7 @@ export const ApnsBackgroundContentSchema = z.strictObject({
 
 export type ApnsBackgroundContent = z.infer<typeof ApnsBackgroundContentSchema>;
 
-// oxlint-disable-next-line visor/comments -- Live Activity status semantics
-/**
- * `reply` for a chat whose finished reply the owner hasn't read. `completed` and `done` (stopped or
- * waiting) only once the activity ends.
- */
+// oxlint-disable-next-line visor/comments -- `reply` is a finished reply the owner hasn't read; `completed` and `done` (stopped or waiting) come only once the activity ends
 export const LIVE_ACTIVITY_STATUSES = [
   'running',
   'approval',

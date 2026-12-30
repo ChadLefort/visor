@@ -1,8 +1,7 @@
 #if DEBUG
   import AppKit
 
-  // oxlint-disable-next-line visor/comments -- NSSplitView keeps its own column frames and autosave apart from SwiftUI
-  /// The window's sidebar as AppKit laid it out, which the bench compares with what Visor asked for after a toggle.
+  // oxlint-disable-next-line visor/comments -- NSSplitView keeps its own column frames apart from SwiftUI, so the bench compares these with what Visor asked for after a toggle
   struct SidebarLayoutSnapshot {
     let sidebarShown: Bool
     let navigationShown: Double

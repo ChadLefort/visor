@@ -1,10 +1,6 @@
 import type { Key, Selection } from 'react-aria-components';
 
-// oxlint-disable-next-line visor/comments -- React Aria returns the whole selection
-/**
- * The key one press turned on or off in a multiple-selection list. React Aria hands back the whole
- * new selection, so it's told apart from what was chosen before.
- */
+// oxlint-disable-next-line visor/comments -- React Aria hands back the whole new selection, so the key one press toggled is told apart from what was chosen before
 export const toggledKey = (keys: Selection, chosen: Iterable<Key>) => {
   if (keys === 'all') return undefined;
 

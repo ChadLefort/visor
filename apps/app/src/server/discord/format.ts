@@ -40,9 +40,7 @@ const tableToBullets = (rows: string[][]) => {
     .join('\n\n');
 };
 
-// oxlint-disable-next-line visor/comments -- Discord reads its own markdown dialect
-// Rewrites only the nodes Discord can't show, splicing them into the source, so everything else
-// keeps the dialect Discord reads (bare links, `__underline__`, `<@id>` mentions) as written.
+// oxlint-disable-next-line visor/comments -- rewrites only nodes Discord can't show, so its own dialect (bare links, `__underline__`, `<@id>` mentions) stays as written
 const between = (source: string, from: number, to: number, nodes: readonly Nodes[]): string => {
   let out = '';
   let at = from;
@@ -79,7 +77,6 @@ const rewrite = (source: string, node: Nodes): string => {
         ? `**${inside(source, node.children)}**`
         : between(source, start, end, node.children);
     // oxlint-disable-next-line visor/comments -- Discord does not render thematic breaks
-    // Discord shows rules as text.
     case 'thematicBreak':
       return '';
     case 'image':

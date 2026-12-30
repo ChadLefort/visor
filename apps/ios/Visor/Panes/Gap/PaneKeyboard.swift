@@ -6,11 +6,9 @@ extension View {
 }
 
 private struct PaneKeyboard: ViewModifier {
-  // oxlint-disable-next-line visor/comments -- a hardware keyboard leaves a bar of its own at the window's foot
-  /// A hardware keyboard's bar is lower than this and moves nothing.
+  // oxlint-disable-next-line visor/comments -- a hardware keyboard's own bar at the window's foot is lower than this and moves nothing
   private static let least = 120.0
-  // oxlint-disable-next-line visor/comments -- the strip's page draws its own bar's fade, which is off the screen
-  /// How far the fade behind the clock reaches, in safe areas.
+  // oxlint-disable-next-line visor/comments -- how far the fade behind the clock reaches, in safe areas; the strip's page draws its own bar's fade, which is off the screen
   private static let fade = 1.35
 
   @Environment(AppModel.self) private var app

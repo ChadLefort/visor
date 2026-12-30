@@ -79,9 +79,7 @@ enum PaneRoutes {
     return link?.routes ?? []
   }
 
-  // oxlint-disable-next-line visor/comments -- the app's deep links carry no web page and open a file in a window of its own
-  /// A web page, an open file or folder, a project's new chat and a linked Visor's conversation have no deep link that shows
-  /// them in place, so a stored layout names them with paths of its own.
+  // oxlint-disable-next-line visor/comments -- deep links can't show a web page, file, new chat or linked Visor's chat in place, so a stored layout has paths of its own
   private static func asked(_ path: String) -> Route? {
     guard let parts = URLComponents(string: path) else { return nil }
 

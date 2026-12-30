@@ -13,9 +13,7 @@ import type { Metric, Result } from './metrics';
 const valuesOf = (results: Result[], name: string) =>
   results.flatMap((result) => result.metrics.find((metric) => metric.name === name)?.value ?? []);
 
-// oxlint-disable-next-line visor/comments -- Student's t, one-sided 99%, by runs minus one
-// How many standard deviations past the middle of a few runs the next one stays under 99 times in
-// 100: many for three runs, which say little about how far a reading moves, and fewer for more.
+// oxlint-disable-next-line visor/comments -- Student's t, one-sided 99%, by runs minus one: a few runs say little about how far a reading moves, so they get a larger factor
 const NOISE_FACTORS = [6.96, 4.54, 3.75, 3.36, 3.14, 3, 2.9, 2.82];
 const NOISE_RUNS = 3;
 

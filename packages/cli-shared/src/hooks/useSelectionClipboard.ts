@@ -6,8 +6,7 @@ import { useRenderer } from '@opentui/react';
 import { useEffect } from 'react';
 
 const copyToMacClipboard = (text: string): boolean => {
-  // oxlint-disable-next-line visor/comments -- which clipboard pbcopy fills
-  // Over SSH, pbcopy fills the other Mac's clipboard, so the terminal's own is asked instead.
+  // oxlint-disable-next-line visor/comments -- over SSH, pbcopy fills the other Mac's clipboard, so the terminal's own is asked instead
   if (process.platform !== 'darwin' || process.env.SSH_CONNECTION) return false;
 
   try {

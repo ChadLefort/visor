@@ -74,8 +74,7 @@ final class DeviceStream {
 
   init() {
     layer.contentsGravity = .resizeAspect
-    // oxlint-disable-next-line visor/comments -- Core Animation implicit contents animation
-    // A layer fades between contents unless its contents action is disabled.
+    // oxlint-disable-next-line visor/comments -- a layer fades between contents unless its contents action is disabled
     layer.actions = ["contents": NSNull()]
   }
 
@@ -123,8 +122,7 @@ final class DeviceStream {
       for try await record in client.deviceVideo(device.id) {
         guard let record else {
           status = .waiting
-          // oxlint-disable-next-line visor/comments -- iOS Simulator stream behaviour
-          // An idle simulator may never send another keyframe, so a stream with no picture soon starts over.
+          // oxlint-disable-next-line visor/comments -- an idle simulator may never send another keyframe, so a stream with no picture soon starts over
           watchdog = Task {
             try await Task.sleep(for: .seconds(15))
 
@@ -297,15 +295,13 @@ private struct DeviceSurface: NSViewRepresentable {
     ]
 
     // oxlint-disable-next-line visor/comments -- device input takes DOM KeyboardEvent key names
-    /// `KeyboardEvent.key` for keys that type no character.
     private static let names = [
       "Enter": "Enter", "Tab": "Tab", "Space": " ", "Backspace": "Backspace", "Escape": "Escape", "Delete": "Delete",
       "ArrowLeft": "ArrowLeft", "ArrowRight": "ArrowRight", "ArrowDown": "ArrowDown", "ArrowUp": "ArrowUp",
       "Home": "Home", "End": "End", "PageUp": "PageUp", "PageDown": "PageDown",
     ]
 
-    // oxlint-disable-next-line visor/comments -- Mac virtual key codes are positional; device input takes DOM KeyboardEvent codes
-    /// The Mac's key codes as `KeyboardEvent.code`, by their place on a US keyboard.
+    // oxlint-disable-next-line visor/comments -- Mac virtual key codes go by place on a US keyboard, and device input takes DOM KeyboardEvent codes
     private static let codes: [UInt16: String] = {
       var codes: [UInt16: String] = [
         18: "Digit1", 19: "Digit2", 20: "Digit3", 21: "Digit4", 23: "Digit5", 22: "Digit6", 26: "Digit7",

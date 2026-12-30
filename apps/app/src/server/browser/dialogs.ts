@@ -6,8 +6,7 @@ const DialogSchema = z.object({ type: z.string(), message: z.string() });
 
 type Asked = z.output<typeof DialogSchema> & { agreed: boolean };
 
-// oxlint-disable-next-line visor/comments -- Chrome stops the page while its dialog is up
-// Chrome holds a page still while it asks something, and only answers the press once it is told.
+// oxlint-disable-next-line visor/comments -- Chrome holds the page still while its dialog is up, and only answers the press once the dialog is answered
 export const answerDialogs = async (cdp: Cdp, agrees: (type: string) => boolean) => {
   const asked: Asked[] = [];
 

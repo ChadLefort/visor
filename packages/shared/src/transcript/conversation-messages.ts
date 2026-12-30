@@ -10,9 +10,7 @@ import { callArguments, finishedAttachment } from './tool-details';
 const assistantText = (message: Message | undefined) =>
   message?.role === 'assistant' && Boolean(message.text.trim());
 
-// oxlint-disable-next-line visor/comments -- attachments can arrive before any reply text
-// An artifact or voice note Visor made before saying anything shows under the reply that follows in
-// the same turn. An inline page is part of what's being read, so it stays where it was made.
+// oxlint-disable-next-line visor/comments -- one made before any reply text shows under the turn's next reply; an inline page is part of what's being read, so it stays put
 const placeAttachments = (messages: Message[]) => {
   const output: Message[] = [];
   const called = callArguments(messages);
@@ -107,9 +105,7 @@ const withoutImage = (text: string, path: string) => {
   return kept.join('') + rest;
 };
 
-// oxlint-disable-next-line visor/comments -- the iPhone app has the same rule
-// A generated image already shows on its call, so a reply that embeds the same file would show it
-// twice. One the chat couldn't carry has no copy on its call, so the reply's stays.
+// oxlint-disable-next-line visor/comments -- a generated image already shows on its call, so a reply's copy goes unless the chat couldn't carry it; the iPhone app has the same rule
 const withoutShownImages = (messages: Message[]) => {
   const shown = new Set(
     messages.flatMap((message) => {

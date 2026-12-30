@@ -65,8 +65,7 @@ struct SelectableLine: NSViewRepresentable {
     // oxlint-disable-next-line visor/comments -- TextKit 1 lays out whole text for sizing and draws quote bars
     func makeView() -> NSTextView {
       container.widthTracksTextView = true
-      // oxlint-disable-next-line visor/comments -- an NSTextView draws nothing outside its container
-      // A code chip reaches this far past a line's edge, and an NSTextView draws nothing outside its container.
+      // oxlint-disable-next-line visor/comments -- an NSTextView draws nothing outside its container, and a code chip reaches this far past a line's edge
       container.lineFragmentPadding = ProseLook.codePad
       layout.addTextContainer(container)
       storage.addLayoutManager(layout)
@@ -111,8 +110,7 @@ struct SelectableLine: NSViewRepresentable {
       fits = [:]
     }
 
-    // oxlint-disable-next-line visor/comments -- an NSTextContainer that changes size drops the lines it laid out
-    /// A view with no size yet keeps the measured width, so being given that width doesn't lay it out again.
+    // oxlint-disable-next-line visor/comments -- an NSTextContainer that changes size drops the lines it laid out, so a view with no size yet keeps the measured width
     func fit(_ width: CGFloat, in view: NSTextView) -> CGSize {
       let key = Int(exactly: (width * 10).rounded()) ?? -1
 
@@ -190,9 +188,7 @@ struct SelectableLine: NSViewRepresentable {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- NSTextView scrolls itself into view in setFrameSize and viewDidEndLiveResize
-/// An NSTextView scrolls itself into view when its size changes and once a window or sidebar resize ends, which would
-/// move the transcript.
+// oxlint-disable-next-line visor/comments -- NSTextView scrolls itself into view in setFrameSize and viewDidEndLiveResize, which would move the transcript
 private final class StillTextView: NSTextView {
   private var resizing = false
 

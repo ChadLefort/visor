@@ -27,10 +27,7 @@
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- a run loop's busy stretch runs from afterWaiting to beforeWaiting
-  /// What the app does while a sample records: each stretch the main run loop spends awake, from waking to waiting
-  /// again, longer than a 60 Hz frame (time input couldn't get through), the view bodies it evaluates and the stored
-  /// defaults it writes.
+  // oxlint-disable-next-line visor/comments -- a run loop's busy stretch runs from afterWaiting to beforeWaiting; one longer than a 60 Hz frame is time input couldn't get through
   final class BenchMeter {
     private static let limit = 1000.0 / 60
     private static let working = 4.0

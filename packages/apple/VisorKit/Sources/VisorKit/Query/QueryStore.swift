@@ -27,8 +27,7 @@ public final class QueryStore {
 
     self.client = client
 
-    // oxlint-disable-next-line visor/comments -- a cell with no `every` would otherwise stay empty for good
-    // A read drops an answer the old client gave, so whatever it was still reading is asked again.
+    // oxlint-disable-next-line visor/comments -- a read drops an answer the old client gave, and a cell with no `every` would then stay empty for good, so it is asked again
     for cell in cells.values where cell.fetching { cell.invalidate() }
   }
 

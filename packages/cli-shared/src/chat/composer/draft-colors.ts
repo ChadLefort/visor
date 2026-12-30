@@ -67,8 +67,7 @@ export const paintDraft = (
 ) => {
   if (box.plainText !== text) return;
 
-  // oxlint-disable-next-line visor/comments -- OpenTUI counts highlight ranges without line breaks
-  // Its cursor offsets count a line break as a cell, and its highlight ranges leave it out.
+  // oxlint-disable-next-line visor/comments -- OpenTUI's cursor offsets count a line break as a cell, and its highlight ranges leave it out
   const cell = (index: number) =>
     box.editBuffer.stringIndexToCellOffset(index) - (text.slice(0, index).split('\n').length - 1);
 

@@ -18,8 +18,7 @@ final class VimFocus {
   @ObservationIgnored private var anchors: [AnchorEntry] = []
   @ObservationIgnored private var synced: Synced?
 
-  // oxlint-disable-next-line visor/comments -- readers of revision also read the key window's first responder, which nothing observes
-  /// What the rings last saw of the key window's first responder; a key press that leaves it alone redraws nothing.
+  // oxlint-disable-next-line visor/comments -- nothing observes the first responder, so this is what the rings last saw of it; a key press that leaves it alone redraws nothing
   private struct Synced: Equatable {
     let window: Int?
     let responder: ObjectIdentifier?
@@ -43,8 +42,7 @@ final class VimFocus {
     return TextVim.shared.activeEditorID == nil || TextVim.shared.activeIsPicker
   }
 
-  // oxlint-disable-next-line visor/comments -- AppKit's first responder and table selection aren't observable
-  /// Reads the window's first responder, which nothing observes, so it alone follows `revision`.
+  // oxlint-disable-next-line visor/comments -- AppKit's first responder and table selection aren't observable, so this follows `revision`
   func showsPaneBodyRing(for area: VimArea) -> Bool {
     _ = revision
 

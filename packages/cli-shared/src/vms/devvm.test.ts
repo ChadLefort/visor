@@ -223,8 +223,7 @@ const git = async (cwd: string, ...args: string[]) => {
   return (await execa('git', [...author, ...args], { cwd })).stdout;
 };
 
-// oxlint-disable-next-line visor/comments -- git runs `ssh [options] <host> <command>`
-// Stands in for the VM: it takes a push into the copy, which a real VM keeps at the folder's path.
+// oxlint-disable-next-line visor/comments -- stands in for the VM: git runs `ssh [options] <host> <command>`, and the push goes to the copy a VM keeps at the folder's path
 const sshInto = async (copy: string) => {
   const bin = join(folder, 'bin');
 

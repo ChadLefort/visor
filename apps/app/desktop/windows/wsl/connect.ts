@@ -125,8 +125,7 @@ export const connectVisor = async (options: ConnectOptions): Promise<VisorInWsl>
       timeoutMs,
     });
 
-  // oxlint-disable-next-line visor/comments -- the backend reads the file once, when it starts
-  // So an older reason goes, and one from the update before this launch is there in time.
+  // oxlint-disable-next-line visor/comments -- the backend reads the file once, when it starts, so an older reason goes and one from the update before this launch is there in time
   const launch = () =>
     runScript(wsl, target, {
       body: `if [ -n "$2" ]; then ${sayFailure('$2')}; else rm -f ${FAILURE}; fi
@@ -145,8 +144,7 @@ exec "${BUILDS}/$1/visor" durable launch`,
 
   onStep({ kind: 'starting' });
 
-  // oxlint-disable-next-line visor/comments -- `visor durable launch` keeps an older backend unless the files it runs from are gone
-  // Clearing the older copies first is what makes an update take effect.
+  // oxlint-disable-next-line visor/comments -- `visor durable launch` keeps an older backend unless the files it runs from are gone, so clearing them makes an update take effect
   await removeBuilds(options, { own, outdated: outdatedBuilds(target.builds, own) });
 
   const requests = updateRequests();
@@ -154,8 +152,7 @@ exec "${BUILDS}/$1/visor" durable launch`,
   let started = false;
 
   try {
-    // oxlint-disable-next-line visor/comments -- ending `durable launch` early leaves the backend it started coming up
-    // So it runs to its end, also when cancelled, and what it started can then be stopped.
+    // oxlint-disable-next-line visor/comments -- ending `durable launch` early leaves its backend coming up, so it runs to its end, even when cancelled, and can then be stopped
     const reply = readReply(await launch());
     const { origin, claim } = reply;
     const claimedAt = performance.now();

@@ -86,8 +86,7 @@ struct TerminalPaneChat: View {
         }
         .transition(.opacity)
       } else if model.snapshot?.agentId == nil {
-        // oxlint-disable-next-line visor/comments -- agent CLIs take no message for a subagent
-        // A subagent's transcript is only read; the session's draft waits for it.
+        // oxlint-disable-next-line visor/comments -- agent CLIs take no message for a subagent, so its transcript is only read and the session's draft waits for it
         if let snapshot = model.snapshot, snapshot.status == .blocked {
           TerminalChatBlockedBar(
             approval: snapshot.approval, tool: snapshot.tools.last, answer: actions.answerBlocked,

@@ -45,8 +45,7 @@ afterEach(() => {
   }
 });
 
-// oxlint-disable-next-line visor/comments -- Bun's test runtime has no location or history
-// The frame's page, opened at the given address hash; Bun's test runtime has none of its own.
+// oxlint-disable-next-line visor/comments -- the frame's page, opened at the given address hash, as Bun's test runtime has no location or history
 const page = (hash: string) => {
   const replaced: string[] = [];
 

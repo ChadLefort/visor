@@ -18,8 +18,7 @@ enum BrowserFocus {
     return nil
   }
 
-  // oxlint-disable-next-line visor/comments -- AppKit sends a key's release to the first responder even when its press was taken
-  /// A page that never got a key's press shouldn't hear its release either.
+  // oxlint-disable-next-line visor/comments -- AppKit sends a key's release to the first responder even when its press was taken, and a page shouldn't hear only the release
   static func pressed(_ event: NSEvent, taken took: Bool) {
     guard took, Keyboard.shared.preferences.vim, keys(event.window?.firstResponder) != nil else {
       taken.remove(event.keyCode)
@@ -154,8 +153,7 @@ enum BrowserFocus {
     VimFocus.shared.land(on: store.keyed != nil || store.chrome ? .pane(store.active.id) : .content, in: window)
   }
 
-  // oxlint-disable-next-line visor/comments -- AppKit's hit test sees the SwiftUI start and error pages drawn over Chromium's view
-  /// The shown tab's page, unless the start page or an error covers it, or it crashed and left no view to type in.
+  // oxlint-disable-next-line visor/comments -- AppKit's hit test sees the start and error pages drawn over Chromium's view; a crashed page has no view to type in
   private static func page(of session: BrowserSession, in window: NSWindow) -> NSView? {
     guard let page = session.shown?.hosts.page, page.window === window, !page.isHiddenOrHasHiddenAncestor,
       keyView(in: page) != nil
@@ -187,8 +185,7 @@ struct BrowserModeBadge: View {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- AppKit's first responder isn't observable
-  /// Reads the window's first responder, which nothing observes, so it follows `revision`.
+  // oxlint-disable-next-line visor/comments -- nothing observes AppKit's first responder, so this reads revision to follow it
   private var holdsKeys: Bool {
     _ = vimFocus.revision
 

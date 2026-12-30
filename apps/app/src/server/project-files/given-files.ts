@@ -6,8 +6,7 @@ import {
 } from '@visor/shared/projects/project-files';
 import * as z from 'zod/mini';
 
-// oxlint-disable-next-line visor/comments -- base64 adds a third, and the VM's Visor reads 16 MiB in one request
-/** What the files of one project may weigh together. */
+// oxlint-disable-next-line visor/comments -- for all of one project's files together: base64 adds a third, and the VM's Visor reads 16 MiB in one request
 export const MOST_BYTES = 10 * 1024 * 1024;
 
 export const MOST_KEPT = 1000;

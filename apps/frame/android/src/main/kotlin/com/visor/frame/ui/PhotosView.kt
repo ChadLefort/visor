@@ -34,8 +34,7 @@ import kotlin.math.max
 data class PanelPlace(val rect: RectF, val radius: Float)
 
 private class PhotoLayer(context: Context) : View(context) {
-  // oxlint-disable-next-line visor/comments -- BitmapFactory writes into it off the main thread
-  /** Apart from [bitmap], since [hide] stops drawing while a decode may still be writing this. */
+  // oxlint-disable-next-line visor/comments -- apart from `bitmap`, since `hide` stops drawing while BitmapFactory may still be writing this off the main thread
   var buffer: Bitmap? = null
   var small: Bitmap? = null
 

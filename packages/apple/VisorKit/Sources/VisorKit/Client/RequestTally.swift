@@ -3,7 +3,6 @@
   import Synchronization
 
   // oxlint-disable-next-line visor/comments -- read only by the Mac bench, which counts each visit's requests
-  /// The requests every `VisorClient` has made and has open, for the Mac bench to count per visit.
   public enum RequestTally {
     private static let counts = Mutex((on: false, made: 0, open: [(made: Int, task: URLSessionTask)]()))
 

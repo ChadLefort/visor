@@ -49,9 +49,7 @@ public enum CalendarScope: String, CaseIterable, Sendable {
     return calendar.dateComponents([component], from: start, to: end).value(for: component) ?? 0
   }
 
-  // oxlint-disable-next-line visor/comments -- the server reads at most a year at once
-  // The server reads at most a year at once, so a year is read on its own and the rest as three months, which
-  // a day, week or month page and its neighbours all share.
+  // oxlint-disable-next-line visor/comments -- the server reads at most a year at once; a day, week or month page and its neighbours all share one read of three months
   public func window(around date: Date, calendar: Calendar = .current) -> DateInterval {
     if self == .year { return period(from: date, calendar: calendar) }
 
@@ -173,7 +171,6 @@ public enum CalendarScope: String, CaseIterable, Sendable {
 }
 
 extension DateInterval {
-  // oxlint-disable-next-line visor/comments -- Foundation's DateInterval.contains includes the end
-  /// `contains` counts the end too, which is the first moment of the next period.
+  // oxlint-disable-next-line visor/comments -- Foundation's DateInterval.contains counts the end too, which is the first moment of the next period
   public func holds(_ date: Date) -> Bool { start <= date && date < end }
 }

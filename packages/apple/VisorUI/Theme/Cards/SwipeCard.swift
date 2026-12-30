@@ -1,8 +1,6 @@
 import SwiftUI
 
-// oxlint-disable-next-line visor/comments -- SwiftUI's clip would cut a swiped row at the card's edge
-/// Each row draws its own share of the card, so a swiped row slides out whole as a pill, and the rows beside it
-/// round the corners that face it and hide the dividers between them.
+// oxlint-disable-next-line visor/comments -- SwiftUI's clip would cut a swiped row at the card's edge, so each row draws its own share and the rows beside it round corners
 struct SwipeCard<Content: View>: View {
   var color = Palette.panel
   var inset: CGFloat = 52
@@ -76,9 +74,7 @@ private struct CardRowSurface: ViewModifier {
 }
 
 extension View {
-  // oxlint-disable-next-line visor/comments -- a context menu's lift shows what's behind a row's corners
-  /// A row's own panel, which its long-press menu and its drag lift as a card with the list's rounded
-  /// corners, so none of the screen behind shows at the corners.
+  // oxlint-disable-next-line visor/comments -- a long-press menu and a drag lift the row's own panel, so the screen behind doesn't show at its corners
   func cardRowSurface(pressed: Bool = false) -> some View {
     modifier(CardRowSurface(pressed: pressed))
   }

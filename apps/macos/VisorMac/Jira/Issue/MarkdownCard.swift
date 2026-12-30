@@ -1,9 +1,7 @@
 import SwiftUI
 import VisorKit
 
-// oxlint-disable-next-line visor/comments -- a lazy stack builds only the rows on screen
-/// A card of Markdown a block a row, drawn in slices as list rows draw cards, so in a lazy stack only the blocks on
-/// screen are built.
+// oxlint-disable-next-line visor/comments -- a row per block, drawn in slices as list rows draw cards, so a lazy stack builds only the blocks on screen
 struct MarkdownCard<Heading: View>: View {
   let text: String
   var images = ImagePolicy.none

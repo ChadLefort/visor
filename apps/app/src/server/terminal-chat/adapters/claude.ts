@@ -235,8 +235,7 @@ const unwrapMidTurn = (entry: ClaudeEntry): ClaudeEntry => {
   };
 };
 
-// oxlint-disable-next-line visor/comments -- Claude Code's own wrapper
-// Claude Code warns the model with this about what another agent relays.
+// oxlint-disable-next-line visor/comments -- Claude Code warns the model with this about what another agent relays
 const RELAYED_WARNING = /^<artifact-content-authored-by-others\/>\n.*\n/;
 
 const recordPeerMessage = ({ origin }: ClaudeEntry, id: string, state: TranscriptParseState) => {
@@ -482,8 +481,7 @@ const claudeEffortSettings = (model: string | undefined) => (raw: string) => {
   return { ...fields, thinkingLevel: saved };
 };
 
-// oxlint-disable-next-line visor/comments -- what Claude Code leaves out of its log
-// A Claude Code that quits or is killed takes its queue with it, which its log never says.
+// oxlint-disable-next-line visor/comments -- a Claude Code that quits or is killed takes its queue with it, which its log never says
 const withoutLostQueue = (parsed: ParsedTranscript, startedAt: number): ParsedTranscript =>
   parsed.queue
     ? {
@@ -531,8 +529,7 @@ const endedByInterruption = metaByModification(async (filePath: string) => {
   );
 });
 
-// oxlint-disable-next-line visor/comments -- where Claude Code keeps subagents
-// Claude Code keeps each subagent as `agent-<id>.jsonl`, with what it was asked in `agent-<id>.meta.json`.
+// oxlint-disable-next-line visor/comments -- Claude Code keeps each subagent as `agent-<id>.jsonl`, with what it was asked in `agent-<id>.meta.json`
 const readSubagent = async (
   root: string,
   directory: string,

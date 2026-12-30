@@ -51,8 +51,7 @@ const sideName = (lines: readonly string[], start: string) => {
   return name === '/dev/null' ? undefined : name?.slice(2);
 };
 
-// oxlint-disable-next-line visor/comments -- Git's patch format
-// Without a rename both names on this line are the same path, so the second is its second half.
+// oxlint-disable-next-line visor/comments -- without a rename both names on Git's line are the same path, so the second is its second half
 const headerName = (line: string) => {
   const names = line.slice('diff --git '.length);
 

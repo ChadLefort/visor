@@ -44,8 +44,7 @@ export const loadedBefore = async (cdp: Cdp, loaderId: string) => {
 
 type World = () => Promise<number>;
 
-// oxlint-disable-next-line visor/comments -- what Chrome does with a question the page can no longer answer
-// A navigation takes the document away mid-question, which leaves it unanswered.
+// oxlint-disable-next-line visor/comments -- a navigation takes the document away mid-question, which leaves it unanswered
 const ask = async (cdp: Cdp, world: World, expression: string) => {
   try {
     return await evaluate(cdp.send, {
@@ -75,12 +74,10 @@ export const WATCH_PAGE = `(() => {
   globalThis.visorSeen = seen;
 })()`;
 
-// oxlint-disable-next-line visor/comments -- what a new document loses
-/** Goes on counting from the last step, and starts over only in a document that step opened. */
+// oxlint-disable-next-line visor/comments -- goes on counting from the last step, and starts over only in a document that step opened
 export const KEEP_WATCHING = `globalThis.visorSeen ? undefined : ${WATCH_PAGE}`;
 
-// oxlint-disable-next-line visor/comments -- Chrome draws no frames for a page nobody sees
-// A hidden page draws no frames, so the timer answers for it.
+// oxlint-disable-next-line visor/comments -- Chrome draws no frames for a hidden page, so the timer answers for it
 const FRAME = `new Promise((resolve) => {
   const seen = () => resolve(globalThis.visorSeen ? globalThis.visorSeen.count > 0 : true);
   const timer = setTimeout(seen, 100);
@@ -137,8 +134,7 @@ export const firstSign = async (
   return performance.now() < deadline;
 };
 
-// oxlint-disable-next-line visor/comments -- what keeps a page from being readable yet
-/** Quiet since the last change and the last request, with no transition still moving things. */
+// oxlint-disable-next-line visor/comments -- quiet since the last change and the last request, with no transition still moving things
 const quiet = (sinceRequest: number, ms: number) => `new Promise((resolve) => {
   const started = performance.now();
   const end = started + ${ms};

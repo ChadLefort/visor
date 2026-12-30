@@ -1,7 +1,6 @@
 import Foundation
 
-// oxlint-disable-next-line visor/comments -- the wire shape is owned elsewhere
-// `POST /api/conversations/seen` answers `CompletionViewResultSchema` in packages/shared/src/home/completion-views.ts.
+// oxlint-disable-next-line visor/comments -- `POST /api/conversations/seen` answers `CompletionViewResultSchema` in packages/shared/src/home/completion-views.ts
 public struct CompletionView: Decodable, Sendable, Hashable {
   public let key: String
   public let completion: String
@@ -86,8 +85,7 @@ extension Ticket {
     return next
   }
 
-  // oxlint-disable-next-line visor/comments -- the rule's owner lives in TypeScript
-  // Ports `waitsOnOwner` in packages/shared/src/chats/ticket.ts; completion-views.fixtures.json holds both to it.
+  // oxlint-disable-next-line visor/comments -- ports `waitsOnOwner` in packages/shared/src/chats/ticket.ts; completion-views.fixtures.json holds both to it
   var waitsOnOwner: Bool {
     remoteWaiting != nil || runsWaiting?.isEmpty == false || unseenCompletion == true || question?.isEmpty == false
       || status == .approval || status == .blocked || (!isChat && status == .waiting)

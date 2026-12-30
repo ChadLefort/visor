@@ -96,8 +96,7 @@ final class SettingsTests: DemoTestCase {
     XCTAssertEqual(off, ["turret-control"], "Visor didn't save the server as off")
     shot("settings-mcp-servers")
 
-    // oxlint-disable-next-line visor/comments -- demos are shared within a test shard
-    // On again also leaves the shard's shared demo as it found it.
+    // oxlint-disable-next-line visor/comments -- demos are shared within a test shard, so the switch also goes back on for the tests after this one
     toggle.switches.firstMatch.tap()
     XCTAssertTrue(waitUntil(toggle, "isEnabled == true AND value == '1'", timeout: 10), "The switch never went back on")
     let back = try await disabledMcpServers()

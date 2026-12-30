@@ -42,11 +42,7 @@ const landedText = ({ type, isMeta, isCompactSummary, attachment, message }: Ent
   return fromOwner && !isMeta && !isCompactSummary ? extractTextBlocks(message.content) : '';
 };
 
-// oxlint-disable-next-line visor/comments -- how Claude Code logs its queue
-/**
- * What Claude Code's own log says it still has queued. Its `dequeue` never names a message, so one
- * taken that way counts as gone once its text lands.
- */
+// oxlint-disable-next-line visor/comments -- Claude Code's `dequeue` never names a message, so one taken that way counts as gone once its text lands
 export const claudeQueue = (entries: readonly Entry[]): TranscriptQueue => {
   const received: TranscriptQueue['received'] = [];
   let waiting: Waiting[] = [];
@@ -61,8 +57,7 @@ export const claudeQueue = (entries: readonly Entry[]): TranscriptQueue => {
     const prompt = { id: `queued-${at}-${together}`, ...sent };
 
     received.push(prompt);
-    // oxlint-disable-next-line visor/comments -- what Claude Code's log leaves out
-    // Whatever Claude Code put back in its input box went with this one, or was deleted there.
+    // oxlint-disable-next-line visor/comments -- Claude Code doesn't log it, but what it put back in its input box went with this message or was deleted there
     waiting = [...waiting.filter(({ handedBack }) => !handedBack), { ...prompt, raw, at }];
   };
 

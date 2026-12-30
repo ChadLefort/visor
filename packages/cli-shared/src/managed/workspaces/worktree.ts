@@ -121,9 +121,7 @@ export const ensureWorktree = async (workspace: string, input: NewWorktree) => {
       ? [workspace, input.branch]
       : ['--no-track', '-b', input.branch, workspace, await baseOf(input)];
 
-    // oxlint-disable-next-line visor/comments -- pnpm 11 installs packages before it runs a script
-    // A repo's checkout hooks run on the host, where one like `pnpm run clean` becomes a full host
-    // install under pnpm 11. A VM worktree sets itself up inside the VM instead.
+    // oxlint-disable-next-line visor/comments -- checkout hooks run on the host, where pnpm 11 turns `pnpm run clean` into a full install; a VM worktree sets up inside the VM
     const hooks = runsOffHost(input.mode) ? WITHOUT_HOOKS : [];
 
     await git(input.sourceRepo, [...hooks, 'worktree', 'add', ...args]);

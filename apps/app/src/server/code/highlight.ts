@@ -84,8 +84,7 @@ const slices = (text: string) => {
 
 const ESC = String.fromCharCode(0x1b);
 
-// oxlint-disable-next-line visor/comments -- @pierre/highlights keeps an ESC that starts no sequence it knows
-// Pierre leaves an ESC that starts no sequence in the text, so it goes here, as the clients drop it.
+// oxlint-disable-next-line visor/comments -- @pierre/highlights keeps an ESC that starts no sequence it knows, so it goes here, as the clients drop it
 const visibleLines = <Token extends { content: string }>(
   tokenLines: readonly (readonly Token[])[],
 ) =>
@@ -153,9 +152,7 @@ const tokenize = async ({
     : { background, colors, lines };
 };
 
-// oxlint-disable-next-line visor/comments -- lru-cache rejects zero sizes
-// lru-cache rejects a size of 0, which text with no lines would otherwise give. One pushed out
-// while it's still running finishes for whoever asked.
+// oxlint-disable-next-line visor/comments -- lru-cache rejects a size of 0, which text with no lines would give; one pushed out while running still finishes for whoever asked
 const recent = new LRUCache<string, HighlightRuns, Target>({
   maxSize: 8 * 1024 * 1024,
   sizeCalculation: (runs) =>

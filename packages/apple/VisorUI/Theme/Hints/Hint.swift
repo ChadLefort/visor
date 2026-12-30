@@ -34,8 +34,7 @@ import SwiftUI
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- SwiftUI views have no screen frame; an AppKit view in place gives one
-  /// Exists only while the pointer is over the control, so idle controls carry no AppKit view.
+  // oxlint-disable-next-line visor/comments -- SwiftUI views have no screen frame, so an AppKit view gives one, only while the pointer is over the control
   private struct HintAnchor: NSViewRepresentable {
     let tip: HintTip
 

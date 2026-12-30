@@ -101,10 +101,7 @@ enum VimScroller {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- macOS sends a held key as repeats only after its initial repeat delay
-/// A held motion key scrolls on frame by frame until the key comes up, as far in a second as the key repeat rate set in
-/// System Settings would take it. AppKit only repeats a held key after the system's initial delay and then in steps, so
-/// the glide reads key up instead and drops the repeats.
+// oxlint-disable-next-line visor/comments -- AppKit repeats a held key only after a delay and then in steps, so this glides frame by frame at the system's repeat rate until key up
 @MainActor
 final class VimGlide: NSObject {
   static let shared = VimGlide()
@@ -113,8 +110,7 @@ final class VimGlide: NSObject {
   static let rampUp = 0.12
   static let easeOut = 0.08
 
-  // oxlint-disable-next-line visor/comments -- macOS allows a key repeat of 0 when it's set with `defaults`
-  /// Seconds between a held key's repeats, never shorter than a frame.
+  // oxlint-disable-next-line visor/comments -- macOS allows a key repeat of 0 when it's set with `defaults`, so this is never shorter than a frame
   private static var interval: Double { max(NSEvent.keyRepeatInterval, 1.0 / 60) }
 
   private weak var scroll: NSScrollView?

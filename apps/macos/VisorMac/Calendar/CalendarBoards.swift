@@ -397,8 +397,7 @@ private struct DayTitle: View {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- a List row's identity must be unique; a multi-day event repeats its id
-/// An event on one day of the agenda: an event spanning days shows under each, and a List needs each row's id once.
+// oxlint-disable-next-line visor/comments -- a multi-day event shows under each of its days with the same id, and a List needs every row's id once
 private struct AgendaEntry: Identifiable {
   let day: Date
   let event: Occurrence

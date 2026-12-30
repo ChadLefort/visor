@@ -13,8 +13,7 @@ extension PaneStore {
     KeyChord(key: "F12"): .tools,
   ]
 
-  // oxlint-disable-next-line visor/comments -- a focused Chromium view keeps key equivalents from SwiftUI's shortcuts
-  /// The key monitor asks this, as the developer tools and the page they inspect are both Chromium views.
+  // oxlint-disable-next-line visor/comments -- a focused Chromium view, a page or its developer tools, keeps key equivalents from SwiftUI's shortcuts, so the key monitor asks this
   func takesBrowserKey(_ event: NSEvent) -> Bool {
     guard let chord = KeyChord(event), let key = Self.browserKeys[chord], let window = event.window,
       PaneWindows.shared.holdsPanes(window), window.attachedSheet == nil, let session = activeBrowser

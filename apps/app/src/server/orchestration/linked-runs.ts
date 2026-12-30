@@ -44,11 +44,7 @@ export const LinkedRunRequestSchema = z.discriminatedUnion('action', [
     carry: z.optional(z.object({ branch: z.string().check(z.maxLength(250)), from: KeySchema })),
   }),
   z.extend(RunRefSchema, { action: z.literal('look') }),
-  // oxlint-disable-next-line visor/comments -- what the other instance does with it
-  /**
-   * The conversation that started the run is gone: it stops if it still works, and stands alone, or
-   * with `remove` is removed as the owner's Remove would.
-   */
+  // oxlint-disable-next-line visor/comments -- the conversation that started the run is gone, so it stops if it still works and stands alone, or `remove` deletes it like the owner's Remove
   z.extend(RunRefSchema, { action: z.literal('release'), remove: z.optional(z.literal(true)) }),
   z.extend(RunRefSchema, {
     action: z.literal('message'),
@@ -87,12 +83,7 @@ const LinkedRunLookSchema = z.object({
 
 export type LinkedRunLook = z.infer<typeof LinkedRunLookSchema>;
 
-// oxlint-disable-next-line visor/comments -- what the other instance answers
-/**
- * The answer to a run request: the run's key and how it stands there, or why the instance it runs
- * on refused, in plain words. A refusal is an answer, not an error, so an error can only mean the
- * instance is away.
- */
+// oxlint-disable-next-line visor/comments -- a refusal is an answer in plain words, not an error, so an error can only mean the instance is away
 export const LinkedRunReplySchema = z.union([
   z.object({ refused: z.string().check(z.maxLength(2000)) }),
   z.object({

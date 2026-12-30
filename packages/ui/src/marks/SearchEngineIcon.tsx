@@ -3,8 +3,7 @@ import type { FC } from 'react';
 
 type Mark = { viewBox: string; paths: { d: string; fill: string }[] };
 
-// oxlint-disable-next-line visor/comments -- where the marks come from, which the paths can't say
-// Google's G is from its sign-in branding guidelines, and the others from Simple Icons (Bing from v11, its last).
+// oxlint-disable-next-line visor/comments -- Google's G is from its sign-in branding guidelines, and the others from Simple Icons (Bing from v11, its last)
 const ENGINE_MARKS: Record<SearchEngine['id'], Mark> = {
   duckduckgo: {
     viewBox: '-1 -1 26 26',

@@ -2,8 +2,7 @@ import SwiftUI
 import VisorKit
 
 extension EnvironmentValues {
-  // oxlint-disable-next-line visor/comments -- snapshot tests set this
-  /// Fixed by screens that must hold still, like snapshot tests.
+  // oxlint-disable-next-line visor/comments -- snapshot tests fix this so the screen holds still
   #if DEBUG
     @Entry var greetingDate: Date? = DemoMode.steady ? .now : nil
   #else

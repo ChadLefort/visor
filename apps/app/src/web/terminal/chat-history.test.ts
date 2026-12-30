@@ -28,9 +28,7 @@ const shownAfter = (shown: History, next: History) => {
 const range = (from: number, to: number) =>
   Array.from({ length: to - from }, (_, index) => `m${from + index}`);
 
-// oxlint-disable-next-line visor/comments -- the hook caps at the real shared limit
-// The hook caps at TERMINAL_CHAT_LIMITS.max, so the fixture's case with a smaller cap is checked
-// at the real one below.
+// oxlint-disable-next-line visor/comments -- the hook caps at TERMINAL_CHAT_LIMITS.max, so the fixture's case with a smaller cap is checked at the real one below
 it.each(fixtures.join.filter(({ max }) => max === TERMINAL_CHAT_LIMITS.max))(
   '$name',
   ({ shown, next, expected }) => {

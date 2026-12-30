@@ -60,12 +60,7 @@ const readDownloads = async (response: Response) => {
   return pickDownloads(assets);
 };
 
-// oxlint-disable-next-line visor/comments -- GitHub answers 404 before the first release
-/**
- * The latest release's files, looked up while the site builds. Only with a GitHub token, which the
- * deploy provides, so tests and offline builds make no network calls.
- * A repository with no release yet answers 404, and the links go to the release page.
- */
+// oxlint-disable-next-line visor/comments -- GitHub answers 404 before the first release; without a token, tests and offline builds make no network calls
 export const latestDownloads = async (token = process.env.GITHUB_TOKEN): Promise<Downloads> => {
   if (!token) return pickDownloads([]);
 
@@ -80,12 +75,7 @@ export const latestDownloads = async (token = process.env.GITHUB_TOKEN): Promise
   return readDownloads(response);
 };
 
-// oxlint-disable-next-line visor/comments -- GitHub's limit for lookups without a token
-/**
- * The newest release's files, looked up by the visitor's browser, since a release can come out after
- * the last deploy. GitHub answers one address 60 times an hour. Without an answer, the links the
- * page was deployed with stay.
- */
+// oxlint-disable-next-line visor/comments -- a release can come out after the last deploy; GitHub allows an address 60 lookups an hour, so without an answer the deployed links stay
 export const newestDownloads = async (deployed: Downloads): Promise<Downloads> => {
   try {
     const response = await fetch(LATEST_RELEASE_API, {

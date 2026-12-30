@@ -56,12 +56,10 @@
 
     static let scrim = AnyTransition.opacity.animation(fade)
 
-    // oxlint-disable-next-line visor/comments -- SwiftUI accessibilityReduceMotion is only readable inside a view
-    /// Reduce Motion, for changes made outside a view, which has `accessibilityReduceMotion` instead.
+    // oxlint-disable-next-line visor/comments -- Reduce Motion for changes made outside a view, where SwiftUI's accessibilityReduceMotion can't be read
     static var still: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
 
     // oxlint-disable-next-line visor/comments -- SwiftUI split view swaps detail pages without a transition
-    /// The window's split view swaps pages without a transition.
     struct PageArrival: ViewModifier {
       @Environment(\.accessibilityReduceMotion) private var still
       @State private var arrived = false

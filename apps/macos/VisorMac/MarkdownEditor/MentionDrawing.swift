@@ -1,8 +1,7 @@
 import AppKit
 
 extension NSTextView {
-  // oxlint-disable-next-line visor/comments -- an NSTextView draws nothing outside its container, not even from its layout manager
-  /// Draws the chips around `text`: on the first line they reach above the container, where TextKit can't draw.
+  // oxlint-disable-next-line visor/comments -- an NSTextView can't draw outside its container, not even from its layout manager, and chips on the first line reach above it
   func drawMentions(in dirty: NSRect, around text: () -> Void) {
     let mentions = (layoutManager as? MarkdownLayoutManager)?.mentions(at: textContainerOrigin, in: dirty) ?? []
 

@@ -39,8 +39,7 @@ const install = async () => {
   }
 };
 
-// oxlint-disable-next-line visor/comments -- Terminal draws only some icons from a font that is installed but not chosen
-/** Apple's Terminal, which draws an icon only when the font it's set to has it. */
+// oxlint-disable-next-line visor/comments -- Apple's Terminal draws some icons only when the font it's set to has them, not from one that is just installed
 export const terminalFont = {
   lacksIcons: async () => {
     const font = await tellTerminal(`get ${FONT}`);
@@ -50,8 +49,7 @@ export const terminalFont = {
   useNerdFont: async () => {
     await install();
 
-    // oxlint-disable-next-line visor/comments -- measured on macOS 27.3, half a second to a second after the copy
-    // macOS takes a moment to list a new font, and until then Terminal keeps the old one.
+    // oxlint-disable-next-line visor/comments -- macOS lists a new font 0.5 to 1 second after the copy (measured on 27.3), and until then Terminal keeps the old one
     for (let tries = 0; tries < TRIES; tries += 1) {
       await tellTerminal(`set ${FONT} to "${NAME}"`);
 

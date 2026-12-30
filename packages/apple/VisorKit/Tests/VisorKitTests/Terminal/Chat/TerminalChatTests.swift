@@ -27,8 +27,6 @@ import Testing
       == expect(#"{"steps":[{"kind":"key","key":"enter"}]}"#))
 }
 
-// oxlint-disable-next-line visor/comments -- what the helper's fields replace
-/// A ready Claude Code chat with nothing in it, where `fields` replace or add the snapshot's JSON members.
 private func snapshot(_ fields: [String: Any] = [:]) throws -> TerminalChatSnapshot {
   let empty: [String: Any] = [
     "harness": "claude", "mark": "claude-code", "name": "Claude Code", "interrupt": "escape", "messages": [],

@@ -69,8 +69,7 @@ const boardIssues = (issues: DemoIssues, jql: string) => {
   const projects = /project (?:= (\w+)|IN \(([^)]+)\))/.exec(jql);
   const keys = (projects?.[1] ?? projects?.[2] ?? '').split(', ');
 
-  // oxlint-disable-next-line visor/comments -- Jira filters by status id
-  // A board from Jira names its statuses by id; the built-in one quotes their names.
+  // oxlint-disable-next-line visor/comments -- a board from Jira names its statuses by id; the built-in one quotes their names
   const terms = (/status (?:IN \(([^)]+)\)|= (\S+))/.exec(jql)?.slice(1).find(Boolean) ?? '')
     .split(', ')
     .filter(Boolean)
@@ -193,8 +192,7 @@ const demoJiraRequest =
 
     if (!found) throw new Error('Unknown demo Jira request.');
 
-    // oxlint-disable-next-line visor/comments -- Jira answers this through editmeta
-    // The demo's owner can edit every description, which Jira says through the edit metadata.
+    // oxlint-disable-next-line visor/comments -- Jira says through editmeta who can edit a description, and the demo's owner can edit every one
     return { ...answer(issues)(found), editmeta: { fields: { description: {} } } };
   };
 

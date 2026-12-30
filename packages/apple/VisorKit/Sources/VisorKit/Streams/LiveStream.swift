@@ -3,9 +3,7 @@ import Synchronization
 
 public enum StreamStatus: Sendable, Equatable {
   case connecting, connected
-  // oxlint-disable-next-line visor/comments -- a phone's network takes a moment to come back
-  /// Two tries in a row failed, or one met only silence. One failed try is common while a phone's
-  /// Wi-Fi or VPN comes back, so it only says it's connecting.
+  // oxlint-disable-next-line visor/comments -- two tries in a row failed, or one met only silence, as one failed try is common while a phone's Wi-Fi or VPN comes back
   case failing(StreamTrouble)
 
   public var trouble: StreamTrouble? {
@@ -90,8 +88,7 @@ public final class LiveStream: Sendable {
     start(handlers)
   }
 
-  // oxlint-disable-next-line visor/comments -- iOS freezes an app in the background
-  /// iOS freezes an app in the background and its connections die, so what failed then is forgotten.
+  // oxlint-disable-next-line visor/comments -- iOS freezes an app in the background and its connections die, so what failed then is forgotten
   public func wake() {
     woken.value = true
     reconnect()

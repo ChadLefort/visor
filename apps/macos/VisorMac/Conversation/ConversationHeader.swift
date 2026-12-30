@@ -69,9 +69,7 @@ private struct HeaderLinks: View {
   @State private var checking = false
   @State private var linking = false
 
-  // oxlint-disable-next-line visor/comments -- SwiftUI builds every choice of a ViewThatFits when none fits the width it is asked about
-  /// A stack asks what it holds for its least width. No choice fits that, so all of them would be built and dropped
-  /// several times in each layout. An overlay is only asked about the width the chips really get.
+  // oxlint-disable-next-line visor/comments -- a stack asks for its content's least width, where a ViewThatFits fits no choice and builds them all; an overlay asks the real width
   var body: some View {
     Color.clear
       .frame(height: Self.height)

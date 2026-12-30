@@ -11,8 +11,7 @@ const look = async (args: string[]) => {
   return { stdout: typeof stdout === 'string' ? stdout : '', exitCode: exitCode ?? 1 };
 };
 
-// oxlint-disable-next-line visor/comments -- each Docker context is its own engine, with its own containers
-// The proxy may run in another engine than the current one, and its commands must reach that one.
+// oxlint-disable-next-line visor/comments -- each Docker context is its own engine, and the proxy's commands must reach the one it runs in, not the current one
 const findContext = async () => {
   if (process.env.DOCKER_CONTEXT || process.env.DOCKER_HOST) return undefined;
 

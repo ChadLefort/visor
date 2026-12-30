@@ -7,8 +7,7 @@ import type { SectionId } from '@visor/app/src/web/settings/sections';
 import { ROOT } from '../repo';
 import { swiftFiles } from './xcode';
 
-// oxlint-disable-next-line visor/comments -- listed in docs/internal/improvements.md
-// 'web' is left on the web on purpose.
+// oxlint-disable-next-line visor/comments -- 'web' is left on the web on purpose, as docs/internal/improvements.md lists
 type Phone = { iphone: string } | 'web';
 
 const PHONE = {

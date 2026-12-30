@@ -1,9 +1,7 @@
 import UIKit
 import VisorKit
 
-// oxlint-disable-next-line visor/comments -- UIKit can hold back a long press's action until the finger lifts
-/// Picks a pane up once a finger has rested on its title, and carries it until the finger lifts. It calls the panes
-/// itself, because on some launches UIKit kept a long press waiting on the title's own menu until the finger lifted.
+// oxlint-disable-next-line visor/comments -- on some launches UIKit kept a long press waiting on the title's own menu until the finger lifted, so this calls the panes itself
 final class TitleHold: UIGestureRecognizer {
   private static let rest = 0.35
   private static let slack: CGFloat = 8

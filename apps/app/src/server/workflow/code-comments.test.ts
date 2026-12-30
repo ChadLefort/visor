@@ -13,8 +13,7 @@ import type { StoredItem } from './documents';
 
 const AT = '2026-01-01T00:00:00.000Z';
 
-// oxlint-disable-next-line visor/comments -- limit set by the published docs
-// The limit the code review docs promise.
+// oxlint-disable-next-line visor/comments -- the limit the code review docs promise
 const AGENT_COMMENTS = 30;
 
 const item = () => ({}) as StoredItem;

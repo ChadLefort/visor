@@ -21,8 +21,7 @@ const askClaude = async () => {
   return ClaudeModelsSchema.parse({ models: listed.map(modelFromDiscovery) });
 };
 
-// oxlint-disable-next-line visor/comments -- where pi-claude-code's own list comes from
-// pi-claude-code's own list is only as new as its release, so a signed-in Claude Code is asked too.
+// oxlint-disable-next-line visor/comments -- pi-claude-code's own list is only as new as its release, so a signed-in Claude Code is asked too
 export const createClaudeModels = ({
   whenLoaded,
   runtimeModels,

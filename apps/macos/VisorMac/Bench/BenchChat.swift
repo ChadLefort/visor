@@ -101,9 +101,7 @@
       return hidden + shown
     }
 
-    // oxlint-disable-next-line visor/comments -- a layout pass that never ends stops the display link, so only the bench's launch timeout ends the step
-    /// Opens the newest commit from the History drawer of a chat with a checkout, then goes back. An update loop
-    /// between the chat and the page it pushes freezes the app here, and the bench fails when its launch times out.
+    // oxlint-disable-next-line visor/comments -- an update loop between the chat and the page it pushes stops the display link, so only the bench's launch timeout ends the step
     func openCommit() async throws -> BenchSample {
       let defaults = UserDefaults.standard
 

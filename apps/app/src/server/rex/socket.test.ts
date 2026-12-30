@@ -53,9 +53,7 @@ test('says when Rex opens its socket', async () => {
   try {
     await writeFile(join(directory, 'other.log'), '');
 
-    // oxlint-disable-next-line visor/comments -- FSEvents drops events from before its stream starts
-    // macOS's FSEvents drops what happens before the watcher's stream starts, which can lag under load,
-    // so Rex opens its socket again until the watcher has seen it.
+    // oxlint-disable-next-line visor/comments -- FSEvents drops events from before its stream starts, which can lag under load, so Rex opens its socket again until the watcher sees it
     await eventually(async () => {
       await rm(socket, { force: true });
       await writeFile(socket, '');

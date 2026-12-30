@@ -136,8 +136,7 @@ export const saysSomething = (input: {
   Boolean(input.images?.length) ||
   Boolean(input.fileMentions?.length);
 
-// oxlint-disable-next-line visor/comments -- wire protocol field
-/** Where work starts: null is this computer. Left out, the project decides. */
+// oxlint-disable-next-line visor/comments -- where work starts: null is this computer, and left out, the project decides
 export const StartVmSchema = z.optional(
   z.nullable(z.union([VmFolderSchema.shape.folder, z.literal(NEW_VM)])),
 );
@@ -163,11 +162,7 @@ export const NewChatSchema = z
     vm: StartVmSchema,
     links: z.optional(withError(ItemLinksSchema, ITEM_LINKS_ERROR)),
     handOff: z.optional(HandOffInputSchema),
-    // oxlint-disable-next-line visor/comments -- wire protocol field for clients without mention parsing
-    /**
-     * Set by a client that sends the owner's typed text without working out its mentions, for the
-     * server to read them from it.
-     */
+    // oxlint-disable-next-line visor/comments -- set by a client that sends typed text without working out its mentions, for the server to read them from it
     readMentions: z.optional(z.literal(true)),
     mentions: z.optional(MessageMentionsSchema),
     planningSource: z.optional(PlanningSourceSchema),

@@ -37,9 +37,7 @@ val repo = rootDir.resolve("../../..")
 
 fun TaskContainer.registerBunScript(name: String, path: String, output: String) = register<RunBunScript>(name) {
   script.set(file(path))
-  // oxlint-disable-next-line visor/comments -- Gradle can't see the script's imports
-  // Whole trees rather than the files the script imports today, so a new import can't leave the
-  // output stale. bun.lock stands in for the packages it reads, lucide-react's icons among them.
+  // oxlint-disable-next-line visor/comments -- Gradle can't see the script's imports, so whole trees keep a new one from leaving output stale; bun.lock stands in for its packages
   sources.from(
     path,
     repo.resolve("bun.lock"),
@@ -60,12 +58,10 @@ fun TaskContainer.registerBunScript(name: String, path: String, output: String) 
   outputDir.set(layout.buildDirectory.dir("generated/$output"))
 }
 
-// oxlint-disable-next-line visor/comments -- what the Bun scripts outside Gradle write
-// The mascot's pixels, One Dark's colors, the frame's shared rules and its Lucide icons, as Kotlin.
+// oxlint-disable-next-line visor/comments -- the mascot's pixels, One Dark's colors, the frame's shared rules and its Lucide icons, as Kotlin
 val generateFrameSources = tasks.registerBunScript("generateFrameSources", "tools/generate.ts", "visor")
 
-// oxlint-disable-next-line visor/comments -- what the Bun scripts outside Gradle write
-// The web frame's fixture sections and the shared test cases, as JSON.
+// oxlint-disable-next-line visor/comments -- the web frame's fixture sections and the shared test cases, as JSON
 val generateTestResources =
   tasks.registerBunScript("generateTestResources", "tools/test-resources.ts", "visor-test")
 
@@ -97,8 +93,7 @@ android {
         storeFile = file(keystore)
         storePassword = System.getenv("VISOR_FRAME_KEYSTORE_PASS")
           ?: error("Set VISOR_FRAME_KEYSTORE_PASS for the release keystore")
-        // oxlint-disable-next-line visor/comments -- how GitHub Actions passes secrets
-        // GitHub Actions passes a secret that isn't set as an empty variable.
+        // oxlint-disable-next-line visor/comments -- GitHub Actions passes a secret that isn't set as an empty variable
         keyAlias = System.getenv("VISOR_FRAME_KEY_ALIAS").orEmpty().ifEmpty { "frame" }
         keyPassword = System.getenv("VISOR_FRAME_KEY_PASS").orEmpty().ifEmpty { storePassword }
       }

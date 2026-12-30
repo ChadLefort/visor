@@ -119,8 +119,7 @@ const scrollKeys = (page: Page, by: number) =>
     });
   }, by);
 
-// oxlint-disable-next-line visor/comments -- sticky heading pinning depends on scroll depth
-// Lands well inside the long Vim group, so a heading pins whatever the rows above it add up to.
+// oxlint-disable-next-line visor/comments -- lands well inside the long Vim group, so a heading pins whatever the rows above it add up to
 const scrollIntoGroup = async (page: Page) => {
   const [bar, heading] = await Promise.all([
     page.locator('.settings-keyboard .settings-panel-toolbar').boundingBox(),

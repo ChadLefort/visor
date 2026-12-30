@@ -16,9 +16,7 @@ export type Part =
   | 'sharing'
   | 'control files';
 
-// oxlint-disable-next-line visor/comments -- how to read the logged gaps, which the code can't show
-// The app's parts run one after another, so what they leave out of the step is the rest of its work,
-// or other work the event loop ran meanwhile.
+// oxlint-disable-next-line visor/comments -- an app's parts run one after another, so what they leave of the step is its other work, or what the event loop ran meanwhile
 const PARTS_OF: Partial<Record<Step | 'before exec' | 'process start', Part[]>> = {
   'before exec': ['login shell'],
   profile: ['migrations'],

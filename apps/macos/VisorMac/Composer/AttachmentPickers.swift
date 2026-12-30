@@ -40,9 +40,7 @@ struct AttachmentPickers: ViewModifier {
       .background { if armed { pickers } }
   }
 
-  // oxlint-disable-next-line visor/comments -- SwiftUI sets up photosPicker and fileImporter wherever they sit in the tree, shown or not
-  /// Joins the composer when the Attach menu first opens, so the composers on screen at launch don't set up pickers
-  /// nobody has asked for yet.
+  // oxlint-disable-next-line visor/comments -- SwiftUI sets up photosPicker and fileImporter wherever they sit, shown or not, so they join once the Attach menu first opens
   private var pickers: some View {
     Color.clear
       .photosPicker(
@@ -91,8 +89,7 @@ struct AttachmentPickers: ViewModifier {
   private func option(_ title: String, _ symbol: String, _ action: @escaping () -> Void) -> some View {
     PopoverRow(title) {
       attaching = false
-      // oxlint-disable-next-line visor/comments -- AppKit can't present a sheet or panel over an open popover
-      // The popover goes first, since a sheet or panel can't open over it.
+      // oxlint-disable-next-line visor/comments -- AppKit can't present a sheet or panel over an open popover, so the popover goes first
       Task { action() }
     } lead: {
       Image(systemName: symbol).foregroundStyle(Palette.muted)

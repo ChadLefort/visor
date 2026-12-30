@@ -17,19 +17,15 @@
 
     static var link: URL? { defaults.string(forKey: "VisorOpen").flatMap(URL.init(string:)) }
 
-    // oxlint-disable-next-line visor/comments -- a launch argument for pictures and tests
-    /// `-VisorPanes "/chat/TEST-428|/terminal/home"` opens those panes at launch, in reading order.
+    // oxlint-disable-next-line visor/comments -- `-VisorPanes "/chat/TEST-428|/terminal/home"` opens those panes at launch, in reading order
     static var panes: [String] {
       defaults.string(forKey: "VisorPanes")?.split(separator: "|").map(String.init) ?? []
     }
 
-    // oxlint-disable-next-line visor/comments -- a launch argument for tests
-    /// `-VisorKeepPanes YES` saves the demo's panes and brings them back, which demos otherwise don't.
+    // oxlint-disable-next-line visor/comments -- `-VisorKeepPanes YES` saves the demo's panes and brings them back, which demos otherwise don't
     static var keepsPanes: Bool { defaults.bool(forKey: "VisorKeepPanes") }
 
-    // oxlint-disable-next-line visor/comments -- XCUITest relaunches keep app data
-    /// `-VisorFresh <token>` clears the app's own defaults, once per token, so a UI test starts from settings no test
-    /// before it changed and its own relaunches keep what they saved. The app group and the Keychain stay.
+    // oxlint-disable-next-line visor/comments -- `-VisorFresh <token>` clears the app's defaults, not its app group or Keychain, once per token, so a UI test's relaunches keep theirs
     static func startFresh() {
       guard let token = defaults.string(forKey: "VisorFresh"), defaults.string(forKey: "VisorFreshened") != token,
         let domain = Bundle.main.bundleIdentifier
@@ -39,8 +35,7 @@
       defaults.set(token, forKey: "VisorFreshened")
     }
 
-    // oxlint-disable-next-line visor/comments -- a launch argument the picture scripts pass
-    /// `-VisorSteady YES` keeps the greeting and the message box on their first line, for pictures that must match.
+    // oxlint-disable-next-line visor/comments -- `-VisorSteady YES` keeps the greeting and the message box on their first line, for pictures that must match
     static var steady: Bool { defaults.bool(forKey: "VisorSteady") }
 
     static var quickAsk: Bool { defaults.bool(forKey: "VisorQuickAskDemo") }
@@ -71,8 +66,7 @@
 
     nonisolated static var holdLaunch: Bool { UserDefaults.standard.bool(forKey: "VisorHoldLaunch") }
 
-    // oxlint-disable-next-line visor/comments -- why UI tests skip the intro
-    /// `-VisorSkipIntro YES` starts on the app itself, since the intro takes a tap meant for what it covers to skip it.
+    // oxlint-disable-next-line visor/comments -- `-VisorSkipIntro YES` starts on the app itself, since the intro takes a tap meant for what it covers to skip it
     static var skipsIntro: Bool { defaults.bool(forKey: "VisorSkipIntro") }
 
     static var configuration: URLSessionConfiguration {

@@ -3,9 +3,7 @@
   import SwiftUI
   import VisorKit
 
-  // oxlint-disable-next-line visor/comments -- toolbar items, popovers and pane windows each clip their own SwiftUI tree
-  /// One borderless panel shows every hint, since a toolbar item, a popover or a popped-out pane clips anything drawn
-  /// inside its own SwiftUI tree.
+  // oxlint-disable-next-line visor/comments -- toolbar items, popovers and popped-out panes clip what's drawn in their own SwiftUI tree, so one panel shows every hint
   @MainActor
   final class HintPanel {
     static let shared = HintPanel()
@@ -36,9 +34,7 @@
       host.sizingOptions = []
       host.view.autoresizingMask = [.width, .height]
 
-      // oxlint-disable-next-line visor/comments -- NSHostingView resizes the window it is the content view of
-      // SwiftUI resizes a window whose content view is its own while that window lays out. The hint sets its size
-      // itself, and the two went back and forth until AppKit ended the app.
+      // oxlint-disable-next-line visor/comments -- as a content view, NSHostingView resizes the window during layout, which fought the hint's own size until AppKit ended the app
       let holder = NSView()
 
       holder.addSubview(host.view)
@@ -83,19 +79,15 @@
       host.rootView = HintBubble(tip: tip)
       panel.appearance = window.effectiveAppearance
 
-      // oxlint-disable-next-line visor/comments -- fittingSize measures SwiftUI text unwrapped, so long hints were cut
-      // fittingSize lays text out on one unbounded line; proposing the hint's widest width makes long labels wrap.
+      // oxlint-disable-next-line visor/comments -- fittingSize lays text out on one unbounded line, so proposing the hint's widest width makes long hints wrap
       let fitting = host.sizeThatFits(in: NSSize(width: HintLook.shared.maxWidth, height: .greatestFiniteMagnitude))
-      // oxlint-disable-next-line visor/comments -- AppKit rounds window frames to whole points
-      // A window's frame is in whole points, and a hint even a fraction narrower than its text wraps it.
+      // oxlint-disable-next-line visor/comments -- AppKit rounds window frames to whole points, and a hint even a fraction narrower than its text wraps it
       let size = NSSize(width: fitting.width.rounded(.up), height: fitting.height.rounded(.up))
       let spot = window.convertToScreen(anchor.convert(anchor.bounds, to: nil))
       let room = (window.screen?.visibleFrame ?? window.frame).intersection(window.frame)
         .insetBy(dx: Self.edge, dy: Self.edge)
 
-      // oxlint-disable-next-line visor/comments -- insetBy and intersection answer CGRect.null, whose edges are infinite
-      // A window moved off its screen, or one whose screen went away, has no room, and AppKit raises on the frame that
-      // would give.
+      // oxlint-disable-next-line visor/comments -- a window off its screen gives CGRect.null, whose edges are infinite, and AppKit raises on the frame that would give
       guard !room.isEmpty else { return close() }
 
       let place = tip.placement == .beside ? beside(spot, size) : below(spot, size, room: room)
@@ -117,8 +109,7 @@
       NSPoint(x: spot.maxX + Self.gap, y: spot.midY - size.height / 2)
     }
 
-    // oxlint-disable-next-line visor/comments -- the window buttons sit in the top strip of the window
-    /// Below the control, or above it when the window's bottom edge is too close, never into the window buttons' strip.
+    // oxlint-disable-next-line visor/comments -- below the control, or above it near the window's bottom edge, never into the top strip with the window buttons
     private func below(_ spot: NSRect, _ size: NSSize, room: NSRect) -> NSPoint {
       let below = spot.minY - Self.gap - size.height
       let above = spot.maxY + Self.gap
@@ -140,8 +131,7 @@
       panel.orderOut(nil)
     }
 
-    // oxlint-disable-next-line visor/comments -- the web's tooltips close on press, typing and scrolling too
-    /// A press, a key or a scroll closes the hint as the web's do, and a pressed control stays quiet until it's left.
+    // oxlint-disable-next-line visor/comments -- a press, a key or a scroll closes the hint as on the web, and a pressed control stays quiet until it's left
     private func watch() {
       guard monitor == nil else { return }
 

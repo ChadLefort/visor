@@ -128,8 +128,7 @@ export const linkedActivities = async (state: PushState, dashboard: Dashboard) =
   );
 };
 
-// oxlint-disable-next-line visor/comments -- linked instances answer over the network, which drops calls
-// A linked instance that misses one brief call usually answers the next, so its last answer stands this long.
+// oxlint-disable-next-line visor/comments -- a linked instance that misses one brief call usually answers the next, so its last answer stands this long
 const LINKED_HOLD_MS = 2 * 60_000;
 
 const holding = (state: PushState, linked: LinkedNow, now: number): LinkedNow => {

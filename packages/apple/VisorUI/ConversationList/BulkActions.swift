@@ -19,8 +19,7 @@ struct BulkSlot: Identifiable {
   let action: BulkAction?
 
   static func all(_ rows: [PickedRow], in list: ConversationList, shown: [Ticket], _ app: AppModel) -> [BulkSlot] {
-    // oxlint-disable-next-line visor/comments -- SwiftUI toolbar items from a ForEach keep their first content
-    // Bar items from a ForEach keep the content they were first built with until their id changes.
+    // oxlint-disable-next-line visor/comments -- SwiftUI toolbar items from a ForEach keep their first content until their id changes
     let pickedKeys = rows.map(\.item.key).joined(separator: " ")
 
     return list.bulk.compactMap { ids in

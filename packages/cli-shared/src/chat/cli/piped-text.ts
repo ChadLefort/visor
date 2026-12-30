@@ -18,8 +18,7 @@ const restOf = async (
   return text + decoder.decode();
 };
 
-// oxlint-disable-next-line visor/comments -- ssh and Node's exec leave a command's stdin open and empty
-// Beside a message, stdin can be a pipe nobody writes to, so only its first bytes have a time limit.
+// oxlint-disable-next-line visor/comments -- ssh and Node's exec leave stdin open and empty, so beside a message its first bytes have a time limit
 export const pipedText = async (
   words: readonly string[],
   stream: ReadableStream<Uint8Array> = Bun.stdin.stream(),

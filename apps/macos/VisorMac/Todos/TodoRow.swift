@@ -119,8 +119,7 @@ struct TodoListRow: View {
     run != .idle || todo.due != nil
   }
 
-  // oxlint-disable-next-line visor/comments -- SwiftUI List onMove takes the drag from the whole row
-  // The List takes the drag itself, from anywhere on the row; the grip only shows where to hold.
+  // oxlint-disable-next-line visor/comments -- SwiftUI List onMove takes the drag from anywhere on the row, so the grip only shows where to hold
   private var grip: some View {
     DragHandle()
       .frame(width: Self.lead)
@@ -184,8 +183,7 @@ struct TodoListRow: View {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- SwiftUI builds a Menu's items and its AppKit button with the view, seen or not
-  /// Built only on the row being pointed at, since a list builds each row as it scrolls in.
+  // oxlint-disable-next-line visor/comments -- SwiftUI builds a Menu's items and its AppKit button with the view, seen or not, so only the row being pointed at has them
   private func actions(_ run: TodoRun, shown: Bool) -> some View {
     let starts = !todo.done && run == .idle
 

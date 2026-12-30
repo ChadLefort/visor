@@ -7,8 +7,7 @@
     static let inset = Space.sm
     static let radius = Space.xs
     static let placeholder = Color(nsColor: .placeholderTextColor)
-    // oxlint-disable-next-line visor/comments -- NSTextView's lineFragmentPadding insets every line by 5pt
-    /// What a text view already insets its lines by, so an editor's text lines up with a field's.
+    // oxlint-disable-next-line visor/comments -- NSTextView's lineFragmentPadding insets every line by 5 pt, so a field's text lines up with an editor's
     static let lineInset: CGFloat = 5
 
     static func font(mono: Bool = false) -> Font { mono ? .mono(size) : .system(size: size) }

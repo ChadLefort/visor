@@ -82,9 +82,7 @@ enum SystemSettings {
     return look
   }
 
-  // oxlint-disable-next-line visor/comments -- macOS 27.3 puts confirm buttons along the bottom of Settings and its sheets
-  /// Where the guide goes, in AppKit coordinates. From macOS 27.3 Settings and its sheets keep their confirm buttons
-  /// along the bottom, so there the guide sits above Settings, else below it, else near the top of the screen.
+  // oxlint-disable-next-line visor/comments -- from macOS 27.3 Settings and its sheets keep their confirm buttons along the bottom, so there the guide sits above Settings, else below it
   static func origin(settings: CGRect, visible: CGRect, panel: CGSize, protectedList: Bool) -> CGPoint {
     let margin = 8.0
     let xs = (visible.minX + margin)...(max(visible.minX + margin, visible.maxX - panel.width - margin))

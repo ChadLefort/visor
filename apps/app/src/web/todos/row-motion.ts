@@ -22,8 +22,7 @@ export const animateMoves = (page: HTMLElement | null) => {
     last = topsOf(placesOf(page));
   };
 
-  // oxlint-disable-next-line visor/comments -- mutation callbacks run before the browser paints
-  // Mutation callbacks run before the browser paints, so a moved row never shows at its new place first.
+  // oxlint-disable-next-line visor/comments -- mutation callbacks run before the browser paints, so a moved row never shows at its new place first
   const slide = () => {
     for (const animation of page.getAnimations({ subtree: true })) {
       if (animation.id === 'todo-row-move') animation.cancel();

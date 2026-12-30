@@ -78,7 +78,6 @@ export const llmsFull = (readme: string) => {
 };
 
 // oxlint-disable-next-line visor/comments -- Astro runs with apps/site as the working directory
-// Astro builds the routes from apps/site, so the root README is two directories up.
 export const llmsRoute =
   (render: (readme: string) => string): APIRoute =>
   async () =>

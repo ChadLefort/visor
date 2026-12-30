@@ -8,8 +8,7 @@ const DetailsSchema = z.object({
 
 const SHOWN = 20;
 
-// oxlint-disable-next-line visor/comments -- what Pi Durable's own message leaves out
-/** Pi Durable names the tools a failed script called, which can't tell one press on a page from the next. */
+// oxlint-disable-next-line visor/comments -- Pi Durable names the tools a failed script called, which can't tell one press on a page from the next
 export const failedScriptExtension = defineExtension({
   name: 'durable.failed-script',
   hooks: [

@@ -1,8 +1,7 @@
 import CryptoKit
 import Foundation
 
-// oxlint-disable-next-line visor/comments -- how Chromium makes extension ids
-/// How Chrome names an extension: half of its public key's SHA-256, written with the letters a to p.
+// oxlint-disable-next-line visor/comments -- Chrome names an extension by half of its public key's SHA-256, written with the letters a to p
 public enum StoreExtension {
   public static let ublock = "ddkjiahejlhfcafbddmgiahcphecmpfh"
   public static let react = "fmkadmapgofadopljbjfkapdkoienihi"

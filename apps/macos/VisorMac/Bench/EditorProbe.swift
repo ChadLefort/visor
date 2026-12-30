@@ -2,10 +2,7 @@
   import AppKit
   import WebKit
 
-  // oxlint-disable-next-line visor/comments -- WKWebView draws in another process, so only the window server's copy of the window shows its pixels
-  /// Whether the Code editor shows on screen: its web view in the window with nothing hiding it, and a capture of
-  /// the window with content where it draws. The web view draws in another process, which a view's own snapshot
-  /// can't see, so the script that launched the check takes the capture: `capture` asks for it in `<out>.shot`.
+  // oxlint-disable-next-line visor/comments -- WKWebView draws in another process, which a view's own snapshot can't see, so the launching script captures the window for <out>.shot
   struct EditorProbe {
     let window: NSWindow
     let out: String
@@ -158,9 +155,7 @@
       return Double(differing) / Double(width * height)
     }
 
-    // oxlint-disable-next-line visor/comments -- screencapture now and then writes nothing for a window mid-redraw
-    /// The window as the window server shows it, asked of the script that launched the check; a capture that comes
-    /// back empty, as screencapture's now and then does, is asked again once.
+    // oxlint-disable-next-line visor/comments -- screencapture now and then writes nothing for a window mid-redraw, so an empty capture is asked for once more
     private func capture() async throws -> CGImage {
       do { return try await captureOnce() } catch { return try await captureOnce() }
     }

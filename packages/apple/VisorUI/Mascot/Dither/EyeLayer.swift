@@ -8,8 +8,7 @@ import VisorKit
   typealias EyeNativeView = UIView
 #endif
 
-// oxlint-disable-next-line visor/comments -- AppKit lays the whole window out for each frame SwiftUI animates
-/// Hands Core Animation one pixel a dot and lets it enlarge them, so a frame costs neither layout nor SwiftUI.
+// oxlint-disable-next-line visor/comments -- AppKit lays out the whole window for each frame SwiftUI animates, so Core Animation enlarges one pixel a dot instead
 class EyeLayer: EyeNativeView {
   var playing = false { didSet { if playing != oldValue { run() } } }
   private(set) var link: CADisplayLink?

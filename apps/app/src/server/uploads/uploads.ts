@@ -56,8 +56,7 @@ export const createUploads = (directory: string) => {
     remove: async (id: string) => {
       if (UPLOAD_ID.test(id)) await rm(join(directory, id), { recursive: true, force: true });
     },
-    // oxlint-disable-next-line visor/comments -- renaming a directory onto one with files in it fails on every platform
-    // Renaming onto another upload fails, so no file is lost to a name that's taken.
+    // oxlint-disable-next-line visor/comments -- renaming a directory onto one with files in it fails on every platform, so no upload is lost to a name that's taken
     rename: async (id: string, to: string) =>
       UPLOAD_ID.test(id) &&
       UPLOAD_ID.test(to) &&

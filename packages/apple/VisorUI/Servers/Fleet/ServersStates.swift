@@ -143,8 +143,7 @@ private struct BeszelButton: View {
 }
 
 extension View {
-  // oxlint-disable-next-line visor/comments -- SwiftUI closes a sheet with the view that shows it
-  /// Held above the page's states, so a login Beszel refuses leaves the sheet open on the reason.
+  // oxlint-disable-next-line visor/comments -- SwiftUI closes a sheet with the view that shows it, so it's held above the states and a login Beszel refuses leaves it open
   @ViewBuilder fileprivate func connectsBeszel(_ connecting: Binding<Bool>) -> some View {
     #if canImport(UIKit)
       self

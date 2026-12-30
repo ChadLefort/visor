@@ -29,8 +29,7 @@ type RealPage = {
 
 const PATIENCE_MS = 2500;
 
-// oxlint-disable-next-line visor/comments -- what JSON does to a quote
-/** Holds a quote, which is spelled another way once it is inside a quoted name. */
+// oxlint-disable-next-line visor/comments -- holds a quote, which JSON spells another way inside a quoted name
 export const FILLED_SECRET = 'pa"ss phrase';
 
 const ListedSchema = z.array(z.object({ screen: z.string() }));
@@ -69,8 +68,7 @@ export const test = base.extend<
     const context = await chrome.browser.newContext({ viewport });
     const page = await context.newPage();
 
-    // oxlint-disable-next-line visor/comments -- Playwright dismisses dialogs by default
-    // Playwright answers a page's own dialogs itself unless something listens for them.
+    // oxlint-disable-next-line visor/comments -- Playwright dismisses a page's own dialogs unless something listens for them
     page.on('dialog', () => {});
 
     const workspace = await realpath(await mkdtemp(join(tmpdir(), 'visor-real-page-')));

@@ -19,8 +19,7 @@ const whole = z.number().transform(Math.trunc).optional().catch(undefined);
 
 const positive = whole.transform((value) => (value && value > 0 ? value : undefined));
 
-// oxlint-disable-next-line visor/comments -- how Docker reports a missing time
-// Docker writes a time that never came as year 1.
+// oxlint-disable-next-line visor/comments -- Docker writes a time that never came as year 1
 const instant = text(40).transform((value) =>
   value?.startsWith('0001-01-01') ? undefined : value,
 );

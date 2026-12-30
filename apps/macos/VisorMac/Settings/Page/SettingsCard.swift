@@ -4,8 +4,7 @@ enum SettingsCard {
   static let sides = Space.xl
   static let rowHeight: CGFloat = 64
   static let gap: CGFloat = 28
-  // oxlint-disable-next-line visor/comments -- AppKit plain table row inset
-  /// AppKit's plain table already holds a row's content this far in from the row's edges.
+  // oxlint-disable-next-line visor/comments -- AppKit's plain table already holds a row's content this far in from the row's edges
   static let tableInset = Space.xs
 }
 

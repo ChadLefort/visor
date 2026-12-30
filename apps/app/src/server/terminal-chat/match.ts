@@ -436,8 +436,7 @@ export const createSessionMatcher = ({
       const been = named && sessionsBeen(paneKey, pid, named.own?.id);
       const requested = candidates.find((candidate) => candidate.id === requestedSessionId);
 
-      // oxlint-disable-next-line visor/comments -- Claude Code's /clear starts another session
-      // The session picked shows while the agent still opens it, but not once the agent has moved on.
+      // oxlint-disable-next-line visor/comments -- Claude Code's /clear starts another session, so the picked one shows only until the agent has moved on from it
       if (requested && !been?.has(requested.id)) return bind(requested, candidates);
 
       if (named) return named.own ? bind(named.own, candidates) : wait(candidates);

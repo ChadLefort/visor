@@ -9,7 +9,6 @@ import { parse } from 'plist';
 import { createLoginAgent, daemonLaunch } from './login-agent';
 
 // oxlint-disable-next-line visor/comments -- macOS has no systemd
-// A Mac's login agent never asks systemd.
 const noSystemd = async () => {
   throw new Error('A Mac has no systemd.');
 };
@@ -190,8 +189,7 @@ test("the app's compiled backend starts at login as the program its Bun runs", a
 
 const macAgent = async (root = launch.root) => {
   const home = await temporaryHome();
-  // oxlint-disable-next-line visor/comments -- avoid running an installed Visor.app
-  // An executable of its own, so an installed Visor.app's Visor program isn't the one it runs.
+  // oxlint-disable-next-line visor/comments -- an executable of its own, so an installed Visor.app's Visor program isn't the one it runs
   const executable = join(home, 'bin/bun');
   const { agent, path } = await agentIn({ home, launch: { ...launch, executable, root } });
 
@@ -353,8 +351,7 @@ test('the agent runs the app’s Visor program when it has one, so macOS names t
 
 const linuxUnit = async (root: string) => {
   const parent = await temporaryHome();
-  // oxlint-disable-next-line visor/comments -- systemd Environment lines keep $ and quotes
-  // A home with $ and " in it, which an Environment line keeps as written.
+  // oxlint-disable-next-line visor/comments -- systemd Environment lines keep $ and quotes as written
   const home = join(parent, 'a$b "c"');
 
   await mkdir(home);

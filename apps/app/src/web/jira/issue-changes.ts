@@ -118,11 +118,7 @@ export const statusChange = (
   ...(transition?.statusCategory ? { statusCategory: transition.statusCategory } : {}),
 });
 
-// oxlint-disable-next-line visor/comments -- Jira lists transitions from the current status
-/**
- * Moves issues between statuses, from the board or an issue's page alike. Jira lists the moves from
- * where an issue is, so a move queued behind another finds its transition from where that one led.
- */
+// oxlint-disable-next-line visor/comments -- Jira lists transitions from an issue's current status, so a move queued behind another finds its own from where that one led
 export const useStatusMoves = () => {
   const client = useQueryClient();
 

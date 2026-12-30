@@ -1,8 +1,7 @@
 import Foundation
 
 struct PromptCommand {
-  // oxlint-disable-next-line visor/comments -- callers add a count to an index or loop on it
-  /// The most a typed count means, past any text or list, so no caller overflows or loops for long on one.
+  // oxlint-disable-next-line visor/comments -- past any text or list, so no caller that adds a count to an index or loops on it overflows or runs for long
   static let most = 1_000_000
 
   let count: Int?
@@ -13,8 +12,7 @@ struct PromptCommand {
   init(_ typed: String, operations: Set<UInt16> = []) {
     var units = typed.utf16[...]
 
-    // oxlint-disable-next-line visor/comments -- JavaScript's . matches anything but a line terminator
-    // A key holding a line terminator matches nothing, as on the web.
+    // oxlint-disable-next-line visor/comments -- JavaScript's . matches anything but a line terminator, so a key holding one matches nothing, as on the web
     guard !units.contains(where: { [0x0A, 0x0D, 0x2028, 0x2029].contains($0) }) else {
       self.count = nil
       self.given = 1

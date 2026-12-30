@@ -2,8 +2,7 @@ import { DICTATION } from '@visor/shared/speech/dictation';
 
 export type Activity = 'waiting' | 'speaking' | 'ended';
 
-// oxlint-disable-next-line visor/comments -- set for the meter's curve on a synthetic tone, not yet tuned on a real mic
-// Levels on the bars' scale, where speech fills most of a bar and a quiet room very little.
+// oxlint-disable-next-line visor/comments -- on the bars' scale, where speech fills most of a bar; set on a synthetic tone, not yet tuned on a real mic
 const MIN_THRESHOLD = 0.2;
 const MAX_AMBIENT = 0.35;
 const FLOOR_MULTIPLIER = 1.8;

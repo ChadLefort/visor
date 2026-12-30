@@ -1,5 +1,4 @@
-// oxlint-disable-next-line visor/comments -- recorded from wsl.exe 2.4.11.0 on Windows 11 build 22631
-/** What Windows' own wsl.exe printed, byte for byte. */
+// oxlint-disable-next-line visor/comments -- recorded byte for byte from wsl.exe 2.4.11.0 on Windows 11 build 22631
 export const RECORDED = {
   list: {
     exitCode: 0,

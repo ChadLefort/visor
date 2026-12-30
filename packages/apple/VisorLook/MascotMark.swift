@@ -93,9 +93,7 @@ struct StillMascot: View {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- design contract halos and Reduce Transparency
-/// The mascot's accent glow, the one glow Visor draws, from the contract's two halos: fainter on light
-/// themes, and none with Reduce Transparency. `halo` strengthens it.
+// oxlint-disable-next-line visor/comments -- the one glow Visor draws, from the contract's two halos: fainter on light themes, and none with Reduce Transparency
 private struct MascotGlow: ViewModifier {
   let glow: Color
   let halo: Double

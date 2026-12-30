@@ -83,9 +83,7 @@ enum ErrorReporting {
     options.enableAppHangTracking = false
     options.enableMetricKit = false
     #if os(macOS)
-      // oxlint-disable-next-line visor/comments -- AppKit ends the app on an uncaught exception with a bare trap
-      // AppKit turns every uncaught exception into the same trap, so without its reason unrelated crashes read as
-      // one. Sentry only sees the reason by swizzling.
+      // oxlint-disable-next-line visor/comments -- AppKit turns every uncaught exception into the same trap, and Sentry only sees the reason that tells them apart by swizzling
       options.enableUncaughtNSExceptionReporting = true
       options.enableSwizzling = true
     #else
@@ -116,8 +114,7 @@ enum ErrorReporting {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- Sentry names each binary by its full path
-  /// That path holds the account's name when the app is in a home folder.
+  // oxlint-disable-next-line visor/comments -- Sentry names each binary by its full path, which holds the account's name when the app is in a home folder
   private static func dropFolders(from event: Event) {
     let name = { (path: String) in URL(filePath: path).lastPathComponent }
     let traces = (event.exceptions ?? []).map(\.stacktrace) + (event.threads ?? []).map(\.stacktrace)

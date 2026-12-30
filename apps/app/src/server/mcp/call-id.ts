@@ -12,7 +12,6 @@ const isMcpCall = (callId: string) => {
   return last.startsWith(MCP) || (outer.length === 0 && parent.startsWith(MCP));
 };
 
-// oxlint-disable-next-line visor/comments -- Pi Durable counts a client's call through the MCP gate as a tool's
-/** Whether a script made this call. A model behind the MCP gate calls like any other. */
+// oxlint-disable-next-line visor/comments -- Pi Durable gives a model's call through the MCP gate the caller `tools` too, and that one isn't a script's
 export const fromScript = ({ caller, callId }: Pick<ToolExecutionApi, 'caller' | 'callId'>) =>
   caller === 'tools' && !isMcpCall(callId);

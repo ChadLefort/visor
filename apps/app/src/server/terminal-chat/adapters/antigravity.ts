@@ -712,8 +712,7 @@ export const antigravityAdapter: FileTranscriptAdapter = {
   ...jsonLinesTranscript(AntigravityEntrySchema, parseAntigravityTranscript),
   extraWatchPaths: extraAntigravityWatchPaths,
   enrich: enrichAntigravity,
-  // oxlint-disable-next-line visor/comments -- agy binds Alt+M (ESC m) as prompt.submit_alternate and treats a split ESC as cancel
-  // Alt+M sends queued input immediately, written together so agy doesn't read a bare Esc.
+  // oxlint-disable-next-line visor/comments -- Alt+M (ESC m) is agy's prompt.submit_alternate, written together as agy reads a bare ESC as cancel
   sendNow: { keys: ['\u001bm'], onePerPress: false },
   subagents: listAntigravitySubagents,
   processSession: antigravityProcessSession,

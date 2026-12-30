@@ -17,8 +17,7 @@ extension View {
   }
 
   func overlaidComposer() -> some View {
-    // oxlint-disable-next-line visor/comments -- measured against iOS tab bar geometry
-    // The tab bar's edges, measured on an iPhone 17.
+    // oxlint-disable-next-line visor/comments -- the tab bar's edges, measured on an iPhone 17
     padding(.horizontal, MascotButton.inset)
       .padding(.bottom, ComposerLook.overlayBottom)
       .composerFade()

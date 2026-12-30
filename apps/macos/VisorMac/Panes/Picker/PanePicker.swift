@@ -210,8 +210,7 @@ private struct PanePickerChoices: View {
     .frame(maxHeight: .infinity)
   }
 
-  // oxlint-disable-next-line visor/comments -- a lazy stack builds all of a stack inside it at once
-  /// Its rows go straight into the list's lazy stack, which would build every row of a stack around them.
+  // oxlint-disable-next-line visor/comments -- a lazy stack builds all of a stack inside it at once, so the rows go straight into the list's
   @ViewBuilder
   private func rows(_ entries: [PanePickerEntry], current: PanePickerEntry?) -> some View {
     let results = PaletteResults(app: app, query: state.term, search: search)
@@ -409,8 +408,7 @@ private struct PanePickerChoices: View {
 
     model.replacing = false
 
-    // oxlint-disable-next-line visor/comments -- the picker's field leaves the window with the keys
-    // The field that had the keys is gone once the pane shows what was picked, so the pane takes them by name.
+    // oxlint-disable-next-line visor/comments -- the picker's field leaves the window with the keys once the pane shows what was picked, so the pane takes them by name
     Task { store.focus(staying ? origin ?? model.id : model.id) }
   }
 
@@ -444,9 +442,7 @@ private struct PanePickerChoices: View {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- SwiftUI focus doesn't take first responder from AppKit views
-/// SwiftUI's `@FocusState` leaves an AppKit first responder (a terminal, composer, web view or pane host) holding
-/// the keys when a new picker mounts or regains focus, so this claims the picker's own text field directly.
+// oxlint-disable-next-line visor/comments -- SwiftUI's @FocusState leaves an AppKit first responder (terminal, composer, web view) holding the keys, so this claims the field directly
 struct PickerFieldFocus: NSViewRepresentable {
   let active: Bool
   let focus: () -> Void
@@ -485,9 +481,7 @@ final class PickerFocusView: ClickThroughView {
     guard became, window != nil else { return }
 
     claim()
-    // oxlint-disable-next-line visor/comments -- AppKit selects a text field's whole text when it takes focus
-    // AppKit selects all of the search as it takes focus back, which the next key would replace. A click that
-    // brought the focus here has already put the cursor where it belongs.
+    // oxlint-disable-next-line visor/comments -- AppKit selects a field's whole text when it takes focus, and the next key would replace it; a click has already put the cursor in place
     if let editor = ownField()?.currentEditor(), editor.selectedRange.length == editor.string.utf16.count {
       editor.moveToEndOfDocument(nil)
     }
@@ -505,8 +499,7 @@ final class PickerFocusView: ClickThroughView {
 
     if let field, Self.holds(field, in: window) { return }
 
-    // oxlint-disable-next-line visor/comments -- AppKit logs a symbolicated backtrace for a first responder outside its window
-    // A field not in the window yet gets nil, as AppKit would set after logging, and the second try takes the field.
+    // oxlint-disable-next-line visor/comments -- AppKit logs a symbolicated backtrace for a first responder outside its window, so a field not in it yet gets nil and the second try takes it
     if let field, field.window === window {
       window.makeFirstResponder(field)
     } else {

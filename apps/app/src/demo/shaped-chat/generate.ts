@@ -19,8 +19,7 @@ import type { ChatShape, EntryShape, Markdown, Picture, Plain } from './shape';
 
 type Pen = { scenario: Scenario; next: () => number };
 
-// oxlint-disable-next-line visor/comments -- Mulberry32
-// Mulberry32, a small seeded generator with a full 32-bit period.
+// oxlint-disable-next-line visor/comments -- Mulberry32, a small seeded generator with a full 32-bit period
 const seeded = (seed: number) => {
   let state = seed >>> 0;
 
@@ -201,9 +200,7 @@ const callArguments = (pen: Pen, tool: string, length: number): Arguments => {
   return build(text + 'x'.repeat(Math.max(length - measure(text), 0)), named);
 };
 
-// oxlint-disable-next-line visor/comments -- PNG ancillary chunks
-// A PNG chunk type starting with a lowercase letter is ancillary, so decoders skip the padding,
-// which brings each picture to the bytes the recorded one had.
+// oxlint-disable-next-line visor/comments -- a PNG chunk type starting in lowercase is ancillary, so decoders skip this padding, which matches the recorded picture's bytes
 const picture = (pen: Pen, [width, height, bytes]: Picture, index: number) => {
   const drawn = (mark: number) =>
     mascotPng({

@@ -19,8 +19,7 @@ type ReviewCommentEditorProps = {
   onChange?: (text: string) => void;
   onSave: SubmitComment;
   target?: ReactNode;
-  // oxlint-disable-next-line visor/comments -- Pierre unmounts annotations of files scrolled out of view
-  /** For an owner that can take the box away and bring it back while its comment is still being sent. */
+  // oxlint-disable-next-line visor/comments -- Pierre unmounts annotations scrolled out of view, so an owner can bring the box back while its comment is still being sent
   isSending?: boolean;
   sendFailure?: string;
   second?: { label: string; icon?: ReactNode; onPress: SubmitComment } | undefined;

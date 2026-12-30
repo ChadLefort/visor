@@ -164,11 +164,7 @@ export type ResponseUsed = {
   message: Pick<AssistantMessage, 'usage' | 'timestamp'>;
 };
 
-// oxlint-disable-next-line visor/comments -- a VM's own numbers can be made up
-/**
- * Counts one response that this computer gave a VM. The VM's chat isn't on the board here, and its
- * own numbers can't be trusted, so what the provider reported is kept the moment the reply ends.
- */
+// oxlint-disable-next-line visor/comments -- a VM's own numbers can be made up and its chat isn't on the board here, so what the provider reported is kept as the reply ends
 const createVmUsageCounter =
   ({
     kept,

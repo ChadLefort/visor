@@ -69,8 +69,7 @@ test('status never runs a clean filter on a file whose contents it has to check'
   const later = new Date(Date.now() + 60_000);
 
   gitAt(path, 'config', 'filter.probe.clean', probeCommand(marker));
-  // oxlint-disable-next-line visor/comments -- Git rereads a same-size file with a new mtime
-  // A new mtime with the same size makes Git read the file through its filter to compare it.
+  // oxlint-disable-next-line visor/comments -- a new mtime with the same size makes Git read the file through its filter to compare it
   await utimes(join(path, 'a.txt'), later, later);
 
   expect(await git.status({ folder: path })).toMatchObject({ unstaged: [] });

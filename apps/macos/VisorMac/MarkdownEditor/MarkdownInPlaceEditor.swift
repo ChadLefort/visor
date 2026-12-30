@@ -1,7 +1,6 @@
 import SwiftUI
 
-// oxlint-disable-next-line visor/comments -- SwiftUI lazy stacks drop the state of views scrolled away
-/// The owner keeps the text, so a lazy page that lets the editor go keeps what was typed.
+// oxlint-disable-next-line visor/comments -- SwiftUI lazy stacks drop the state of views scrolled away, so the owner keeps the text and what was typed survives
 struct MarkdownInPlaceEditor<Preview: View>: View {
   @Binding var text: String
   let saved: String
@@ -49,8 +48,7 @@ struct MarkdownInPlaceEditor<Preview: View>: View {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- SwiftUI lazy stacks build a view again when it scrolls back
-/// Takes focus when the editor opens, but not when a lazy page brings back one with something typed.
+// oxlint-disable-next-line visor/comments -- SwiftUI lazy stacks build a view again when it scrolls back, and one with something typed must not take focus again
 private struct OpeningFocus: View {
   @State private var untouched: Bool
   private let focus: () -> Void

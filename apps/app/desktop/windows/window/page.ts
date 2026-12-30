@@ -75,8 +75,7 @@ const wslPage = async (
   };
 };
 
-// oxlint-disable-next-line visor/comments -- browsers refuse to load anything from port 1
-/** Stands in for the home a Visor on another computer isn't. No page can have this address. */
+// oxlint-disable-next-line visor/comments -- browsers refuse to load port 1, so no page can have this address; it stands in for the home a Visor on another computer isn't
 const NO_HOME = 'http://127.0.0.1:1';
 
 const otherVisorPage = (url: string, { switching }: DesktopBridgeTokens): AppPage => {

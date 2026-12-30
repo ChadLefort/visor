@@ -24,9 +24,7 @@ const actions = (backend: ReturnType<typeof gitBackend>) =>
 
 test.use({ viewport: { width: 1280, height: 860 } });
 
-// oxlint-disable-next-line visor/comments -- happy-dom draws no file tree or layout
-// GitPanel.test.tsx holds the panel's flows. These need Chrome for the file tree and history rows,
-// which happy-dom doesn't draw, the commit editor, real keys and layout.
+// oxlint-disable-next-line visor/comments -- the file tree, history rows, commit editor, real keys and layout need Chrome; the panel's flows are in GitPanel.test.tsx
 
 test('j and k move through the history, and Enter opens a commit in its tab', async ({
   page,

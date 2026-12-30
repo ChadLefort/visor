@@ -2,8 +2,7 @@ import Foundation
 import VisorKit
 import os
 
-// oxlint-disable-next-line visor/comments -- Chromium stops an extension's worker after 30 seconds and starts it anew for the next event
-/// Gives every extension's worker Visor's answers before its own first line runs, each time Chromium starts it.
+// oxlint-disable-next-line visor/comments -- Chromium stops a worker after 30 seconds and starts it anew for the next event, so each start gets Visor's answers before its first line
 final class ExtensionWorkers {
   private let pipe: ExtensionPipe
 
@@ -51,8 +50,7 @@ final class ExtensionWorkers {
       return detach(session)
     }
 
-    // oxlint-disable-next-line visor/comments -- Chromium 156 can crash when its debugger is turned on in a worker that is already starting
-    // Only happens to those that start with Chromium itself. They are answered once their script has loaded.
+    // oxlint-disable-next-line visor/comments -- Chromium 156 can crash if its debugger turns on in a worker already starting, as at launch; those are answered once their script loads
     guard waits else { return }
 
     pipe.post("Debugger.enable", session: session)

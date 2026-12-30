@@ -1,5 +1,4 @@
-// oxlint-disable-next-line visor/comments -- the icon module is 30 kB of the first page load
-/** Kept apart from the icons so the pet picker, which every page loads, doesn't pull them in. */
+// oxlint-disable-next-line visor/comments -- kept apart from the icons, 30 kB of the first page load, so the pet picker, which every page loads, doesn't pull them in
 const PROVIDER_RULES = [
   { match: /claude-code|claude-cli/, name: 'ClaudeCode', sample: 'claude-code' },
   { match: /anthropic|claude/, name: 'Claude', sample: 'anthropic' },

@@ -8,8 +8,7 @@ nonisolated final class StubVisor: URLProtocol, @unchecked Sendable {
 
   private static let answers = Mutex<[String: Answer]>([:])
 
-  // oxlint-disable-next-line visor/comments -- suites run at the same time and share this class
-  /// Answers are kept by host, so each suite needs hosts of its own. A nil answer leaves the request waiting.
+  // oxlint-disable-next-line visor/comments -- suites run at the same time and share this class, so each needs its own hosts; a nil answer leaves the request waiting
   static func client(_ address: String, answer: @escaping Answer) throws -> VisorClient {
     let origin = try #require(URL(string: address))
     let host = try #require(origin.host())

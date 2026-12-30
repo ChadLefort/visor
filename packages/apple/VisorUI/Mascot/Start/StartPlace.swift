@@ -36,8 +36,7 @@ final class StartPlace {
 
     guard seen.remove(id) != nil else { return }
 
-    // oxlint-disable-next-line visor/comments -- SwiftUI animates every change in the update that starts an animation
-    // Home is first laid out in this same update, and an animation started here would take its layout along.
+    // oxlint-disable-next-line visor/comments -- Home is first laid out in this same update, and SwiftUI would animate that layout along with an animation started here
     Task {
       guard seen.isEmpty else { return }
 

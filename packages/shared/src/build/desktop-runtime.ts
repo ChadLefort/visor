@@ -8,15 +8,13 @@ export const windowsZipName = (version: string) => `${APP_NAME}-${version}-windo
 export const windowsSilentName = (version: string) =>
   `${APP_NAME}-${version}-windows-x64-silent.exe`;
 
-// oxlint-disable-next-line visor/comments -- Electrobun's installer builds these names itself
-/** What the silent installer downloads from its own release: which build that is, and the app. */
+// oxlint-disable-next-line visor/comments -- names Electrobun's installer builds itself, for the build manifest and app the silent installer downloads from its own release
 export const WINDOWS_DOWNLOADS = {
   manifest: 'stable-win-x64-update.json',
   app: `stable-win-x64-${APP_NAME}.tar.zst`,
 };
 
-// oxlint-disable-next-line visor/comments -- macOS keeps permissions by bundle identifier
-/** `MAC_APP`'s. The Linux and Windows apps, and the login agent on every system, go by `BUNDLE_ID`. */
+// oxlint-disable-next-line visor/comments -- macOS keeps permissions by bundle identifier; only `MAC_APP` uses this one, and the other apps and every login agent use `BUNDLE_ID`
 export const NATIVE_BUNDLE_ID = 'dev.visor.native';
 export const NATIVE_KEYCHAIN_SERVICE = 'visor.native';
 
@@ -46,8 +44,7 @@ export const LOCAL_LAUNCH_ERRORS = [
 
 export type LocalLaunchErrorCode = (typeof LOCAL_LAUNCH_ERRORS)[number];
 
-// oxlint-disable-next-line visor/comments -- CDP port is an outside protocol contract
-/** The desktop app's browser pane serves CDP here on loopback. */
+// oxlint-disable-next-line visor/comments -- the desktop app's browser pane serves CDP here on loopback
 export const DESKTOP_DEBUG_PORT = 9433;
 
 export const DESKTOP_RUNTIME = {
@@ -71,11 +68,7 @@ export const DESKTOP_RUNTIME = {
   ownerEnvironmentReady: '--owner-environment-ready',
 } as const;
 
-// oxlint-disable-next-line visor/comments -- Bun runs a program file only through this flag, given first
-/**
- * What Bun needs ahead of the backend's own arguments to run the one at `path`: a script, or the
- * app's compiled program, which has no Bun of its own. A checkout's is an executable and needs none.
- */
+// oxlint-disable-next-line visor/comments -- Bun runs the app's compiled program only through this flag, given first; a checkout's backend is an executable and needs none
 export const daemonArguments = (path: string) => {
   if (path.endsWith('.aot')) return ['--aot-program-file', path];
 

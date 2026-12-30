@@ -50,8 +50,7 @@ export type Words = {
   spend: () => void;
 };
 
-// oxlint-disable-next-line visor/comments -- Pi Durable refuses a table read after a commit's first write
-// Call it before the commit writes. A queued message has no `entry` until the agent reads it.
+// oxlint-disable-next-line visor/comments -- call it before the commit writes, as Pi Durable refuses a table read after that, and a queued message has no `entry` until it's read
 export const readWords = async (tx: Tx, item: StoredItem): Promise<Words> => {
   const read = new Set<string>();
 
@@ -91,8 +90,7 @@ export const moveWords = async (
   }
 };
 
-// oxlint-disable-next-line visor/comments -- two machines' clocks can differ by minutes
-// So an age crosses between them, not a time.
+// oxlint-disable-next-line visor/comments -- two machines' clocks can differ by minutes, so an age crosses between them, not a time
 export const passedWord = ({ id, at }: OwnersMessage): PassedWord => ({
   id,
   age: Math.max(0, Date.now() - at),

@@ -91,8 +91,7 @@ final class BrowserRelayLink {
     let (commands, sent) = AsyncStream<BrowserRelayCommand>.makeStream()
     let stream = client.browserRelayCommands(host: host)
 
-    // oxlint-disable-next-line visor/comments -- what the server keeps when this stream drops
-    // The server forgets its sessions when the stream drops, so none of them would be closed or answer an alert.
+    // oxlint-disable-next-line visor/comments -- the server forgets its sessions when the stream drops, so none of them would be closed or answer an alert
     stream.start(
       status: { [weak self] status in if status != .connected { await self?.closeAllSessions() } },
       handle: { event in if let command = BrowserRelayCommand(event) { sent.yield(command) } })
@@ -197,8 +196,7 @@ final class BrowserRelayLink {
       return
     }
 
-    // oxlint-disable-next-line visor/comments -- which DevTools sessions hear about a page's dialogs
-    // DevTools tells a page's dialogs to whoever turned its page events on, and those sessions answer them.
+    // oxlint-disable-next-line visor/comments -- DevTools tells a page's dialogs to the sessions that turned its page events on, so those answer them
     if method == "Page.enable" {
       active.answersDialogs = true
       active.tab.holdDialogs(true)
@@ -256,8 +254,7 @@ final class BrowserRelayLink {
     switchOff(closed.switchedOn.subtracting(others.flatMap(\.switchedOn)), on: closed.tab)
   }
 
-  // oxlint-disable-next-line visor/comments -- what DevTools forgets when a session of its own ends
-  // DevTools undoes what a session turned on when it ends, but a tab's sessions here share one, which goes on.
+  // oxlint-disable-next-line visor/comments -- DevTools undoes what a session turned on when it ends, but a tab's sessions here share one that goes on, so this turns it off
   private func switchOff(_ methods: Set<String>, on tab: BrowserTab) {
     guard !methods.isEmpty, let devTools = try? tab.ensureDevTools() else { return }
 

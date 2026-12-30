@@ -12,8 +12,7 @@ extension HistorySwipeStageView {
     captureArea().flatMap { area in draw(area.rect, of: area.target).map { snapshot($0, of: area) } }
   }
 
-  // oxlint-disable-next-line visor/comments -- AppKit's cacheDisplay draws on the main thread
-  /// The same picture drawn a strip at a time, with the app free to answer in between, or none once `wanted` says no.
+  // oxlint-disable-next-line visor/comments -- AppKit's cacheDisplay draws on the main thread, so this draws a strip at a time and lets the app answer in between
   func captureSnapshot(while wanted: () -> Bool) async -> HistorySnapshot? {
     guard let area = captureArea() else { return nil }
 
@@ -67,8 +66,7 @@ extension HistorySwipeStageView {
       scale: CGFloat(image.width) / area.rect.width, isDark: isDarkAppearance)
   }
 
-  // oxlint-disable-next-line visor/comments -- Core Animation sends nested transactions to the screen only with the outermost one
-  /// The picture hides layers while it's drawn, which must never reach the screen on a page being looked at.
+  // oxlint-disable-next-line visor/comments -- the picture hides layers while it's drawn, and only the outermost Core Animation transaction reaches the screen, so that never shows
   private func draw(_ rect: CGRect, of target: NSView) -> CGImage? {
     let wasHidden = isHidden
     let wasBlurHidden = behindBlur.isHidden
@@ -103,9 +101,7 @@ extension HistorySwipeStageView {
     return rep.cgImage
   }
 
-  // oxlint-disable-next-line visor/comments -- AppKit's cacheDisplay sees only an empty layer where Chromium draws
-  /// The pane's picture with a web page's own content in it, which only the window server has. An app may ask for
-  /// its own windows without the screen recording permission.
+  // oxlint-disable-next-line visor/comments -- cacheDisplay sees an empty layer where Chromium draws, so the window server takes it; an app's own windows need no screen recording permission
   func captureSnapshot(with web: NSView?) async -> HistorySnapshot? {
     guard let base = captureSnapshot() else { return nil }
 
@@ -158,9 +154,7 @@ extension HistorySwipeStageView {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- AppKit goes through every layer under the view, also what a scroll view cuts off
-  /// Leaves out what can't show in the picture: a long page's rows out of sight, and the rest of the page while a strip
-  /// of it is drawn. Only layers that draw inside their own bounds, so none reaches into view from where it lies.
+  // oxlint-disable-next-line visor/comments -- cacheDisplay walks every layer, so those out of sight are hidden, but only if they draw inside their own bounds, as others may reach into view
   private static func prepare(
     _ layer: CALayer, showing shown: CGRect, hidden: inout [CALayer], clipped: inout [CALayer]
   ) {
@@ -208,9 +202,7 @@ extension HistorySwipeStageView {
 
     guard let root = stageContentView.layer else { return }
 
-    // oxlint-disable-next-line visor/comments -- CALayer.frame is undefined once a layer has a transform
-    // The sheets and pictures move by transform, so layout places them by bounds and position from their corner,
-    // which a transform leaves alone, instead of by frame.
+    // oxlint-disable-next-line visor/comments -- CALayer.frame is undefined under a transform, and these move by transform, so layout sets bounds and position from their corner
     for moving in [topSheetLayer, topImageLayer, underImageLayer, shadowLayer] { moving.anchorPoint = .zero }
 
     root.masksToBounds = true
@@ -295,9 +287,7 @@ extension HistorySwipeStageView {
     Self.place(topSheetLayer, at: CGRect(origin: .zero, size: size))
     topEdgeLineLayer.frame = CGRect(x: 0, y: 0, width: 1, height: size.height)
 
-    // oxlint-disable-next-line visor/comments -- each page's stage starts at its own height under the toolbar
-    // A stage changes size when the page under it changes, so the pictures keep the place in the window they were
-    // taken from and stay lined up with the live page they stand in for.
+    // oxlint-disable-next-line visor/comments -- each page's stage starts at its own height, so the pictures stay where in the window they were taken, lined up with the live page
     if let topSnapshot { Self.place(topImageLayer, at: convert(topSnapshot.windowRect, from: nil)) }
 
     if let underSnapshot { Self.place(underImageLayer, at: convert(underSnapshot.windowRect, from: nil)) }

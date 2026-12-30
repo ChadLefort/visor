@@ -24,11 +24,7 @@ const runAsAdministrator = (program: string, args: readonly string[]) =>
     ),
   ]);
 
-// oxlint-disable-next-line visor/comments -- wsl.exe installs a distro for the account it runs as
-/**
- * Installs WSL without a distro: a standard user's prompt is answered with an administrator's
- * account, and a distro installed there would belong to that account.
- */
+// oxlint-disable-next-line visor/comments -- a standard user's prompt is answered with an administrator's account, and a distro installed there would belong to that account
 const installWsl = () =>
   runAsAdministrator(system32('wsl.exe'), ['--install', '--no-distribution']);
 

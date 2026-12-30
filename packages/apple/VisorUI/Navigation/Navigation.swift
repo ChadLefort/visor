@@ -26,8 +26,7 @@ final class Navigation {
   private(set) var moves = 0
   private var shownTab: Place
   private var shownPaths: [Place: [Route]]
-  // oxlint-disable-next-line visor/comments -- Observation tells of a change before the value is stored, and SwiftUI drops the change if a view draws in between
-  /// Runs once, before the next change of page is announced, so it may draw the page being left.
+  // oxlint-disable-next-line visor/comments -- runs once before a page change is announced: Observation tells before it stores, and a view drawing in between loses the change
   @ObservationIgnored var leaving: (() -> Void)?
 
   init(tab: Place = .home, paths: [Place: [Route]] = [:]) {

@@ -100,8 +100,7 @@
   --shadow-popover: 0 8px 24px #0006;
 }
 
-/* oxlint-disable-next-line visor/comments -- the site's Vite build has no @custom-media support */
-/* PHONE_QUERY written out, since the site imports this file and doesn't expand @custom-media. */
+/* oxlint-disable-next-line visor/comments -- PHONE_QUERY written out, since the site imports this file and its Vite build doesn't expand @custom-media */
 @media (max-width: 760px) {
   :root {
     --input-text: var(--text-md);
@@ -120,8 +119,7 @@
  * takes the app's inset as it is, since the app already made that room.
  */
 @supports (-webkit-touch-callout: none) {
-  /* oxlint-disable-next-line visor/comments -- the site's Vite build has no @custom-media support */
-  /* PHONE_QUERY written out, since the site imports this file and doesn't expand @custom-media. */
+  /* oxlint-disable-next-line visor/comments -- PHONE_QUERY written out, since the site imports this file and its Vite build doesn't expand @custom-media */
   @media (display-mode: standalone) and (orientation: portrait) and (max-width: 760px) {
     :root {
       --safe-top: var(--frame-safe-top, calc(env(safe-area-inset-top) + 8px));

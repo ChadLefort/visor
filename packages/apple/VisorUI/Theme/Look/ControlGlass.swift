@@ -28,17 +28,14 @@ import SwiftUI
 
       content
         .environment(\.glassDepth, depth + 1)
-        // oxlint-disable-next-line visor/comments -- macOS greys tinted glass in an inactive window
-        // Tinted glass greys out in a window that isn't key, so a tint is also painted under it to keep a main action
-        // the accent.
+        // oxlint-disable-next-line visor/comments -- macOS greys tinted glass in an inactive window, so a tint is also painted under it to keep a main action the accent
         .background(
           tint ?? (level == .solid ? GlassLevel.solid(depth: depth) : nested ? Palette.text.opacity(0.08) : .clear),
           in: shape
         )
         .background(paper?.opacity(level.wash) ?? .clear, in: shape)
         .overlay { if edged { shape.stroke(GlassLevel.edge(scheme)).allowsHitTesting(false) } }
-        // oxlint-disable-next-line visor/comments -- Liquid Glass over Liquid Glass turns milky
-        // Glass on glass turns milky, so a control in a glass panel is a plain fill.
+        // oxlint-disable-next-line visor/comments -- Liquid Glass over Liquid Glass turns milky, so a control in a glass panel is a plain fill
         .glassEffect(nested ? .identity : level.control(tint: tint, interactive: interactive), in: shape)
     }
   }

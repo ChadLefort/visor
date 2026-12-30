@@ -691,8 +691,7 @@ object FrameServerText {
 }
 `;
 
-// oxlint-disable-next-line visor/comments -- JSON.stringify leaves private-use characters unescaped
-// A private-use character JSON leaves alone, standing in for a template's argument.
+// oxlint-disable-next-line visor/comments -- a private-use character, which JSON.stringify leaves alone, standing in for a template's argument
 const SLOT = '\uE000';
 
 const constantName = (key: string) =>

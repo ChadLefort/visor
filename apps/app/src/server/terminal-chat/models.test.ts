@@ -174,8 +174,7 @@ describe('createTerminalModelCatalog', () => {
     catalog.peek('antigravity', { HOME: '/tmp' }, undefined, firstLoad.resolve);
     await firstLoad.promise;
 
-    // oxlint-disable-next-line visor/comments -- TTLs are set in the catalog module
-    // A minute on: past the failure TTL, well inside the full one.
+    // oxlint-disable-next-line visor/comments -- a minute is past the catalog's failure TTL and well inside its full one
     setSystemTime(new Date(Date.now() + 60_000));
     catalog.peek('antigravity', { HOME: '/tmp' }, undefined, secondLoad.resolve);
     await secondLoad.promise;

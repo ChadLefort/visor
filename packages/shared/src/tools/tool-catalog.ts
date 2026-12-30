@@ -400,9 +400,7 @@ export const callLabel = (name: string, args: string | undefined) => {
 export const toolRegistration = <Name extends ToolName>(name: Name) => ({
   name,
   deferred: toolInfo(name)?.deferred ? (true as const) : undefined,
-  // oxlint-disable-next-line visor/comments -- how Pi Durable records a script's calls
-  // A call made in a script has no message of its own, so the chat would never show its card. MCP
-  // clients call the way scripts do, so a tool they get stays callable.
+  // oxlint-disable-next-line visor/comments -- a script's call has no message of its own, so its card would never show; MCP clients call as scripts do, so tools they get stay callable
   callers: toolInfo(name)?.attachment && !toolInfo(name)?.mcp ? (['model'] as const) : undefined,
 });
 

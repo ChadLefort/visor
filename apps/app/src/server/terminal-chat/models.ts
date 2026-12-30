@@ -349,8 +349,7 @@ export const createTerminalModelCatalog = ({
     return resolveActiveModels(cached?.models ?? fallbackFor(harness), activeModel);
   };
 
-  // oxlint-disable-next-line visor/comments -- only Pi's catalog lists context windows
-  // Pi's catalog records each model's window; the other CLIs' windows are guessed from the name.
+  // oxlint-disable-next-line visor/comments -- only Pi's catalog lists context windows, so the other CLIs' are guessed from the model's name
   const contextWindow = (harness: TerminalChatHarness, model: string | undefined) =>
     (model === undefined ? undefined : cache.get(harness)?.windows?.get(model)) ??
     contextWindowOf(harness, model);

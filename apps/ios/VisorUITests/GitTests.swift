@@ -24,9 +24,7 @@ final class GitTests: DemoTestCase {
     let confirm: String?
   }
 
-  // oxlint-disable-next-line visor/comments -- the demo's shared TEST-431 worktree
-  /// Both tests change TEST-431's worktree, so each starts from no stopped rebase, nothing staged and a change to
-  /// index.html beside the demo's untracked src/banner.ts, whichever ran before it. A push stays pushed.
+  // oxlint-disable-next-line visor/comments -- both tests change TEST-431's worktree, so each resets its rebase, staging and index.html, whichever ran first; a push stays pushed
   override func setUp() async throws {
     try await super.setUp()
 
@@ -163,8 +161,7 @@ final class GitTests: DemoTestCase {
 
       if item.waitForExistence(timeout: 3) { return true }
 
-      // oxlint-disable-next-line visor/comments -- a tap with no menu up lands on the diff
-      // The menu closes itself when the page reports again, and a tap there would open a comment.
+      // oxlint-disable-next-line visor/comments -- the menu closes itself when the page reports again, and a tap with no menu up would open a comment on the diff
       if menu.exists { app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).tap() }
     }
 

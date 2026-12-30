@@ -18,9 +18,7 @@ const matchesOf = (details: unknown) =>
 const wordsIn = (text: string) =>
   (text.toLowerCase().match(/[a-z0-9]+/g) ?? []).map((word) => word.replace(/s$/, ''));
 
-// oxlint-disable-next-line visor/comments -- how Pi ranks tools
-// Pi's ranking also returns every tool that shares one word with the query. Once a query names a
-// tool, those only fill the context.
+// oxlint-disable-next-line visor/comments -- Pi's ranking also returns every tool that shares one word with the query, which only fill the context once a query names a tool
 const narrowed = (query: string, ranked: readonly string[]) => {
   const said = new Set(wordsIn(query));
   const named = ranked.filter((name) => wordsIn(name).every((word) => said.has(word)));

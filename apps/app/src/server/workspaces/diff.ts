@@ -118,8 +118,7 @@ const StackCatalogSchema = z.object({
   ),
 });
 
-// oxlint-disable-next-line visor/comments -- gh-stack storage location and CLI cost
-// gh-stack keeps its stacks in this file. `gh stack view --json` would also look up each branch's PR.
+// oxlint-disable-next-line visor/comments -- gh-stack keeps its stacks in this file, and `gh stack view --json` would also look up each branch's PR
 const readStacks = async (git: Git) => {
   const common = (await git(['rev-parse', '--path-format=absolute', '--git-common-dir'])).trim();
 
@@ -203,7 +202,6 @@ const mainComparison = async (
   const main = (
     await git(['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]).catch(
       // oxlint-disable-next-line visor/comments -- git repos may lack a local default branch
-      // A repository need not have a local default branch.
       () => '',
     )
   ).trim();

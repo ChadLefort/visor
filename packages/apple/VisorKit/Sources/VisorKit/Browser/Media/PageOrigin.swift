@@ -3,7 +3,6 @@ import Foundation
 public struct PageOrigin: Codable, Hashable, Sendable {
   private let scheme: String
   // oxlint-disable-next-line visor/comments -- Chromium gives a host in its ASCII form, and decoding it would let one site look like another
-  /// The host as Chromium gives it, never decoded, and the port unless it's the usual one.
   public let name: String
 
   public init?(_ address: String) {

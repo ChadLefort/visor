@@ -37,9 +37,7 @@ enum HistorySwipePhysics {
   static let interactiveResponse: Double = 0.19
   static let triggeredResponse: Double = 0.16
 
-  // oxlint-disable-next-line visor/comments -- a trackpad's first points often lean vertical before a sideways swipe settles
-  /// A gesture is read once it clearly leans one way, so a sideways swipe whose first points drift down still
-  /// swipes, and a scroll that wobbles sideways still scrolls.
+  // oxlint-disable-next-line visor/comments -- a trackpad's first points often drift vertical before a sideways swipe, so it's read once it clearly leans; a scroll that wobbles still scrolls
   static func lean(x: CGFloat, y: CGFloat) -> HistorySwipeLean {
     let across = abs(x)
     let down = abs(y)

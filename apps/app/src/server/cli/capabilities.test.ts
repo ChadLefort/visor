@@ -87,8 +87,7 @@ test('a CLI that hangs is stopped at the probe timeout and asked again', async (
   const read = createCliCapabilities();
 
   await writeFile(hangs, '');
-  // oxlint-disable-next-line visor/comments -- Bun fake timers in nextTimerAsync mode fire the next timer each loop turn
-  // Each turn of the event loop runs the next fake timer, so the probe's timeout comes due at once.
+  // oxlint-disable-next-line visor/comments -- each turn of the event loop runs the next fake timer, so the probe's timeout comes due at once
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }).setTimerTickMode('nextTimerAsync');
   expect(await read()).toEqual({ status: 'missing' });
   vi.useRealTimers();

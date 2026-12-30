@@ -49,9 +49,7 @@ extension View {
       .modifier(AnchoredConversationPrompts(item: item, prompt: prompt))
   }
 
-  // oxlint-disable-next-line visor/comments -- a popover points at the view it is attached to
-  /// The row the shared host was asked from: rename and snooze open as popovers on it, attached only while the host
-  /// asks, so idle rows carry no presentation. A conversation listed twice has two rows, and only one was asked from.
+  // oxlint-disable-next-line visor/comments -- popovers point at the view they attach to; only the row that asked has one, since a chat can be listed twice and idle rows carry none
   func conversationPromptAnchor(_ row: some Hashable) -> some View {
     modifier(ConversationPromptAnchor(row: AnyHashable(row)))
   }

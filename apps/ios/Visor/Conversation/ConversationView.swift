@@ -12,9 +12,7 @@ struct ConversationView: View {
 }
 
 private struct ConversationPage: View {
-  // oxlint-disable-next-line visor/comments -- the bar gives its buttons their room first and leaves the title the rest
-  /// What a pane's bar needs for a few words of the title beside its back button and menu. Git and Details stay out of
-  /// the menu only in the room past it.
+  // oxlint-disable-next-line visor/comments -- room for a few words of the title beside the back button and menu; Git and Details stay out of the menu only in the room past it
   private static let leastBar: CGFloat = 336
   private static let barButton: CGFloat = 52
 

@@ -2,9 +2,7 @@ type Turn = 'leader' | 'navigation';
 
 type Handler = (event: KeyboardEvent) => void;
 
-// oxlint-disable-next-line visor/comments -- why leader must run before navigation
-// The leader hears each key first and preventDefaults what it claims, so Space g isn't read as g g
-// and the l in Space w l isn't a motion.
+// oxlint-disable-next-line visor/comments -- the leader hears each key first and preventDefaults what it claims, so Space g isn't read as g g, nor the l in Space w l as a motion
 const handlers: Record<Turn, Set<Handler>> = { leader: new Set(), navigation: new Set() };
 
 const onKeyDown = (event: KeyboardEvent) => {

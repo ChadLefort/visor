@@ -4,7 +4,6 @@ import VisorKit
 
 extension View {
   // oxlint-disable-next-line visor/comments -- macOS's default button and field styles draw a bezel and box
-  /// A Mac's default styles would box and bezel the composer's own fields and choices.
   func composerControls() -> some View {
     buttonStyle(.borderless).textFieldStyle(.plain)
   }
@@ -76,8 +75,7 @@ enum ComposerRoom {
   static func key(_ place: String) -> String { "composer.height.\(place)" }
 }
 
-// oxlint-disable-next-line visor/comments -- a write to UserDefaults updates every @AppStorage in the app
-/// The heights being dragged, by place, saved once the drag ends.
+// oxlint-disable-next-line visor/comments -- a write to UserDefaults updates every @AppStorage in the app, so a dragged height is saved once the drag ends
 @Observable
 private final class ComposerDrag {
   static let shared = ComposerDrag()
@@ -219,8 +217,7 @@ private struct ChipPopover<Popover: View>: ViewModifier {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- a macOS popover takes key focus from the window's text field
-/// A popover takes focus from the composer's field, so the composer stays open while one of its popovers shows.
+// oxlint-disable-next-line visor/comments -- a macOS popover takes key focus from the composer's field, so this keeps the composer open while one shows
 private struct HoldsComposer: ViewModifier {
   let shown: Bool
   @Environment(\.composerHold) private var hold

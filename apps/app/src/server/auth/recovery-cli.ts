@@ -267,8 +267,7 @@ const confirmInteractive = async (question: string) => {
   }
 };
 
-// oxlint-disable-next-line visor/comments -- why a recovery command makes a profile
-// A server without a screen sets its password before Visor first runs there.
+// oxlint-disable-next-line visor/comments -- a server without a screen sets its password before Visor first runs there
 const createProfile = async (root: string, { identity }: RecoveryCliDependencies) => {
   const { prepareSharedProfile } = await import('./profiles/shared-profile');
   const profile = await prepareSharedProfile({ root }, { identity });

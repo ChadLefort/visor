@@ -185,8 +185,7 @@ const windowOf = (chats: readonly ChatSpend[], { range, today }: Window, provide
   return {
     days,
     current: spentIn(chats, new Set(days)).filter(mine),
-    // oxlint-disable-next-line visor/comments -- Claude Code deletes logs after 30 days
-    // Agents delete their old logs, so only Visor's own spend can be compared with the days before.
+    // oxlint-disable-next-line visor/comments -- agents delete their old logs, Claude Code's after 30 days, so only Visor's own spend can be compared with the days before
     before: visorsOwn(spentIn(chats, previous)).filter(mine),
   };
 };

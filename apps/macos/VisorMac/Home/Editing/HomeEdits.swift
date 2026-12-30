@@ -20,8 +20,7 @@ final class HomeEdits {
 
     guard next != before else { return }
 
-    // oxlint-disable-next-line visor/comments -- an UndoManager doesn't retain its target
-    // The window's undo steps outlive this page, so every step here targets the app and holds the edits itself.
+    // oxlint-disable-next-line visor/comments -- an UndoManager doesn't retain its target and outlives this page, so every step targets the app and holds the edits itself
     undo?.registerUndo(withTarget: app) { [self] app in
       MainActor.assumeIsolated { save(before, in: app) }
     }

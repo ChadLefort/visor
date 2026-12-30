@@ -53,8 +53,6 @@
     }
 
     // oxlint-disable-next-line visor/comments -- AppKit runs a menu in a tracking loop of its own, which the display link keeps ticking in
-    /// Times a press to the menu it opens, which holds the run loop in its own mode while it's shown, and closes the
-    /// menu with Escape.
     func openMenu(_ what: String, at point: CGPoint) async throws -> BenchSample {
       let tracking = { RunLoop.main.currentMode == .eventTracking }
       let sample = try await frames.timed(

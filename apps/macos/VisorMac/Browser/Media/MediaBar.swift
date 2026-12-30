@@ -21,8 +21,7 @@ struct MediaBar: View {
 }
 
 private struct MediaQuestionLine: View {
-  // oxlint-disable-next-line visor/comments -- a page can time its question so that a click meant for it lands on Allow
-  /// How long the line has to show before Allow counts, so a click or key meant for the page can't answer it.
+  // oxlint-disable-next-line visor/comments -- a page can time its question so a click or key meant for it lands on Allow, so the line has to show this long before Allow counts
   private static let settles: Duration = .milliseconds(500)
 
   let tab: BrowserTab

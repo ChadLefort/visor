@@ -57,8 +57,7 @@ export const openVmVisor = async (
   gitAt(dirname(folder), 'clone', '-q', folder, inside);
   gitAt(inside, 'remote', 'set-url', 'origin', gitAt(folder, 'remote', 'get-url', 'origin'));
 
-  // oxlint-disable-next-line visor/comments -- Pi's streamProxy uses the global fetch
-  // Pi's `streamProxy` calls this VM's own loopback address, which the peers' pretend network lacks.
+  // oxlint-disable-next-line visor/comments -- Pi's `streamProxy` uses the global fetch for this VM's own loopback address, which the peers' pretend network lacks
   if (relays) peers.set('http://127.0.0.1:', (request) => Bun.fetch(request));
 
   const storage = new MemoryStorage();

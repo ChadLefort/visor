@@ -1,8 +1,6 @@
 import Foundation
 
-// oxlint-disable-next-line visor/comments -- Chromium's download callbacks don't say whether a click led to them
-/// One click allows one file. Without a click the person is asked, one file at a time, and after a no the site has to
-/// wait for another click.
+// oxlint-disable-next-line visor/comments -- Chromium doesn't say if a click led to a download, so a click allows one file, others are asked about, and a no holds until the next click
 public struct DownloadGate: Sendable {
   public enum Answer: Equatable, Sendable {
     case save, ask, refuse

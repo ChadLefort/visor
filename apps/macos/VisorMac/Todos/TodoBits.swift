@@ -144,8 +144,7 @@ struct TodoCapture: View {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- AppKit gives a new text field the focus, and takes it back when the field goes
-/// The capture field without its text field, which would take the keys for the one frame the skeleton shows.
+// oxlint-disable-next-line visor/comments -- AppKit gives a new text field the keys, even for the one frame the skeleton shows, so this is the capture field without one
 struct TodoCaptureGhost: View {
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: 12)

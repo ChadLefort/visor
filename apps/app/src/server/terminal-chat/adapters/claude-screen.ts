@@ -69,8 +69,7 @@ const LONE_QUESTION = /^\s*Ask · (.+)$/;
 const TAB_BAR = /^\s*Ask\s{2,}(.+)$/;
 const SHOWN_TAB = new RegExp(`${ESC}\\[7m([^${ESC}]+)`);
 
-// oxlint-disable-next-line visor/comments -- how Claude Code draws several questions
-// Several questions share a bar of tabs, ✔ once answered and the one shown in reverse, and end on a review.
+// oxlint-disable-next-line visor/comments -- several questions share a bar of tabs, ✔ once answered and the one shown in reverse, and end on a review
 const tabOf = (line: string, drawn: string) => {
   const lone = LONE_QUESTION.exec(line);
 
@@ -145,8 +144,7 @@ const YES = /^(?:Yes|Submit answers)\b/;
 const DIVIDER = /^\s*(?:╌|─){10,}$/;
 const SCROLL_ARROW = /^\s*[↑↓]$/;
 
-// oxlint-disable-next-line visor/comments -- how Claude Code draws its approvals
-// Approvals number their choices and wrap long ones, while the folder trust prompt has one a line.
+// oxlint-disable-next-line visor/comments -- Claude Code's approvals number their choices and wrap long ones, while the folder trust prompt has one a line
 const choicesOf = (lines: readonly string[]) => {
   const cursor = lines.findLastIndex((line) => CURSOR.test(line));
 
@@ -180,8 +178,7 @@ const allowSteps = (labels: readonly string[], focused: number) => {
 
   if (yes < 0) return undefined;
 
-  // oxlint-disable-next-line visor/comments -- how Claude Code moves in a menu
-  // The menu goes round, so Down reaches a choice above the cursor too.
+  // oxlint-disable-next-line visor/comments -- Claude Code's menu goes round, so Down reaches a choice above the cursor too
   const moves = (yes - focused + labels.length) % labels.length;
 
   return [
@@ -207,8 +204,7 @@ export const claudeScreenApproval = (screen: string): ScreenApproval | undefined
   if (!choices || claudeScreenQuestion(screen)) return undefined;
 
   const [heading = '', ...body] = lines.slice(0, choices.start);
-  // oxlint-disable-next-line visor/comments -- how Claude Code draws a heading
-  // Its own hint sits at the end of the heading's line.
+  // oxlint-disable-next-line visor/comments -- Claude Code puts its own hint at the end of the heading's line
   const name = heading.trim().split(/\s{3,}/)[0] ?? '';
   const review = TAB_BAR.test(heading);
   const dividers = body.flatMap((line, index) => (DIVIDER.test(line) ? [index] : []));

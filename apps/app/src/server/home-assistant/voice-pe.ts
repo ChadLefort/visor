@@ -19,8 +19,7 @@ const PALETTE_ACTION = '_set_visor_palette';
 
 type Rgb = [number, number, number];
 
-// oxlint-disable-next-line visor/comments -- Visor firmware pulses danger on error
-/** Every ring takes the accent; Visor's firmware also pulses the danger color on an error. */
+// oxlint-disable-next-line visor/comments -- every ring takes the accent; Visor's firmware also pulses the danger color on an error
 type VoicePePalette = { accent: Rgb; danger: Rgb | undefined };
 
 const isVoicePe = (device: RegistryDevice) =>
@@ -77,9 +76,7 @@ const voicePePalette = (tokens: Record<string, string>): VoicePePalette | undefi
   return accent && { accent, danger: rgb(tokens.danger) };
 };
 
-// oxlint-disable-next-line visor/comments -- firmware action still requires warning and info
-// Firmware 26.9.0-visor.2's action still takes warning and info, which no effect reads. It keeps a
-// channel's color when that channel isn't three numbers.
+// oxlint-disable-next-line visor/comments -- firmware 26.9.0-visor.2 still requires warning and info, which no effect reads; a channel that isn't three numbers keeps its color
 const firmwareData = ({ accent, danger }: VoicePePalette) =>
   danger && { accent, danger, warning: [], info: [] };
 

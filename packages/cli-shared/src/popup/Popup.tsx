@@ -18,8 +18,7 @@ const shade = (color: string) => {
   return RGBA.fromValues(r, g, b, DIMMED);
 };
 
-// oxlint-disable-next-line visor/comments -- a terminal cell has one background color
-// Box lines run through the middle of a cell, so the panel's color would show outside them.
+// oxlint-disable-next-line visor/comments -- box lines run through the middle of a cell, which has one background, so the panel's color would show outside them
 const LEFT_EDGE = { ...BorderChars.single, vertical: '▕' };
 const RIGHT_EDGE = { ...BorderChars.single, vertical: '▏' };
 

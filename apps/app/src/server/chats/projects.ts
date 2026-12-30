@@ -130,9 +130,7 @@ export const projectHolding = (projects: Readonly<Record<string, ProjectEntry>>,
     places,
   );
 
-// oxlint-disable-next-line visor/comments -- worktrees made before a refusal still exist on disk
-// Every folder a checkout might be in, refused ones too, since worktrees made before the refusal
-// are still there.
+// oxlint-disable-next-line visor/comments -- refused folders count too, since worktrees made before the refusal are still on disk
 export const projectCheckouts = async (feature: FeatureContext) =>
   Object.entries(await storedProjects(feature)).flatMap(([path, entry]) =>
     checkoutsOf(path, entry.worktreeFolder),

@@ -30,8 +30,7 @@ const CAN_REACH = new Set([
 const ANY_DOMAIN = ['homeassistant', 'group'];
 const WHOLE_PLACES = new Set(['all', 'area_id', 'device_id', 'floor_id', 'label_id']);
 
-// oxlint-disable-next-line visor/comments -- what Home Assistant takes as entity ids
-// Home Assistant takes ids in any case and several in one string, "light.desk, lock.front".
+// oxlint-disable-next-line visor/comments -- Home Assistant takes ids in any case and several in one string, "light.desk, lock.front"
 const wordsIn = (value: unknown): string[] => {
   if (typeof value === 'string') {
     return value.split(',').map((word) => word.trim().toLowerCase());

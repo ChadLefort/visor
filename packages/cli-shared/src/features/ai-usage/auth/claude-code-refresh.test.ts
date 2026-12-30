@@ -20,8 +20,7 @@ const originalConfigDir = process.env.CLAUDE_CONFIG_DIR;
 
 const realPlatform = Object.getOwnPropertyDescriptor(process, 'platform');
 
-// oxlint-disable-next-line visor/comments -- which store Claude Code uses follows the platform
-// On Linux Claude Code's login is the credentials file these tests refresh.
+// oxlint-disable-next-line visor/comments -- on Linux Claude Code's login is the credentials file these tests refresh
 const usePlatform = () => Object.defineProperty(process, 'platform', { value: 'linux' });
 
 const restorePlatform = () => {

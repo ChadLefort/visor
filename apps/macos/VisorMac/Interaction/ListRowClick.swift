@@ -58,16 +58,14 @@ enum ListRowClick {
   }
 
   private static func handleMouse(_ event: NSEvent, open: @escaping @MainActor () -> Void) {
-    // oxlint-disable-next-line visor/comments -- NSEvent raises an exception when a key event is asked for its clickCount
-    // A selection moved by a key gets here too, and a key event raises when asked for its clickCount.
+    // oxlint-disable-next-line visor/comments -- a selection moved by a key gets here too, and NSEvent raises an exception when a key event is asked for its clickCount
     guard [.leftMouseDown, .leftMouseUp].contains(event.type), event.clickCount == 1,
       event.modifierFlags.isDisjoint(with: [.command, .shift, .control])
     else { return }
 
     switch event.type {
     case .leftMouseUp:
-      // oxlint-disable-next-line visor/comments -- List commits its selection on the mouse up that a row's tap gesture took
-      // The row's own tap may have opened it already: List also moves its selection on that same mouse up.
+      // oxlint-disable-next-line visor/comments -- List commits its selection on the same mouse up a row's tap took, so that tap may have opened it already
       guard event.timestamp != opened, !PressMonitor.shared.consumeOpened() else { return }
 
       open()

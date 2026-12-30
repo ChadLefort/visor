@@ -33,8 +33,7 @@ private struct Revealed: ViewModifier {
       .mask(alignment: .topLeading) { mask(spot) }
       .overlay(alignment: .topLeading) { cursor(spot) }
       .frame(height: spot?.clip, alignment: .top)
-      // oxlint-disable-next-line visor/comments -- an animation around the reply would ease the mask's offsets
-      // Typing keeps its own pace, which an animation around the reply would otherwise ease.
+      // oxlint-disable-next-line visor/comments -- an animation around the reply would ease the mask's offsets, and typing keeps its own pace
       .transaction { $0.animation = nil }
   }
 

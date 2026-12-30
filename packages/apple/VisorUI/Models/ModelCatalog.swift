@@ -100,8 +100,7 @@ final class ModelCatalog {
 
   func loadUsage() async { await usage.load(client) { try await $0.usage() } }
 
-  // oxlint-disable-next-line visor/comments -- the server answers usage refresh before provider reads finish
-  /// The refresh answers before the provider reads finish, so this asks again until none is loading or a read fails.
+  // oxlint-disable-next-line visor/comments -- the server answers before the provider reads finish, so this asks again until none is loading or a read fails
   func refreshUsage() async throws {
     guard let client, !refreshingUsage else { return }
 

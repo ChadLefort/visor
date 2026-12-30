@@ -165,8 +165,7 @@ export const highlightHtml = async (code: string, options: HighlightOptions) => 
 
 type TokenRun = Pick<ThemedToken, 'content' | 'color' | 'bgColor' | 'fontStyle'>;
 
-// oxlint-disable-next-line visor/comments -- sliced packing needs color indexes shared across calls
-// One color table across every call, so lines packed a slice at a time share their indexes.
+// oxlint-disable-next-line visor/comments -- one color table across every call, so lines packed a slice at a time share their indexes
 export const tokenPacker = (foreground: string) => {
   const colors = [foreground];
   const index = new Map([[foreground.toLowerCase(), 0]]);

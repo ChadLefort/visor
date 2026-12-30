@@ -61,8 +61,7 @@ final class TalkPanel {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- AppKit non-activating panel takes clicks without the keyboard
-/// A non-activating panel's buttons still take clicks.
+// oxlint-disable-next-line visor/comments -- a non-activating panel's buttons take clicks without taking the keyboard
 private final class ListenerPanel: NSPanel {
   init(content: NSView) {
     super.init(

@@ -156,8 +156,7 @@ const readStatistics = async (
   return Object.fromEntries(ids.map((id) => [id, statisticSamples(statistics[id] ?? [])]));
 };
 
-// oxlint-disable-next-line visor/comments -- Home Assistant's own short names
-// History rows are compressed: `s` state, `lu` and `lc` in seconds.
+// oxlint-disable-next-line visor/comments -- Home Assistant compresses history rows: `s` is the state, `lu` and `lc` are in seconds
 export const readHistoryRows = async (
   live: Pick<HomeAssistantLive, 'command'>,
   ids: string[],

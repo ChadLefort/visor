@@ -80,8 +80,7 @@ const harness = (status: number | undefined = 200) => {
   };
 };
 
-// oxlint-disable-next-line visor/comments -- backoff jitter lives in the stream module
-// Each retry waits its backoff give or take a quarter.
+// oxlint-disable-next-line visor/comments -- each retry waits its backoff give or take a quarter
 const reopensAfter = (ms: number) => {
   const opened = FakeSource.opened.length;
 

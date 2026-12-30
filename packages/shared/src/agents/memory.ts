@@ -74,11 +74,7 @@ export const MEMORY_BUDGET_DEFAULTS = {
 
 export type MemoryBudget = keyof typeof MEMORY_BUDGET_DEFAULTS;
 
-// oxlint-disable-next-line visor/comments -- why the bounds are where they are
-/**
- * A budget always fits one entry of the default length, and a full file stays near 5,000 tokens so
- * memory can't crowd the conversation. Each default sits on a step from the minimum.
- */
+// oxlint-disable-next-line visor/comments -- fits one entry of the default length, and a full file stays near 5,000 tokens so it can't crowd the chat; defaults sit on a step from min
 export const MEMORY_BUDGET_RANGE = { min: MEMORY_ENTRY_DEFAULT, max: 20_000, step: 100 } as const;
 
 export const MemoryBudgetSchema = wholeNumber(MEMORY_BUDGET_RANGE);
@@ -135,7 +131,6 @@ export const fitsBudget = ({
 }) => next <= limit || next <= current;
 
 // oxlint-disable-next-line visor/comments -- about four characters per token is a common estimate for English with model tokenizers
-/** Roughly what English text costs a model, for showing a budget in tokens. */
 export const CHARACTERS_PER_TOKEN = 4;
 
 export const aboutTokens = (characters: number) => Math.round(characters / CHARACTERS_PER_TOKEN);
@@ -182,7 +177,6 @@ export const MEMORY_WORDS = {
     },
   ],
   // oxlint-disable-next-line visor/comments -- clients put the project folder between the two parts
-  /** Who reads a memory of each kind; a project's names its folder between the two parts. */
   readers: {
     bot: 'Read by chats without a project.',
     projects: "Read by every project's chats, tickets and local tasks.",

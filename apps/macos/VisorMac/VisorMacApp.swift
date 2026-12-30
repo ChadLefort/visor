@@ -5,8 +5,7 @@ import VisorKit
 enum VisorMacMain {
   // swiftlint:disable:next unused_declaration - @main starts the app here, which the analyzer misses
   static func main() {
-    // oxlint-disable-next-line visor/comments -- macOS gives only a bundle's main executable the app's identity
-    // Started with --backend, this process keeps the backend and never becomes an app.
+    // oxlint-disable-next-line visor/comments -- macOS gives only a bundle's main executable the app's identity, so with --backend this one keeps the backend and never becomes an app
     let kept = visor_keep_backend(CommandLine.argc, CommandLine.unsafeArgv)
 
     if kept >= 0 { exit(kept) }
@@ -29,8 +28,7 @@ struct VisorMacApp: App {
     _app = State(initialValue: AppModel.shared)
     StartupTimeline.mark("model")
     #if DEBUG
-      // oxlint-disable-next-line visor/comments -- -captureFrame is passed by the bench and editor check
-      // Bench runs launch with -captureFrame and leave the owner's ⌥Space to the Visor they use.
+      // oxlint-disable-next-line visor/comments -- bench and editor check runs pass -captureFrame and leave the owner's ⌥Space to the Visor they use
       if UserDefaults.standard.string(forKey: "captureFrame") == nil { TalkHotKey.register() }
       MacBench.start()
       HitchSurvey.start()

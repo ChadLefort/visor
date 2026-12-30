@@ -17,8 +17,7 @@ final class BrowserTools {
   @ObservationIgnored private var created = false
   @ObservationIgnored private var closed = false
 
-  // oxlint-disable-next-line visor/comments -- Chromium keeps extensions out of a private context
-  /// The tools share a private page's context, as an extension in them could read the page they inspect.
+  // oxlint-disable-next-line visor/comments -- Chromium keeps extensions out of a private context, so the tools share it and no extension in them can read the page they inspect
   init(for page: CEFDevToolsClient, in context: BrowserContext?, opensPage: @escaping (URL) -> Void) {
     self.page = page
     self.opensPage = opensPage
@@ -61,8 +60,7 @@ final class BrowserTools {
     if created || handle == nil { end() }
   }
 
-  // oxlint-disable-next-line visor/comments -- Chromium keeps an unretained pointer to the view it is making a browser in
-  /// Tools closed before Chromium made their browser end once it has, as it still draws into their view until then.
+  // oxlint-disable-next-line visor/comments -- Chromium keeps an unretained pointer to the view it's making a browser in, so tools closed before that end only once it's made
   private func end() {
     if let handle {
       CEFRuntime.shared.closeBrowser(handle)
@@ -97,8 +95,7 @@ final class BrowserTools {
 
         try await front.send("Page.addScriptToEvaluateOnNewDocument", params: ["source": link])
         dress()
-        // oxlint-disable-next-line visor/comments -- Chromium drops scripts registered while a page is on its way
-        // This answer comes after the look before it was taken, so the front end never draws without either.
+        // oxlint-disable-next-line visor/comments -- answered once the script and look are taken; Chromium drops scripts registered while a page is on its way, so navigating waits for it
         try await front.send("Page.getFrameTree")
         CEFRuntime.shared.navigate(self.handle, to: DevToolsLink.page)
       } catch {

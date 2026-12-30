@@ -19,11 +19,7 @@ export const bunExecutable = (main = Bun.main, executable = process.execPath) =>
     : executable;
 };
 
-// oxlint-disable-next-line visor/comments -- Bun runs a program file without telling it which one
-/**
- * The file of the compiled backend `executable` runs: itself in a checkout, and in the app the
- * program in its resources, which is found from the app's Bun.
- */
+// oxlint-disable-next-line visor/comments -- a checkout's backend is its own executable; in the app Bun runs the program in its resources, without telling it which file that is
 export const compiledBackend = (executable = process.execPath) =>
   executable.endsWith(`/${DESKTOP_RUNTIME.daemonBinary}`)
     ? executable

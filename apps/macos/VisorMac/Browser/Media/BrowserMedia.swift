@@ -3,8 +3,7 @@ import VisorKit
 
 @Observable
 final class MediaMemory {
-  // oxlint-disable-next-line visor/comments -- Chromium's profile on disk isn't kept per account either
-  /// For the shared profile, whose sign-ins last as long. A profile kept in memory takes its answers along.
+  // oxlint-disable-next-line visor/comments -- for the shared profile, kept on disk and not per account either; a profile kept in memory takes its answers along
   static let shared = MediaMemory(key: "browser.media")
 
   var answers: MediaAnswers {

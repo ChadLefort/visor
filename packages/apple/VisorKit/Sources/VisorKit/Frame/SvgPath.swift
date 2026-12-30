@@ -2,8 +2,7 @@ import CoreGraphics
 import Foundation
 
 public enum SvgPath {
-  // oxlint-disable-next-line visor/comments -- says what callers get for a broken path
-  /// The drawing in a path's `d`, up to the first part it can't read, as browsers do.
+  // oxlint-disable-next-line visor/comments -- stops at the first part of a path's `d` it can't read, as browsers do
   public static func path(_ d: String) -> CGPath {
     let path = CGMutablePath()
     var reader = SvgPathReader(d)

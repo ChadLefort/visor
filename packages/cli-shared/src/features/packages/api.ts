@@ -83,9 +83,7 @@ const OutdatedEntrySchema = z.object({
 
 const OutdatedValueSchema = z.union([OutdatedEntrySchema, z.array(OutdatedEntrySchema)]);
 
-// oxlint-disable-next-line visor/comments -- bun outdated output format
-// bun outdated has no JSON output, only a table drawn with `|`, or with box characters and colors
-// when FORCE_COLOR is set. It marks a dev, peer or optional dependency after the name.
+// oxlint-disable-next-line visor/comments -- bun outdated has no JSON, only a table drawn with `|`, or box characters and colors under FORCE_COLOR, with a mark like (dev) after names
 const readBunOutdated = (stdout: string): Record<string, OutdatedInfo> => {
   const [head = [], ...rows] = Bun.stripANSI(stdout)
     .split('\n')
@@ -157,9 +155,7 @@ export const getOutdatedPackages = async (cwd = '.'): Promise<Record<string, Out
   return manager === 'bun' ? readBunOutdated(result.stdout) : readJsonOutdated(result.stdout, cwd);
 };
 
-// oxlint-disable-next-line visor/comments -- Bun.semver behavior
-// Bun.semver.order throws on an empty version and orders anything else it can't read, so it only
-// sees these. Only a plain release is offered as newer.
+// oxlint-disable-next-line visor/comments -- Bun.semver.order throws on an empty version and orders any it can't read, so it only sees these; only a plain release counts as newer
 const VERSION = /^v?(\d+)\.(\d+)\.\d+(?:[-+][\w.-]+)?$/;
 const RELEASE = /^v?\d+\.\d+\.\d+$/;
 
@@ -230,9 +226,7 @@ export const getPackageMetadata = async (
   }
 };
 
-// oxlint-disable-next-line visor/comments -- untrusted registry data reaches gh api with the user's token
-// The registry's repository field is the package author's to write, and `gh api` sends the user's
-// GitHub token, so only a plain owner/repo goes into its path.
+// oxlint-disable-next-line visor/comments -- the package author writes this field and `gh api` sends the user's GitHub token, so only a plain owner/repo goes into its path
 const GITHUB_REPO = /^[\w-]+\/(?!\.\.?$)[\w.-]+$/;
 
 const parseGitHubRepo = (url: string): string | undefined => {

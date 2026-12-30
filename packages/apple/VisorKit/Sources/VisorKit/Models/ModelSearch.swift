@@ -1,8 +1,6 @@
 import Foundation
 
-// oxlint-disable-next-line visor/comments -- mirrors the shared TypeScript rule
-/// Model lookups as `model-search.ts` does them: `find` is `/model`'s `findModel`, `mentions` is `modelMatches`
-/// in its `handle` mode, and `matches(_:words:)` is the settings picker's filter, its `words` mode.
+// oxlint-disable-next-line visor/comments -- mirrors `model-search.ts`: `find` is `findModel`, `mentions` is `modelMatches` in `handle` mode and `matches(_:words:)` its `words` mode
 public enum ModelSearch {
   public static func find(_ models: [ModelOption], typed: String) -> ModelOption? {
     let query = typed.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()

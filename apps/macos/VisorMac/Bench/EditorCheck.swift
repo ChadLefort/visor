@@ -26,10 +26,7 @@
   }
 
   extension EditorCheck {
-    // oxlint-disable-next-line visor/comments -- AppKit gives a click on a window of an inactive app to activation, and WebKit hides an occluded page
-    /// The check clicks and types as a person does, which AppKit and WebKit only take in the active app's key window
-    /// that nothing covers, so it takes the keys, on a display other than the main one when the window fits there.
-    /// The script that launched it gives them back when it ends.
+    // oxlint-disable-next-line visor/comments -- AppKit and WebKit only take input in the active app's uncovered key window, so it takes the keys; the launching script gives them back
     fileprivate static func aside(_ window: NSWindow) {
       let main = NSScreen.main
       let size = window.frame.size
@@ -67,8 +64,6 @@
     var session: CodeSession { CodeSession.focused }
 
     // oxlint-disable-next-line visor/comments -- the demo's --code-files adds web/ beside the storefront's own files
-    /// Twenty files of every kind the editor opens, from the demo's storefront and the web client `--code-files`
-    /// adds to it.
     static let files = [
       "README.md", "AGENTS.md", "index.html", "chambers.html", "styles/site.css", "src/chambers.ts", "src/login.ts",
       "designs/chambers-mobile.png", "web/package.json", "web/tsconfig.json", "web/README.md", "web/vite.config.ts",

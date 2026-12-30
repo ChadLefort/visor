@@ -26,8 +26,7 @@ type Options = {
   movedOn: (key: string) => void;
 };
 
-// oxlint-disable-next-line visor/comments -- where Visor 0.3.0 and older put a VM's worktrees
-// The place beside the clone can go together with the check in deletion.ts.
+// oxlint-disable-next-line visor/comments -- Visor 0.3.0 and older put a VM's worktrees beside its clone
 const holding = (vms: readonly string[], path: string) =>
   vms
     .filter((vm) => vmHolds(vm, path) || vmHolds(defaultWorktreeDirectory(vm), path))

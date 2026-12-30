@@ -125,9 +125,7 @@ public struct ToolPresentation: Sendable, Hashable {
     return InputCode(label: "Submitted changes", code: CodeHighlight.Request(text: content, path: path))
   }
 
-  // oxlint-disable-next-line visor/comments -- kept in step with the TypeScript port by shared fixtures
-  /// Ported from `packages/shared/src/tools/tool-summary.ts`; `tool-summary.fixtures.json` holds both to the same
-  /// cases.
+  // oxlint-disable-next-line visor/comments -- ported from `packages/shared/src/tools/tool-summary.ts`; `tool-summary.fixtures.json` holds both to the same cases
   static func failureLine(_ text: String) -> String {
     let lines = String(text.suffix(2000)).components(separatedBy: "\n").map {
       $0.trimmingCharacters(in: .whitespacesAndNewlines)

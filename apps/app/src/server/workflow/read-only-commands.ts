@@ -729,8 +729,7 @@ const CURL_READ: Grammar = {
 
 const CURL_FORMAT = /^(?:--write-out=?|-[^-w]*w)(.*)$/s;
 
-// oxlint-disable-next-line visor/comments -- curl's own format syntax
-// -w's text can name a file to write, as `%output{file}`, or be read from a file or a variable.
+// oxlint-disable-next-line visor/comments -- -w's text can name a file to write, as `%output{file}`, or be read from a file or a variable
 const formatWrites = (args: string[]) =>
   args.some((arg, at) => {
     const format = CURL_FORMAT.exec(arg);

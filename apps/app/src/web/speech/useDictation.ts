@@ -31,8 +31,7 @@ export const useDictation = (onHeard: (text: string) => void) => {
   const [levels, setLevels] = useState<number[]>(RESTING);
   const [problem, setProblem] = useState<string>();
   const session = useRef<Session>(undefined);
-  // oxlint-disable-next-line visor/comments -- getUserMedia resolves after its prompt, which can outlast the composer
-  // Each start, cancel and unmount moves this on, so a mic that opens late for one that's gone closes.
+  // oxlint-disable-next-line visor/comments -- getUserMedia's prompt can outlast the composer; each start, cancel and unmount moves this on, so a mic that opens late closes
   const attempt = useRef(0);
   const heard = useRef(onHeard);
 

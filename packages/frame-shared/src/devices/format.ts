@@ -208,8 +208,7 @@ export const lastedText = (ms: number) => span(ms);
 
 export const agoText = (ms: number) => `${span(ms)} ago`;
 
-// oxlint-disable-next-line visor/comments -- both suites read these in en-US
-/** Local wall times, read in en-US by both the web's and Android's suites. */
+// oxlint-disable-next-line visor/comments -- local wall times, which the web's and Android's suites both read in en-US
 export const FRAME_TIME_CASES: readonly {
   say: 'clock' | 'time' | 'when' | 'since' | 'moment' | 'today' | 'span' | 'dayName';
   at: string;

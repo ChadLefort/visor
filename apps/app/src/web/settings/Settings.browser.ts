@@ -182,8 +182,7 @@ test.describe('on a phone', () => {
       };
     });
 
-    // oxlint-disable-next-line visor/comments -- Playwright's Chrome hides scrollbars
-    // Playwright's Chrome hides scrollbars, as a phone overlays them, so 390px leaves 16px gutters.
+    // oxlint-disable-next-line visor/comments -- Playwright's Chrome hides scrollbars, as a phone overlays them, so 390px leaves 16px gutters
     expect(layout).toEqual({
       page: { x: 16, width: 358 },
       card: { x: 16, width: 358 },

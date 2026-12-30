@@ -11,9 +11,7 @@ extension KeyMonitor {
     command.run()
   }
 
-  // oxlint-disable-next-line visor/comments -- WebKit gives a page every key, ⌘ keys too, before the menu sees them
-  /// A key the shared bindings give the app, pressed in the Code editor's web view, runs here, where WebKit would
-  /// hand it to the page first and the page would open its own palette or finder; the editor keeps the rest.
+  // oxlint-disable-next-line visor/comments -- WebKit gives a page every key before the menu, so the app's keys run here, or the editor's page would open its own palette or finder
   func handleHostedEditorKey(_ event: NSEvent) -> Answer? {
     guard let commands, let window = event.window, window.firstResponder is CodeEditorWebView,
       let chord = KeyChord(event), chord.held, pressed.isEmpty

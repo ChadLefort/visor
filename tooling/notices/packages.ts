@@ -133,11 +133,7 @@ const installedLike = (builds: Build[], { name, meta }: Build, host: Platform) =
 
 const restricted = (meta: LockMeta | undefined) => Boolean(meta?.os || meta?.cpu);
 
-// oxlint-disable-next-line visor/comments -- sharp's builds and libvips's are optional siblings
-/**
- * What a platform build's name says before its platform. Builds that share it are one package, so one
- * for this machine tells the licence of those that aren't installed.
- */
+// oxlint-disable-next-line visor/comments -- builds with the same name before the platform, like sharp's and libvips's, are one package, so an installed one gives the others' licence
 const family = (name: string, meta: LockMeta | undefined) => {
   const [os] = [meta?.os ?? []].flat();
   const at = os ? name.indexOf(os) : -1;

@@ -13,8 +13,7 @@ final class SignInBrowser: NSObject, ASWebAuthenticationPresentationContextProvi
     defer { session = nil }
 
     return try await withCheckedThrowingContinuation { continuation in
-      // oxlint-disable-next-line visor/comments -- AuthenticationServices calls back off the main queue
-      // macOS calls this from a background queue, and a main-actor closure traps there.
+      // oxlint-disable-next-line visor/comments -- macOS calls this back on a background queue, where a main-actor closure traps
       let authSession = ASWebAuthenticationSession(url: url, callback: callback) { @Sendable callbackURL, error in
         if let callbackURL {
           continuation.resume(returning: callbackURL)
@@ -24,8 +23,7 @@ final class SignInBrowser: NSObject, ASWebAuthenticationPresentationContextProvi
       }
 
       authSession.presentationContextProvider = self
-      // oxlint-disable-next-line visor/comments -- ASWebAuthenticationSession's ephemeral session hides IdP passkeys
-      // A shared Safari session lets IdP passkeys and existing logins work.
+      // oxlint-disable-next-line visor/comments -- an ephemeral session hides IdP passkeys and existing logins
       authSession.prefersEphemeralWebBrowserSession = false
       session = authSession
 

@@ -44,8 +44,7 @@ const replaceFile = async (path: string, text: string) => {
   );
 
   await writeFileAtomic(target, text, mode);
-  // oxlint-disable-next-line visor/comments -- POSIX umask masks the mode given at create
-  // The umask can drop bits from the mode the file is created with.
+  // oxlint-disable-next-line visor/comments -- the umask can drop bits from the mode the file is created with
   await chmod(target, mode);
 };
 

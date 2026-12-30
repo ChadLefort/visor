@@ -24,8 +24,7 @@ const updatesOptions = queryOptions({
 
 export const useUpdates = (enabled = true) => useQuery({ ...updatesOptions, enabled });
 
-// oxlint-disable-next-line visor/comments -- TanStack Query hands a disabled query what other queries of its key read
-/** The run someone started, from any page of the app. It asks the server only while one goes on, or `awaited`. */
+// oxlint-disable-next-line visor/comments -- a disabled query still gets what others of its key read, so this sees any run and asks the server only while one goes on or `awaited`
 export const useRunningUpdate = (awaited: boolean) =>
   useQuery({ ...updatesOptions, enabled: ({ state }) => awaited || state.data?.running === true });
 

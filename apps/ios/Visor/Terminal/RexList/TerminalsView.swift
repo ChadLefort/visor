@@ -16,8 +16,7 @@ struct TerminalsView: View {
     CardList {
       sections
     }
-    // oxlint-disable-next-line visor/comments -- SwiftUI LazyVStack keeps cached ForEach identity across Visor switches
-    // Switching Visors swaps which machine is shown vs linked, so give the new Visor a fresh lazy list.
+    // oxlint-disable-next-line visor/comments -- LazyVStack keeps cached ForEach rows as a switch swaps which machine is shown and which linked, so the new Visor gets a fresh list
     .id(app.client?.server.origin)
     .overlay {
       if let held, let section = machines.hosts(app, order: orderIDs).first(where: { $0.id == held.id }) {

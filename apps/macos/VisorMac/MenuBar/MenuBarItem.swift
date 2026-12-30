@@ -3,9 +3,7 @@ import Observation
 import SwiftUI
 import VisorKit
 
-// oxlint-disable-next-line visor/comments -- SwiftUI's MenuBarExtra sets its icon again when the button's appearance changes, and AppKit changes that each time it copies the icon
-/// Visor's icon in the menu bar and the window under it. SwiftUI's `MenuBarExtra` answers each copy AppKit makes of the
-/// icon by setting it again, which asks for the next copy, and so redraws it every frame.
+// oxlint-disable-next-line visor/comments -- SwiftUI's MenuBarExtra sets its icon again each time AppKit copies it, which asks for the next copy, so it would redraw every frame
 final class MenuBarItem: NSObject, NSWindowDelegate {
   static let shared = MenuBarItem()
 
@@ -66,9 +64,7 @@ final class MenuBarItem: NSObject, NSWindowDelegate {
   private static func mark(_ theme: VisorTheme) -> NSImage {
     if let drawn = marks[theme] { return drawn }
 
-    // oxlint-disable-next-line visor/comments -- macOS menu bar icon size and image centring
-    // The menu bar's own icons are 16 pt. The bar centres the image on the count's line box, which sits above the
-    // digits' middle, so the mark is drawn half a point low in a taller image to line up with them.
+    // oxlint-disable-next-line visor/comments -- menu bar icons are 16 pt, centred on the count's line box, which sits above the digits' middle, so a taller image draws the mark half a point low
     let renderer = ImageRenderer(
       content: MascotMark(halo: 0).frame(width: 16, height: 16).padding(.top, 1).frame(width: 16, height: 17))
 
@@ -111,8 +107,7 @@ final class MenuBarPanel: NSPanel {
         .sceneRoot(AppModel.shared))
     let glass = NSGlassEffectView()
 
-    // oxlint-disable-next-line visor/comments -- a hosting view without sizing options measures zero, and NSGlassEffectView doubles when it grows from zero mid-layout
-    // Measured while it still can be, so the panel has its size before the glass goes in.
+    // oxlint-disable-next-line visor/comments -- a hosting view without sizing options measures zero, and NSGlassEffectView doubles when it grows from zero mid-layout, so this measures first
     fit(host.fittingSize)
     host.sizingOptions = []
     glass.cornerRadius = Self.radius

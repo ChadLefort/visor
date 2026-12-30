@@ -84,8 +84,7 @@ type CodeColorsOptions = {
   kind: CodeKind;
 };
 
-// oxlint-disable-next-line visor/comments -- OpenTUI takes highlights only from a TreeSitterClient
-// Diffs, code and Markdown fences color themselves through this client, so it asks Visor in place of a parser.
+// oxlint-disable-next-line visor/comments -- OpenTUI takes highlights only from a TreeSitterClient, so this one asks Visor in place of a parser
 export class CodeColors extends TreeSitterClient {
   readonly #from: CodeColorsOptions;
   readonly #copies = new Map<number, string>();

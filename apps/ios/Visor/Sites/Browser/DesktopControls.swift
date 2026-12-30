@@ -50,7 +50,6 @@ private struct DesktopNavigator: View {
       }
     )
     // oxlint-disable-next-line visor/comments -- VoiceOver reaches the same places through Fit and pinch
-    // Fit and pinching reach the same places for anyone who can't see the map.
     .accessibilityHidden(true)
   }
 }

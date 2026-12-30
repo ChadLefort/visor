@@ -112,8 +112,7 @@ const NavigationSchema = z
 
 type Navigation = z.infer<typeof NavigationSchema>;
 
-// oxlint-disable-next-line visor/comments -- the Mac app writes these fields
-// `BenchLimits` in apps/macos/VisorMac/Bench/BenchSuites.swift says what holds a step's samples to what.
+// oxlint-disable-next-line visor/comments -- the Mac app writes these fields; `BenchLimits` in its BenchSuites.swift says what holds a step's samples to what
 const StepSchema = z.object({
   settles: z.boolean(),
   answers: z.boolean(),

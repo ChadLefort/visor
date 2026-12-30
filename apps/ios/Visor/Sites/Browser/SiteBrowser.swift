@@ -37,8 +37,7 @@ final class SiteBrowser {
   }
   private(set) var title: String?
   private(set) var address: URL?
-  // oxlint-disable-next-line visor/comments -- Observation tracks reads inside computed getters
-  // Stored so the toolbar menu doesn't subscribe to address redirects during a load.
+  // oxlint-disable-next-line visor/comments -- stored, as Observation tracks reads inside computed getters and the toolbar menu would follow each redirect during a load
   private(set) var hasPage = false
   private(set) var placed: Bool
   private(set) var canGoBack = false

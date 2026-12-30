@@ -9,8 +9,7 @@ struct CalendarPage: View, Equatable {
   let open: (Occurrence) -> Void
   let pick: (Date, CalendarScope?) -> Void
 
-  // oxlint-disable-next-line visor/comments -- SwiftUI redraws a view whose equality changes
-  // Pages skip the closures, which change with every redraw of the calendar, so a swipe redraws only the pages it changes.
+  // oxlint-disable-next-line visor/comments -- skips the closures, which change with every redraw of the calendar, so a swipe redraws only the pages it changes
   static func == (lhs: CalendarPage, rhs: CalendarPage) -> Bool {
     (lhs.scope, lhs.period, lhs.events, lhs.focus) == (rhs.scope, rhs.period, rhs.events, rhs.focus)
   }

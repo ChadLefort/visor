@@ -52,8 +52,7 @@
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- NSPopover leaves the keys in the window it opened over
-  /// Gives the popover's window the keys as it opens, so none goes on to what had them, like a terminal.
+  // oxlint-disable-next-line visor/comments -- NSPopover leaves the keys in the window it opened over, so this takes them before they go on to something like a terminal
   private struct KeyWindow: NSViewRepresentable {
     final class Taker: NSView {
       override func viewDidMoveToWindow() {

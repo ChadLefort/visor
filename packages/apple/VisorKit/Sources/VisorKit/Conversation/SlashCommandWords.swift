@@ -9,8 +9,7 @@ public struct SlashCommandWords: Decodable, Sendable {
 
   public static func skill(_ name: String) -> String { Contract.shared.skillCommand + name }
 
-  // oxlint-disable-next-line visor/comments -- mirrors the shared TypeScript rule
-  /// As `fillSlashTemplate` fills a template's placeholders.
+  // oxlint-disable-next-line visor/comments -- mirrors the shared `fillSlashTemplate`
   public static func fill(_ template: String, _ values: [String: String]) -> String {
     values.reduce(template) { $0.replacingOccurrences(of: "{\($1.key)}", with: $1.value) }
   }

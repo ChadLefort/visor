@@ -230,8 +230,7 @@ data class Photos(
 /** Local 24-hour `HH:MM`; equal times mean no night. */
 data class Night(val start: String, val end: String)
 
-// oxlint-disable-next-line visor/comments -- null day means hardware keeps own brightness
-/** Whole percent, within `BRIGHTNESS_DAY` and `BRIGHTNESS_NIGHT`; null [day] keeps the frame's own brightness. */
+// oxlint-disable-next-line visor/comments -- whole percent, within `BRIGHTNESS_DAY` and `BRIGHTNESS_NIGHT`; a null day keeps the frame's own brightness
 data class Brightness(val day: Int?, val night: Int) {
   companion object {
     val DEFAULT = Brightness(null, FrameLayoutContract.BRIGHTNESS_NIGHT_DEFAULT)

@@ -57,8 +57,7 @@ final class ConversationVisit {
   func addRun() { draft.text = Split.addingRun(to: draft.text) }
 }
 
-// oxlint-disable-next-line visor/comments -- SwiftUI drops a page's @State when its pane moves between the split view and the canvas
-/// The chats on a pane's pages, which outlive the views that show them.
+// oxlint-disable-next-line visor/comments -- SwiftUI drops a page's @State when its pane moves between the split view and the canvas, so a pane's chats live here
 final class PaneConversations {
   private var visits: [Route: (session: QueryStore, visit: ConversationVisit)] = [:]
 

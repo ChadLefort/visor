@@ -108,8 +108,7 @@ const createSnapshotReader = (
 
     if (value) return { page: first, value };
 
-    // oxlint-disable-next-line visor/comments -- Pi Durable runs one commit at a time
-    // The whole context is read between two commits, since inside one it would wait for itself.
+    // oxlint-disable-next-line visor/comments -- Pi Durable runs one commit at a time, so reading the whole context inside one would wait for itself
     const estimated = await estimates.read(conversation, first);
 
     return harness.commit(async (tx) => {

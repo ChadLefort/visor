@@ -62,8 +62,7 @@ public struct CronDraft: Sendable, Hashable {
   public let timeZone: String
   public let editsSchedule: Bool
 
-  // oxlint-disable-next-line visor/comments -- SwiftUI runs a button again for a click that lands before its row is redrawn
-  /// Keeps one time, and ignores a second fast click on a row that's already gone.
+  // oxlint-disable-next-line visor/comments -- SwiftUI runs a button again for a second fast click that lands before its row is redrawn, so the index may be gone
   public mutating func removeTime(at index: Int) {
     if times.count > 1, times.indices.contains(index) { times.remove(at: index) }
   }

@@ -20,8 +20,7 @@ const findSegment = (haystack: string, needle: string) => {
 
 export const sameText = (a: TerminalChatSent, b: TerminalChatSent) => flat(a.text) === flat(b.text);
 
-// oxlint-disable-next-line visor/comments -- Claude Code and Antigravity can reorder or merge queued prompts into one user turn
-/** What still waits once `landed` reached the agent, which can take messages out of order or several as one. */
+// oxlint-disable-next-line visor/comments -- Claude Code and Antigravity can take queued prompts out of order or merge several into one user turn
 export const withoutLanded = <T extends TerminalChatQueued>(
   prompts: readonly T[],
   landed: TerminalChatSent,

@@ -31,11 +31,7 @@ const stampOf = async (paths: readonly string[]) =>
     )
   ).join('|');
 
-// oxlint-disable-next-line visor/comments -- a stamp misses a file added under a folder with none
-/**
- * How long one scan serves while nothing it found has changed on disk. A file in a new folder
- * below one that holds nothing yet changes nothing stamped, so this is how late it may show.
- */
+// oxlint-disable-next-line visor/comments -- a file in a new folder below one that holds nothing yet changes nothing stamped, so this is how late it may show
 const SCAN_REUSE_MS = 30_000;
 
 type StampedScan<Value> = { paths: string[]; stamp: string; value: Value };

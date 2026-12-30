@@ -1,7 +1,6 @@
 import Foundation
 
-// oxlint-disable-next-line visor/comments -- single owner in packages/shared/src/git/viewed-files.ts via contract.json
-/// Mirrors `packages/shared/src/git/viewed-files.ts`; `viewed-files.fixtures.json` holds both to the same results.
+// oxlint-disable-next-line visor/comments -- mirrors `packages/shared/src/git/viewed-files.ts`; `viewed-files.fixtures.json` holds both to the same results
 public enum ViewedFiles {
   public static var storageKey: String { Contract.shared.git.viewedFiles.storageKey }
   public static var maxViewed: Int { Contract.shared.git.viewedFiles.maxViewed }

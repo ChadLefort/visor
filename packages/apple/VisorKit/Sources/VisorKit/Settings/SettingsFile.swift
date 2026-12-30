@@ -8,8 +8,7 @@ public struct SettingsFile: Decodable, Sendable, Hashable {
   let path: String
   let problem: Problem?
 
-  // oxlint-disable-next-line visor/comments -- mirrors the shared TypeScript rule
-  /// As `settingsFileProblem` in `settings-file.ts` says it.
+  // oxlint-disable-next-line visor/comments -- mirrors `settingsFileProblem` in the shared `settings-file.ts`
   var trouble: String? {
     guard let problem else { return nil }
 

@@ -14,8 +14,7 @@ extension View {
   }
 
   #if os(macOS)
-    // oxlint-disable-next-line visor/comments -- SwiftUI Table on macOS does not report onScrollGeometryChange
-    /// `scrollEdgeFades()` for a `Table`, whose scrolling only its `NSScrollView` tells.
+    // oxlint-disable-next-line visor/comments -- a Table on macOS doesn't report onScrollGeometryChange, so its NSScrollView tells of the scrolling
     func tableEdgeFades() -> some View { modifier(TableEdgeFades()) }
 
     func edgeFades(_ state: ScrollFadeState) -> some View { modifier(ScrollFadesMasked(axes: .vertical, state: state)) }
@@ -68,12 +67,8 @@ extension View {
       if axes.isEmpty {
         content
       } else {
-        // oxlint-disable-next-line visor/comments -- branching `content` out of `.mask` on dynamic reach resets ScrollView identity
-        // Keep `content` in one structural slot so toggling fades on scroll never resets scroll state;
-        // `ScrollFadeMask` returns plain `Color.black` when no edge fades and isolates `state.reach` reads.
-        // oxlint-disable-next-line visor/comments -- a mask clips to its own frame; scrollClipDisabled content draws past it
-        // A mask clips to its frame, so on an axis that doesn't fade it reaches past the edges and leaves shadows and
-        // focus rings of a scroll view with scrollClipDisabled() whole.
+        // oxlint-disable-next-line visor/comments -- branching `content` out of `.mask` as fades toggle resets scroll state, so it keeps one slot and ScrollFadeMask reads the reach
+        // oxlint-disable-next-line visor/comments -- a mask clips to its frame, so on an axis that doesn't fade it reaches past, keeping shadows and focus rings of unclipped content whole
         content.mask {
           ScrollFadeMask(axes: axes, state: state)
             .padding(axes.contains(.vertical) ? [] : .vertical, -Space.lg)

@@ -13,8 +13,7 @@ final class ExtensionPopup: NSPanel, NSWindowDelegate {
   private let button: NSRect
   private let cover = NSView()
 
-  // oxlint-disable-next-line visor/comments -- a click outside a window takes its keys before the button under that click hears it
-  /// The same click that closed a popup doesn't open it again.
+  // oxlint-disable-next-line visor/comments -- a click outside a popup closes it before the button under that click hears it, so the same click mustn't open it again
   static func show(_ address: String, running script: String, from anchor: NSView) async throws {
     if let closing, closing.address == address, NSApp.currentEvent?.type == .leftMouseUp,
       closing.click == NSApp.currentEvent?.eventNumber

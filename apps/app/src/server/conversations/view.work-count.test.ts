@@ -66,8 +66,7 @@ const openStreaming = async () => {
     return app.harness.snapshot(LiveDoc, id, BACKGROUND_CONTEXT);
   };
 
-  // oxlint-disable-next-line visor/comments -- Pi Durable creates missing docs on first read
-  // The first read stores the documents the conversation has none of yet, which the next one reads.
+  // oxlint-disable-next-line visor/comments -- Pi Durable stores a conversation's missing documents on the first read, which the next one reads
   await follow(await stream('Checking'));
   await follow(await stream('Checking'));
 
@@ -116,8 +115,7 @@ const openFollowed = async (turns: number) => {
     return counted.work(() => Promise.all(streams.map(({ read }) => read(live))));
   };
 
-  // oxlint-disable-next-line visor/comments -- Pi Durable creates missing docs on first read
-  // The first read stores the documents the conversation has none of yet.
+  // oxlint-disable-next-line visor/comments -- Pi Durable stores a conversation's missing documents on the first read
   await readAll();
   await readAll();
 

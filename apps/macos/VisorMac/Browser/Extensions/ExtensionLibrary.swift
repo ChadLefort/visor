@@ -12,8 +12,7 @@ struct AddedExtension: Codable, Equatable, Identifiable {
   var comesWithVisor: Bool { id == StoreExtension.ublock }
 }
 
-// oxlint-disable-next-line visor/comments -- Chromium can forget an extension that DevTools loaded, so it can't own this list
-/// Which extensions Visor's browser has. Chromium runs them, and gets back from here any it lost.
+// oxlint-disable-next-line visor/comments -- Chromium runs these but can forget one that DevTools loaded, so Visor owns the list and gives back any it lost
 @Observable
 final class ExtensionLibrary {
   static let shared = ExtensionLibrary()
@@ -61,8 +60,7 @@ final class ExtensionLibrary {
 
   // MARK: - Start and updates
 
-  // oxlint-disable-next-line visor/comments -- Chromium reads an extension's files as soon as it starts
-  /// Call before Chromium starts: new versions take over, unless they want more than before.
+  // oxlint-disable-next-line visor/comments -- call before Chromium starts, as it reads extensions' files at once; a new version that wants more access than before waits
   func takeUpdates() {
     clearFolders()
 

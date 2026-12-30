@@ -3,8 +3,7 @@ import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixtur
 
 import { codeBackend } from './code-backend.fixture';
 
-// oxlint-disable-next-line visor/comments -- test page serves no syntax worker
-// No syntax worker is served here, so any color in the editor came from the server.
+// oxlint-disable-next-line visor/comments -- no syntax worker is served here, so any color in the editor came from the server
 
 const serve = (page: Page, theme?: string) =>
   fakeBackend(

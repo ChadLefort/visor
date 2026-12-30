@@ -75,8 +75,7 @@ test('a backup holds the profile but its log, locks and sockets, and only what V
   ]);
 });
 
-// oxlint-disable-next-line visor/comments -- what stat says of a directory differs by filesystem
-// More than the kept folders come to, each of which ext4 counts as 4 KB and APFS as next to nothing.
+// oxlint-disable-next-line visor/comments -- more than the kept folders come to, each of which ext4 counts as 4 KB and APFS as next to nothing
 const DEPENDENCY = 200_000;
 
 test('a backup skips node_modules inside chat folders while keeping chat files, nested code, and symlinks', async () => {

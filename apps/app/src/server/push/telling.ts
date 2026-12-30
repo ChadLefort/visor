@@ -66,8 +66,7 @@ type Told = { where: string; teller: 'Visor' | 'Rex' };
 
 type Sender = { url: string; name: string; told: boolean };
 
-// oxlint-disable-next-line visor/comments -- Rex, a separate app, posts its own notifications
-// Rex tells the owner only about panes on its own Mac, and never through Visor.
+// oxlint-disable-next-line visor/comments -- Rex, a separate app, tells the owner only about panes on its own Mac, and never through Visor
 const whoTells = async (
   state: PushState,
   notice: ShownNotice,

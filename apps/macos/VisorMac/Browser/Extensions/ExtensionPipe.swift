@@ -2,8 +2,7 @@ import Foundation
 import VisorKit
 import os
 
-// oxlint-disable-next-line visor/comments -- Chromium only takes an extension over its DevTools pipe, never from a page
-/// Chromium's developer tools for the whole browser, over two file descriptors inside this app instead of a port.
+// oxlint-disable-next-line visor/comments -- Chromium only takes an extension over its DevTools pipe, never from a page; the pipe is two descriptors in this app, not a port
 final class ExtensionPipe {
   static let shared = ExtensionPipe()
 
@@ -22,8 +21,7 @@ final class ExtensionPipe {
 
   private init() {}
 
-  // oxlint-disable-next-line visor/comments -- Chromium's --remote-debugging-pipe reads 3 and writes 4, and takes no others
-  /// Chromium always uses descriptors 3 and 4, so this has to run before anything else in the app opens a file.
+  // oxlint-disable-next-line visor/comments -- Chromium's --remote-debugging-pipe always uses descriptors 3 and 4, so this runs before anything else in the app opens a file
   func reserve() {
     guard fcntl(3, F_GETFD) < 0, fcntl(4, F_GETFD) < 0 else {
       return Log.browser.error("Extensions can't start, as the app already uses descriptors 3 and 4")

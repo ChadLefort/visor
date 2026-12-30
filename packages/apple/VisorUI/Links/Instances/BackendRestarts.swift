@@ -61,8 +61,7 @@ final class BackendRestarts {
 
   var anyAvailable: Bool { read.value?.contains { $0.backend?.available == true } ?? false }
 
-  // oxlint-disable-next-line visor/comments -- why it isn't tied to the view
-  /// Runs on past Settings closing, so a group restart isn't left halfway.
+  // oxlint-disable-next-line visor/comments -- not tied to the view, so closing Settings doesn't leave a group restart halfway
   func restart(_ urls: [String], last selfURL: String?) {
     guard let client, !pending else { return }
 
@@ -110,15 +109,12 @@ final class BackendRestarts {
     } catch let error as VisorError where error.status != 0 {
       throw error
     } catch {
-      // oxlint-disable-next-line visor/comments -- the restart may have been accepted
-      // An answer that never arrived may still have started the restart, so it's never sent twice.
+      // oxlint-disable-next-line visor/comments -- an answer that never arrived may still have started the restart, so it's never sent twice
       try Task.checkCancellation()
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- a sign-in refused while waiting
-  /// A refused sign-in counts as back: the new start's sign-ins changed. Whether the session really
-  /// ended is `LiveStream`'s to find.
+  // oxlint-disable-next-line visor/comments -- a refused sign-in counts as back, since the new start's sign-ins changed; `LiveStream` finds whether the session really ended
   private func waitForNewBoot(_ url: String, before: String, on client: VisorClient) async throws {
     for _ in 0..<Int(BackendRestart.reconnectWithin / BackendRestart.readEvery) {
       try await Task.sleep(for: BackendRestart.readEvery)

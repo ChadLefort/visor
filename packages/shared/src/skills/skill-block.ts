@@ -1,5 +1,4 @@
-// oxlint-disable-next-line visor/comments -- format must match pi's parseSkillBlock
-// The text pi's `/skill:name` expands to, which pi reads back with its own parseSkillBlock.
+// oxlint-disable-next-line visor/comments -- what pi's `/skill:name` expands to, which has to match pi's own parseSkillBlock
 export type SkillBlock = { name: string; location: string; body: string; request: string };
 
 export const SKILL_COMMAND = 'skill:';

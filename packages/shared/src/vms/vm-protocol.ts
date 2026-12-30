@@ -91,8 +91,7 @@ export type VmAction = (typeof VM_ACTIONS)[number];
 
 export const VM_LIMIT_MS = 2 * 60_000;
 
-// oxlint-disable-next-line visor/comments -- what devvm update and devvm rm do
-// Rebuilding can build images first, and removing starts a stopped VM to save its agents' history.
+// oxlint-disable-next-line visor/comments -- rebuilding can build images first, and removing starts a stopped VM to save its agents' history
 export const VM_ACTION_LIMITS_MS = { rebuild: 40 * 60_000, remove: 15 * 60_000 } as const;
 
 export type VmCommand = keyof typeof VmRequests;

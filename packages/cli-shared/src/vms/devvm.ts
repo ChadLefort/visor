@@ -46,8 +46,7 @@ const executable = (command: keyof typeof MISSING) => {
 const runDevvm: DevvmRun = async (command, args, options = {}) => {
   const child = execa(executable(command), args, {
     cwd: options.cwd,
-    // oxlint-disable-next-line visor/comments -- devvm opens a shell that reads stdin after it makes a VM
-    // devvm opens a shell after it makes a VM, which reads commands from stdin, so it gets none.
+    // oxlint-disable-next-line visor/comments -- devvm opens a shell after it makes a VM, which reads commands from stdin, so it gets none
     ...(options.input === undefined || options.heartbeat
       ? { stdin: options.tty ? 'inherit' : options.heartbeat ? 'pipe' : 'ignore' }
       : { input: options.input }),
@@ -70,8 +69,7 @@ const runDevvm: DevvmRun = async (command, args, options = {}) => {
 
 const SAID = 'devvm: ';
 
-// oxlint-disable-next-line visor/comments -- devvm starts each error and warning with its name, between progress lines
-// A message with a page in devvm's docs is followed by a line with only its address.
+// oxlint-disable-next-line visor/comments -- devvm starts each error and warning with its name, and one with a docs page is followed by a line with only its address
 const messagesIn = (output: string) =>
   output
     .split('\n')
@@ -156,8 +154,7 @@ export const listVms = async (
   const { stdout, output } = await runWhole(['ls', '--json'], run);
   const { vms } = DevvmListSchema.parse(JSON.parse(stdout));
 
-  // oxlint-disable-next-line visor/comments -- devvm lists a VM it didn't finish making, or whose state it can't read, with its name and status alone
-  // Without its folder, nothing in Visor can use such a VM.
+  // oxlint-disable-next-line visor/comments -- devvm lists a VM it didn't finish making, or can't read, without its folder, and nothing in Visor can use one
   const lost = vms.filter(({ folder }) => folder === '');
 
   const asked = await Promise.all(folders.map(realFolder));
@@ -188,8 +185,7 @@ export const listVms = async (
     );
 };
 
-// oxlint-disable-next-line visor/comments -- devvm records real paths
-// devvm records a folder's real path, so /tmp on macOS is /private/tmp.
+// oxlint-disable-next-line visor/comments -- devvm records a folder's real path, so /tmp on macOS is /private/tmp
 export const findVm = async (folder: string, run: DevvmRun = runDevvm) => {
   const real = await realFolder(folder);
 
@@ -216,8 +212,7 @@ export const requireSharedVm = async (folder: string, run: DevvmRun = runDevvm) 
   return vm;
 };
 
-// oxlint-disable-next-line visor/comments -- devvm 0.2.1 can't copy a repo that has this setting on without its file
-// Git allows the setting without the file, and reads an empty one the same way.
+// oxlint-disable-next-line visor/comments -- devvm 0.2.1 can't copy a repo with this setting on but no file, and Git reads an empty file the same way
 const addWorktreeConfig = async (folder: string) => {
   const git = (...args: string[]) => execa('git', args, { cwd: folder, reject: false });
 
@@ -242,8 +237,7 @@ const inFolder = async (folder: string, args: string[], run: DevvmRun) => {
   return devvm([...args, '--no-input'], run, vm.folder);
 };
 
-// oxlint-disable-next-line visor/comments -- devvm finds a VM by its folder's path even when the folder is gone
-/** Names the VM by its folder's path, which works from anywhere and once that folder is gone. */
+// oxlint-disable-next-line visor/comments -- devvm finds a VM by its folder's path from anywhere, even once the folder is gone
 const onVm = async (command: string, folder: string, run: DevvmRun, flags: string[] = []) => {
   const vm = await requireVm(folder, run);
 
@@ -272,8 +266,7 @@ const ownersLayers = async () =>
   (await layersIn(join(dirname(devvmSshConfig()), 'settings.json'), JSON.parse)) ??
   [];
 
-// oxlint-disable-next-line visor/comments -- devvm builds a layer's image again when its script changes
-// So a script that's already there is left alone.
+// oxlint-disable-next-line visor/comments -- devvm builds a layer's image again when its script changes, so one that's already there is left alone
 const writeLayer = async ({ name, script }: VmLayer) => {
   const path = join(configHome(), 'devvm', 'layers', `${name}.sh`);
 
@@ -303,8 +296,7 @@ const makeVm = async (
     ...(clone ? ['--clone'] : []),
   ];
 
-  // oxlint-disable-next-line visor/comments -- devvm uses a devcontainer.json only when it names a container image
-  // One that builds with a Dockerfile or Compose is refused by naming this flag, and works without it.
+  // oxlint-disable-next-line visor/comments -- devvm refuses a devcontainer.json that names no container image, and its error names the flag that leaves that file out
   await devvm(make, run, folder).catch((error: unknown) => {
     if (!String(error).includes(NO_DEVCONTAINER)) throw error;
 
@@ -350,8 +342,7 @@ export const createVm = async (
   if (!made) {
     await makeAfresh(request, { layers, memory }, run);
   } else if (clone) {
-    // oxlint-disable-next-line visor/comments -- devvm copies again when run in a folder whose copy didn't finish
-    // It does nothing once the copy is whole.
+    // oxlint-disable-next-line visor/comments -- devvm copies again in a folder whose copy didn't finish, and does nothing once it's whole
     await devvm(['--here', '--no-input', '--clone'], run, folder);
   } else {
     await addLayers(folder, layers, run);
@@ -463,11 +454,7 @@ const requireRemoteRef = async (folder: string, branch: string) => {
   return ref;
 };
 
-// oxlint-disable-next-line visor/comments -- git refuses a push to the branch a clone has checked out while it has changes
-/**
- * Sends a branch or commit of this computer into a VM's own copy as `origin/<branch>`, whatever is
- * checked out or changed there. Starts the VM if it's stopped. No hook of the project runs here.
- */
+// oxlint-disable-next-line visor/comments -- git refuses a push to a checked-out branch with changes, so it goes in as `origin/<branch>`; starts a stopped VM, runs no hooks
 export const sendToClone = async (
   { folder, from, branch }: VmRequest<'send'>,
   run: DevvmRun = runDevvm,
@@ -524,8 +511,7 @@ const SecretsSchema = z.object({
 const secretsIn = async (run: DevvmRun) =>
   SecretsSchema.parse(JSON.parse(await devvm(['secret', '--json'], run))).secrets;
 
-// oxlint-disable-next-line visor/comments -- devvm's limit
-// A secret's name can have 40 characters.
+// oxlint-disable-next-line visor/comments -- devvm allows a secret's name 40 characters
 export const shortId = (text: string) =>
   createHash('sha256').update(text).digest('hex').slice(0, 10);
 
@@ -616,8 +602,7 @@ export const giveVmLogins = async (
   return { placeholders, refused };
 };
 
-// oxlint-disable-next-line visor/comments -- what devvm rm does on its own
-/** devvm saves the history of a VM's coding agents here first, unless that's switched off. */
+// oxlint-disable-next-line visor/comments -- devvm rm saves the history of a VM's coding agents here first, unless that's switched off
 export const removeVm = async (
   folder: string,
   { savesHistory = true }: { savesHistory?: boolean } = {},
@@ -649,14 +634,12 @@ export const fetchClone = async (folder: string, run: DevvmRun = runDevvm): Prom
 
 const IN_FOLDER = 'cd -- "$1" && shift && exec "$@"';
 
-// oxlint-disable-next-line visor/comments -- ssh hands its command to the VM's login shell, which may be zsh
-// The VM's login shell parses what ssh sends, so every word it shouldn't read goes quoted.
+// oxlint-disable-next-line visor/comments -- the VM's login shell, which may be zsh, parses what ssh sends, so every word it shouldn't read goes quoted
 const words = (command: string[], plain: number) =>
   command.map((word, index) => (index < plain ? word : singleQuote(word))).join(' ');
 
 const sshTo = async (vm: Vm, run: DevvmRun) => {
-  // oxlint-disable-next-line visor/comments -- devvm's ssh port can change at each start
-  // Starting a running VM only refreshes its ssh entry, whose port can change at each start.
+  // oxlint-disable-next-line visor/comments -- starting a running VM only refreshes its ssh entry, whose port can change at each start
   await devvm(['host', vm.folder, '--no-input'], run);
 
   return (terminal: '-T' | '-t', remote: string) => [
@@ -707,8 +690,7 @@ export const vmExec = async (
   const vm = await requireVm(folder, run);
   const reached = await reach(vm, cwd, argv, run);
 
-  // oxlint-disable-next-line visor/comments -- ssh hangs up a terminal's processes when it closes
-  // With a terminal, the VM ends the command itself when the connection does.
+  // oxlint-disable-next-line visor/comments -- ssh hangs up a terminal's processes when it closes, so with a terminal the VM ends the command itself
   if (tty) return run('ssh', onTerminal(reached), { stream: true, tty });
 
   const { ssh, command } = reached;
@@ -750,8 +732,7 @@ const covers = (listed: string, asked: string) => {
   return from <= first && last <= to;
 };
 
-// oxlint-disable-next-line visor/comments -- devvm cuts the connections to a running VM when its ports change
-/** Forwards ports and ranges, all in one change, and changes nothing when the VM has them. */
+// oxlint-disable-next-line visor/comments -- all in one change, because devvm cuts a running VM's connections when its ports change
 export const forwardPorts = async (folder: string, ports: string[], run: DevvmRun = runDevvm) => {
   const listed = await listedPorts(folder, run);
 

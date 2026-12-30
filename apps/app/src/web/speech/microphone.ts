@@ -8,9 +8,6 @@ export type Microphone = {
   close: () => void;
 };
 
-// oxlint-disable-next-line visor/comments -- browsers offer getUserMedia only in secure contexts
-// The desktop app asks macOS for the microphone. A browser asks for each site, and offers it only
-// on https or localhost.
 export const microphoneError = () => {
   if (inDesktopApp()) {
     return 'Visor can’t use the microphone. Allow it in System Settings, Privacy & Security, Microphone.';
@@ -43,8 +40,7 @@ const record = (stream: MediaStream): Recording => {
   };
 };
 
-// oxlint-disable-next-line visor/comments -- speech peaks well under full scale, so the raw level barely moves the bars
-// Loudness reads on a curve, so speech fills the bars and the room barely moves them.
+// oxlint-disable-next-line visor/comments -- speech peaks well under full scale, so loudness reads on a curve: speech fills the bars and the room barely moves them
 const shown = (rms: number) => Math.min(1, Math.sqrt(rms) * 1.8);
 
 export const openMicrophone = async (): Promise<Microphone | undefined> => {
@@ -60,8 +56,7 @@ export const openMicrophone = async (): Promise<Microphone | undefined> => {
 
   return {
     level: () => {
-      // oxlint-disable-next-line visor/comments -- Chromium keeps an AudioContext suspended until the page has had a press
-      // It resumes once it may, or the meter would read silence and voice mode never hear a pause.
+      // oxlint-disable-next-line visor/comments -- Chromium keeps an AudioContext suspended until a press; left so, the meter would read silence and voice mode never hear a pause
       if (context.state === 'suspended') void context.resume();
 
       analyser.getFloatTimeDomainData(samples);

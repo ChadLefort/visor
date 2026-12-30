@@ -233,9 +233,7 @@ nonisolated struct CronChat: Sendable {
 
   var wantsOwner: Bool { chat.status == .approval || chat.status == .blocked || runFailed }
 
-  // oxlint-disable-next-line visor/comments -- the server records a run after its chat starts and prunes old runs
-  /// A chat can start before its run is recorded and a cron keeps only its latest runs, so cron chats without a run are
-  /// listed too.
+  // oxlint-disable-next-line visor/comments -- the server records a run after its chat starts and prunes old runs, so cron chats without a run are listed too
   static func all(_ dashboard: Dashboard, archived: [Ticket]) -> [CronChat] {
     let open = dashboard.conversations + archived
     let chats = Dictionary(open.map { ($0.key, $0) }) { first, _ in first }

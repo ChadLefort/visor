@@ -1,5 +1,4 @@
-// oxlint-disable-next-line visor/comments -- the push relay and the extension run it outside Bun
-// Web-standard, so the server, the push relay and the browser extension share it.
+// oxlint-disable-next-line visor/comments -- web-standard APIs only, since the push relay and the browser extension run it outside Bun
 
 export type BoundedBodyFailure = 'too-large' | 'timeout' | 'cancelled' | 'malformed';
 

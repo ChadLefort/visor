@@ -8,8 +8,7 @@ export const MachineStateSchema = z.object({
   peakLoad: z.number(),
   lowPower: z.boolean(),
   thermalPressure: z.number(),
-  // oxlint-disable-next-line visor/comments -- kern.memorystatus_level
-  /** The share of memory macOS could still hand out, the figure `memory_pressure` prints. */
+  // oxlint-disable-next-line visor/comments -- kern.memorystatus_level, the share of memory macOS could still hand out, as `memory_pressure` prints it
   freeMemoryPercent: z.number(),
   swapBytes: z.number(),
 });

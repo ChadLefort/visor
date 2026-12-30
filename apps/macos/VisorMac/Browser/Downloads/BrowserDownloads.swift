@@ -121,8 +121,7 @@ final class BrowserDownloads {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- an agent's clicks reach the page through DevTools and never become an AppKit event
-/// Tells a tab when the person clicks in its page or presses Return or Space there. An agent's clicks don't come by here.
+// oxlint-disable-next-line visor/comments -- an agent's clicks go through DevTools and never become an AppKit event, so only the person's clicks and keys come by here
 enum DownloadClicks {
   private static let keys: Set<UInt16> = [36, 49, 76]
   private static var watch: Any?

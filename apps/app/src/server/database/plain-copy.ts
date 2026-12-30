@@ -1,5 +1,4 @@
-// oxlint-disable-next-line visor/comments -- Pi Durable's document objects can't be cloned
-/** Copies a value read in a commit, whose document objects structuredClone refuses. */
+// oxlint-disable-next-line visor/comments -- structuredClone refuses the document objects in a value read in a Pi Durable commit
 export function plainCopy<T>(value: T): T;
 
 export function plainCopy(value: unknown): unknown {

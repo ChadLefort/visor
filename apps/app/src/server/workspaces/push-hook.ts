@@ -108,8 +108,7 @@ export const hookGit = (worktree: string) => async (args: string[]) => {
 
 type HookOptions = {
   passes: string;
-  // oxlint-disable-next-line visor/comments -- what a VM that shares the folder can reach
-  /** Code in a VM can change what the project's hooks run on this computer, so they're skipped. */
+  // oxlint-disable-next-line visor/comments -- code in a VM can change what the project's hooks run on this computer, so they're skipped
   inVm: boolean;
 };
 

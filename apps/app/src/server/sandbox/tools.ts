@@ -182,8 +182,7 @@ const PathArgsSchema = z.looseObject({ path: z.string() });
 
 const firstName = (path: string) => path.split('/', 1)[0] ?? path;
 
-// oxlint-disable-next-line visor/comments -- models copy the composer's mentions into tool paths
-// Models pass a mention's `@src/a.ts` on as it is, while a name like `@types` really starts with `@`.
+// oxlint-disable-next-line visor/comments -- models pass a composer mention's `@src/a.ts` on as it is, while a name like `@types` really starts with `@`
 const withoutMention = async (env: Environment, path: string, context: Context) => {
   if (!path.startsWith('@')) return path;
 

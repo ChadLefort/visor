@@ -12,8 +12,7 @@ type InstallRun = (
 export const installPackages = async (workspace: string, run: InstallRun) => {
   if (!(await exists(join(workspace, 'package.json')))) return undefined;
 
-  // oxlint-disable-next-line visor/comments -- a git worktree checks out the whole repository
-  // The worktree is the repository root, so a lockfile found in a parent directory isn't its own.
+  // oxlint-disable-next-line visor/comments -- a worktree is the repository root, so a lockfile found in a parent directory isn't its own
   const lockfile = getPackageManagerLockfile(workspace);
 
   if (!lockfile || lockfile.startsWith('..')) return undefined;

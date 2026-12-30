@@ -67,8 +67,7 @@ export const todoRepeatKind = (repeat: TodoRepeat | undefined): TodoRepeatKind =
   return repeat.kind === 'monthly' ? 'monthly' : 'custom';
 };
 
-// oxlint-disable-next-line visor/comments -- callers pass calendar parts in the todo's zone
-/** `due` is the todo's due date in its time zone: `weekday` from 0 for Sunday, `time` as HH:MM. */
+// oxlint-disable-next-line visor/comments -- `due` is in the todo's own time zone: `weekday` from 0 for Sunday, `time` as HH:MM
 export const todoRepeatSchedule = (
   kind: TodoRepeatKind,
   due: { weekday: number; day: number; time: string },

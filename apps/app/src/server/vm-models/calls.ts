@@ -69,7 +69,6 @@ const linesOf = async function* (body: ReadableStream<Uint8Array>, gone: AbortSi
     gone.removeEventListener('abort', stop);
     reader.cancel().catch(() => {
       // oxlint-disable-next-line visor/comments -- cancel rejects when the connection is gone
-      // The connection it came over is already gone.
     });
   }
 };

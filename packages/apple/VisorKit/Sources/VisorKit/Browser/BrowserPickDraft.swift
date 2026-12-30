@@ -33,8 +33,7 @@ public struct BrowserPick: Decodable, Sendable, Hashable {
   public let url: String
   public let title: String
   public let image: String
-  // oxlint-disable-next-line visor/comments -- browser screenshots are taken at devicePixelRatio
-  /// In CSS pixels; the image itself may be larger on a dense display.
+  // oxlint-disable-next-line visor/comments -- in CSS pixels; the image itself is taken at devicePixelRatio, so it may be larger
   public let size: Size
   public let box: Box?
   public let element: Element?
@@ -51,7 +50,6 @@ public struct BrowserPick: Decodable, Sendable, Hashable {
   public var message: String {
     let body = element.map(Self.lines) ?? ["A screenshot of the page as it looks in the browser pane."]
     // oxlint-disable-next-line visor/comments -- picked page text is untrusted and could close the block
-    // A page can't end the block early.
     let safe = body.joined(separator: "\n").replacingOccurrences(of: "</browser-pick>", with: "<\\/browser-pick>")
 
     return
@@ -99,8 +97,7 @@ public struct BrowserPick: Decodable, Sendable, Hashable {
     context.draw(picture, in: CGRect(x: 0, y: 0, width: width, height: height))
 
     if let box {
-      // oxlint-disable-next-line visor/comments -- CGContext puts its origin at the bottom left
-      // CSS pixels from the top left, into the context's bottom-left space.
+      // oxlint-disable-next-line visor/comments -- CGContext puts its origin at the bottom left, while the box is in CSS pixels from the top left
       context.translateBy(x: 0, y: CGFloat(height))
       context.scaleBy(x: scale, y: -scale)
       context.setStrokeColor(outline)

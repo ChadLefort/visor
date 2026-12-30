@@ -1,5 +1,4 @@
-// oxlint-disable-next-line visor/comments -- no keyboard sends Private Use Area characters
-// The start of the Private Use Area, which no keyboard types, so these never clash with real keys.
+// oxlint-disable-next-line visor/comments -- the start of the Private Use Area, which no keyboard sends, so these never clash with real keys
 const FIRST_KEY = 0xe0_00;
 
 const keys = new Map<string, string>();

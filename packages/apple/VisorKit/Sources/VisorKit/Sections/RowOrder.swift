@@ -1,8 +1,7 @@
 import Foundation
 
 extension Dashboard {
-  // oxlint-disable-next-line visor/comments -- what the shown order is until the server sends the saved one
-  /// The sections with a chat or ticket moved within its own, as the server saves the move: the shared `moveRow`.
+  // oxlint-disable-next-line visor/comments -- the order shown until the server sends the saved one, as the shared `moveRow` makes it
   public func movingRow(_ key: String, _ placement: Order.Placement) -> [Section]? {
     let sections = sections ?? []
 
@@ -11,9 +10,7 @@ extension Dashboard {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- what the shown order is until the server sends the saved one
-  /// The pins with a chat, ticket or project pinned beside another pinned one, or moved there if it's pinned already:
-  /// the shared `placePin`.
+  // oxlint-disable-next-line visor/comments -- the pins shown until the server sends the saved ones, as the shared `placePin` makes them
   public func placingPin(_ id: String, _ placement: Order.Placement) -> [Pin]? {
     (pins ?? []).placing(Pin(id: id), beside: Pin(id: placement.target), placement.place)
   }

@@ -86,9 +86,7 @@ export const renderWebComponent = async (
 ) => {
   forgetRememberedSearch();
 
-  // oxlint-disable-next-line visor/comments -- happy-dom keeps an address a test navigated to
-  // happy-dom only sets the address when a page navigates, so a test that sends this one to another
-  // instance would otherwise start the next test from there.
+  // oxlint-disable-next-line visor/comments -- happy-dom keeps an address a test navigated to, so the next test would otherwise start from there
   const address = location.href;
 
   restoreAfterTest(() => {

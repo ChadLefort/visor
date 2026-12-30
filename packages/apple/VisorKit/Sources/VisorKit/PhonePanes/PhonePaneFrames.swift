@@ -54,8 +54,7 @@ public struct PhonePaneFrames: Equatable, Sendable {
   public var panes: [PaneID: PhonePaneFrame]
   public var gaps: [PhoneGap]
 
-  // oxlint-disable-next-line visor/comments -- iOS fits a bar beside an upright Duo's clock, and draws a page that starts in the safe area from its edge
-  /// Starts the pane in the clock's corner past the safe area, so its bar has room for a title.
+  // oxlint-disable-next-line visor/comments -- a page that starts in the safe area gets its bar beside an upright Duo's clock, so the pane starts past it to leave room for a title
   func belowClock(in window: PhoneWindow) -> PhonePaneFrames {
     guard window.top > 0 else { return self }
 

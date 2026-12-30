@@ -1,9 +1,4 @@
-/* oxlint-disable-next-line visor/comments -- the app draws these buttons over the page, so nothing in it says they are there */
-/*
- * The Windows and Linux apps' window has no title bar (see desktop/window-controls). Its buttons
- * sit over the top right corner, so whatever is there leaves them room, in a row as tall as they
- * are. Most rows that drag the window are in desktop-frame.css.
- */
+/* oxlint-disable-next-line visor/comments -- the Windows and Linux apps draw their buttons over the page's top right corner (desktop/window-controls), so what's there leaves them room */
 @import '@visor/ui/assets/styles/media.css';
 :root[data-window-controls] {
   /* oxlint-disable-next-line visor/comments -- the app makes them this wide, by WINDOW_CONTROLS in desktop/interactions.ts */

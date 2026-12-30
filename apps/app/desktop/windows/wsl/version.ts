@@ -14,8 +14,7 @@ export const isWslOutdated = async (wsl: Wsl) => {
   return !version || Bun.semver.order(version, OLDEST) < 0;
 };
 
-// oxlint-disable-next-line visor/comments -- wsl --update stops every distro
-/** Only after the person agreed to it, or when they have no distro. */
+// oxlint-disable-next-line visor/comments -- wsl --update stops every distro, so only after the person agreed to it, or when they have none
 export const updateWsl = async (wsl: Wsl, signal: AbortSignal) => {
   const result = await wsl.run({ args: ['--update'], timeoutMs: UPDATE_MS, signal });
 

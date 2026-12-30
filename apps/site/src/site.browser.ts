@@ -7,11 +7,7 @@ import { expect, test as base } from '@visor/testing/browser/browser.fixture';
 
 import { LATEST_RELEASE } from './links';
 
-// oxlint-disable-next-line visor/comments -- the site setup project in playwright.config.ts builds it
-/**
- * The real Astro build, served as a static host would, so the islands hydrate as they ship. The
- * site's setup project builds it before these tests run.
- */
+// oxlint-disable-next-line visor/comments -- the real Astro build, so islands hydrate as they ship; the site setup project in playwright.config.ts builds it first
 const test = base.extend<
   { openSite: (released?: readonly string[]) => Promise<string[]> },
   { site: string }

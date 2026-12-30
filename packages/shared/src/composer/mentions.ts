@@ -74,8 +74,7 @@ export const instanceHandle = (name: string) =>
     .replaceAll(/[^\p{L}\p{N}._-]+/gu, '-')
     .replaceAll(/^-+|(?<!-)-+$/g, '');
 
-// oxlint-disable-next-line visor/comments -- what a VM's own Visor is linked to
-/** The instances a chat can reach. One in a VM reaches none: the VM's own Visor is linked to nothing. */
+// oxlint-disable-next-line visor/comments -- a chat in a VM reaches none, since the VM's own Visor is linked to nothing
 export const otherInstances = (view: LinkView): readonly MentionInstance[] =>
   view.linked ? view.members.filter((member) => member.url !== view.self) : [];
 

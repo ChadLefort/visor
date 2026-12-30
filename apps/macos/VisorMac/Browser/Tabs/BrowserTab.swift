@@ -139,9 +139,7 @@ final class BrowserTab: Identifiable {
   private func replacePage(_ load: @escaping (BrowserTab) -> Void) {
     switch problem {
     case .hung:
-      // oxlint-disable-next-line visor/comments -- Chromium drops a load asked for while the page's process is ending
-      // A hung page has to end first, and Chromium drops what is loaded before it has. When only a frame inside the
-      // page hung, the page itself never ends, so the load is asked for now as well.
+      // oxlint-disable-next-line visor/comments -- Chromium drops a load asked for while a hung page's process ends, so it loads after; also now, as a hung frame never ends the page
       replacement = { [weak self] in self.map(load) }
       CEFRuntime.shared.endPage(cefHandle)
       problem = nil
@@ -184,8 +182,7 @@ final class BrowserTab: Identifiable {
     if created || cefHandle == nil { end() }
   }
 
-  // oxlint-disable-next-line visor/comments -- Chromium keeps an unretained pointer to the view it is making a browser in
-  /// A tab closed before Chromium made its browser ends once it has, as it still draws into the tab's view until then.
+  // oxlint-disable-next-line visor/comments -- Chromium keeps an unretained pointer to the view it's making a browser in, so a tab closed before that ends only once it's made
   private func end() {
     if let cefHandle {
       CEFRuntime.shared.closeBrowser(cefHandle)

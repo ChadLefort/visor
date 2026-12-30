@@ -80,8 +80,7 @@ extension EditorWebView {
       failed(error)
     }
 
-    // oxlint-disable-next-line visor/comments -- WebKit leaves a blank page when the web content process dies
-    /// WebKit leaves the page blank when its process dies, so it loads again and the editor waits for it.
+    // oxlint-disable-next-line visor/comments -- WebKit leaves the page blank when its process dies, so it loads again and the editor waits for it
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
       CodeLog.reload("webContentProcessDidTerminate")
       editor.ready = false
@@ -94,8 +93,7 @@ extension EditorWebView {
       failed(error)
     }
 
-    // oxlint-disable-next-line visor/comments -- WebKit fails a replaced load with URLError.cancelled
-    // A load the page itself replaced, like a redirect, isn't a failure.
+    // oxlint-disable-next-line visor/comments -- WebKit fails a load the page itself replaced, like a redirect, with URLError.cancelled, which isn't a failure
     private func failed(_ error: any Error) {
       guard (error as? URLError)?.code != .cancelled else { return }
 

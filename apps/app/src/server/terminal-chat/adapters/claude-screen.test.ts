@@ -10,8 +10,7 @@ import {
   claudeScreenReplies,
 } from './claude-screen';
 
-// oxlint-disable-next-line visor/comments -- captures of Claude Code
-// Every menu here is what Claude Code 2.1.357 drew in an 80-column Rex pane.
+// oxlint-disable-next-line visor/comments -- every menu here is what Claude Code 2.1.357 drew in an 80-column Rex pane
 const RULE = '─'.repeat(80);
 const DASHES = '╌'.repeat(80);
 const tab = (name: string) => `\u001b[0m\u001b[1m\u001b[7m ${name} \u001b[0m`;

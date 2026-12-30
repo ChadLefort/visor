@@ -159,8 +159,7 @@ const packFor = async (
 
   if (platform === 'macos-arm64') {
     await sign(visor);
-    // oxlint-disable-next-line visor/comments -- codesign writes a new file
-    // After signing, which would leave the second name on the unsigned Bun.
+    // oxlint-disable-next-line visor/comments -- after signing, since codesign writes a new file, which would leave the second name on the unsigned Bun
     await nameForLogin(visor);
   }
 

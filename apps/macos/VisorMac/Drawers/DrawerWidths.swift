@@ -4,9 +4,7 @@ import Observation
 import SwiftUI
 import VisorKit
 
-// oxlint-disable-next-line visor/comments -- NSSplitView autosaves widths keyed on view types
-/// Each column is held at exactly its width, so AppKit's own split view memory, which it keys on the window's
-/// view types, never sizes it.
+// oxlint-disable-next-line visor/comments -- NSSplitView autosaves widths keyed on the window's view types, so each column is held at exactly its width and that never sizes it
 @Observable
 final class DrawerWidths {
   static let shared = DrawerWidths()
@@ -70,8 +68,7 @@ final class DrawerWidths {
   private var folded: Double? {
     didSet { if oldValue != folded { recompute() } }
   }
-  // oxlint-disable-next-line visor/comments -- SwiftUI can show a new view before the old one disappears
-  /// A count, since one page's drawer can appear before the page it replaces lets go of its own.
+  // oxlint-disable-next-line visor/comments -- a count, since SwiftUI can show a page's drawer before the page it replaces lets go of its own
   fileprivate var openDetails = 0 {
     didSet { if oldValue != openDetails { recompute() } }
   }
@@ -342,8 +339,7 @@ struct DrawerHandle: View {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- SwiftUI overlays over NSViewRepresentable can lose drag events and resize cursors
-/// AppKit-backed resize handle so dragging and column-resize cursors work reliably over hosted AppKit views.
+// oxlint-disable-next-line visor/comments -- SwiftUI overlays over hosted AppKit views can lose drag events and resize cursors, so this handle is AppKit's
 private struct DrawerHandleHost: NSViewRepresentable {
   let edge: HorizontalEdge
   let dragging: Bool
@@ -366,8 +362,7 @@ private struct DrawerHandleHost: NSViewRepresentable {
 
 private final class DrawerHandleNSView: NSView {
   var edge: HorizontalEdge
-  // oxlint-disable-next-line visor/comments -- AppKit works out where a movable window can be dragged after every layout
-  /// AppKit works out again where a window can be dragged from after every layout, unless it can't be dragged.
+  // oxlint-disable-next-line visor/comments -- AppKit works out where a movable window can be dragged after every layout, so the window isn't movable during the drag
   var dragging = false {
     didSet { if oldValue != dragging { window?.isMovable = !dragging } }
   }

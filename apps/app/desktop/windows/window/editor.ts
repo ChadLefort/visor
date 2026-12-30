@@ -3,7 +3,6 @@ import type { EditorId, EditorTarget } from '@visor/shared/code/editor';
 import { refuseWorkspaceFile, uriPath } from '~/desktop/editor-path';
 
 // oxlint-disable-next-line visor/comments -- VS Code takes a remote address without a line number at its end for a folder
-/** The address that opens a project, or one file in it, in VS Code on Windows, inside the distro. */
 const vscodeAddress = (distro: string, { project, file, line }: EditorTarget) => {
   refuseWorkspaceFile(file);
 

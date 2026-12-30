@@ -46,7 +46,6 @@ const SETTLE_TRIES = 40;
 const LEFT_OUT = [`${COPY_WORKTREES}/`, '.pnpm-store/'];
 
 // oxlint-disable-next-line visor/comments -- devvm can't check a clone with a whole pnpm store in its Git status
-/** Keeps what a clone holds besides its work out of its Git status and commits. */
 const leaveOut = (folder: string) => `
 leave_out() {
   exclude="$(git -C ${singleQuote(folder)} rev-parse --path-format=absolute --git-path info/exclude)" || return
@@ -241,8 +240,7 @@ export type GuestRequest = Pick<RequestInit, 'method' | 'body' | 'signal'> & {
 };
 
 const reservePorts = (run: RunIn, vm: Vm, { min, max }: PortRange) =>
-  // oxlint-disable-next-line visor/comments -- Linux gives connections ports from 32768 to 60999
-  // One could otherwise hold a port that a dev server is about to listen on.
+  // oxlint-disable-next-line visor/comments -- Linux gives connections ports from 32768 to 60999, so one could hold a port that a dev server is about to listen on
   run(vm, `sudo -n sysctl -qw net.ipv4.ip_local_reserved_ports=${min}-${max}`);
 
 const answers = (run: RunIn, vm: Vm) =>
@@ -251,8 +249,7 @@ const answers = (run: RunIn, vm: Vm) =>
     () => false,
   );
 
-// oxlint-disable-next-line visor/comments -- devvm lists a VM as running until it has shut down
-/** Whether a VM is up and stays up, which one that's shutting down looks like at first. */
+// oxlint-disable-next-line visor/comments -- devvm lists a VM as running until it has shut down, so one that's shutting down looks up at first
 const staysUp = async (run: RunIn, { folder }: Vm, signal: AbortSignal) => {
   for (let tries = 0; tries < SETTLE_TRIES; tries++) {
     const vm = await findVm(folder, listVms, signal);
@@ -301,8 +298,7 @@ const signIn = async (vm: Vm, base: string, password: string) => {
   const call = (path: string, cookie: string, { headers, ...init }: GuestRequest = {}) =>
     fetch(`${base}${path}`, {
       redirect: 'manual',
-      // oxlint-disable-next-line visor/comments -- Bun's own limit on a request
-      // Bun gives up on an answer after 5 minutes, however much of the body is still being sent.
+      // oxlint-disable-next-line visor/comments -- Bun gives up on an answer after 5 minutes, however much of the body is still being sent
       ...(init.body instanceof ReadableStream ? { timeout: false } : {}),
       ...init,
       headers: { ...headers, Host: HOST, Origin: `http://${HOST}`, Cookie: cookie },

@@ -42,8 +42,7 @@ const hashOf = async (path: string) => {
   return hasher.digest('hex');
 };
 
-// oxlint-disable-next-line visor/comments -- a virus scanner on Windows can hold a new file for a moment
-/** Leaves what it can't remove: that must not fail an install, or hide why one failed. */
+// oxlint-disable-next-line visor/comments -- a virus scanner on Windows can hold a new file for a moment, and a leftover must not fail an install or hide why one failed
 const removeLeftover = (path: string) => rm(path, { force: true }).catch(() => {});
 
 const downloadBuild = async (options: DownloadOptions, path: string) => {
@@ -104,11 +103,7 @@ const unpackBuild = async ({ wsl, target, build, signal }: InstallOptions, path:
   );
 };
 
-// oxlint-disable-next-line visor/comments -- a new distro may have no curl, wget or certificates
-/**
- * Downloads on the Windows side and unpacks in the distro. A file already in `downloads` is used, and
- * stays for the next distro.
- */
+// oxlint-disable-next-line visor/comments -- a new distro may have no curl, wget or certificates, so Windows downloads; the file stays in `downloads` for the next distro
 export const installBuild = async (options: InstallOptions) => {
   const { target, build, downloads } = options;
   const name = terminalPackageName(build.version, `linux-${target.arch}`);
@@ -139,8 +134,7 @@ linked=$(readlink "$link")
 esac
 `;
 
-// oxlint-disable-next-line visor/comments -- Setup links ~/.local/bin/visor to the build that was running then
-/** Points that link at `own` when it was to one of the removed builds. */
+// oxlint-disable-next-line visor/comments -- Setup links ~/.local/bin/visor to the build that was running then, so a link to a removed build is pointed at `own`
 export const removeBuilds = async (
   { wsl, target, signal }: Pick<InstallOptions, 'wsl' | 'target' | 'signal'>,
   { own, outdated }: { own: string; outdated: string[] },

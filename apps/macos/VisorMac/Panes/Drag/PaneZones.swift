@@ -90,9 +90,7 @@ private struct PaneZoneRoom: View {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- AppKit offers a drag to the last registered subview, and SwiftUI adds an overlay's views first
-/// Takes a lifted row's drop from the front of the window. AppKit offers a drag to views in subview order, where
-/// SwiftUI puts an overlay behind the pages it covers, so an editor under the drop would take the row as text.
+// oxlint-disable-next-line visor/comments -- AppKit offers a drag by subview order, where SwiftUI puts an overlay behind its pages, so without this an editor would take the row as text
 private struct PaneDropSurface: NSViewRepresentable {
   let item: PaneDragItem
   let origin: CGPoint
@@ -449,8 +447,7 @@ extension View {
 
         shape.fill(Palette.accent.opacity(0.2))
           .overlay { shape.strokeBorder(Palette.accent, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])) }
-          // oxlint-disable-next-line visor/comments -- the rail tile's button style sets its own icon colour
-          // The tile's button style colours its icon, so the lifted place's icon is drawn again here in the accent.
+          // oxlint-disable-next-line visor/comments -- the rail tile's button style colours its icon, so the lifted place's icon is drawn again here in the accent
           .overlay {
             Group {
               if let mark = place.mark {

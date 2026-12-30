@@ -51,7 +51,6 @@ struct BranchMark: View {
 }
 
 // oxlint-disable-next-line visor/comments -- SF Symbols lacks these glyphs
-/// SF Symbols has no match for GitHub's pull request marks.
 struct PullGlyph: View {
   enum Kind { case open, draft, merged, closed }
 
@@ -113,7 +112,6 @@ nonisolated private struct PullPath: Shape {
 }
 
 // oxlint-disable-next-line visor/comments -- SF Symbols lacks this glyph
-/// SF Symbols has no match for Git's branch mark.
 struct GitBranchGlyph: View {
   var size: CGFloat = 19
 

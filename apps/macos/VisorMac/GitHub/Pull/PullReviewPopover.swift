@@ -6,8 +6,7 @@ struct PullReviewPopover: View {
   let repository: String
   let number: Int
   let head: String
-  // oxlint-disable-next-line visor/comments -- GitHub API rule on self-reviews
-  /// GitHub doesn't let authors approve or ask for changes on their own pull request.
+  // oxlint-disable-next-line visor/comments -- GitHub doesn't let authors approve or ask for changes on their own pull request
   let ownPull: Bool
   let reviewed: () async -> Void
   @State private var event = GithubReviewEvent.comment

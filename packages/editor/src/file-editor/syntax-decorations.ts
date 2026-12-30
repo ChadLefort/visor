@@ -42,8 +42,7 @@ const addLineRuns = (
   }
 };
 
-// oxlint-disable-next-line visor/comments -- callers must pass lines in document order
-/** Colors each line's runs, given in document order as zero-based line numbers. */
+// oxlint-disable-next-line visor/comments -- callers must pass lines in document order, as zero-based line numbers
 export const syntaxDecorations = (
   doc: Text,
   lines: Iterable<[line: number, runs: SyntaxLine]>,

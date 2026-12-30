@@ -22,14 +22,12 @@ const logger = getLogger(['visor', 'usage']);
 
 const DAY_MS = 86_400_000;
 
-// oxlint-disable-next-line visor/comments -- GitHub's billing lags
-// GitHub can still add to a day's bill after it ends.
+// oxlint-disable-next-line visor/comments -- GitHub can still add to a day's bill after it ends
 const OPEN_DAYS = 3;
 
 const MAX_KEPT_DAYS = 2 * Math.max(...Object.values(USAGE_RANGE_DAYS));
 
-// oxlint-disable-next-line visor/comments -- GitHub's billing calendar
-// GitHub's billing days are UTC's, so its day can start while it's still yesterday here.
+// oxlint-disable-next-line visor/comments -- GitHub's billing days are UTC's, so its day can start while it's still yesterday here
 const billingDays = (range: UsageRange, now: number, timeZone: string) => {
   const today = Math.min(Date.parse(localDay(now, 'UTC')), Date.parse(localDay(now, timeZone)));
   const count = USAGE_RANGE_DAYS[range];

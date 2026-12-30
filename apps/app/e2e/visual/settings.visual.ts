@@ -6,10 +6,7 @@ import { capturePart, expect, test } from './screen.fixture';
 
 test.skip(!VISUAL, OUTSIDE_CONTAINER);
 
-// oxlint-disable-next-line visor/comments -- the demo has no Home Assistant for Frame to reach
-// Background needs an app around the page. Frame follows Home Assistant over a live socket,
-// which the demo has no stand-in for, so the run's isolation guard stops the demo when it reaches
-// for its made-up host.
+// oxlint-disable-next-line visor/comments -- background needs an app around the page; Frame reaches for a live Home Assistant the demo lacks, and the isolation guard stops the run
 const CAPTURED = visibleSections({
   background: false,
   imageGeneration: true,

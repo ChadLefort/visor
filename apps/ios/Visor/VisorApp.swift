@@ -32,8 +32,7 @@ struct VisorApp: App {
             app.queries.paused = true
           }
 
-          // oxlint-disable-next-line visor/comments -- when iOS shows an app
-          // iOS shows the app while it's still inactive, so an old connection problem has to go by then.
+          // oxlint-disable-next-line visor/comments -- iOS shows the app while it's still inactive, so an old connection problem has to go by then
           if phase != .background, wasBackground {
             wasBackground = false
             app.wake()

@@ -21,8 +21,7 @@ public struct LinkedBackend: Decodable, Sendable, Hashable, Identifiable {
   public var id: String { url }
 }
 
-// oxlint-disable-next-line visor/comments -- ported from the shared TypeScript rule
-/// A linked member's backend status and restart, ported from `packages/shared/src/link/backend-restart.ts`.
+// oxlint-disable-next-line visor/comments -- ported from `packages/shared/src/link/backend-restart.ts`
 public enum BackendRestart {
   struct Rules: Decodable, Sendable {
     let requestMs: Int

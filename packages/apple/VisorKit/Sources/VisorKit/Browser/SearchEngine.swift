@@ -17,8 +17,7 @@ public struct SearchEngine: Decodable, Sendable, Hashable, Identifiable {
     all.first { $0.id == id } ?? all.first(where: \.isStandard) ?? all[0]
   }
 
-  // oxlint-disable-next-line visor/comments -- the JavaScript function's own list
-  // The characters JavaScript's encodeURIComponent leaves alone.
+  // oxlint-disable-next-line visor/comments -- the characters JavaScript's encodeURIComponent leaves alone
   private static let unescaped = CharacterSet(
     charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.!~*'()")
 

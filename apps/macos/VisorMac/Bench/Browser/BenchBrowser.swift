@@ -3,8 +3,6 @@
   import VisorKit
 
   // oxlint-disable-next-line visor/comments -- Chromium draws pages in processes of its own, so the app's frames say little of them
-  /// The browser from the outside: how long what a person asks for takes, and the memory of the app and every process
-  /// Chromium starts for it.
   extension BenchScript {
     private static let tabs = 5
     private static let cycles = 10

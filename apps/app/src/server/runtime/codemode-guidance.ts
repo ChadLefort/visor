@@ -102,8 +102,7 @@ export const codemodeGuidanceExtension = defineExtension({
   ],
 });
 
-// oxlint-disable-next-line visor/comments -- Pi Durable's own section ignores what the conversation is offered
-// Pi Durable adds its section whether or not the conversation is offered codemode.
+// oxlint-disable-next-line visor/comments -- Pi Durable adds its section whether or not the conversation is offered codemode
 export const codemodeListing = (extension: Extension): Extension => ({
   ...extension,
   sections: extension.sections?.map((item) => ({

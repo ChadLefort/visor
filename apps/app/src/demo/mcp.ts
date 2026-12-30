@@ -1,9 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-// oxlint-disable-next-line visor/comments -- Settings needs both server states to show
-// Pi's mcp.json with a server whose binary is missing and one that answers, so Settings shows both.
-// The missing binary has an absolute path in the demo HOME, so no PATH can supply it.
+// oxlint-disable-next-line visor/comments -- Settings shows a server that answers and one whose binary is missing, by an absolute path so no PATH can supply it
 export const createDemoMcp = async ({ agentDir, home }: { agentDir: string; home: string }) => {
   await mkdir(agentDir, { recursive: true });
   await writeFile(

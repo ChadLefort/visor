@@ -22,13 +22,11 @@ public struct ServerContainer: Decodable, Sendable, Hashable, Identifiable {
   public let updatable: Bool?
   public let updatedAt: String?
   public let cpu: Double
-  // oxlint-disable-next-line visor/comments -- the unit Beszel's readings arrive in
-  /// Bytes in use.
+  // oxlint-disable-next-line visor/comments -- bytes in use
   public let memory: Double
   public let recv: Double?
   public let sent: Double?
-  // oxlint-disable-next-line visor/comments -- the server names itself once in its own details
-  /// Nil in one server's own details, which name the server once.
+  // oxlint-disable-next-line visor/comments -- nil in one server's own details, which name the server once
   public let system: String?
   public let systemId: String?
 
@@ -130,8 +128,7 @@ public struct ServersOverview: Decodable, Sendable, Hashable {
     public let kernel: String?
     public let os: String?
     public let agent: String?
-    // oxlint-disable-next-line visor/comments -- the unit Beszel's readings arrive in
-    /// Seconds since it booted.
+    // oxlint-disable-next-line visor/comments -- seconds since it booted
     public let uptime: Double?
     public let spark: [[Double]]?
   }
@@ -156,15 +153,12 @@ public struct ServersOverview: Decodable, Sendable, Hashable {
 
 public struct ServerDetail: Decodable, Sendable, Hashable {
   public struct Series: Decodable, Sendable, Hashable {
-    // oxlint-disable-next-line visor/comments -- the unit Beszel's readings arrive in
-    /// Epoch milliseconds, oldest first; one entry per record in every list.
+    // oxlint-disable-next-line visor/comments -- epoch milliseconds, oldest first; one entry per record in every list
     public let at: [Double]
     public let cpu: [Double]
-    // oxlint-disable-next-line visor/comments -- the unit Beszel's readings arrive in
-    /// Bytes in use.
+    // oxlint-disable-next-line visor/comments -- bytes in use
     public let memory: [Double]
-    // oxlint-disable-next-line visor/comments -- the unit Beszel's readings arrive in
-    /// Bytes a second.
+    // oxlint-disable-next-line visor/comments -- bytes a second
     public let recv: [Double]
     public let sent: [Double]
     public let read: [Double]

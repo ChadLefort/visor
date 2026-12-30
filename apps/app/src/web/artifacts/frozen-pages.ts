@@ -30,8 +30,7 @@ const running = new Map<string, Run>();
 
 let beating: ReturnType<typeof setInterval> | undefined;
 
-// oxlint-disable-next-line visor/comments -- browsers slow a hidden window's timers down to one a minute
-// A hidden window would miss its beats without being stuck, so it leaves no mark.
+// oxlint-disable-next-line visor/comments -- browsers slow a hidden window's timers to one a minute, so it would look stuck and leaves no mark instead
 const beat = () =>
   kept.setState(({ windows: { [HERE]: _here, ...others }, strikes }) => ({
     windows:

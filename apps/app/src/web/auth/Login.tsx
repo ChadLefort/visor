@@ -267,8 +267,7 @@ const PasswordLoginCard: FC<PasswordLoginCardProps> = ({ methods, flow }) => {
   );
 };
 
-// oxlint-disable-next-line visor/comments -- the server refuses to add either without a password
-// Passkeys and single sign-on need a password first, so without one there's no way in to offer.
+// oxlint-disable-next-line visor/comments -- the server adds passkeys and single sign-on only once there's a password, so without one there's no way in to offer
 const NoPasswordCard: FC<{ onCheck: () => Promise<unknown> }> = ({ onCheck }) => {
   // oxlint-disable-next-line react-doctor/query-mutation-missing-invalidation -- onCheck refetches the sign-in methods, which is all it changes.
   const check = useMutation({ mutationFn: onCheck });

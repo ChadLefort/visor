@@ -27,8 +27,7 @@ private struct HoldToTalk: ViewModifier {
       .onChange(of: pressed) { _, down in
         guard !down else { return }
 
-        // oxlint-disable-next-line visor/comments -- SwiftUI runs onEnded before this task
-        // After `onEnded` has had its turn, so only a cancelled touch is still down here.
+        // oxlint-disable-next-line visor/comments -- SwiftUI runs `onEnded` before this task, so only a cancelled touch is still down here
         Task { if touching { cancel() } }
       }
   }

@@ -19,11 +19,7 @@ const paths = (output: string | undefined) => {
   return output.split('\0').filter(Boolean);
 };
 
-// oxlint-disable-next-line visor/comments -- git add stages a whole file, not the staged part
-/**
- * The staged files `wanted` keeps, split by whether they also have unstaged changes. A fixer that
- * stages its fix again must leave the `partial` ones alone, or it would commit the rest.
- */
+// oxlint-disable-next-line visor/comments -- git add stages a whole file, so a fixer that stages its fix must leave the `partial` ones alone, or it would commit their unstaged changes
 export const stagedFiles = (cwd: string, wanted: (file: string) => boolean) => {
   const unstaged = new Set(paths(git(cwd, ['diff', '--name-only', '-z'])));
 

@@ -193,8 +193,7 @@ final class KeyMonitor {
         || inLiveTerminal(in: window))
 
     if blockedPlain {
-      // oxlint-disable-next-line visor/comments -- NSMenu keyEquivalent can intercept bare backtick before keyDown
-      // Deliver bare backtick directly to the active text view or terminal so the Panes menu never steals it.
+      // oxlint-disable-next-line visor/comments -- NSMenu can take a bare backtick before keyDown, so it goes straight to the active text view or terminal and the Panes menu never steals it
       if let textView = TextVim.shared.editableTextView(window.firstResponder) {
         let result = handleEditableText(event, in: textView)
 
@@ -398,8 +397,7 @@ final class KeyMonitor {
     return .take
   }
 
-  // oxlint-disable-next-line visor/comments -- AppKit reads Ctrl+I as Tab
-  /// Back and forward keep their keys with nowhere to go, as on the web, so AppKit never reads Ctrl+I as a Tab.
+  // oxlint-disable-next-line visor/comments -- AppKit reads Ctrl+I as Tab, so back and forward keep their keys even with nowhere to go, as on the web
   private static func offered(_ id: String, by commands: KeyCommands) -> Bool {
     history.contains(id) || commands.command(id)?.enabled == true
   }
@@ -578,8 +576,7 @@ extension KeyMonitor {
     return answer
   }
 
-  // oxlint-disable-next-line visor/comments -- SwiftUI refreshes a menu item's key and enabled state only when AppKit is about to open its menu
-  /// A key a menu may own finds its item as the open menu would show it.
+  // oxlint-disable-next-line visor/comments -- SwiftUI refreshes a menu item's key and enabled state only when AppKit is about to open its menu, so a key a menu may own refreshes them first
   private func refreshMenus(for event: NSEvent) {
     guard !event.modifierFlags.isDisjoint(with: [.command, .control]) else { return }
 
@@ -616,8 +613,7 @@ extension KeyMonitor {
     return false
   }
 
-  // oxlint-disable-next-line visor/comments -- NSMenu.performKeyEquivalent delays dispatch with menu-bar highlight and validation
-  /// Handles the sidebar shortcut directly on keyDown so toggling skips menu-bar flash and validation delay.
+  // oxlint-disable-next-line visor/comments -- NSMenu.performKeyEquivalent flashes the menu bar and validates before it dispatches, so the sidebar toggles directly on keyDown
   fileprivate func handleSidebarKey(_ event: NSEvent) -> Answer? {
     guard let commands, !commands.app.signedOut,
       !commands.app.localBackend.starting, !commands.app.localBackend.stopped,

@@ -51,8 +51,7 @@ export type OwnedPages = {
 export type BrowserConfig = Pick<Config, 'chromeEndpoint'> & {
   transport?: CdpTransport;
   workspace?: string;
-  // oxlint-disable-next-line visor/comments -- Chrome runs on the host and reads its files
-  // A sandboxed conversation's browser stays on the web, since Chrome reads files outside its VM.
+  // oxlint-disable-next-line visor/comments -- Chrome runs on the host and reads files outside the VM, so a sandboxed conversation's browser stays on the web
   sandboxed?: boolean;
   owned?: OwnedPages;
   vault?: Vault;
@@ -164,8 +163,7 @@ export const frame = async (cdp: Cdp): Promise<PageFrame> => {
   const deadline = Date.now() + ARRIVING_MS;
   let current = (await frameTree(cdp.send)).frame;
 
-  // oxlint-disable-next-line visor/comments -- what Chrome says of a page before its first document
-  // A page that was just opened has an empty address for a moment.
+  // oxlint-disable-next-line visor/comments -- a page that was just opened has an empty address for a moment, until its first document
   while (current.url === '' && Date.now() < deadline) {
     await Bun.sleep(50);
     current = (await frameTree(cdp.send)).frame;
@@ -197,8 +195,7 @@ const redactor = (privateValues: Set<string>): Scrub => {
   return (value: string) => (pattern ? value.replace(pattern, '[redacted]') : value);
 };
 
-// oxlint-disable-next-line visor/comments -- quoting and cutting both change how a secret is spelled
-/** Quotes the page's own words, with what Visor filled in taken out before anything changes them. */
+// oxlint-disable-next-line visor/comments -- quoting and cutting both change how a secret is spelled, so what Visor filled in is taken out first
 export const quoted = (
   { privateValues }: Pick<Scope, 'privateValues'>,
   words: string,
@@ -822,9 +819,7 @@ export const snapshotPage = async (
     : `${header}\nunchanged since your last snapshot`;
 };
 
-// oxlint-disable-next-line visor/comments -- Chrome draws no frames for a hidden page
-// True once the document has loaded and drawn a frame since, or is hidden and draws none. The timer
-// answers for a shown page that draws nothing, well inside the time Chrome gets to reply.
+// oxlint-disable-next-line visor/comments -- a hidden page draws no frames, so it counts; the timer answers for a shown page that draws nothing, inside Chrome's time to reply
 const PAINTED = `new Promise((resolve) => {
   if (document.readyState !== 'complete') return resolve(false);
   if (document.hidden) return resolve(true);
@@ -983,8 +978,7 @@ export const capture = async (
     return { data, ...(whole ? {} : { note: cutOff }) };
   }
 
-  // oxlint-disable-next-line visor/comments -- how Chrome captures a clip
-  // A clip would resize the view for a moment, which the owner sees when the page is on screen.
+  // oxlint-disable-next-line visor/comments -- a clip would resize the view for a moment, which the owner sees when the page is on screen
   const data = await captureScreenshot(cdp.send, { optimizeForSpeed: true });
 
   await untouched(cdp, scope, current);

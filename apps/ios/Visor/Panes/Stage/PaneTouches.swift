@@ -2,9 +2,7 @@ import SwiftUI
 import UIKit
 import VisorKit
 
-// oxlint-disable-next-line visor/comments -- SwiftUI never hears touches on UIKit's navigation bars
-/// Focuses the pane a finger comes down in before the button under it acts. The recognizer sits on the window and never
-/// recognizes anything, so it takes nothing from the page.
+// oxlint-disable-next-line visor/comments -- SwiftUI never hears touches on UIKit's navigation bars, so this sits on the window, focuses before a button acts and never recognizes
 struct PaneTouches: UIViewRepresentable {
   @Environment(AppModel.self) private var app
 
@@ -12,8 +10,7 @@ struct PaneTouches: UIViewRepresentable {
 
   func updateUIView(_ view: Finder, context: Context) {}
 
-  // oxlint-disable-next-line visor/comments -- composers, sheets and the palette are drawn outside every tab view
-  /// Only a pane's own page is inside a tab view, so a touch on what covers the panes changes nothing.
+  // oxlint-disable-next-line visor/comments -- composers, sheets and the palette are drawn outside every tab view, so a touch on what covers the panes changes nothing
   static func isPage(_ view: UIView?) -> Bool {
     sequence(first: view as UIResponder?, next: { $0?.next }).contains { $0 is UITabBarController }
   }
@@ -95,8 +92,7 @@ struct PaneTouches: UIViewRepresentable {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- focusing a pane ends typing, so it has to come before a field takes the keyboard
-/// Reports a finger as it comes down on something of a pane's that isn't in its page, which `PaneTouches` leaves alone.
+// oxlint-disable-next-line visor/comments -- focusing a pane ends typing, so what `PaneTouches` leaves alone reports a finger as it lands, before a field takes the keyboard
 struct PaneTouch: UIGestureRecognizerRepresentable {
   let landed: () -> Void
 

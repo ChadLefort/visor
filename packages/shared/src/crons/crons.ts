@@ -247,8 +247,7 @@ export const SKIPPED_WITH_REASON = 'Skipped';
 export const cronRunLabel = ({ status, error }: CronRun) =>
   status === 'skipped' && error ? SKIPPED_WITH_REASON : CRON_RUN_LABELS[status];
 
-// oxlint-disable-next-line visor/comments -- skip error meaning comes from the cron runner
-// A skip with a reason lost its linked todo or event; one without just had a script with nothing to say.
+// oxlint-disable-next-line visor/comments -- a skip with a reason lost its linked todo or event; one without just had a script with nothing to say
 export const cronRunFailed = ({ status, error }: CronRun) =>
   status === 'failed' || status === 'missed' || (status === 'skipped' && Boolean(error));
 

@@ -1,7 +1,6 @@
 import AppKit
 
-// oxlint-disable-next-line visor/comments -- https://developer.apple.com/documentation/appkit/nsdocktileplugin
-/// The Dock loads this from the app to draw its icon while it isn't running.
+// oxlint-disable-next-line visor/comments -- the Dock loads this to draw the app's icon while it isn't running: https://developer.apple.com/documentation/appkit/nsdocktileplugin
 @objc(VisorDockTilePlugIn)
 final class DockTilePlugIn: NSObject, NSDockTilePlugIn {
   private let icon = SavedDockIcon(app: DockTilePlugIn.app ?? "")
