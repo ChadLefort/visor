@@ -1,12 +1,6 @@
-import { isChat } from '../chats/ticket';
+import { isChat, WAITING_WORDS } from '../chats/ticket';
 import type { Ticket, TicketStatus } from '../chats/ticket';
-import {
-  ADD_RUN,
-  onInstance,
-  RUN_STATE_LABELS,
-  runsWaitingReason,
-  runWaitingWords,
-} from './orchestration';
+import { ADD_RUN, onInstance, RUN_STATE_LABELS, runsWaitingReason } from './orchestration';
 import type { Run } from './orchestration';
 
 type RunState = Run['state'];
@@ -31,7 +25,7 @@ export const runStatus = (
   if (run.state === 'moved') return { status: 'stopped', label: movedWords(run) };
 
   return run.state === 'waiting' && run.waiting
-    ? { status: RUN_STATUS.waiting.status, label: sentence(runWaitingWords(run.waiting)) }
+    ? { status: RUN_STATUS.waiting.status, label: sentence(WAITING_WORDS[run.waiting]) }
     : RUN_STATUS[run.state];
 };
 
@@ -41,7 +35,7 @@ const stateWords = (run: Run) => {
   if (run.state === 'working') return undefined;
 
   return run.state === 'waiting'
-    ? runWaitingWords(run.waiting ?? 'question')
+    ? WAITING_WORDS[run.waiting ?? 'question']
     : RUN_STATE_LABELS[run.state];
 };
 
@@ -79,7 +73,7 @@ export const runRowStatus = (run: Ticket): { status: TicketStatus; label?: strin
 };
 
 export const runOfLabel = ({ runOf }: Pick<Ticket, 'runOf'>) =>
-  runOf && `a run of ${runOf.summary}${runOf.instance ? ` on ${runOf.instance.name}` : ''}`;
+  runOf && `a run of ${runOf.summary}${onInstance(runOf.instance)}`;
 
 export const canStopRun = ({ state }: Pick<Run, 'state'>) =>
   state === 'working' || state === 'waiting';

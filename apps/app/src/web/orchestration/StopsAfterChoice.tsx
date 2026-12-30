@@ -1,9 +1,6 @@
-import {
-  defaultStopsAfter,
-  opensPullRequest,
-  stopStages,
-} from '@visor/shared/workflow/orchestration';
+import { defaultStopsAfter, opensPullRequest } from '@visor/shared/workflow/orchestration';
 import type { SplitLine } from '@visor/shared/workflow/orchestration';
+import { enabledStages } from '@visor/shared/workflow/workflow-config';
 import { Flag, GitPullRequest } from 'lucide-react';
 import type { FC } from 'react';
 
@@ -31,7 +28,7 @@ export const StopsAfterChoice: FC<StopsAfterChoiceProps> = ({ line, home, onChan
       <ChoiceChip
         label={`Stops after, for ${line.title}`}
         icon={<Flag size={14} aria-hidden="true" />}
-        choices={stopStages(workflow).map((stage) => ({
+        choices={enabledStages(workflow).map((stage) => ({
           id: stage.id,
           name: `Stops after ${stage.name}`,
         }))}

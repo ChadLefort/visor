@@ -1,10 +1,9 @@
-import { needsOwnerDecision, stageNameOf } from '../chats/ticket';
+import { needsOwnerDecision, stageNameOf, WAITING_WORDS } from '../chats/ticket';
 import type { Ticket, TicketState } from '../chats/ticket';
 import type { Dashboard } from '../home/dashboard';
 import { conversationPage } from '../navigation/web-shell';
 import { isRexNoticePath } from '../rex/rex';
 import { isTicketKey } from '../tasks/local-tasks';
-import { runWaitingWords } from '../workflow/orchestration';
 
 export type NotificationTarget = { ticket: string };
 
@@ -36,7 +35,7 @@ const notice = (ticket: TicketState, stage: string): TaskNotice | undefined => {
     return {
       ...base,
       id: `${ticket.key}:runs:${(ticket.runsWaiting ?? []).map((each) => `${each.key}:${each.kind}:${each.since ?? ''}`).join(',')}`,
-      ...wording(ticket, 'Waiting for you', `${run.summary} ${runWaitingWords(run.kind)}`),
+      ...wording(ticket, 'Waiting for you', `${run.summary} ${WAITING_WORDS[run.kind]}`),
     };
   }
 

@@ -1,6 +1,7 @@
 import * as z from 'zod/mini';
 
 import { GITHUB_LOGIN } from '../github/github';
+import { tryParseJson } from '../try-parse';
 import { isDateString } from '../wire';
 import { ProviderIdSchema } from './model-preferences';
 import { limitResetText } from './usage-labels';
@@ -256,13 +257,9 @@ export const UsageAccountsSchema = z.looseObject({
 export type UsageAccounts = z.infer<typeof UsageAccountsSchema>;
 
 export const parseUsageAccounts = (text: string): UsageAccounts => {
-  try {
-    const parsed = UsageAccountsSchema.safeParse(JSON.parse(text));
+  const parsed = UsageAccountsSchema.safeParse(tryParseJson(text));
 
-    return parsed.success ? parsed.data : {};
-  } catch {
-    return {};
-  }
+  return parsed.success ? parsed.data : {};
 };
 
 /** GitHub's summary of an organization's Copilot billing, which only its owners and billing managers read. */
@@ -580,23 +577,8 @@ const shownAccount = (account: ProviderUsageAccount): ProviderUsageShownAccount 
   };
 };
 
-export const providerUsageSnapshot = (
-  read: ProviderUsageRead,
-  modelId?: string,
-): ProviderUsageSnapshot => {
-  const limits = read.account?.status === 'success' ? read.account.limits : [];
-  const primary = primaryLimit(limits, modelId);
-
-  return {
-    ...read,
-    account: read.account && shownAccount(read.account),
-    meters: metered(limits, modelId).map(meterOf),
-    primary: primary ? meterOf(primary) : null,
-  };
-};
-
 export const selectModelUsage = (
-  snapshot: ProviderUsageSnapshot,
+  snapshot: Omit<ProviderUsageSnapshot, 'meters' | 'primary'>,
   modelId?: string,
 ): ProviderUsageSnapshot => {
   const limits = snapshot.account?.status === 'success' ? snapshot.account.limits : [];
@@ -608,3 +590,9 @@ export const selectModelUsage = (
     primary: primary ? meterOf(primary) : null,
   };
 };
+
+export const providerUsageSnapshot = (
+  read: ProviderUsageRead,
+  modelId?: string,
+): ProviderUsageSnapshot =>
+  selectModelUsage({ ...read, account: read.account && shownAccount(read.account) }, modelId);

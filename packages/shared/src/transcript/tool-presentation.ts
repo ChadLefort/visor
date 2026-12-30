@@ -6,7 +6,8 @@ import type { Message } from '../chats/transcript';
 import { withoutTerminalEscapes } from '../terminal/terminal-escapes';
 import { callLabel, mcpToolParts, TOOL_NAMES, toolInfo } from '../tools/tool-catalog';
 import { editStats, failureLine } from '../tools/tool-summary';
-import { JsonObjectSchema, MAX_PARSE_LENGTH } from '../wire';
+import { tryParseJson } from '../try-parse';
+import { JsonObjectSchema } from '../wire';
 import { plainText } from './plain-text';
 import { readableOutput } from './readable-output';
 import {
@@ -17,18 +18,6 @@ import {
   splitDiagnostics,
 } from './tool-details';
 import type { SubjectParts } from './tool-details';
-
-const parse = (text: string): unknown => {
-  if (text.length > MAX_PARSE_LENGTH) {
-    return text;
-  }
-
-  try {
-    return JSON.parse(text);
-  } catch {
-    return text;
-  }
-};
 
 const short = (text: string) => {
   const line = withoutTerminalEscapes(text.slice(0, 2000)).replaceAll(/\s+/g, ' ').trim();
@@ -190,8 +179,7 @@ export const toolPresentation = (
   expanded = true,
   stages: readonly TicketStage[] = [],
 ) => {
-  const input = parse(args);
-  const fields = z.parse(FieldsSchema, input);
+  const fields = z.parse(FieldsSchema, tryParseJson(args));
   const skillReader = readsSkill(name, fields.path) ? readSkill : undefined;
   const readable = expanded || error || skillReader ? readableOutput(output, name) : '';
   const skill = skillReader?.(readable, String(fields.path));

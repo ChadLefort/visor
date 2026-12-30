@@ -185,7 +185,7 @@ export const RemoteWaitingSchema = z.object({
 
 export type RemoteWaiting = z.infer<typeof RemoteWaitingSchema>;
 
-const WAITING_WORDS: Record<LinkedWaiting, string> = {
+export const WAITING_WORDS: Record<LinkedWaiting, string> = {
   question: 'asks a question',
   approval: 'needs your approval',
   blocked: 'is blocked',

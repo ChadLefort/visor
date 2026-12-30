@@ -10,10 +10,9 @@ import {
   opensPullRequest,
   runWorkflows,
   stoppedAfter,
-  stopStages,
 } from './orchestration';
 import lineIdCases from './split-line-ids.fixtures.json';
-import { DEFAULT_WORKFLOW, RESEARCH_ONLY_WORKFLOW } from './workflow-config';
+import { DEFAULT_WORKFLOW, enabledStages, RESEARCH_ONLY_WORKFLOW } from './workflow-config';
 import type { NamedWorkflow } from './workflow-config';
 
 const stage = (id: string, rules: Partial<NamedWorkflow['stages'][number]> = {}) => ({
@@ -67,7 +66,7 @@ test("a chat's run stops by default where the workflow's runs hand back, short o
 test("a chat's run can stop after its workflow's own stages, never the split lane's", () => {
   const workflow = workflowOf(true)();
 
-  expect(stopStages(workflow).map((each) => each.id)).toEqual(
+  expect(enabledStages(workflow).map((each) => each.id)).toEqual(
     DEFAULT_WORKFLOW.stages.map((each) => each.id),
   );
   expect(laterStages(workflow, 'review').map((each) => each.id)).toEqual(['publish', 'babysit']);

@@ -1,10 +1,7 @@
 import { RequestError } from '@visor/shared/responses';
-import {
-  defaultStopsAfter,
-  opensPullRequest,
-  stopStages,
-} from '@visor/shared/workflow/orchestration';
+import { defaultStopsAfter, opensPullRequest } from '@visor/shared/workflow/orchestration';
 import type { SplitLine } from '@visor/shared/workflow/orchestration';
+import { enabledStages } from '@visor/shared/workflow/workflow-config';
 import type { WorkflowConfig } from '@visor/shared/workflow/workflow-config';
 
 import type { StoredRun } from './documents';
@@ -14,7 +11,7 @@ export const stopsAfterOf = (
   line: Pick<SplitLine, 'title' | 'stopsAfter'>,
   project: boolean,
 ) => {
-  const stages = stopStages(workflow);
+  const stages = enabledStages(workflow);
 
   if (!project) return stages[0]?.id;
 
@@ -29,7 +26,7 @@ export const stopsAfterOf = (
 };
 
 export const chatRunPlan = (workflow: WorkflowConfig, stopsAfter: string) => {
-  const ids = stopStages(workflow).map((stage) => stage.id);
+  const ids = enabledStages(workflow).map((stage) => stage.id);
 
   return ids.slice(0, ids.indexOf(stopsAfter) + 1);
 };

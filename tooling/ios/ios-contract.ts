@@ -225,7 +225,12 @@ import { PI_FORK_WORDS } from '@visor/shared/chats/pi-handoff';
 import { REMOVAL_WORDS, TASK_CHANGED } from '@visor/shared/chats/removal';
 import { FAILURE_ADVICE } from '@visor/shared/chats/stage-activity';
 import { THINKING_FOLD } from '@visor/shared/chats/thinking';
-import { RUNTIME_LABELS, TICKET_KINDS, TicketStatusSchema } from '@visor/shared/chats/ticket';
+import {
+  RUNTIME_LABELS,
+  TICKET_KINDS,
+  TicketStatusSchema,
+  WAITING_WORDS,
+} from '@visor/shared/chats/ticket';
 import { MessageSchema } from '@visor/shared/chats/transcript';
 import { CHECK_STATE } from '@visor/shared/ci/checks';
 import { RUN_POLL_MS } from '@visor/shared/ci/ci-timing';
@@ -645,7 +650,6 @@ import {
   ADD_RUN,
   CRON_THINKING_LEVEL,
   RUN_STATE_LABELS,
-  RUN_WAITING_WORDS,
   SPLIT_LINE_LIMIT,
   SPLIT_THINKING_LEVEL,
   THIS_INSTANCE,
@@ -1136,7 +1140,7 @@ const GITHUB = {
 
 const runWords = () => ({
   labels: RUN_STATE_LABELS,
-  waiting: RUN_WAITING_WORDS,
+  waiting: WAITING_WORDS,
   unasked: UNASKED_INSTANCE,
   here: THIS_INSTANCE,
   addRun: ADD_RUN,

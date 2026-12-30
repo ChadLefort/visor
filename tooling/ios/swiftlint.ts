@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 
+import { tryParse } from '@visor/shared/try-parse';
 import { z } from 'zod';
 
 import { ROOT } from '../repo';
@@ -89,14 +90,6 @@ const swiftlint = async (args: string[], output: 'inherit' | 'pipe', signal?: Ab
 export const lintSwift = async (files: string[]) =>
   (await swiftlint(['lint', ...files], 'inherit'))?.exitCode ?? 1;
 
-const readJson = (text: string): unknown => {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-};
-
 const Findings = z.array(
   z.object({
     file: z.string(),
@@ -123,7 +116,7 @@ const findingsIn = async ({ files, log }: AnalyzedModule, signal: AbortSignal) =
 
   if (!ran) return undefined;
 
-  const findings = Findings.safeParse(readJson(ran.stdout));
+  const findings = Findings.safeParse(tryParse((): unknown => JSON.parse(ran.stdout)));
   const read = Number(ran.stderr.match(/ in (\d+) files?\./)?.[1] ?? 0);
 
   if (!findings.success) {

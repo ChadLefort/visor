@@ -1,6 +1,6 @@
 import * as z from 'zod/mini';
 
-import { LinkedWaitingSchema, RUN_STATES, RunPeerSchema } from '../chats/ticket';
+import { LinkedWaitingSchema, RUN_STATES, RunPeerSchema, WAITING_WORDS } from '../chats/ticket';
 import type { Ticket } from '../chats/ticket';
 import { ModelChoiceSchema } from '../models/model-options';
 import type { ThinkingLevel } from '../models/model-options';
@@ -119,13 +119,6 @@ export const SplitSchema = z.object({
 
 export type Split = z.infer<typeof SplitSchema>;
 
-export const RUN_WAITING_WORDS = {
-  question: 'asks a question',
-  approval: 'needs your approval',
-  blocked: 'is blocked',
-  failure: 'hit an error',
-} as const;
-
 export const RUN_STATE_LABELS = {
   working: 'Working',
   waiting: 'Waiting for you',
@@ -135,8 +128,6 @@ export const RUN_STATE_LABELS = {
   moved: 'Moved',
 } as const satisfies Record<(typeof RUN_STATES)[number], string>;
 
-export const runWaitingWords = (kind: keyof typeof RUN_WAITING_WORDS) => RUN_WAITING_WORDS[kind];
-
 export const onInstance = (instance?: { name: string }) => (instance ? ` on ${instance.name}` : '');
 
 export const runsWaitingReason = ({ runsWaiting }: Pick<Ticket, 'runsWaiting'>) => {
@@ -144,7 +135,7 @@ export const runsWaitingReason = ({ runsWaiting }: Pick<Ticket, 'runsWaiting'>) 
 
   if (!first) return undefined;
 
-  const reason = `${first.summary}${onInstance(first.instance)} ${runWaitingWords(first.kind)}`;
+  const reason = `${first.summary}${onInstance(first.instance)} ${WAITING_WORDS[first.kind]}`;
 
   return rest.length ? `${reason} and ${rest.length} more` : reason;
 };
@@ -205,8 +196,6 @@ export const canCombine = (run: RunStop & { branch?: string }) =>
 export const stoppedAfter = (run: { stopsAfter?: string; stoppedAt?: string }) =>
   run.stoppedAt ?? run.stopsAfter;
 
-export const stopStages = (workflow: WorkflowConfig) => enabledStages(workflow);
-
 const NamedSchema = z.object({ id: z.string(), name: z.string() });
 
 export const RunWorkflowsSchema = z.object({
@@ -227,7 +216,7 @@ export const runWorkflows = (settings: WorkflowSettings): RunWorkflows => {
   return {
     workflows: workflowChoices(settings).map(({ id, name }) => {
       const workflow = of(id === DEFAULT_WORKFLOW_ID ? undefined : id);
-      const stops = stopStages(workflow).map((stage) => ({ id: stage.id, name: stage.name }));
+      const stops = enabledStages(workflow).map((stage) => ({ id: stage.id, name: stage.name }));
 
       return {
         id,
@@ -243,7 +232,7 @@ export const runWorkflows = (settings: WorkflowSettings): RunWorkflows => {
 };
 
 export const defaultStopsAfter = (workflow: WorkflowConfig) => {
-  const stages = stopStages(workflow);
+  const stages = enabledStages(workflow);
   const publish = stages.findIndex((stage) => stage.requiresPullRequest);
   const after = runStages({ ...workflow, stages: withSplitLane(workflow.stages) }).at(-1)?.id;
   const at = stages.findIndex((stage) => stage.id === after);
@@ -254,16 +243,16 @@ export const defaultStopsAfter = (workflow: WorkflowConfig) => {
 };
 
 const stopIndex = (workflow: WorkflowConfig, id: string) =>
-  stopStages(workflow).findIndex((stage) => stage.id === id);
+  enabledStages(workflow).findIndex((stage) => stage.id === id);
 
 export const opensPullRequest = (workflow: WorkflowConfig, stage: string) => {
-  const first = stopStages(workflow).findIndex((each) => each.requiresPullRequest);
+  const first = enabledStages(workflow).findIndex((each) => each.requiresPullRequest);
 
   return first !== -1 && stopIndex(workflow, stage) >= first;
 };
 
 export const laterStages = (workflow: WorkflowConfig, stage: string) =>
-  stopStages(workflow).slice(stopIndex(workflow, stage) + 1);
+  enabledStages(workflow).slice(stopIndex(workflow, stage) + 1);
 
 export const stopName = (workflow: WorkflowConfig, id: string) =>
   findStage(workflow, id)?.name ?? id;

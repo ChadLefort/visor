@@ -2,16 +2,10 @@ import * as z from 'zod/mini';
 
 import { JIRA_BROWSE_PATH } from '../jira/jira-panel';
 import { CHAT_ID, isTaskKey, LOCAL_TASK_ID } from '../tasks/local-tasks';
-import { ExternalLinkSchema, plainText } from './external-links';
+import { ExternalLinkSchema, isGithubRepository, plainText } from './external-links';
 import type { ExternalLink } from './external-links';
 
 export const CI_LOG_MAX_BYTES = 8 * 1024 * 1024;
-
-const isRepository = (value: string) =>
-  /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(value) &&
-  value.split('/').every((part) => !part.startsWith('-') && part !== '.' && part !== '..');
-
-const repositoryName = plainText(160).check(z.refine(isRepository));
 
 export const TicketExternalLinksSchema = z.strictObject({
   ticketId: plainText(200).check(z.minLength(1), z.refine(isTaskKey)),
@@ -24,15 +18,12 @@ export const TicketExternalLinksSchema = z.strictObject({
 
 export type TicketExternalLinks = z.infer<typeof TicketExternalLinksSchema>;
 
-const onGithub = (link: ExternalLink, repo: string, paths: string[]) => {
+const onGithub = (link: ExternalLink, repo: string) => {
   if (link.state === 'unavailable') return true;
 
   const url = new URL(link.url);
 
-  return (
-    url.hostname === 'github.com' &&
-    paths.some((path) => url.pathname.toLowerCase() === `/${repo}${path}`.toLowerCase())
-  );
+  return url.hostname === 'github.com' && url.pathname.toLowerCase() === `/${repo}`.toLowerCase();
 };
 
 const jiraPathMatches = (ticketId: string, path: string) =>
@@ -46,7 +37,7 @@ const pullLinksMatch = ({ github, repository }: TicketExternalLinks) => {
 
     const repo = new URL(repository.url).pathname.slice(1);
 
-    return z.validate(repositoryName, repo) && onGithub(repository, repo, ['']);
+    return isGithubRepository(repo) && onGithub(repository, repo);
   }
 
   const url = new URL(github.url);
@@ -55,9 +46,9 @@ const pullLinksMatch = ({ github, repository }: TicketExternalLinks) => {
   return (
     url.hostname === 'github.com' &&
     repo !== undefined &&
-    z.validate(repositoryName, repo) &&
+    isGithubRepository(repo) &&
     Number.isSafeInteger(Number(number)) &&
-    onGithub(repository, repo, [''])
+    onGithub(repository, repo)
   );
 };
 

@@ -1,10 +1,7 @@
-import {
-  defaultStopsAfter,
-  opensPullRequest,
-  stopStages,
-} from '@visor/shared/workflow/orchestration';
+import { defaultStopsAfter, opensPullRequest } from '@visor/shared/workflow/orchestration';
 import type { SplitLine } from '@visor/shared/workflow/orchestration';
 import type { WorkflowsForRuns } from '@visor/shared/workflow/run-workflows';
+import { enabledStages } from '@visor/shared/workflow/workflow-config';
 
 import { splitTitle, titledText } from '../window/titled-text';
 
@@ -36,7 +33,7 @@ export const partPlan = (line: SplitLine, { workflows, home, chat }: PlanOptions
   if (!chat || !project) return { workflow, stops: [] };
 
   const config = workflows.of(id);
-  const stops = stopStages(config);
+  const stops = enabledStages(config);
   const after = line.stopsAfter ?? defaultStopsAfter(config);
 
   return {

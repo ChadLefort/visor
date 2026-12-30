@@ -2,8 +2,9 @@ import { useRun } from '@visor/cli-shared/hooks/useRun';
 import { Picker } from '@visor/cli-shared/popup/Picker';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
-import { defaultStopsAfter, stopStages } from '@visor/shared/workflow/orchestration';
+import { defaultStopsAfter } from '@visor/shared/workflow/orchestration';
 import type { Run } from '@visor/shared/workflow/orchestration';
+import { enabledStages } from '@visor/shared/workflow/workflow-config';
 import { useState } from 'react';
 
 import type { ConversationActions } from '../backend/actions';
@@ -23,7 +24,7 @@ const useStops = (project?: string) => {
   const workflows = useRunWorkflows(true);
   const [chosen, setChosen] = useState<string>();
   const workflow = workflows?.of(workflows.projectWorkflow(project));
-  const stops = workflow ? stopStages(workflow) : [];
+  const stops = workflow ? enabledStages(workflow) : [];
   const after = chosen ?? (workflow && defaultStopsAfter(workflow));
 
   return { stops, stop: stops.find(({ id }) => id === after), chosen, setChosen };

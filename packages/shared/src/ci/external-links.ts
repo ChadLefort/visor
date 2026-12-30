@@ -10,8 +10,9 @@ export const plainText = (limit = 2048) =>
     z.refine((value) => !CONTROL.test(value)),
   );
 
-const isSafeExternalUrl = (value: string) => {
+export const httpsUrl = (value: unknown) => {
   if (
+    typeof value !== 'string' ||
     value.length > 2048 ||
     CONTROL.test(value) ||
     /[\s\\?#%]/u.test(value) ||
@@ -19,19 +20,15 @@ const isSafeExternalUrl = (value: string) => {
     value.includes('/../') ||
     value.includes('/./')
   ) {
-    return false;
+    return undefined;
   }
 
   const url = webUrl(value);
 
-  return Boolean(
-    url?.protocol === 'https:' &&
-    url.hostname.includes('.') &&
-    !url.port &&
-    !url.search &&
-    !url.hash,
-  );
+  return url && url.hostname.includes('.') && !url.port ? url : undefined;
 };
+
+const isSafeExternalUrl = (value: string) => httpsUrl(value) !== undefined;
 
 export const ExternalLinkSchema = z.discriminatedUnion('state', [
   z.strictObject({
@@ -49,39 +46,6 @@ export const isGithubRepository = (repository: string) =>
   repository.split('/').every((part) => !part.startsWith('-') && part !== '.' && part !== '..');
 
 export const unavailableLink = (reason: string): ExternalLink => ({ state: 'unavailable', reason });
-
-export const httpsUrl = (value: unknown) => {
-  if (
-    typeof value !== 'string' ||
-    value.length > 2048 ||
-    /[\s\p{Cc}\p{Cf}\\?#%]/u.test(value) ||
-    !/^https:\/\/[^/@]+(?:\/|$)/.test(value)
-  ) {
-    return undefined;
-  }
-
-  try {
-    const url = new URL(value);
-
-    if (
-      url.protocol !== 'https:' ||
-      url.username ||
-      url.password ||
-      url.search ||
-      url.hash ||
-      url.port ||
-      !url.hostname.includes('.') ||
-      value.includes('/../') ||
-      value.includes('/./')
-    ) {
-      return undefined;
-    }
-
-    return url;
-  } catch {
-    return undefined;
-  }
-};
 
 export const githubLink = (
   value: unknown,

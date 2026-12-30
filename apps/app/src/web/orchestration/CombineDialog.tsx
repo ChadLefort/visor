@@ -1,5 +1,6 @@
-import { defaultStopsAfter, stopStages } from '@visor/shared/workflow/orchestration';
+import { defaultStopsAfter } from '@visor/shared/workflow/orchestration';
 import type { Run } from '@visor/shared/workflow/orchestration';
+import { enabledStages } from '@visor/shared/workflow/workflow-config';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { Check, Flag } from 'lucide-react';
 import { useState } from 'react';
@@ -32,7 +33,7 @@ const StopChoice: FC<StopChoiceProps> = ({ project, value, onChange }) => {
       <ChoiceChip
         label="Stops after"
         icon={<Flag size={14} aria-hidden="true" />}
-        choices={stopStages(workflow).map(({ id, name }) => ({ id, name }))}
+        choices={enabledStages(workflow).map(({ id, name }) => ({ id, name }))}
         value={value ?? defaultStopsAfter(workflow) ?? ''}
         onChange={onChange}
       />

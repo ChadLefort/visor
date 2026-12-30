@@ -64,18 +64,6 @@ const bundleHashes = (files: Readonly<Record<string, string>>) => {
   return hashes;
 };
 
-const hashesMatch = (
-  left: Readonly<Record<string, string>>,
-  right: Readonly<Record<string, string>>,
-) => {
-  const leftKeys = Object.keys(left).sort();
-  const rightKeys = Object.keys(right).sort();
-
-  if (leftKeys.length !== rightKeys.length) return false;
-
-  return leftKeys.every((key, index) => key === rightKeys[index] && left[key] === right[key]);
-};
-
 const validateBundle = (bundle: SkillBundle) => {
   if (!SKILL_NAME_PATTERN.test(bundle.name)) {
     throw new Error(`Invalid skill name: ${bundle.name}`);
@@ -343,11 +331,11 @@ const inspectSkill = async (
 
     const expected = bundleHashes(bundle.files);
 
-    if (hashesMatch(walked.hashes, expected)) {
+    if (Bun.deepEquals(walked.hashes, expected)) {
       return { ...item, status: 'current', installed: true };
     }
 
-    if (hashesMatch(walked.hashes, manifest.manifest.files)) {
+    if (Bun.deepEquals(walked.hashes, manifest.manifest.files)) {
       return (manifest.manifest.bundleVersion ?? 0) > (bundle.version ?? 0)
         ? { ...item, status: 'current', installed: true, installedNewer: true }
         : { ...item, status: 'outdated', installed: true };
@@ -548,6 +536,12 @@ const runSkillMutation = async (
   };
 };
 
+const forced = (
+  force: boolean,
+  action: PlannedSkillStep['action'],
+  refusal: Required<Omit<PlannedSkillStep, 'apply'>>,
+): PlannedSkillStep => (force ? { action, apply: true } : { ...refusal, apply: false });
+
 const planSetupAction = (current: SkillStatusItem, force: boolean): PlannedSkillStep => {
   switch (current.status) {
     case 'missing':
@@ -557,45 +551,30 @@ const planSetupAction = (current: SkillStatusItem, force: boolean): PlannedSkill
     case 'current':
       if (!current.installedNewer) return { action: 'unchanged', apply: false };
 
-      return force
-        ? { action: 'updated', apply: true }
-        : {
-            action: 'unchanged',
-            apply: false,
-            reason: 'A newer visor installed this copy; pass --force to replace it.',
-          };
+      return forced(force, 'updated', {
+        action: 'unchanged',
+        reason: 'A newer visor installed this copy; pass --force to replace it.',
+      });
     case 'linked':
-      return force
-        ? { action: 'replaced', apply: true }
-        : {
-            action: 'unchanged',
-            apply: false,
-            reason: 'Symlink left alone; pass --force to replace.',
-          };
+      return forced(force, 'replaced', {
+        action: 'unchanged',
+        reason: 'Symlink left alone; pass --force to replace.',
+      });
     case 'modified':
-      return force
-        ? { action: 'updated', apply: true }
-        : {
-            action: 'conflict',
-            apply: false,
-            reason: 'Edited since install; pass --force to replace.',
-          };
+      return forced(force, 'updated', {
+        action: 'conflict',
+        reason: 'Edited since install; pass --force to replace.',
+      });
     case 'foreign':
-      return force
-        ? { action: 'replaced', apply: true }
-        : {
-            action: 'conflict',
-            apply: false,
-            reason: 'Already exists and was not installed by Visor; pass --force to replace.',
-          };
+      return forced(force, 'replaced', {
+        action: 'conflict',
+        reason: 'Already exists and was not installed by Visor; pass --force to replace.',
+      });
     case 'unreadable':
-      return force
-        ? { action: 'replaced', apply: true }
-        : {
-            action: 'conflict',
-            apply: false,
-            reason: current.error ?? 'Could not read existing entry; pass --force to replace.',
-          };
+      return forced(force, 'replaced', {
+        action: 'conflict',
+        reason: current.error ?? 'Could not read existing entry; pass --force to replace.',
+      });
   }
 };
 
@@ -618,13 +597,10 @@ const planRemoveAction = (current: SkillStatusItem, force: boolean): PlannedSkil
     case 'outdated':
       return { action: 'removed', apply: true };
     case 'modified':
-      return force
-        ? { action: 'removed', apply: true }
-        : {
-            action: 'conflict',
-            apply: false,
-            reason: 'Edited since install; pass --force to remove.',
-          };
+      return forced(force, 'removed', {
+        action: 'conflict',
+        reason: 'Edited since install; pass --force to remove.',
+      });
     case 'linked':
       return { action: 'skipped', apply: false, reason: 'Symlink was not installed by Visor.' };
     case 'foreign':

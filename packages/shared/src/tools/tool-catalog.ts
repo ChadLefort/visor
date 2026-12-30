@@ -1,6 +1,7 @@
 import * as z from 'zod/mini';
 
 import { mirrorKeys, objectKeys, ownKey } from '../object-keys';
+import { tryParseJson } from '../try-parse';
 
 export const MCP_TIERS = ['read', 'act', 'automation'] as const;
 
@@ -368,13 +369,7 @@ export const writesFile = (name: string, args: { readonly [key: string]: unknown
 
 const ArgumentsSchema = z.record(z.string(), z.unknown());
 
-const callArguments = (args: string | undefined) => {
-  try {
-    return ArgumentsSchema.safeParse(JSON.parse(args ?? '')).data;
-  } catch {
-    return undefined;
-  }
-};
+const callArguments = (args = '') => ArgumentsSchema.safeParse(tryParseJson(args)).data;
 
 export const callAction = (args: string | undefined) => {
   const action = callArguments(args)?.action;
