@@ -17,7 +17,7 @@ Settings has one page per section, grouped in the sidebar. The pictures here sho
 | Advanced      | [Backups](/docs/install/data/#backups), Advanced (listen address, ports, browser address, Orchestrator, updates and error reports) |
 | About         | [Help](#help)                                                                                                                      |
 
-`/settings` opens the first section, or the section list on a phone. Image generation appears only in builds that include its sign-in. Background and Browser's **Let linked instances use this computer's browser pane** ([which shares the pane](/docs/settings/desktop/#chats-from-linked-instances)) appear only in the Linux app, on its own backend.
+`/settings` opens the first section, or the section list on a phone. Image generation appears only in builds that include its sign-in. Background appears only in the Linux app, on its own backend.
 
 The Mac app has the same groups and opens on the page you last used. It differs in these:
 

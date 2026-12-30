@@ -105,7 +105,7 @@ On macOS, System default opens projects in Finder and files in the default text 
 
 Click the globe button or press ⌘B to open a conversation's browser pane. In the Mac app, doing it again moves to the pane, or closes the pane and its tabs if you're already in it. **Reopen Closed Pane** (⌘⇧T) brings the tabs back and reloads them.
 
-In the Linux app, the button and the key hide the pane and show it again. Hiding it preserves open pages, sign-ins and scroll position; closing it with X clears the tabs while keeping sign-ins. Linked instances' chats can also use this pane when enabled ([chats from linked instances](#chats-from-linked-instances)). To connect a tab in your own Chrome browser instead, see the [browser extension](/docs/using/browser-extension/).
+In the Linux app, the button and the key hide the pane and show it again. Hiding it preserves open pages, sign-ins and scroll position; closing it with X clears the tabs while keeping sign-ins. To connect a tab in your own Chrome browser instead, see the [browser extension](/docs/using/browser-extension/).
 
 The pane supports multiple tabs, `window.open` and `window.close()` (only for script-opened tabs), and developer tools via the wrench button (the code button in the Linux app).
 
@@ -182,25 +182,7 @@ In the Linux app, sign-ins persist on disk by profile:
 
 While the native Mac app shows a [linked instance](/docs/settings/instances/), that instance can see and use every tab open in the app's browser, including sites you're signed in to. There's no switch for it, so link only instances you trust that far.
 
-The Linux app limits it. There, **Let linked instances use this computer's browser pane** in Settings, Browser lets a linked instance's chats open a browser pane in this window. It's off by default, and works only on the app's own backend.
-
-With it on, the remote agent drives the pane over the link without accessing this computer's DevTools port or cookies. Each remote instance and chat gets its own isolated profile, with these limits:
-
-- Opens only `http` and `https` URLs, blocking local files and loopback addresses (`localhost`, `*.localhost`, `127.0.0.0/8`, `0.0.0.0`, `::`, `::1`, including IPv4-mapped IPv6), and names this computer resolves to one. Navigating to a blocked address stops agent access.
-- Agents can't fill credentials or vault logins, and simulator/emulator tools stay on the remote instance.
-- Screenshots may arrive as compressed JPEGs to fit the link.
-- The pointer and camera capture buttons are hidden.
-- Popups can't message opener frames.
-- A toolbar badge shows the remote instance's icon and color and lights up for 5 seconds when the agent acts.
-- Signing out clears only that chat's profile.
-
-The pane can take up to 2 seconds to appear after opening a remote chat. When the chat isn't open in this window, the remote agent falls back to its own Chrome debugging address. Once open on another computer, a chat's pane stays there. With the setting off, clicking the globe links to this computer's Settings switch.
-
-Known limits:
-
-- A DNS name that changes its answer between Visor's check and the pane's own lookup can still reach loopback.
-- Any page shown in the window can open a pane in any profile and read its sign-in state; this setting doesn't change that.
-- Deleting a remote chat doesn't clear its local pane profile.
+The Linux app's pane opens only for chats on its own backend. A linked instance's agents use their own Chrome debugging address or a [connected tab](/docs/using/browser-extension/) instead.
 
 ## Licenses
 
