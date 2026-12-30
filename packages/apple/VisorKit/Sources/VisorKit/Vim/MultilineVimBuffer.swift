@@ -126,7 +126,7 @@ struct MultilineVimBuffer {
 
     switch kind {
     case "w":
-      return wordObject(at: cursor, around: around)
+      return PromptLine(text).wordObject(at: min(max(cursor, 0), max(0, units.count - 1)), around: around)
     case "\"", "'", "`":
       guard let quote = kind?.utf16.first else { return nil }
 
@@ -150,13 +150,22 @@ struct MultilineVimBuffer {
     }
   }
 
-  func lineDeletionRange(from cursor: Int, count: Int) -> (from: Int, to: Int, cursor: Int, yanked: String) {
+  func rows(at cursor: Int, count: Int) -> [(start: Int, end: Int)] {
     let lines = lineRanges()
     let clamped = min(max(cursor, 0), max(0, units.count - 1))
-    let startRow = lines.firstIndex { clamped >= $0.start && clamped <= $0.end } ?? 0
-    let endRow = min(lines.count - 1, startRow + max(1, count) - 1)
-    let firstStart = lines[startRow].start
-    let lastEnd = lines[endRow].end
+    let first = lines.firstIndex { clamped >= $0.start && clamped <= $0.end } ?? 0
+
+    return Array(lines[first...].prefix(max(1, count)))
+  }
+
+  func rowSpan(at cursor: Int, count: Int) -> (from: Int, to: Int) {
+    let rows = rows(at: cursor, count: count)
+
+    return (rows.first?.start ?? 0, rows.last?.end ?? units.count)
+  }
+
+  func lineDeletionRange(from cursor: Int, count: Int) -> (from: Int, to: Int, cursor: Int, yanked: String) {
+    let (firstStart, lastEnd) = rowSpan(at: cursor, count: count)
     let yanked = slice(firstStart, lastEnd)
 
     if lastEnd < units.count {
@@ -164,9 +173,7 @@ struct MultilineVimBuffer {
     }
 
     if firstStart > 0 {
-      let previousStart = lines[max(0, startRow - 1)].start
-
-      return (firstStart - 1, lastEnd, previousStart, yanked)
+      return (firstStart - 1, lastEnd, lineBounds(at: firstStart - 1).start, yanked)
     }
 
     return (0, units.count, 0, yanked)
@@ -190,31 +197,6 @@ struct MultilineVimBuffer {
     }
 
     return (low, min(units.count, high + 1))
-  }
-
-  private func wordObject(at cursor: Int, around: Bool) -> (from: Int, to: Int) {
-    guard !units.isEmpty else { return (0, 0) }
-
-    let clamped = min(max(cursor, 0), units.count - 1)
-    let group = charKind(units[clamped])
-    var from = clamped
-    var to = clamped
-
-    while from > 0, charKind(units[from - 1]) == group { from -= 1 }
-
-    while to < units.count, charKind(units[to]) == group { to += 1 }
-
-    if !around { return (from, to) }
-
-    let after = to
-
-    while to < units.count, charKind(units[to]) == 0 { to += 1 }
-
-    if to == after {
-      while from > 0, charKind(units[from - 1]) == 0 { from -= 1 }
-    }
-
-    return (from, to)
   }
 
   private func quoteObject(_ quote: UInt16, at cursor: Int, around: Bool) -> (from: Int, to: Int)? {
@@ -339,16 +321,4 @@ struct MultilineVimBuffer {
   private func isBlank(_ unit: UInt16) -> Bool { unit == 0x20 || unit == 0x09 }
 
   private func isDigit(_ unit: UInt16) -> Bool { unit >= 0x30 && unit <= 0x39 }
-
-  private func charKind(_ unit: UInt16) -> Int {
-    if unit == 0x20 || unit == 0x09 || unit == 0x0A || unit == 0x0D { return 0 }
-
-    if (unit >= 0x30 && unit <= 0x39) || (unit >= 0x41 && unit <= 0x5A) || (unit >= 0x61 && unit <= 0x7A)
-      || unit == 0x5F
-    {
-      return 1
-    }
-
-    return 2
-  }
 }

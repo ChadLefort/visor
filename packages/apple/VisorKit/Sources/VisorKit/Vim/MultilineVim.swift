@@ -11,7 +11,7 @@ public struct MultilineVimMemory: Equatable, Sendable {
   public var registerLinewise = false
   public var lastFind: Find?
   public var desiredColumn: Int?
-  public var lastEditKeys: [String] = []
+  public var lastEditKeys = ""
   public var lastInsertedText = ""
 
   public init() {}
@@ -89,97 +89,52 @@ public enum MultilineVim {
       return repeatLastEdit(on: state, memory: &memory)
     }
 
-    if let parsed = parseNormal(typed) {
-      if parsed.waiting { return state.waiting(typed) }
+    let command = PromptCommand(typed, operations: operations)
 
-      return runNormal(parsed, typed: typed, on: state, buffer: buffer, memory: &memory)
-    }
+    if isWaiting(command, typed: typed) { return state.waiting(typed) }
 
-    return nil
+    // oxlint-disable-next-line visor/comments -- PromptCommand reads a key holding a line break as an empty command
+    if command.rest.isEmpty { return state.done() }
+
+    return runNormal(command, typed: typed, on: state, buffer: buffer, memory: &memory)
   }
 
-  private struct NormalCommand {
-    let count: Int
-    let hasCount: Bool
-    let op: String?
-    let rest: String
-    let waiting: Bool
-  }
+  private static let operations = Set("dcy><".utf16)
 
-  private static func parseNormal(_ typed: String) -> NormalCommand? {
-    var index = typed.startIndex
-    let outer = readCount(typed, from: &index)
+  private static func isWaiting(_ command: PromptCommand, typed: String) -> Bool {
+    let finds = ["f", "F", "t", "T"].contains(command.rest)
 
-    guard index < typed.endIndex else {
-      return NormalCommand(count: outer ?? 1, hasCount: outer != nil, op: nil, rest: "", waiting: true)
+    if command.rest.isEmpty { return command.operation != nil || PromptCommand.isDigits(typed) }
+
+    switch command.operation {
+    case nil: return finds || command.rest == "g" || command.rest == "r"
+    case ">", "<": return false
+    default: return finds || command.rest == "i" || command.rest == "a"
     }
-
-    let head = typed[index]
-    var op: String?
-    var inner: Int?
-
-    if ["d", "c", "y", ">", "<"].contains(head) {
-      op = String(head)
-      index = typed.index(after: index)
-      inner = readCount(typed, from: &index)
-    }
-
-    let rest = String(typed[index...])
-    let count = min((outer ?? 1) * (inner ?? 1), PromptCommand.most)
-    let waiting = isWaiting(op: op, rest: rest)
-
-    return NormalCommand(
-      count: count, hasCount: outer != nil || inner != nil, op: op, rest: rest, waiting: waiting)
-  }
-
-  private static func readCount(_ typed: String, from index: inout String.Index) -> Int? {
-    let digits = typed[index...].prefix { $0.utf16.allSatisfy(PromptCommand.isDigit) }
-
-    guard !digits.isEmpty, digits.first != "0" else { return nil }
-
-    index = digits.endIndex
-
-    return PromptCommand.value(digits.utf16)
-  }
-
-  private static func isWaiting(op: String?, rest: String) -> Bool {
-    if rest.isEmpty { return op != nil }
-
-    if let op {
-      if op == ">" || op == "<" { return false }
-
-      if rest == "i" || rest == "a" || rest == "f" || rest == "F" || rest == "t" || rest == "T" {
-        return true
-      }
-
-      return false
-    }
-
-    return rest == "g" || rest == "r" || rest == "f" || rest == "F" || rest == "t" || rest == "T"
   }
 
   private static func runNormal(
-    _ cmd: NormalCommand, typed: String, on state: PromptState, buffer: MultilineVimBuffer,
+    _ command: PromptCommand, typed: String, on state: PromptState, buffer: MultilineVimBuffer,
     memory: inout MultilineVimMemory
   ) -> PromptKeyResult? {
-    if let op = cmd.op {
+    if let op = command.operation {
       memory.desiredColumn = nil
 
       return runOperator(
-        op, target: cmd.rest, count: cmd.count, typed: typed, on: state, buffer: buffer, memory: &memory)
+        op, target: command.rest, count: command.given, typed: typed, on: state, buffer: buffer, memory: &memory)
     }
 
-    if let moved = runVertical(cmd.rest, count: cmd.count, on: state, buffer: buffer, memory: &memory) {
+    if let moved = runVertical(command.rest, count: command.given, on: state, buffer: buffer, memory: &memory) {
       return moved
     }
 
     memory.desiredColumn = nil
 
-    if let motion = runMotion(cmd.rest, count: cmd.count, on: state, buffer: buffer, memory: &memory) {
+    if let motion = runMotion(command.rest, count: command.given, on: state, buffer: buffer, memory: &memory) {
       return state.done { $0.cursor = buffer.normalClamp(motion.to) }
     }
 
-    return runAction(cmd.rest, count: cmd.count, typed: typed, on: state, buffer: buffer, memory: &memory)
+    return runAction(command.rest, count: command.given, typed: typed, on: state, buffer: buffer, memory: &memory)
   }
 
   fileprivate static func runVertical(
@@ -332,6 +287,16 @@ extension MultilineVim {
     _ op: String, count: Int, typed: String, on state: PromptState, buffer: MultilineVimBuffer,
     memory: inout MultilineVimMemory
   ) -> PromptKeyResult {
+    if op == "c" {
+      let span = buffer.rowSpan(at: state.cursor, count: count)
+      let changed = applyRangeOperator(
+        op, from: span.from, to: span.to, typed: typed, on: state, buffer: buffer, memory: &memory)
+
+      memory.registerLinewise = true
+
+      return changed
+    }
+
     let deletion = buffer.lineDeletionRange(from: state.cursor, count: count)
 
     memory.register = deletion.yanked
@@ -341,23 +306,7 @@ extension MultilineVim {
       return state.done(action: .yank(deletion.yanked))
     }
 
-    memory.lastEditKeys = [typed]
-
-    if op == "c" {
-      let lines = buffer.lineRanges()
-      let clamped = min(max(state.cursor, 0), max(0, buffer.count - 1))
-      let startRow = lines.firstIndex { clamped >= $0.start && clamped <= $0.end } ?? 0
-      let endRow = min(lines.count - 1, startRow + max(1, count) - 1)
-      let from = lines[startRow].start
-      let to = lines[endRow].end
-      let next = buffer.replacing(from, to, with: "")
-
-      return state.done(action: .yank(deletion.yanked)) {
-        $0.text = next
-        $0.cursor = from
-        $0.mode = .insert
-      }
-    }
+    memory.lastEditKeys = typed
 
     let next = buffer.replacing(deletion.from, deletion.to, with: "")
 
@@ -369,8 +318,8 @@ extension MultilineVim {
   }
 
   fileprivate static func applyRangeOperator(
-    _ op: String, from: Int, to: Int, typed: String, on state: PromptState, buffer: MultilineVimBuffer,
-    memory: inout MultilineVimMemory
+    _ op: String, from: Int, to: Int, cursor: Int? = nil, typed: String, on state: PromptState,
+    buffer: MultilineVimBuffer, memory: inout MultilineVimMemory
   ) -> PromptKeyResult {
     let yanked = buffer.slice(from, to)
 
@@ -381,13 +330,13 @@ extension MultilineVim {
       return state.done(action: .yank(yanked)) { $0.cursor = from }
     }
 
-    memory.lastEditKeys = [typed]
+    memory.lastEditKeys = typed
 
     let next = buffer.replacing(from, to, with: "")
 
     return state.done(action: .yank(yanked)) {
       $0.text = next
-      $0.cursor = from
+      $0.cursor = cursor ?? from
       $0.mode = op == "c" ? .insert : .normal
     }
   }
@@ -396,12 +345,7 @@ extension MultilineVim {
     indent: Bool, count: Int, typed: String, on state: PromptState, buffer: MultilineVimBuffer,
     memory: inout MultilineVimMemory
   ) -> PromptKeyResult {
-    let lines = buffer.lineRanges()
-    let clamped = min(max(state.cursor, 0), max(0, buffer.count - 1))
-    let startRow = lines.firstIndex { clamped >= $0.start && clamped <= $0.end } ?? 0
-    let endRow = min(lines.count - 1, startRow + max(1, count) - 1)
-    let from = lines[startRow].start
-    let to = lines[endRow].end
+    let (from, to) = buffer.rowSpan(at: state.cursor, count: count)
     let segment = buffer.slice(from, to).components(separatedBy: "\n")
     let updated = segment.map { line in
       if indent { return "  " + line }
@@ -414,7 +358,7 @@ extension MultilineVim {
     }
     .joined(separator: "\n")
 
-    memory.lastEditKeys = [typed]
+    memory.lastEditKeys = typed
 
     let next = buffer.replacing(from, to, with: updated)
     let nextBuffer = MultilineVimBuffer(next)
@@ -438,7 +382,7 @@ extension MultilineVim {
       let to = min(bounds.end, state.cursor + count)
       let repeated = String(repeating: replacement, count: to - state.cursor)
 
-      memory.lastEditKeys = [typed]
+      memory.lastEditKeys = typed
 
       return state.done {
         $0.text = buffer.replacing(state.cursor, to, with: repeated)
@@ -468,49 +412,28 @@ extension MultilineVim {
         $0.mode = .insert
       }
     case "D":
-      let yanked = buffer.slice(state.cursor, bounds.end)
-
-      memory.register = yanked
-      memory.registerLinewise = false
-      memory.lastEditKeys = [typed]
-
-      return state.done(action: .yank(yanked)) {
-        $0.text = buffer.replacing(state.cursor, bounds.end, with: "")
-        $0.cursor = max(bounds.start, state.cursor - 1)
-      }
+      return applyRangeOperator(
+        "d", from: state.cursor, to: bounds.end, cursor: max(bounds.start, state.cursor - 1), typed: typed, on: state,
+        buffer: buffer, memory: &memory)
     case "C":
-      let yanked = buffer.slice(state.cursor, bounds.end)
-
-      memory.register = yanked
-      memory.registerLinewise = false
-      memory.lastEditKeys = [typed]
-
-      return state.done(action: .yank(yanked)) {
-        $0.text = buffer.replacing(state.cursor, bounds.end, with: "")
-        $0.cursor = state.cursor
-        $0.mode = .insert
-      }
+      return applyRangeOperator(
+        "c", from: state.cursor, to: bounds.end, typed: typed, on: state, buffer: buffer, memory: &memory)
     case "S":
       return operateLines("c", count: count, typed: typed, on: state, buffer: buffer, memory: &memory)
     case "x":
       let to = min(bounds.end, state.cursor + count)
-      let yanked = buffer.slice(state.cursor, to)
 
-      memory.register = yanked
-      memory.registerLinewise = false
-      memory.lastEditKeys = [typed]
-
-      return state.done(action: .yank(yanked)) {
-        $0.text = buffer.replacing(state.cursor, to, with: "")
-        $0.cursor = min(state.cursor, max(bounds.start, bounds.end - (to - state.cursor) - 1))
-      }
+      return applyRangeOperator(
+        "d", from: state.cursor, to: to,
+        cursor: min(state.cursor, max(bounds.start, bounds.end - (to - state.cursor) - 1)), typed: typed, on: state,
+        buffer: buffer, memory: &memory)
     case "~":
       guard state.cursor < bounds.end else { return state.done() }
 
       let to = min(bounds.end, state.cursor + count)
       let toggled = toggleCase(buffer.slice(state.cursor, to))
 
-      memory.lastEditKeys = [typed]
+      memory.lastEditKeys = typed
 
       return state.done {
         $0.text = buffer.replacing(state.cursor, to, with: toggled)
@@ -528,31 +451,25 @@ extension MultilineVim {
   private static func joinLines(
     count: Int, typed: String, on state: PromptState, buffer: MultilineVimBuffer, memory: inout MultilineVimMemory
   ) -> PromptKeyResult {
-    let lines = buffer.lineRanges()
-    let clamped = min(max(state.cursor, 0), max(0, buffer.count - 1))
-    let startRow = lines.firstIndex { clamped >= $0.start && clamped <= $0.end } ?? 0
-    let joins = max(1, count > 1 ? count - 1 : 1)
-    let endRow = min(lines.count - 1, startRow + joins)
+    let rows = buffer.rows(at: state.cursor, count: max(2, count))
 
-    guard endRow > startRow else { return state.done() }
+    guard let first = rows.first, let last = rows.last, rows.count > 1 else { return state.done() }
 
-    let from = lines[startRow].start
-    let to = lines[endRow].end
-    var joined = buffer.slice(lines[startRow].start, lines[startRow].end)
+    var joined = buffer.slice(first.start, first.end)
     var lastJoinCursor = joined.utf16.count
 
-    for row in (startRow + 1)...endRow {
-      let trimmed = buffer.slice(lines[row].start, lines[row].end).drop { $0 == " " || $0 == "\t" }
+    for row in rows.dropFirst() {
+      let trimmed = buffer.slice(row.start, row.end).drop { $0 == " " || $0 == "\t" }
 
       lastJoinCursor = joined.utf16.count
       if !trimmed.isEmpty { joined += (joined.isEmpty || joined.hasSuffix(" ") ? "" : " ") + trimmed }
     }
 
-    memory.lastEditKeys = [typed]
+    memory.lastEditKeys = typed
 
     return state.done {
-      $0.text = buffer.replacing(from, to, with: joined)
-      $0.cursor = from + lastJoinCursor
+      $0.text = buffer.replacing(first.start, last.end, with: joined)
+      $0.cursor = first.start + lastJoinCursor
     }
   }
 
@@ -676,13 +593,13 @@ extension MultilineVim {
   }
 
   fileprivate static func repeatLastEdit(on state: PromptState, memory: inout MultilineVimMemory) -> PromptKeyResult {
-    guard let sequence = memory.lastEditKeys.first, !sequence.isEmpty else { return state.done() }
+    guard !memory.lastEditKeys.isEmpty else { return state.done() }
 
     let savedInsert = memory.lastInsertedText
     var current = state
     var lastAction: PromptAction?
 
-    for character in sequence {
+    for character in memory.lastEditKeys {
       let key = String(character)
 
       if let next = pressNormal(key, on: current, memory: &memory) {

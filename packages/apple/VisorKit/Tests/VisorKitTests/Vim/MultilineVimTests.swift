@@ -69,11 +69,22 @@ private func runSequence(_ text: String, at cursor: Int, keys: [String]) -> (Pro
   #expect(runSequence("a\n  b", at: 0, keys: ["J"]).0.text == "a b")
   #expect(runSequence("abc", at: 1, keys: ["r", "x"]).0.text == "axc")
   #expect(runSequence("abc", at: 0, keys: ["~", "~"]).0.text == "ABc")
-  #expect(runSequence("abc def\nnext", at: 2, keys: ["D"]).0.text == "ab\nnext")
+  #expect(runSequence("abc def\nnext", at: 2, keys: ["D"]).0 == PromptState(text: "ab\nnext", cursor: 1, mode: .normal))
+  #expect(runSequence("abc def\nnext", at: 2, keys: ["C"]).0 == PromptState(text: "ab\nnext", cursor: 2, mode: .insert))
+  #expect(runSequence("abc\nnext", at: 2, keys: ["x"]).0 == PromptState(text: "ab\nnext", cursor: 1, mode: .normal))
+  #expect(runSequence("a\nb\nc", at: 2, keys: ["c", "c"]).0 == PromptState(text: "a\n\nc", cursor: 2, mode: .insert))
 
   #expect(runSequence("a b c d", at: 0, keys: ["d", "w", ".", "."]).0.text == "d")
   #expect(
     runSequence("one\ntwo", at: 0, keys: ["c", "w", "O", "N", "E", "Escape", "j", "0", "."]).0.text == "ONE\nONE")
+}
+
+@Test func aLineBreakEndsACommandInsteadOfWaiting() {
+  for keys in [["r", "\n"], ["d", "\n"], ["2", "\r"]] {
+    let (state, _) = runSequence("abc", at: 1, keys: keys)
+
+    #expect(state == PromptState(text: "abc", cursor: 1, mode: .normal), "\(keys)")
+  }
 }
 
 @Test func visualModeAndTextObjectsOperateOnSelection() {
