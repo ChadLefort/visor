@@ -118,58 +118,6 @@ test('Escape closes the focused toast and the close button closes it too', () =>
   expect(named("Couldn't move PROJ-5")).toBeNull();
 });
 
-test('a promise shows working, then turns into its result in place', async () => {
-  const { named, shown } = renderToasts();
-  let finish = (_count: number) => {};
-  let key = '';
-
-  act(() => {
-    key = toast.promise(
-      new Promise<number>((resolve) => {
-        finish = resolve;
-      }),
-      {
-        working: 'Starting workflows',
-        success: (count) => `Started ${count} workflows`,
-        error: "Couldn't start the workflows",
-      },
-    );
-  });
-
-  const working = named('Starting workflows');
-
-  expect(working?.querySelector('.loading-ring')).not.toBeNull();
-  pass(60_000);
-  expect(named('Starting workflows')).not.toBeNull();
-
-  await act(async () => finish(3));
-
-  expect(shown()).toHaveLength(1);
-  expect(named('Started 3 workflows')?.isSameNode(working ?? null)).toBe(true);
-  expect(toastQueue.visibleToasts[0]?.key).toBe(key);
-  pass(5000);
-  expect(shown()).toHaveLength(0);
-});
-
-test('a failed promise becomes an error that stays and offers Try again', async () => {
-  const retry = vi.fn();
-  const { named, getByRole } = renderToasts();
-
-  await act(async () => {
-    toast.promise(Promise.reject(new Error('GitHub said no.')), {
-      working: 'Asking for review',
-      success: 'Asked for review',
-      error: "Couldn't ask ada to review",
-      retry,
-    });
-  });
-
-  pass(60_000);
-  expect(named("Couldn't ask ada to review")?.textContent).toContain('GitHub said no.');
-  fireEvent.click(getByRole('button', { name: 'Try again' }));
-  expect(retry).toHaveBeenCalledTimes(1);
-});
-
 test('the same toast again refreshes the one showing rather than stacking', () => {
   const { shown, named } = renderToasts();
 
@@ -222,29 +170,6 @@ test('toasts with actions never merge, and an id refreshes its own toast in plac
     expect(toast.show('Not suggesting', { id: 'dismiss:PROJ-2', action: undo })).toBe(key);
   });
   expect(shown()).toHaveLength(2);
-});
-
-test('two promises with the same label each end in their own result', async () => {
-  const { named } = renderToasts();
-  let fail = (_error: Error) => {};
-
-  act(() => {
-    toast.promise(
-      new Promise((_resolve, reject) => {
-        fail = reject;
-      }),
-      {
-        working: 'Saving',
-        success: 'Saved PROJ-3',
-        error: "Couldn't save PROJ-3",
-      },
-    );
-    toast.promise(Promise.resolve(), { working: 'Saving', success: 'Saved PROJ-4', error: '' });
-  });
-  await act(async () => fail(new Error('The disk is full.')));
-
-  expect(named("Couldn't save PROJ-3")).not.toBeNull();
-  expect(named('Saved PROJ-4')).not.toBeNull();
 });
 
 test('a toast waiting in the queue keeps its time until it shows', () => {

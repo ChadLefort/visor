@@ -3,7 +3,7 @@ import { createStore } from 'zustand';
 
 import { errorText } from '../api';
 
-export type ToastKind = 'neutral' | 'success' | 'working' | 'info' | 'warning' | 'error';
+export type ToastKind = 'neutral' | 'success' | 'info' | 'warning' | 'error';
 
 export type ToastAction = { label: string; onPress: () => void };
 
@@ -181,7 +181,6 @@ const viewOf = (
 const merges = (open: ToastView, view: ToastView) =>
   !open.action &&
   !view.action &&
-  open.kind !== 'working' &&
   open.id === undefined &&
   open.kind === view.kind &&
   open.title === view.title &&
@@ -205,41 +204,11 @@ const raise =
   (title: string, options?: ToastOptions): string =>
     show(viewOf(kind, title, options));
 
-type PromiseLabels<T> = {
-  working: string;
-  success: string | ((value: T) => string);
-  error: string;
-  retry?: () => void;
-};
-
-const promise = <T>(work: Promise<T>, labels: PromiseLabels<T>): string => {
-  // Bypass show() deduplication so concurrent runs with the same label keep separate toasts.
-  const key = toastQueue.add(viewOf('working', labels.working));
-
-  work.then(
-    (value) => {
-      const title = typeof labels.success === 'function' ? labels.success(value) : labels.success;
-
-      toastQueue.change(key, viewOf('success', title));
-    },
-    (error: unknown) => {
-      const failed = viewOf('error', labels.error, { error, retry: labels.retry });
-
-      if (!toastQueue.change(key, failed)) show(failed);
-    },
-  );
-
-  return key;
-};
-
 export const toast = {
   show: raise('neutral'),
   success: raise('success'),
   info: raise('info'),
   warning: raise('warning'),
   error: raise('error'),
-  promise,
-  update: (key: string, kind: ToastKind, title: string, options?: ToastOptions) =>
-    toastQueue.change(key, viewOf(kind, title, options)),
   close: (key: string) => toastQueue.close(key),
 };

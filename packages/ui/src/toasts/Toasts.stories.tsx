@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useEffect } from 'react';
-import { Button } from 'react-aria-components';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, waitFor, within } from 'storybook/test';
 
 import { toast, toastQueue } from './toast';
 import type { ToastKind, ToastOptions } from './toast';
@@ -12,8 +11,6 @@ type Raised = { kind: ToastKind; title: string } & ToastOptions;
 const RAISE: Record<ToastKind, (title: string, options?: ToastOptions) => string> = {
   neutral: toast.show,
   success: toast.success,
-  working: (title) =>
-    toast.promise(new Promise(() => {}), { working: title, success: '', error: '' }),
   info: toast.info,
   warning: toast.warning,
   error: toast.error,
@@ -55,10 +52,6 @@ export const Neutral: Story = {
 
 export const Success: Story = {
   args: { toasts: [{ kind: 'success', title: 'Workflow imported' }] },
-};
-
-export const Working: Story = {
-  args: { toasts: [{ kind: 'working', title: 'Starting 3 workflows' }] },
 };
 
 export const Info: Story = {
@@ -105,7 +98,7 @@ export const Stack: Story = {
   args: {
     toasts: [
       { kind: 'neutral', title: 'Dismissed PROJ-1042', action: undo },
-      { kind: 'working', title: 'Starting 3 workflows' },
+      { kind: 'info', title: 'Tower is back online' },
       {
         kind: 'error',
         title: "Couldn't ask ada to review",
@@ -132,36 +125,6 @@ export const LongMessage: Story = {
         action: tryAgain,
       },
     ],
-  },
-};
-
-export const WorkingToSuccess: Story = {
-  render: () => {
-    const run = () =>
-      toast.promise(
-        new Promise((resolve) => {
-          setTimeout(resolve, 1500);
-        }),
-        {
-          working: 'Importing the workflow',
-          success: 'Workflow imported',
-          error: "Couldn't import the workflow",
-        },
-      );
-
-    return (
-      <>
-        <Button className="button" onPress={run}>
-          Import workflow
-        </Button>
-        <Raise toasts={[]} />
-      </>
-    );
-  },
-  play: async ({ canvasElement }) => {
-    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Import workflow' }));
-    await shows('Importing the workflow')();
-    await waitFor(shows('Workflow imported'), { timeout: 4000 });
   },
 };
 

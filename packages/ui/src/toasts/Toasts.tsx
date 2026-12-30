@@ -13,7 +13,6 @@ import type { QueuedToast } from 'react-aria-components';
 import { useStore } from 'zustand';
 
 import { IconButton } from '../controls/controls';
-import { LoadingRing } from '../feedback/LoadingRing';
 import { isAssertive, toastQueue, toastViews } from './toast';
 import type { ToastKind, ToastView } from './toast';
 
@@ -39,11 +38,7 @@ const ToastItem: FC<{ toast: QueuedToast<ToastView> }> = ({ toast }) => {
       data-toast-key={toast.key}
     >
       <div className="toast-body">
-        {view.kind === 'working' ? (
-          <LoadingRing size={18} className="toast-icon" />
-        ) : (
-          Icon && <Icon size={18} className="toast-icon" aria-hidden="true" />
-        )}
+        {Icon && <Icon size={18} className="toast-icon" aria-hidden="true" />}
         <ToastContent className="toast-content" role={isAssertive(view.kind) ? 'alert' : 'status'}>
           <Text slot="title" elementType="div" className="toast-title">
             {view.title}

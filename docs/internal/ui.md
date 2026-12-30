@@ -26,7 +26,7 @@ Build forms with TanStack Form, React Aria fields, and [`packages/ui/src/forms/f
 
 Call `toast` from [`toast.ts`](../../packages/ui/src/toasts/toast.ts). The app root mounts `Toasts` once so notifications survive unmounts:
 
-- Supports `show`, `success`, `info`, `warning`, and `error` (warnings and errors persist until dismissed). `toast.promise(work, { working, success, error, retry })` shows one toast that turns into the result, and `toast.update` and `toast.close` take the key each call returns.
+- Supports `show`, `success`, `info`, `warning`, and `error` (warnings and errors persist until dismissed). `toast.close` takes the key each call returns.
 - Plain text only. Pass `error` (formatted via `errorText`) or `detail`, and at most one action (`retry` adds "Try again").
 - Duplicate plain toasts refresh in place; toasts with actions never auto-merge so Undo rows stay distinct (pass `id` to update explicitly).
 - Up to 3 display at once, pausing timers on hover, focus, or hidden tabs. `F6` focuses the region, which sits above popovers/dialogs below `--toast-inset-top`.
