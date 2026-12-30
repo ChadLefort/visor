@@ -5,8 +5,6 @@ import { join } from 'node:path';
 
 import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 
-import { outsideFixture } from '~/server/vm-outside/outside.fixture';
-
 import { createVmChatList } from './chat-list';
 
 const VM = '/work/shop';
@@ -27,7 +25,6 @@ const open = async (movedOn: (key: string) => void = () => {}) => {
   return createVmChatList({
     profile,
     ownKeys: async () => new Set(),
-    outside: outsideFixture(),
     changed: () => {},
     served: () => {},
     forgotten: async () => {},

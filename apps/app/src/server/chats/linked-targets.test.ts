@@ -47,7 +47,7 @@ const NOW: LinkedNeedsNow = [
 const targets = (asked: string[], linkedNow = async () => NOW) =>
   createTargets({
     link: () => ({ peers: () => [TOWER, STUDIO, ATTIC], linkedNow }),
-    listed: () => ({ places: [], vms: [] }),
+    vms: () => [],
     modelState: { initialize: async () => {}, availableModels: async () => [] },
     instancesFor: async (repository, online) =>
       [TOWER, STUDIO, ATTIC]

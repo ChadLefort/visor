@@ -12,7 +12,6 @@ struct VmRules: Decodable, Sendable {
   let refusedModel: String
   let refusedPackageModel: String
   let filesIn: String
-  let ownMachine: String
   let fresh: String
   let capability: String
   let stoppedCode: String

@@ -142,7 +142,7 @@ const longWork = ({ messages }: Transcript) => {
     : fauxAssistantMessage(LONG_WORK_DONE);
 };
 
-export const agentFor = (lines?: readonly JsonObject[]) => async (transcript: Transcript) => {
+const agentFor = (lines?: readonly JsonObject[]) => async (transcript: Transcript) => {
   if (!isRun(transcript)) return towerAgent(transcript, lines);
 
   await runGate.held;

@@ -23,10 +23,7 @@ export const vmAt = (address: string): VmPlace | undefined => {
   }
 };
 
-export const OWN_MACHINE = 'https://this-computer.invalid';
-
-export const machineOf = (address: string) =>
-  address === OWN_MACHINE ? '' : (vmAt(address)?.machine ?? address);
+export const machineOf = (address: string) => vmAt(address)?.machine ?? address;
 
 export const chatPageAt = (address: string, key: string) => `${machineOf(address)}/chat/${key}`;
 

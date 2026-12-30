@@ -73,8 +73,6 @@ const guestRoutes = (host: Partial<ForHost>) =>
         bundleFor: () => Promise.reject(new Error('No run is here.')),
       },
       asks: createAsks(),
-      places: { keep: async () => undefined },
-      reportFor: () => Promise.reject(new Error('No report comes here.')),
       startChat: () => Promise.reject(new Error('No chat starts here.')),
       admitTicket: () => Promise.reject(new Error('No ticket starts here.')),
       takeProjectFiles: () => Promise.reject(new Error('No project file comes here.')),

@@ -8,7 +8,6 @@ import { RequestError } from '@visor/shared/responses';
 import type { Vm } from '@visor/shared/vms/vm-protocol';
 
 import { createUploads } from '~/server/uploads/uploads';
-import { outsideFixture } from '~/server/vm-outside/outside.fixture';
 import { unreadableVm } from '~/server/vms/unreadable-vm.fixture';
 import type { listVms } from '~/server/vms/vm-cli';
 
@@ -37,7 +36,6 @@ const setup = async (vms: typeof listVms, keys = [KEY]) => {
   const list = createVmChatList({
     profile,
     ownKeys: async () => new Set(),
-    outside: outsideFixture(),
     changed: () => {},
     served: () => {},
     forgotten: async () => {},

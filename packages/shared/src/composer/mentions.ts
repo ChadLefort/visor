@@ -80,7 +80,7 @@ export const otherInstances = (view: LinkView): readonly MentionInstance[] =>
   view.linked ? view.members.filter((member) => member.url !== view.self) : [];
 
 export const mentionInstances = (view: LinkView, vm?: string): readonly MentionInstance[] =>
-  vm === undefined ? [...otherInstances(view), ...(view.vms ?? [])] : (view.forVms?.[vm] ?? []);
+  vm === undefined ? [...otherInstances(view), ...(view.vms ?? [])] : [];
 
 export const mentionConversations = (
   chats: readonly RemoteChat[],

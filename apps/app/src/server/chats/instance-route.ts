@@ -1,12 +1,11 @@
 import { instanceHandle, mentionInstances } from '@visor/shared/composer/mentions';
 import {
-  FROM_VM_PATHS,
   LINK_CHATS_PATH,
   LINK_REPORT_PATH,
   LINK_REPOSITORY_PATH,
   VM_PATHS,
 } from '@visor/shared/link/link';
-import type { FromVmPath, LinkedVm, LinkMember, VmPath } from '@visor/shared/link/link';
+import type { LinkMember, VmPath } from '@visor/shared/link/link';
 import { listedVms, machineOf, seenFrom, vmAt, vmHere } from '@visor/shared/link/vm-address';
 import { RequestError } from '@visor/shared/responses';
 
@@ -15,7 +14,6 @@ import { keepBundle } from '~/server/link/trade';
 import type { LinkedRunBundleRequest } from '~/server/orchestration/linked-runs';
 import { parseLinkedRepository } from '~/server/orchestration/peer-runs';
 import type { PeerRuns } from '~/server/orchestration/peer-runs';
-import type { FromVmDoor } from '~/server/vm-outside/door';
 import type { VmDoor } from '~/server/vm-runs/door';
 
 import { parseLinkedReport } from './linked-chats';
@@ -24,33 +22,18 @@ import { parseLinkedChatsAsk } from './linked-from';
 
 type InstancesHere = Pick<LinkedChats, 'chatsFor' | 'reportFor'> &
   VmDoor &
-  FromVmDoor &
   Pick<PeerRuns, 'bundleFor' | 'repositoryFor'>;
 
 type InstanceRouteOptions = {
   link: () => Pick<
     LinkService,
-    | 'view'
-    | 'other'
-    | 'ask'
-    | 'askVm'
-    | 'askFromVm'
-    | 'fetchRunBundle'
-    | 'fetchVmBundle'
-    | 'fetchFromVmBundle'
+    'view' | 'other' | 'ask' | 'askVm' | 'fetchRunBundle' | 'fetchVmBundle'
   >;
   self: () => Promise<LinkMember>;
   here: () => InstancesHere;
 };
 
-export type AskingVm = { vm: LinkedVm; hops: number };
-
 const isVmPath = (path: PeerPath): path is VmPath => VM_PATHS.some((each) => each === path);
-
-export const isFromVmPath = (path: PeerPath): path is FromVmPath =>
-  FROM_VM_PATHS.some((each) => each === path);
-
-export const NOT_FROM_VM = 'A VM can’t ask another instance for that.';
 
 const VM_WORD = / VM$/;
 
@@ -62,7 +45,7 @@ const shortNames = (name: string, machine: string | undefined) => {
   return [here, plain, `${plain}${on}`].map(instanceHandle);
 };
 
-export const calledIn = (
+const calledIn = (
   members: readonly LinkMember[],
   name: string,
   nameAt: (machine: string) => string | undefined,
@@ -81,41 +64,14 @@ export const calledIn = (
   );
 };
 
-export const refusal = (
-  name: string,
-  usable: readonly LinkMember[],
-  none = 'Link it in Settings, Instances first.',
-) => {
+const refusal = (name: string, usable: readonly LinkMember[]) => {
   const names = usable.map((each) => (vmAt(each.url) ? `"${each.name}"` : each.name));
 
   return new RequestError(
     'invalid-request',
-    `No linked instance or VM is called ${name}. ${names.length ? `You can use: ${names.join(', ')}.` : none}`,
+    `No linked instance or VM is called ${name}. ${names.length ? `You can use: ${names.join(', ')}.` : 'Link it in Settings, Instances first.'}`,
   );
 };
-
-const createFromVm = ({ link, here }: Pick<InstanceRouteOptions, 'link' | 'here'>) => ({
-  askFrom: async ({ vm: from, hops }: AskingVm, url: string, path: PeerPath, body: unknown) => {
-    if (!isFromVmPath(path)) throw new RequestError('invalid-request', NOT_FROM_VM);
-
-    const machine = machineOf(url);
-    const vm = vmAt(url)?.folder;
-    const asked = { hops, path, body, ...(vm ? { vm } : {}) };
-
-    return machine
-      ? link().askFromVm(machine, { ...asked, from })
-      : here().callFor(vmHere(from), asked);
-  },
-  fetchFrom: async (from: LinkedVm, url: string, request: LinkedRunBundleRequest, dest: string) => {
-    const machine = machineOf(url);
-    const vm = vmAt(url)?.folder;
-    const asked = { body: request, ...(vm ? { vm } : {}) };
-
-    return machine
-      ? link().fetchFromVmBundle(machine, { ...asked, from }, dest)
-      : keepBundle(await here().callForBundle(vmHere(from), asked), dest);
-  },
-});
 
 export const createInstanceRoute = ({ link, self, here }: InstanceRouteOptions) => {
   const askHere = async (vm: string | undefined, path: PeerPath, body: unknown) => {
@@ -129,15 +85,15 @@ export const createInstanceRoute = ({ link, self, here }: InstanceRouteOptions) 
       return here().repositoryFor(parseLinkedRepository(body));
     }
 
-    if (!vm) throw new RequestError('invalid-request', 'That isn’t another instance.');
+    if (!vm || !isVmPath(path)) {
+      throw new RequestError('invalid-request', 'That isn’t another instance.');
+    }
 
     return here().vmFor(caller, { vm, path, body });
   };
 
   const vmCalled = (name: string) =>
     calledIn(link().view().vms ?? [], name, (machine) => link().other(machine)?.name);
-
-  const { askFrom, fetchFrom } = createFromVm({ link, here });
 
   const vmOf = (address: string): LinkMember | undefined => {
     const at = vmAt(address);
@@ -168,9 +124,7 @@ export const createInstanceRoute = ({ link, self, here }: InstanceRouteOptions) 
 
       return found;
     },
-    ask: async (url: string, path: PeerPath, body: unknown, from?: AskingVm): Promise<unknown> => {
-      if (from) return askFrom(from, url, path, body);
-
+    ask: async (url: string, path: PeerPath, body: unknown): Promise<unknown> => {
       const machine = machineOf(url);
       const vm = vmAt(url)?.folder;
 
@@ -180,14 +134,7 @@ export const createInstanceRoute = ({ link, self, here }: InstanceRouteOptions) 
         ? link().askVm(machine, { vm, path, body })
         : link().ask(machine, path, body);
     },
-    fetchBundle: async (
-      url: string,
-      request: LinkedRunBundleRequest,
-      dest: string,
-      from?: LinkedVm,
-    ) => {
-      if (from) return fetchFrom(from, url, request, dest);
-
+    fetchBundle: async (url: string, request: LinkedRunBundleRequest, dest: string) => {
       const machine = machineOf(url);
       const vm = vmAt(url)?.folder;
 

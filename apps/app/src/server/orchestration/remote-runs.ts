@@ -14,8 +14,6 @@ import { inheritedBy } from '~/server/chats/start-chat-tool';
 import { repositoryIdentity } from '~/server/git/repository-identity';
 import { isUnrecognized, turnedAway } from '~/server/link/peer-call';
 import type { StoredItem } from '~/server/workflow/documents';
-import { passedWord } from '~/server/workflow/owners-word';
-import type { OwnersMessage } from '~/server/workflow/owners-word';
 
 import type { StoredRun } from './documents';
 import { LinkedRunReplySchema } from './linked-runs';
@@ -96,7 +94,6 @@ const reference = (origin: string, run: RemoteRun) => ({
 
 type StartWith = {
   model: ModelChoice | undefined;
-  word: OwnersMessage | undefined;
   carry?: { branch: string; from: string } | undefined;
 };
 
@@ -104,7 +101,7 @@ export const startRemote = async (
   peers: Peers,
   item: StoredItem,
   run: RemoteRun,
-  { model, word, carry }: StartWith,
+  { model, carry }: StartWith,
 ) => {
   const repository = run.project && (await peers.identity(run.project));
 
@@ -120,7 +117,6 @@ export const startRemote = async (
     ...(run.workflow ? { workflow: run.workflow } : {}),
     ...(run.stem ? { stem: run.stem } : {}),
     ...(carry ? { carry } : {}),
-    ...(word ? { word: passedWord(word) } : {}),
     ...inheritedBy(item),
   });
 };

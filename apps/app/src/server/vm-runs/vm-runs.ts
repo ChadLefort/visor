@@ -22,7 +22,6 @@ import { peerRunKey, withPage } from '~/server/orchestration/peer-runs';
 import type { FetchBundle } from '~/server/orchestration/run-bundle';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import { ensureTask } from '~/server/runtime/harness';
-import type { OutsideWork } from '~/server/vm-outside/outside';
 import type { VmTickets } from '~/server/vm-tickets/tickets';
 import type { Guest } from '~/server/vm-visors/guest';
 import { GUEST_COMMANDS_PATH, GUEST_SPLIT_RUNS_PATH } from '~/server/vm-visors/guest-route';
@@ -47,7 +46,6 @@ const logger = getLogger(['visor', 'vm-runs']);
 export type VmRunsOptions = FeatureContext & {
   passing: () => Passing;
   fetchBundle: FetchBundle;
-  outside: () => Pick<OutsideWork, 'answer' | 'fetchOutside'>;
   tickets: () => Pick<VmTickets, 'answer'>;
   requireModelForVm: (model: ModelChoice | undefined) => Promise<void>;
   temp: string;

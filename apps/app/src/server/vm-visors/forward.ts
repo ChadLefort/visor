@@ -50,7 +50,7 @@ type Body = { body?: string | Uint8Array<ArrayBuffer>; sent: () => Promise<void>
 const bodyThere = async (
   guest: Guest,
   request: Request,
-  { pathname, files, side }: { pathname: string; files: VmFiles } & Pick<Here, 'side'>,
+  { pathname, files }: { pathname: string; files: VmFiles },
 ): Promise<Body> => {
   if (!request.body) return { sent: NOTHING_SENT };
 
@@ -60,7 +60,7 @@ const bodyThere = async (
     return { body: bytes, sent: NOTHING_SENT };
   }
 
-  const said = side.outside.there(parseBody(bytes));
+  const said = parseBody(bytes);
   const key = ticketIn(pathname);
   const message = key === undefined ? undefined : MessageSchema.safeParse(said).data;
 
@@ -110,11 +110,7 @@ export const passToVm = async (
     throw new RequestError('invalid-request', 'That file is in a VM. Open it in Visor instead.');
   }
 
-  const { body: said, sent } = await bodyThere(guest, request, {
-    pathname,
-    files,
-    side: here.side,
-  });
+  const { body: said, sent } = await bodyThere(guest, request, { pathname, files });
 
   const response = await guest.request(...askedThere(request, said));
 

@@ -9,8 +9,6 @@ public struct LinkMember: Decodable, Sendable, Hashable, Identifiable {
   public var id: String { url }
 
   public var place: String {
-    if url == Contract.shared.vms.ownMachine { return WorkspaceRuntime.host.title }
-
     guard let address = URL(string: url) else { return url }
 
     let path = address.path(percentEncoded: false)
@@ -48,11 +46,10 @@ public struct LinkView: Decodable, Sendable, Hashable {
   public let leaderURL: String?
   public let members: [LinkMember]
   public let vms: [LinkMember]
-  let forVms: [String: [LinkMember]]
   public let sync: Sync?
 
   enum CodingKeys: String, CodingKey {
-    case linked, members, vms, forVms, sync
+    case linked, members, vms, sync
     case selfURL = "self"
     case leaderURL = "master"
   }
@@ -65,7 +62,6 @@ public struct LinkView: Decodable, Sendable, Hashable {
     leaderURL = try container.decodeIfPresent(String.self, forKey: .leaderURL)
     members = try container.decodeIfPresent([LinkMember].self, forKey: .members) ?? []
     vms = try container.decodeIfPresent([LinkMember].self, forKey: .vms) ?? []
-    forVms = try container.decodeIfPresent([String: [LinkMember]].self, forKey: .forVms) ?? [:]
     sync = try container.decodeIfPresent(Sync.self, forKey: .sync)
   }
 

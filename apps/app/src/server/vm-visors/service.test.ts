@@ -26,7 +26,6 @@ import { createMemorySettings } from '~/server/settings/settings.fixture';
 import { createUploads } from '~/server/uploads/uploads';
 import { refusedForVm, requireModelForVm } from '~/server/vm-models/offers';
 import type { GivenModels } from '~/server/vm-models/offers';
-import { outsideFixture } from '~/server/vm-outside/outside.fixture';
 
 import { VM_DELETED } from './guest';
 import type { Guest, GuestRequest } from './guest';
@@ -171,11 +170,13 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
 
   const noTicket = () => Promise.reject(new Error('No ticket runs here.'));
 
-  const noGrants = {
+  const grants = {
     all: async () => ({}),
     give: async () => {},
     change: async () => {},
-    forget: async () => {},
+    forget: async (keys: readonly string[]) => {
+      forgotten.push(...keys);
+    },
   };
 
   const modelState = {
@@ -234,14 +235,8 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
       },
       capabilities: async () => ({ status: 'missing' }),
       uploads,
-      outside: {
-        ...outsideFixture(),
-        forget: async (keys) => {
-          forgotten.push(...keys);
-        },
-      },
       tickets: {
-        grants: noGrants,
+        grants,
         work: {
           answers: {
             publish: noTicket,

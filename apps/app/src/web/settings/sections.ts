@@ -6,7 +6,7 @@ import { SEARCH_ENGINES } from '@visor/shared/browser/search-engine';
 import { RELEASE_CHECK } from '@visor/shared/build/new-release';
 import { HELP_LINKS } from '@visor/shared/help/help-links';
 import { CONNECTOR_WORDS, HOME_LAB_CONNECTORS } from '@visor/shared/integrations/connector-words';
-import { LINK_SYNC, NEARBY_WORDS, VM_INSTANCES } from '@visor/shared/link/link-words';
+import { LINK_SYNC, NEARBY_WORDS } from '@visor/shared/link/link-words';
 import { VIEWS } from '@visor/shared/navigation/views';
 import type { SettingId, SettingsSnapshot, SettingsValues } from '@visor/shared/settings/settings';
 
@@ -383,7 +383,6 @@ const SECTION_LIST = [
       { id: 'instances.networkName', label: 'Network name' },
       { id: 'instances.ownAddress', label: 'Use my own address instead' },
       { id: 'instances.nearby', label: NEARBY_WORDS.title },
-      { id: VM_INSTANCES.setting, label: VM_INSTANCES.label },
     ],
     terms: ['switcher', 'link', 'badge', 'sync'],
     summary: (settings) =>

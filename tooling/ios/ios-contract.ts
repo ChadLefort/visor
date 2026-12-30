@@ -434,15 +434,8 @@ import {
 import { BACKEND_RESTART, BACKEND_RESTART_WORDS } from '@visor/shared/link/backend-restart';
 import { INSTANCE_COLORS, INSTANCE_ICONS } from '@visor/shared/link/instances';
 import { PAIRING_STATES } from '@visor/shared/link/link';
-import {
-  LINK_HELP,
-  LINK_SYNC,
-  LINK_WORDS,
-  NEARBY_WORDS,
-  VM_INSTANCES,
-} from '@visor/shared/link/link-words';
+import { LINK_HELP, LINK_SYNC, LINK_WORDS, NEARBY_WORDS } from '@visor/shared/link/link-words';
 import { PAIRING_POLL_MS, PAIRING_WORDS } from '@visor/shared/link/pairing';
-import { OWN_MACHINE } from '@visor/shared/link/vm-address';
 import {
   MODEL_MISSING,
   NO_MODEL_ACCOUNT,
@@ -1764,7 +1757,6 @@ const vmsContract = () => ({
     refusedModel: NOT_IN_VM,
     refusedPackageModel: PACKAGE_NOT_IN_VM,
     filesIn: inVm('/'),
-    ownMachine: OWN_MACHINE,
     fresh: NEW_VM,
     capability: 'vm-copies' satisfies CliCapability,
     stoppedCode: 'vm-stopped' satisfies ErrorCode,
@@ -1823,7 +1815,6 @@ export const iosContract = () =>
         help: { label: LINK_HELP.label, url: LINK_HELP.url },
         sync: LINK_SYNC,
         nearby: NEARBY_WORDS,
-        vms: VM_INSTANCES,
         pairing: { ...PAIRING_WORDS, pollMs: PAIRING_POLL_MS },
       },
       ...chatsContract(),

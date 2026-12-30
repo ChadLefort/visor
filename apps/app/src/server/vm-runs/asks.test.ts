@@ -3,7 +3,6 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { LINK_CHATS_PATH, LINK_RUN_EXEC_PATH, LINK_RUN_PATH } from '@visor/shared/link/link';
 import { RequestError } from '@visor/shared/responses';
 import { eventually } from '@visor/testing/eventually.fixture';
 import { Hono } from 'hono';
@@ -11,15 +10,13 @@ import { Hono } from 'hono';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import type { LinkedRunBundleRequest } from '~/server/orchestration/linked-runs';
 import type { FetchBundle } from '~/server/orchestration/run-bundle';
-import type { OutsideWork } from '~/server/vm-outside/outside';
-import { outsideFixture } from '~/server/vm-outside/outside.fixture';
 import type { VmTickets } from '~/server/vm-tickets/tickets';
 import type { Guest } from '~/server/vm-visors/guest';
 import { createGuestRoutes } from '~/server/vm-visors/guest-route';
 import type { ForHost } from '~/server/vm-visors/guest-route';
 
 import { createAskAnswers } from './answer-asks';
-import { createAsks } from './asks';
+import { AsksSchema, createAsks } from './asks';
 import { carriedAs } from './carried';
 import type { Passed, PassedRun, PassedStore } from './passed';
 import { standInFor } from './stand-in';
@@ -74,9 +71,8 @@ const world = async (
   fetchBundle: FetchBundle,
   {
     waitMs,
-    answer,
     tickets = () => Promise.reject(new Error('No ticket is asked about here.')),
-  }: { waitMs?: number; answer?: OutsideWork['answer']; tickets?: VmTickets['answer'] } = {},
+  }: { waitMs?: number; tickets?: VmTickets['answer'] } = {},
 ) => {
   const temp = await mkdtemp(join(tmpdir(), 'visor-vm-asks-'));
   const passed: Record<string, Passed> = { one: passedExec('one'), two: passedExec('two') };
@@ -105,7 +101,6 @@ const world = async (
   const hear = createAskAnswers({
     store,
     fetchBundle,
-    outside: () => ({ ...outsideFixture(), ...(answer ? { answer } : {}) }),
     tickets: () => ({ answer: tickets }),
     temp,
     retryMs: 5,
@@ -335,6 +330,15 @@ test('an ask nobody answers ends, so the work can try again', async () => {
   expect(await wants('one')).toContain('in time');
 });
 
+test('an open ask ends when the VM’s Visor closes, and none waits after that', async () => {
+  const { asks, wants } = await world(sending('files'));
+  const bundle = wants('one');
+
+  asks.end();
+  expect(await bundle).toContain('in time');
+  expect(await wants('two')).toContain('in time');
+});
+
 test('a run moved into the VM again gets its own branch, not an earlier move’s', async () => {
   const asked: LinkedRunBundleRequest[] = [];
 
@@ -367,70 +371,6 @@ test('a run moved into the VM again gets its own branch, not an earlier move’s
   expect(await sent).toBe(true);
   expect(await Bun.file(dest).text()).toContain(`refs/heads/${branch}\n`);
   expect(asked).toEqual([{ origin: 'PROJ-1', run: 'line-1', repository: REPOSITORY }]);
-});
-
-test('a stop or a release goes ahead of calls that are still waiting', async () => {
-  const held = Promise.withResolvers<void>();
-  let started = 0;
-
-  const { asks, hear } = await world(sending('unused'), {
-    answer: async (_vm, { place }) => {
-      if (place === 'asleep') {
-        started += 1;
-        await held.promise;
-      }
-
-      return { answer: { place } };
-    },
-  });
-
-  const waiting = Array.from({ length: 9 }, () =>
-    asks.call({ place: 'asleep', path: LINK_RUN_PATH, body: { action: 'start' } }),
-  );
-
-  hear();
-  await eventually(() => started === 8);
-
-  const ends = [
-    asks.call({ place: 'one', path: LINK_RUN_PATH, body: { action: 'stop' } }),
-    asks.call({ place: 'two', path: LINK_RUN_PATH, body: { action: 'release' } }),
-    asks.call({ place: 'three', path: LINK_RUN_EXEC_PATH, body: { action: 'stop' } }),
-  ];
-
-  hear();
-  expect(await Promise.all(ends)).toEqual([{ place: 'one' }, { place: 'two' }, { place: 'three' }]);
-  held.resolve();
-  await Promise.all(waiting);
-});
-
-test('a VM’s calls are answered a few at a time, and none of them holds up the rest for good', async () => {
-  const { promise, resolve } = Promise.withResolvers<void>();
-  const started: string[] = [];
-  let open = 0;
-  let most = 0;
-
-  const { asks, hear } = await world(sending('unused'), {
-    answer: async (_vm, { place }) => {
-      started.push(place);
-      open += 1;
-      most = Math.max(most, open);
-      await promise;
-      open -= 1;
-
-      return { answer: { place } };
-    },
-  });
-
-  const places = Array.from({ length: 20 }, (_, index) => `place-${index}`);
-  const calls = places.map((place) => asks.call({ place, path: LINK_CHATS_PATH, body: {} }));
-
-  hear();
-  await eventually(() => started.length === 8);
-  hear();
-  resolve();
-  expect(await Promise.all(calls)).toEqual(places.map((place) => ({ place })));
-  expect(started.toSorted()).toEqual(places.toSorted());
-  expect(most).toBe(8);
 });
 
 const MOVE = { key: 'PROJ-1', issue: 'PROJ-1', to: 'Done' };
@@ -481,4 +421,17 @@ test('one ticket’s asks go one after another, while another ticket’s don’t
   gate.resolve();
   await Promise.all(moving);
   expect(begun).toHaveLength(3);
+});
+
+const BAD_ASKS: [string, object][] = [
+  ['an id with a path in it', { id: '../../settings' }],
+  ['a kind nobody knows', { kind: 'settings' }],
+  ['a ticket action nobody knows', { body: { ...MOVE, action: 'settings' } }],
+];
+
+test.each(BAD_ASKS)('asks from a VM with %s are refused whole', (_, change) => {
+  const ask = { id: 'one', kind: 'ticket', body: { ...MOVE, action: 'move' } };
+
+  expect(AsksSchema.safeParse({ asks: [ask] }).success).toBe(true);
+  expect(AsksSchema.safeParse({ asks: [{ ...ask, ...change }] }).success).toBe(false);
 });

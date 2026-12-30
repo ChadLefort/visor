@@ -9,17 +9,11 @@ import type { MemoryGiving } from '~/server/memory/giving';
 import type { SettingsRepository } from '~/server/settings/repository';
 import { skillsToGive } from '~/server/skills/given-skills';
 import type { GivenModels } from '~/server/vm-models/offers';
-import type { OutsideWork } from '~/server/vm-outside/outside';
 
 import type { VmChatList } from './chat-list';
 import type { Guest } from './guest';
 import { giveChanged, giveInstructions, giveSettings } from './guest-profile';
-import {
-  GUEST_COUNCILS_PATH,
-  GUEST_MODELS_PATH,
-  GUEST_PLACES_PATH,
-  GUEST_SUBAGENTS_PATH,
-} from './guest-route';
+import { GUEST_COUNCILS_PATH, GUEST_MODELS_PATH, GUEST_SUBAGENTS_PATH } from './guest-route';
 import { createOwnerMemory } from './owner-memory';
 import type { MemoryProject } from './owner-memory';
 
@@ -42,7 +36,6 @@ export type OwnerSources = {
 };
 
 type Options = OwnerSources & {
-  outside: Pick<OutsideWork, 'ready' | 'placesFor'>;
   profile: string;
   list: VmChatList;
   projects: () => Promise<readonly MemoryProject[]>;
@@ -96,7 +89,7 @@ const giveDefinitions = async (
 };
 
 export const createOwnerProfile = (options: Options) => {
-  const { profile, models, settings, outside } = options;
+  const { profile, models, settings } = options;
   const memory = createOwnerMemory(options);
   const inTurn = createTurns();
   const connected = new Map<string, Request>();
@@ -120,12 +113,6 @@ export const createOwnerProfile = (options: Options) => {
     await giveOwnersSettings(vm, request);
   };
 
-  const givePlaces = (vm: string, request: Request) =>
-    inTurn(vm, async () => {
-      await outside.ready();
-      await giveChanged(request, GUEST_PLACES_PATH, { places: outside.placesFor(vm) });
-    });
-
   const passOn = (vm: string, request: Request, give: typeof giveMemory) =>
     give(vm, request).catch((error: unknown) => {
       logger.warning('Couldn’t pass a change on to the VM at {vm}: {error}', { vm, error });
@@ -146,7 +133,6 @@ export const createOwnerProfile = (options: Options) => {
     atConnect: async (vm: string, request: Request, ports: PortRange) => {
       await giveModels(vm, request);
       await giveOwnersSettings(vm, request, ports);
-      await givePlaces(vm, request);
       await giveInstructions(request, profile);
       await giveDefinitions(request, options);
       await giveMemory(vm, request);
@@ -165,13 +151,11 @@ export const createOwnerProfile = (options: Options) => {
       connected.set(vm, request);
       void passOn(vm, request, giveModelsAndDefault);
       void passOn(vm, request, giveMemory);
-      void passOn(vm, request, givePlaces);
 
       return () => {
         if (connected.get(vm) === request) connected.delete(vm);
       };
     },
-    placesChanged: () => toConnected(givePlaces),
     heardMemory: (vm: string, request: Request, data: unknown) =>
       inTurn(vm, () => memory.heard(vm, request, data)).catch((error: unknown) => {
         logger.warning('Couldn’t save the memory changes of the VM at {vm}: {error}', {

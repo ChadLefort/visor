@@ -16,7 +16,6 @@ import { useLink } from './link-hooks';
 import { LinkSettings } from './LinkSettings';
 import { NearbySettings } from './NearbySettings';
 import { SharingSettings } from './SharingSettings';
-import { VmInstances } from './VmInstances';
 
 const OwnInstance: FC<SettingsGroupProps> = ({ value, onChange, disabled }) => (
   <div className="settings-instance-own">
@@ -154,7 +153,6 @@ export const InstanceSettings: FC<SectionProps> = (props) => {
       <SharingSettings />
       {props.snapshot.sharing && <NearbySettings />}
       <LinkSettings />
-      <VmInstances value={props.value} disabled={props.disabled} />
     </fieldset>
   );
 };

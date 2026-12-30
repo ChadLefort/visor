@@ -1,7 +1,5 @@
 import { randomUUID } from 'node:crypto';
 
-import { FROM_VM_PATHS, LINK_CHATS_PATH, LINK_REPOSITORY_PATH } from '@visor/shared/link/link';
-import type { FromVmPath } from '@visor/shared/link/link';
 import { RequestError } from '@visor/shared/responses';
 import * as z from 'zod/mini';
 
@@ -12,8 +10,7 @@ import { TicketAnswers, TicketAskSchema } from '~/server/vm-tickets/ticket-asks'
 import type { TicketAction, TicketAnswer, TicketAskOf } from '~/server/vm-tickets/ticket-asks';
 
 const WAIT_MS = 30 * 60_000;
-const CALL_MS = 150_000;
-const BRIEF_CALL_MS = 15_000;
+const TICKET_MS = 150_000;
 const PUBLISH_MS = 10 * 60_000;
 
 const MOST_ASKS = 500;
@@ -27,11 +24,6 @@ const AskSchema = z.discriminatedUnion('kind', [
     id,
     kind: z.literal('bundle'),
     body: z.object({ caller: z.string(), request: LinkedRunBundleRequestSchema }),
-  }),
-  z.object({
-    id,
-    kind: z.literal('call'),
-    body: z.object({ place: z.string(), path: z.enum(FROM_VM_PATHS), body: z.unknown() }),
   }),
   z.object({ id, kind: z.literal('ticket'), body: TicketAskSchema }),
 ]);
@@ -112,11 +104,6 @@ export const createAsks = ({ waitMs = WAIT_MS }: { waitMs?: number } = {}) => {
 
   return {
     fetchBundle,
-    call: (body: { place: string; path: FromVmPath; body: unknown }) => {
-      const brief = body.path === LINK_CHATS_PATH || body.path === LINK_REPOSITORY_PATH;
-
-      return answerTo({ kind: 'call', body }, brief ? BRIEF_CALL_MS : CALL_MS);
-    },
     ticket: async <A extends TicketAction>(
       action: A,
       ask: Omit<TicketAskOf<A>, 'action'>,
@@ -125,7 +112,7 @@ export const createAsks = ({ waitMs = WAIT_MS }: { waitMs?: number } = {}) => {
 
       const answer = await answerTo(
         { kind: 'ticket', body },
-        action === 'publish' ? PUBLISH_MS : CALL_MS,
+        action === 'publish' ? PUBLISH_MS : TICKET_MS,
       );
 
       return z.parse(ticketAnswers[action], answer);

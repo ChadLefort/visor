@@ -19,24 +19,23 @@ import { GUEST_MODELS_PATH } from '~/server/vm-visors/guest-route';
 const textOf = (body: unknown) =>
   typeof body === 'string' || body instanceof FormData ? body : undefined;
 
+const address = 'https://vm.example.test';
+
 type Agent = Parameters<typeof openInstance>[2];
 
 export const openVmVisor = async (
   folder: string,
   {
-    name = 'vm',
     agent,
     relays,
     managedCli,
   }: {
-    name?: string;
     agent?: Agent;
     relays?: true;
     managedCli?: ApplicationOptions['managedCli'];
   } = {},
 ) => {
-  const address = `https://${name}.example.test`;
-  const root = join(dirname(folder), `inside-the-${name}`);
+  const root = join(dirname(folder), 'inside-the-vm');
   const inside = join(root, 'project');
 
   await mkdir(root);
@@ -132,7 +131,7 @@ export const openVmVisor = async (
         ? []
         : [
             {
-              name: `devvm-${name}`,
+              name: 'devvm-vm',
               folder,
               running: state.running,
               clone: true,

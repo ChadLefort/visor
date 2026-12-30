@@ -2,7 +2,6 @@
 import { expect, it } from 'bun:test';
 
 import { screen } from '@testing-library/react';
-import { OWN_MACHINE } from '@visor/shared/link/vm-address';
 import { testQueryClient } from '@visor/testing/render.fixture';
 import type { FC } from 'react';
 
@@ -13,7 +12,6 @@ import { ConversationMentions } from './conversation-mentions';
 import { useMentionSources } from './useMentionSources';
 
 const VM = '/work/site';
-const PLACES = [{ url: OWN_MACHINE, name: 'MacBook' }];
 
 const Offered: FC<{ vm?: string }> = ({ vm }) => {
   const names = useMentionSources({ vm }).instances.map(({ name }) => name);
@@ -28,16 +26,14 @@ const Chat: FC<{ vm?: string }> = ({ vm }) => (
 );
 
 it.each([
-  ['a chat here', <Chat />, 'Studio, Tower, GLaDOS', undefined],
-  ['a chat in a VM', <Chat vm={VM} />, '', undefined],
-  ['a new chat here', <Offered />, 'Studio, Tower, GLaDOS', undefined],
-  ['a new chat in a VM', <Offered vm={VM} />, '', undefined],
-  ['a chat in a VM that may use them', <Chat vm={VM} />, 'MacBook', { [VM]: PLACES }],
-  ['a new chat in a VM that may use them', <Offered vm={VM} />, 'MacBook', { [VM]: PLACES }],
-])('%s offers the linked instances it can reach', async (_name, chat, offered, forVms) => {
+  ['a chat here', <Chat />, 'Studio, Tower, GLaDOS'],
+  ['a chat in a VM', <Chat vm={VM} />, ''],
+  ['a new chat here', <Offered />, 'Studio, Tower, GLaDOS'],
+  ['a new chat in a VM', <Offered vm={VM} />, ''],
+])('%s offers the linked instances it can reach', async (_name, chat, offered) => {
   const queryClient = testQueryClient();
 
-  queryClient.setQueryData(['link'], { ...linkedView, forVms });
+  queryClient.setQueryData(['link'], linkedView);
   await renderWebComponent(chat, {
     queryClient,
     handleRequest: ({ url }) => (url.includes('remote-chats') ? Response.json([]) : undefined),

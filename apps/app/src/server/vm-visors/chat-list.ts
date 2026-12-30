@@ -9,7 +9,6 @@ import { pathInVm } from '@visor/shared/vms/in-vm';
 import { vmHolds } from '@visor/shared/vms/vm-holds';
 
 import { clip } from '~/server/chats/text';
-import type { OutsideWork } from '~/server/vm-outside/outside';
 
 import { vmChatsPath } from './paths';
 import { createSavedMap } from './saved';
@@ -21,7 +20,6 @@ const logger = getLogger(['visor', 'vm-visors']);
 type Options = {
   profile: string;
   ownKeys: () => Promise<ReadonlySet<string>>;
-  outside: Pick<OutsideWork, 'ready' | 'side'>;
   changed: () => void;
   served: (vm: string) => void;
   forgotten: (keys: readonly string[]) => Promise<void>;
@@ -109,7 +107,7 @@ const vmsOf = (chats: ReadonlyMap<string, Ticket>) => [
 type Grants = ReadonlyMap<string, Granted>;
 
 const createOwnChats = (
-  { ownKeys, outside }: Pick<Options, 'ownKeys' | 'outside'>,
+  { ownKeys }: Pick<Options, 'ownKeys'>,
   { chats, loaded }: Pick<ReturnType<typeof createSavedChats>, 'chats' | 'loaded'>,
   refuse: ReturnType<typeof createRefusals>,
 ) => {
@@ -125,7 +123,6 @@ const createOwnChats = (
     },
     ready: async () => {
       await loaded;
-      await outside.ready();
       own = await ownKeys();
       grants = await readGrants();
 
@@ -139,7 +136,7 @@ const createOwnChats = (
   };
 };
 
-type SideOptions = Pick<Options, 'outside'> & {
+type SideOptions = {
   ownHas: (key: string) => boolean;
   startedBy: VmSide['startedBy'];
   granted: VmSide['granted'];
@@ -147,7 +144,7 @@ type SideOptions = Pick<Options, 'outside'> & {
 
 const createSides = (
   chats: ReadonlyMap<string, Ticket>,
-  { ownHas, startedBy, granted, outside }: SideOptions,
+  { ownHas, startedBy, granted }: SideOptions,
 ) => {
   const chatsIn = (vm: string) => [...chats.values()].filter((chat) => chat.vm === vm);
 
@@ -167,7 +164,6 @@ const createSides = (
     startedBy,
     granted,
     elsewhere: (key) => ownHas(key) || (chats.get(key)?.vm ?? vm) !== vm,
-    outside: outside.side(vm),
   });
 
   return { chatsIn, projectOf, servicesIn, side };
@@ -205,7 +201,6 @@ export const createVmChatList = ({
     ownHas: own.has,
     startedBy: startedBy.of,
     granted: own.granted,
-    outside: options.outside,
   });
 
   const keep = async (vm: string, tickets: readonly Ticket[], project?: string) => {

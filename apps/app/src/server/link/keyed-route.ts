@@ -8,8 +8,6 @@ import {
   LINK_CLAIM_PATH,
   LINK_DISMISSALS_PATH,
   LINK_FRAME_CHAT_PATH,
-  LINK_FROM_VM_BUNDLE_PATH,
-  LINK_FROM_VM_PATH,
   LINK_LINE_PATH,
   LINK_MEMBERSHIP_PATH,
   LINK_NOW_PATH,
@@ -26,7 +24,6 @@ import {
   LINK_VM_BUNDLE_PATH,
   LINK_VM_PATH,
 } from '@visor/shared/link/link';
-import { seenFrom, vmHere } from '@visor/shared/link/vm-address';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 
@@ -53,40 +50,25 @@ import type { Application } from '~/server/runtime/application.ts';
 import { parseCertificateRequest } from '~/server/sharing/group';
 import { parseLinkedTodo } from '~/server/todos/peer-start';
 import { parseLinkedUsageAsk } from '~/server/usage-history/linked';
-import { parseFromVm, parseFromVmBundle } from '~/server/vm-outside/door';
 import { parseVmBundleRequest, parseVmRequest } from '~/server/vm-runs/door';
 
 const known = <T extends object>(c: Context<LinkedEnv>, value: T | undefined) =>
   value ? c.json(value) : c.json(UNKNOWN_INSTANCE, 401);
 
-const vmRoutes = ({
-  link,
-  vmDoor,
-  fromVmDoor,
-}: Pick<Application, 'link' | 'vmDoor' | 'fromVmDoor'>) =>
+const vmRoutes = ({ link, vmDoor }: Pick<Application, 'link' | 'vmDoor'>) =>
   new Hono<LinkedEnv>()
     .post(LINK_VM_PATH, signedJson(link, parseVmRequest), async (c) =>
       c.json(await vmDoor.vmFor(c.var.caller, c.req.valid('json'))),
     )
     .post(LINK_VM_BUNDLE_PATH, signedJson(link, parseVmBundleRequest), async (c) =>
       vmDoor.vmBundleFor(c.var.caller, c.req.valid('json')),
-    )
-    .post(LINK_FROM_VM_PATH, signedJson(link, parseFromVm), async (c) => {
-      const { from, ...asked } = c.req.valid('json');
-
-      return c.json(await fromVmDoor.callFor(seenFrom(vmHere(from), c.var.caller), asked));
-    })
-    .post(LINK_FROM_VM_BUNDLE_PATH, signedJson(link, parseFromVmBundle), async (c) => {
-      const { from, ...asked } = c.req.valid('json');
-
-      return fromVmDoor.callForBundle(seenFrom(vmHere(from), c.var.caller), asked);
-    });
+    );
 
 type LinkedApp = Pick<
   Application,
   'linkedChats' | 'peerRuns' | 'todos' | 'usageHistory' | 'pairing' | 'sharing'
 > &
-  Pick<Application, 'link' | 'vmDoor' | 'fromVmDoor' | 'notices'>;
+  Pick<Application, 'link' | 'vmDoor' | 'notices'>;
 
 const ownerRoutes = (app: Pick<LinkedApp, 'link' | 'todos' | 'notices' | 'usageHistory'>) =>
   new Hono<LinkedEnv>()

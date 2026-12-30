@@ -6,7 +6,7 @@ import { getLogger } from '@logtape/logtape';
 import type { FrameChatWords } from '@visor/frame-shared/wire/frame';
 import { BoundedBodyError, pumpBounded, readBoundedJson } from '@visor/shared/bounded-body';
 import { LINK_SYNC_PATH, LINK_VERSION } from '@visor/shared/link/link';
-import type { LinkedItems, LinkedVm, LinkMember, LinkView } from '@visor/shared/link/link';
+import type { LinkedItems, LinkedVm, LinkMember } from '@visor/shared/link/link';
 import { RequestError } from '@visor/shared/responses';
 import { isLocalHostname } from '@visor/shared/sharing/network-names';
 import * as z from 'zod';
@@ -67,11 +67,6 @@ export type LinkOptions = {
   heardNow: (url: string, answer: unknown) => void;
   vms: () => readonly LinkedVm[];
   loadVms: () => Promise<unknown>;
-  forVms?: (known: {
-    machines: readonly LinkMember[];
-    vms: readonly LinkMember[];
-  }) => LinkView['forVms'];
-  given?: (() => readonly LinkMember[]) | undefined;
   frameChat: (key: string) => Promise<FrameChatWords | undefined>;
   records: Partial<Record<RecordKind, RecordStore>>;
   backendRestart?: Pick<BackendRestart, 'status' | 'request'>;
@@ -587,7 +582,7 @@ const FINAL_STATUSES = new Set([404, 409, 413]);
 export const keepBundle = async (
   response: Response,
   dest: string,
-  { url, signal, name }: { url?: string; signal?: AbortSignal; name?: string } = {},
+  { url, signal }: { url?: string; signal?: AbortSignal } = {},
 ) => {
   if (response.status === 204) return false;
 
@@ -600,10 +595,10 @@ export const keepBundle = async (
     // another repository's, or it's too large. A sign-in refused while instances relink, or
     // anything else, may clear up, so the caller tries again.
     throw (
-      (url && unknownRequest(url, response.status, error, name)) ||
+      (url && unknownRequest(url, response.status, error)) ||
       new RequestError(
         FINAL_STATUSES.has(response.status) ? 'invalid-request' : 'unavailable',
-        error ?? `${name ?? (url ? new URL(url).host : 'This computer')} didn't send it.`,
+        error ?? `${url ? new URL(url).host : 'This computer'} didn't send it.`,
       )
     );
   }
@@ -619,10 +614,9 @@ export const callForBundle = async (
   path: string,
   body: unknown,
   dest: string,
-  name?: string,
 ) => {
   const signal = AbortSignal.timeout(RUN_BUNDLE_MS);
-  const response = await send(state, url, path, body, { signal, signedBy: state.config, name });
+  const response = await send(state, url, path, body, { signal, signedBy: state.config });
 
-  return keepBundle(response, dest, { url, signal, name });
+  return keepBundle(response, dest, { url, signal });
 };

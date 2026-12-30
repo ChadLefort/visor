@@ -7,7 +7,6 @@ import type { EventSourceParser } from 'eventsource-parser';
 import * as z from 'zod/mini';
 
 import type { ProviderUsageSelection } from '~/server/models/usage/provider-usage';
-import type { OutsideSide } from '~/server/vm-outside/side';
 
 import { ANSWER_BYTES } from './answers';
 
@@ -59,7 +58,6 @@ export type VmSide = {
   startedBy: (chat: { key: string; origin?: ChatOrigin | undefined }) => StartedBy;
   elsewhere: (key: string) => boolean;
   granted: (key: string) => Granted | undefined;
-  outside: OutsideSide;
 };
 
 type Linked = { key: string; instance?: unknown };
@@ -107,14 +105,9 @@ const asGranted = <T extends Placed>(
 
 // oxlint-disable-next-line visor/comments -- a VM's answers aren't trusted, so they can't name another VM, project, conversation or instance, or say who started a chat
 export const placedHere = <T extends Placed>(ticket: T, side: VmSide): T => {
-  const { vm, project, directory, startedBy, elsewhere, outside } = side;
+  const { vm, project, directory, startedBy, elsewhere } = side;
   const inside = (path: string | undefined) => (path ? directory(path) : undefined);
   const mine = ({ key, instance }: Linked) => !instance && !elsewhere(key);
-
-  const listed = (run: Linked) =>
-    (run.instance ? outside.run(ticket.key, run) : mine(run) && run) || [];
-
-  const waiting = outside.waiting(ticket.key, ticket.remoteWaiting);
   const repository = inside(ticket.repository);
   const workspace = inside(ticket.workspace ?? ticket.repository);
   const { origin, linkedFrom, runOf } = startedBy(ticket);
@@ -142,15 +135,14 @@ export const placedHere = <T extends Placed>(ticket: T, side: VmSide): T => {
 
   if (placed.runOf && !mine(placed.runOf)) delete placed.runOf;
 
-  if (placed.runs) placed.runs = placed.runs.flatMap(listed);
+  if (placed.runs) placed.runs = placed.runs.filter(mine);
 
-  if (placed.runsWaiting) placed.runsWaiting = placed.runsWaiting.flatMap(listed);
+  if (placed.runsWaiting) placed.runsWaiting = placed.runsWaiting.filter(mine);
 
   return {
     ...placed,
     ...(origin ? { origin } : {}),
     ...(linkedFrom ? { linkedFrom } : {}),
-    ...(waiting ? { remoteWaiting: waiting } : {}),
     ...(runOf && !mine(runOf) ? { runOf } : {}),
     ...(repository ? { repository } : {}),
     ...(project ? { repository: project, workspaceMode: 'worktree' as const } : {}),
@@ -193,15 +185,11 @@ const catalogHere = (value: unknown, { directory }: VmSide) => {
 };
 
 export const asShownHere = (json: string, { usage, side }: Here) =>
-  side.outside.shown(
-    JSON.stringify(
-      JSON.parse(json, (name, value: unknown) => {
-        if (isTicket(name, value)) return ticketHere(value, side);
-
-        return name === 'instance'
-          ? side.outside.instance(value)
-          : (agentHere(value, usage) ?? catalogHere(value, side) ?? value);
-      }),
+  JSON.stringify(
+    JSON.parse(json, (name, value: unknown) =>
+      isTicket(name, value)
+        ? ticketHere(value, side)
+        : (agentHere(value, usage) ?? catalogHere(value, side) ?? value),
     ),
   );
 

@@ -15,7 +15,7 @@ export type InstancesFor = (
 
 type TargetsDependencies = {
   link: () => Pick<LinkService, 'peers' | 'linkedNow'>;
-  listed: () => { places: string[]; vms: string[] };
+  vms: () => string[];
   modelState: Pick<ApplicationModelState, 'initialize' | 'availableModels'>;
   instancesFor: InstancesFor;
 };
@@ -88,7 +88,7 @@ const createLinkedFacts = ({
 
 export const createTargets = ({
   link,
-  listed,
+  vms,
   modelState,
   instancesFor,
 }: TargetsDependencies): Targets => {
@@ -99,17 +99,11 @@ export const createTargets = ({
 
     const [facts, models] = await Promise.all([linkedFacts(project), modelState.availableModels()]);
 
-    const { places, vms } = listed();
-
-    const inReach = places.map((name) => ({ name, online: true }));
-
-    const linked = link()
-      .peers()
-      .map(({ name, url }) => ({ name, ...(facts.get(url) ?? { online: false }) }));
-
     return {
-      instances: [...linked, ...inReach],
-      vms,
+      instances: link()
+        .peers()
+        .map(({ name, url }) => ({ name, ...(facts.get(url) ?? { online: false }) })),
+      vms: vms(),
       models: models.map((model) => ({
         model: modelReference(model.provider, model.id),
         name: model.name,

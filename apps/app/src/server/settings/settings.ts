@@ -72,7 +72,8 @@ export const readStoredSettings = (input: unknown) => {
 
   if (!record.success) return parseSettings(input);
 
-  const values = record.data;
+  // oxlint-disable-next-line visor/comments -- a setting Visor 0.4.0 saved, which parsing now refuses
+  const { vmsUseInstances: _gone, ...values } = record.data;
 
   if (Array.isArray(values.sidebarOrder)) {
     values.sidebarOrder = values.sidebarOrder.filter(isRailEntry);

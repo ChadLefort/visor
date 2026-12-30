@@ -1,8 +1,6 @@
 import { mentionInstances } from '@visor/shared/composer/mentions';
 import type { LinkView } from '@visor/shared/link/link';
-import { OWN_MACHINE } from '@visor/shared/link/vm-address';
 import { RequestError } from '@visor/shared/responses';
-import { NEW_VM } from '@visor/shared/vms/vm-protocol';
 import { NO_ORIGIN } from '@visor/shared/workflow/orchestration';
 import type { InstanceAnswer, RunInstances } from '@visor/shared/workflow/orchestration';
 import { LRUCache } from 'lru-cache';
@@ -61,13 +59,6 @@ export const createRunInstances = (
 
   const others = () => mentionInstances(view());
 
-  const answerable = () => {
-    const { forVms } = view();
-    const own = forVms?.[NEW_VM]?.filter(({ url }) => url === OWN_MACHINE) ?? [];
-
-    return [...own, ...others()];
-  };
-
   const answerOf = (repository: string, member: Member) => {
     const key = `${repository} ${member.url}`;
     const kept = answers.get(key);
@@ -93,7 +84,7 @@ export const createRunInstances = (
       throw new RequestError('invalid-request', `${project} isn't one of your projects.`);
     }
 
-    const members = answerable();
+    const members = others();
     const repository = await repositoryIdentity(project);
 
     if (!repository) {

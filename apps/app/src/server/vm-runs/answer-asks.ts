@@ -2,12 +2,10 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
-import { LINK_RUN_EXEC_PATH, LINK_RUN_PATH } from '@visor/shared/link/link';
 import { RequestError } from '@visor/shared/responses';
 import * as z from 'zod/mini';
 
 import type { FetchBundle } from '~/server/orchestration/run-bundle';
-import type { OutsideWork } from '~/server/vm-outside/outside';
 import type { VmTickets } from '~/server/vm-tickets/tickets';
 import { answerOf } from '~/server/vm-visors/answers';
 import type { Guest } from '~/server/vm-visors/guest';
@@ -32,7 +30,6 @@ export const UNSENT = 'The Visor outside this VM couldn’t send it.';
 type AnswerOptions = {
   store: PassedStore;
   fetchBundle: FetchBundle;
-  outside: () => Pick<OutsideWork, 'answer' | 'fetchOutside'>;
   tickets: () => Pick<VmTickets, 'answer'>;
   temp: string;
   retryMs?: number;
@@ -95,32 +92,6 @@ const answerTicket = async ({ tickets }: AnswerOptions, vm: string, { body }: Ti
 const sendFile = async (guest: Guest, path: string, file: string) =>
   answerOf(await guest.request(`${path}/file`, { method: 'POST', body: Bun.file(file) }));
 
-const sendOutside = async (
-  { outside, temp }: AnswerOptions,
-  vm: string,
-  ask: BundleAsk,
-  { guest, path }: Reached,
-) => {
-  const fetchInto = await outside().fetchOutside(vm, ask.body);
-
-  if (!fetchInto) return post(guest(), path, { refused: NOT_PASSED });
-
-  const directory = await mkdtemp(join(temp, 'visor-run-ask-'));
-  const file = join(directory, 'run.bundle');
-
-  try {
-    const fetched = await unlessAway(fetchInto(file));
-
-    if ('refused' in fetched) return await post(guest(), path, { refused: fetched.refused });
-
-    return fetched.sent
-      ? await sendFile(guest(), path, file)
-      : await post(guest(), path, { empty: true });
-  } finally {
-    await rm(directory, { recursive: true, force: true });
-  }
-};
-
 const sendBundle = async (
   { store, fetchBundle, temp }: AnswerOptions,
   [id, passed]: [string, Passed],
@@ -164,25 +135,14 @@ const sendBundle = async (
   }
 };
 
-type Lane = 'work' | 'ends';
-
 type Line = {
   guest: Guest;
   taken: Set<string>;
-  busy: Record<Lane, Set<string>>;
+  busy: Set<string>;
   more: boolean;
   reads: number;
   heard: number;
 };
-
-const EndSchema = z.object({ action: z.enum(['stop', 'release']) });
-
-const laneOf = (ask: Ask): Lane =>
-  ask.kind === 'call' &&
-  (ask.body.path === LINK_RUN_PATH || ask.body.path === LINK_RUN_EXEC_PATH) &&
-  EndSchema.safeParse(ask.body.body).success
-    ? 'ends'
-    : 'work';
 
 const isClosed = (error: unknown) => error instanceof RequestError && error.code === 'not-found';
 
@@ -194,14 +154,10 @@ export const createAskAnswers = (options: AnswerOptions) => {
     const reached = { guest: () => line.guest, path: `${GUEST_ASKS_PATH}/${ask.id}` };
 
     try {
-      if (ask.kind === 'call') {
-        const answer = await options.outside().answer(vm, { id: ask.id, ...ask.body });
-
-        await post(line.guest, reached.path, answer);
-      } else if (ask.kind === 'ticket') {
+      if (ask.kind === 'ticket') {
         await post(line.guest, reached.path, await answerTicket(options, vm, ask));
       } else if (found) await sendBundle(options, found, ask, reached);
-      else await sendOutside(options, vm, ask, reached);
+      else await post(line.guest, reached.path, { refused: NOT_PASSED });
     } catch (error) {
       if (isClosed(error)) return;
 
@@ -230,18 +186,16 @@ export const createAskAnswers = (options: AnswerOptions) => {
       const found = passed.find(([, each]) => isFor(each, vm, ask));
       const work = found?.[0] ?? (ask.kind === 'ticket' ? ask.body.key : ask.id);
 
-      const busy = line.busy[laneOf(ask)];
-
-      if (busy.size >= AT_ONCE || busy.has(work)) {
+      if (line.busy.size >= AT_ONCE || line.busy.has(work)) {
         line.more = true;
         continue;
       }
 
       line.taken.add(ask.id);
-      busy.add(work);
+      line.busy.add(work);
 
       void send(vm, line, ask, found).finally(() => {
-        busy.delete(work);
+        line.busy.delete(work);
 
         if (line.more) read(vm, line);
       });
@@ -269,7 +223,7 @@ export const createAskAnswers = (options: AnswerOptions) => {
     const line = lines.get(vm) ?? {
       guest,
       taken: new Set(),
-      busy: { work: new Set(), ends: new Set() },
+      busy: new Set(),
       more: false,
       reads: 0,
       heard: 0,

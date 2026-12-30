@@ -10,9 +10,5 @@
   {
     "address": "/in-vm/work/shop",
     "machine": ""
-  },
-  {
-    "address": "https://this-computer.invalid",
-    "machine": ""
   }
 ]

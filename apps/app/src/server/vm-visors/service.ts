@@ -21,7 +21,6 @@ import type { ResponseUsed, VmWork } from '~/server/usage-history/service';
 import type { TicketWork } from '~/server/vm-branches/work';
 import { createModelCallAnswers } from '~/server/vm-models/answer-calls';
 import type { ModelCallAnswers } from '~/server/vm-models/answer-calls';
-import type { OutsideWork } from '~/server/vm-outside/outside';
 import type { TicketGrants } from '~/server/vm-tickets/grants';
 import { createVmTickets } from '~/server/vm-tickets/tickets';
 import type { VmTickets } from '~/server/vm-tickets/tickets';
@@ -83,7 +82,6 @@ type Options = {
   modelCalls: Omit<Parameters<typeof createModelCallAnswers>[0], 'count'> & {
     count: (chat: Ticket | VmWork, used: ResponseUsed) => Promise<void>;
   };
-  outside: OutsideWork;
   tickets: { grants: TicketGrants; work: TicketWork; readSettings: ReadSettings };
   projectFiles: ProjectFiles;
   addWorktree: (project: string, input: NewChatInput) => Promise<MadeWorktree>;
@@ -439,11 +437,10 @@ const createParts = ({ profile, vms, discardWorktree, ...options }: PartsOptions
   const list = createVmChatList({
     profile,
     ownKeys: options.ownKeys,
-    outside: options.outside,
     changed,
     served: serve,
     forgotten: async (keys) => {
-      const kept = [files, undelivered, options.outside, options.tickets.grants];
+      const kept = [files, undelivered, options.tickets.grants];
 
       await Promise.all(kept.map((each) => each.forget(keys)));
     },
@@ -455,7 +452,6 @@ const createParts = ({ profile, vms, discardWorktree, ...options }: PartsOptions
     profile,
     list,
     projects: options.projects,
-    outside: options.outside,
   });
 
   const connections = createConnections({
@@ -483,7 +479,6 @@ const createParts = ({ profile, vms, discardWorktree, ...options }: PartsOptions
     made,
     files,
     undelivered,
-    outside: options.outside,
     ownerProfile: owner,
     addWorktree: options.addWorktree,
     linkPlanning: options.linkPlanning,
@@ -559,15 +554,12 @@ export const createVmVisors = (given: Options & Partial<Outside>) => {
     ...known,
     ...requests,
     forward: async (request: Request, key: string) => {
-      await options.outside.heardIn(request, key);
-
       const vm = isMessage(request) && (await list.get(key))?.vm;
 
       if (vm) await parts.owner.beforeMessage(vm);
 
       return tickets.passOn(request, key, () => requests.forward(request, key));
     },
-    placesChanged: parts.owner.placesChanged,
     ...turns,
     linked: createVmLinkedChats({
       ...parts,

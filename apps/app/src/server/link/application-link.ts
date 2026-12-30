@@ -34,8 +34,6 @@ type ApplicationLinkInput = FeatureContext &
     | 'heardNow'
     | 'vms'
     | 'loadVms'
-    | 'forVms'
-    | 'given'
     | 'frameChat'
     | 'records'
     | 'authority'

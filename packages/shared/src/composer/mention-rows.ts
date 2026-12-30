@@ -1,6 +1,5 @@
 import { agentLabel } from '../agents/agent-label';
-import { runtimeLabel } from '../chats/ticket';
-import { OWN_MACHINE, vmAt } from '../link/vm-address';
+import { vmAt } from '../link/vm-address';
 import type { ModelOption } from '../models/model-options';
 import type { MentionItem } from './mention-options';
 import { conversationToken, modelToken, workflowToken } from './mentions';
@@ -91,8 +90,7 @@ export const mentionShown = (mention: Mention): { name: string; after?: string }
   }
 };
 
-const placeDetail = (url: string) =>
-  url === OWN_MACHINE ? runtimeLabel() : (vmAt(url)?.folder ?? new URL(url).host);
+const placeDetail = (url: string) => vmAt(url)?.folder ?? new URL(url).host;
 
 export const mentionDetail = (item: MentionItem): string | undefined => {
   switch (item.kind) {

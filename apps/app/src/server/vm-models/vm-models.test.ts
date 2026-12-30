@@ -21,19 +21,44 @@ import {
   TOWER,
 } from '~/server/orchestration/peer-runs.fixture';
 import type { Transcript } from '~/server/orchestration/peer-runs.fixture';
+import type { Application } from '~/server/runtime/application';
 import {
   createFixtureModels,
   FIXTURE_OWNER,
   seedProjects,
 } from '~/server/runtime/application.fixture';
 import { createMemoryKeptUsageRows } from '~/server/usage-history/kept-rows';
-import { chatIn } from '~/server/vm-outside/outside-vms.fixture';
 import { openVmVisor } from '~/server/vm-runs/vm-visor.fixture';
+import type { VmVisor } from '~/server/vm-runs/vm-visor.fixture';
 import { GUEST_MODEL_CALLS_PATH, GUEST_MODELS_PATH } from '~/server/vm-visors/guest-route';
 
 const checkouts = holdCheckouts();
 
 afterEach(closePeers);
+
+const chatIn = async (owner: Application, vm: VmVisor, content = 'Plan it') => {
+  const { folder } = vm;
+
+  const { key } = await owner.vmVisors.start(
+    { content, mode: 'folder', folder, vm: folder },
+    { owner: FIXTURE_OWNER },
+  );
+
+  const texts = async () =>
+    (await settle(vm.app, key)).messages.map(({ text }) => text).join('\n---\n');
+
+  await eventually(async () => (await texts().catch(() => '')).includes('\n---\n'));
+
+  const post = (path: string, body: object = {}) =>
+    asOwner(TOWER, `/tickets/${key}/${path}`, { method: 'POST', body: JSON.stringify(body) });
+
+  return {
+    key,
+    texts,
+    post,
+    say: (content: string, requestId: string) => post('messages', { content, requestId }),
+  };
+};
 
 type Asked = { text: string; session: string | undefined; signal: AbortSignal | undefined };
 
@@ -86,7 +111,7 @@ test('a chat in a VM runs on the host’s model, uses a tool in the VM and count
 
   await Bun.write(join(vm.inside, 'a.txt'), 'inside the VM\n');
 
-  const chat = await chatIn(tower, TOWER, vm, 'Read it');
+  const chat = await chatIn(tower, vm, 'Read it');
 
   expect(await chat.texts()).toContain('The file says');
   expect(await chat.texts()).toContain('inside the VM');
@@ -108,7 +133,7 @@ test('chats in one VM call the host at once, each in a session of its own', asyn
 
   Object.assign(held, { for: 'Part', until: promise });
 
-  const chats = Promise.all(['Part one', 'Part two'].map((text) => chatIn(tower, TOWER, vm, text)));
+  const chats = Promise.all(['Part one', 'Part two'].map((text) => chatIn(tower, vm, text)));
   const [one, two] = [await heard('Part one'), await heard('Part two')];
 
   resolve();
@@ -122,7 +147,7 @@ test('chats in one VM call the host at once, each in a session of its own', asyn
 
 test('stopping the chat stops the host’s call', async () => {
   const { vm, tower, held, heard } = await world();
-  const chat = await chatIn(tower, TOWER, vm);
+  const chat = await chatIn(tower, vm);
   const { promise, resolve } = Promise.withResolvers<void>();
 
   Object.assign(held, { for: 'Long one', until: promise });
@@ -139,7 +164,7 @@ test('stopping the chat stops the host’s call', async () => {
 
 test('a call made while the host is away waits and carries on when it’s back', async () => {
   const { vm, tower, inside, asked } = await world();
-  const chat = await chatIn(tower, TOWER, vm);
+  const chat = await chatIn(tower, vm);
 
   vm.stop();
 
@@ -163,7 +188,7 @@ test('a call made while the host is away waits and carries on when it’s back',
 
 test('a chat at work in a VM that was never given models waits for them after an update', async () => {
   const { vm, tower, asked, held, heard } = await world();
-  const chat = await chatIn(tower, TOWER, vm);
+  const chat = await chatIn(tower, vm);
   const { promise, resolve } = Promise.withResolvers<void>();
 
   Object.assign(held, { for: 'Carry on', until: promise });
@@ -208,7 +233,7 @@ test('a provider the owner signs in to reaches a VM that’s running', async () 
 
   const { vm, tower } = await world({ ...options, createRuntime });
 
-  await chatIn(tower, TOWER, vm);
+  await chatIn(tower, vm);
 
   const given = () => vm.sent.filter(({ path }) => path === GUEST_MODELS_PATH).at(-1)?.text;
 
@@ -223,7 +248,7 @@ test('a provider the owner signs in to reaches a VM that’s running', async () 
 
 test('a call that’s cut halfway is tried again, on the host, when it’s back', async () => {
   const { vm, tower, held, heard, asked } = await world();
-  const chat = await chatIn(tower, TOWER, vm);
+  const chat = await chatIn(tower, vm);
   const { promise, resolve } = Promise.withResolvers<void>();
 
   Object.assign(held, { for: 'Halfway', until: promise });

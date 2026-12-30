@@ -63,7 +63,7 @@ private struct OfferedMentions: Decodable {
   let offered: [Offered]
 }
 
-@Test func mentionsInAVmOfferOnlyWhatThatVmMayUse() throws {
+@Test func mentionsInAVmOfferNoInstances() throws {
   let cases = try sharedFixture(
     "packages/shared/src/composer/mention-instances.fixtures.json", as: [OfferedMentions].self)
 

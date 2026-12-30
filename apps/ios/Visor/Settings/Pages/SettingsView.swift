@@ -46,8 +46,6 @@ struct SettingsView: View {
 
       ForEach(groups.dropFirst().dropLast()) { section($0) }
 
-      if SettingsSearch.matches(query, Linking.vms.label) { VmInstancesSection(store: store) }
-
       if let about = groups.last { section(about) }
     }
     .navigationLinkIndicatorVisibility(.visible)
@@ -58,7 +56,6 @@ struct SettingsView: View {
     .task(id: app.group.link?.linked == true) {
       if app.group.link?.linked == true { await app.group.backends.watch() }
     }
-    .task { await app.queries[VmsService.tools].load() }
     .task {
       await pages.load()
       #if DEBUG
@@ -193,7 +190,7 @@ struct SettingsView: View {
   }
 
   private var nothingFound: Bool {
-    !SettingsSearch.matches(query, "Account", Linking.vms.label) && pages.linkedRows(query).isEmpty
+    !SettingsSearch.matches(query, "Account") && pages.linkedRows(query).isEmpty
       && groups.allSatisfy { $0.found(query).isEmpty }
   }
 
