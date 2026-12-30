@@ -60,6 +60,12 @@ it('refuses unknown settings, relative paths, invalid endpoints and invalid stru
     { managedPortRange: { min: 46_000, max: 45_000 } },
     { instances: [{ name: 'Home', url: 'https://pi.example/path' }] },
     { projectChatRetentionDays: -1 },
+    { thinkingLevel: 'turbo' },
+    { workflowDefaultMode: 'guided' },
+    { agentsRoot: 'relative' },
+    { provider: ' whitespace ' },
+    { port: 65_536 },
+    { origin: 'https://user:password@example.test' },
   ]) {
     expect(() => parseSettings({ ...defaultSettings(), ...patch })).toThrow();
   }

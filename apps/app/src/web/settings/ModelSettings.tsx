@@ -4,11 +4,10 @@ import type { ModelOption } from '@visor/shared/models/model-options';
 import { MAX_MODEL_ID_LENGTH, MAX_PROVIDER_LENGTH } from '@visor/shared/models/model-preferences';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
 import { errorText } from '@visor/ui/api';
-import { Input } from '@visor/ui/controls/controls';
 import { SelectField } from '@visor/ui/controls/SelectField';
 import { Bone } from '@visor/ui/feedback/Skeleton';
 import type { FC } from 'react';
-import { Button, FieldError, Label, TextField } from 'react-aria-components';
+import { Button } from 'react-aria-components';
 
 import { useModelMarks } from '~/web/runs/model/availability';
 import { useCatalogModel } from '~/web/runs/model/catalog-model';
@@ -17,11 +16,10 @@ import { ModelUnavailable } from '~/web/runs/model/ModelUnavailable';
 import type { useAvailableModelCatalog } from '~/web/runs/model/queries';
 
 import { CacheSettings } from './CacheSettings';
-import { optionalText } from './draft';
 import type { SettingsGroupProps } from './draft';
 import { PickerModels } from './PickerModels';
-import { turnFailure, useSettingChanges } from './setting-changes';
-import { SettingSwitch } from './SettingSwitch';
+import { SavedSwitch } from './SavedSwitch';
+import { SettingText } from './SettingText';
 
 const chosenModel = ({ provider, model }: SettingsGroupProps['value']) =>
   provider && model ? { provider, modelId: model } : undefined;
@@ -147,74 +145,15 @@ export const ThinkingSelect: FC<ThinkingSelectProps> = ({
   );
 };
 
-const CustomModelIds: FC<SettingsGroupProps> = ({ value, onChange, disabled }) => (
+const CustomModelIds: FC<SettingsGroupProps> = (group) => (
   <details className="settings-model-custom">
     <summary className="disclosure-summary">Custom model IDs</summary>
     <div className="settings-fields">
-      <TextField
-        className="field"
-        name="provider"
-        data-setting-id="provider"
-        value={value.provider ?? ''}
-        onChange={(provider) => onChange({ provider: optionalText(provider) })}
-        isDisabled={disabled}
-        maxLength={MAX_PROVIDER_LENGTH}
-      >
-        <Label>Provider ID</Label>
-        <Input />
-        <FieldError />
-      </TextField>
-      <TextField
-        className="field"
-        name="model"
-        data-setting-id="model"
-        value={value.model ?? ''}
-        onChange={(model) => onChange({ model: optionalText(model) })}
-        isDisabled={disabled}
-        maxLength={MAX_MODEL_ID_LENGTH}
-      >
-        <Label>Model ID</Label>
-        <Input />
-        <FieldError />
-      </TextField>
+      <SettingText {...group} name="provider" label="Provider ID" maxLength={MAX_PROVIDER_LENGTH} />
+      <SettingText {...group} name="model" label="Model ID" maxLength={MAX_MODEL_ID_LENGTH} />
     </div>
   </details>
 );
-
-const FastMode: FC<Pick<SettingsGroupProps, 'value' | 'disabled'>> = ({ value, disabled }) => {
-  const changes = useSettingChanges();
-
-  return (
-    <SettingSwitch
-      label="Fast mode"
-      description="About twice the usage."
-      settingId="fastMode"
-      isSelected={value.fastMode === true}
-      onChange={(fastMode) => changes.set('fastMode', fastMode, turnFailure(fastMode, 'fast mode'))}
-      isDisabled={disabled}
-    />
-  );
-};
-
-const EarlySummaries: FC<Pick<SettingsGroupProps, 'value' | 'disabled'>> = ({
-  value,
-  disabled,
-}) => {
-  const changes = useSettingChanges();
-
-  return (
-    <SettingSwitch
-      label="Summarize long chats early"
-      description="Costs less on some models, since every reply rereads the whole chat. The full chat stays to scroll back through."
-      settingId="summarizeEarly"
-      isSelected={value.summarizeEarly !== false}
-      onChange={(on) =>
-        changes.set('summarizeEarly', on ? undefined : false, turnFailure(on, 'early summaries'))
-      }
-      isDisabled={disabled}
-    />
-  );
-};
 
 export const ModelSettings: FC<SettingsGroupProps> = ({ value, onChange, disabled }) => {
   const { catalog, registered, selected } = useCatalogModel(chosenModel(value));
@@ -230,9 +169,24 @@ export const ModelSettings: FC<SettingsGroupProps> = ({ value, onChange, disable
           <DefaultModel {...group} catalog={catalog} selected={selected} />
           <ThinkingSelect {...group} registered={registered} pending={catalog.isPending} />
         </div>
-        <FastMode value={value} disabled={disabled} />
+        <SavedSwitch
+          value={value}
+          disabled={disabled}
+          name="fastMode"
+          label="Fast mode"
+          what="fast mode"
+          description="About twice the usage."
+        />
         <CacheSettings value={value} disabled={disabled} />
-        <EarlySummaries value={value} disabled={disabled} />
+        <SavedSwitch
+          value={value}
+          disabled={disabled}
+          name="summarizeEarly"
+          label="Summarize long chats early"
+          what="early summaries"
+          description="Costs less on some models, since every reply rereads the whole chat. The full chat stays to scroll back through."
+          onByDefault
+        />
         <CustomModelIds {...group} />
       </fieldset>
       <PickerModels />

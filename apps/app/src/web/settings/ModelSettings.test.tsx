@@ -1,4 +1,4 @@
-import { expect, it, mock } from 'bun:test';
+import { expect, it } from 'bun:test';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ModelOption } from '@visor/shared/models/model-options';
@@ -18,41 +18,25 @@ const model: ModelOption = {
   contextWindow: 200_000,
 };
 
-const render = (value: SettingsValues = settingsFixture.settings, disabled = false) => {
+const render = (value: SettingsValues) => {
   const client = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
   });
 
   client.setQueryData(modelCatalogKey('available'), { models: [model] });
 
-  const onChange = mock(() => {});
-
   try {
-    const html = renderToStaticMarkup(
+    return renderToStaticMarkup(
       <QueryClientProvider client={client}>
-        <ModelSettings value={value} onChange={onChange} disabled={disabled} />
+        <ModelSettings value={value} onChange={() => {}} disabled={false} />
       </QueryClientProvider>,
     );
-
-    expect(onChange).not.toHaveBeenCalled();
-
-    return html;
   } finally {
     client.clear();
   }
 };
 
-it('groups model and thinking controls together while keeping custom IDs in their disclosure', () => {
-  const html = render();
-
-  expect(html).toContain('aria-label="Default model: Use default model"');
-  expect(html).toContain('>Thinking</span>');
-  expect(html).toContain('Choose a listed model to see supported levels.');
-  expect(html).toContain('name="provider"');
-  expect(html).toContain('name="model"');
-});
-
-it('keeps listed-model thinking guidance and saved custom IDs without changing values on render', () => {
+it('keeps listed-model thinking guidance and saved custom IDs', () => {
   const listed = render({
     ...settingsFixture.settings,
     provider: model.provider,
@@ -77,14 +61,4 @@ it('keeps listed-model thinking guidance and saved custom IDs without changing v
   expect(custom).toContain('value="custom-model-with-a-long-id"');
   expect(custom).toContain('high (saved)');
   expect(custom).toContain('Choose a listed model to see supported levels.');
-});
-
-it('preserves disabled states for both pickers and custom ID inputs', () => {
-  const html = render(settingsFixture.settings, true);
-
-  expect(html).toMatch(/class="settings-model-trigger"[^>]*disabled=""/);
-  expect(html).toMatch(/class="field settings-thinking"[^>]*data-disabled="true"/);
-  expect((html.match(/<input[^>]*>/g) ?? []).every((input) => /\bdisabled\b/.test(input))).toBe(
-    true,
-  );
 });

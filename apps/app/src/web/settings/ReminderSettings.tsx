@@ -3,31 +3,7 @@ import { SelectField } from '@visor/ui/controls/SelectField';
 import type { FC } from 'react';
 
 import type { SettingsGroupProps } from './draft';
-import { turnFailure, useSettingChanges } from './setting-changes';
-import { SettingSwitch } from './SettingSwitch';
-
-type ReminderSwitchProps = SettingsGroupProps & {
-  name: 'eventNotifications' | 'todoNotifications';
-  label: string;
-  description?: string;
-};
-
-const ReminderSwitch: FC<ReminderSwitchProps> = ({ name, label, description, value, disabled }) => {
-  const changes = useSettingChanges();
-
-  return (
-    <SettingSwitch
-      label={label}
-      description={description}
-      settingId={name}
-      isSelected={value[name] !== false}
-      onChange={(on) =>
-        changes.set(name, on ? undefined : false, turnFailure(on, label.toLowerCase()))
-      }
-      isDisabled={disabled}
-    />
-  );
-};
+import { SavedSwitch } from './SavedSwitch';
 
 const DefaultReminderField: FC<SettingsGroupProps> = ({ value, onChange, disabled }) => (
   <SelectField
@@ -46,11 +22,19 @@ const DefaultReminderField: FC<SettingsGroupProps> = ({ value, onChange, disable
 export const ReminderSettings: FC<SettingsGroupProps> = (group) => (
   <>
     <DefaultReminderField {...group} />
-    <ReminderSwitch {...group} name="eventNotifications" label="Event reminders" />
-    <ReminderSwitch
+    <SavedSwitch
+      {...group}
+      name="eventNotifications"
+      label="Event reminders"
+      what="event reminders"
+      onByDefault
+    />
+    <SavedSwitch
       {...group}
       name="todoNotifications"
       label="Todo reminders"
+      what="todo reminders"
+      onByDefault
       description="Needs you still lists them."
     />
   </>

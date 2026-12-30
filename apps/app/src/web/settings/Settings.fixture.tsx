@@ -151,12 +151,6 @@ export const settingsRoutes = (root: AnyRootRoute) => {
 };
 
 if (document.getElementById('root')) {
-  const viewport = document.createElement('meta');
-
-  viewport.name = 'viewport';
-  viewport.content = 'width=device-width, initial-scale=1';
-  document.head.append(viewport);
-
   const client = settingsQueryClient();
 
   client.setQueryData<Dashboard>(DASHBOARD_KEY, settingsDashboard);

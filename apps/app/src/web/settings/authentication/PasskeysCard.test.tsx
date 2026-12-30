@@ -144,13 +144,14 @@ it('lists passkeys, renames inline, adds a new passkey via WebAuthn, and deletes
   expect(onChanged).toHaveBeenCalledTimes(2);
 });
 
+const emptyPasskeys = (request: Request) =>
+  new URL(request.url).pathname === '/api/auth/passkey/list'
+    ? Response.json({ passkeys: [] })
+    : undefined;
+
 it('hides passkey registration and explains hostname requirement when unavailable on an IP host', async () => {
   renderComponent(<PasskeysCard passwordConfigured passkeyOrigins={[]} />, {
-    handleRequest: async (request) => {
-      if (new URL(request.url).pathname === '/api/auth/passkey/list') {
-        return Response.json({ passkeys: [] });
-      }
-    },
+    handleRequest: emptyPasskeys,
   });
 
   const status = await screen.findByRole('status');
@@ -163,11 +164,7 @@ it('explains how to configure the reverse-proxy hostname when the browser origin
   renderComponent(
     <PasskeysCard passwordConfigured passkeyOrigins={['https://visor-host.local:3141']} />,
     {
-      handleRequest: async (request) => {
-        if (new URL(request.url).pathname === '/api/auth/passkey/list') {
-          return Response.json({ passkeys: [] });
-        }
-      },
+      handleRequest: emptyPasskeys,
     },
   );
 
@@ -179,11 +176,7 @@ it('explains how to configure the reverse-proxy hostname when the browser origin
 
 it('asks an owner with no password to set one before adding a passkey', async () => {
   renderComponent(<PasskeysCard passwordConfigured={false} />, {
-    handleRequest: async (request) => {
-      if (new URL(request.url).pathname === '/api/auth/passkey/list') {
-        return Response.json({ passkeys: [] });
-      }
-    },
+    handleRequest: emptyPasskeys,
   });
 
   expect(await screen.findByText('Set a password first to add a passkey.')).toBeTruthy();

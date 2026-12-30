@@ -1,19 +1,19 @@
-import { holdWorkspaceMain } from "~/web/shell/workspace-elements";
-import { openPage } from "~/web/testing/page.fixture";
-import { useThemeSync } from "~/web/themes/apply";
-import { VimKeys } from "~/web/vim/VimKeys.fixture";
-import "@visor/ui/assets/styles/motion.css";
+import { holdWorkspaceMain } from '~/web/shell/workspace-elements';
+import { openPage } from '~/web/testing/page.fixture';
+import { useThemeSync } from '~/web/themes/apply';
+import { VimKeys } from '~/web/vim/VimKeys.fixture';
+import '@visor/ui/assets/styles/motion.css';
 
-import { QueryClient } from "@tanstack/react-query";
-import { createRootRoute, createRoute, Link, Outlet, useLocation } from "@tanstack/react-router";
-import type { AnyRootRoute } from "@tanstack/react-router";
-import { runShortcut } from "@visor/ui/commands/registry";
-import { IconButton } from "@visor/ui/controls/controls";
-import { useIsMobile } from "@visor/ui/responsive/useIsMobile";
-import { Bell } from "lucide-react";
+import { QueryClient } from '@tanstack/react-query';
+import { createRootRoute, createRoute, Link, Outlet, useLocation } from '@tanstack/react-router';
+import type { AnyRootRoute } from '@tanstack/react-router';
+import { runShortcut } from '@visor/ui/commands/registry';
+import { IconButton } from '@visor/ui/controls/controls';
+import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
+import { Bell } from 'lucide-react';
 
-import { rememberTodoFilters, TodosSearchSchema } from "./todos-search";
-import { TodosPage } from "./TodosPage";
+import { rememberTodoFilters, TodosSearchSchema } from './todos-search';
+import { TodosPage } from './TodosPage';
 
 export const TodosShell = ({ frame = false }: { frame?: boolean }) => {
   const location = useLocation();
@@ -56,11 +56,11 @@ export const TodosShell = ({ frame = false }: { frame?: boolean }) => {
 };
 
 export const todosRoutes = (root: AnyRootRoute) => {
-  const workspace = createRoute({ getParentRoute: () => root, id: "_workspace" });
+  const workspace = createRoute({ getParentRoute: () => root, id: '_workspace' });
 
   const todos = createRoute({
     getParentRoute: () => workspace,
-    path: "/todos",
+    path: '/todos',
     component: TodosPage,
     validateSearch: TodosSearchSchema,
     beforeLoad: rememberTodoFilters,
@@ -68,15 +68,15 @@ export const todosRoutes = (root: AnyRootRoute) => {
 
   const destination = createRoute({
     getParentRoute: () => workspace,
-    path: "$",
+    path: '$',
     component: () => <p>Normal workspace destination</p>,
   });
 
   return [workspace.addChildren([todos, destination])];
 };
 
-if (document.getElementById("root")) {
-  document.addEventListener("keydown", (event) => {
+if (document.getElementById('root')) {
+  document.addEventListener('keydown', (event) => {
     if (!event.defaultPrevented && runShortcut(event)) event.preventDefault();
   });
 

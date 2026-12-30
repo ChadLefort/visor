@@ -6,8 +6,7 @@ import { Button } from 'react-aria-components';
 import { useDashboardPart } from '~/web/data/dashboard';
 
 import type { SettingsGroupProps } from '../draft';
-import { turnFailure, useSettingChanges } from '../setting-changes';
-import { SettingSwitch } from '../SettingSwitch';
+import { SavedSwitch } from '../SavedSwitch';
 import { useTakeUpdate, useUpdates, useWatchedUpdate } from './update-hooks';
 import { UpdateBar } from './UpdateBar';
 import { WindowCloses } from './WindowCloses';
@@ -55,26 +54,17 @@ const NewReleaseLine: FC = () => {
   );
 };
 
-export const UpdateSettings: FC<Pick<SettingsGroupProps, 'value' | 'disabled'>> = ({
-  value,
-  disabled,
-}) => {
-  const changes = useSettingChanges();
-
-  return (
-    <fieldset className="settings-section">
-      <legend>Updates</legend>
-      <NewReleaseLine />
-      <SettingSwitch
-        label={RELEASE_CHECK.label}
-        description={RELEASE_CHECK.note}
-        settingId="releaseCheck"
-        isSelected={value.releaseCheck !== false}
-        onChange={(on) =>
-          changes.set('releaseCheck', on ? undefined : false, turnFailure(on, 'new version notes'))
-        }
-        isDisabled={disabled}
-      />
-    </fieldset>
-  );
-};
+export const UpdateSettings: FC<Pick<SettingsGroupProps, 'value' | 'disabled'>> = (props) => (
+  <fieldset className="settings-section">
+    <legend>Updates</legend>
+    <NewReleaseLine />
+    <SavedSwitch
+      {...props}
+      name="releaseCheck"
+      label={RELEASE_CHECK.label}
+      what="new version notes"
+      description={RELEASE_CHECK.note}
+      onByDefault
+    />
+  </fieldset>
+);

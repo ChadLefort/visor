@@ -5,6 +5,7 @@ import { act, waitFor } from '@testing-library/react';
 import { editorSettings } from '@visor/editor/settings/store';
 import { AUTH_ENDPOINTS } from '@visor/shared/auth/auth';
 import { DEFAULT_EDITOR_SETTINGS } from '@visor/shared/code/editor-settings';
+import type { EditorSettings } from '@visor/shared/code/editor-settings';
 import type { SettingsSnapshot, SettingsUpdate } from '@visor/shared/settings/settings';
 import { testQueryClient } from '@visor/testing/render.fixture';
 
@@ -15,36 +16,51 @@ import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { EditorSettingsSync } from './EditorSettingsSync';
 
-const json = (body: unknown) =>
-  new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } });
+type SyncOptions = { authenticated?: boolean; editor?: Partial<EditorSettings> };
 
-it('applies editor settings from the server while keeping device-local languages', async () => {
+const renderSync = async ({ authenticated = true, editor }: SyncOptions = {}) => {
   const queryClient = testQueryClient();
+  const session = { authenticated, requiresAuth: true };
+  const requests: string[] = [];
+  const saved: SettingsUpdate[] = [];
 
-  queryClient.setQueryData(SESSION_KEY, { authenticated: true, requiresAuth: true });
-  editorSettings.setState({ ...DEFAULT_EDITOR_SETTINGS, languagesSeen: ['swift'] });
-
-  const serverSnapshot: SettingsSnapshot = {
+  let current: SettingsSnapshot = {
     ...settingsFixture,
-    settings: {
-      ...settingsFixture.settings,
-      editor: { ...DEFAULT_EDITOR_SETTINGS, wordWrap: true, autosave: 'delay' },
-    },
+    settings: { ...settingsFixture.settings, editor: { ...DEFAULT_EDITOR_SETTINGS, ...editor } },
   };
+
+  queryClient.setQueryData(SESSION_KEY, session);
 
   await renderWebComponent(<EditorSettingsSync />, {
     queryClient,
-    handleRequest: (request) => {
+    handleRequest: async (request) => {
       const { pathname } = new URL(request.url);
 
-      if (pathname === AUTH_ENDPOINTS.session) {
-        return json({ authenticated: true, requiresAuth: true });
+      requests.push(pathname);
+
+      if (pathname === AUTH_ENDPOINTS.session) return Response.json(session);
+
+      if (pathname !== '/api/settings') return undefined;
+
+      if (request.method === 'PUT') {
+        const body = (await request.json()) as SettingsUpdate;
+
+        saved.push(body);
+        current = { ...current, revision: current.revision + 1, settings: body.settings };
       }
 
-      if (pathname === '/api/settings' && request.method === 'GET') {
-        return json(serverSnapshot);
-      }
+      return Response.json(current);
     },
+  });
+
+  return { queryClient, requests, saved, snapshot: current };
+};
+
+it('applies editor settings from the server while keeping device-local languages', async () => {
+  editorSettings.setState({ ...DEFAULT_EDITOR_SETTINGS, languagesSeen: ['swift'] });
+
+  const { queryClient, snapshot } = await renderSync({
+    editor: { wordWrap: true, autosave: 'delay' },
   });
 
   await waitFor(() => {
@@ -56,10 +72,10 @@ it('applies editor settings from the server while keeping device-local languages
 
   act(() => {
     queryClient.setQueryData(SETTINGS_KEY, {
-      ...serverSnapshot,
-      revision: serverSnapshot.revision + 1,
+      ...snapshot,
+      revision: snapshot.revision + 1,
       settings: {
-        ...serverSnapshot.settings,
+        ...snapshot.settings,
         editor: { ...DEFAULT_EDITOR_SETTINGS, wordWrap: false, inApp: true },
       },
     });
@@ -72,39 +88,7 @@ it('applies editor settings from the server while keeping device-local languages
 });
 
 it('saves local shared editor changes to the server and ignores device-local languagesSeen', async () => {
-  const queryClient = testQueryClient();
-
-  queryClient.setQueryData(SESSION_KEY, { authenticated: true, requiresAuth: true });
-
-  const saved: SettingsUpdate[] = [];
-  let current: SettingsSnapshot = {
-    ...settingsFixture,
-    settings: { ...settingsFixture.settings, editor: { ...DEFAULT_EDITOR_SETTINGS } },
-  };
-
-  await renderWebComponent(<EditorSettingsSync />, {
-    queryClient,
-    handleRequest: async (request) => {
-      const { pathname } = new URL(request.url);
-
-      if (pathname === AUTH_ENDPOINTS.session) {
-        return json({ authenticated: true, requiresAuth: true });
-      }
-
-      if (pathname !== '/api/settings') return undefined;
-
-      if (request.method === 'GET') return json(current);
-
-      if (request.method === 'PUT') {
-        const body = (await request.json()) as SettingsUpdate;
-
-        saved.push(body);
-        current = { ...current, revision: current.revision + 1, settings: body.settings };
-
-        return json(current);
-      }
-    },
-  });
+  const { queryClient, saved } = await renderSync();
 
   await waitFor(() => {
     expect(queryClient.getQueryData(SETTINGS_KEY)).toBeDefined();
@@ -128,38 +112,15 @@ it('saves local shared editor changes to the server and ignores device-local lan
 });
 
 it('does not read or write settings when signed out behind auth', async () => {
-  const queryClient = testQueryClient();
-  let settingsRequests = 0;
-  let sessionReads = 0;
-
-  queryClient.setQueryData(SESSION_KEY, { authenticated: false, requiresAuth: true });
-
-  await renderWebComponent(<EditorSettingsSync />, {
-    queryClient,
-    handleRequest: (request) => {
-      const { pathname } = new URL(request.url);
-
-      if (pathname === AUTH_ENDPOINTS.session) {
-        sessionReads += 1;
-
-        return json({ authenticated: false, requiresAuth: true });
-      }
-
-      if (pathname === '/api/settings') {
-        settingsRequests += 1;
-
-        return json(settingsFixture);
-      }
-    },
-  });
+  const { requests } = await renderSync({ authenticated: false });
 
   await waitFor(() => {
-    expect(sessionReads).toBeGreaterThan(0);
+    expect(requests).toContain(AUTH_ENDPOINTS.session);
   });
 
   act(() => {
     editorSettings.setState({ wordWrap: true });
   });
 
-  expect(settingsRequests).toBe(0);
+  expect(requests).not.toContain('/api/settings');
 });

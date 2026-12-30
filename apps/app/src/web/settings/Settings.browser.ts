@@ -622,6 +622,7 @@ const expectPortRange = async (page: Page) => {
   );
 
   await last.fill('55009');
+  await last.press('Tab');
   await expect(group.locator('.range-field-summary')).toHaveText('10 ports');
 
   await last.fill('');

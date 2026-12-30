@@ -1,12 +1,12 @@
-import { QueryClient } from "@tanstack/react-query";
-import { createRootRoute, createRoute } from "@tanstack/react-router";
+import { QueryClient } from '@tanstack/react-query';
+import { createRootRoute, createRoute } from '@tanstack/react-router';
 
-import { DashboardSearchSchema } from "~/web/router/search";
-import { openPage } from "~/web/testing/page.fixture";
+import { DashboardSearchSchema } from '~/web/router/search';
+import { openPage } from '~/web/testing/page.fixture';
 
-import { RunPage } from "./RunPage";
+import { RunPage } from './RunPage';
 
-const RUN_PATH = "/github/aperture/test-chambers/actions/runs/9001";
+const RUN_PATH = '/github/aperture/test-chambers/actions/runs/9001';
 
 const client = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false, staleTime: Infinity } },
@@ -16,7 +16,7 @@ const root = createRootRoute();
 
 const workspace = createRoute({
   getParentRoute: () => root,
-  id: "_workspace",
+  id: '_workspace',
   validateSearch: DashboardSearchSchema,
 });
 
@@ -25,7 +25,7 @@ await openPage(
     workspace.addChildren([
       createRoute({
         getParentRoute: () => workspace,
-        path: "/github/$owner/$repo/actions/runs/$id",
+        path: '/github/$owner/$repo/actions/runs/$id',
         component: RunPage,
       }),
     ]),

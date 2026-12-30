@@ -13,7 +13,6 @@ import { Form } from 'react-aria-components';
 import { useDashboardPart } from '~/web/data/dashboard';
 import { PageTabs } from '~/web/panels/PageTabs';
 
-import { AgentsRootField } from './DirectorySettings';
 import { SettingsDraftContext } from './draft-context';
 import { CouncilEditor } from './instructions/CouncilEditor';
 import {
@@ -35,6 +34,7 @@ import { SubagentEditor } from './instructions/SubagentEditor';
 import { InstructionsSkeleton } from './InstructionsSkeleton';
 import { useRememberCounts } from './remembered-counts';
 import type { SectionProps } from './sections';
+import { SettingText } from './SettingText';
 import './assets/instructions.css';
 
 const useDrafts = (onEditingChange: SectionProps['onEditingChange']) => {
@@ -288,7 +288,15 @@ export const InstructionsSettings: FC<SectionProps> = ({
   const directory = (standIn: boolean) =>
     !project && (
       <Form className="instructions-folder" onSubmit={draft?.submit} inert={standIn}>
-        <AgentsRootField value={value} onChange={onChange} disabled={disabled} standIn={standIn} />
+        <SettingText
+          value={value}
+          onChange={onChange}
+          disabled={disabled}
+          name="agentsRoot"
+          label="Agents directory"
+          required
+          standIn={standIn}
+        />
       </Form>
     );
 

@@ -39,9 +39,8 @@ import {
 } from '~/web/themes/apply';
 
 import type { SettingsGroupProps } from '../draft';
-import { useSettingChanges } from '../setting-changes';
+import { SavedSwitch } from '../SavedSwitch';
 import { SettingSwitch } from '../SettingSwitch';
-import { thinkingFailure } from '../show-thinking';
 import { ThemeEditor } from './ThemeEditor';
 
 const ThemeSwatch: FC<{ theme: Theme }> = ({ theme: { palette } }) => (
@@ -107,24 +106,6 @@ export const ThemeGrid: FC<ThemeGridProps> = ({ themes, value, isDisabled, onCha
 
 type AppearanceSettingsProps = Pick<SettingsGroupProps, 'value' | 'disabled'> & {
   onEditingChange: (editing: boolean) => void;
-};
-
-const ThinkingSwitch: FC<Pick<AppearanceSettingsProps, 'value' | 'disabled'>> = ({
-  value,
-  disabled,
-}) => {
-  const changes = useSettingChanges();
-
-  return (
-    <SettingSwitch
-      label="Show thinking"
-      description="All devices."
-      settingId="showThinking"
-      isSelected={value.showThinking === true}
-      isDisabled={disabled}
-      onChange={(on) => changes.set('showThinking', on || undefined, thinkingFailure(on))}
-    />
-  );
 };
 
 const PetsSwitch: FC = () => {
@@ -400,7 +381,14 @@ export const AppearanceSettings: FC<AppearanceSettingsProps> = (props) => {
       <CardSize />
       <PetsSwitch />
       <SidesSwitch />
-      <ThinkingSwitch value={props.value} disabled={props.disabled} />
+      <SavedSwitch
+        value={props.value}
+        disabled={props.disabled}
+        name="showThinking"
+        label="Show thinking"
+        what="thinking in chats"
+        description="All devices."
+      />
     </fieldset>
   );
 };

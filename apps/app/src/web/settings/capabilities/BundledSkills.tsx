@@ -3,7 +3,6 @@ import type { SkillCheck } from '@visor/shared/setup/setup';
 import type { ManagedSkillStatus } from '@visor/shared/skills/managed-skills';
 import { summary } from '@visor/shared/tools/capabilities';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
-import type { ConfirmAction } from '@visor/ui/dialogs/ConfirmDialog';
 import { toast } from '@visor/ui/toasts/toast';
 import { useState } from 'react';
 import type { FC } from 'react';
@@ -21,16 +20,12 @@ type SkillMutation = {
   verb: string;
 };
 
-type PendingForce = {
-  action: 'reset' | 'replace' | 'remove';
-  kind: 'install' | 'remove';
-  name: string;
-};
+type ForceAction = 'reset' | 'replace' | 'remove';
 
 const FORCE_LABELS = {
-  reset: { title: 'Reset', confirmLabel: 'Reset', pendingLabel: 'Resetting…' },
-  replace: { title: 'Replace', confirmLabel: 'Replace', pendingLabel: 'Replacing…' },
-  remove: { title: 'Remove', confirmLabel: 'Remove', pendingLabel: 'Removing…' },
+  reset: { label: 'Reset', pendingLabel: 'Resetting…' },
+  replace: { label: 'Replace', pendingLabel: 'Replacing…' },
+  remove: { label: 'Remove', pendingLabel: 'Removing…' },
 } as const;
 
 const useBundledSkillMutation = () => {
@@ -49,66 +44,38 @@ const useBundledSkillMutation = () => {
   });
 };
 
-const useForceConfirm = (mutation: ReturnType<typeof useBundledSkillMutation>) => {
-  const [pending, setPending] = useState<PendingForce | null>(null);
+type ForceSkillDialogProps = { action: ForceAction; name: string; onClose: () => void };
 
-  const ask = (next: PendingForce) => {
-    mutation.reset();
-    setPending(next);
-  };
-
-  const close = () => setPending(null);
-
-  const confirm = (target: PendingForce) => {
-    mutation.mutate(
-      {
-        kind: target.kind,
-        names: [target.name],
-        force: true,
-        verb: `${target.action} ${target.name}`,
-      },
-      { onSuccess: close },
-    );
-  };
-
-  return { pending, ask, close, confirm };
-};
-
-const ForceSkillMessage: FC<{ pending: PendingForce }> = ({ pending }) => {
-  const name = <strong className="mono">{pending.name}</strong>;
-
-  return pending.action === 'remove' ? (
-    <p>Your edits to {name} are deleted for good.</p>
-  ) : (
-    <p>The current {name} is deleted for good and replaced with Visor&apos;s bundled copy.</p>
-  );
-};
-
-type ForceSkillDialogProps = {
-  pending: PendingForce | null;
-  action: ConfirmAction;
-  onClose: () => void;
-  onConfirm: (target: PendingForce) => void;
-};
-
-const ForceSkillDialog: FC<ForceSkillDialogProps> = ({ pending, action, onClose, onConfirm }) => {
-  const labels = pending ? FORCE_LABELS[pending.action] : FORCE_LABELS.replace;
+const ForceSkillDialog: FC<ForceSkillDialogProps> = ({ action, name, onClose }) => {
+  const mutation = useBundledSkillMutation();
+  const { label, pendingLabel } = FORCE_LABELS[action];
+  const skill = <strong className="mono">{name}</strong>;
 
   return (
     <ConfirmDialog
-      isOpen={pending !== null}
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-      title={pending ? `${labels.title} ${pending.name}?` : ''}
-      confirmLabel={labels.confirmLabel}
-      pendingLabel={labels.pendingLabel}
-      action={action}
-      onConfirm={() => {
-        if (pending) onConfirm(pending);
-      }}
+      isOpen
+      onOpenChange={onClose}
+      title={`${label} ${name}?`}
+      confirmLabel={label}
+      pendingLabel={pendingLabel}
+      action={mutation}
+      onConfirm={() =>
+        mutation.mutate(
+          {
+            kind: action === 'remove' ? 'remove' : 'install',
+            names: [name],
+            force: true,
+            verb: `${action} ${name}`,
+          },
+          { onSuccess: onClose },
+        )
+      }
     >
-      {pending && <ForceSkillMessage pending={pending} />}
+      {action === 'remove' ? (
+        <p>Your edits to {skill} are deleted for good.</p>
+      ) : (
+        <p>The current {skill} is deleted for good and replaced with Visor&apos;s bundled copy.</p>
+      )}
     </ConfirmDialog>
   );
 };
@@ -151,7 +118,7 @@ type BundledSkillStatusProps = { check: SkillCheck; disabled: boolean };
 
 export const BundledSkillStatus: FC<BundledSkillStatusProps> = ({ check, disabled }) => {
   const mutation = useBundledSkillMutation();
-  const forceConfirm = useForceConfirm(mutation);
+  const [force, setForce] = useState<ForceAction>();
   const { status } = check;
 
   if (!status) return null;
@@ -161,9 +128,6 @@ export const BundledSkillStatus: FC<BundledSkillStatusProps> = ({ check, disable
 
   const run = (kind: 'install' | 'remove', label: string) =>
     mutation.mutate({ kind, names: [check.name], verb: `${label} ${check.name}` });
-
-  const confirmForce = (action: PendingForce['action'], kind: 'install' | 'remove') =>
-    forceConfirm.ask({ action, kind, name: check.name });
 
   return (
     <div className="bundled-skill-status">
@@ -178,7 +142,7 @@ export const BundledSkillStatus: FC<BundledSkillStatusProps> = ({ check, disable
           <Button
             className="button button-quiet"
             isDisabled={busy}
-            onPress={() => confirmForce('reset', 'install')}
+            onPress={() => setForce('reset')}
           >
             Reset to bundled
           </Button>
@@ -187,7 +151,7 @@ export const BundledSkillStatus: FC<BundledSkillStatusProps> = ({ check, disable
           <Button
             className="button button-quiet"
             isDisabled={busy}
-            onPress={() => confirmForce('replace', 'install')}
+            onPress={() => setForce('replace')}
           >
             Replace with bundled
           </Button>
@@ -196,21 +160,16 @@ export const BundledSkillStatus: FC<BundledSkillStatusProps> = ({ check, disable
           <Button
             className="button button-quiet"
             isDisabled={busy}
-            onPress={() =>
-              status === 'modified' ? confirmForce('remove', 'remove') : run('remove', 'remove')
-            }
+            onPress={() => (status === 'modified' ? setForce('remove') : run('remove', 'remove'))}
           >
             Remove
           </Button>
         )}
       </div>
       {note && <p className="capability-fact-note">{note}</p>}
-      <ForceSkillDialog
-        pending={forceConfirm.pending}
-        action={mutation}
-        onClose={forceConfirm.close}
-        onConfirm={forceConfirm.confirm}
-      />
+      {force && (
+        <ForceSkillDialog action={force} name={check.name} onClose={() => setForce(undefined)} />
+      )}
     </div>
   );
 };
@@ -318,7 +277,7 @@ type BundledSkillsPanelProps = { skills: readonly SkillCheck[]; disabled: boolea
 
 export const BundledSkillsPanel: FC<BundledSkillsPanelProps> = ({ skills, disabled }) => {
   const mutation = useBundledSkillMutation();
-  const forceConfirm = useForceConfirm(mutation);
+  const [replacing, setReplacing] = useState<string>();
   const missing = skills.filter((skill) => skill.status === 'missing');
   const outdated = skills.filter((skill) => skill.status === 'outdated');
   const blocked = skills.filter(isBlockedSkill);
@@ -333,7 +292,7 @@ export const BundledSkillsPanel: FC<BundledSkillsPanelProps> = ({ skills, disabl
 
   const handleRowAction = (target: SkillCheck) => {
     if (isBlockedSkill(target)) {
-      forceConfirm.ask({ action: 'replace', kind: 'install', name: target.name });
+      setReplacing(target.name);
 
       return;
     }
@@ -362,12 +321,13 @@ export const BundledSkillsPanel: FC<BundledSkillsPanelProps> = ({ skills, disabl
           <BundledSkillRow key={skill.name} skill={skill} busy={busy} onAction={handleRowAction} />
         ))}
       </ul>
-      <ForceSkillDialog
-        pending={forceConfirm.pending}
-        action={mutation}
-        onClose={forceConfirm.close}
-        onConfirm={forceConfirm.confirm}
-      />
+      {replacing && (
+        <ForceSkillDialog
+          action="replace"
+          name={replacing}
+          onClose={() => setReplacing(undefined)}
+        />
+      )}
     </SettingsPanel>
   );
 };

@@ -1,7 +1,7 @@
+/* oxlint-disable-next-line visor/comments -- The bundler loads a lazy section's styles whenever it opens. */
 /*
- * Each section's styles sit beside its components but load here, after the page's, in one fixed
- * order: sections restyle the page's own classes, and lazily loaded sections would otherwise land
- * in whatever order they're opened.
+ * These restyle the page's own classes, so they load after it in one fixed order. Other sections
+ * import their own styles, with selectors specific enough to win in any order.
  */
 @import './setting-switch.css';
 @import './settings-page.css';

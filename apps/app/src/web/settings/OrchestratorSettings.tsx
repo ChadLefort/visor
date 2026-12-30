@@ -1,28 +1,17 @@
 import type { FC } from 'react';
 
 import type { SettingsGroupProps } from './draft';
-import { turnFailure, useSettingChanges } from './setting-changes';
-import { SettingSwitch } from './SettingSwitch';
+import { SavedSwitch } from './SavedSwitch';
 
-export const OrchestratorSettings: FC<Pick<SettingsGroupProps, 'value' | 'disabled'>> = ({
-  value,
-  disabled,
-}) => {
-  const changes = useSettingChanges();
-
-  return (
-    <fieldset className="settings-section">
-      <legend>Orchestrator</legend>
-      <SettingSwitch
-        label="Orchestrator"
-        description="Splits tickets and local tasks into runs. Any chat can start runs without it."
-        settingId="orchestrator"
-        isSelected={value.orchestrator === true}
-        onChange={(on) =>
-          changes.set('orchestrator', on || undefined, turnFailure(on, 'Orchestrator'))
-        }
-        isDisabled={disabled}
-      />
-    </fieldset>
-  );
-};
+export const OrchestratorSettings: FC<Pick<SettingsGroupProps, 'value' | 'disabled'>> = (props) => (
+  <fieldset className="settings-section">
+    <legend>Orchestrator</legend>
+    <SavedSwitch
+      {...props}
+      name="orchestrator"
+      label="Orchestrator"
+      what="Orchestrator"
+      description="Splits tickets and local tasks into runs. Any chat can start runs without it."
+    />
+  </fieldset>
+);

@@ -54,10 +54,11 @@ it('puts both ports in one group, each named for search and screen readers, with
   expect(screen.queryByRole('alert')).toBeNull();
 });
 
-it('counts the ports as they are typed', () => {
+it('counts the ports again once a field is left', () => {
   const { group, last } = open();
 
-  fireEvent.input(last, { target: { value: '3009' } });
+  fireEvent.change(last, { target: { value: '3009' } });
+  fireEvent.blur(last);
 
   expect(group.querySelector('.range-field-summary')?.textContent).toBe('10 ports');
 });

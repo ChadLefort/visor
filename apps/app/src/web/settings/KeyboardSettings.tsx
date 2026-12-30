@@ -199,11 +199,10 @@ type KeyRowProps = {
   action: KeyAction;
   bindings: Keybindings;
   desktop: boolean;
-  clashLabels: ReadonlyMap<KeyAction, readonly string[]>;
   onChange: (action: KeyAction, change: KeysChange) => void;
 };
 
-const useKeyRow = ({ action, bindings, desktop, clashLabels, onChange }: KeyRowProps) => {
+const useKeyRow = ({ action, bindings, desktop, onChange }: KeyRowProps) => {
   const keys = keysOf(bindings, action, desktop);
   const mac = isMac();
   const add = useRef<HTMLButtonElement>(null);
@@ -217,7 +216,9 @@ const useKeyRow = ({ action, bindings, desktop, clashLabels, onChange }: KeyRowP
     add.current?.focus();
   }, [signature]);
 
-  const shared = clashLabels.get(action) ?? [];
+  const shared = new Set(
+    keys.flatMap((key) => clashes(bindings, action, key, desktop)).map(labelOf),
+  );
 
   const change = (next: KeysChange, moveFocus = false) => {
     refocus.current = moveFocus;
@@ -284,7 +285,7 @@ const KeyRow: FC<KeyRowProps> = (props) => {
           </Button>
         )}
       </div>
-      {shared.length > 0 && <p className="keybind-clash">Also on {shared.join(', ')}</p>}
+      {shared.size > 0 && <p className="keybind-clash">Also on {[...shared].join(', ')}</p>}
     </li>
   );
 };
@@ -349,41 +350,6 @@ const keyGroups = ({ hidden, ...options }: KeyGroupsOptions) =>
     ),
   })).filter(({ actions }) => actions.length);
 
-const buildClashLabels = (bindings: Keybindings, desktop: boolean) => {
-  const byKey = new Map<string, KeyAction[]>();
-  const allActions = keyActions();
-
-  for (const action of allActions) {
-    for (const key of keysOf(bindings, action, desktop)) {
-      const list = byKey.get(key);
-
-      if (list) list.push(action);
-      else byKey.set(key, [action]);
-    }
-  }
-
-  const labels = new Map<KeyAction, readonly string[]>();
-
-  for (const [key, users] of byKey) {
-    if (users.length < 2) continue;
-
-    for (const action of users) {
-      const others = clashes(bindings, action, key, desktop);
-
-      if (!others.length) continue;
-
-      const existing = labels.get(action);
-      const next = new Set(existing);
-
-      for (const other of others) next.add(labelOf(other));
-
-      labels.set(action, [...next]);
-    }
-  }
-
-  return labels;
-};
-
 export const KeyboardSettings: FC = () => {
   const dashboard = useDashboard().data;
   const bindings = parseKeybindings(dashboard?.keybindings) ?? {};
@@ -401,7 +367,6 @@ export const KeyboardSettings: FC = () => {
     save.mutate((current) => updateBinding(current, action, change, desktop));
 
   const groups = keyGroups({ bindings, desktop, query, mac, hidden });
-  const clashLabels = buildClashLabels(bindings, desktop);
   const list = useRef<HTMLDivElement>(null);
 
   usePinnedKeys(list);
@@ -445,7 +410,6 @@ export const KeyboardSettings: FC = () => {
               actions={actions}
               bindings={bindings}
               desktop={desktop}
-              clashLabels={clashLabels}
               onChange={onChange}
             />
           ))}

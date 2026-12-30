@@ -2,15 +2,19 @@
 import { expect, test } from 'bun:test';
 
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { dashboard } from '@visor/shared/home/dashboard.fixture';
+import { definition } from '@visor/shared/navigation/keybindings';
+import type { Keybindings } from '@visor/shared/navigation/keybindings';
 
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { KeyboardSettings } from './KeyboardSettings';
 
-const open = async () => {
+const open = async (keybindings: Keybindings = {}) => {
   const saved: unknown[] = [];
 
   const view = await renderWebComponent(<KeyboardSettings />, {
+    dashboard: { ...dashboard, keybindings },
     handleRequest: async (request) => {
       if (new URL(request.url).pathname !== '/api/keybindings') return undefined;
 
@@ -71,4 +75,13 @@ test('taking back a key added on the web leaves the action as it was, the Mac ap
   await user.click(await row('Next pane').findByRole('button', { name: /^Remove/ }));
   await waitFor(() => expect(saved).toHaveLength(2));
   expect(saved[1]).toEqual({});
+});
+
+test('a key that starts another action’s two keys says so on both rows', async () => {
+  const { row } = await open({ 'nav.down': ['g'] });
+  const down = definition('nav.down').label;
+  const first = definition('nav.first').label;
+
+  expect(row(down).getByText(/^Also on /).textContent).toContain(first);
+  expect(row(first).getByText(`Also on ${down}`)).toBeTruthy();
 });

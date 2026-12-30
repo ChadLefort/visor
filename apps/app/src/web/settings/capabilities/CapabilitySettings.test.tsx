@@ -255,34 +255,11 @@ it("a skill's details set whether it runs on its slash command only, in its own 
   );
 });
 
-it('shows bundled skill actions for missing, outdated, and installed skills', async () => {
+const openBundledSkills = async (skills: SkillCheck[]) => {
   const requests: { path: string; body: unknown }[] = [];
   const settings = fakeSettings(settingsFixture);
 
-  let bundledSkills: SkillCheck[] = [
-    {
-      name: 'merge-conflict',
-      description: 'Resolve rebase conflicts.',
-      installed: true,
-      status: 'outdated',
-      origin: 'visor',
-    },
-    {
-      name: 'pr-babysit',
-      description: 'Drive a pull request to green.',
-      installed: true,
-      status: 'current',
-      origin: 'visor',
-    },
-    {
-      name: 'visor-private-cli',
-      description: 'Use the Acme visor commands.',
-      installed: false,
-      status: 'missing',
-      origin: 'cli',
-      cliName: 'Acme',
-    },
-  ];
+  let bundledSkills = skills;
 
   const page = await renderSettings('/settings/tools?part=skills', async (request) => {
     const { pathname } = new URL(request.url);
@@ -310,6 +287,35 @@ it('shows bundled skill actions for missing, outdated, and installed skills', as
       ? Response.json({ ...capabilitiesFixture, bundledSkills })
       : Response.json({ error: 'Not here' }, { status: 404 });
   });
+
+  return { page, requests };
+};
+
+it('shows bundled skill actions for missing, outdated, and installed skills', async () => {
+  const { page, requests } = await openBundledSkills([
+    {
+      name: 'merge-conflict',
+      description: 'Resolve rebase conflicts.',
+      installed: true,
+      status: 'outdated',
+      origin: 'visor',
+    },
+    {
+      name: 'pr-babysit',
+      description: 'Drive a pull request to green.',
+      installed: true,
+      status: 'current',
+      origin: 'visor',
+    },
+    {
+      name: 'visor-private-cli',
+      description: 'Use the Acme visor commands.',
+      installed: false,
+      status: 'missing',
+      origin: 'cli',
+      cliName: 'Acme',
+    },
+  ]);
 
   const panel = await page.findByRole('region', { name: 'Bundled skills' });
 
@@ -347,10 +353,7 @@ it('shows bundled skill actions for missing, outdated, and installed skills', as
 });
 
 it('confirms before sending force bundled skill actions', async () => {
-  const requests: { path: string; body: unknown }[] = [];
-  const settings = fakeSettings(settingsFixture);
-
-  let bundledSkills: SkillCheck[] = [
+  const { page, requests } = await openBundledSkills([
     {
       name: 'merge-conflict',
       description: 'Resolve rebase conflicts.',
@@ -380,34 +383,7 @@ it('confirms before sending force bundled skill actions', async () => {
       origin: 'visor',
       error: 'Broken link',
     },
-  ];
-
-  const page = await renderSettings('/settings/tools?part=skills', async (request) => {
-    const { pathname } = new URL(request.url);
-
-    if (pathname === '/api/settings') return settings.handleRequest(request);
-
-    if (pathname === '/api/setup/skills/install' || pathname === '/api/setup/skills/remove') {
-      const body = (await request.json()) as { names: string[]; force?: boolean };
-
-      requests.push({ path: pathname, body });
-      bundledSkills = bundledSkills.map((skill) =>
-        body.names.includes(skill.name)
-          ? {
-              ...skill,
-              installed: pathname.endsWith('/install'),
-              status: pathname.endsWith('/install') ? ('current' as const) : ('missing' as const),
-            }
-          : skill,
-      );
-
-      return Response.json({ folder: '~/.agents/skills', skills: bundledSkills });
-    }
-
-    return pathname.startsWith('/api/capabilities')
-      ? Response.json({ ...capabilitiesFixture, bundledSkills })
-      : Response.json({ error: 'Not here' }, { status: 404 });
-  });
+  ]);
 
   const openDetail = async (name: string) => {
     const row = await waitFor(() => page.element(`[aria-label="Skills"] [data-name="${name}"]`));

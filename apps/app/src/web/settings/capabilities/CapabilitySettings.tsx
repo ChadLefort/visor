@@ -23,11 +23,11 @@ import type { FC, ReactNode } from 'react';
 import { Label, RadioGroup, Text } from 'react-aria-components';
 
 import { capabilitiesOptions } from '../data';
-import { SkillsRootField } from '../DirectorySettings';
 import type { SettingsGroupProps } from '../draft';
 import { useRememberCounts } from '../remembered-counts';
 import { turnFailure, useSettingChanges } from '../setting-changes';
 import { InlineBone } from '../SettingsBones';
+import { SettingText } from '../SettingText';
 import { BundledSkillsPanel, BundledSkillStatus } from './BundledSkills';
 import { compact, SCOPES, useListViews } from './capability-list';
 import type { CapabilityGroup, Fact, ListViews, Scope } from './capability-list';
@@ -339,7 +339,14 @@ const SkillsSection: FC<CapabilitySectionProps> = ({
       <p className="settings-section-description">
         A locked skill runs only from its slash command.
       </p>
-      <SkillsRootField value={value} onChange={onChange} disabled={disabled} />
+      <SettingText
+        value={value}
+        onChange={onChange}
+        disabled={disabled}
+        name="skillsRoot"
+        label="Skills directory"
+        required
+      />
       {!capabilities && <CapabilityListBones label="Skills" list="skills" />}
       {capabilities?.skills.length === 0 && (
         <p className="settings-section-description">No skills found in {value.skillsRoot}.</p>
@@ -453,7 +460,14 @@ export const CapabilitySettings: FC<CapabilitySettingsProps> = ({
         {tab === 'skills' && (
           <fieldset className="settings-section">
             <legend>Skills</legend>
-            <SkillsRootField value={value} onChange={onChange} disabled={disabled} />
+            <SettingText
+              value={value}
+              onChange={onChange}
+              disabled={disabled}
+              name="skillsRoot"
+              label="Skills directory"
+              required
+            />
           </fieldset>
         )}
       </div>

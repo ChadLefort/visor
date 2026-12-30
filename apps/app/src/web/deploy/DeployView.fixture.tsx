@@ -1,9 +1,9 @@
-import { QueryClient } from "@tanstack/react-query";
-import { createRootRoute } from "@tanstack/react-router";
+import { QueryClient } from '@tanstack/react-query';
+import { createRootRoute } from '@tanstack/react-router';
 
-import { openPage } from "~/web/testing/page.fixture";
+import { openPage } from '~/web/testing/page.fixture';
 
-import { DeployView } from "./DeployView";
+import { DeployView } from './DeployView';
 
 const client = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
