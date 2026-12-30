@@ -35,6 +35,7 @@ export const useReviewDraft = (ticketKey: string) => {
   const draft = useStore(review, (state) => state.drafts[ticketKey] ?? EMPTY);
 
   return {
+    key: ticketKey,
     draft,
     setNote: (note: string) => changeDraft(ticketKey, (current) => ({ ...current, note })),
     save: (comment: CodeComment, head?: string) =>

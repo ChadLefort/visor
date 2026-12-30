@@ -402,7 +402,7 @@ const DiffPanes: FC<DiffBrowserProps> = ({
 }) => {
   const [layout, setLayout] = useState<Layout>('unified');
   const tree = useDiffTree();
-  const commentBox = useCommentBox();
+  const commentBox = useCommentBox(review.key);
 
   useTreeCommand(fullScreen, tree);
 
@@ -718,11 +718,16 @@ const useDiffScrollKeys = (
   }, [readScrollKey.reset]);
 };
 
-const useCommentBox = () => {
-  const [editing, setEditing] = useState<CodeComment>();
+const useCommentBox = (review: string) => {
+  const [open, setOpen] = useState<{ review: string; comment: CodeComment }>();
   const [sending, setSending] = useState(false);
 
-  return { editing, setEditing, sending, setSending };
+  return {
+    editing: open?.review === review ? open.comment : undefined,
+    setEditing: (comment: CodeComment | undefined) => setOpen(comment && { review, comment }),
+    sending,
+    setSending,
+  };
 };
 
 type CommentBox = ReturnType<typeof useCommentBox>;

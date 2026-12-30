@@ -49,6 +49,30 @@ test('j and k move through the history, and Enter opens a commit in its tab', as
   await expect(page.getByRole('region', { name: /^Commit 3633d88/ })).toBeVisible();
 });
 
+test("a commit's half-written comment stays with it when another commit opens", async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, '?tab=history');
+
+  const rows = panel(page).locator('.git-graph-row');
+  const line = page.locator('[data-column-number="9"]').first();
+  const written = page.locator('.review-comment-editor .cm-content');
+
+  await rows.nth(0).click();
+  await line.click();
+  await expect(written).toBeFocused();
+  await page.keyboard.type('Half a thought');
+
+  await rows.nth(1).click();
+  await expect(page.getByRole('region', { name: /^Commit 3633d88/ })).toBeVisible();
+  await expect(line).toBeVisible();
+  await expect(written).toHaveCount(0);
+
+  await rows.nth(0).click();
+  await expect(written).toHaveText('Half a thought');
+});
+
 test("the tree's row menu stages a file, and a directory's menu its whole directory", async ({
   page,
   openFixture,
