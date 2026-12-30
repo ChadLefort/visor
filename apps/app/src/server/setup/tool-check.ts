@@ -173,9 +173,8 @@ const shellPath = async () => {
 };
 
 const inTerminal = async (tool: SetupTool) =>
-  [userBinDirectory(homeDirectory()), ...(await shellPath())].some((directory) =>
-    existsSync(join(directory, tool)),
-  );
+  existsSync(join(userBinDirectory(homeDirectory()), tool)) ||
+  (await shellPath()).some((directory) => existsSync(join(directory, tool)));
 
 export const checkTools = ({ ownCli = namedCli(), ...setup }: ToolSetup = {}) =>
   Promise.all(objectKeys(TOOLS).map((tool) => check(tool, { ...setup, ownCli })));

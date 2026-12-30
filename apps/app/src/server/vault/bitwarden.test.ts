@@ -226,6 +226,18 @@ test('reports a wrong master password instead of throwing', async () => {
   expect(await vault.check()).toEqual({ connected: false, error: 'Invalid master password.' });
 });
 
+test('reads the account once, then checks with only the logins', async () => {
+  const { vault, state } = await setup();
+  const connected = { connected: true, logins: 2, account: 'agent@example.com' };
+
+  expect(await vault.check()).toEqual(connected);
+
+  const before = (await state()).calls.length;
+
+  expect(await vault.check()).toEqual(connected);
+  expect((await state()).calls.slice(before).map(({ args }) => args)).toEqual([['list', 'items']]);
+});
+
 test('stays off until every setting is saved', async () => {
   const { vault, state } = await setup({ password: undefined });
 

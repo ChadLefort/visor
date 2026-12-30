@@ -27,6 +27,7 @@ import {
   LINK_INSTANCE_HEADER,
   LINK_SIGNED_HEADERS,
 } from '@visor/shared/link/link';
+import { PATCH_GROWTH_HEADERS, wantsPatchGrowth } from '@visor/shared/streams/snapshot-patch';
 import { AGENT_MCP_PATH } from '@visor/shared/tools/agent-mcp';
 import { Hono } from 'hono';
 
@@ -421,6 +422,15 @@ it('does not manufacture authentication and never forwards spoofed host or clien
     'accept-encoding': 'identity',
     'x-visor-client': expect.stringMatching(/ unknown$/),
   });
+});
+
+it("tells the backend that a client takes a growing text's new part alone", async () => {
+  const f = await fixture();
+
+  await f.start();
+  await f.request('/api/streams/one', { headers: PATCH_GROWTH_HEADERS });
+
+  expect(wantsPatchGrowth(f.requests[0]?.headers ?? new Headers())).toBe(true);
 });
 
 it('compresses for the phone what the backend sends uncompressed, but never an event stream', async () => {

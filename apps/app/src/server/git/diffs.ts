@@ -157,12 +157,15 @@ const readCommitFields = async (git: Git, id: string) => {
 const baseOf = async (git: Git, parents: string[]) =>
   parents[0] ?? (await git.read(['hash-object', '-t', 'tree', '--stdin'], { input: '' })).trim();
 
+const readCommitNames = async (git: Git, base: string, id: string) =>
+  parseNameStatus(await git.read(['diff-tree', '-r', '-z', '-M', '--name-status', base, id]));
+
 export const readCommit = async (git: Git, id: string) => {
   const fields = await readCommitFields(git, id);
   const base = await baseOf(git, fields.parents);
 
   const [names, counts, refs] = await Promise.all([
-    git.read(['diff-tree', '-r', '-z', '-M', '--name-status', base, fields.id]),
+    readCommitNames(git, base, fields.id),
     git.read(['diff-tree', '-r', '-z', '-M', '--numstat', base, fields.id]),
     readRefs(git),
   ]);
@@ -172,19 +175,18 @@ export const readCommit = async (git: Git, id: string) => {
   return {
     ...fields,
     pills: pillsByCommit(refs).get(fields.id) ?? [],
-    files: parseNameStatus(names).map((file) => ({ ...file, ...numbers.get(file.path) })),
+    files: names.map((file) => ({ ...file, ...numbers.get(file.path) })),
   };
 };
 
 export const readCommitFile = async (git: Git, id: string, path: string) => {
-  const commit = await readCommit(git, id);
-  const file = commit.files.find((each) => each.path === path);
+  const commit = await readCommitFields(git, id);
+  const base = await baseOf(git, commit.parents);
+  const file = (await readCommitNames(git, base, commit.id)).find((each) => each.path === path);
 
   if (!file) {
     throw new RequestError('invalid-request', 'That commit does not change that file.');
   }
-
-  const base = await baseOf(git, commit.parents);
 
   const patch = await git.read([
     'diff',

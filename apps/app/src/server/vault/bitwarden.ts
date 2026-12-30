@@ -136,6 +136,7 @@ const message = (stderr: string) =>
 
 export const createVault = ({ config, folder: directory, binary }: VaultOptions): Vault => {
   let session: string | undefined;
+  let account: string | undefined;
   let syncedAt = 0;
   // One call at a time: the CLI keeps its state in one data folder.
   const serial = createSerial();
@@ -180,6 +181,7 @@ export const createVault = ({ config, folder: directory, binary }: VaultOptions)
     if (!vaultReady(settings)) throw new Error('Set up Vaultwarden under Connectors first.');
 
     session = undefined;
+    account = undefined;
 
     const status = parse(await bw(['status']), StatusSchema);
     let signedIn = status.status !== 'unauthenticated';
@@ -191,7 +193,8 @@ export const createVault = ({ config, folder: directory, binary }: VaultOptions)
       signedIn = false;
     }
 
-    if (!signedIn) {
+    if (signedIn) account = status.userEmail ?? undefined;
+    else {
       await bw(['login', '--apikey'], {
         env: { BW_CLIENTID: settings.clientId, BW_CLIENTSECRET: settings.clientSecret },
       });
@@ -270,8 +273,8 @@ export const createVault = ({ config, folder: directory, binary }: VaultOptions)
 
       try {
         const found = await logins();
-        const status = await serial(() => bw(['status']));
-        const account = parse(status, StatusSchema).userEmail;
+
+        account ??= parse(await serial(() => bw(['status'])), StatusSchema).userEmail ?? undefined;
 
         return { connected: true, logins: found.length, ...(account ? { account } : {}) };
       } catch (error) {

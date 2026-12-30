@@ -14,6 +14,7 @@ import { localDay } from '~/server/time/local-day';
 import type { HomeAssistantLive, LiveChange, LiveEntity } from '../live';
 import { text } from '../socket';
 import type { HomeSocket } from '../socket';
+import { supports } from './domains';
 import { number } from './values';
 import { createWatch } from './watch';
 
@@ -22,6 +23,8 @@ const logger = getLogger(['visor', 'home-assistant', 'forecast']);
 const TYPES = ['hourly', 'daily'] as const;
 
 type ForecastType = (typeof TYPES)[number];
+
+const SUPPORTED_BIT: Record<ForecastType, number> = { daily: 1, hourly: 2 };
 
 type RawForecasts = Partial<Record<ForecastType, Record<string, unknown>[]>>;
 
@@ -190,6 +193,10 @@ const askForecast = (live: HomeAssistantLive, socket: HomeSocket, forecast: Foll
 
   const ask = () => {
     if (asking) return;
+
+    const { attributes = {} } = live.entities().get(forecast.id) ?? {};
+
+    if (!supports(attributes, SUPPORTED_BIT[forecast.type])) return forecast.missed();
 
     asking = true;
     socket

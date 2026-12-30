@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
 
-import { readFileDiff } from './diffs';
-import { makeRepo, removeRepos, setGitIdentity, writeIn } from './repo.fixture';
+import { readCommitFile, readFileDiff } from './diffs';
+import { commitIn, gitAt, makeRepo, removeRepos, setGitIdentity, writeIn } from './repo.fixture';
 import { gitIn } from './run';
 import type { Git } from './run';
 
@@ -53,4 +53,17 @@ test('readFileDiff accepts exit code 0 with empty stdout from git diff --no-inde
     binary: false,
     hunks: [],
   });
+});
+
+test('readCommitFile shows a renamed file against its old name, and refuses one the commit left alone', async () => {
+  const { path } = await makeRepo({ 'old.md': 'one\ntwo\nthree\n', 'other.md': 'same\n' });
+
+  gitAt(path, 'mv', 'old.md', 'new.md');
+
+  const id = await commitIn(path, 'Rename', { 'new.md': 'one\ntwo\nthree\nfour\n' });
+  const { patch } = await readCommitFile(gitIn(path), id, 'new.md');
+
+  expect(patch).toContain('rename from old.md');
+  expect(patch).toContain('+four');
+  await expect(readCommitFile(gitIn(path), id, 'other.md')).rejects.toThrow('does not change');
 });

@@ -139,11 +139,18 @@ export const createGithubPanel = (
     lastGood: true,
   });
 
+  const imageSources = new LRUCache<string, Map<string, string>>({
+    max: 32,
+    ttl: IMAGE_SOURCES_MS,
+  });
+
   const detailOf = async (repository: string, number: number, fresh = false) => {
     const { detail } = await pullReads.read(
       `${repository}#${number}`,
       async () => {
-        const { images: _images, ...read } = await readPull(command, repository, number);
+        const { images, ...read } = await readPull(command, repository, number);
+
+        imageSources.set(`${repository}#${number}`, images);
 
         return read;
       },
@@ -287,11 +294,6 @@ export const createGithubPanel = (
     return use();
   };
 
-  const imageSources = new LRUCache<string, Map<string, string>>({
-    max: 32,
-    ttl: IMAGE_SOURCES_MS,
-  });
-
   const wrote = <T>(repository: string, use: () => Promise<T>) =>
     shown(repository, use).finally(() => {
       authoredReads.clear();
@@ -319,18 +321,17 @@ export const createGithubPanel = (
 
         if (!original) return undefined;
 
-        const resolve = async () => {
-          const { images } = await readPull(command, repository, number, signal);
+        const signed = () => imageSources.get(`${repository}#${number}`)?.get(original);
 
-          imageSources.set(`${repository}#${number}`, images);
+        const resolve = async (fresh: boolean) => {
+          await abortable(detailOf(repository, number, fresh), signal);
 
-          return images.get(original);
+          return signed();
         };
 
-        const target =
-          imageSources.get(`${repository}#${number}`)?.get(original) ?? (await resolve());
+        const target = signed() ?? (await resolve(false));
 
-        return target ? fetchGithubImage(target, signal, fetch, resolve) : undefined;
+        return target ? fetchGithubImage(target, signal, fetch, () => resolve(true)) : undefined;
       }),
     readViewedFiles: ({ repository, number }: PullRef, signal?: AbortSignal) =>
       shown(repository, async () => ({

@@ -54,6 +54,7 @@ const STATES: FakeHomeOptions['states'] = {
       visibility_unit: 'mi',
       cloud_coverage: 60,
       attribution: 'Fake weather',
+      supported_features: 3,
     },
   },
   'sun.sun': {
@@ -187,6 +188,22 @@ describe('frame forecast', () => {
     home.change('weather.home', 'rainy', { temperature: 43 });
     await eventually(() => asked(home, 'call_service').length === 4);
     expect(forecast.snapshot().now?.condition).toBe('rainy');
+  });
+
+  test('never asks for a forecast the weather entity does not have', async () => {
+    const { home, forecast } = await fixture({
+      noForecastSubscribe: true,
+      states: { 'weather.home': { s: 'sunny', a: { supported_features: 1 } } },
+    });
+
+    follow(forecast);
+    await forecast.answered();
+    home.change('weather.home', 'rainy');
+    await eventually(() => asked(home, 'call_service').length === 2);
+    expect(asked(home, 'call_service').map((call) => call.service_data?.type)).toEqual([
+      'daily',
+      'daily',
+    ]);
   });
 
   test('says nothing when what the frame would get is unchanged', async () => {

@@ -141,7 +141,7 @@ export const kindOf = (entityId: string): FrameEntity['kind'] | undefined => {
   return kind === 'camera' ? undefined : kind;
 };
 
-const supports = ({ supported_features: features }: Record<string, unknown>, bit: number) =>
+export const supports = ({ supported_features: features }: Record<string, unknown>, bit: number) =>
   typeof features === 'number' && (features & bit) !== 0;
 
 export const callOf = (entityId: string, service: Service) =>

@@ -2033,7 +2033,7 @@ const imageBody = (index: number) => {
 };
 
 test('private images resolve from the selected PR description, comments, reviews and threads without exposing rendered HTML or signatures', async () => {
-  const { panel } = fake(() => ({
+  const { panel, calls } = fake(() => ({
     data: {
       repository: {
         pullRequest: {
@@ -2082,6 +2082,8 @@ test('private images resolve from the selected PR description, comments, reviews
     ).toBe(3);
     expect(upstream.mock.calls.at(-1)?.[0]).toBe(imageAddress(index).signed);
   }
+
+  expect(calls).toHaveLength(1);
 });
 
 test('images absent from that PR, plain links and mismatched API associations never reach an image host', async () => {
