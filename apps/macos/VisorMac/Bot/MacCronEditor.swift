@@ -37,6 +37,7 @@ struct MacCronEditor: View {
       footer
     }
     .frame(width: size.width, height: size.height)
+    .foregroundStyle(Palette.text)
     .background(Palette.panel)
     .overlay { MarkdownFocusLayer() }
     .onAppear {
@@ -82,8 +83,8 @@ struct MacCronEditor: View {
           model: $draft.model, fast: $draft.fast, purpose: "For this cron", chosen: "Each run starts on this model.",
           fallback: inVm ? VmWords.shared.cron.model : "Runs use your default model.", inVm: inVm
         )
-        .disabled(saving)
       }
+      .disabled(saving)
       .padding(Space.xl)
       .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -93,13 +94,10 @@ struct MacCronEditor: View {
   }
 
   private var nameField: some View {
-    VStack(alignment: .leading, spacing: Space.xs) {
-      fieldLabel("Name")
-
-      TextField("Morning briefing", text: $draft.name)
+    SheetField(label: "Name") {
+      TextField("Name", text: $draft.name, prompt: Text("Morning briefing"))
         .focused($nameFocused)
         .boardField()
-        .disabled(saving)
         .onChange(of: draft.name) { _, next in
           if next.count > CronDraft.maxName { draft.name = String(next.prefix(CronDraft.maxName)) }
         }
@@ -114,33 +112,13 @@ struct MacCronEditor: View {
       height: .grows(min: 200, max: 440),
       expands: true
     )
-    .disabled(saving)
   }
 
   private var projectField: some View {
-    VStack(alignment: .leading, spacing: Space.xs) {
-      fieldLabel("Project")
-
-      Menu {
-        Picker("Project", selection: $draft.project) {
-          Text("No project").tag(String?.none)
-          ForEach(projects, id: \.self) { path in
-            Text(ProjectGroups.repositoryName(path)).tag(Optional(path))
-          }
-        }
-        .pickerStyle(.inline)
-        .labelsHidden()
-      } label: {
-        PopUpLabel {
-          Text(draft.project.map(ProjectGroups.repositoryName) ?? "No project")
-          Spacer(minLength: Space.xs)
-        }
-      }
-      .menuStyle(.button)
-      .buttonStyle(.plain)
-      .menuIndicator(.hidden)
-      .disabled(saving)
-      .accessibilityLabel("Project")
+    SheetField(label: "Project") {
+      BoardPicker(
+        title: "Project", fills: true, selection: $draft.project,
+        choices: [(nil, "No project")] + projects.map { (Optional($0), ProjectGroups.repositoryName($0)) })
     }
   }
 
@@ -151,30 +129,8 @@ struct MacCronEditor: View {
           .font(.desk(.caption))
           .foregroundStyle(Palette.muted)
       } else {
-        VStack(alignment: .leading, spacing: Space.xs) {
-          fieldLabel("Script")
-
-          Menu {
-            Picker("Script", selection: $draft.script) {
-              Text("No script").tag(String?.none)
-              ForEach(scripts.names, id: \.self) { Text($0).tag(Optional($0)) }
-              if let missing = draft.script, !scripts.names.contains(missing) {
-                Text("\(missing) (missing)").tag(Optional(missing))
-              }
-            }
-            .pickerStyle(.inline)
-            .labelsHidden()
-          } label: {
-            PopUpLabel {
-              Text(scriptLabel(scripts))
-              Spacer(minLength: Space.xs)
-            }
-          }
-          .menuStyle(.button)
-          .buttonStyle(.plain)
-          .menuIndicator(.hidden)
-          .disabled(saving)
-          .accessibilityLabel("Script")
+        SheetField(label: "Script") {
+          BoardPicker(title: "Script", fills: true, selection: $draft.script, choices: scriptChoices(scripts))
 
           Text(
             "Runs first, from \(scripts.folder). Its output goes before the prompt, and a run where it prints nothing is skipped."
@@ -185,13 +141,10 @@ struct MacCronEditor: View {
         }
 
         if draft.script != nil {
-          VStack(alignment: .leading, spacing: Space.xs) {
-            fieldLabel("Script time limit")
-
+          SheetField(label: "Script time limit") {
             BoardStepper("Script time limit", value: $draft.scriptMinutes, in: CronDraft.scriptMinutesRange) {
               Text(draft.scriptMinutes == 1 ? "1 minute" : "\(draft.scriptMinutes) minutes").frame(minWidth: 84)
             }
-            .disabled(saving)
           }
         }
       }
@@ -236,18 +189,13 @@ struct MacCronEditor: View {
     .padding(.vertical, Space.md)
   }
 
-  private func fieldLabel(_ text: String) -> some View {
-    Text(text)
-      .font(.desk(.body, weight: .medium))
-      .foregroundStyle(Palette.text)
-  }
-
   private var projects: [String] { draft.projects(among: app.dashboard?.projects ?? []) }
 
-  private func scriptLabel(_ scripts: Dashboard.Scripts) -> String {
-    guard let chosen = draft.script else { return "No script" }
+  private func scriptChoices(_ scripts: Dashboard.Scripts) -> [(value: String?, name: String)] {
+    let missing = draft.script.flatMap { scripts.names.contains($0) ? nil : $0 }
 
-    return scripts.names.contains(chosen) ? chosen : "\(chosen) (missing)"
+    return [(nil, "No script")] + scripts.names.map { (Optional($0), $0) }
+      + (missing.map { [(Optional($0), "\($0) (missing)")] } ?? [])
   }
 
   private func save() {

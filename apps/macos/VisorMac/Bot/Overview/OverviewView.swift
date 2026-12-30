@@ -17,7 +17,7 @@ struct OverviewView: View {
       if let overview = overview.value {
         if !overview.day.rows.isEmpty { OverviewDay(day: overview.day) }
 
-        OverviewColumns {
+        BotColumns {
           OverviewDid(events: overview.did)
         } side: {
           OverviewNext(planned: overview.next) { show(.crons) }
@@ -55,33 +55,9 @@ private struct OverviewScroll<Content: View>: View {
   }
 }
 
-private struct OverviewColumns<Main: View, Side: View>: View {
-  private static var least: CGFloat { 760 }
-
-  @ViewBuilder let main: Main
-  @ViewBuilder let side: Side
-  @State private var width: CGFloat = 0
-
-  var body: some View {
-    let gap = Space.md
-    let beside = width >= Self.least
-    let columns =
-      beside
-      ? AnyLayout(HStackLayout(alignment: .top, spacing: gap))
-      : AnyLayout(VStackLayout(alignment: .leading, spacing: gap))
-
-    columns {
-      main.frame(maxWidth: .infinity)
-      VStack(spacing: gap) { side }.frame(width: beside ? (width - gap) * 3 / 8 : nil)
-    }
-    .frame(maxWidth: .infinity)
-    .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
-  }
-}
-
 private struct OverviewCardGhosts: View {
   var body: some View {
-    OverviewColumns {
+    BotColumns {
       BotCard("What it did") { GhostRows(label: "Loading what Visor is up to", count: 5) }
     } side: {
       BotCard("Up next") { GhostRows(label: "Loading what's next", count: 3) }

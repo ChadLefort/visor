@@ -16,8 +16,7 @@ struct MacModelField: View {
 
     VStack(alignment: .leading, spacing: Space.md) {
       HStack(alignment: .top, spacing: Space.md) {
-        VStack(alignment: .leading, spacing: Space.xs) {
-          label("Model")
+        SheetField(label: "Model") {
           picker(option)
           if let refusal = VmModels.refusal(model?.reference, listed: option, inVm: inVm) {
             Text(refusal).font(.desk(.caption)).foregroundStyle(Palette.red)
@@ -28,9 +27,10 @@ struct MacModelField: View {
         .frame(maxWidth: .infinity, alignment: .leading)
 
         if let option, !option.thinkingLevels.isEmpty {
-          VStack(alignment: .leading, spacing: Space.xs) {
-            label("Thinking")
-            thinking(option)
+          SheetField(label: "Thinking") {
+            BoardPicker(
+              title: "Thinking", fills: true, selection: Binding(get: { level }, set: { choose(option, $0) }),
+              choices: option.thinkingLevels.map { ($0, $0.rawValue) })
           }
           .frame(width: 170, alignment: .leading)
         }
@@ -38,11 +38,8 @@ struct MacModelField: View {
 
       if let fast { fastMode(option, fast) }
     }
+    .foregroundStyle(Palette.text)
     .task { if app.catalog.models.isEmpty { await app.catalog.load() } }
-  }
-
-  private func label(_ text: String) -> some View {
-    Text(text).font(.desk(.body, weight: .medium)).foregroundStyle(Palette.text)
   }
 
   private func note(_ text: String) -> some View {
@@ -79,27 +76,6 @@ struct MacModelField: View {
         showsManageLink: false
       )
     }
-  }
-
-  private func thinking(_ option: ModelOption) -> some View {
-    Menu {
-      Picker("Thinking", selection: Binding(get: { level }, set: { choose(option, $0) })) {
-        ForEach(option.thinkingLevels, id: \.self) { level in
-          Text(level.rawValue).tag(level)
-        }
-      }
-      .pickerStyle(.inline)
-      .labelsHidden()
-    } label: {
-      PopUpLabel {
-        Text(level.rawValue)
-        Spacer(minLength: Space.xs)
-      }
-    }
-    .menuStyle(.button)
-    .buttonStyle(.plain)
-    .menuIndicator(.hidden)
-    .accessibilityLabel("Thinking")
   }
 
   private func fastMode(_ option: ModelOption?, _ fast: Binding<Bool>) -> some View {

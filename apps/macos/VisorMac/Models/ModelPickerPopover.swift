@@ -167,7 +167,7 @@ struct ModelPopover: View {
         .font(.system(size: 12.5))
         .foregroundStyle(Palette.dim)
 
-      TextField("Search models…", text: $query)
+      TextField("Search models", text: $query, prompt: Text("Search models…"))
         .textFieldStyle(.plain)
         .font(.desk(.row))
         .foregroundStyle(Palette.text)

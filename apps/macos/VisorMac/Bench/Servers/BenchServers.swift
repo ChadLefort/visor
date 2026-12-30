@@ -75,11 +75,7 @@
     }
 
     private static func arrowDown(in window: NSWindow) {
-      let arrow = String(UnicodeScalar(UInt16(NSDownArrowFunctionKey)).map(Character.init) ?? " ")
-      let event = NSEvent.keyEvent(
-        with: .keyDown, location: .zero, modifierFlags: [.function, .numericPad],
-        timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
-        characters: arrow, charactersIgnoringModifiers: arrow, isARepeat: true, keyCode: 125)
+      let event = window.key("\u{f701}", .keyDown, [.function, .numericPad], repeating: true)
 
       if let event { NSApp.sendEvent(event) }
     }

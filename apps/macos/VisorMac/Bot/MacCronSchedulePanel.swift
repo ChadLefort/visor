@@ -34,31 +34,28 @@ struct MacCronSchedulePanel: View {
           scheduleFields
         } else {
           VStack(alignment: .leading, spacing: Space.xxs) {
-            sectionLabel("Schedule")
+            heading("Schedule")
             Text("Change this schedule in Visor on the desktop.")
               .font(.desk(.caption))
               .foregroundStyle(Palette.muted)
           }
         }
 
-        MacCronToggle(label: "Run on this schedule", isOn: $draft.enabled).disabled(disabled)
+        MacCronToggle(label: "Run on this schedule", isOn: $draft.enabled)
 
         runsField
 
-        if let discord, discord.connected || draft.discord != .off {
-          discordField(discord)
-        } else if draft.discord != .off {
-          discordField(nil)
-        }
+        if discord?.connected == true || draft.discord != .off { discordField }
 
         vmField
 
-        MacCronToggle(label: "Keep finished runs visible", isOn: $draft.keepFinishedRuns).disabled(disabled)
+        MacCronToggle(label: "Keep finished runs visible", isOn: $draft.keepFinishedRuns)
 
-        MacCronToggle(label: "Show only the report", isOn: $draft.reportOnly).disabled(disabled)
+        MacCronToggle(label: "Show only the report", isOn: $draft.reportOnly)
 
         upcomingSection
       }
+      .disabled(disabled)
       .padding(Space.xl)
       .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -86,7 +83,7 @@ struct MacCronSchedulePanel: View {
 
     return VStack(alignment: .leading, spacing: Space.xxs) {
       MacCronToggle(label: VmWords.shared.cron.label, isOn: Binding(get: { inVm }, set: { draft.inVm = $0 }))
-        .disabled(disabled || tools.value?.missing != nil && !inVm)
+        .disabled(tools.value?.missing != nil && !inVm)
 
       if let note = draft.vmNote(runsInVm: inVm, tools: tools.value) {
         Text(note)
@@ -100,21 +97,17 @@ struct MacCronSchedulePanel: View {
 
   private var scheduleFields: some View {
     VStack(alignment: .leading, spacing: Space.md) {
-      VStack(alignment: .leading, spacing: Space.xs) {
-        sectionLabel("Repeats")
-
+      SheetField(label: "Repeats") {
         DeskSegments(
           label: "Repeats", selection: $draft.kind,
           choices: [(.once, "Once"), (.weekly, "Daily"), (.monthly, "Monthly"), (.interval, "Interval")]
         )
-        .disabled(disabled)
       }
 
       switch draft.kind {
       case .once:
-        VStack(alignment: .leading, spacing: Space.xs) {
-          sectionLabel("Date and time")
-          DateField(label: "Date and time", date: atBinding, earliest: .now).disabled(disabled)
+        SheetField(label: "Date and time") {
+          DateField(label: "Date and time", date: atBinding, earliest: .now)
         }
 
       case .weekly:
@@ -122,12 +115,10 @@ struct MacCronSchedulePanel: View {
         timesField
 
       case .monthly:
-        VStack(alignment: .leading, spacing: Space.xs) {
-          sectionLabel("Day of the month")
+        SheetField(label: "Day of the month") {
           BoardStepper("Day of the month", value: $draft.day, in: CronDraft.monthDayRange) {
             Text("Day \(draft.day)").frame(minWidth: 52)
           }
-          .disabled(disabled)
           Text("Day \(CronDraft.monthDayRange.upperBound) runs on the last day of shorter months.")
             .font(.desk(.caption))
             .foregroundStyle(Palette.muted)
@@ -135,15 +126,12 @@ struct MacCronSchedulePanel: View {
         timesField
 
       case .interval:
-        VStack(alignment: .leading, spacing: Space.xs) {
-          sectionLabel("Every")
-
+        SheetField(label: "Every") {
           HStack(spacing: Space.sm) {
             BoardStepper("Every", value: $draft.every, in: intervalRange) { Text("\(draft.every)").frame(minWidth: 28) }
 
             DeskSegments(label: "Unit", selection: $draft.unit, choices: [(.minutes, "Minutes"), (.hours, "Hours")])
           }
-          .disabled(disabled)
         }
       }
 
@@ -156,22 +144,18 @@ struct MacCronSchedulePanel: View {
   }
 
   private var daysField: some View {
-    VStack(alignment: .leading, spacing: Space.xs) {
-      sectionLabel("Days")
-      DayChips(days: $draft.days).disabled(disabled)
+    SheetField(label: "Days") {
+      DayChips(days: $draft.days).accessibilityElement(children: .contain).accessibilityLabel("Days")
     }
   }
 
   private var timesField: some View {
-    VStack(alignment: .leading, spacing: Space.xs) {
-      sectionLabel(draft.times.count == 1 ? "Time" : "Times")
-
+    SheetField(label: draft.times.count == 1 ? "Time" : "Times") {
       VStack(alignment: .leading, spacing: Space.xs) {
         ForEach(draft.times.indices, id: \.self) { index in
           HStack(spacing: Space.xs) {
             HStack {
               ClockField(label: "Time \(index + 1)", time: timeBinding(index))
-                .disabled(disabled)
               Spacer(minLength: 0)
             }
 
@@ -181,7 +165,6 @@ struct MacCronSchedulePanel: View {
               }
               .labelStyle(QuietIconLabel())
               .buttonStyle(QuietButtonStyle())
-              .disabled(disabled)
               .help("Remove time \(index + 1)")
             }
           }
@@ -197,23 +180,19 @@ struct MacCronSchedulePanel: View {
           .padding(.horizontal, Space.sm)
           .frame(height: 28)
           .buttonStyle(QuietButtonStyle())
-          .disabled(disabled)
         }
       }
     }
   }
 
   private var runsField: some View {
-    VStack(alignment: .leading, spacing: Space.xs) {
-      sectionLabel("Runs")
-
+    SheetField(label: "Runs") {
       BoardPicker(
         title: "Runs", selection: $draft.reuseChat,
         choices: [
           (.new, "New chat each run"), (.today, "Continue today’s chat"), (.unresolved, "Continue until resolved"),
         ]
       )
-      .disabled(disabled)
 
       if draft.reuseChat == .unresolved {
         Text("A new chat starts once the last one is archived.")
@@ -223,17 +202,14 @@ struct MacCronSchedulePanel: View {
     }
   }
 
-  private func discordField(_ status: DiscordStatus?) -> some View {
-    VStack(alignment: .leading, spacing: Space.xs) {
-      let home = status?.home == true || draft.discord == .channel
+  private var discordField: some View {
+    let home = discord?.home == true || draft.discord == .channel
 
-      sectionLabel("Post replies to Discord")
-
+    return SheetField(label: "Post replies to Discord") {
       DeskSegments(
         label: "Post replies to Discord", selection: $draft.discord,
         choices: [(.off, "Off")] + (home ? [(.channel, "Home channel")] : []) + [(.dm, "DM")]
       )
-      .disabled(disabled)
     }
   }
 
@@ -253,7 +229,7 @@ struct MacCronSchedulePanel: View {
           .foregroundStyle(Palette.muted)
       } else {
         VStack(alignment: .leading, spacing: 4) {
-          sectionLabel("Next runs")
+          heading("Next runs")
 
           VStack(alignment: .leading, spacing: 2) {
             ForEach(dates, id: \.self) { date in
@@ -267,7 +243,7 @@ struct MacCronSchedulePanel: View {
     }
   }
 
-  private func sectionLabel(_ text: String) -> some View {
+  private func heading(_ text: String) -> some View {
     Text(text)
       .font(.desk(.body, weight: .medium))
       .foregroundStyle(Palette.text)

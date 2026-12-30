@@ -72,12 +72,7 @@
 
     private func escape(in window: NSWindow) {
       for type in [NSEvent.EventType.keyDown, .keyUp] {
-        let event = NSEvent.keyEvent(
-          with: type, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-          windowNumber: window.windowNumber, context: nil, characters: "\u{1B}", charactersIgnoringModifiers: "\u{1B}",
-          isARepeat: false, keyCode: 53)
-
-        if let event { NSApp.postEvent(event, atStart: false) }
+        if let event = window.key("\u{1b}", type) { NSApp.postEvent(event, atStart: false) }
       }
     }
   }

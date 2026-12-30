@@ -102,3 +102,19 @@ public struct VmBroughtBack: Decodable, Sendable, Hashable {
   public let message: String
   public let detail: String?
 }
+
+extension [Vm] {
+  public var summary: String {
+    isEmpty ? "No VMs" : "\(count) \(count == 1 ? "VM" : "VMs") · \(count(where: \.running)) running"
+  }
+
+  public func matching(_ query: String) -> [Vm] {
+    let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+
+    return needle.isEmpty
+      ? self
+      : filter { vm in
+        [vm.name, vm.folder, vm.image, vm.networkLabel].contains { $0.lowercased().contains(needle) }
+      }
+  }
+}

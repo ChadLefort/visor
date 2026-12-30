@@ -8,7 +8,7 @@
     static let keyCodes: [Character: UInt16] = [
       "a": 0, "s": 1, "d": 2, "f": 3, "h": 4, "g": 5, "z": 6, "x": 7, "c": 8, "v": 9, "b": 11, "q": 12, "w": 13,
       "e": 14, "r": 15, "y": 16, "t": 17, "1": 18, "2": 19, "o": 31, "u": 32, "i": 34, "p": 35, "l": 37, "j": 38,
-      "k": 40, "/": 44, "n": 45, "m": 46, " ": 49, "\u{1b}": 53,
+      "k": 40, "/": 44, "n": 45, "m": 46, " ": 49, "\u{1b}": 53, "\u{f701}": 125,
     ]
 
     func press(_ text: some StringProtocol) async throws -> BenchSample {
@@ -81,24 +81,30 @@
       return sample
     }
 
-    // oxlint-disable-next-line visor/comments -- AppKit's characters for control and a letter are the ASCII control codes
-    /// Control with a letter types the letter's control code, as a keyboard does.
     func send(
       _ key: Character, _ type: NSEvent.EventType, control: Bool = false, command: Bool = false, repeating: Bool = false
     ) {
-      let bare = String(key)
-      let typed = control ? key.asciiValue.map { String(UnicodeScalar($0 & 0x1F)) } ?? bare : bare
-      let held: NSEvent.ModifierFlags = control ? [.control] : command ? [.command] : []
+      let held: NSEvent.ModifierFlags = control ? .control : command ? .command : []
 
-      guard
-        let event = NSEvent.keyEvent(
-          with: type, location: .zero, modifierFlags: held,
-          timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
-          characters: typed, charactersIgnoringModifiers: bare, isARepeat: repeating,
-          keyCode: Self.keyCodes[key] ?? 49)
-      else { return }
+      guard let event = window.key(key, type, held, repeating: repeating) else { return }
 
       NSApp.sendEvent(event)
+    }
+  }
+
+  extension NSWindow {
+    // oxlint-disable-next-line visor/comments -- AppKit's characters for control and a letter are the ASCII control codes
+    func key(
+      _ key: Character, _ type: NSEvent.EventType, _ held: NSEvent.ModifierFlags = [], repeating: Bool = false
+    ) -> NSEvent? {
+      let bare = held.contains(.shift) ? key.uppercased() : String(key)
+      let code = held.contains(.control) && key.isLetter ? key.asciiValue : nil
+
+      return NSEvent.keyEvent(
+        with: type, location: .zero, modifierFlags: held, timestamp: ProcessInfo.processInfo.systemUptime,
+        windowNumber: windowNumber, context: nil, characters: code.map { String(UnicodeScalar($0 & 0x1F)) } ?? bare,
+        charactersIgnoringModifiers: bare, isARepeat: repeating,
+        keyCode: BenchScript.keyCodes[Character(key.lowercased())] ?? 49)
     }
   }
 #endif

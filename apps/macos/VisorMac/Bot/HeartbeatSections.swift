@@ -6,37 +6,20 @@ struct HeartbeatSections: View {
 
   var body: some View {
     HeartbeatStatusSection(store: store)
-    Section { HeartbeatColumns(store: store) }.settingsBare()
-  }
-}
-
-private struct HeartbeatColumns: View {
-  private static let least: CGFloat = 900
-
-  let store: HeartbeatStore
-  @State private var width: CGFloat = 0
-
-  var body: some View {
-    let gap = SettingsCard.gap
-    let beside = width >= Self.least
-    let columns =
-      beside
-      ? AnyLayout(HStackLayout(alignment: .top, spacing: gap))
-      : AnyLayout(VStackLayout(alignment: .leading, spacing: gap))
-
-    columns {
-      SettingsList {
-        HeartbeatWhenSection(store: store)
-        HeartbeatWatchSection(store: store)
-        HeartbeatInstructionsSection(store: store)
+    Section {
+      BotColumns(least: 900, gap: SettingsCard.gap) {
+        SettingsList {
+          HeartbeatWhenSection(store: store)
+          HeartbeatWatchSection(store: store)
+          HeartbeatInstructionsSection(store: store)
+        }
+        .settingsInline()
+        .fixedSize(horizontal: false, vertical: true)
+      } side: {
+        HeartbeatChecks(beats: store.saved?.beats ?? [])
       }
-      .settingsInline()
-      .fixedSize(horizontal: false, vertical: true)
-
-      HeartbeatChecks(beats: store.saved?.beats ?? []).frame(width: beside ? (width - gap) * 3 / 8 : nil)
     }
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
+    .settingsBare()
   }
 }
 
@@ -136,19 +119,12 @@ private struct HeartbeatWhenSection: View {
   }
 
   private func pace(_ title: String, key: HeartbeatSetting, options: [Int], fallback: Int) -> some View {
-    let chosen = store.minutes(key, fallback: fallback)
-
-    return LabeledContent(title) {
-      Menu {
-        Picker(title, selection: Binding(get: { chosen }, set: { store.stage(key, .number(Double($0))) })) {
-          ForEach(options, id: \.self) { Text(Self.length($0)).tag($0) }
-        }
-        .pickerStyle(.inline)
-        .labelsHidden()
-      } label: {
-        PopUpLabel { Text(Self.length(chosen)) }
-      }
-      .boardPopUp()
+    LabeledContent(title) {
+      BoardPicker(
+        title: title,
+        selection: Binding(
+          get: { store.minutes(key, fallback: fallback) }, set: { store.stage(key, .number(Double($0))) }),
+        choices: options.map { ($0, Self.length($0)) })
     }
   }
 

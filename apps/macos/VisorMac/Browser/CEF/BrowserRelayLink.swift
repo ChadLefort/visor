@@ -42,25 +42,20 @@ final class BrowserRelayLink {
   private var awake = true
   private var task: Task<Void, Never>?
   private var sessions: [String: ActiveSession] = [:]
-  private var observers: [NSObjectProtocol] = []
 
   private init() {
     let workspace = NSWorkspace.shared.notificationCenter
     let center = NotificationCenter.default
 
-    observers.append(
-      workspace.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
-        MainActor.assumeIsolated { self?.setAwake(false) }
-      })
-    observers.append(
-      workspace.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
-        MainActor.assumeIsolated { self?.setAwake(true) }
-      })
-    observers.append(
-      center.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) {
-        [weak self] _ in
-        MainActor.assumeIsolated { self?.setAwake(false) }
-      })
+    workspace.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
+      MainActor.assumeIsolated { self?.setAwake(false) }
+    }
+    workspace.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+      MainActor.assumeIsolated { self?.setAwake(true) }
+    }
+    center.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
+      MainActor.assumeIsolated { self?.setAwake(false) }
+    }
   }
 
   func attach(_ next: VisorClient?) {
@@ -184,11 +179,7 @@ final class BrowserRelayLink {
 
     sessions[sessionId] = ActiveSession(tab: tab, listenerToken: token)
 
-    if let body = try? BrowserRelayWire.encodeRawResultReply(
-      host: host, requestId: requestId, resultJSON: Data(#"{"ok":true}"#.utf8))
-    {
-      try? await client.sendBrowserRelayReply(body)
-    }
+    await Self.send(try? reply(Data(#"{"ok":true}"#.utf8), to: requestId), client)
   }
 
   private func handleSend(
@@ -214,11 +205,9 @@ final class BrowserRelayLink {
     }
 
     if method == "Page.handleJavaScriptDialog", active.tab.answerDialog(accepted: params?["accept"]?.bool == true) {
-      if let body = try? BrowserRelayWire.encodeRawResultReply(
-        host: hostID, requestId: requestId, resultJSON: Data("{}".utf8))
-      {
-        active.enqueue { try? await client.sendBrowserRelayReply(body) }
-      }
+      let body = try? reply(Data("{}".utf8), to: requestId)
+
+      active.enqueue { await Self.send(body, client) }
 
       return
     }
@@ -227,31 +216,32 @@ final class BrowserRelayLink {
 
     do {
       let resultJSON = try await devTools.sendRaw(method: method, params: params, cdpSessionId: cdpSessionId)
-      let host = hostID
-      let payload = try BrowserRelayWire.encodeRawResultReply(
-        host: host, requestId: requestId, resultJSON: resultJSON)
+      let body = try reply(resultJSON, to: requestId)
 
-      let body: Data
-      if payload.count > BrowserRelayLimits.replyBytes {
-        body = try BrowserRelayWire.encodeErrorReply(
-          host: host, requestId: requestId, error: BrowserRelayLimits.tooLargeError)
-      } else {
-        body = payload
-      }
-
-      active.enqueue { try? await client.sendBrowserRelayReply(body) }
+      active.enqueue { await Self.send(body, client) }
     } catch {
       let message = String(error.localizedDescription.prefix(500))
-      if let body = try? BrowserRelayWire.encodeErrorReply(host: hostID, requestId: requestId, error: message) {
-        active.enqueue { try? await client.sendBrowserRelayReply(body) }
-      }
+
+      active.enqueue { await self.sendError(requestId: requestId, error: message, client: client) }
     }
   }
 
+  private func reply(_ resultJSON: Data, to requestId: String) throws -> Data {
+    let body = try BrowserRelayWire.encodeRawResultReply(host: hostID, requestId: requestId, resultJSON: resultJSON)
+
+    guard body.count > BrowserRelayLimits.replyBytes else { return body }
+
+    return try BrowserRelayWire.encodeErrorReply(
+      host: hostID, requestId: requestId, error: BrowserRelayLimits.tooLargeError)
+  }
+
   private func sendError(requestId: String, error: String, client: VisorClient) async {
-    if let body = try? BrowserRelayWire.encodeErrorReply(host: hostID, requestId: requestId, error: error) {
-      try? await client.sendBrowserRelayReply(body)
-    }
+    await Self.send(
+      try? BrowserRelayWire.encodeErrorReply(host: hostID, requestId: requestId, error: error), client)
+  }
+
+  private static func send(_ body: Data?, _ client: VisorClient) async {
+    if let body { try? await client.sendBrowserRelayReply(body) }
   }
 
   private func closeSession(_ sessionId: String) {

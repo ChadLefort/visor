@@ -118,10 +118,7 @@
     }
 
     private func escape() throws {
-      let press = NSEvent.keyEvent(
-        with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-        windowNumber: window.windowNumber, context: nil, characters: "\u{1b}", charactersIgnoringModifiers: "\u{1b}",
-        isARepeat: false, keyCode: 53)
+      let press = window.key("\u{1b}", .keyDown)
 
       try expect(press.flatMap(VimControls.shared.answer) == true, "Escape didn't reach the question.")
     }

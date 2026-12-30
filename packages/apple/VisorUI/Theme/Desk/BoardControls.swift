@@ -189,6 +189,7 @@
   struct BoardPicker<Value: Hashable>: View {
     let title: String
     var inBar = false
+    var fills = false
     @Binding var selection: Value
     let choices: [(value: Value, name: String)]
     var mark: (Value) -> MenuMark? = { _ in nil }
@@ -211,9 +212,11 @@
         PopUpLabel(inBar: inBar) {
           mark(selection)
           Text(choices.first { $0.value == selection }?.name ?? title)
+
+          if fills { Spacer(minLength: Space.xs) }
         }
       }
-      .boardPopUp()
+      .boardPopUp(fills: fills)
       .accessibilityLabel(title)
     }
   }
@@ -243,8 +246,9 @@
   }
 
   extension View {
-    func boardPopUp() -> some View {
-      menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().menuChoices()
+    func boardPopUp(fills: Bool = false) -> some View {
+      menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize(horizontal: !fills, vertical: true)
+        .menuChoices()
     }
 
     // oxlint-disable-next-line visor/comments -- SwiftUI draws a Picker's choices in a Menu as toggles, in the toggle style around it
@@ -268,6 +272,5 @@
         .controlGlass(in: .capsule, tint: open ? Palette.accent.opacity(0.3) : nil)
         .contentShape(.capsule)
     }
-
   }
 #endif
