@@ -89,40 +89,6 @@ test("image generation doesn't say it's unavailable while the sign-ins load", as
   await expect(page.getByText('Not available here')).toHaveCount(0);
 });
 
-test('the stages keep the canvas above their form from the first frame, while its code loads', async ({
-  page,
-  openFixture,
-}) => {
-  await page.addInitScript(() => {
-    const seen = new Set<string>();
-
-    const record = () => {
-      const form = document.querySelector('.stage-pipeline > .stage-form');
-
-      if (form) {
-        seen.add(
-          document.querySelector('.stage-pipeline > .stage-canvas-frame')
-            ? 'below the canvas'
-            : 'beside the list',
-        );
-      }
-
-      Object.assign(window, { stagePlaces: [...seen] });
-      requestAnimationFrame(record);
-    };
-
-    requestAnimationFrame(record);
-  });
-
-  const release = await openHeldSection(page, openFixture, 'stages', () => undefined);
-
-  release();
-  await expect(page.locator('.react-flow__node[data-id="research"]')).toBeVisible();
-  expect(await page.evaluate(() => 'stagePlaces' in window && window.stagePlaces)).toEqual([
-    'below the canvas',
-  ]);
-});
-
 test("a project's provider lands in its bone's room, so a path wrapping beside it keeps its lines", async ({
   page,
   openFixture,

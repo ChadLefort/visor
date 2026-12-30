@@ -89,7 +89,7 @@ const open = async (
   });
 
   await waitFor(() => settings.element('[data-setting-id="stages.stage"] input'));
-  await waitFor(() => settings.element('.stage-canvas-frame .stage-list-item'));
+  await waitFor(() => settings.element('.stage-list-item'));
 
   return { ...settings, saved };
 };

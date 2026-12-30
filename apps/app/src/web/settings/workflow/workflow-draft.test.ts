@@ -15,20 +15,16 @@ import {
   duplicateWorkflow,
   moveStage,
   parseWorkflowDraft,
-  placeAfter,
-  placeStages,
   readWorkflowFile,
   removeStage,
   renameProblem,
   returnChoices,
   savingProblem,
   setHandsBackAfter,
-  setReturn,
   setStageCouncil,
   setStageKind,
   setStageRule,
   stageTags,
-  tidyStages,
   withWorkflows,
   workflowDraft,
   workflowFieldError,
@@ -208,51 +204,9 @@ it('duplicates a stage after itself, under a name and id of its own', () => {
   expect(duplicateStage(copied.stages, 'review').stages[6]?.name).toBe('Review copy 2');
   expect(parseWorkflowDraft({ ...draft(), stages: copied.stages }).success).toBe(true);
 
-  const placed = placeStages(draft().stages, new Map([['review', { x: 40, y: 80 }]]));
+  const placed = draft().stages.map((stage) => ({ ...stage, position: { x: 40, y: 80 } }));
 
   expect(duplicateStage(placed, 'review').stages[6]?.position).toBeUndefined();
-});
-
-it('puts a stage straight after another, as the canvas draws a next line to it', () => {
-  const later = placeAfter(draft().stages, 'review', 'implement');
-
-  expect(ids(later).slice(3, 6)).toEqual(['implement', 'review', 'validate']);
-  expect(back(later, 'review')).toEqual(['implement']);
-  expect(parseWorkflowDraft({ ...draft(), stages: later }).success).toBe(true);
-
-  const earlier = placeAfter(draft().stages, 'research', 'babysit');
-
-  expect(ids(earlier).at(-1)).toBe('research');
-  expect(ids(placeAfter(draft().stages, 'review', 'gone'))).toEqual(ids(draft().stages));
-});
-
-it('adds and removes where a stage goes back to, only to earlier stages that change files', () => {
-  const added = setReturn(draft().stages, 'validate', 'reproduce', true);
-
-  expect(back(added, 'validate')).toEqual(['reproduce', 'implement']);
-  expect(back(setReturn(added, 'validate', 'implement', false), 'validate')).toEqual(['reproduce']);
-  expect(back(setReturn(draft().stages, 'validate', 'branch', true), 'validate')).toEqual([
-    'implement',
-  ]);
-  expect(back(setReturn(draft().stages, 'validate', 'publish', true), 'validate')).toEqual([
-    'implement',
-  ]);
-});
-
-it('keeps canvas places as whole numbers in range, and Tidy up clears them all', () => {
-  const placed = placeStages(
-    draft().stages,
-    new Map([
-      ['research', { x: 10.6, y: -3.2 }],
-      ['babysit', { x: 250_000, y: -250_000 }],
-    ]),
-  );
-
-  expect(placed[0]?.position).toEqual({ x: 11, y: -3 });
-  expect(placed[7]?.position).toEqual({ x: 100_000, y: -100_000 });
-  expect(placed[1]?.position).toBeUndefined();
-  expect(parseWorkflowDraft({ ...draft(), stages: placed }).success).toBe(true);
-  expect(tidyStages(placed).some((stage) => 'position' in stage)).toBe(false);
 });
 
 it('a stage made read-only stops being somewhere others go back to', () => {
@@ -485,10 +439,6 @@ it('keeps the split lane together: its stages move only inside it, others past a
     'run',
     'combine',
   ]);
-  expect(ids(placeAfter(stages, 'review', 'split'))).toEqual(ids(stages));
-  expect(ids(placeAfter(stages, 'combine', 'implement'))).toEqual(ids(stages));
-  expect(ids(placeAfter(stages, 'review', 'combine')).slice(6, 8)).toEqual(['combine', 'review']);
-  expect(ids(placeAfter(stages, 'split', 'run')).slice(4, 6)).toEqual(['run', 'split']);
 });
 
 it('keeps the split lane’s stages: none is removed or copied', () => {

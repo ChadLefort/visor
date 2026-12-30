@@ -8,7 +8,6 @@ import {
   namedWorkflows,
   reachable,
   SHIPPED_WORKFLOWS,
-  STAGE_CANVAS_LIMIT,
   STAGE_ID_LIMIT,
   stageLanes,
   WORKFLOW_NAME_LIMIT,
@@ -436,26 +435,6 @@ export const moveStage = (stages: readonly StageDraft[], id: string, by: -1 | 1)
   return keepReturns(rest.toSpliced(moveTarget(stages, from, by), 0, moving));
 };
 
-export const canPlaceAfter = (stages: readonly StageDraft[], id: string, after: string) => {
-  const moving = stages.find((stage) => stage.id === id);
-  const rest = stages.filter((stage) => stage.id !== id);
-  const at = rest.findIndex((stage) => stage.id === after);
-
-  if (!moving || at < 0) return false;
-
-  return moving.lane ? Boolean(rest[at]?.lane) : !(rest[at]?.lane && rest[at + 1]?.lane);
-};
-
-export const placeAfter = (stages: readonly StageDraft[], id: string, after: string) => {
-  if (!canPlaceAfter(stages, id, after)) return [...stages];
-
-  const moving = stages.find((stage) => stage.id === id);
-  const rest = stages.filter((stage) => stage.id !== id);
-  const at = rest.findIndex((stage) => stage.id === after);
-
-  return moving ? keepReturns(rest.toSpliced(at + 1, 0, moving)) : [...stages];
-};
-
 export const setStageKind = (stages: readonly StageDraft[], id: string, kind: StageDraft['kind']) =>
   keepReturns(
     stages.map((stage) => {
@@ -522,45 +501,6 @@ export const setStageRule = (
 
 export const returnChoices = (stages: readonly StageDraft[], index: number) =>
   stages.slice(0, index).filter(reachable);
-
-export const setReturn = (
-  stages: readonly StageDraft[],
-  id: string,
-  target: string,
-  on: boolean,
-) => {
-  const index = stages.findIndex((stage) => stage.id === id);
-  const choices = returnChoices(stages, index).map((stage) => stage.id);
-
-  return stages.map((stage) =>
-    stage.id === id
-      ? {
-          ...stage,
-          returnsTo: choices.filter((each) =>
-            each === target ? on : stage.returnsTo.includes(each),
-          ),
-        }
-      : stage,
-  );
-};
-
-const canvasNumber = (value: number) =>
-  Math.min(STAGE_CANVAS_LIMIT, Math.max(-STAGE_CANVAS_LIMIT, Math.round(value)));
-
-export const placeStages = (
-  stages: readonly StageDraft[],
-  places: ReadonlyMap<string, { x: number; y: number }>,
-) =>
-  stages.map((stage) => {
-    const place = places.get(stage.id);
-
-    return place
-      ? { ...stage, position: { x: canvasNumber(place.x), y: canvasNumber(place.y) } }
-      : stage;
-  });
-
-export const tidyStages = (stages: readonly StageDraft[]) =>
-  stages.map(({ position: _position, ...stage }) => stage);
 
 export type StageTag = { label: string; kind?: 'worktree' };
 

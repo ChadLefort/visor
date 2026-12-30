@@ -6,9 +6,9 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 
 | Download | Notices | In the download | Components |
 | --- | --- | --- | --- |
-| the Visor desktop app for macOS and Linux | [apps/app/desktop/licenses/THIRD-PARTY-NOTICES.md](apps/app/desktop/licenses/THIRD-PARTY-NOTICES.md) | the app’s `licenses` directory | 647 |
+| the Visor desktop app for macOS and Linux | [apps/app/desktop/licenses/THIRD-PARTY-NOTICES.md](apps/app/desktop/licenses/THIRD-PARTY-NOTICES.md) | the app’s `licenses` directory | 636 |
 | the Visor desktop app for Windows | [apps/app/desktop/windows/package/licenses/THIRD-PARTY-NOTICES.md](apps/app/desktop/windows/package/licenses/THIRD-PARTY-NOTICES.md) | the app’s `licenses` directory | 6 |
-| Visor for the terminal, which also runs in VMs | [apps/app/desktop/terminal-package/licenses/THIRD-PARTY-NOTICES.md](apps/app/desktop/terminal-package/licenses/THIRD-PARTY-NOTICES.md) | the download’s `licenses` directory | 752 |
+| Visor for the terminal, which also runs in VMs | [apps/app/desktop/terminal-package/licenses/THIRD-PARTY-NOTICES.md](apps/app/desktop/terminal-package/licenses/THIRD-PARTY-NOTICES.md) | the download’s `licenses` directory | 748 |
 | the `visor` CLI | [apps/cli/src/licenses/THIRD-PARTY-NOTICES.md](apps/cli/src/licenses/THIRD-PARTY-NOTICES.md) | the binary, which prints it with `visor licenses` | 108 |
 | the Visor browser extension | [apps/browser-extension/THIRD-PARTY-NOTICES.md](apps/browser-extension/THIRD-PARTY-NOTICES.md) | the extension’s directory | 19 |
 | the Visor Frame Android app | [apps/frame/android/src/main/assets/THIRD-PARTY-NOTICES.md](apps/frame/android/src/main/assets/THIRD-PARTY-NOTICES.md) | the APK’s assets | 10 |
@@ -18,7 +18,7 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 
 | Licence | Components |
 | --- | --- |
-| MIT | 607 |
+| MIT | 603 |
 | Apache-2.0 | 88 |
 | ISC | 48 |
 | BSD-3-Clause | 29 |
@@ -67,7 +67,7 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 - **argparse 2.0.1**: Python-2.0 isn't one of the common permissive licences.
 - **caniuse-lite 1.0.30001826**: CC-BY-4.0 isn't one of the common permissive licences.
 
-### Licence text missing (31)
+### Licence text missing (30)
 
 - **@aws-sdk/credential-provider-http 3.972.86**: the package ships no licence text.
 - **@aws-sdk/credential-provider-login 3.972.92**: the package ships no licence text.
@@ -96,7 +96,6 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 - **isarray 1.0.0**: the package ships no licence text.
 - **lru_map 0.4.1**: the package ships no licence text.
 - **proxy-agent-negotiate 1.1.0**: the package ships no licence text.
-- **react-compiler-runtime 1.0.0**: the package ships no licence text.
 - **react-devtools-core 7.0.1**: the package ships no licence text.
 - **standardwebhooks 1.1.1**: the package ships no licence text.
 - **whisper.cpp and ggml 1.9.2**: whisper.cpp's release xcframework ships no licence text; the MIT text kept here carries the copyright line of whisper.cpp's repository.

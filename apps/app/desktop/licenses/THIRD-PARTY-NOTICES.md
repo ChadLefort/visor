@@ -6,10 +6,10 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 
 | Licence | Components |
 | --- | --- |
-| MIT | 491 |
+| MIT | 487 |
 | Apache-2.0 | 76 |
-| ISC | 33 |
-| BSD-3-Clause | 21 |
+| ISC | 27 |
+| BSD-3-Clause | 20 |
 | BlueOak-1.0.0 | 5 |
 | MPL-2.0 | 5 |
 | 0BSD | 2 |
@@ -284,8 +284,6 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | @ungap/structured-clone | 1.4.0 | ISC | Copyright (c) 2021, Andrea Giammarchi, @WebReflection |
 | @vladfrangu/async_event_emitter (copied whole) | 2.4.7 | MIT | Copyright © `2022` `Vlad Frangu` |
 | @xmldom/xmldom | 0.9.12 | MIT | Copyright 2019 - present Christopher J. Brody and other contributors, as listed in: https://github.com/xmldom/xmldom/graphs/contributors; Copyright 2012 - 2017 @jindw <jindw@xidea.org> and other contributors, as listed in: https://github.com/jindw/xmldom/graphs/contributors |
-| @xyflow/react | 13.1.0 | MIT | Copyright (c) 2019-2025 webkid GmbH |
-| @xyflow/system | 1.0.2 | MIT | Copyright (c) 2019-2025 webkid GmbH |
 | accepts (copied whole) | 2.0.0 | MIT | Copyright (c) 2014 Jonathan Ong <me@jongleberry.com>; Copyright (c) 2015 Douglas Christopher Wilson <doug@somethingdoug.com> |
 | agent-base (copied whole) | 7.1.4 | MIT | Copyright (c) 2013 Nathan Rajlich <nathan@tootallnate.net> |
 | agent-base (copied whole) | 9.0.0 | MIT | Copyright (c) 2013 Nathan Rajlich <nathan@tootallnate.net> |
@@ -318,7 +316,6 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | character-entities-legacy | 3.0.0 | MIT | Copyright (c) 2015 Titus Wormer <tituswormer@gmail.com> |
 | Chromium Embedded Framework | 156.0.7 | BSD-3-Clause | Copyright (c) 2008-2020 Marshall A. Greenblatt. Portions Copyright (c) |
 | citty | 0.2.2 | MIT | Copyright (c) Pooya Parsa <pooya@pi0.io> |
-| classcat | 5.0.5 | MIT | Copyright © Jorge Bucaran <<https://jorgebucaran.com>> |
 | client-only | 0.0.1 | MIT | Not stated |
 | clsx | 2.1.1 | MIT | Copyright (c) Luke Edwards <luke.edwards05@gmail.com> (lukeed.com) |
 | collapse-white-space | 2.1.0 | MIT | Copyright (c) 2015 Titus Wormer <tituswormer@gmail.com> |
@@ -337,20 +334,13 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | cross-spawn (copied whole) | 7.1.2 | MIT | Copyright (c) 2018 Made With MOXY Lda <hello@moxy.studio> |
 | d3-array | 3.2.4 | ISC | Copyright 2010-2023 Mike Bostock |
 | d3-color | 3.1.1 | ISC | Copyright 2010-2026 Mike Bostock |
-| d3-dispatch | 3.0.2 | ISC | Copyright 2010-2026 Mike Bostock |
-| d3-drag | 3.0.1 | ISC | Copyright 2010-2026 Mike Bostock |
-| d3-ease | 3.0.2 | BSD-3-Clause | Copyright 2010-2026 Mike Bostock; Copyright 2001 Robert Penner |
 | d3-format | 3.1.3 | ISC | Copyright 2010-2026 Mike Bostock |
 | d3-interpolate | 3.0.2 | ISC | Copyright 2010-2026 Mike Bostock |
 | d3-path | 3.1.1 | ISC | Copyright 2015-2026 Mike Bostock |
 | d3-scale | 4.0.2 | ISC | Copyright 2010-2021 Mike Bostock |
-| d3-selection | 3.0.1 | ISC | Copyright 2010-2026 Mike Bostock |
 | d3-shape | 3.2.0 | ISC | Copyright 2010-2022 Mike Bostock |
 | d3-time | 3.1.1 | ISC | Copyright 2010-2026 Mike Bostock |
 | d3-time-format | 4.1.1 | ISC | Copyright 2010-2026 Mike Bostock |
-| d3-timer | 3.0.2 | ISC | Copyright 2010-2026 Mike Bostock |
-| d3-transition | 3.0.2 | ISC | Copyright 2010-2026 Mike Bostock |
-| d3-zoom | 3.0.1 | ISC | Copyright 2010-2026 Mike Bostock |
 | data-uri-to-buffer (copied whole) | 4.0.1 | MIT | Copyright (c) Nathan Rajlich |
 | dayjs | 1.11.23 | MIT | Copyright (c) 2018-present, iamkun |
 | debug (copied whole) | 4.4.3 | MIT | Copyright (c) 2014-2017 TJ Holowaychuk <tj@vision-media.ca>; Copyright (c) 2018-2021 Josh Junon |
@@ -576,7 +566,6 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | react | 19.3.1 | MIT | Copyright (c) Meta Platforms, Inc. and affiliates. |
 | react-aria | 3.54.0 | Apache-2.0 | Copyright 2019 Adobe |
 | react-aria-components | 1.23.0 | Apache-2.0 | Copyright 2019 Adobe |
-| react-compiler-runtime | 1.0.0 | MIT | Not stated |
 | react-devtools-core | 7.0.1 | MIT | Not stated |
 | react-dom | 19.3.1 | MIT | Copyright (c) Meta Platforms, Inc. and affiliates. |
 | react-reconciler | 0.33.0 | MIT | Copyright (c) Meta Platforms, Inc. and affiliates. |
@@ -677,7 +666,7 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 
 ## Licences without their text
 
-These state a licence but ship no text of it, so none is reproduced here: @aws-sdk/credential-provider-http 3.972.86 (Apache-2.0), @aws-sdk/credential-provider-login 3.972.92 (Apache-2.0), @aws-sdk/nested-clients 3.998.3 (Apache-2.0), @ff-labs/fff-bin-darwin-arm64 0.12.1 (MIT), @ff-labs/fff-bin-linux-x64-gnu 0.12.1 (MIT), @ff-labs/fff-bun 0.12.1 (MIT), @img/sharp-libvips-darwin-arm64 1.3.5 (LGPL-3.0-or-later), @img/sharp-libvips-linux-x64 1.3.5 (LGPL-3.0-or-later), @node-datachannel/darwin-arm64 0.33.6 (MPL-2.0), @node-datachannel/linux-x64-gnu 0.33.6 (MPL-2.0), @sapphire/async-queue 1.5.5 (MIT), @sapphire/snowflake 3.5.5 (MIT), @tanstack/markdown 1.2.3 (MIT), Brand marks art (CC0-1.0), client-only 0.0.1 (MIT), data-uri-to-buffer 4.0.1 (MIT), drizzle-orm 0.45.4 (Apache-2.0), http_ece 1.2.1 (MIT), isarray 1.0.0 (MIT), lru_map 0.4.1 (MIT), proxy-agent-negotiate 1.1.0 (MIT), react-compiler-runtime 1.0.0 (MIT), react-devtools-core 7.0.1 (MIT), standardwebhooks 1.1.1 (MIT).
+These state a licence but ship no text of it, so none is reproduced here: @aws-sdk/credential-provider-http 3.972.86 (Apache-2.0), @aws-sdk/credential-provider-login 3.972.92 (Apache-2.0), @aws-sdk/nested-clients 3.998.3 (Apache-2.0), @ff-labs/fff-bin-darwin-arm64 0.12.1 (MIT), @ff-labs/fff-bin-linux-x64-gnu 0.12.1 (MIT), @ff-labs/fff-bun 0.12.1 (MIT), @img/sharp-libvips-darwin-arm64 1.3.5 (LGPL-3.0-or-later), @img/sharp-libvips-linux-x64 1.3.5 (LGPL-3.0-or-later), @node-datachannel/darwin-arm64 0.33.6 (MPL-2.0), @node-datachannel/linux-x64-gnu 0.33.6 (MPL-2.0), @sapphire/async-queue 1.5.5 (MIT), @sapphire/snowflake 3.5.5 (MIT), @tanstack/markdown 1.2.3 (MIT), Brand marks art (CC0-1.0), client-only 0.0.1 (MIT), data-uri-to-buffer 4.0.1 (MIT), drizzle-orm 0.45.4 (Apache-2.0), http_ece 1.2.1 (MIT), isarray 1.0.0 (MIT), lru_map 0.4.1 (MIT), proxy-agent-negotiate 1.1.0 (MIT), react-devtools-core 7.0.1 (MIT), standardwebhooks 1.1.1 (MIT).
 
 ## Notes
 
@@ -8914,34 +8903,6 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-### @xyflow/react 13.1.0, @xyflow/system 1.0.2
-
-LICENSE:
-
-~~~~text
-MIT License
-
-Copyright (c) 2019-2025 webkid GmbH
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-~~~~
-
 ### accepts 2.0.0, mime-types 3.0.2
 
 LICENSE:
@@ -9706,20 +9667,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### classcat 5.0.5
-
-LICENSE.md:
-
-~~~~text
-Copyright © Jorge Bucaran <<https://jorgebucaran.com>>
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the 'Software'), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-~~~~
-
 ### clsx 2.1.1
 
 license:
@@ -10075,7 +10022,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 ~~~~
 
-### d3-color 3.1.1, d3-dispatch 3.0.2, d3-drag 3.0.1, d3-format 3.1.3, d3-interpolate 3.0.2, d3-selection 3.0.1, d3-time 3.1.1, d3-time-format 4.1.1, d3-timer 3.0.2, d3-transition 3.0.2, d3-zoom 3.0.1
+### d3-color 3.1.1, d3-format 3.1.3, d3-interpolate 3.0.2, d3-time 3.1.1, d3-time-format 4.1.1
 
 LICENSE:
 
@@ -10093,41 +10040,6 @@ INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
 OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
 TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
-~~~~
-
-### d3-ease 3.0.2
-
-LICENSE:
-
-~~~~text
-Copyright 2010-2026 Mike Bostock
-Copyright 2001 Robert Penner
-All rights reserved.
-
-Redistribution and use in source and binary forms, with or without modification,
-are permitted provided that the following conditions are met:
-
-* Redistributions of source code must retain the above copyright notice, this
-  list of conditions and the following disclaimer.
-
-* Redistributions in binary form must reproduce the above copyright notice,
-  this list of conditions and the following disclaimer in the documentation
-  and/or other materials provided with the distribution.
-
-* Neither the name of the author nor the names of contributors may be used to
-  endorse or promote products derived from this software without specific prior
-  written permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
-ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
-WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
-ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
-(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
-LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
-ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
-SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~~
 
 ### d3-path 3.1.1

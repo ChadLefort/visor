@@ -119,7 +119,7 @@ const StageRail: FC<Omit<StageListProps, 'onAdd' | 'error'>> = (props) => {
 };
 
 export const StageList: FC<StageListProps> = ({ onAdd, error, ...props }) => (
-  <div className="stage-list-editor" data-setting-id="stages.list">
+  <div className="stage-list-editor" data-setting-id="stages.list" data-vim-pane>
     <div className="stage-list-rail">
       <StageRail {...props} />
       <Button className="stage-list-add" isDisabled={props.disabled} onPress={onAdd}>

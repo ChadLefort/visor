@@ -14,8 +14,6 @@ const focused = (page: Page) => page.locator(':focus');
 const stageItem = (page: Page, name: string) =>
   page.locator('.stage-list-item').filter({ has: page.getByText(name, { exact: true }) });
 
-const stageNode = (page: Page, id: string) => page.locator(`.react-flow__node[data-id="${id}"]`);
-
 const stageForm = (page: Page) => page.locator('[data-setting-id="stages.stage"]');
 
 const workflowTab = (page: Page, name: string) =>
@@ -44,26 +42,28 @@ const pageScroll = (page: Page) =>
 const height = (locator: Locator) =>
   locator.evaluate((node) => node.getBoundingClientRect().height);
 
-test('Vim reaches the workflow page, and Tab steps through its canvas and the picked stage', async ({
+test('Vim reaches the workflow page, and Tab steps through its stages', async ({
   page,
   openFixture,
 }) => {
   await openSettingsLayout(page, openFixture, 'stages', 1280, 900);
-  await expect(stageNode(page, 'research')).toBeVisible();
+  await expect(stageItem(page, 'Research')).toBeVisible();
   await page.evaluate('setVimMode(true)');
 
   await page.locator('.settings-page-back').focus();
   await page.keyboard.press('Control+j');
+  await expect(stageItem(page, 'Research')).toBeFocused();
+  await page.keyboard.press('Control+l');
   await expect(stageForm(page).getByRole('tab', { name: 'Preview' })).toBeFocused();
   await page.keyboard.press('i');
   await expect(told(page)).toBeFocused();
   await expect(stageForm(page).locator('.markdown-editor')).toHaveAttribute('data-vim', 'insert');
   await page.keyboard.press('Escape');
   await expect(stageForm(page).locator('.markdown-editor')).toHaveAttribute('data-vim', 'normal');
-  await page.keyboard.press('Control+k');
-  await expect(stageNode(page, 'research')).toBeFocused();
+  await page.keyboard.press('Control+h');
+  await expect(stageItem(page, 'Research')).toBeFocused();
   await page.keyboard.press('j');
-  await expect(stageNode(page, 'branch')).toBeFocused();
+  await expect(stageItem(page, 'Branch')).toBeFocused();
   await page.keyboard.press('Control+k');
   await expect(focused(page)).toHaveText('Import workflow file');
   await page.keyboard.press('l');
@@ -73,8 +73,8 @@ test('Vim reaches the workflow page, and Tab steps through its canvas and the pi
   await page.keyboard.press('Control+j');
   await expect(focused(page)).toHaveText('Export workflow file');
   await page.keyboard.press('Control+j');
-  await expect(stageNode(page, 'branch')).toBeFocused();
-  await page.keyboard.press('Control+j');
+  await expect(stageItem(page, 'Branch')).toBeFocused();
+  await page.keyboard.press('Control+l');
   await expect(told(page)).toBeFocused();
 
   await workflowTab(page, 'Default').focus();
@@ -89,12 +89,10 @@ test('Vim reaches the workflow page, and Tab steps through its canvas and the pi
   await page.keyboard.press('Tab');
   await expect(focused(page)).toHaveText('Use the default workflow');
   await page.keyboard.press('Tab');
-  await expect(focused(page)).toHaveText('Fit to view');
-  await page.keyboard.press('Tab');
-  await expect(stageNode(page, 'research')).toBeFocused();
+  await expect(stageItem(page, 'Research')).toBeFocused();
 
   await page.keyboard.press('Tab');
-  await expect(stageNode(page, 'branch')).toBeFocused();
+  await expect(stageItem(page, 'Branch')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(stageForm(page).getByRole('heading', { level: 2 })).toHaveText('Branch');
 
@@ -111,24 +109,27 @@ test('Vim reaches the workflow page, and Tab steps through its canvas and the pi
 
   await runs.focus();
   await page.keyboard.press('Control+h');
-  await expect(page.locator('.settings-page-body :focus')).toHaveCount(0);
+  await expect(stageItem(page, 'Branch')).toBeFocused();
+  await page.keyboard.press('Control+h');
   await expect(page.locator(':is(.settings-search, .settings-nav-groups) :focus')).toHaveCount(1);
+  await page.keyboard.press('Control+l');
+  await expect(stageItem(page, 'Branch')).toBeFocused();
   await page.keyboard.press('Control+l');
   await expect(runs).toBeFocused();
 });
 
-for (const [width, viewHeight, view] of [
-  [1440, 900, 'canvas'],
-  [1024, 768, 'rail'],
+for (const [width, viewHeight] of [
+  [1440, 900],
+  [1024, 768],
 ] as const) {
-  test(`the stages sit over the picked stage, and a switch below the fold takes focus in place at ${width}px`, async ({
+  test(`picking a stage shows its form, and a switch below the fold takes focus in place at ${width}px`, async ({
     page,
     openFixture,
   }) => {
     await openSettingsLayout(page, openFixture, 'stages', width, viewHeight);
     await keepScreen(page, `stages-${width}`);
 
-    const babysit = view === 'canvas' ? stageNode(page, 'babysit') : stageItem(page, 'Babysit');
+    const babysit = stageItem(page, 'Babysit');
 
     await babysit.click();
     await expect(stageForm(page).getByRole('heading', { level: 2 })).toHaveText('Babysit');
@@ -147,25 +148,49 @@ for (const [width, viewHeight, view] of [
   });
 }
 
+const token = (page: Page, name: string) =>
+  page.locator('.stage-list-rail').evaluate((rail, variable) => {
+    const probe = document.createElement('span');
+
+    probe.style.color = `var(${variable})`;
+    rail.append(probe);
+
+    const { color } = getComputedStyle(probe);
+
+    probe.remove();
+
+    return color;
+  }, name);
+
+test('the stage list follows a light theme', async ({ page, openFixture }) => {
+  await openSettingsLayout(page, openFixture, 'stages', 1440, 900, {}, 'github-light');
+
+  const number = stageItem(page, 'Research').locator('.stage-list-number');
+
+  await expect(number).toHaveCSS('background-color', await token(page, '--bg'));
+  await expect(number).toHaveCSS('border-top-color', await token(page, '--accent'));
+  await keepScreen(page, 'stages-light');
+});
+
 test('with Vim on, H and L pick a workflow, and its stages show below', async ({
   page,
   openFixture,
 }) => {
   await openSettingsLayout(page, openFixture, 'stages', 1440, 900);
-  await expect(stageNode(page, 'research')).toBeVisible();
+  await expect(stageItem(page, 'Research')).toBeVisible();
   await page.evaluate('setVimMode(true)');
 
   await workflowTab(page, 'Default').focus();
   await page.keyboard.press('Shift+L');
   await expect(workflowTab(page, 'Research only')).toHaveAttribute('aria-selected', 'true');
   await expect(workflowTab(page, 'Research only')).toBeFocused();
-  await expect(stageNode(page, 'branch')).toHaveCount(0);
+  await expect(stageItem(page, 'Branch')).toHaveCount(0);
   await expect(stageForm(page).getByRole('heading', { level: 2 })).toHaveText('Research');
   await expect(page.getByRole('button', { name: 'Use the shipped Research only' })).toBeVisible();
 
   await page.keyboard.press('ArrowLeft');
   await expect(workflowTab(page, 'Default')).toHaveAttribute('aria-selected', 'true');
-  await expect(stageNode(page, 'branch')).toBeVisible();
+  await expect(stageItem(page, 'Branch')).toBeVisible();
   await page.keyboard.press('Shift+H');
   await expect(workflowTab(page, 'Quick fix')).toHaveAttribute('aria-selected', 'true');
 });
@@ -246,7 +271,7 @@ test('the prompt is written in the Markdown editor, and Preview shows its code a
   openFixture,
 }) => {
   await openSettingsLayout(page, openFixture, 'stages', 1440, 900);
-  await stageNode(page, 'review').click();
+  await stageItem(page, 'Review').click();
   await selected(page, 'Preview');
   await write(page);
   await expect(told(page)).toContainText('action `return`');
@@ -274,7 +299,7 @@ test('the prompt takes the rest of its column, so both columns end together, and
   page,
   openFixture,
 }) => {
-  await openSettingsLayout(page, openFixture, 'stages', 1214, 756);
+  await openSettingsLayout(page, openFixture, 'stages', 1600, 900);
   await write(page);
   await expect(told(page)).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
@@ -313,7 +338,7 @@ test('the prompt takes the rest of its column, so both columns end together, and
 
 for (const [width, height] of [
   [2536, 1385],
-  [1288, 704],
+  [1600, 900],
 ]) {
   test(`at ${width} × ${height} a prompt height dragged before still fills its column, with Vim on`, async ({
     page,
@@ -336,7 +361,7 @@ for (const [width, height] of [
     await expect(stageForm(page).getByRole('separator', { name: 'Resize editor' })).toBeHidden();
     await stageForm(page).evaluate((form) => form.scrollIntoView({ block: 'end' }));
 
-    if (width === 1288) await keepScreen(page, 'fill-stage-form');
+    if (width === 1600) await keepScreen(page, 'fill-stage-form');
 
     await told(page).click();
     await page.keyboard.press('i');
@@ -353,14 +378,14 @@ test("a stage's unsaved instructions show on Preview when it's picked again, and
   openFixture,
 }) => {
   await openSettingsLayout(page, openFixture, 'stages', 1440, 900);
-  await stageNode(page, 'review').click();
+  await stageItem(page, 'Review').click();
   await write(page);
   await told(page).click();
   await page.keyboard.press('ControlOrMeta+End');
   await page.keyboard.insertText(' Then stop.');
 
-  await stageNode(page, 'branch').click();
-  await stageNode(page, 'review').click();
+  await stageItem(page, 'Branch').click();
+  await stageItem(page, 'Review').click();
   await selected(page, 'Preview');
   await expect(stageForm(page).locator('.markdown-editor-preview')).toContainText('Then stop.');
 
@@ -402,6 +427,9 @@ test('on a phone, a stage opens in a sheet over the list, with room for a finger
     expect(await height(item)).toBeGreaterThanOrEqual(44);
   }
 
+  await expect(stageItem(page, 'Review').locator('.stage-list-back')).toHaveText(
+    'Can go back to Implement, Validate',
+  );
   await stageItem(page, 'Review').click();
 
   const sheet = page.getByRole('dialog', { name: 'Review' });
@@ -473,7 +501,7 @@ test('the commands are a line each, colored as shell, and Tab leaves them', asyn
 }) => {
   await serveSyntaxWorker(page);
   await openSettingsLayout(page, openFixture, 'stages', 1440, 900);
-  await stageNode(page, 'implement').click();
+  await stageItem(page, 'Implement').click();
   await expect(stageForm(page).getByRole('heading', { level: 2 })).toHaveText('Implement');
 
   const field = commands(page);
@@ -708,7 +736,7 @@ test("the save key saves the workflow with a stage's instructions from focus mod
 
     return Response.json({ ...snapshot, settings: { ...snapshot.settings, ...update.settings } });
   });
-  await stageNode(page, 'review').click();
+  await stageItem(page, 'Review').click();
   await write(page);
 
   await stageForm(page).getByRole('button', { name: 'Focus', exact: true }).click();

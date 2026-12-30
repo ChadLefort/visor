@@ -374,13 +374,6 @@
       "optional": true
     },
     {
-      "name": "bundle: chunk StageCanvas",
-      "kind": "bundle",
-      "value": 205674,
-      "unit": "B",
-      "optional": true
-    },
-    {
       "name": "bundle: chunk codemirror-languages",
       "kind": "bundle",
       "value": 203176,

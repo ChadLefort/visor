@@ -1,5 +1,4 @@
 import { useSelector } from '@tanstack/react-form';
-import { CatchBoundary } from '@tanstack/react-router';
 import type { JiraBoard } from '@visor/shared/jira/jira-panel';
 import {
   DEFAULT_WORKFLOW,
@@ -11,20 +10,17 @@ import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { draftProblem, onDraftSubmit } from '@visor/ui/forms/form';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { FileDown, FileUp, RotateCcw } from 'lucide-react';
-import { lazy, Suspense, useRef, useState } from 'react';
-import type { ComponentProps, FC } from 'react';
+import { useRef, useState } from 'react';
+import type { FC } from 'react';
 import { Button, Form, TabPanel, Tabs } from 'react-aria-components';
 
 import { PINNED_BAR } from '~/web/shared/layout/pinned-bar';
-import { useElementSize } from '~/web/shared/layout/useElementSize';
 import { draftSave } from '~/web/shared/markdown-editor/editor-save';
 import type { EditorSave } from '~/web/shared/markdown-editor/editor-save';
 
 import type { SectionProps } from '../sections';
 import { SettingSwitch } from '../SettingSwitch';
 import { MoveToStatuses } from './MoveToStatuses';
-import { CANVAS_MIN_WIDTH } from './stage-places';
-import { StageCanvasSkeleton } from './StageCanvasFrame';
 import { StageForm } from './StageForm';
 import { StageList } from './StageList';
 import {
@@ -43,12 +39,6 @@ import type { SetStages, WorkflowForm, WorkflowFormState } from './workflow-form
 import { WorkflowSaveContext } from './workflow-save';
 import { WorkflowPicker } from './WorkflowPicker';
 import './assets/stage-settings.css';
-
-const StageCanvas = lazy(() =>
-  import('./StageCanvas').then((module) => ({ default: module.StageCanvas })),
-);
-
-const NoCanvas = () => null;
 
 const download = (text: string) => {
   const link = document.createElement('a');
@@ -158,35 +148,11 @@ type PipelineProps = {
   disabled: boolean;
 };
 
-type StageFrameProps = ComponentProps<typeof StageList> & {
-  setStages: SetStages;
-  onFail: () => void;
-};
-
-const StageFrame: FC<StageFrameProps> = ({ setStages, onFail, ...view }) => {
-  const [{ width }, frame] = useElementSize();
-
-  return (
-    <div ref={frame} className="stage-canvas-frame">
-      {width < CANVAS_MIN_WIDTH ? (
-        <StageList {...view} />
-      ) : (
-        <CatchBoundary getResetKey={() => 'canvas'} errorComponent={NoCanvas} onCatch={onFail}>
-          <Suspense fallback={<StageCanvasSkeleton stages={view.stages} width={width} />}>
-            <StageCanvas {...view} setStages={setStages} width={width} />
-          </Suspense>
-        </CatchBoundary>
-      )}
-    </div>
-  );
-};
-
 const Pipeline: FC<PipelineProps> = ({ form, at, setStages, picked, onPick, disabled }) => {
   const stages = useSelector(form.store, ({ values }) => stagesOf(values, at));
   const listError = useFieldError(form, stagesBase(at));
   const mobile = useIsMobile();
   const [sheet, setSheet] = useState(false);
-  const [canvasFailed, setCanvasFailed] = useState(false);
   const wanted = picked ?? firstPicked(stages);
   const found = stages.findIndex((stage) => stage.id === wanted);
   const index = Math.max(found, 0);
@@ -216,22 +182,16 @@ const Pipeline: FC<PipelineProps> = ({ form, at, setStages, picked, onPick, disa
     />
   );
 
-  const view = {
-    stages,
-    picked: current?.id,
-    onPick: open,
-    onAdd: add,
-    disabled,
-    error: listError,
-  };
-
   return (
     <div className="stage-pipeline">
-      {mobile || canvasFailed ? (
-        <StageList {...view} />
-      ) : (
-        <StageFrame {...view} setStages={setStages} onFail={() => setCanvasFailed(true)} />
-      )}
+      <StageList
+        stages={stages}
+        picked={current?.id}
+        onPick={open}
+        onAdd={add}
+        disabled={disabled}
+        error={listError}
+      />
       {mobile ? (
         <BottomSheet
           title={current ? stageLabel(current) : 'Stage'}

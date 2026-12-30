@@ -7,7 +7,6 @@ export type StageFork = {
   first: number;
   here: number[];
   split: number[];
-  rejoin: number | undefined;
 };
 
 export const stageFork = (stages: readonly LaneStage[]): StageFork | undefined => {
@@ -21,7 +20,6 @@ export const stageFork = (stages: readonly LaneStage[]): StageFork | undefined =
     first: stages.findIndex((stage) => stage.enabled),
     here: lanes.flatMap((lane, index) => (lane === 'here' ? [index] : [])),
     split,
-    rejoin: last + 1 < stages.length ? last + 1 : undefined,
   };
 };
 

@@ -28,7 +28,6 @@ const BROWSER_ONLY_PACKAGES = [
   /^@lezer\//,
   /^@replit\/codemirror-vim/,
   /^ghostty-web(\/|$)/,
-  /^@xyflow\//,
 ];
 
 const BROWSER_ONLY_STUB = `const refuse = () => { throw new Error('Browser-only module is unavailable on the server.'); };

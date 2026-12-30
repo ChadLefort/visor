@@ -69,8 +69,9 @@ export const openSettingsLayout = async (
   width = 1920,
   height = 1200,
   settings: Partial<SettingsSnapshot['settings']> = {},
+  theme = DEFAULT_APPEARANCE.theme,
 ) => {
-  let appearance = DEFAULT_APPEARANCE;
+  let appearance = { ...DEFAULT_APPEARANCE, theme };
 
   await page.setViewportSize({ width, height });
   await openSettings(

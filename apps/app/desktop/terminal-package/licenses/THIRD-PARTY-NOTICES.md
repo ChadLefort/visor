@@ -6,7 +6,7 @@ This file lists the third-party software in Visor for the terminal, which also r
 
 | Licence | Components |
 | --- | --- |
-| MIT | 571 |
+| MIT | 567 |
 | Apache-2.0 | 79 |
 | ISC | 48 |
 | BSD-3-Clause | 26 |
@@ -318,8 +318,6 @@ This file lists the third-party software in Visor for the terminal, which also r
 | @ungap/structured-clone (copied whole) | 1.4.0 | ISC | Copyright (c) 2021, Andrea Giammarchi, @WebReflection |
 | @vladfrangu/async_event_emitter (copied whole) | 2.4.7 | MIT | Copyright © `2022` `Vlad Frangu` |
 | @xmldom/xmldom (copied whole) | 0.9.12 | MIT | Copyright 2019 - present Christopher J. Brody and other contributors, as listed in: https://github.com/xmldom/xmldom/graphs/contributors; Copyright 2012 - 2017 @jindw <jindw@xidea.org> and other contributors, as listed in: https://github.com/jindw/xmldom/graphs/contributors |
-| @xyflow/react (copied whole) | 13.1.0 | MIT | Copyright (c) 2019-2025 webkid GmbH |
-| @xyflow/system (copied whole) | 1.0.2 | MIT | Copyright (c) 2019-2025 webkid GmbH |
 | accepts (copied whole) | 2.0.0 | MIT | Copyright (c) 2014 Jonathan Ong <me@jongleberry.com>; Copyright (c) 2015 Douglas Christopher Wilson <doug@somethingdoug.com> |
 | agent-base (copied whole) | 7.1.4 | MIT | Copyright (c) 2013 Nathan Rajlich <nathan@tootallnate.net> |
 | agent-base (copied whole) | 9.0.0 | MIT | Copyright (c) 2013 Nathan Rajlich <nathan@tootallnate.net> |
@@ -361,7 +359,6 @@ This file lists the third-party software in Visor for the terminal, which also r
 | character-reference-invalid (copied whole) | 2.0.1 | MIT | Copyright (c) 2015 Titus Wormer <tituswormer@gmail.com> |
 | chokidar (copied whole) | 5.0.0 | MIT | Copyright (c) 2012 Paul Miller (https://paulmillr.com), Elan Shanker |
 | citty (copied whole) | 0.2.2 | MIT | Copyright (c) Pooya Parsa <pooya@pi0.io> |
-| classcat (copied whole) | 5.0.5 | MIT | Copyright © Jorge Bucaran <<https://jorgebucaran.com>> |
 | client-only (copied whole) | 0.0.1 | MIT | Not stated |
 | clsx (copied whole) | 2.1.1 | MIT | Copyright (c) Luke Edwards <luke.edwards05@gmail.com> (lukeed.com) |
 | collapse-white-space (copied whole) | 2.1.0 | MIT | Copyright (c) 2015 Titus Wormer <tituswormer@gmail.com> |
@@ -663,7 +660,6 @@ This file lists the third-party software in Visor for the terminal, which also r
 | react (copied whole) | 19.3.1 | MIT | Copyright (c) Meta Platforms, Inc. and affiliates. |
 | react-aria (copied whole) | 3.54.0 | Apache-2.0 | Copyright 2019 Adobe |
 | react-aria-components (copied whole) | 1.23.0 | Apache-2.0 | Copyright 2019 Adobe |
-| react-compiler-runtime (copied whole) | 1.0.0 | MIT | Not stated |
 | react-dom (copied whole) | 19.3.1 | MIT | Copyright (c) Meta Platforms, Inc. and affiliates. |
 | react-reconciler (copied whole) | 0.33.0 | MIT | Copyright (c) Meta Platforms, Inc. and affiliates. |
 | react-stately (copied whole) | 3.52.0 | Apache-2.0 | Copyright 2019 Adobe |
@@ -783,7 +779,7 @@ This file lists the third-party software in Visor for the terminal, which also r
 
 ## Licences without their text
 
-These state a licence but ship no text of it, so none is reproduced here: @aws-sdk/credential-provider-http 3.972.86 (Apache-2.0), @aws-sdk/credential-provider-login 3.972.92 (Apache-2.0), @aws-sdk/nested-clients 3.998.3 (Apache-2.0), @ff-labs/fff-bin-darwin-arm64 0.12.1 (MIT), @ff-labs/fff-bin-linux-arm64-gnu 0.12.1 (MIT), @ff-labs/fff-bin-linux-x64-gnu 0.12.1 (MIT), @ff-labs/fff-bun 0.12.1 (MIT), @oxc-parser/binding-darwin-arm64 0.152.0 (MIT), @oxc-parser/binding-linux-arm64-gnu 0.152.0 (MIT), @oxc-parser/binding-linux-x64-gnu 0.152.0 (MIT), @sapphire/async-queue 1.5.5 (MIT), @sapphire/snowflake 3.5.5 (MIT), @tanstack/markdown 1.2.3 (MIT), Brand marks art (CC0-1.0), client-only 0.0.1 (MIT), data-uri-to-buffer 4.0.1 (MIT), drizzle-orm 0.45.4 (Apache-2.0), http_ece 1.2.1 (MIT), isarray 1.0.0 (MIT), lru_map 0.4.1 (MIT), proxy-agent-negotiate 1.1.0 (MIT), react-compiler-runtime 1.0.0 (MIT), standardwebhooks 1.1.1 (MIT).
+These state a licence but ship no text of it, so none is reproduced here: @aws-sdk/credential-provider-http 3.972.86 (Apache-2.0), @aws-sdk/credential-provider-login 3.972.92 (Apache-2.0), @aws-sdk/nested-clients 3.998.3 (Apache-2.0), @ff-labs/fff-bin-darwin-arm64 0.12.1 (MIT), @ff-labs/fff-bin-linux-arm64-gnu 0.12.1 (MIT), @ff-labs/fff-bin-linux-x64-gnu 0.12.1 (MIT), @ff-labs/fff-bun 0.12.1 (MIT), @oxc-parser/binding-darwin-arm64 0.152.0 (MIT), @oxc-parser/binding-linux-arm64-gnu 0.152.0 (MIT), @oxc-parser/binding-linux-x64-gnu 0.152.0 (MIT), @sapphire/async-queue 1.5.5 (MIT), @sapphire/snowflake 3.5.5 (MIT), @tanstack/markdown 1.2.3 (MIT), Brand marks art (CC0-1.0), client-only 0.0.1 (MIT), data-uri-to-buffer 4.0.1 (MIT), drizzle-orm 0.45.4 (Apache-2.0), http_ece 1.2.1 (MIT), isarray 1.0.0 (MIT), lru_map 0.4.1 (MIT), proxy-agent-negotiate 1.1.0 (MIT), standardwebhooks 1.1.1 (MIT).
 
 ## Notes
 
@@ -9226,34 +9222,6 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-### @xyflow/react 13.1.0, @xyflow/system 1.0.2
-
-LICENSE:
-
-~~~~text
-MIT License
-
-Copyright (c) 2019-2025 webkid GmbH
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-~~~~
-
 ### accepts 2.0.0, mime-types 3.0.2
 
 LICENSE:
@@ -10788,20 +10756,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-~~~~
-
-### classcat 5.0.5
-
-LICENSE.md:
-
-~~~~text
-Copyright © Jorge Bucaran <<https://jorgebucaran.com>>
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the 'Software'), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
 ### clsx 2.1.1, escalade 3.2.0
