@@ -33,6 +33,7 @@ final class PaneStore {
   @ObservationIgnored var bounds = CGRect.zero { didSet { reshape() } }
   var area = CGRect.zero
   @ObservationIgnored weak var canvas: PaneCanvasView?
+  @ObservationIgnored private(set) lazy var keyHold = PaneKeyHold(self)
   @ObservationIgnored var restoredOrigin: String?
   @ObservationIgnored private var jumpFlash: Task<Void, Never>?
 
@@ -204,7 +205,13 @@ final class PaneStore {
 
     activate(model)
 
-    if keys, !PaneMap.shared.open { canvas?.giveKeys(to: pane) }
+    guard keys, !PaneMap.shared.open else { return }
+
+    if let canvas {
+      canvas.giveKeys(to: pane)
+    } else if chrome {
+      keyHold.start(for: pane, in: PaneWindows.main)
+    }
   }
 
   func jump(_ pane: PaneID) {

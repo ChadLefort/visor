@@ -30,8 +30,6 @@ struct JiraColumn: View {
             JiraNotice(text: notice) { drag.notices[column.name] = nil }
           }
 
-          if !filled { ghosts }
-
           ForEach(filled ? column.issues : []) { issue in
             JiraBoardCard(
               issue: issue, column: column, board: board, linked: linked.contains(issue.key),
@@ -72,6 +70,8 @@ struct JiraColumn: View {
             Text("Nothing here").font(.desk(.caption)).foregroundStyle(Palette.dim).padding(.vertical, Space.xl)
           }
         }
+        // oxlint-disable-next-line visor/comments -- SwiftUI never ends a repeating animation that leaves a lazy stack, so the ghosts stand over it
+        .overlay(alignment: .top) { if !filled { ghosts } }
         .padding(.horizontal, Self.inset)
         .padding(.bottom, Self.inset)
         .frame(minHeight: 88, alignment: .top)
@@ -92,11 +92,13 @@ struct JiraColumn: View {
   }
 
   private var ghosts: some View {
-    ForEach(Array(GhostSamples.jiraIssues.prefix(min(column.issues.count, Self.ghosts)).enumerated()), id: \.offset) {
-      row, issue in
-      JiraCard(issue: issue, in: column, of: board, linked: false, look: .desk)
-        .ghostRow(row, label: "Loading \(column.name)")
-        .followsGhost()
+    VStack(spacing: Space.xs) {
+      ForEach(Array(GhostSamples.jiraIssues.prefix(min(column.issues.count, Self.ghosts)).enumerated()), id: \.offset) {
+        row, issue in
+        JiraCard(issue: issue, in: column, of: board, linked: false, look: .desk)
+          .ghostRow(row, label: "Loading \(column.name)")
+          .followsGhost()
+      }
     }
   }
 

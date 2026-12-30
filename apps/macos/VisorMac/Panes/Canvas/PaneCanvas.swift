@@ -56,7 +56,6 @@ final class PaneCanvasView: NSView {
   var pace = PanePace()
   private var monitor: Any?
   private var wantsKeys: PaneID?
-  private(set) lazy var keyHold = PaneKeyHold(self)
   private var laid = CGSize.zero
 
   init(store: PaneStore, environment: PaneEnvironment) {
@@ -76,6 +75,7 @@ final class PaneCanvasView: NSView {
     PaneDividerOverlay.shared.onMarkChange = { [weak self] mark in self?.dividerOverlay.update(mark) }
     dividerOverlay.update(PaneDividerOverlay.shared.mark)
     store.canvas = self
+    wantsKeys = store.keyHold.pane
   }
 
   @available(*, unavailable)
@@ -211,7 +211,7 @@ final class PaneCanvasView: NSView {
   func giveKeys(to pane: PaneID) {
     guard let window, let host = hosts[pane], host.superview === self, workspace?.panes.contains(pane) == true else {
       wantsKeys = pane
-      keyHold.start(for: pane)
+      store.keyHold.start(for: pane, in: window)
 
       return
     }

@@ -3,18 +3,20 @@ import VisorKit
 
 // oxlint-disable-next-line visor/comments -- AppKit hands out queued keys before SwiftUI builds the page, so what's typed while a pane is on its way is kept and typed into it after
 final class PaneKeyHold {
-  private unowned let canvas: PaneCanvasView
-  private var pane: PaneID?
+  private unowned let store: PaneStore
+  private weak var window: NSWindow?
+  private(set) var pane: PaneID?
   private weak var before: NSResponder?
   private var kept: [NSEvent] = []
   private var watch: NSKeyValueObservation?
 
-  init(_ canvas: PaneCanvasView) { self.canvas = canvas }
+  init(_ store: PaneStore) { self.store = store }
 
-  func start(for pane: PaneID) {
-    guard let window = canvas.window else { return }
+  func start(for pane: PaneID, in window: NSWindow?) {
+    guard let window else { return }
 
     self.pane = pane
+    self.window = window
     before = window.firstResponder
     watch = window.observe(\.firstResponder) { [weak self] _, _ in
       MainActor.assumeIsolated { self?.typeIfLanded() }
@@ -22,11 +24,11 @@ final class PaneKeyHold {
   }
 
   func takes(_ event: NSEvent) -> Bool {
-    guard let pane, event.window === canvas.window,
+    guard let pane, event.window === window,
       event.modifierFlags.isDisjoint(with: [.command, .control, .option])
     else { return false }
 
-    guard canvas.store.shown.focused == pane, !typesElsewhere(than: pane) else {
+    guard store.chrome, store.shown.focused == pane, !typesElsewhere(than: pane) else {
       stop()
 
       return false
@@ -44,14 +46,16 @@ final class PaneKeyHold {
   }
 
   private func typesElsewhere(than pane: PaneID) -> Bool {
-    guard let text = canvas.window?.firstResponder as? NSTextView else { return false }
+    guard let text = window?.firstResponder as? NSTextView else { return false }
 
-    return text !== before && !canvas.holdsKeys(pane)
+    return text !== before && !holdsKeys(pane)
   }
 
+  private func holdsKeys(_ pane: PaneID) -> Bool { store.canvas?.holdsKeys(pane) == true }
+
   private func typeIfLanded() {
-    guard let pane, canvas.holdsKeys(pane),
-      canvas.store.models[pane]?.picking != true || canvas.window?.firstResponder is NSTextView
+    guard let pane, holdsKeys(pane),
+      store.models[pane]?.picking != true || window?.firstResponder is NSTextView
     else { return }
 
     let typed = kept

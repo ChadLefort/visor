@@ -53,8 +53,11 @@ struct PaneTabs: View {
           .background {
             Color.clear.onGeometryChange(for: CGRect.self) {
               $0.frame(in: .global)
-            } action: {
-              PaneDrag.shared.tabFrames[workspace.id] = $0
+            } action: { frame in
+              // oxlint-disable-next-line visor/comments -- a closed tab still moves as it fades out, after its frame was dropped
+              if store.workspaces.contains(where: { $0.id == workspace.id }) {
+                PaneDrag.shared.tabFrames[workspace.id] = frame
+              }
             }
           }
           .dropDestination(for: String.self) { _, _ in PaneDrag.shared.release(onTab: workspace.id) }
