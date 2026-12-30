@@ -6,10 +6,9 @@ import {
   test as base,
   typeSequence,
 } from '@visor/testing/browser/browser.fixture';
-import * as z from 'zod';
 
-import { keys } from './code-editor-page.fixture';
-import { lspProject, watchStream } from './lsp-project.fixture';
+import { keys, savedEditorSetting } from './code-editor-page.fixture';
+import { asked, content, lspProject, texts, watchStream } from './lsp-project.fixture';
 
 const APP = `import { zeta, alpha } from './other';
 
@@ -33,8 +32,6 @@ const USER = `import { total } from './app';\n\nexport const used = total([1]);\
 type Project = Awaited<ReturnType<typeof lspProject>> & Awaited<ReturnType<typeof watchStream>>;
 
 type LspOptions = { readOnly?: boolean; twice?: boolean; copilot?: boolean };
-
-const content = (page: Page) => page.locator('.cm-content');
 
 const test = base.extend<{ openLsp: (options?: LspOptions) => Promise<Project> }>({
   openLsp: async ({ page, openFixture }, use) => {
@@ -81,11 +78,7 @@ const rows = (page: Page, expected: string[]) =>
 
 const cursorLine = (page: Page) => page.locator('.cm-activeLine').first();
 
-const texts = (page: Page, selector: string) => page.locator(selector).allTextContents();
-
 const status = (page: Page) => page.locator('.code-status');
-
-const asked = (sent: string[], method: string) => sent.filter((name) => name === method).length;
 
 test('gO lists this file’s symbols, filters them and goes to one, as a jump', async ({
   page,
@@ -197,14 +190,6 @@ test('a reply about where the cursor was doesn’t land after it moves on', asyn
   expect(await page.locator('.cm-lsp-use-write').count()).toBe(0);
 });
 
-const HintsSchema = z.object({ state: z.object({ inlayHints: z.boolean() }) });
-
-const hintsOn = async (page: Page) => {
-  const saved = await page.evaluate(() => localStorage.getItem('visor:editor:settings'));
-
-  return HintsSchema.parse(JSON.parse(saved ?? 'null')).state.inlayHints;
-};
-
 test('Space u h turns inlay hints on and off, and with them off nothing’s asked', async ({
   page,
   openLsp,
@@ -222,11 +207,11 @@ test('Space u h turns inlay hints on and off, and with them off nothing’s aske
   await typeSequence(page, ' uh');
   await expect(hints.first()).toBeAttached();
   expect((await hints.allTextContents()).join('|')).toContain('start:');
-  expect(await hintsOn(page)).toBe(true);
+  expect(await savedEditorSetting(page, 'inlayHints')).toBe(true);
 
   await typeSequence(page, ' uh');
   await expect(hints).toHaveCount(0);
-  expect(await hintsOn(page)).toBe(false);
+  expect(await savedEditorSetting(page, 'inlayHints')).toBe(false);
 });
 
 test('Space c o organizes imports in place, and says so when there’s nothing to do', async ({

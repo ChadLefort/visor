@@ -6,10 +6,9 @@ import {
   test as base,
   typeSequence,
 } from '@visor/testing/browser/browser.fixture';
-import * as z from 'zod';
 
-import { keys } from './code-editor-page.fixture';
-import { lspProject } from './lsp-project.fixture';
+import { keys, savedEditorSetting } from './code-editor-page.fixture';
+import { asked, content, lspProject, texts } from './lsp-project.fixture';
 
 const APP = `import { helper, secret } from './other';
 
@@ -54,8 +53,6 @@ const chooseSetting = (page: Page, name: string, on: boolean) =>
     },
     { name, on },
   );
-
-const content = (page: Page) => page.locator('.cm-content');
 
 const reload = async (page: Page) => {
   await page.reload();
@@ -109,13 +106,7 @@ const cursorLine = (page: Page) => page.locator('.cm-activeLine');
 
 const cursorAt = async (page: Page) => (await cursorLine(page).textContent()) ?? '';
 
-const texts = (page: Page, selector: string) => page.locator(selector).allTextContents();
-
 const selected = (page: Page) => page.evaluate('window.selectedText()');
-
-const asked = (sent: string[], method: string) => sent.filter((name) => name === method).length;
-
-const SymbolMapSchema = z.object({ state: z.object({ symbolMap: z.boolean() }) });
 
 test('the panel lists what’s in the file, nested, and follows the cursor', async ({
   page,
@@ -232,9 +223,7 @@ test('Space c s opens and closes it, from the code and from the list', async ({
   await typeSequence(page, ' cs');
   await listIs(page, ROW_NAMES, ALL_SYMBOLS);
 
-  const saved = await page.evaluate(() => localStorage.getItem('visor:editor:settings'));
-
-  expect(SymbolMapSchema.parse(JSON.parse(saved ?? 'null')).state.symbolMap).toBe(true);
+  expect(await savedEditorSetting(page, 'symbolMap')).toBe(true);
 
   await page.keyboard.press('Control+l');
   await expect(page.locator('.symbol-panel :focus')).toHaveCount(1);

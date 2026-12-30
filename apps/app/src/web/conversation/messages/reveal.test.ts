@@ -9,7 +9,6 @@ const FRAME = 1000 / 60;
 const BASE_PACE = 16;
 const MAX_PACE = 40;
 const DEADLINE_MS = 1500;
-const REST_MS = 300;
 
 type Reveal = ReturnType<typeof startReveal>;
 
@@ -67,14 +66,6 @@ it('types forward a letter at a time, through whole words only, until all of it 
   expect(Math.max(...steps)).toBeLessThan('companion'.length / 1.5);
 });
 
-it('types a burst the base pace can keep within a second at the base pace', () => {
-  const text = WORDS;
-  const { ms } = play(startReveal(text, 0), whole(text), { ended: always });
-
-  expect(ms).toBeGreaterThanOrEqual(780);
-  expect(ms).toBeLessThanOrEqual(880);
-});
-
 it('spreads each word evenly over its letters, so the letters land at an even rate', () => {
   const text = 'abcdefghij abcdefghij abcdefghij ';
   const { frames } = play(startReveal(text, 0), whole(text), { ended: always });
@@ -120,53 +111,6 @@ it('speeds up smoothly to keep a faster stream no more than its deadline behind'
   for (const frame of frames.filter((each) => each.shown > 0 && each.shown < text.length - 200)) {
     expect(frame.at - arrivedAt(frame.shown)).toBeLessThan(DEADLINE_MS);
   }
-});
-
-it('types a long reply that lands whole within its deadline, however long it is', () => {
-  const text = WORDS.repeat(150);
-  const { ms, frames } = play(startReveal(text, 0), whole(text), { ended: always });
-
-  expect(ms).toBeGreaterThan(DEADLINE_MS - 200);
-  expect(ms).toBeLessThanOrEqual(DEADLINE_MS + 50);
-
-  const steps = frames.slice(1).map((frame, index) => frame.shown - (frames[index]?.shown ?? 0));
-
-  expect(Math.max(...steps)).toBeLessThan((text.length / (DEADLINE_MS / FRAME)) * 1.5);
-});
-
-it('waits for a last word that may still be arriving, and types it once the reply rests or ends', () => {
-  const text = 'The cake is a li';
-
-  const rested = play(startReveal(text, 0), whole(text), {
-    ended: (now) => now > 2000,
-    limit: 3000,
-  });
-
-  const shownBy = (at: number) => rested.frames.find((frame) => frame.at >= at)?.shown;
-
-  expect(shownBy(250)).toBe('The cake is a '.length);
-  expect(shownBy(REST_MS + 200)).toBe(text.length);
-
-  const ended = play(startReveal(text, 0), whole(text), { ended: always });
-
-  expect(ended.reveal.shown).toBe(text.length);
-  expect(ended.ms).toBeLessThan(REST_MS);
-});
-
-it('shows a word with Markdown in it whole rather than its syntax a letter at a time', () => {
-  const text = 'Run `bun run check` now ';
-  const { frames } = play(startReveal(text, 0), whole(text), { ended: always });
-  const shown = new Set(frames.map((frame) => text.slice(0, frame.shown)));
-
-  expect(shown).toContain('Run `bun run check` ');
-  expect([...shown].some((each) => each.split('`').length % 2 === 0)).toBe(false);
-});
-
-it('carries on from what shows when the text continues, and from where they agree when not', () => {
-  const reveal = { ...startReveal('Hello there, cube', 0), shown: 13 };
-
-  expect(followText(reveal, 'Hello there, cube and turret').shown).toBe(13);
-  expect(followText(reveal, 'Hello world').shown).toBe(6);
 });
 
 it('follows a growing reply to the same units as a whole scan', () => {

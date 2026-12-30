@@ -7,8 +7,8 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
-import type { AgentStatus } from '@visor/shared/chats/conversation';
 import type { Ticket } from '@visor/shared/chats/ticket';
+import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { available } from '@visor/ui/commands/registry';
 import { setKeybindings } from '@visor/ui/keys/keymap';
 import { storedState } from '@visor/ui/state/persisted.fixture';
@@ -23,6 +23,7 @@ import { DashboardSearchSchema } from '~/web/router/search';
 import { useWithdrawMessage } from '~/web/runs/ticket-actions';
 import { LeaderKeys } from '~/web/vim/LeaderKeys';
 
+import { fixtureAgent } from '../activity-data.fixture';
 import { QuoteProvider } from '../QuoteContext';
 import { Composer } from './Composer';
 import { STASH_KEY } from './stash-key';
@@ -44,34 +45,11 @@ client.setQueryData(DASHBOARD_KEY, {
 });
 
 const ticket: Ticket = {
+  ...generalTicket,
   key: 'chat-1',
-  source: 'local',
   kind: 'chat',
   summary: 'Fixture',
-  description: '',
-  conversationId: '1',
-  mode: 'manual',
-  status: 'waiting',
-  stage: 'research',
-  stages: [],
-  createdAt: '',
-  updatedAt: '',
-  results: [],
   repository: '/project-a',
-};
-
-const agent: AgentStatus = {
-  model: {
-    provider: 'fixture',
-    id: 'fixture',
-    name: 'Fixture',
-    contextWindow: 10_000,
-    thinkingLevels: [],
-  },
-  thinkingLevel: 'off',
-  fast: false,
-  context: { tokens: 0, window: 10_000, estimated: false },
-  quota: { reason: 'Fixture' },
 };
 
 const record = (name: string, value: string) => {
@@ -211,7 +189,7 @@ const FixtureComposer = () => {
       {withdraw.error && <p role="alert">{withdraw.error.message}</p>}
       <Composer
         ticket={ticket}
-        agent={agent}
+        agent={fixtureAgent}
         draft={draft}
         onScroll={(action) => record('scrolled', action)}
       />

@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test';
 import { status } from '@visor/editor/testing/file-editor/file-editor-page.fixture.ts';
-import * as z from 'zod';
 
 import {
   boxLabel,
@@ -12,6 +11,7 @@ import {
   keys,
   lineBeforeBox,
   pressBoxButton,
+  savedEditorSetting,
   test,
   typeInBox,
 } from './code-editor-page.fixture';
@@ -42,14 +42,6 @@ const showFoldable = async (page: Page) => {
 };
 
 const wrapping = (page: Page) => page.locator('.cm-lineWrapping');
-
-const SettingsSchema = z.object({ state: z.object({ wordWrap: z.boolean() }) });
-
-const savedWordWrap = async (page: Page) => {
-  const saved = await page.evaluate(() => localStorage.getItem('visor:editor:settings'));
-
-  return SettingsSchema.parse(JSON.parse(saved ?? 'null')).state.wordWrap;
-};
 
 test('the fold column sits left of the numbers, keeps focus, and leaves the plus alone', async ({
   page,
@@ -176,7 +168,7 @@ test('wrapping keeps j on real lines and gj on rows, past a card too', async ({
   expect(await status(page).textContent()).toContain('Word wrap on');
   await keys(page, ' uw');
   await expect(wrapping(page)).toHaveCount(0);
-  expect(await savedWordWrap(page)).toBe(false);
+  expect(await savedEditorSetting(page, 'wordWrap')).toBe(false);
 });
 
 test('relative numbers count rows to the cursor, while comments use real ones', async ({

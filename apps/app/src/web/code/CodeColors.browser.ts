@@ -1,49 +1,28 @@
 import type { Page } from '@playwright/test';
 import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
+import { codeBackend } from './code-backend.fixture';
+
 // oxlint-disable-next-line visor/comments -- test page serves no syntax worker
 // No syntax worker is served here, so any color in the editor came from the server.
 
-const DIRECTORY = '/repo/test-chambers';
-
-const serve = async (page: Page, theme?: string) => {
-  await fakeBackend(page, (request) => {
-    const { pathname, searchParams } = new URL(request.url);
-
-    if (pathname === '/api/code/folders') {
-      return Response.json([
-        {
-          path: DIRECTORY,
-          name: 'test-chambers',
-          detail: 'Project',
-          terminal: 'code-0123456789abcdef',
-        },
-      ]);
-    }
-
-    if (pathname === '/api/code/tree') {
-      return Response.json({ files: [{ path: 'README.md' }], truncated: false });
-    }
-
-    if (pathname === '/api/code/file') {
-      return Response.json({
-        path: 'README.md',
-        size: 16,
+const serve = (page: Page, theme?: string) =>
+  fakeBackend(
+    page,
+    codeBackend({
+      files: ['README.md'],
+      file: (_path, search) => ({
         text: '# Test Chambers\n',
-        revision: 'r1',
         highlight: {
           language: 'markdown',
-          theme: theme ?? searchParams.get('theme'),
+          theme: theme ?? search.get('theme'),
           background: '#1e1e1e',
           colors: ['#d4d4d4', '#569cd6'],
           lines: [[[15, 1]], []],
         },
-      });
-    }
-
-    return undefined;
-  });
-};
+      }),
+    }),
+  );
 
 test('a file opens already in the colors the server gave it', async ({ page, openFixture }) => {
   await serve(page);

@@ -1,4 +1,4 @@
-import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import type { AgentStatus, ConversationSnapshot } from '@visor/shared/chats/conversation';
 import type { TicketStatus } from '@visor/shared/chats/ticket';
 import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 
@@ -29,6 +29,20 @@ const statusFor = (scenario: ActivityScenario): TicketStatus => {
   }
 };
 
+export const fixtureAgent: AgentStatus = {
+  model: {
+    provider: 'fixture',
+    id: 'fixture',
+    name: 'Fixture',
+    contextWindow: 10_000,
+    thinkingLevels: [],
+  },
+  thinkingLevel: 'off',
+  fast: false,
+  context: { tokens: 0, window: 10_000, estimated: false },
+  quota: { reason: 'Fixture' },
+};
+
 export const activitySnapshot = (
   scenario: ActivityScenario,
   since: string,
@@ -43,19 +57,7 @@ export const activitySnapshot = (
       status,
       unseenCompletion: status === 'completed' ? true : undefined,
     },
-    agent: {
-      model: {
-        provider: 'fixture',
-        id: 'fixture',
-        name: 'Fixture',
-        contextWindow: 10_000,
-        thinkingLevels: [],
-      },
-      thinkingLevel: 'off',
-      fast: false,
-      context: { tokens: 0, window: 10_000, estimated: false },
-      quota: { reason: 'Fixture' },
-    },
+    agent: fixtureAgent,
     messages: [{ id: 'request', role: 'user', text: 'Review the activity presentation.' }],
     partial: scenario === 'partial' ? 'Here is the review.' : '',
     tools:

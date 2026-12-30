@@ -1,32 +1,11 @@
 import type { Page } from '@playwright/test';
 import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
-const DIRECTORY = '/repo/chambers';
+import { codeBackend } from './code-backend.fixture';
+
 const FILES = ['src/a.ts', 'src/b.ts', 'src/c.ts'];
 const LINES = Array.from({ length: 200 }, (_, line) => `const line${line + 1} = 1;`).join('\n');
 const WIDE = `const wide = '${'x'.repeat(2000)}';\n${LINES}`;
-
-const backend = async (request: Request) => {
-  const { pathname, searchParams } = new URL(request.url);
-
-  if (pathname === '/api/code/folders') {
-    return Response.json([
-      { path: DIRECTORY, name: 'chambers', detail: 'Project', terminal: 'code-0123456789abcdef' },
-    ]);
-  }
-
-  if (pathname === '/api/code/tree') {
-    return Response.json({ files: FILES.map((path) => ({ path })), truncated: false });
-  }
-
-  if (pathname === '/api/code/file') {
-    const path = searchParams.get('path') ?? '';
-
-    return Response.json({ path, size: WIDE.length, text: WIDE, revision: 'r1' });
-  }
-
-  return undefined;
-};
 
 const shows = (page: Page, path: string) =>
   expect(page.getByRole('region', { name: `Editing ${path}` })).toBeAttached();
@@ -40,7 +19,7 @@ const open = async (page: Page, path: string) => {
 };
 
 test.beforeEach(async ({ page, openFixture }) => {
-  await fakeBackend(page, backend);
+  await fakeBackend(page, codeBackend({ files: FILES, file: () => ({ text: WIDE }) }));
   await openFixture(new URL('./CodeLoading.fixture.tsx', import.meta.url), {
     search: '?file=src/a.ts',
   });

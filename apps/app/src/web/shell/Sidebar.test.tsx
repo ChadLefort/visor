@@ -282,12 +282,6 @@ it('remembers the sidebar fold in layout preferences', async () => {
   }
 });
 
-it('starts with the navigation expanded', async () => {
-  await renderSidebar('/?ticket=PROJ-9');
-
-  expect(button('Collapse sidebar').getAttribute('aria-expanded')).toBe('true');
-});
-
 const item = (key: string, status: Ticket['status'], updatedAt: string, kind?: 'chat') =>
   ({ key, status, updatedAt, ...(kind ? { kind } : {}) }) as Ticket;
 

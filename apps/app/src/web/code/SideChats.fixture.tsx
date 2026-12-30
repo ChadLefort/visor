@@ -17,6 +17,7 @@ import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { SideChat } from '~/web/side-chats/SideChat';
+import { QuietSource } from '~/web/testing/quiet-source.fixture';
 import { LeaderKeys } from '~/web/vim/LeaderKeys';
 
 import '~/web/assets/styles/styles.css';
@@ -53,12 +54,7 @@ const snapshot = (ticket: Ticket): ConversationSnapshot => ({
   ],
 });
 
-export class QuietSource extends EventTarget {
-  readyState = 1;
-  close() {}
-}
-
-export const sideChatsBackend = () => {
+const sideChatsBackend = () => {
   const client = new QueryClient({
     defaultOptions: { queries: { enabled: false, retry: false }, mutations: { retry: false } },
   });
@@ -103,7 +99,7 @@ export const sideChatsBackend = () => {
   };
 };
 
-export const SideChatsFixture = () => (
+const SideChatsFixture = () => (
   <>
     <div className="code-toolbar">
       <SideChats folder={DIRECTORY} />

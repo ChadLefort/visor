@@ -6,20 +6,15 @@ import { testQueryClient } from '@visor/testing/render.fixture';
 
 import { ARCHIVED_KEY } from '~/web/archive/archive';
 import { closeSideChat } from '~/web/side-chats/side-chat';
+import { QuietSource } from '~/web/testing/quiet-source.fixture';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
-import {
-  pullChatBackend,
-  pullChatEntry,
-  PullChatRoot,
-  pullChatRoutes,
-  QuietEventSource,
-} from './PullChat.fixture';
+import { pullChatBackend, pullChatEntry, PullChatRoot, pullChatRoutes } from './PullChat.fixture';
 
 const streams = Object.getOwnPropertyDescriptor(globalThis, 'EventSource');
 
 beforeEach(() => {
-  Object.assign(globalThis, { EventSource: QuietEventSource });
+  Object.assign(globalThis, { EventSource: QuietSource });
 });
 
 afterEach(() => {

@@ -11,6 +11,7 @@ import {
   boxLabel,
   boxText,
   cards,
+  centerOf,
   chips,
   commentBox,
   drawn,
@@ -354,14 +355,8 @@ test('a comment previews its Markdown and goes back to what was written', async 
 test('dragging over line numbers comments on those lines', async ({ page, openCode }) => {
   await openCode();
 
-  const centerOf = async (number: string) => {
-    const box = await lineNumber(page, number).boundingBox();
-
-    return { x: (box?.x ?? 0) + (box?.width ?? 0) / 2, y: (box?.y ?? 0) + (box?.height ?? 0) / 2 };
-  };
-
   const drags = page.locator('.cm-comment-drag');
-  const [from, to] = await Promise.all([centerOf('1'), centerOf('2')]);
+  const [from, to] = await Promise.all([centerOf(page, '1'), centerOf(page, '2')]);
 
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
@@ -376,12 +371,6 @@ test('dragging over line numbers comments on those lines', async ({ page, openCo
 
 test.describe('by touch', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-
-  const centerOf = async (page: Page, number: string) => {
-    const box = await lineNumber(page, number).boundingBox();
-
-    return { x: (box?.x ?? 0) + (box?.width ?? 0) / 2, y: (box?.y ?? 0) + (box?.height ?? 0) / 2 };
-  };
 
   const LONG = Array.from({ length: 200 }, (_, index) => `const line${index + 1} = 1;`).join('\n');
 

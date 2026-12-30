@@ -15,6 +15,7 @@ import type { Dashboard } from '@visor/shared/home/dashboard';
 import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { renderToStaticMarkup } from 'react-dom/server';
 
+import { fixtureAgent } from '~/web/conversation/activity-data.fixture';
 import { DASHBOARD_KEY, SESSION_KEY, snapshotKey } from '~/web/data/query-keys';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { SETTINGS_KEY } from '~/web/settings/data';
@@ -26,19 +27,7 @@ import { App } from './App';
 
 const snapshot: ConversationSnapshot = {
   ticket: generalTicket,
-  agent: {
-    model: {
-      provider: 'fixture',
-      id: 'fixture',
-      name: 'Fixture',
-      contextWindow: 10_000,
-      thinkingLevels: [],
-    },
-    thinkingLevel: 'off',
-    fast: false,
-    context: { tokens: 0, window: 10_000, estimated: false },
-    quota: { reason: 'Fixture' },
-  },
+  agent: fixtureAgent,
   messages: [],
   partial: '',
   tools: [],

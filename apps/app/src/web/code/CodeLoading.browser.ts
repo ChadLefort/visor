@@ -1,46 +1,9 @@
 import type { Page } from '@playwright/test';
 import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
-const DIRECTORY = '/repo/test-chambers';
+import { codeBackend } from './code-backend.fixture';
 
 const FILES = ['designs/hero.png', 'src/app.ts', 'styles/site.css', 'AGENTS.md', 'README.md'];
-
-const codeBackend = (held: Promise<void>, fileHeld?: Promise<void>) => async (request: Request) => {
-  const { pathname, searchParams } = new URL(request.url);
-
-  if (pathname === '/api/code/folders') {
-    await held;
-
-    return Response.json([
-      {
-        path: DIRECTORY,
-        name: 'test-chambers',
-        detail: 'Project',
-        terminal: 'code-0123456789abcdef',
-      },
-    ]);
-  }
-
-  if (pathname === '/api/code/tree') {
-    await held;
-
-    return Response.json({ files: FILES.map((path) => ({ path })), truncated: false });
-  }
-
-  if (pathname === '/api/code/file') {
-    const path = searchParams.get('path') ?? '';
-
-    if (fileHeld) {
-      await fileHeld;
-
-      return Response.json({ path, size: CODE.length, text: CODE, revision: 'r1' });
-    }
-
-    return Response.json({ path, size: 18, text: '# Test Chambers\n', revision: 'r1' });
-  }
-
-  return undefined;
-};
 
 const CODE = Array.from({ length: 80 }, (_, line) => `export const value${line} = ${line};\n`).join(
   '',
@@ -65,7 +28,10 @@ const boxes = (page: Page) =>
 const open = async (page: Page, openFixture: (entry: URL) => Promise<void>) => {
   const { promise: held, resolve: release } = Promise.withResolvers<void>();
 
-  await fakeBackend(page, codeBackend(held));
+  await fakeBackend(
+    page,
+    codeBackend({ files: FILES, file: () => ({ text: '# Test Chambers\n' }), held }),
+  );
   await openFixture(new URL('./CodeLoading.fixture.tsx', import.meta.url));
   await expect(page.getByRole('status', { name: 'Finding your directories' })).toBeAttached();
 
@@ -169,7 +135,10 @@ test.describe('at 1440px', () => {
   }) => {
     const { promise: fileHeld, resolve: release } = Promise.withResolvers<void>();
 
-    await fakeBackend(page, codeBackend(Promise.resolve(), fileHeld));
+    await fakeBackend(
+      page,
+      codeBackend({ files: FILES, file: () => fileHeld.then(() => ({ text: CODE })) }),
+    );
     await openFixture(new URL('./CodeLoading.fixture.tsx', import.meta.url), {
       search: '?file=src/app.ts',
     });

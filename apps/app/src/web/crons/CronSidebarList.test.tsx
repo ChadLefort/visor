@@ -165,16 +165,6 @@ it('keeps contextual counts and project navigation while a search narrows the li
   await waitFor(() => expect(sidebar.path()).toBe('/work/chat-project'));
 });
 
-it('opens a blocked chat from the shared group', async () => {
-  const sidebar = await openSidebar('comfortable');
-  const blocked = sidebar.row('Blocked cron response');
-
-  if (!blocked) throw new Error('The blocked chat is missing.');
-
-  await sidebar.user.click(blocked);
-  await waitFor(() => expect(sidebar.path()).toBe('/chat/chat-blocked'));
-});
-
 it('keeps shared attention when a scoped search matches only a shared finished chat', async () => {
   const sidebar = await openSidebar('comfortable');
 

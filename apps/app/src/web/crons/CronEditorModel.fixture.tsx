@@ -6,6 +6,8 @@ import { dashboard } from '@visor/shared/home/dashboard.fixture';
 
 import { modelCatalogKey } from '~/web/data/query-keys';
 
+import { cronFixture } from './sidebar-conversations.fixture';
+
 export const cronModelFixture = (missing: boolean) => {
   const catalog: ModelCatalog = {
     models: [
@@ -31,19 +33,11 @@ export const cronModelFixture = (missing: boolean) => {
   };
 
   const cron: Cron = {
-    id: 'cron-fixture',
-    revision: 1,
+    ...cronFixture,
     name: 'Morning brief',
-    prompt: 'Summarize the day.',
-    schedule: { kind: 'interval', every: 24, unit: 'hours' },
-    timeZone: 'UTC',
-    summary: 'Every 24 hours',
-    enabled: true,
     model: missing
       ? { provider: 'google', modelId: 'gemini-3.1-pro', thinkingLevel: 'high' }
       : { provider: 'openai-codex', modelId: 'gpt-6-luna', thinkingLevel: 'high' },
-    createdAt: '2026-11-01T08:00:00.000Z',
-    updatedAt: '2026-11-01T08:00:00.000Z',
     runs: [],
   };
 

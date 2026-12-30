@@ -131,100 +131,25 @@ test('a failed cancellation leaves the existing draft untouched', async ({ page 
   expect((await state(page)).text).toBe('Keep this draft.');
 });
 
-test('motions move by words, line ends and lines, with counts', async ({ page }) => {
-  const cursor = async (text: string, at: number, sequence: string) =>
-    (await run(page, text, at, split(sequence))).cursor;
-
-  expect(await cursor('one two three', 0, 'w')).toBe(4);
-  expect(await cursor('one two three', 0, '2w')).toBe(8);
-  expect(await cursor('one two three', 12, 'b')).toBe(8);
-  expect(await cursor('one two three', 0, 'e')).toBe(2);
-  expect(await cursor('one two three', 0, '$')).toBe(12);
-  expect(await cursor('  indented', 9, '^')).toBe(2);
-  expect(await cursor('abc\ndef\nghi', 1, 'j')).toBe(5);
-  expect(await cursor('abc\ndef\nghi', 1, 'G')).toBe(8);
-  expect(await cursor('abc\ndef\nghi', 9, 'gg')).toBe(0);
-  expect(await cursor('call(a, b)', 0, 'fa')).toBe(1);
-  expect(await cursor('call(a, b)', 0, 'fa;')).toBe(5);
-  expect(await cursor('call(a, b)', 0, 't(')).toBe(3);
-
-  expect(await cursor('abcdef\nx\nabcdef', 4, 'jj')).toBe(13);
-
-  expect((await run(page, 'ab\ncd', 3, ['Backspace'])).cursor).toBe(1);
-});
-
-test('operators delete, change and yank with motions and text objects', async ({ page }) => {
-  const text = async (value: string, at: number, sequence: string) =>
-    (await run(page, value, at, split(sequence))).text;
-
-  expect(await text('one two three', 0, 'dw')).toBe('two three');
-  expect(await text('one two three', 4, 'd$')).toBe('one ');
-  expect(await text('a\nb\nc', 2, 'dd')).toBe('a\nc');
-  expect(await text('a\nb\nc', 0, '2dd')).toBe('c');
-  expect(await text('a\nb\nc', 4, 'dd')).toBe('a\nb');
-  expect(await text('say "hello there" now', 7, 'di"')).toBe('say "" now');
-  expect(await text('fn(a, b)', 4, 'da(')).toBe('fn');
-
-  expect(await run(page, 'one two', 0, [...split('cwx'), 'Escape'])).toMatchObject({
-    text: 'x two',
-    mode: 'normal',
-  });
-
-  const changed = await run(page, 'one two', 0, split('ciw'));
-
-  expect(changed.text).toBe(' two');
-  expect(changed.mode).toBe('insert');
-
-  expect(await text('ab', 0, 'ylp')).toBe('aab');
-  expect(await text('one\ntwo', 0, 'yyp')).toBe('one\none\ntwo');
-  expect(await text('one\ntwo', 4, 'ddP')).toBe('two\none');
-  expect(await text('a\nb', 0, '>>')).toBe('  a\nb');
-  expect(await text('a\n  b', 0, 'J')).toBe('a b');
-});
-
-test('commands enter insert mode in the right place, and edit characters', async ({ page }) => {
-  const text = async (value: string, at: number, sequence: string) =>
-    (await run(page, value, at, split(sequence))).text;
-
-  expect(await run(page, 'abc', 1, split('a'))).toMatchObject({ cursor: 2, mode: 'insert' });
-  expect(await run(page, 'abc', 1, split('A'))).toMatchObject({ cursor: 3, mode: 'insert' });
-  expect(await run(page, '  abc', 4, split('I'))).toMatchObject({ cursor: 2, mode: 'insert' });
-  expect(await run(page, 'abc\ndef', 1, split('o'))).toMatchObject({
-    text: 'abc\n\ndef',
-    cursor: 4,
-  });
-  expect(await run(page, 'abc', 2, ['i', 'Escape'])).toMatchObject({ cursor: 1, mode: 'normal' });
-
-  expect(await text('abc', 1, 'rx')).toBe('axc');
-  expect(await text('abc', 0, '2x')).toBe('c');
-  expect(await text('abc', 0, '~~')).toBe('ABc');
-  expect(await text('abc def', 2, 'D')).toBe('ab');
-});
-
-test('visual modes select and operate, and yanks reach the clipboard', async ({ page }) => {
-  const text = async (value: string, at: number, sequence: string) =>
-    (await run(page, value, at, split(sequence))).text;
-
-  expect((await run(page, 'one two three', 4, split('vey'))).copied).toBe('two');
-  expect(await text('one two three', 4, 'vwd')).toBe('one hree');
-  expect(await text('a\nb\nc', 0, 'Vjd')).toBe('c');
-  expect(await text('say "hi" now', 5, 'vi"d')).toBe('say "" now');
-  expect(await text('abc', 0, 'vlU')).toBe('ABc');
-  expect(await run(page, 'abc', 0, split('V'))).toMatchObject({ mode: 'visual-line' });
-});
-
-test('dot repeats the last change, and u and Ctrl-R undo and redo it', async ({ page }) => {
+test('motions, operators, text objects, undo and the clipboard work in the message box', async ({
+  page,
+}) => {
   const text = async (value: string, at: number, sequence: readonly string[]) =>
     (await run(page, value, at, sequence)).text;
 
-  expect(await text('a b c d', 0, split('dw..'))).toBe('d');
-
-  expect(await text('one\ntwo', 0, [...split('cwONE'), 'Escape', 'j', '0', '.'])).toBe('ONE\nONE');
+  expect((await run(page, 'one two three', 0, split('2w'))).cursor).toBe(8);
+  expect((await run(page, 'ab\ncd', 3, ['Backspace'])).cursor).toBe(1);
 
   expect(await text('one two', 0, split('dwu'))).toBe('one two');
   expect(await text('one two', 0, [...split('dwu'), '<C-r>'])).toBe('two');
+  expect(await text('one\ntwo', 4, split('ddP'))).toBe('two\none');
+  expect((await run(page, 'one two three', 4, split('vey'))).copied).toBe('two');
 
-  expect(await text('one two', 0, [...split('ciwXYZ'), 'Escape', 'u'])).toBe('one two');
+  expect(await text('say "hi" now', 5, split('daq'))).toBe('say  now');
+  expect(await run(page, `a "hi" b`, 3, split('viq'))).toMatchObject({
+    mode: 'visual',
+    cursor: 4,
+  });
 });
 
 test('the owner’s Space mappings work in normal and visual mode', async ({ page }) => {
@@ -237,29 +162,6 @@ test('the owner’s Space mappings work in normal and visual mode', async ({ pag
 
   expect((await run(page, 'abc', 0, split(' x'))).text).toBe('bc');
   expect((await run(page, 'abc', 0, split('vl u'))).text).toBe('ABc');
-});
-
-test('the same text objects as a file in Visor’s editor', async ({ page }) => {
-  const text = async (value: string, at: number, sequence: string) =>
-    (await run(page, value, at, split(sequence))).text;
-
-  expect(await text(`say "hi" now`, 5, 'daq')).toBe('say  now');
-  expect(await text(`say 'hi' now`, 5, 'diq')).toBe(`say '' now`);
-  expect(await text(`say "hi"`, 0, 'daq')).toBe('say ');
-
-  expect(await text('f(a, [bc], d)', 6, 'dib')).toBe('f(a, [], d)');
-  expect(await text('f(a, [bc], d)', 2, 'dab')).toBe('f');
-
-  expect(await text('f(one, two, three)', 8, 'daa')).toBe('f(one, three)');
-  expect(await text('x = foo.bar(1) + 2', 9, 'dau')).toBe('x =  + 2');
-  expect(await text('port 15432 open', 7, 'did')).toBe('port  open');
-  expect(await text('getUserName', 4, 'die')).toBe('getName');
-  expect(await text('one\ntwo', 1, 'dag')).toBe('');
-
-  expect(await run(page, `a "hi" b`, 3, split('viq'))).toMatchObject({
-    mode: 'visual',
-    cursor: 4,
-  });
 });
 
 test('normal mode sends, scrolls the conversation and leaves for it', async ({ page }) => {

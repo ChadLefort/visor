@@ -209,3 +209,10 @@ export const watchStream = async (page: Page) => {
       }),
   };
 };
+
+export const content = (page: Page) => page.locator('.cm-content');
+
+export const texts = (page: Page, selector: string) => page.locator(selector).allTextContents();
+
+export const asked = (sent: string[], method: string) =>
+  sent.filter((name) => name === method).length;

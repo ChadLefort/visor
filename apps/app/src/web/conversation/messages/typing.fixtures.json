@@ -45,6 +45,21 @@
       ]
     },
     {
+      "name": "a line break types with the word before it",
+      "text": "One\nTwo ",
+      "progress": "streaming",
+      "units": [
+        [1, 4],
+        [5, 8]
+      ]
+    },
+    {
+      "name": "a rested character reference still waits",
+      "text": "Tom &am",
+      "progress": "rested",
+      "units": [[1, 4]]
+    },
+    {
       "name": "a list marker and heading marks show with the word after them",
       "text": "Steps:\n\n- Open it\n1. Find",
       "progress": "streaming",

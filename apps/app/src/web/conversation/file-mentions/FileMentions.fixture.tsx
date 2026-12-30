@@ -6,8 +6,8 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
-import type { AgentStatus } from '@visor/shared/chats/conversation';
 import type { Ticket } from '@visor/shared/chats/ticket';
+import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { setKeybindings } from '@visor/ui/keys/keymap';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -17,6 +17,7 @@ import { DASHBOARD_KEY, SESSION_KEY } from '~/web/data/query-keys';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { DashboardSearchSchema } from '~/web/router/search';
 
+import { fixtureAgent } from '../activity-data.fixture';
 import { Composer } from '../composer/Composer';
 import { useComposerDraft } from '../composer/useComposerDraft';
 
@@ -34,34 +35,11 @@ client.setQueryData(DASHBOARD_KEY, {
 });
 
 const ticket: Ticket = {
+  ...generalTicket,
   key: 'chat-1',
-  source: 'local',
   kind: 'chat',
   summary: 'Fixture',
-  description: '',
-  conversationId: '1',
-  mode: 'manual',
-  status: 'waiting',
-  stage: 'research',
-  stages: [],
-  createdAt: '',
-  updatedAt: '',
-  results: [],
   repository: '/project-a',
-};
-
-const agent: AgentStatus = {
-  model: {
-    provider: 'fixture',
-    id: 'fixture',
-    name: 'Fixture',
-    contextWindow: 10_000,
-    thinkingLevels: [],
-  },
-  thinkingLevel: 'off',
-  fast: false,
-  context: { tokens: 0, window: 10_000, estimated: false },
-  quota: { reason: 'Fixture' },
 };
 
 const searches: string[] = [];
@@ -86,10 +64,6 @@ const fixtureFetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     });
     completed.push(`${directory}:${q}`);
     document.body.dataset.completed = JSON.stringify(completed);
-
-    if (q === 'error') {
-      return Response.json({ error: 'Fixture search unavailable.' }, { status: 503 });
-    }
 
     const prefix = directory === '/project-b' ? 'b' : 'a';
 
@@ -128,7 +102,7 @@ const FixtureComposer = ({ folder: directory }: { folder: string }) => {
   const current = { ...ticket, repository: directory };
   const draft = useComposerDraft(current);
 
-  return <Composer ticket={current} agent={agent} draft={draft} />;
+  return <Composer ticket={current} agent={fixtureAgent} draft={draft} />;
 };
 
 const Fixture = () => {
@@ -141,15 +115,6 @@ const Fixture = () => {
       </button>
       <button type="button" onClick={() => setDirectory('/project-a')}>
         Original directory
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          searches.length = 0;
-          document.body.dataset.searches = '[]';
-        }}
-      >
-        Clear searches
       </button>
       <button type="button" onClick={() => setKeybindings({ 'picker.close': ['Ctrl+g'] })}>
         Remap close

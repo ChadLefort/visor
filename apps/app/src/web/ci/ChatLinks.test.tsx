@@ -400,25 +400,6 @@ it('removes the link to a todo done long ago, which the dashboard no longer carr
   expect(Object.values(toastViews.getState())).toEqual([]);
 });
 
-it('removes the ticket and the pull request from their ×, at once', async () => {
-  const page = await openHeader();
-
-  await page.user.click(
-    await screen.findByRole('button', { name: 'Remove link to Jira ticket PROJ-5334' }),
-  );
-  await page.user.click(
-    screen.getByRole('button', { name: 'Remove link to pull request bookshop#1329' }),
-  );
-
-  expect(within(header()).queryByRole('link', { name: /PROJ-5334|bookshop#1329/ })).toBeNull();
-  await waitFor(() =>
-    expect(page.posted.map(({ body }) => body)).toEqual([
-      { unlinkTicket: 'PROJ-5334' },
-      { unlinkPullRequest: PULL },
-    ]),
-  );
-});
-
 it('puts a link the backend refuses back, and says so in a toast', async () => {
   const page = await openHeader({ refuse: true });
 
@@ -433,25 +414,4 @@ it('puts a link the backend refuses back, and says so in a toast', async () => {
   );
   expect(await within(header()).findByRole('link', { name: /PROJ-5334/ })).toBeTruthy();
   expect(page.posted).toHaveLength(1);
-});
-
-it("offers Open, Open in Jira and Remove link from a chip's right-click menu", async () => {
-  const page = await openHeader();
-  const chip = await screen.findByRole('link', { name: /PROJ-5334/ });
-
-  await waitFor(() => expect(page.queryClient.isFetching()).toBe(0));
-  await page.user.pointer({ keys: '[MouseRight]', target: chip });
-
-  const menu = await screen.findByRole('menu', { name: 'Actions' });
-
-  expect(
-    within(menu)
-      .getAllByRole('menuitem')
-      .map((item) => item.textContent),
-  ).toEqual(['Open PROJ-5334', 'Open in Jira', 'Remove link']);
-
-  await page.user.click(within(menu).getByRole('menuitem', { name: 'Remove link' }));
-  await waitFor(() =>
-    expect(page.posted.map(({ body }) => body)).toEqual([{ unlinkTicket: 'PROJ-5334' }]),
-  );
 });

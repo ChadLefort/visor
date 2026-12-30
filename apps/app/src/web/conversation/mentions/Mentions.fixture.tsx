@@ -12,12 +12,15 @@ import type { HandOff } from '@visor/shared/chats/hand-offs';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Message } from '@visor/shared/chats/transcript';
 import { fileContext } from '@visor/shared/code/file-context';
+import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { withInstanceColor } from '@visor/shared/link/instances';
 import type { LinkView, RemoteChat } from '@visor/shared/link/link';
 import { createRoot } from 'react-dom/client';
 
 import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY } from '~/web/data/query-keys';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+
+import { fixtureAgent } from '../activity-data.fixture';
 
 import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
@@ -85,19 +88,10 @@ client.setQueryData(modelCatalogKey('available'), {
 });
 
 const ticket: Ticket = {
+  ...generalTicket,
   key: 'chat-1',
-  source: 'local',
   kind: 'chat',
   summary: 'Fixture',
-  description: '',
-  conversationId: '1',
-  mode: 'manual',
-  status: 'waiting',
-  stage: 'research',
-  stages: [],
-  createdAt: '',
-  updatedAt: '',
-  results: [],
   repository: '/project-a',
 };
 
@@ -110,11 +104,8 @@ client.setQueryData(councilsOptions(ticket.key).queryKey, [
 ]);
 
 const agent: AgentStatus = {
+  ...fixtureAgent,
   model: { ...opus, provider: 'fixture', id: 'fixture', name: 'Fixture' },
-  thinkingLevel: 'off',
-  fast: false,
-  context: { tokens: 0, window: 10_000, estimated: false },
-  quota: { reason: 'Fixture' },
 };
 
 const originalFetch = window.fetch;

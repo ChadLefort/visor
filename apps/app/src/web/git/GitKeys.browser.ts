@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, fakeBackend, movePane, test } from '@visor/testing/browser/browser.fixture';
 import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
+import { codeBackend } from '../code/code-backend.fixture';
 import { gitBackend } from './git-backend.fixture';
 
 const landed = (page: Page) => page.locator('[data-vim-landed]');
@@ -156,41 +157,16 @@ test('in the Git window, Ctrl+H/L walk the files, the diff and Git beside them, 
   await expect(diff).toHaveAttribute('data-vim-landed');
 });
 
-const codeBackend = async (request: Request) => {
-  const { pathname, searchParams } = new URL(request.url);
-
-  if (pathname === '/api/code/folders') {
-    return Response.json([
-      {
-        path: '/repo',
-        name: 'test-chambers',
-        detail: 'Project',
-        terminal: 'code-0123456789abcdef',
-      },
-    ]);
-  }
-
-  if (pathname === '/api/code/tree') {
-    return Response.json({
-      files: [{ path: 'src/app.ts' }, { path: 'README.md' }],
-      truncated: false,
-    });
-  }
-
-  if (pathname === '/api/code/file') {
-    const path = searchParams.get('path') ?? '';
-
-    return Response.json({ path, size: 26, text: 'export const app = true;\n', revision: 'r1' });
-  }
-
-  return undefined;
-};
+const code = codeBackend({
+  files: ['src/app.ts', 'README.md'],
+  file: () => ({ text: 'export const app = true;\n' }),
+});
 
 test("from Code's editor in normal mode, Space g g toggles Git, Ctrl+L lands there dimming the code, and Space g l opens History", async ({
   page,
   openFixture,
 }) => {
-  await fakeBackend(page, codeBackend);
+  await fakeBackend(page, code);
   await fakeBackend(page, gitBackend().handle);
   await openFixture(new URL('../code/CodeLoading.fixture.tsx', import.meta.url), {
     search: '?vim&file=src/app.ts',

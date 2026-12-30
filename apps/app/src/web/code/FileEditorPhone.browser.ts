@@ -1,7 +1,15 @@
 import type { Page } from '@playwright/test';
 import { moveTouches } from '@visor/testing/browser/browser-touch.fixture';
 
-import { cards, commentBox, expect, keys, lineNumber, test } from './code-editor-page.fixture';
+import {
+  cards,
+  centerOf,
+  commentBox,
+  expect,
+  keys,
+  lineNumber,
+  test,
+} from './code-editor-page.fixture';
 
 const AGENT_COMMENT = {
   id: 'c-1',
@@ -72,19 +80,10 @@ test.describe('by touch', () => {
   }) => {
     await openCode({ search: '?phone' });
 
-    const centerOf = async (number: string) => {
-      const box = await lineNumber(page, number).boundingBox();
-
-      return {
-        x: (box?.x ?? 0) + (box?.width ?? 0) / 2,
-        y: (box?.y ?? 0) + (box?.height ?? 0) / 2,
-      };
-    };
-
     const composed = async () =>
       ((await toPhone(page)) as { type: string }[]).filter(({ type }) => type === 'compose');
 
-    await moveTouches(page, [{ from: await centerOf('1'), to: await centerOf('2') }]);
+    await moveTouches(page, [{ from: await centerOf(page, '1'), to: await centerOf(page, '2') }]);
     await expect.poll(composed).toEqual([
       expect.objectContaining({
         draft: expect.objectContaining({

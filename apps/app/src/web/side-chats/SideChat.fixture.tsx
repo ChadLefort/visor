@@ -16,6 +16,7 @@ import { DASHBOARD_KEY, SESSION_KEY, snapshotKey } from '~/web/data/query-keys';
 import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { DashboardSearchSchema } from '~/web/router/search';
+import { QuietSource } from '~/web/testing/quiet-source.fixture';
 
 import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
@@ -82,11 +83,6 @@ window.fetch = Object.assign(
   },
   { preconnect: fetch.preconnect },
 );
-
-class QuietSource extends EventTarget {
-  readyState = 1;
-  close() {}
-}
 
 Object.assign(window, { EventSource: QuietSource, sideChatRequests: requests });
 setVimMode(false);

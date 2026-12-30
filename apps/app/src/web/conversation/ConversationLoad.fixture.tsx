@@ -24,6 +24,7 @@ import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY, snapshotKey } from '~/web/
 import { issueOptions } from '~/web/jira/queries';
 import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import { QuietSource } from '~/web/testing/quiet-source.fixture';
 import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
@@ -171,11 +172,6 @@ const release = () => {
     comments: [],
   });
 };
-
-class QuietSource extends EventTarget {
-  readyState = 1;
-  close() {}
-}
 
 Object.assign(window, {
   EventSource: QuietSource,

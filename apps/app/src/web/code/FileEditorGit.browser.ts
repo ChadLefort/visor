@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { line, status } from '@visor/editor/testing/file-editor/file-editor-page.fixture.ts';
 
-import { boxLabel, expect, keys, test } from './code-editor-page.fixture';
+import { boxLabel, centerOf, expect, keys, test } from './code-editor-page.fixture';
 
 const HEAD = 'const first = 1;\nconst old = "<b>2</b>";\nconst third = 3;\nconst gone = 4;\n';
 
@@ -32,17 +32,6 @@ const marksAre = (page: Page, expected: Record<string, string>) =>
 
 const popupText = (page: Page) =>
   page.evaluate(() => document.querySelector('.cm-git-popup')?.textContent ?? '');
-
-const numberPlace = async (page: Page, number: string) => {
-  const box = await page
-    .locator('.cm-lineNumbers .cm-gutterElement')
-    .getByText(number, { exact: true })
-    .boundingBox();
-
-  const { x = 0, y = 0, width = 0, height = 0 } = box ?? {};
-
-  return { x: x + width / 2, y: y + height / 2, right: x + width };
-};
 
 test('a file HEAD doesn’t have shows no marks and says so', async ({ page, openCode }) => {
   const { heads } = await openCode();
@@ -193,7 +182,7 @@ test('the plus reaches over the mark beside its number, and still takes the clic
   await openCode({ head: HEAD });
   await marksAre(page, CHANGED);
 
-  const at = await numberPlace(page, '2');
+  const at = await centerOf(page, '2');
   const plus = { x: at.right + 3, y: at.y };
 
   await page.mouse.move(at.x, at.y);
@@ -222,7 +211,7 @@ test('dragging over line numbers with marks comments on those lines', async ({
   await openCode({ head: HEAD });
   await marksAre(page, CHANGED);
 
-  const [from, to] = await Promise.all([numberPlace(page, '2'), numberPlace(page, '3')]);
+  const [from, to] = await Promise.all([centerOf(page, '2'), centerOf(page, '3')]);
 
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();

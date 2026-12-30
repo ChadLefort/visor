@@ -25,6 +25,7 @@ import { RunTitle } from '~/web/runs/RunHeader';
 import { useToastInset } from '~/web/shared/layout/useToastInset';
 import { useVisualViewport } from '~/web/shared/layout/useVisualViewport';
 import { holdWorkspaceMain } from '~/web/shell/workspace-elements';
+import { QuietSource } from '~/web/testing/quiet-source.fixture';
 import { cachedNeedsSources, seedNeeds } from '~/web/tickets/needs-backend.fixture';
 
 import '~/web/assets/styles/styles.css';
@@ -135,11 +136,6 @@ const snapshot = {
     text: index % 2 ? 'A reply about the release plan. '.repeat(6) : `Question ${index / 2 + 1}?`,
   })),
 };
-
-class QuietSource extends EventTarget {
-  readyState = 1;
-  close() {}
-}
 
 Object.assign(window, { EventSource: QuietSource });
 Object.assign(window, { toast });

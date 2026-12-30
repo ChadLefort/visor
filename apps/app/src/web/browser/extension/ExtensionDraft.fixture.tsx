@@ -9,7 +9,6 @@ import {
   useNavigate,
 } from '@tanstack/react-router';
 import type { AnyRootRoute } from '@tanstack/react-router';
-import type { AgentStatus } from '@visor/shared/chats/conversation';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { QUERY_ROOTS } from '@visor/shared/streams/stream-notices';
 import { useState } from 'react';
@@ -18,6 +17,7 @@ import { createRoot } from 'react-dom/client';
 
 import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
 import { addPick, pendingPicks } from '~/web/browser/picks';
+import { fixtureAgent } from '~/web/conversation/activity-data.fixture';
 import { Composer } from '~/web/conversation/composer/Composer';
 import { useComposerDraft } from '~/web/conversation/composer/useComposerDraft';
 import { QuoteProvider } from '~/web/conversation/QuoteContext';
@@ -124,20 +124,6 @@ export const extensionDraftRequests = () => {
   };
 };
 
-const agent: AgentStatus = {
-  model: {
-    provider: 'fixture',
-    id: 'fixture',
-    name: 'Fixture',
-    contextWindow: 10_000,
-    thinkingLevels: [],
-  },
-  thinkingLevel: 'off',
-  fast: false,
-  context: { tokens: 0, window: 10_000, estimated: false },
-  quota: { reason: 'Fixture' },
-};
-
 const FixtureComposer = ({ current }: { current: Ticket }) => {
   const draft = useComposerDraft(current);
 
@@ -153,7 +139,7 @@ const FixtureComposer = ({ current }: { current: Ticket }) => {
         Seed draft
       </Button>
       <output data-authenticated={draft.authenticated} />
-      <Composer ticket={current} agent={agent} draft={draft} />
+      <Composer ticket={current} agent={fixtureAgent} draft={draft} />
     </>
   );
 };

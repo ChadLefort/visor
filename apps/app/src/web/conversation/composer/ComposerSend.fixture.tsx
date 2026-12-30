@@ -8,8 +8,9 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
-import type { AgentStatus, ModelCatalog } from '@visor/shared/chats/conversation';
+import type { ModelCatalog } from '@visor/shared/chats/conversation';
 import type { Ticket } from '@visor/shared/chats/ticket';
+import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { runShortcut } from '@visor/ui/commands/registry';
 import { createRoot } from 'react-dom/client';
 
@@ -21,6 +22,7 @@ import { DashboardSearchSchema } from '~/web/router/search';
 import { RunStatusline } from '~/web/runs/statusline/RunStatusline';
 import { nowPlaying } from '~/web/speech/playback';
 
+import { fixtureAgent } from '../activity-data.fixture';
 import { ConversationMentions } from '../mentions/conversation-mentions';
 import { QuoteProvider } from '../QuoteContext';
 import { Composer } from './Composer';
@@ -55,33 +57,11 @@ window.addEventListener('keydown', (event) => {
 });
 
 const ticket: Ticket = {
+  ...generalTicket,
   key: 'chat-1',
-  source: 'local',
   kind: 'chat',
   summary: 'Fixture',
-  description: '',
-  conversationId: '1',
-  mode: 'manual',
   status: 'running',
-  stage: 'research',
-  stages: [],
-  createdAt: '',
-  updatedAt: '',
-  results: [],
-};
-
-const agent: AgentStatus = {
-  model: {
-    provider: 'fixture',
-    id: 'fixture',
-    name: 'Fixture',
-    contextWindow: 10_000,
-    thinkingLevels: [],
-  },
-  thinkingLevel: 'off',
-  fast: false,
-  context: { tokens: 0, window: 10_000, estimated: false },
-  quota: { reason: 'Fixture' },
 };
 
 setVimMode(params.get('vim') !== 'off');
@@ -89,7 +69,10 @@ setVimMode(params.get('vim') !== 'off');
 if (params.has('voice')) choose('voices', ticket.key, true);
 
 const catalog: ModelCatalog = {
-  models: [agent.model, { ...agent.model, provider: 'other', id: 'other', name: 'Other' }],
+  models: [
+    fixtureAgent.model,
+    { ...fixtureAgent.model, provider: 'other', id: 'other', name: 'Other' },
+  ],
   runnable:
     params.get('model') === 'unavailable' ? ['other/other'] : ['fixture/fixture', 'other/other'],
   availability: 'available',
@@ -135,8 +118,8 @@ const FixtureComposer = () => {
         Send a reply
       </button>
       <ConversationMentions value={{ ticketKey: ticket.key, handOffs: [], agents, vm: undefined }}>
-        <Composer ticket={ticket} agent={agent} draft={draft} onScroll={() => {}}>
-          <RunStatusline ticket={ticket} agent={agent} />
+        <Composer ticket={ticket} agent={fixtureAgent} draft={draft} onScroll={() => {}}>
+          <RunStatusline ticket={ticket} agent={fixtureAgent} />
         </Composer>
       </ConversationMentions>
     </>

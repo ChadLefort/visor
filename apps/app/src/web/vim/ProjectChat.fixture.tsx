@@ -6,12 +6,13 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
-import type { AgentStatus } from '@visor/shared/chats/conversation';
 import type { Ticket } from '@visor/shared/chats/ticket';
+import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Button } from 'react-aria-components';
 import { createRoot } from 'react-dom/client';
 
+import { fixtureAgent } from '~/web/conversation/activity-data.fixture';
 import { Composer } from '~/web/conversation/composer/Composer';
 import { useComposerDraft } from '~/web/conversation/composer/useComposerDraft';
 import { QuoteProvider } from '~/web/conversation/QuoteContext';
@@ -36,34 +37,11 @@ client.setQueryData(DASHBOARD_KEY, {
 });
 
 const ticket: Ticket = {
+  ...generalTicket,
   key: 'chat-1',
-  source: 'local',
   kind: 'chat',
   summary: 'Ship the deploy fix',
-  description: '',
-  conversationId: '1',
-  mode: 'manual',
-  status: 'waiting',
-  stage: 'research',
-  stages: [],
-  createdAt: '',
-  updatedAt: '',
-  results: [],
   repository: '/project-a',
-};
-
-const agent: AgentStatus = {
-  model: {
-    provider: 'fixture',
-    id: 'fixture',
-    name: 'Fixture',
-    contextWindow: 10_000,
-    thinkingLevels: [],
-  },
-  thinkingLevel: 'off',
-  fast: false,
-  context: { tokens: 0, window: 10_000, estimated: false },
-  quota: { reason: 'Fixture' },
 };
 
 window.fetch = Object.assign(
@@ -74,7 +52,7 @@ window.fetch = Object.assign(
 setVimMode(true);
 
 const FixtureComposer = () => (
-  <Composer ticket={ticket} agent={agent} draft={useComposerDraft(ticket)} />
+  <Composer ticket={ticket} agent={fixtureAgent} draft={useComposerDraft(ticket)} />
 );
 
 const Fixture = () => {

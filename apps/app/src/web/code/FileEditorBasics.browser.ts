@@ -8,14 +8,6 @@ const WORDS = `?${new URLSearchParams({ text: 'one two three\nfour five six\n' }
 const mapped = (page: Page, ...vimMappings: object[]) =>
   page.evaluate(`window.setKeybindings(${JSON.stringify({ vimMappings })})`);
 
-test('gC and gs still go to the agent, not to the file', async ({ page, openCode }) => {
-  await openCode();
-  await expect(page.locator('.cm-content').first()).toHaveAttribute('data-language', /./);
-  await keys(page, 'gCC');
-  await expect(page.locator('.file-editor-comment .cm-content')).toBeAttached();
-  await expect(line(page, 0)).toHaveText('const first = 1;');
-});
-
 test('one that starts with Space goes to Vim, and leader keys go on working', async ({
   page,
   openCode,

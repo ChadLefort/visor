@@ -3,41 +3,17 @@ import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixtur
 
 import { gitBackend } from '~/web/git/git-backend.fixture';
 
+import { codeBackend } from './code-backend.fixture';
+
 const FILES: Record<string, string> = {
   'src/app.ts': 'const line1 = 1;\nconst line2 = 2;\nconst line3 = 3;\n',
   'README.md': '# Hello\n\nSecond line\n',
 };
 
-const codeBackend = async (request: Request) => {
-  const { pathname, searchParams } = new URL(request.url);
-
-  if (pathname === '/api/code/folders') {
-    return Response.json([
-      {
-        path: '/repo',
-        name: 'test-chambers',
-        detail: 'Project',
-        terminal: 'code-0123456789abcdef',
-      },
-    ]);
-  }
-
-  if (pathname === '/api/code/tree') {
-    return Response.json({
-      files: [{ path: 'src/app.ts' }, { path: 'README.md' }],
-      truncated: false,
-    });
-  }
-
-  if (pathname === '/api/code/file') {
-    const path = searchParams.get('path') ?? '';
-    const text = FILES[path] ?? '';
-
-    return Response.json({ path, size: text.length, text, revision: `r-${path}` });
-  }
-
-  return undefined;
-};
+const backend = codeBackend({
+  files: Object.keys(FILES),
+  file: (path) => ({ text: FILES[path] ?? '' }),
+});
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -45,7 +21,7 @@ test('Ctrl+O walks code jumps first then returns to the previous route, and Ctrl
   page,
   openFixture,
 }) => {
-  await fakeBackend(page, codeBackend);
+  await fakeBackend(page, backend);
   await fakeBackend(page, gitBackend().handle);
   await openFixture(new URL('./CodeLoading.fixture.tsx', import.meta.url), {
     search: '?vim&shell&file=src/app.ts',
@@ -98,7 +74,7 @@ test('Ctrl+H/J/K/L escape Code across the rail, tree, editor, toolbar, and docke
   page,
   openFixture,
 }) => {
-  await fakeBackend(page, codeBackend);
+  await fakeBackend(page, backend);
   await fakeBackend(page, gitBackend().handle);
   await openFixture(new URL('./CodeLoading.fixture.tsx', import.meta.url), {
     search: '?vim&shell&file=src/app.ts',

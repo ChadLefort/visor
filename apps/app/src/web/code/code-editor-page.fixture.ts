@@ -5,6 +5,7 @@ import {
 } from '@visor/editor/testing/file-editor/file-editor-page.fixture.ts';
 import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { fakeBackend, typeSequence } from '@visor/testing/browser/browser.fixture';
+import * as z from 'zod';
 
 const agentBackend = () => {
   const asks: string[] = [];
@@ -148,6 +149,25 @@ export const boxText = (page: Page) =>
 
 export const lineNumber = (page: Page, number: string) =>
   page.locator('.cm-lineNumbers .cm-gutterElement').getByText(number, { exact: true });
+
+export const centerOf = async (page: Page, number: string) => {
+  const {
+    x = 0,
+    y = 0,
+    width = 0,
+    height = 0,
+  } = (await lineNumber(page, number).boundingBox()) ?? {};
+
+  return { x: x + width / 2, y: y + height / 2, right: x + width };
+};
+
+const SettingsSchema = z.object({ state: z.record(z.string(), z.unknown()) });
+
+export const savedEditorSetting = async (page: Page, name: string) => {
+  const saved = await page.evaluate(() => localStorage.getItem('visor:editor:settings'));
+
+  return SettingsSchema.parse(JSON.parse(saved ?? 'null')).state[name];
+};
 
 export const drawn = (page: Page) =>
   page.evaluate(

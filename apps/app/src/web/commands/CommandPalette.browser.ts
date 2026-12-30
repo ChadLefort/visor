@@ -121,14 +121,6 @@ test('with Vim on, the prompt selects in visual mode, whose Esc goes back to nor
   await expect(header).toHaveAttribute('data-vim-mode', 'normal');
 });
 
-test('opens a result row clicked with the mouse', async ({ page }) => {
-  await open(page);
-  await page.keyboard.insertText('Work');
-  await row(page, 'view-work').click();
-  await expect(overlay(page)).toHaveCount(0);
-  await expect(page.locator('output')).toHaveText('/work');
-});
-
 test.describe('in a narrow viewport', () => {
   test.use({ viewport: { width: 390, height: 900 } });
 

@@ -3,20 +3,9 @@ import { expect, it } from 'bun:test';
 import type { Cron, CronRun } from '@visor/shared/crons/crons';
 
 import { CRON_FILTERS } from './filters';
+import { cronFixture } from './sidebar-conversations.fixture';
 
-const cron = (run: CronRun, enabled = true): Cron => ({
-  id: 'cron-fixture',
-  revision: 0,
-  name: 'Plant care',
-  prompt: 'Remind me about the plants.',
-  schedule: { kind: 'weekly', days: [1], times: ['09:00'] },
-  timeZone: 'UTC',
-  summary: 'Mondays at 9:00 AM',
-  enabled,
-  runs: [run],
-  createdAt: '2026-01-01T00:00:00.000Z',
-  updatedAt: '2026-01-01T00:00:00.000Z',
-});
+const cron = (run: CronRun, enabled = true): Cron => ({ ...cronFixture, enabled, runs: [run] });
 
 const attention = CRON_FILTERS.find((filter) => filter.id === 'attention');
 const at = '2026-01-05T09:00:00.000Z';

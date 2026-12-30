@@ -20,6 +20,39 @@ const skills = [
 
 const model = { thinkingLevels: ['off', 'low', 'high'] as const };
 
+const ignore = () => {};
+
+const commandsFor = (
+  actions: Partial<Parameters<typeof composerCommands>[2]> = {},
+  ticket: Partial<Ticket> = {},
+) =>
+  composerCommands(
+    { kind: 'chat', status: 'waiting', ...ticket } as Ticket,
+    {
+      model: { name: 'Claude Opus 5.5', thinkingLevels: [...model.thinkingLevels] },
+      thinkingLevel: 'low',
+      fast: false,
+    } as unknown as AgentStatus,
+    {
+      approve: ignore,
+      setMode: ignore,
+      stop: ignore,
+      compact: ignore,
+      addTodo: ignore,
+      btw: ignore,
+      send: ignore,
+      setThinking: ignore,
+      thinkingShown: { on: false, set: ignore },
+      toggleVim: ignore,
+      runSkill: ignore,
+      models: [],
+      setModel: ignore,
+      copyReply: ignore,
+      resume: ignore,
+      ...actions,
+    },
+  );
+
 it('offers a new chat its skills, thinking and Vim, and where a project chat edits', () => {
   const ran: string[] = [];
 
@@ -65,28 +98,11 @@ it('offers a new chat its skills, thinking and Vim, and where a project chat edi
 
 it('/thinking flips whether chats show thinking, sets it, or sets a level the model offers', () => {
   const ran: string[] = [];
-  const ignore = () => {};
 
-  const thinking = composerCommands(
-    { kind: 'chat', status: 'waiting' } as Ticket,
-    { model: { thinkingLevels: [...model.thinkingLevels] }, thinkingLevel: 'low' } as AgentStatus,
-    {
-      approve: ignore,
-      setMode: ignore,
-      stop: ignore,
-      compact: ignore,
-      addTodo: ignore,
-      btw: ignore,
-      send: ignore,
-      setThinking: (level) => ran.push(`level ${level}`),
-      thinkingShown: { on: true, set: (on) => ran.push(`shown ${on}`) },
-      runSkill: ignore,
-      models: [],
-      setModel: ignore,
-      copyReply: ignore,
-      resume: ignore,
-    },
-  ).find((command) => command.name === 'thinking');
+  const thinking = commandsFor({
+    setThinking: (level) => ran.push(`level ${level}`),
+    thinkingShown: { on: true, set: (on) => ran.push(`shown ${on}`) },
+  }).find((command) => command.name === 'thinking');
 
   expect(thinking?.argument).toBe('[on|off|level]');
   expect(thinking?.description).toEndWith('(now low)');
@@ -98,30 +114,7 @@ it('/thinking flips whether chats show thinking, sets it, or sets a level the mo
 
 it('compacts a conversation with an optional focus', () => {
   const compacted: string[] = [];
-  const ignore = () => {};
-
-  const commands = composerCommands(
-    { kind: 'chat', status: 'waiting' } as Ticket,
-    { model: { thinkingLevels: [...model.thinkingLevels] }, thinkingLevel: 'low' } as AgentStatus,
-    {
-      approve: ignore,
-      setMode: ignore,
-      stop: ignore,
-      compact: (instructions) => compacted.push(instructions),
-      addTodo: ignore,
-      btw: ignore,
-      send: ignore,
-      setThinking: ignore,
-      thinkingShown: { on: false, set: ignore },
-      toggleVim: ignore,
-      runSkill: ignore,
-      models: [],
-      setModel: ignore,
-      copyReply: ignore,
-      resume: ignore,
-    },
-  );
-
+  const commands = commandsFor({ compact: (instructions) => compacted.push(instructions) });
   const compact = commands.find((command) => command.name === 'compact');
 
   expect(compact?.argument).toBe('[focus]');
@@ -132,29 +125,7 @@ it('compacts a conversation with an optional focus', () => {
 
 it('asks a side question with /btw, and only with a question', () => {
   const asked: string[] = [];
-  const ignore = () => {};
-
-  const commands = composerCommands(
-    { kind: 'chat', status: 'running' } as Ticket,
-    { model: { thinkingLevels: [...model.thinkingLevels] }, thinkingLevel: 'low' } as AgentStatus,
-    {
-      approve: ignore,
-      setMode: ignore,
-      stop: ignore,
-      compact: ignore,
-      addTodo: ignore,
-      btw: (question) => asked.push(question),
-      send: ignore,
-      setThinking: ignore,
-      thinkingShown: { on: false, set: ignore },
-      runSkill: ignore,
-      models: [],
-      setModel: ignore,
-      copyReply: ignore,
-      resume: ignore,
-    },
-  );
-
+  const commands = commandsFor({ btw: (question) => asked.push(question) }, { status: 'running' });
   const btw = commands.find((command) => command.name === 'btw');
 
   expect(btw?.argument).toBe('<question>');
@@ -164,32 +135,10 @@ it('asks a side question with /btw, and only with a question', () => {
 });
 
 it('offers /voice only once this machine can speak, and says what it will do', () => {
-  const ignore = () => {};
   const toggled: string[] = [];
 
   const commandsWith = (voice?: { conversation: boolean; toggle: () => void }) =>
-    composerCommands(
-      { kind: 'chat', status: 'waiting' } as Ticket,
-      { model: { thinkingLevels: [...model.thinkingLevels] }, thinkingLevel: 'low' } as AgentStatus,
-      {
-        approve: ignore,
-        setMode: ignore,
-        stop: ignore,
-        compact: ignore,
-        addTodo: ignore,
-        btw: ignore,
-        send: ignore,
-        setThinking: ignore,
-        thinkingShown: { on: false, set: ignore },
-        toggleVim: ignore,
-        runSkill: ignore,
-        models: [],
-        setModel: ignore,
-        copyReply: ignore,
-        resume: ignore,
-        voice,
-      },
-    ).find((command) => command.name === 'voice');
+    commandsFor({ voice }).find((command) => command.name === 'voice');
 
   expect(commandsWith()).toBeUndefined();
   expect(commandsWith({ conversation: true, toggle: ignore })?.description).toStartWith(
@@ -204,30 +153,7 @@ it('offers /voice only once this machine can speak, and says what it will do', (
 });
 
 it('/progress brings back a section its X closed, or every one, or hides them all', () => {
-  const ignore = () => {};
-
-  const progress = composerCommands(
-    { kind: 'chat', status: 'waiting' } as Ticket,
-    { model: { thinkingLevels: [...model.thinkingLevels] }, thinkingLevel: 'low' } as AgentStatus,
-    {
-      approve: ignore,
-      setMode: ignore,
-      stop: ignore,
-      compact: ignore,
-      addTodo: ignore,
-      btw: ignore,
-      send: ignore,
-      setThinking: ignore,
-      thinkingShown: { on: false, set: ignore },
-      toggleVim: ignore,
-      runSkill: ignore,
-      models: [],
-      setModel: ignore,
-      copyReply: ignore,
-      resume: ignore,
-    },
-  ).find((command) => command.name === 'progress');
-
+  const progress = commandsFor().find((command) => command.name === 'progress');
   const closed = () => preferences.getState().closed;
 
   preferences.setState({ closed: {} });
@@ -262,38 +188,16 @@ const MODELS = [
 
 it('offers model, fast and the open commands only where they have something to act on', () => {
   const ran: string[] = [];
-  const ignore = () => {};
 
-  const commandsFor = (ticket: Partial<Ticket>, extra: object = {}) =>
-    composerCommands(
-      { kind: 'chat', status: 'waiting', ...ticket } as Ticket,
-      {
-        model: { name: 'Claude Opus 5.5', thinkingLevels: [...model.thinkingLevels] },
-        thinkingLevel: 'low',
-        fast: false,
-      } as unknown as AgentStatus,
-      {
-        approve: ignore,
-        setMode: ignore,
-        stop: ignore,
-        compact: ignore,
-        addTodo: ignore,
-        btw: ignore,
-        send: ignore,
-        setThinking: ignore,
-        thinkingShown: { on: false, set: ignore },
-        toggleVim: ignore,
-        runSkill: ignore,
-        models: MODELS,
-        setModel: (picked) => ran.push(`model ${picked.id}`),
-        copyReply: () => ran.push('copy'),
-        resume: () => ran.push('resume'),
-        ...extra,
-      },
-    );
+  const actions = {
+    models: MODELS,
+    setModel: (picked: { id: string }) => ran.push(`model ${picked.id}`),
+    copyReply: () => ran.push('copy'),
+    resume: () => ran.push('resume'),
+  };
 
   const names = (commands: ReturnType<typeof commandsFor>) => commands.map(({ name }) => name);
-  const plain = commandsFor({});
+  const plain = commandsFor(actions);
 
   expect(names(plain)).toEqual(
     expect.arrayContaining(['model', 'copy', 'context', 'resume', 'keys']),
@@ -304,21 +208,22 @@ it('offers model, fast and the open commands only where they have something to a
   ).toEqual([]);
 
   const ticket = commandsFor(
-    { kind: 'coding' },
     {
+      ...actions,
       toggleFast: () => ran.push('fast'),
       openCode: () => ran.push('code'),
       openPullRequest: () => ran.push('pr'),
       openJira: () => ran.push('jira'),
     },
+    { kind: 'coding' },
   );
 
   expect(names(ticket)).toEqual(
     expect.arrayContaining(['fast', 'code', 'diff', 'fork', 'pr', 'jira']),
   );
-  expect(names(commandsFor({ kind: 'coding', workspace: '/in-vm/work/site' }))).not.toContain(
-    'fork',
-  );
+  expect(
+    names(commandsFor(actions, { kind: 'coding', workspace: '/in-vm/work/site' })),
+  ).not.toContain('fork');
   expect(ticket.find(({ name }) => name === 'fast')?.description).toBe('Turn fast mode on');
 
   for (const [name, argument] of [

@@ -13,21 +13,15 @@ import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { CronCard } from './CronCard';
 import { CronRow } from './CronRow';
+import { cronFixture } from './sidebar-conversations.fixture';
 
 const NEXT = '2099-11-13T09:00:00.000Z';
 
 const cron = (name: string, index: number): Cron => ({
+  ...cronFixture,
   id: `cron-${index}`,
   name,
-  prompt: 'Fixture prompt',
-  timeZone: 'UTC',
-  schedule: { kind: 'interval', every: 24, unit: 'hours' },
-  enabled: true,
   nextRunAt: NEXT,
-  summary: 'Every 24 hours',
-  revision: 0,
-  createdAt: '2026-11-01T00:00:00Z',
-  updatedAt: '2026-11-01T00:00:00Z',
   runs: [],
 });
 

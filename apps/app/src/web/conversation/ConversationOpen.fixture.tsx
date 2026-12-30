@@ -24,6 +24,7 @@ import { DashboardSearchSchema } from '~/web/router/search';
 import { holdWorkspaceMain } from '~/web/shell/workspace-elements';
 import { openSideChat } from '~/web/side-chats/side-chat';
 import { SideChat } from '~/web/side-chats/SideChat';
+import { QuietSource } from '~/web/testing/quiet-source.fixture';
 
 import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
@@ -135,11 +136,6 @@ client.setQueryData(['link'], {
 
 client.setQueryData(DASHBOARD_KEY, dashboard);
 client.setQueryData(SESSION_KEY, { authenticated: true, owner: { id: 'owner' } });
-
-class QuietSource extends EventTarget {
-  readyState = 1;
-  close() {}
-}
 
 let held: Promise<void> | undefined;
 let release = () => {};

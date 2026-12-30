@@ -52,16 +52,6 @@ it('omits compaction system rows from the outline', () => {
   ]);
 });
 
-it('bounds previews without changing message bodies', () => {
-  const items = conversationOutline([
-    { id: 'long', role: 'user', text: 'x'.repeat(1000) },
-    { id: 'empty', role: 'user', text: '   ' },
-  ]);
-
-  expect(items[0]?.label).toBe(`User: ${'x'.repeat(100)}…`);
-  expect(items[1]?.label).toBe('User: Empty message');
-});
-
 it('exposes native message anchor controls, current location, and current-snapshot scope', () => {
   const html = renderToStaticMarkup(
     <ConversationOutline

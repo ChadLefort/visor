@@ -48,27 +48,6 @@ const projects = [
   { path: '/work/beta', name: 'Reports' },
 ];
 
-it('searches primary conversations across projects and general/ticket scopes by current-instance metadata', () => {
-  expect(searchConversations(items, projects, '')).toEqual(items);
-  expect(searchConversations(items, projects, '  LOGIN  ').map((item) => item.key)).toEqual([
-    'chat-a',
-    'PROJ-99',
-  ]);
-  expect(searchConversations(items, projects, 'accounts').map((item) => item.key)).toEqual([
-    'chat-a',
-  ]);
-  expect(searchConversations(items, projects, 'PROJ-42').map((item) => item.key)).toEqual([
-    'chat-a',
-  ]);
-  expect(searchConversations(items, projects, '/work/beta').map((item) => item.key)).toEqual([
-    'chat-b',
-  ]);
-  expect(searchConversations(items, projects, 'report-refresh').map((item) => item.key)).toEqual([
-    'chat-b',
-  ]);
-  expect(searchConversations(items, projects, 'not on this instance')).toEqual([]);
-});
-
 const options = (view: ViewId, rows: readonly Ticket[], chosen: string[]) =>
   filterOptions(conversationScope(view).groups, rows, chosen, projects);
 
@@ -84,6 +63,9 @@ it('keeps snoozed chats and tickets searchable, including their normal status fi
   const matches = searchConversations(snoozed, projects, 'login');
 
   expect(matches.map((item) => item.key)).toEqual(['chat-a', 'PROJ-99']);
+  expect(searchConversations(snoozed, projects, 'accounts').map(({ key }) => key)).toEqual([
+    'chat-a',
+  ]);
   expect(keys('work', ['working'], matches)).toEqual(['chat-a']);
   expect(keys('work', ['attention'], matches)).toEqual(['PROJ-99']);
 });
