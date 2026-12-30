@@ -6,7 +6,6 @@ const BUILT_APPS = [/^apps\/site\//, /^apps\/frame\//];
 const RUNS_EVERYTHING = [...UNIMPORTED, /^tooling\/test-lanes\/browser-(affected|reach)\.ts$/];
 
 // oxlint-disable-next-line visor/comments -- Playwright's config names its setup projects by path
-// Playwright loads these before any test, and the config names the setup by path, not by import.
 const LOADED_FIRST = [
   'playwright.config.ts',
   'packages/testing/src/browser/browser-setup.fixture.ts',

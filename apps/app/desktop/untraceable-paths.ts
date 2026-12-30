@@ -24,7 +24,6 @@ const OAUTH_FLOWS = [
 ];
 
 // oxlint-disable-next-line visor/comments -- staging needs files import tracing misses
-// What staging bundles or copies from each resource package beyond what its imports trace to.
 export const UNTRACEABLE: Partial<Record<(typeof RESOURCE_PACKAGES)[number], Untraceable>> = {
   '@earendil-works/pi-ai': {
     // Imported by a computed path so that bundlers stop there.
@@ -60,7 +59,6 @@ export const UNTRACEABLE: Partial<Record<(typeof RESOURCE_PACKAGES)[number], Unt
   'expo-device-hub': {
     scripts: [`${HUB}/dist/server/cli.mjs`],
     // oxlint-disable-next-line visor/comments -- serve-sim starts its helpers by paths it computes
-    // The simulator server starts its helpers by computed paths.
     files: [`${HUB}/vendor/serve-sim/dist/{bin,simax}/**`],
     // oxlint-disable-next-line visor/comments -- expo-device-hub ships 17 MB of phone models with its own web pages
     // The hub's own web pages, which Visor never opens: it draws the devices itself.

@@ -164,7 +164,6 @@ export const MemorySummarySchema = z.object({
 export type MemorySummary = z.infer<typeof MemorySummarySchema>;
 
 // oxlint-disable-next-line visor/comments -- the web and iPhone app show this copy
-/** What Settings, Memory says, on the web and in the iPhone app. */
 export const MEMORY_WORDS = {
   intro:
     'Short notes Visor keeps between conversations, so a new one starts with what earlier ones learned.',

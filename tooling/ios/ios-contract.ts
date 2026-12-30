@@ -746,7 +746,6 @@ const wireValues = () => ({
 });
 
 // oxlint-disable-next-line visor/comments -- Swift's Regex takes case-insensitive and multiline flags inline
-// A pattern as Swift's Regex reads it, its case-insensitive and multiline flags written inline.
 const pattern = (regex: RegExp) =>
   `${regex.flags.includes('i') ? '(?i)' : ''}${regex.flags.includes('m') ? '(?m)' : ''}${regex.source}`;
 

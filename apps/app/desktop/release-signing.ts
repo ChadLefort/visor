@@ -78,7 +78,6 @@ const codesign = (
   path: string,
   entitlements?: string,
 ) => {
-  // macOS grants notifications to the notifier by its identifier, set when it was built.
   const metadata = entitlements
     ? ['--preserve-metadata=identifier', ...(identity ? ['--entitlements', entitlements] : [])]
     : ['--preserve-metadata=identifier,entitlements,flags'];

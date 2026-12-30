@@ -2,7 +2,6 @@ import type { Page } from '@playwright/test';
 
 type TouchPoint = { x: number; y: number };
 
-/** Dispatches a multi-frame CDP touch gesture (Playwright's touch API only supports taps). Requires hasTouch. */
 const REST_FRAMES = 6;
 
 // oxlint-disable-next-line visor/comments -- Chrome's fling handling

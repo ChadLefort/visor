@@ -51,7 +51,7 @@ const KINDS = {
   // Time past 50 ms in each long task, so a task near 50 ms counts a little, not all or nothing.
   blocking: { unit: 'ms', relative: 0.2, absolute: 30 },
   'dom nodes': { unit: 'count', relative: 0.025, absolute: 25 },
-  // API requests a page or a Mac screen makes as it opens; a poll landing inside the visit adds one.
+  // oxlint-disable-next-line visor/comments -- API requests a page makes as it opens; a poll landing inside the visit adds one
   requests: { unit: 'count', relative: 0, absolute: 1 },
   heap: { unit: 'B', relative: 0.1, absolute: 1024 * 1024 },
   rss: { unit: 'B', relative: 0.1, absolute: 16 * 1024 * 1024 },

@@ -178,7 +178,6 @@ const imageSet = (
   draw: async () => ({
     contents: {
       // oxlint-disable-next-line visor/comments -- Mac asset catalogs drop 3x images
-      // A Mac's asset catalog drops 3x pictures, so the Mac takes the same one at 2x.
       images: [
         { filename, idiom: 'universal', scale: '3x' },
         { filename, idiom: 'mac', scale: '2x' },

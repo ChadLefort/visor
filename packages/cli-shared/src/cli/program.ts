@@ -484,7 +484,6 @@ export const runProgram = async <Config extends CliConfig>(options: VisorCli<Con
       version: options.version,
       description: 'Visor development CLI',
     },
-    // citty answers `--version` without resolving these.
     subCommands: () => allCommands(options),
     default: 'menu',
   });

@@ -1,4 +1,3 @@
-// Kept separate from frame-layout so Home does not pull frame modules into its bundle.
 import { freeSpot, overlaps } from '../grid/grid';
 import { HOME_GRID } from './home-cards';
 import type { StoredHomeCard } from './home-cards';

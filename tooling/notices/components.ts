@@ -21,7 +21,7 @@ export type Fetched = { name: string; source: string; license: string; flags: Fl
 // Bun-LICENSE.md   https://github.com/oven-sh/bun/blob/bun-v1.5.0/LICENSE.md
 // CEF-LICENSE.txt  https://github.com/chromiumembedded/cef/blob/master/LICENSE.txt
 // Apache-2.0.txt   https://www.apache.org/licenses/LICENSE-2.0.txt
-// OkHttp-PublicSuffix-NOTICE.txt   okhttp3/internal/publicsuffix/NOTICE in okhttp-4.12.0.jar
+// OkHttp-PublicSuffix-NOTICE.txt   okhttp3/internal/publicsuffix/NOTICE in okhttp-4.12.1.jar
 // Pi-MIT.txt       https://github.com/earendil-works/pi (its packages ship without it)
 // LobeIcons-MIT.txt   https://github.com/lobehub/lobe-icons/blob/master/LICENSE
 // Ghostty-MIT.txt  LICENSE-GHOSTTY in @opentui/core, which links the same libghostty-vt

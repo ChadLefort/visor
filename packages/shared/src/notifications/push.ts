@@ -10,7 +10,6 @@ export const PUSH_RELAY_PATH = '/api/push/relay';
 export const PUSH_DESK_PATH = '/api/push/desk';
 
 // oxlint-disable-next-line visor/comments -- the iOS contract generator carries these to the phone
-/** The push routes under `/api`, which the iPhone app reads through its generated contract. */
 export const PUSH_ROUTES = {
   settings: '/push',
   notices: '/push/notices',

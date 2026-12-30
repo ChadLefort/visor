@@ -58,7 +58,6 @@ export const keptDerivedData = (name: string) =>
   join(homedir(), 'Library/Caches/dev.visor.xcode', name);
 
 // oxlint-disable-next-line visor/comments -- ad-hoc signing ('-') needs no development team
-// Signed to run locally, so the Mac app's build needs no team.
 export const MAC_SIGNING = ['CODE_SIGN_IDENTITY=-', 'DEVELOPMENT_TEAM='];
 
 export const simctl = (args: string[]) => {
