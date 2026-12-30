@@ -1,7 +1,6 @@
 import { execa } from 'execa';
 
 import { errorMessage } from '../error-message';
-import { normalizeSubprocessColorEnv } from './color-env';
 
 export type ExecResult = {
   exitCode: number;
@@ -16,7 +15,13 @@ type ExecOptions = {
 };
 
 const childEnv = (extra?: Record<string, string>) => {
-  const env = normalizeSubprocessColorEnv({ ...process.env, ...extra });
+  const env: NodeJS.ProcessEnv = { ...process.env, ...extra };
+
+  // oxlint-disable-next-line visor/comments -- Node warns when a child gets these beside FORCE_COLOR, which Nx sets on its workers.
+  delete env.NO_COLOR;
+  delete env.NODE_DISABLE_COLORS;
+
+  if (env.FORCE_COLOR === '0' || env.FORCE_COLOR === 'false') delete env.FORCE_COLOR;
 
   // oxlint-disable-next-line visor/comments -- visor-wrapper.sh names a new file each run, and Nx rebuilds its graph when any variable changes.
   delete env.VISOR_CD_FILE;

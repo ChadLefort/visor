@@ -2,7 +2,6 @@ import type { Context } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { str } from '@earendil-works/pi-schema';
 import { getLogger } from '@logtape/logtape';
-import { shownText } from '@visor/shared/shown-text';
 import { parseOrThrow } from '@visor/shared/wire';
 import escapeStringRegexp from 'escape-string-regexp';
 import { LRUCache } from 'lru-cache';
@@ -153,7 +152,12 @@ export const webUrl = async (
 
 const MAX_ADDRESS = 8192;
 
-const identifier = (max: number) => shownText(max, /\p{Cc}/u).check(z.minLength(1));
+const identifier = (max: number) =>
+  z.string().check(
+    z.minLength(1),
+    z.maxLength(max),
+    z.refine((value) => !/\p{Cc}/u.test(value)),
+  );
 
 const IdentifierSchema = identifier(2048);
 

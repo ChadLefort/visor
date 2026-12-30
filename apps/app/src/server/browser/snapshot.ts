@@ -1,5 +1,4 @@
-import { PositiveIdSchema } from '@visor/shared/shown-text';
-import { LooseFlagSchema, looseList } from '@visor/shared/wire';
+import { LooseFlagSchema, looseList, PositiveIdSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
 const AxTextSchema = z.catch(z.object({ value: z.catch(z.optional(z.string()), undefined) }), {});

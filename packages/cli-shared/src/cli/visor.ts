@@ -62,10 +62,9 @@ export const runVisor = async <Config extends CliConfig>(cli: VisorCli<Config>) 
 
     process.exitCode = await runVm(args.slice(1));
   } else if (command === 'durable' || command === 'auth' || command === 'mcp') {
-    const { forwardedCommand } = await import('./forwarded');
-    const forwarded = forwardedCommand(command);
+    const { FORWARDED_COMMANDS } = await import('./forwarded');
 
-    if (forwarded) process.exitCode = await forwarded.run(args.slice(1));
+    process.exitCode = await FORWARDED_COMMANDS[command].run(args.slice(1));
   } else if (command === 'deploy-json' && cli.deployJson) {
     process.exitCode = await cli.deployJson();
   } else if (args.includes('--ai-usage-json')) {

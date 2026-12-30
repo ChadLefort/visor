@@ -49,11 +49,7 @@ it('checks and writes the source files Git lists, skipping ignored and generated
 
     expect(await runStatementSpacing(root, '--check')).toEqual(included.toSorted());
     expect(await readFile(join(root, included[0] ?? ''), 'utf8')).toBe(before);
-    expect(await runStatementSpacing(root, '--write', ['apps/app/src/feature.ts'])).toHaveLength(
-      included.length - 1,
-    );
-    expect(await runStatementSpacing(root, '--check')).toEqual(['apps/app/src/feature.ts']);
-    expect(await runStatementSpacing(root, '--write')).toEqual(['apps/app/src/feature.ts']);
+    expect(await runStatementSpacing(root, '--write')).toEqual(included.toSorted());
     expect(await runStatementSpacing(root, '--check')).toEqual([]);
 
     for (const path of excluded) {

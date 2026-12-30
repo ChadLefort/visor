@@ -1,8 +1,8 @@
 import { OBJECT_ID } from '@visor/shared/git/commit-ids';
 import { BRANCH_NAME, PULL_REQUEST_URL } from '@visor/shared/github/github';
 import { MAX_JIRA_TEXT } from '@visor/shared/jira/jira-panel';
-import { PositiveIdSchema } from '@visor/shared/shown-text';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
+import { PositiveIdSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
 export const TaskKeySchema = z.string().check(z.maxLength(100), z.refine(isTaskKey));

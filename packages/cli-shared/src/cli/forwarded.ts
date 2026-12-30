@@ -3,7 +3,7 @@ type Forwarded = { description: string; run: (args: string[]) => Promise<number>
 const durableCli = async (args: string[]) =>
   (await import('@visor/cli-shared/cli/durable-cli')).runDurableCli(args);
 
-export const FORWARDED_COMMANDS: Record<string, Forwarded> = {
+export const FORWARDED_COMMANDS = {
   durable: {
     description: "The Visor backend's own commands: start, stop, status, share, instances and more",
     run: (args) => durableCli(args),
@@ -16,7 +16,4 @@ export const FORWARDED_COMMANDS: Record<string, Forwarded> = {
     description: "Connect other agent harnesses to Visor's tools and manage their tokens",
     run: async (args) => (await import('@visor/cli-shared/features/mcp/cli')).runMcp(args),
   },
-};
-
-export const forwardedCommand = (name: string) =>
-  Object.hasOwn(FORWARDED_COMMANDS, name) ? FORWARDED_COMMANDS[name] : undefined;
+} satisfies Record<string, Forwarded>;

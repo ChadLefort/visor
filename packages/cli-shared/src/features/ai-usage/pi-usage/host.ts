@@ -228,7 +228,6 @@ const createHost = async (): Promise<UsageHost> => {
     reading.run(true, () =>
       requestUsage(
         events,
-        'usage:query:v1',
         {
           session: sessionManager,
           sessionId: sessionManager.getSessionId(),

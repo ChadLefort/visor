@@ -1,14 +1,13 @@
 import { afterEach, expect, it, vi } from 'bun:test';
 
 import { requestUsage } from './client';
-import type { UsageChannel } from './client';
 
 type Offer = { respond: (result: unknown) => boolean; signal: AbortSignal; providerId: string };
 
 const scope = { session: {}, sessionId: 'session', providerId: 'openai-codex', refresh: true };
 
 const bus = (answer?: (offer: Offer) => void) => ({
-  emit: (_channel: UsageChannel, data: unknown) => answer?.(data as Offer),
+  emit: (_channel: string, data: unknown) => answer?.(data as Offer),
 });
 
 const open = () => new AbortController().signal;
@@ -26,7 +25,6 @@ it('waits for the answer pi-usage offers while the request is sent', async () =>
         (data as Offer).respond(Promise.resolve(ready));
       },
     },
-    'usage:query:v1',
     scope,
     open(),
   );
@@ -39,7 +37,7 @@ it('waits for the answer pi-usage offers while the request is sent', async () =>
 it('finds no service when nothing offers an answer, or one only offers late', async () => {
   let late: Offer | undefined;
 
-  expect(await requestUsage(bus(), 'usage:query:v1', scope, open())).toEqual({
+  expect(await requestUsage(bus(), scope, open())).toEqual({
     status: 'unavailable',
     reason: 'no-service',
   });
@@ -48,7 +46,6 @@ it('finds no service when nothing offers an answer, or one only offers late', as
     bus((offer) => {
       late = offer;
     }),
-    'usage:query:v1',
     scope,
     open(),
   );
@@ -65,7 +62,6 @@ it('takes only the first offer, and reads a rejection or a throwing listener as 
       offer.respond({ status: 'ready', n: 1 });
       second = offer.respond({ status: 'ready', n: 2 });
     }),
-    'usage:query:v1',
     scope,
     open(),
   );
@@ -75,7 +71,6 @@ it('takes only the first offer, and reads a rejection or a throwing listener as 
 
   const rejected = await requestUsage(
     bus((offer) => offer.respond(Promise.reject(new Error('secret')))),
-    'usage:query:v1',
     scope,
     open(),
   );
@@ -88,7 +83,6 @@ it('takes only the first offer, and reads a rejection or a throwing listener as 
         throw new Error('broken');
       },
     },
-    'usage:capabilities:v1',
     scope,
     open(),
   );
@@ -100,7 +94,7 @@ it('cancels with its caller and times out, ending the service work either way', 
   const aborted = new AbortController();
 
   aborted.abort();
-  expect(await requestUsage(bus(), 'usage:query:v1', scope, aborted.signal)).toMatchObject({
+  expect(await requestUsage(bus(), scope, aborted.signal)).toMatchObject({
     reason: 'cancelled',
   });
 
@@ -112,7 +106,6 @@ it('cancels with its caller and times out, ending the service work either way', 
       work = offer.signal;
       offer.respond(new Promise(() => {}));
     }),
-    'usage:query:v1',
     scope,
     caller.signal,
   );
@@ -125,7 +118,6 @@ it('cancels with its caller and times out, ending the service work either way', 
 
   const slow = requestUsage(
     bus((offer) => offer.respond(new Promise(() => {}))),
-    'usage:query:v1',
     scope,
     open(),
   );

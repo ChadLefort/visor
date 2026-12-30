@@ -34,11 +34,6 @@ export const parseOrThrow = <S extends z.core.$ZodType>(
   return parsed.data;
 };
 
-export const issuePaths = (error: z.core.$ZodError) =>
-  error.issues
-    .map(({ path, code }) => `${path.map(String).join('.') || 'the value'} (${code})`)
-    .join(', ');
-
 export type InvalidItem = { index: number; problem: string };
 
 const problemOf = (error: z.core.$ZodError) =>
@@ -108,3 +103,5 @@ export const WebUrlSchema = z
   .check(z.refine((value) => !/[\s\p{Cc}]/u.test(value) && webUrl(value) !== undefined));
 
 export const AmountSchema = z.number().check(z.gte(0));
+
+export const PositiveIdSchema = z.int().check(z.positive());

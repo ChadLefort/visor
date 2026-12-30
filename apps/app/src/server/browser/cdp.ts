@@ -1,8 +1,7 @@
 import { BoundedBodyError, readBoundedJson } from '@visor/shared/bounded-body';
 import type { BROWSER_PAGE_EVENTS } from '@visor/shared/browser/native-browser-relay';
 import { isLoopbackHost } from '@visor/shared/network';
-import { PositiveIdSchema } from '@visor/shared/shown-text';
-import { JsonObjectSchema, parseOrThrow } from '@visor/shared/wire';
+import { JsonObjectSchema, parseOrThrow, PositiveIdSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
 export const CDP_MAX_BYTES = 1_000_000;

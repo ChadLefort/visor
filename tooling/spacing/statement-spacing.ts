@@ -1,10 +1,10 @@
 import { ROOT } from '../repo';
 import { runStagedSpacing, runStatementSpacing } from './spacing-files';
 
-const USAGE = 'Usage: statement-spacing.ts --check|--write|--staged [--exclude relative/path.ts]';
+const USAGE = 'Usage: statement-spacing.ts --check|--write|--staged';
 
-const runStagedCommand = async (root: string, excluded: string[]) => {
-  const { fixed, blocked } = await runStagedSpacing(root, excluded);
+const runStagedCommand = async (root: string) => {
+  const { fixed, blocked } = await runStagedSpacing(root);
 
   for (const path of fixed) console.log(path);
 
@@ -19,8 +19,8 @@ const runStagedCommand = async (root: string, excluded: string[]) => {
   if (blocked.length > 0) process.exitCode = 2;
 };
 
-const runSpacingCommand = async (root: string, mode: '--check' | '--write', excluded: string[]) => {
-  const changed = await runStatementSpacing(root, mode, excluded);
+const runSpacingCommand = async (root: string, mode: '--check' | '--write') => {
+  const changed = await runStatementSpacing(root, mode);
 
   console.log(changed.join('\n'));
   console.log(
@@ -30,23 +30,12 @@ const runSpacingCommand = async (root: string, mode: '--check' | '--write', excl
   if (mode === '--check' && changed.length > 0) process.exitCode = 1;
 };
 
-const [mode, ...args] = process.argv.slice(2);
-const excluded: string[] = [];
-
-for (let index = 0; index < args.length; index += 2) {
-  const path = args[index + 1];
-
-  if (args[index] !== '--exclude' || !path) {
-    throw new Error(USAGE);
-  }
-
-  excluded.push(path);
-}
+const [mode] = process.argv.slice(2);
 
 if (mode === '--staged') {
-  await runStagedCommand(ROOT, excluded);
+  await runStagedCommand(ROOT);
 } else {
   if (mode !== '--check' && mode !== '--write') throw new Error(USAGE);
 
-  await runSpacingCommand(ROOT, mode, excluded);
+  await runSpacingCommand(ROOT, mode);
 }

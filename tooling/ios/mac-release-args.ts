@@ -16,7 +16,6 @@ const DEFAULT_OUTPUT = join(ROOT, 'apps/app', RELEASE);
 export type BuildCommand = {
   kind: 'build';
   identity?: string;
-  adHoc: boolean;
   localSigning: boolean;
   name: string;
   bundleId: string;
@@ -83,7 +82,6 @@ const parseBuildArgs = (args: string[], env: NodeJS.ProcessEnv): BuildCommand =>
   const { notarize, payload } = values;
   const localSigning = values['local-signing'];
   const identity = values.identity ?? (localSigning ? undefined : env.VISOR_SIGN_IDENTITY);
-  const adHoc = values['ad-hoc'];
 
   if (notarize && values['no-notarize']) {
     throw new Error('--notarize cannot be combined with --no-notarize.');
@@ -93,7 +91,7 @@ const parseBuildArgs = (args: string[], env: NodeJS.ProcessEnv): BuildCommand =>
     throw new Error('--identity cannot be combined with --local-signing.');
   }
 
-  if (!identity && !adHoc && !localSigning) {
+  if (!identity && !values['ad-hoc'] && !localSigning) {
     throw new Error(
       'Signing identity is required: pass --identity "<Developer ID Application: ...>", set VISOR_SIGN_IDENTITY, or pass --local-signing or --ad-hoc.',
     );
@@ -106,7 +104,6 @@ const parseBuildArgs = (args: string[], env: NodeJS.ProcessEnv): BuildCommand =>
   return {
     kind: 'build',
     identity,
-    adHoc,
     localSigning,
     name: values.name,
     bundleId: values['bundle-id'],

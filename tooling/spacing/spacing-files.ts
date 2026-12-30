@@ -29,7 +29,6 @@ const collectSpacingFiles = async (root: string) => {
     .map((file) => join(root, file));
 
   // oxlint-disable-next-line visor/comments -- git ls-files lists symlinks too
-  // Leaves out symlinks, which the checkout's list names too.
   const regular = await Promise.all(files.map(async (file) => (await lstat(file)).isFile()));
 
   return files.filter((_, index) => regular[index]).sort();
@@ -56,14 +55,8 @@ const spaceFile = async (api: API, file: string, mode: '--check' | '--write') =>
   return true;
 };
 
-export const runStatementSpacing = async (
-  root: string,
-  mode: '--check' | '--write',
-  excluded: string[] = [],
-) => {
-  const files = (await collectSpacingFiles(root)).filter(
-    (file) => !excluded.includes(relative(root, file)),
-  );
+export const runStatementSpacing = async (root: string, mode: '--check' | '--write') => {
+  const files = await collectSpacingFiles(root);
 
   await using api = new API({ cwd: root });
   const spaced = await Promise.all(files.map((file) => spaceFile(api, file, mode)));
@@ -76,15 +69,12 @@ export const runStatementSpacing = async (
  * fixed and staged again. One that also has unstaged changes is checked as staged and not written,
  * since staging it again would commit the rest.
  */
-export const runStagedSpacing = async (root: string, excluded: string[] = []) => {
+export const runStagedSpacing = async (root: string) => {
   const inScope = new Set((await collectSpacingFiles(root)).map((file) => relative(root, file)));
   const fixed: string[] = [];
   const blocked: string[] = [];
 
-  const { whole, partial } = stagedFiles(
-    root,
-    (path) => inScope.has(path) && !excluded.includes(path),
-  );
+  const { whole, partial } = stagedFiles(root, (path) => inScope.has(path));
 
   await using api = new API({ cwd: root });
 

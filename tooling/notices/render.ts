@@ -97,18 +97,14 @@ export const renderDownload = (download: Download) => {
   ].join('\n\n')}\n`;
 };
 
-type Seen = { entry: Entry; downloads: Set<string> };
-
 const everything = (all: Download[]) => {
-  const seen = new Map<string, Seen>();
+  const seen = new Map<string, Entry>();
 
   for (const download of all) {
     for (const entry of download.entries) {
       const key = `${entry.name}@${entry.version}`;
-      const known = seen.get(key) ?? { entry, downloads: new Set() };
 
-      known.downloads.add(download.title);
-      seen.set(key, known);
+      if (!seen.has(key)) seen.set(key, entry);
     }
   }
 
@@ -125,10 +121,10 @@ const FLAG_HEADINGS: Record<Flag['kind'], string> = {
   dual: 'Dual licences, and the side Visor takes',
 };
 
-const flagged = (seen: Seen[]) =>
+const flagged = (seen: Entry[]) =>
   FLAG_ORDER.flatMap((kind) => {
     const rows = seen
-      .flatMap(({ entry }) =>
+      .flatMap((entry) =>
         entry.flags
           .filter((item) => item.kind === kind)
           .map((item) => `- **${entry.name} ${entry.version}**: ${item.why.replace(/\.?$/, '.')}`),
@@ -157,7 +153,7 @@ export const renderRoot = (all: Download[], fetched: Fetched[]) => {
     '## Licences across every download',
     table(
       ['Licence', 'Components'],
-      counts(seen.map(({ entry }) => entry)).map(([license, count]) => [license, String(count)]),
+      counts(seen).map(([license, count]) => [license, String(count)]),
     ),
     '## Needs attention',
     ...flagged(seen),

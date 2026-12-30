@@ -1,7 +1,5 @@
 import type { EventBus } from '@earendil-works/pi-coding-agent';
 
-export type UsageChannel = 'usage:query:v1' | 'usage:capabilities:v1';
-
 export type UsageScope = { session: unknown; sessionId: string };
 
 export type UsageRequest = UsageScope & { providerId: string; refresh?: boolean };
@@ -20,7 +18,6 @@ const unavailable = (reason: 'cancelled' | 'timeout' | 'no-service' | 'protocol-
  */
 export const requestUsage = (
   bus: Pick<EventBus, 'emit'>,
-  channel: UsageChannel,
   request: UsageRequest,
   signal: AbortSignal,
 ): Promise<unknown> => {
@@ -62,7 +59,7 @@ export const requestUsage = (
     };
 
     try {
-      bus.emit(channel, { ...request, signal: controller.signal, respond });
+      bus.emit('usage:query:v1', { ...request, signal: controller.signal, respond });
     } catch {
       finish(unavailable('protocol-error'));
     } finally {
