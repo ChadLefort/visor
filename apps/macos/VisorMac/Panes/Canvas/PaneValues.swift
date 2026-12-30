@@ -138,6 +138,7 @@ struct PageToolGroup<Content: View>: PageTools {
   func bar(_ edge: PageToolEdge) -> some View {
     if edge == .trailing {
       HStack(spacing: 0) { content }
+        .accessibilityElement(children: .contain)
         .vimControls(.pageTools)
         .labelStyle(.iconOnly)
         .toggleStyle(PageToolToggle())
