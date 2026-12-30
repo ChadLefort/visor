@@ -13,7 +13,9 @@ struct VmsSection: View {
 
   var body: some View {
     Group {
-      if let items = vms.value {
+      if let items = vms.value, items.isEmpty {
+        NoVms()
+      } else if let items = vms.value {
         let shown = items.matching(query)
 
         VStack(alignment: .leading, spacing: Space.md) {

@@ -36,13 +36,7 @@ struct PhoneVmsSection: View {
       let shown = items.matching(model.query)
 
       if items.isEmpty {
-        Section {
-          ContentUnavailableView(
-            "No VMs", systemImage: "server.rack",
-            description: Text("Visor makes one when a chat, ticket or cron runs in a VM.")
-          )
-          .listRowBackground(Color.clear)
-        }
+        Section { NoVms().listRowBackground(Color.clear) }
       } else {
         Section {
           SearchField("Filter VMs, images, folders", text: $model.query, identifier: "vm-search")
