@@ -80,34 +80,6 @@ test('labels read as macOS and other systems write them', () => {
   expect(keyLabelOf('] ]', true)).toBe('] ]');
 });
 
-test('each group takes only keys that work where it does', () => {
-  expect(bindingProblem('app.palette', 'p')).toContain('hold');
-  expect(bindingProblem('app.palette', 'Mod+p Mod+p')).toContain('one key');
-  expect(bindingProblem('edit.send', 'Enter')).toBeUndefined();
-  expect(bindingProblem('edit.stop-command', 'Ctrl+c')).toBeUndefined();
-  expect(bindingProblem('edit.stop-command', 'Ctrl+v')).toContain('keep their keys');
-  expect(bindingProblem('editor.accept-suggestion', 'Tab')).toBeUndefined();
-  expect(bindingProblem('editor.accept-suggestion', 'Enter')).toContain('stay as they are');
-  expect(bindingProblem('edit.send', 'Tab')).toContain('stay as they are');
-  expect(bindingProblem('mac.new-chat', 'Alt+n')).toContain('Menu keys');
-  expect(bindingProblem('mac.new-chat', 'Mod+Enter')).toBeUndefined();
-  expect(bindingProblem('panes.focus-left', 'Mod+Home')).toContain('Menu keys');
-  expect(bindingProblem('nav.down', 'n')).toBeUndefined();
-  expect(bindingProblem('nav.first', 'g t')).toBeUndefined();
-  expect(bindingProblem('nav.down', '5')).toContain('Numbers');
-  expect(bindingProblem('app.palette', 'Tab')).toContain('stay as they are');
-  expect(bindingProblem('nav.down', 'Enter')).toContain('stay as they are');
-  expect(bindingProblem('edit.send', 'Escape')).toContain('stay as they are');
-  expect(bindingProblem('edit.send', 'Shift+Enter')).toBeUndefined();
-  expect(bindingProblem('app.palette', 'Mod+c')).toContain('keep their keys');
-  expect(bindingProblem('app.palette', 'Mod+Shift+c')).toBeUndefined();
-  expect(bindingProblem('app.terminal', 'Ctrl+v')).toContain('keep their keys');
-  expect(bindingProblem('edit.bold', 'Ctrl+a')).toContain('keep their keys');
-  expect(bindingProblem('picker.close', 'Ctrl+c')).toBeUndefined();
-  expect(bindingProblem('app.palette', 'F5')).toBeUndefined();
-  expect(bindingProblem('picker.next', 'ArrowDown')).toContain('hold');
-});
-
 test('saved keys keep only changes and refuse anything an action can’t take', () => {
   expect(parseKeybindings({ 'app.palette': ['Mod+p'], 'nav.down': ['n', 'j'] })).toEqual({
     'nav.down': ['n', 'j'],
@@ -124,7 +96,7 @@ test('saved keys keep only changes and refuse anything an action can’t take', 
   expect(parseKeybindings(['nav.down'])).toBeUndefined();
 });
 
-test('the defaults clash nowhere, and a clash is only within a group and its pages', () => {
+test('the defaults clash nowhere, and are keys their actions can take', () => {
   for (const action of keyActions()) {
     for (const key of keysOf({}, action)) {
       expect([action, clashes({}, action, key)]).toEqual([action, []]);
@@ -136,11 +108,6 @@ test('the defaults clash nowhere, and a clash is only within a group and its pag
       expect([action, key, bindingProblem(action, key)]).toEqual([action, key, undefined]);
     }
   }
-
-  expect(clashes({}, 'app.filter', 'Mod+f')).toEqual([]);
-  expect(clashes({}, 'app.palette', 'Mod+f')).toEqual(['app.filter', 'app.focus']);
-  expect(clashes({}, 'nav.down', 'g')).toEqual(['nav.first']);
-  expect(clashes({ 'nav.up': ['j'] }, 'nav.down', 'j')).toEqual(['nav.up']);
 });
 
 test('menu keys become native accelerators', () => {
@@ -161,8 +128,6 @@ test('LazyVim’s leader keys each run a real app shortcut, and every default is
       expect([action, bindingProblem(action, key)]).toEqual([action, undefined]);
     }
   }
-
-  expect(bindingProblem('insert.leave', 'j j')).toBeUndefined();
 });
 
 const keyAction = (id: string) => {

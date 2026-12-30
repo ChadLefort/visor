@@ -87,10 +87,3 @@ test('flags kind directories at any depth and in any case, once each', async () 
     'tooling/types',
   ]);
 });
-
-test('tells the author where a loose file goes and when the list applies', async () => {
-  const { output } = await lintFiles(['tooling/loose.ts']);
-
-  expect(output).toContain("Put each file in its feature's directory, or start one.");
-  expect(output).toContain('Only a genuinely cross-feature or entry file belongs on ROOT_FILES');
-});

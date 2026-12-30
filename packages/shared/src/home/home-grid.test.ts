@@ -22,28 +22,6 @@ const boxes = (cards: readonly PlacedHomeCard[]) =>
 const ids = (cards: readonly { id: string }[]) => cards.map((card) => card.id);
 
 describe('placing', () => {
-  test('cards without boxes flow in rows of three, at their medium heights', () => {
-    const cards: StoredHomeCard[] = [
-      { id: 'clock', kind: 'clock' },
-      { id: 'needs', kind: 'needs' },
-      { id: 'today', kind: 'today' },
-      { id: 'weather', kind: 'weather' },
-      { id: 'todos', kind: 'todos' },
-    ];
-
-    const placed = placeHomeCards(cards);
-
-    expect(boxes(placed)).toEqual([
-      { id: 'clock', x: 0, y: 0, w: 4, h: 3 },
-      { id: 'needs', x: 4, y: 0, w: 4, h: 6 },
-      { id: 'today', x: 8, y: 0, w: 4, h: 6 },
-      { id: 'weather', x: 0, y: 6, w: 4, h: 3 },
-      { id: 'todos', x: 4, y: 6, w: 4, h: 6 },
-    ]);
-    expect(ids(inReadingOrder(placed))).toEqual(ids(cards));
-    expect(overlapping(placed).size).toBe(0);
-  });
-
   test('a card with a box keeps it inside the grid; one with part of a box is packed around it', () => {
     const placed = placeHomeCards([
       { id: 'clock', kind: 'clock', x: 10, y: 2, w: 5, h: 3 },

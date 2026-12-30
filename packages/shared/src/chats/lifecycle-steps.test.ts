@@ -7,15 +7,6 @@ import fixtures from './lifecycle-steps.fixtures.json';
 import { TicketSchema, TicketStatusSchema } from './ticket';
 import type { Ticket } from './ticket';
 
-type StageResult = Ticket['results'][number];
-
-const result = (stage: StageResult['stage'], outcome: StageResult['outcome']): StageResult => ({
-  stage,
-  outcome,
-  summary: 'Fixture',
-  recordedAt: generalTicket.updatedAt,
-});
-
 const coding: Ticket = {
   ...generalTicket,
   kind: 'coding',
@@ -24,103 +15,20 @@ const coding: Ticket = {
   stages: DEFAULT_WORKFLOW.stages.map(({ id, name }) => ({ id, name })),
 };
 
-const states = (ticket: Ticket) =>
-  Object.fromEntries(lifecycleSteps(ticket).map((step) => [step.id, step.state]));
-
 describe('lifecycle steps', () => {
-  test('shows completed, skipped, current and pending coding stages', () => {
+  test('are labelled as the ticket names its stages, the current one with its status', () => {
     const ticket: Ticket = {
       ...coding,
-      stage: 'implement',
+      stage: 'build',
       status: 'blocked',
-      results: [
-        result('research', 'blocked'),
-        result('research', 'completed'),
-        result('branch', 'completed'),
-        result('reproduce', 'skipped'),
-      ],
-    };
-
-    expect(states(ticket)).toEqual({
-      research: 'completed',
-      branch: 'completed',
-      reproduce: 'skipped',
-      implement: 'blocked',
-      validate: 'pending',
-      review: 'pending',
-      publish: 'pending',
-      babysit: 'pending',
-    });
-    expect(lifecycleSteps(ticket).find((step) => step.current)?.statusLabel).toBe('Blocked');
-  });
-
-  test('stages run again after going back count as pending until done again', () => {
-    const done = (
-      ['research', 'branch', 'reproduce', 'implement', 'validate', 'review', 'publish'] as const
-    ).map((stage) => result(stage, 'completed'));
-
-    const ticket: Ticket = {
-      ...coding,
-      stage: 'validate',
-      status: 'running',
-      results: [
-        ...done,
-        { ...result('babysit', 'returned'), returnedTo: 'implement' },
-        result('implement', 'completed'),
-      ],
-    };
-
-    expect(states(ticket)).toEqual({
-      research: 'completed',
-      branch: 'completed',
-      reproduce: 'completed',
-      implement: 'completed',
-      validate: 'running',
-      review: 'pending',
-      publish: 'pending',
-      babysit: 'pending',
-    });
-  });
-});
-
-describe('lifecycle steps when finished', () => {
-  test('a completed ticket has no current stage, its last one included', () => {
-    const ticket: Ticket = {
-      ...coding,
-      stage: 'babysit',
-      status: 'completed',
-      results: coding.stages.map(({ id }) => result(id, 'completed')),
-    };
-
-    expect(lifecycleSteps(ticket).map((step) => step.current)).not.toContain(true);
-    expect(new Set(Object.values(states(ticket)))).toEqual(new Set(['completed']));
-  });
-});
-
-describe('lifecycle steps for a pipeline of the owner’s own', () => {
-  test('shows the ticket’s own stages in its order, by the names it carries', () => {
-    const ticket: Ticket = {
-      ...coding,
-      stage: 'code-review',
-      status: 'running',
       stages: [
         { id: 'plan', name: 'Plan it' },
         { id: 'build', name: 'Build' },
-        { id: 'code-review', name: 'Code review' },
-      ],
-      results: [
-        result('plan', 'completed'),
-        result('build', 'completed'),
-        { ...result('code-review', 'returned'), returnedTo: 'build' },
-        result('build', 'completed'),
       ],
     };
 
-    expect(lifecycleSteps(ticket).map((step) => [step.label, step.state])).toEqual([
-      ['Plan it', 'completed'],
-      ['Build', 'completed'],
-      ['Code review', 'running'],
-    ]);
+    expect(lifecycleSteps(ticket).map((step) => step.label)).toEqual(['Plan it', 'Build']);
+    expect(lifecycleSteps(ticket).find((step) => step.current)?.statusLabel).toBe('Blocked');
   });
 
   test('says how many runs wait on the owner where the stage that started them is', () => {

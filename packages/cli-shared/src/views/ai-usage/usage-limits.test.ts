@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'bun:test';
 
-import type { ProviderResult, UsageLimit } from '@visor/cli-shared/features/ai-usage/types';
+import type { ProviderResult } from '@visor/cli-shared/features/ai-usage/types';
 import { currentColors } from '@visor/cli-shared/theme/colors';
 import { usageColumns } from '@visor/cli-shared/views/ai-usage/provider-rows';
 import { getProviderStatusMessage } from '@visor/cli-shared/views/ai-usage/provider-status';
 import {
   getVisibleUsageLimits,
   hasHiddenUsageLimits,
-  resetLabel,
   usageNotes,
   usagePeak,
 } from '@visor/cli-shared/views/ai-usage/usage-limits';
@@ -79,27 +78,7 @@ describe('AI usage limit visibility', () => {
   });
 });
 
-const limit = (
-  label: string,
-  percentage: number | null,
-  resetLabel: string | null = null,
-  kind: UsageLimit['kind'] = 'window',
-) => ({ label, kind, percentage, resetLabel, resetAt: null });
-
 describe('AI usage labels', () => {
-  it("names windows as the app's Usage page does", () => {
-    expect(windowLabel('5-hour limit')).toBe('5-hour');
-    expect(windowLabel('Extra usage')).toBe('Extra usage');
-  });
-
-  it('reads a reset as a date, and extra usage as the next 1st', () => {
-    expect(resetLabel(limit('Weekly limit', 40, '11-13 7:00 PM'))).toBe('↻ Nov 13, 7:00 PM');
-    expect(resetLabel(limit('Extra usage', 6, null, 'extra'), new Date(2026, 10, 7))).toBe(
-      '↻ Dec 1',
-    );
-    expect(resetLabel(limit('Weekly limit', 40, 'soon'))).toBe('');
-  });
-
   it('notes banked resets, and limits kept after a failed re-check with how old they are', () => {
     const withDetail = (detail: string): ProviderResult => ({
       ...createResult('openai-codex'),

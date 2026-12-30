@@ -7,8 +7,7 @@ await mock.module('@visor/cli-shared/process/shell', () => ({
   runCapture: mock(),
 }));
 
-const { expectOkResult, mockCommandResult } =
-  await import('@visor/cli-shared/command-test.fixture');
+const { expectOkResult } = await import('@visor/cli-shared/command-test.fixture');
 
 beforeEach(() => {
   mock.clearAllMocks();
@@ -80,7 +79,7 @@ const makePRJson = (overrides: Record<string, unknown> = {}) => ({
 const mockGhSuccess = async (payload: unknown) => {
   const mock = await mockRunCapture();
 
-  mockCommandResult(mock, { exitCode: 0, stdout: JSON.stringify(payload), stderr: '' });
+  mock.mockResolvedValue({ exitCode: 0, stdout: JSON.stringify(payload), stderr: '' });
 
   return mock;
 };
@@ -102,7 +101,7 @@ describe('buildRepo', () => {
   it('falls back to the checkout’s remote, never another repository', async () => {
     const mock = await mockRunCapture();
 
-    mockCommandResult(mock, { exitCode: 0, stdout: 'example/repo\n', stderr: '' });
+    mock.mockResolvedValue({ exitCode: 0, stdout: 'example/repo\n', stderr: '' });
 
     expect(expectOkResult(await buildRepo(undefined))).toBe('example/repo');
   });
@@ -110,7 +109,7 @@ describe('buildRepo', () => {
   it('fails outside a GitHub checkout instead of picking a repository', async () => {
     const mock = await mockRunCapture();
 
-    mockCommandResult(mock, { exitCode: 1, stdout: '', stderr: 'no git remotes found' });
+    mock.mockResolvedValue({ exitCode: 1, stdout: '', stderr: 'no git remotes found' });
 
     expect(await buildRepo(undefined)).toEqual({ ok: false, error: 'no git remotes found' });
   });
@@ -173,7 +172,7 @@ describe('fetchBranchPulls', () => {
   it("passes on gh's own error", async () => {
     const mock = await mockRunCapture();
 
-    mockCommandResult(mock, { exitCode: 1, stdout: '', stderr: 'gh: not logged in\n' });
+    mock.mockResolvedValue({ exitCode: 1, stdout: '', stderr: 'gh: not logged in\n' });
 
     expect(await fetchBranchPulls(REPO, ['cake-countdown'])).toEqual({
       ok: false,
@@ -452,7 +451,7 @@ describe('openPRDiff', () => {
   const answerRex = async (answer: { exitCode: number; stdout: string }) => {
     const mock = await mockRunCapture();
 
-    mockCommandResult(mock, { ...answer, stderr: '' });
+    mock.mockResolvedValue({ ...answer, stderr: '' });
 
     return mock;
   };

@@ -1,6 +1,5 @@
 import { glanceAt } from '@visor/brand/dither/eye';
 import type { Gaze } from '@visor/brand/dither/eye';
-import { MASCOT_REACH, SCAN, SCAN_MS } from '@visor/brand/intro';
 
 export type GazeAt = (t: number) => Gaze;
 
@@ -17,10 +16,4 @@ export const glancing: GazeAt = (t) => {
   };
 
   return { x: mean('x'), y: mean('y') };
-};
-
-export const scanning: GazeAt = (t) => {
-  const step = Math.floor((((t * 1000) % SCAN_MS) / SCAN_MS) * SCAN.length);
-
-  return { x: (SCAN[step] ?? 0) / MASCOT_REACH, y: 0 };
 };

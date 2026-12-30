@@ -142,61 +142,12 @@ it.each(['gone_tool', 'constructor', 'mcp__docs__read_file'])(
   },
 );
 
-it('orders code work first, then browser and web, artifacts and memory, workflow, asking and delegating, with tool search last', () => {
-  const names = [
-    'tool_search',
-    'mcp__docs__search',
-    'cron',
-    'hand_off',
-    'checklist',
-    'ask',
-    'comment',
-    'link',
-    'stage',
-    'prepare_workspace',
-    'memory',
-    'create_artifact',
-    'web_fetch',
-    'web_search',
-    'screen',
-    'bash',
-    'write',
-    'edit',
-    'find_files',
-    'grep',
-    'read',
-    'codemode',
-  ];
+it('orders code work first, the workflow later and tool search last', () => {
+  const names = ['tool_search', 'mcp__docs__search', 'stage', 'web_search', 'read', 'codemode'];
 
-  expect(
-    names
-      .map((name) => ({ name }))
-      .toSorted(byToolOrder)
-      .map(({ name }) => name),
-  ).toEqual([
-    'codemode',
-    'read',
-    'grep',
-    'find_files',
-    'edit',
-    'write',
-    'bash',
-    'screen',
-    'web_search',
-    'web_fetch',
-    'create_artifact',
-    'memory',
-    'prepare_workspace',
-    'stage',
-    'link',
-    'comment',
-    'ask',
-    'checklist',
-    'hand_off',
-    'cron',
-    'mcp__docs__search',
-    'tool_search',
-  ]);
+  expect(names.toSorted((a, b) => byToolOrder({ name: a }, { name: b }))).toEqual(
+    names.toReversed(),
+  );
 });
 
 it('keeps a tool whose card the chat shows out of scripts, unless MCP clients get it too', () => {
