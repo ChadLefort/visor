@@ -28,11 +28,6 @@ const ConnectionStateSchema = z.strictObject({
   error: z.nullable(MessageSchema),
 });
 
-const DiscoveredConversationSchema = z.strictObject({
-  origin,
-  ...ExtensionConversationSchema.shape,
-});
-
 export const PopupFailureSchema = z.strictObject({ ok: z.literal(false), error: MessageSchema });
 const paired = z.strictObject({ ok: z.literal(true), pairing: z.nullable(PairingSchema) });
 
@@ -72,7 +67,7 @@ export const POPUP_OPERATIONS = {
     z.strictObject({
       ok: z.literal(true),
       conversations: z
-        .array(DiscoveredConversationSchema)
+        .array(ExtensionConversationSchema)
         .check(z.maxLength(EXTENSION_LIMITS.conversations)),
     }),
   ),
@@ -96,7 +91,5 @@ export type PopupCommand<N extends PopupAction> = z.output<(typeof POPUP_OPERATI
 export type PopupSuccess<N extends PopupAction> = z.output<(typeof POPUP_OPERATIONS)[N]['success']>;
 
 export type ConnectionState = z.infer<typeof ConnectionStateSchema>;
-
-export type DiscoveredConversation = z.infer<typeof DiscoveredConversationSchema>;
 
 export type PopupResponse = z.output<(typeof POPUP_OPERATIONS)[PopupAction]['response']>;

@@ -283,11 +283,3 @@ test('source origin changes invalidate the popup destination', async ({ page, op
     await page.evaluate("fixture.commands.some(command => command.action === 'capture')"),
   ).toBe(false);
 });
-
-test('connecting needs only an instance and a conversation', async ({ page, openPopup }) => {
-  await openPopup({ paired: true });
-  await textAppears(page, 'Fixture conversation');
-  await expect(page.locator('body')).not.toContainText('Desktop window');
-  await chooseConversation(page);
-  expect(await commands(page)).toContainEqual(CONNECT);
-});

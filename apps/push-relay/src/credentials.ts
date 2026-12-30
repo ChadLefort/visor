@@ -5,7 +5,7 @@ const CHALLENGE_LIFETIME_S = 5 * 60;
 
 const encoder = new TextEncoder();
 
-export const toBase64Url = (bytes: Uint8Array) =>
+const toBase64Url = (bytes: Uint8Array) =>
   bytes.toBase64({ alphabet: 'base64url', omitPadding: true });
 
 const fromBase64Url = (text: string) => Uint8Array.fromBase64(text, { alphabet: 'base64url' });

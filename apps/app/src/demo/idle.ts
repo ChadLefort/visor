@@ -16,53 +16,40 @@ const isIdle = async (app: Application) => {
 
 type Deadline = { ms: number; message: string };
 
-export const demoUntil = (app: Application, reached: () => Promise<boolean>, deadline?: Deadline) =>
-  new Promise<void>((resolve, reject) => {
-    let checking = false;
-    let again = false;
-    let settled = false;
+export const demoUntil = async (
+  app: Application,
+  reached: () => Promise<boolean>,
+  deadline?: Deadline,
+) => {
+  let changed = Promise.withResolvers<void>();
+  let expired = false;
 
-    const settle = (outcome: () => void) => {
-      if (settled) return;
-
-      settled = true;
-      clearTimeout(timer);
-      observation.detach();
-      outcome();
-    };
-
-    const check = async () => {
-      if (checking) {
-        again = true;
-
-        return;
-      }
-
-      checking = true;
-
-      try {
-        do {
-          again = false;
-
-          if (await reached()) {
-            settle(resolve);
-
-            return;
-          }
-        } while (again && !settled);
-      } catch (error) {
-        settle(() => reject(error));
-      } finally {
-        checking = false;
-      }
-    };
-
-    const observation = app.harness.observeCommits({ advance: () => void check(), end: () => {} });
-
-    const timer =
-      deadline && setTimeout(() => settle(() => reject(new Error(deadline.message))), deadline.ms);
-
-    void check();
+  const observation = app.harness.observeCommits({
+    advance: () => changed.resolve(),
+    end: () => {},
   });
+
+  const timer =
+    deadline &&
+    setTimeout(() => {
+      expired = true;
+      changed.resolve();
+    }, deadline.ms);
+
+  try {
+    while (true) {
+      changed = Promise.withResolvers();
+
+      if (await reached()) return;
+
+      if (expired) throw new Error(deadline?.message);
+
+      await changed.promise;
+    }
+  } finally {
+    clearTimeout(timer);
+    observation.detach();
+  }
+};
 
 export const demoIdle = (app: Application) => demoUntil(app, () => isIdle(app));

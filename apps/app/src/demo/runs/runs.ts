@@ -39,30 +39,6 @@ export const RUNS = [
   },
 ];
 
-const JOBS = {
-  jobs: [
-    {
-      databaseId: 71,
-      name: 'verify',
-      status: 'completed',
-      conclusion: 'failure',
-      url: `https://github.com/${DEMO_REPO}/actions/runs/9001/job/71`,
-      steps: [
-        { name: 'Set up job', status: 'completed', conclusion: 'success' },
-        { name: 'Install', status: 'completed', conclusion: 'success' },
-        { name: 'Test', status: 'completed', conclusion: 'failure' },
-      ],
-    },
-    {
-      databaseId: 72,
-      name: 'lint',
-      status: 'completed',
-      conclusion: 'success',
-      steps: [{ name: 'Lint', status: 'completed', conclusion: 'success' }],
-    },
-  ],
-};
-
 export const DEMO_GITHUB_JOBS: Record<number, DemoJob> = {
   71: {
     name: 'verify',
@@ -92,8 +68,21 @@ export const DEMO_GITHUB_JOBS: Record<number, DemoJob> = {
   },
 };
 
+const JOBS = Object.entries(DEMO_GITHUB_JOBS).map(([id, { name, steps }]) => ({
+  databaseId: Number(id),
+  name,
+  status: 'completed',
+  conclusion: steps.at(-1)?.conclusion,
+  url: `https://github.com/${DEMO_REPO}/actions/runs/9001/job/${id}`,
+  steps: steps.map((step) => ({
+    name: step.name,
+    status: 'completed',
+    conclusion: step.conclusion,
+  })),
+}));
+
 export const runDetail = (runs: typeof RUNS, id: number) => {
   const run = runs.find((item) => item.databaseId === id) ?? runs[0];
 
-  return { ...run, ...JOBS };
+  return { ...run, jobs: JOBS };
 };

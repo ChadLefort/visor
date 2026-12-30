@@ -72,7 +72,7 @@ test('only the exact extension popup can issue commands', async () => {
     await worker.handle({ action: 'discover', origin: 'http://localhost:3141' }, f.popup),
   ).toEqual({
     ok: true,
-    conversations: [{ origin: 'http://localhost:3141', key: 'chat:1', title: 'Conversation' }],
+    conversations: [{ key: 'chat:1', title: 'Conversation' }],
   });
   f.state.granted = false;
   expect(

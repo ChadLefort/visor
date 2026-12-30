@@ -46,8 +46,9 @@ const dimension = z.number().check(z.minimum(1), z.maximum(EXTENSION_PICK_LIMITS
 
 export const ExtensionConversationSchema = z.object({ key, title: label });
 
-// oxlint-disable-next-line visor/comments -- Chrome host permissions can't express ranges
-// Chrome host permissions match a host by name, not by range, so the extension asks for these alone.
+export type ExtensionConversation = z.infer<typeof ExtensionConversationSchema>;
+
+// oxlint-disable-next-line visor/comments -- Chrome host permissions match a host by name, not by range, so the extension asks for these alone
 export const EXTENSION_LOOPBACK_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
 
 export const ExtensionOriginSchema = z.string().check(

@@ -1,11 +1,10 @@
 import { BUILT_IN_THEMES, readablePalette } from '@visor/shared/appearance/themes';
-
-import { SHIKI_THEMES } from './shiki-themes';
+import { bundledThemes } from 'shiki/themes';
 
 export const codeThemes = () =>
   Promise.all(
     BUILT_IN_THEMES.map(async (theme) => {
-      const { default: syntax } = await SHIKI_THEMES[theme.syntax]();
+      const { default: syntax } = await bundledThemes[theme.syntax]();
 
       return {
         ...syntax,

@@ -363,14 +363,6 @@ export const createBackend = (
   const conversations = (origin: string, id?: string) =>
     authenticated('conversations', { origin }, { pairingId: id });
 
-  const discover = async (origin: string, id?: string) => {
-    const result = await conversations(origin, id);
-
-    return {
-      conversations: result.conversations.map((conversation) => ({ ...conversation, origin })),
-    };
-  };
-
   const destination = async (origin: string, key: string, id: string) => {
     const result = await conversations(origin, id);
     const conversation = result.conversations.find((item) => item.key === key);
@@ -446,7 +438,7 @@ export const createBackend = (
     assertPairing,
     pairingAuthority,
     instances,
-    discover,
+    conversations,
     destination,
     capture,
     registerControl: async (

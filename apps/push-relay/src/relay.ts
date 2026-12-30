@@ -14,6 +14,7 @@ import type {
   AppAttestChallenge,
   AppAttestCredential,
 } from '@visor/shared/notifications/push';
+import { SignJWT } from 'jose';
 import * as z from 'zod/mini';
 
 import { APPLE_APP_ATTESTATION_ROOT, verifyAttestation } from './app-attest';
@@ -24,7 +25,6 @@ import {
   credentialIsValid,
   mac,
   sha256,
-  toBase64Url,
 } from './credentials';
 
 type RateLimit = { limit: (options: { key: string }) => Promise<{ success: boolean }> };
@@ -77,8 +77,6 @@ const TOKEN_REUSE_MS = 50 * 60_000;
 const APNS_TIMEOUT_MS = 10_000;
 
 const encoder = new TextEncoder();
-
-const encodeJson = (value: unknown) => toBase64Url(encoder.encode(JSON.stringify(value)));
 
 const pemToDer = (pem: string) =>
   Uint8Array.fromBase64(
@@ -155,19 +153,9 @@ const createTokenCache = (now: () => number) => {
         ['sign'],
       );
 
-      const unsigned = `${encodeJson({ alg: 'ES256', kid: config.keyId })}.${encodeJson({
-        iss: config.teamId,
-        iat: Math.floor(time / 1000),
-      })}`;
-
-      // Web Crypto ECDSA returns raw IEEE P1363 (r || s), which JWS ES256 expects.
-      const signature = await crypto.subtle.sign(
-        { name: 'ECDSA', hash: 'SHA-256' },
-        cryptoKey,
-        encoder.encode(unsigned),
-      );
-
-      const token = `${unsigned}.${toBase64Url(new Uint8Array(signature))}`;
+      const token = await new SignJWT({ iss: config.teamId, iat: Math.floor(time / 1000) })
+        .setProtectedHeader({ alg: 'ES256', kid: config.keyId })
+        .sign(cryptoKey);
 
       cached = {
         key: config.key,

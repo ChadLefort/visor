@@ -18,9 +18,11 @@ const workspaceDirectories = await Promise.all(
   ),
 );
 
-// oxlint-disable-next-line visor/comments -- Bun reads bunfig.toml only from the directory it runs in
-// Bun reads bunfig.toml only where it runs, so each place someone runs `bun test` from needs its
-// own. tooling isn't a workspace, but holds the repository's own tests.
+// oxlint-disable-next-line visor/comments -- a run without the guard deletes real settings
+// Bun reads bunfig.toml only from the directory it runs in, so each place someone runs `bun test`
+// from needs its own. Without it tests skip the guard and run against the real home directory: on
+// 2026-11-11 a run like that deleted the real ~/.claude and ~/.codex. tooling isn't a workspace, but
+// holds the repository's own tests.
 const directories = ['.', 'tooling', ...workspaceDirectories.flat()];
 
 test.each(directories)('%s preloads the test guard', async (directory) => {

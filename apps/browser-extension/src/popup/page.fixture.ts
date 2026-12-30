@@ -101,7 +101,7 @@ const fakeChrome = (options: PopupOptions) => `
       ] };
       if (command.action === 'discover') {
         const titles = options.conversations || [command.origin === desktop.origin ? binding.title : command.origin === 'https://tower.example' ? 'Tower conversation' : 'iMac conversation'];
-        const reply = { ok: true, conversations: titles.map((title, index) => ({ origin: command.origin, key: index === 0 ? binding.key : 'conversation-' + index, title })) };
+        const reply = { ok: true, conversations: titles.map((title, index) => ({ key: index === 0 ? binding.key : 'conversation-' + index, title })) };
         if (options.pending || fixture.holdDiscovery) return new Promise(resolve => { fixture.finishDiscovery = () => resolve(reply); });
         return reply;
       }

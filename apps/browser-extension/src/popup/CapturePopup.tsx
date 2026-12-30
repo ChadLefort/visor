@@ -177,13 +177,13 @@ const CaptureDestination: FC<CaptureDestinationProps> = ({ capture, pairedOrigin
           key={origin}
           conversations={conversations.conversations}
           disabled={busy || !source}
-          connect={(target) => {
+          connect={(key) => {
             if (source) {
               command({
                 action: 'connect',
                 tabId: source.tabId,
-                origin: target.origin,
-                key: target.key,
+                origin,
+                key,
               });
             }
           }}

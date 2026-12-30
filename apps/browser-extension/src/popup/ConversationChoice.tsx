@@ -1,4 +1,7 @@
-import type { ExtensionInstance } from '@visor/shared/browser/browser-extension';
+import type {
+  ExtensionConversation,
+  ExtensionInstance,
+} from '@visor/shared/browser/browser-extension';
 import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
 import { ChevronsUpDown } from 'lucide-react';
 import { useState } from 'react';
@@ -16,7 +19,6 @@ import {
   SelectValue,
 } from 'react-aria-components';
 
-import type { DiscoveredConversation } from '../popup-protocol';
 import { conversationTitle } from '../protocol';
 
 const AVAILABILITY = {
@@ -108,7 +110,7 @@ export const InstanceChoice: FC<InstanceChoiceProps> = ({
 );
 
 type ConversationRadiosProps = {
-  conversations: DiscoveredConversation[];
+  conversations: ExtensionConversation[];
   value: string;
   disabled: boolean;
   onChange: (key: string) => void;
@@ -144,9 +146,9 @@ const ConversationRadios: FC<ConversationRadiosProps> = ({
 );
 
 type ConversationChoiceProps = {
-  conversations: DiscoveredConversation[];
+  conversations: ExtensionConversation[];
   disabled: boolean;
-  connect: (target: DiscoveredConversation) => void;
+  connect: (key: string) => void;
 };
 
 export const ConversationChoice: FC<ConversationChoiceProps> = ({
@@ -177,7 +179,7 @@ export const ConversationChoice: FC<ConversationChoiceProps> = ({
         className="button button-primary"
         isDisabled={disabled || !target}
         onPress={() => {
-          if (target) connect(target);
+          if (target) connect(target.key);
         }}
       >
         Use conversation

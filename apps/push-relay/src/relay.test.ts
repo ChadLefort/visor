@@ -10,6 +10,7 @@ import {
   RELAY_CREDENTIAL,
 } from '@visor/shared/notifications/push';
 import type { ApnsEnvironment } from '@visor/shared/notifications/push';
+import { jwtVerify } from 'jose';
 
 import { createTestAuthority } from './app-attest.fixture';
 import { credentialFor } from './credentials';
@@ -88,12 +89,6 @@ const alertTo = async (token: string, extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
-const fromBase64Url = (value: string) => {
-  const padded = value.replaceAll('-', '+').replaceAll('_', '/');
-
-  return Buffer.from(padded, 'base64');
-};
-
 const content = {
   runs: [
     {
@@ -135,7 +130,7 @@ const placeholder = {
 const requestUrl = (input: RequestInfo | URL) =>
   typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
 
-const recordingApple = () => {
+const recordingApple = (respond = () => new Response('', { status: 200 })) => {
   const sent: { url: string; headers: Headers; body: unknown }[] = [];
 
   return {
@@ -147,29 +142,18 @@ const recordingApple = () => {
         body: JSON.parse(typeof init?.body === 'string' ? init.body : ''),
       });
 
-      return new Response('', { status: 200 });
+      return respond();
     }) as typeof fetch,
   };
 };
 
 it('signs ES256 provider tokens, routes by environment, and forwards Apple responses', async () => {
   const { env, publicKey } = await makeSigningEnv();
-  const sent: { url: string; headers: Headers; body: string }[] = [];
   let time = Date.parse('2026-11-26T18:00:00Z');
   let nextResponse = () => new Response('', { status: 200 });
 
-  const handler = createRelayHandler({
-    now: () => time,
-    fetch: (async (input, init) => {
-      sent.push({
-        url: requestUrl(input),
-        headers: new Headers(init?.headers),
-        body: typeof init?.body === 'string' ? init.body : '',
-      });
-
-      return nextResponse();
-    }) as typeof fetch,
-  });
+  const { sent, fetch } = recordingApple(() => nextResponse());
+  const handler = createRelayHandler({ now: () => time, fetch });
 
   const token = 'ab'.repeat(32);
 
@@ -194,25 +178,10 @@ it('signs ES256 provider tokens, routes by environment, and forwards Apple respo
   expect(collapsed).toMatch(/^[\da-f]{64}$/);
 
   const bearer = sent[0]?.headers.get('authorization')?.replace(/^bearer /, '') ?? '';
-  const [header, claims, signature] = bearer.split('.');
+  const verified = await jwtVerify(bearer, publicKey, { currentDate: new Date(time) });
 
-  expect(JSON.parse(fromBase64Url(header ?? '').toString())).toEqual({
-    alg: 'ES256',
-    kid: 'ABC123DEFG',
-  });
-  expect(JSON.parse(fromBase64Url(claims ?? '').toString())).toEqual({
-    iss: 'N4VK8ABGJL',
-    iat: time / 1000,
-  });
-
-  const verified = await crypto.subtle.verify(
-    { name: 'ECDSA', hash: 'SHA-256' },
-    publicKey,
-    fromBase64Url(signature ?? ''),
-    new TextEncoder().encode(`${header}.${claims}`),
-  );
-
-  expect(verified).toBe(true);
+  expect(verified.protectedHeader).toEqual({ alg: 'ES256', kid: 'ABC123DEFG' });
+  expect(verified.payload).toEqual({ iss: 'N4VK8ABGJL', iat: time / 1000 });
 
   time += 10_000;
   nextResponse = () =>

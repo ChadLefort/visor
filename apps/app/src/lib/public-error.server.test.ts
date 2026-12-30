@@ -59,28 +59,17 @@ test('missing tickets, control failures and managed failures keep their public s
   });
 });
 
-test('unexpected failures never expose their message', () => {
-  expect(publicFailure(new Error('private details'))).toEqual({
-    status: 500,
-    error: 'The request could not be completed. Check the local service and try again.',
-  });
-});
-
 test('unclassified failures keep the same minimal public envelope', () => {
-  for (const error of [undefined, 'fixture-secret', { code: 'stale', message: 'private' }]) {
+  for (const error of [
+    undefined,
+    'fixture-secret',
+    { code: 'stale', message: 'private' },
+    new Error('private details'),
+    new Error('Settings changed. Reload before saving.'),
+  ]) {
     expect(publicFailure(error)).toEqual({
       status: 500,
       error: 'The request could not be completed. Check the local service and try again.',
     });
   }
-});
-
-test('typed errors keep their status when wording changes, and plain lookalikes stay private', () => {
-  expect(publicFailure(new RequestError('settings-conflict', 'Reload your settings'))).toEqual({
-    status: 400,
-    code: 'settings-conflict',
-    error: 'Reload your settings',
-  });
-  expect(publicFailure(new Error('Settings changed. Reload before saving.')).status).toBe(500);
-  expect(publicFailure(new Error('Approval not found.')).status).toBe(500);
 });

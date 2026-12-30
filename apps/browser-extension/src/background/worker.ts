@@ -216,7 +216,7 @@ const popupHandlers = (
       return { ok: true, pairing: null };
     },
     instances: async () => ({ ok: true, instances: await backend.instances() }),
-    discover: async ({ origin }) => ({ ok: true, ...(await backend.discover(origin)) }),
+    discover: async ({ origin }) => ({ ok: true, ...(await backend.conversations(origin)) }),
     status: ({ tabId }) => withState(tabId),
     'set-control': async ({ tabId, enabled }) => {
       await control.set(tabId, enabled);
