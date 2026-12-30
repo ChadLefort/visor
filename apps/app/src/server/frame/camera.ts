@@ -58,7 +58,7 @@ export const cameraCards = (layout: FrameLayout): CameraCard[] => {
 type FrameCameraSink = { send: (event: FrameCameraEvent) => void; end: () => void };
 
 export type FrameCamerasOptions = {
-  source?: FrameCameraSource;
+  source: FrameCameraSource;
   allowed: (entity: string) => boolean | Promise<boolean>;
 };
 
@@ -183,10 +183,6 @@ export const createFrameCameras = ({ source, allowed }: FrameCamerasOptions) => 
   };
 
   const check = async (entity: string) => {
-    if (!source) {
-      throw new RequestError('unavailable', 'Connect Home Assistant first.');
-    }
-
     if (!(await allowed(entity))) {
       throw new RequestError('not-found', 'That camera is not on the frame.');
     }

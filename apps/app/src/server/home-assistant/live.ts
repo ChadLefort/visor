@@ -528,3 +528,5 @@ export const createHomeAssistantLive = (options: LiveOptions) => {
 };
 
 export type HomeAssistantLive = ReturnType<typeof createHomeAssistantLive>;
+
+export type HomeEntities = Pick<HomeAssistantLive, 'entities' | 'registry'>;

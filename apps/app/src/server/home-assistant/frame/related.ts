@@ -1,20 +1,14 @@
 import type { FrameEntity } from '@visor/frame-shared/wire/frame';
 
-import type { LiveEntity } from '../live';
+import type { HomeEntities, LiveEntity } from '../live';
 import { deviceEntities } from '../registry';
-import type { Registry } from '../registry';
 import { kindOf } from './domains';
 import { entityName } from './entity';
 import { number, percent } from './values';
 
-export type RelatedHome = {
-  entities: () => ReadonlyMap<string, LiveEntity>;
-  registry: () => Registry;
-};
-
 const MEMBERS = 12;
 
-const powerSensor = (switchId: string, home: RelatedHome) =>
+const powerSensor = (switchId: string, home: HomeEntities) =>
   deviceEntities(home.registry(), switchId, ['sensor'])
     .map(({ id }) => id)
     .find((id) => home.entities().get(id)?.attributes.device_class === 'power');
@@ -33,7 +27,7 @@ const tracker = (entity: LiveEntity) => {
   return typeof source === 'string' && source ? source : undefined;
 };
 
-export const relatedIds = (entityId: string, home: RelatedHome): string[] => {
+export const relatedIds = (entityId: string, home: HomeEntities): string[] => {
   const kind = kindOf(entityId);
 
   if (kind !== 'switch' && kind !== 'scene' && kind !== 'person') return [];
@@ -52,7 +46,7 @@ export const relatedIds = (entityId: string, home: RelatedHome): string[] => {
 export const relatedFields = (
   entityId: string,
   entity: LiveEntity,
-  home: RelatedHome,
+  home: HomeEntities,
 ): Partial<FrameEntity> => {
   const entities = home.entities();
 

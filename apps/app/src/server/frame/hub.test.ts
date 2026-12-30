@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'bun:test';
 
 import { DEFAULT_FRAME_LAYOUT, FrameEventNames } from '@visor/frame-shared/wire/frame';
-import type { FrameToday } from '@visor/frame-shared/wire/frame';
+import type { FrameToday, FrameVoice } from '@visor/frame-shared/wire/frame';
+import { NO_FRAME_SERVERS } from '@visor/frame-shared/wire/servers';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 
@@ -239,6 +240,17 @@ describe('frame hub', () => {
 test('Today goes out without the weather while Home Assistant hangs', async () => {
   const nothing = async () => {};
 
+  const unasked = async () => {
+    throw new Error('Today asked for something it doesn’t show.');
+  };
+
+  const quiet = <T>(value: T) => ({
+    snapshot: () => value,
+    subscribe: () => () => {},
+    refresh: () => {},
+    close: () => {},
+  });
+
   const frame = createFrame({
     secrets: createMemorySecretRows(),
     lan: () => undefined,
@@ -264,6 +276,42 @@ test('Today goes out without the weather while Home Assistant hangs', async () =
       read: async () => ({ id: 'one-dark', name: 'One Dark', scheme: 'dark', tokens: {} }),
       watch: () => () => {},
     },
+    home: () => ({
+      ...quiet({ connected: false, areas: [], entities: [] }),
+      call: unasked,
+      map: unasked,
+      sensorRange: unasked,
+      mediaQueue: unasked,
+      mediaArt: unasked,
+      upkeep: unasked,
+      catalog: unasked,
+    }),
+    voice: () => ({
+      ...quiet<FrameVoice>({ phase: 'idle', at: new Date(CLOCK.now).toISOString() }),
+      satellites: () => [],
+    }),
+    forecast: () => quiet({ hourly: [], daily: [] }),
+    history: () => quiet({}),
+    servers: quiet(NO_FRAME_SERVERS),
+    photos: {
+      configured: async () => false,
+      albums: unasked,
+      assets: unasked,
+      recent: unasked,
+      photo: unasked,
+      facesRefused: () => false,
+      searchRefused: () => false,
+    },
+    camera: { config: unasked, offer: unasked },
+    cameraEvents: () => ({
+      ...quiet(Promise.resolve([])),
+      onRing: () => () => {},
+      today: unasked,
+      quiet: () => {},
+    }),
+    calendar: { read: unasked, calendars: unasked },
+    listen: unasked,
+    unlisten: () => {},
     timeZone: () => CLOCK.timeZone,
     appDirectory: '',
   });

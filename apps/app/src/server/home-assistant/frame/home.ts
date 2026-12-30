@@ -12,11 +12,11 @@ import type {
 import { RequestError } from '@visor/shared/responses';
 
 import { createPromiseCache } from '~/server/cache/promises';
-import { decodePng } from '~/server/images/png';
+import { readPixels } from '~/server/images/png';
 
 import type { HomeAssistantClient } from '../client';
 import type { HomeAssistantLive, LiveChange } from '../live';
-import { areaIcon, mdiIcon } from './area-icons';
+import { mdiIcon } from './area-icons';
 import { checkCall, createConfirmations, homeServiceCall } from './call';
 import { isSensitive, kindOf, optionKindOf } from './domains';
 import { entityName, frameEntity, shortName } from './entity';
@@ -74,7 +74,7 @@ const readSnapshot = ({ live, pinned, areaIcons, cameras }: FrameHomeOptions): F
   return {
     connected: live.connected(),
     areas: areaIds.map((id) => {
-      const icon = areaIcon(areaIcons?.()[id], live.areaIcon(id));
+      const icon = areaIcons?.()[id] ?? mdiIcon(live.areaIcon(id));
 
       return { id, name: live.areas().get(id) ?? id, ...(icon ? { icon } : {}) };
     }),
@@ -197,6 +197,8 @@ const pinnedOf = (
   }
 };
 
+const MAP_PIXELS = 4096 * 4096;
+
 const createVacuumMaps = (options: FrameHomeOptions) => {
   const maps = new Map<string, DrawnMap>();
 
@@ -215,7 +217,9 @@ const createVacuumMaps = (options: FrameHomeOptions) => {
     if (kept?.map.version === image.state) return kept;
 
     const drawn = vacuumMap(
-      decodePng(await options.client.image(imageId, signal)),
+      await readPixels(
+        new Bun.Image(await options.client.image(imageId, signal), { maxPixels: MAP_PIXELS }),
+      ),
       image.attributes,
       roomAreas(vacuumId, options.live.registry()),
       image.state.slice(0, 80),

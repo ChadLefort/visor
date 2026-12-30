@@ -153,25 +153,7 @@ export const frameNeeds = (
   ).map((view) => frameNeed(view, members));
 };
 
-type Occurrence = { key: string; title: string; start: string; end: string };
-
-const timedEvents = (dashboard: Dashboard): Occurrence[] => {
-  const sources = dashboard.upcoming;
-
-  if (!sources || !viewOn('calendar', sidebarLayout(dashboard.sidebar).off)) return [];
-
-  return [
-    ...sources.events.map((event) => ({ source: 'pi', event })),
-    ...sources.home.map((event) => ({ source: 'home-assistant', event })),
-    ...(sources.google ?? []).map((event) => ({ source: 'google', event })),
-  ].flatMap(({ source, event: { id, title, time } }) =>
-    time.kind === 'timed'
-      ? [{ key: `${source}:${id}`, title, start: time.start, end: time.end }]
-      : [],
-  );
-};
-
-const instant = (at: string | number) => new Date(at).toISOString();
+const instant = (at: number) => new Date(at).toISOString();
 
 const LINK = /\b(?:https?:\/\/|www\.)[^\s<>"'()[\]]+/gi;
 const PASSCODE = /\b(pass(?:code|word))\s*:\s*\S+/gi;
@@ -215,21 +197,23 @@ const events = (dashboard: Dashboard, clock: Clock): FrameToday['events'] =>
     }));
 
 const tomorrow = (dashboard: Dashboard, { now, timeZone }: Clock) => {
-  const day = dayOf(dayStart(dayOf(now, timeZone), timeZone, 1), timeZone);
+  const day = dayStart(dayOf(now, timeZone), timeZone, 1);
 
-  const [first] = timedEvents(dashboard)
-    .filter((event) => dayOf(Date.parse(event.start), timeZone) === day)
-    .sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
-
-  return (
-    first && {
-      id: clip(first.key, 200),
-      title: clip(first.title, TITLE),
-      start: instant(first.start),
-      end: instant(first.end),
-      allDay: false,
-    }
-  );
+  return todayEvents(calendarInput(dashboard, { now: day, timeZone }))
+    .flatMap(({ id, title, start, end }) =>
+      start === undefined || end === undefined
+        ? []
+        : [
+            {
+              id: clip(id, 200),
+              title: clip(title, TITLE),
+              start: instant(start),
+              end: instant(end),
+              allDay: false,
+            },
+          ],
+    )
+    .at(0);
 };
 
 type Todo = NonNullable<Dashboard['todos']>[number];

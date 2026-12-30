@@ -154,15 +154,3 @@ test("draws a system's logo as the instance's letter, and keeps a link the repor
     'See [the test chamber](https://aperture.example.test/chamber-19) first.',
   );
 });
-
-test('a frame from before reports reads one as an answer of its own', async () => {
-  const view = await frameView(chat, [report('r1', GLADOS, 'GLaDOS', 'Done.')]);
-
-  const older = z.object({
-    messages: z.array(
-      z.object({ id: z.string(), from: z.enum(['owner', 'visor']), text: z.string() }),
-    ),
-  });
-
-  expect(z.parse(older, view).messages).toEqual([{ id: 'r1', from: 'visor', text: 'Done.' }]);
-});

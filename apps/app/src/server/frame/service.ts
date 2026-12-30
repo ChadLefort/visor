@@ -2,7 +2,7 @@ import { getLogger } from '@logtape/logtape';
 import type { FrameVacuumMap, FrameVacuumUpkeep } from '@visor/frame-shared/devices/vacuum';
 import type { FrameIconName } from '@visor/frame-shared/icons/icons';
 import type { FrameAuthorities } from '@visor/frame-shared/wire/authorities';
-import type { FrameCameraChange, FrameRing } from '@visor/frame-shared/wire/camera';
+import type { FrameCameraChange } from '@visor/frame-shared/wire/camera';
 import type {
   FrameMediaQueue,
   FrameSensorDays,
@@ -35,14 +35,12 @@ import type {
   FrameVoice,
   FrameWeather,
 } from '@visor/frame-shared/wire/frame';
-import { NO_FRAME_SERVERS } from '@visor/frame-shared/wire/servers';
 import type { FrameServers } from '@visor/frame-shared/wire/servers';
 import type { CalendarView } from '@visor/shared/calendar/calendar-view';
 import { ARCHIVED_KEYS_MAX } from '@visor/shared/chats/archive';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Message } from '@visor/shared/chats/transcript';
 import type { Dashboard } from '@visor/shared/home/dashboard';
-import { CONNECTOR_SETTINGS } from '@visor/shared/integrations/connector-settings';
 import type { LinkMember } from '@visor/shared/link/link';
 import { dayOf, dayStart } from '@visor/shared/needs-you/needs-you-calendar';
 import { RequestError } from '@visor/shared/responses';
@@ -104,27 +102,27 @@ export type FrameHomeSource = {
   ) => Promise<{ bytes: Uint8Array<ArrayBuffer>; type: string }>;
   upkeep: (vacuumId: string) => Promise<FrameVacuumUpkeep>;
   catalog: (signal?: AbortSignal) => Promise<FrameEntityCatalog>;
-  close?: () => void;
+  close: () => void;
 };
 
 export type FrameVoiceSource = {
   snapshot: () => FrameVoice;
-  satellites?: () => string[];
+  satellites: () => string[];
   subscribe: (listener: () => void) => () => void;
-  close?: () => void;
+  close: () => void;
 };
 
 export type FrameHistorySource = {
   snapshot: () => FrameHistory;
   subscribe: (listener: () => void) => () => void;
   refresh: () => void;
-  close?: () => void;
+  close: () => void;
 };
 
 export type FrameForecastSource = {
   snapshot: () => FrameForecast;
   subscribe: (listener: () => void) => () => void;
-  close?: () => void;
+  close: () => void;
 };
 
 export type FrameServersSource = {
@@ -140,8 +138,8 @@ export type FramePhotoLibrary = {
   assets: (albumId: string, signal?: AbortSignal) => Promise<FramePhotoList>;
   recent: (signal?: AbortSignal) => Promise<FramePhotoList>;
   photo: (assetId: string, signal?: AbortSignal, ifNoneMatch?: string | null) => Promise<Response>;
-  facesRefused?: () => boolean;
-  searchRefused?: () => boolean;
+  facesRefused: () => boolean;
+  searchRefused: () => boolean;
 };
 
 export type AreaIcons = Readonly<Record<string, FrameIconName>>;
@@ -160,21 +158,21 @@ export type FrameDependencies = {
   messages: (key: string) => Promise<readonly Message[]>;
   instances: () => readonly LinkMember[];
   operations: FrameOperations;
-  listen?: (chat: string) => Promise<FrameListening>;
-  unlisten?: (chat: string) => void;
-  home?: (
+  listen: (chat: string) => Promise<FrameListening>;
+  unlisten: (chat: string) => void;
+  home: (
     pinned: () => string[],
     areaIcons: () => AreaIcons,
     cameras: () => string[],
   ) => FrameHomeSource;
-  voice?: () => FrameVoiceSource;
-  forecast?: () => FrameForecastSource;
-  history?: (entities: () => string[]) => FrameHistorySource;
-  photos?: FramePhotoLibrary;
-  servers?: FrameServersSource;
-  camera?: FrameCameraSource;
-  cameraEvents?: (cards: () => Promise<CameraCard[]>) => FrameCameraEventsSource;
-  calendar?: FrameCalendarReader;
+  voice: () => FrameVoiceSource;
+  forecast: () => FrameForecastSource;
+  history: (entities: () => string[]) => FrameHistorySource;
+  photos: FramePhotoLibrary;
+  servers: FrameServersSource;
+  camera: FrameCameraSource;
+  cameraEvents: (cards: () => Promise<CameraCard[]>) => FrameCameraEventsSource;
+  calendar: FrameCalendarReader;
   theme: { read: () => Promise<FrameTheme>; watch: (changed: () => void) => () => void };
   timeZone: () => string;
   appDirectory: string;
@@ -184,11 +182,6 @@ const MINUTE = 60_000;
 
 const ALBUM_REFRESH_MS = 15 * MINUTE;
 const WEATHER_WAIT_MS = 2000;
-const NO_HOME: FrameHome = { connected: false, areas: [], entities: [] };
-const NO_HOME_ASSISTANT = 'Connect Home Assistant in Connectors first.';
-// A fixed time, so an idle reading doesn't look like a change.
-const IDLE_VOICE: FrameVoice = { phase: 'idle', at: new Date(0).toISOString() };
-const NO_FORECAST: FrameForecast = { hourly: [], daily: [] };
 
 const every = (ms: number, changed: () => void) => {
   const timer = setInterval(changed, ms);
@@ -199,28 +192,27 @@ const every = (ms: number, changed: () => void) => {
 const sourceKey = (source: FramePhotoSource) =>
   source.kind === 'album' ? `album:${source.id}` : source.kind;
 
-const createPhotoReader = (library: FramePhotoLibrary | undefined, now: () => number) => {
+const createPhotoReader = (library: FramePhotoLibrary) => {
   const held = createPromiseCache<string, Omit<FramePhotos, 'seconds' | 'order'>>({
     ttlMs: ALBUM_REFRESH_MS,
-    now,
   });
 
-  const load = async (photos: FramePhotoLibrary, source: FramePhotoSource) => {
+  const load = async (source: FramePhotoSource) => {
     if (source.kind === 'recent') {
-      return { album: FRAME_RECENT_PHOTOS_NAME, photos: await photos.recent() };
+      return { album: FRAME_RECENT_PHOTOS_NAME, photos: await library.recent() };
     }
 
-    const [albums, assets] = await Promise.all([photos.albums(), photos.assets(source.id)]);
+    const [albums, assets] = await Promise.all([library.albums(), library.assets(source.id)]);
     const name = albums.find((entry) => entry.id === source.id)?.name;
 
     return { ...(name ? { album: name } : {}), photos: assets };
   };
 
   const read = (source: FramePhotoSource | undefined) => {
-    if (!source || !library) return Promise.resolve({ photos: [] });
+    if (!source) return Promise.resolve({ photos: [] });
 
     return held.read(sourceKey(source), () =>
-      load(library, source).then(({ photos, ...named }) => ({
+      load(source).then(({ photos, ...named }) => ({
         ...named,
         photos: photos.map(({ id, focus }) => ({ id, ...(focus ? { focus } : {}) })),
       })),
@@ -238,19 +230,18 @@ type Parts = {
   dependencies: FrameDependencies;
   settings: FrameSettingsStore;
   photos: ReturnType<typeof createPhotoReader>;
-  home?: FrameHomeSource;
-  voice?: FrameVoiceSource;
-  forecast?: FrameForecastSource;
-  history?: FrameHistorySource;
-  cameraEvents?: FrameCameraEventsSource;
+  home: FrameHomeSource;
+  voice: FrameVoiceSource;
+  forecast: FrameForecastSource;
+  history: FrameHistorySource;
+  cameraEvents: FrameCameraEventsSource;
   answers: ReturnType<typeof createAnswerCache>;
   linked: ReturnType<typeof createLinkedReader>;
-  now: () => number;
 };
 
-const clockOf = ({ dependencies, now }: Parts) => ({
-  now: now(),
-  timeZone: dependencies.timeZone(),
+const clockOf = ({ timeZone }: FrameDependencies) => ({
+  now: Date.now(),
+  timeZone: timeZone(),
 });
 
 // oxlint-disable-next-line visor/comments -- a linked instance can be asleep or gone
@@ -273,7 +264,7 @@ const createLinkedReader = (linked: FrameDependencies['linked']) => {
 };
 
 const needsOf = (parts: Parts, dashboard: Dashboard, linked: LinkedNeedsNow) => {
-  const clock = clockOf(parts);
+  const clock = clockOf(parts.dependencies);
   const tickets = frameNeeds(dashboard, clock, () => [], linked);
 
   const asking = tickets.flatMap(({ source }) =>
@@ -296,7 +287,7 @@ const archivedLinks = async ({ archived }: FrameDependencies, dashboard: Dashboa
 const todaySource = (parts: Parts): FrameSources['today'] => ({
   read: async () => {
     const [dashboard, weather] = await Promise.all([
-      todayDashboard(parts.dependencies, parts.now()),
+      todayDashboard(parts.dependencies, Date.now()),
       within(
         parts.dependencies.weather().catch(() => null),
         WEATHER_WAIT_MS,
@@ -310,7 +301,7 @@ const todaySource = (parts: Parts): FrameSources['today'] => ({
       dashboard,
       weather ?? undefined,
       await needsOf(parts, dashboard, linked),
-      clockOf(parts),
+      clockOf(parts.dependencies),
       linked,
       await archivedLinks(parts.dependencies, dashboard),
     );
@@ -343,25 +334,23 @@ const fromSettings = <K extends 'night' | 'brightness' | 'layout'>(
 
 const createSources = (parts: Parts): FrameSources => {
   const { settings, home, voice, forecast, history, photos, cameraEvents } = parts;
+  const { servers, theme } = parts.dependencies;
 
   return {
     today: todaySource(parts),
     home: {
-      read: () => home?.snapshot() ?? NO_HOME,
+      read: home.snapshot,
       watch: (changed) => {
-        const stopHome = home?.subscribe(changed);
+        const stopHome = home.subscribe(changed);
         const stopSettings = settings.subscribe(changed);
 
         return () => {
-          stopHome?.();
+          stopHome();
           stopSettings();
         };
       },
     },
-    voice: {
-      read: () => voice?.snapshot() ?? IDLE_VOICE,
-      watch: (changed) => voice?.subscribe(changed) ?? (() => {}),
-    },
+    voice: { read: voice.snapshot, watch: voice.subscribe },
     photos: {
       read: async () => {
         const current = await settings.read();
@@ -384,36 +373,30 @@ const createSources = (parts: Parts): FrameSources => {
     },
     night: fromSettings(settings, 'night'),
     brightness: fromSettings(settings, 'brightness'),
-    theme: parts.dependencies.theme,
+    theme,
     layout: fromSettings(settings, 'layout'),
-    weather: {
-      read: () => forecast?.snapshot() ?? NO_FORECAST,
-      watch: (changed) => forecast?.subscribe(changed) ?? (() => {}),
-    },
+    weather: { read: forecast.snapshot, watch: forecast.subscribe },
     history: {
-      read: () => history?.snapshot() ?? {},
+      read: history.snapshot,
       watch: (changed) => {
-        const stopHistory = history?.subscribe(changed);
-        const stopSettings = settings.subscribe(() => history?.refresh());
+        const stopHistory = history.subscribe(changed);
+        const stopSettings = settings.subscribe(history.refresh);
 
         return () => {
-          stopHistory?.();
+          stopHistory();
           stopSettings();
         };
       },
     },
-    servers: {
-      read: () => parts.dependencies.servers?.snapshot() ?? NO_FRAME_SERVERS,
-      watch: (changed) => parts.dependencies.servers?.subscribe(changed) ?? (() => {}),
-    },
+    servers: { read: servers.snapshot, watch: servers.subscribe },
     cameras: {
-      read: () => cameraEvents?.snapshot() ?? [],
+      read: cameraEvents.snapshot,
       watch: (changed) => {
-        const stopCameras = cameraEvents?.subscribe(changed);
-        const stopSettings = settings.subscribe(() => cameraEvents?.refresh());
+        const stopCameras = cameraEvents.subscribe(changed);
+        const stopSettings = settings.subscribe(cameraEvents.refresh);
 
         return () => {
-          stopCameras?.();
+          stopCameras();
           stopSettings();
         };
       },
@@ -436,7 +419,7 @@ const settingsView = async (
   const [current, devices, configured, app, authorities] = await Promise.all([
     parts.settings.read(),
     pairings.list(),
-    parts.dependencies.photos?.configured().catch(() => false) ?? false,
+    parts.dependencies.photos.configured().catch(() => false),
     appUpdates.held(),
     frameAuthorities(parts.dependencies).then(
       ({ authorities }) => authorities,
@@ -467,10 +450,10 @@ const settingsView = async (
     immich: {
       configured,
       ...(current.source ? { source: current.source } : {}),
-      ...(photos?.facesRefused?.() ? { facesRefused: true } : {}),
-      ...(photos?.searchRefused?.() ? { searchRefused: true } : {}),
+      ...(photos.facesRefused() ? { facesRefused: true } : {}),
+      ...(photos.searchRefused() ? { searchRefused: true } : {}),
     },
-    voice: (parts.voice?.satellites?.() ?? []).map((name) => ({ name })),
+    voice: parts.voice.satellites().map((name) => ({ name })),
     lan: Boolean(parts.dependencies.lan()),
     layout: current.layout,
     ...(app ? { app } : {}),
@@ -507,9 +490,8 @@ const ownerActions = (
     },
     rename: (id: string, name: string) => pairings.rename(id, name),
     revoke: (id: string) => pairings.revoke(id),
-    entities: async (signal?: AbortSignal): Promise<FrameEntityCatalog> =>
-      (await home?.catalog(signal)) ?? { connected: false, areas: [], entities: [] },
-    albums: async (signal?: AbortSignal) => (await dependencies.photos?.albums(signal)) ?? [],
+    entities: home.catalog,
+    albums: dependencies.photos.albums,
     uploadApp: async (
       body: ReadableStream<Uint8Array> | null,
       signal: AbortSignal,
@@ -528,13 +510,11 @@ const ownerActions = (
 };
 
 const photoActions = (
-  library: FramePhotoLibrary | undefined,
+  library: FramePhotoLibrary,
   settings: FrameSettingsStore,
   photos: ReturnType<typeof createPhotoReader>,
 ) => ({
   photo: async (id: string, signal?: AbortSignal, ifNoneMatch?: string | null) => {
-    if (!library) throw unavailable(`Connect Immich in ${CONNECTOR_SETTINGS.immich} first.`);
-
     if (!(await photos.shows((await settings.read()).source, id))) {
       throw new RequestError('not-found', 'That photo is not among the frame’s photos.');
     }
@@ -544,10 +524,10 @@ const photoActions = (
   photoChoices: async (signal?: AbortSignal): Promise<FramePhotoChoices> => {
     const [current, connected] = await Promise.all([
       settings.read(),
-      library?.configured().catch(() => false) ?? false,
+      library.configured().catch(() => false),
     ]);
 
-    const albums = connected && library ? await library.albums(signal) : [];
+    const albums = connected ? await library.albums(signal) : [];
 
     return {
       connected,
@@ -564,61 +544,47 @@ const photoActions = (
   },
 });
 
-const homeActions = (home: FrameHomeSource | undefined) => {
-  const connected = () => {
-    if (!home) throw unavailable(NO_HOME_ASSISTANT);
-
-    return home;
-  };
-
-  return {
-    call: (call: FrameHomeCall) => connected().call(call),
-    vacuumMap: (vacuumId: string, signal?: AbortSignal) => connected().map(vacuumId, signal),
-    vacuumUpkeep: (vacuumId: string) => connected().upkeep(vacuumId),
-    sensorRange: (sensorId: string, days: FrameSensorDays) =>
-      connected().sensorRange(sensorId, days),
-    mediaQueue: (speakerId: string) => connected().mediaQueue(speakerId),
-    mediaArt: (speakerId: string, version: string, signal?: AbortSignal) =>
-      connected().mediaArt(speakerId, version, signal),
-  };
-};
+const homeActions = (home: FrameHomeSource) => ({
+  call: home.call,
+  vacuumMap: home.map,
+  vacuumUpkeep: home.upkeep,
+  sensorRange: home.sensorRange,
+  mediaQueue: home.mediaQueue,
+  mediaArt: home.mediaArt,
+});
 
 const cameraActions = (
   settings: ReturnType<typeof createFrameSettings>,
-  cameraEvents: FrameCameraEventsSource | undefined,
+  cameraEvents: FrameCameraEventsSource,
   dependencies: FrameDependencies,
-  now: () => number,
 ) => {
-  const onFrame = (entity: string) => {
+  const requireOnFrame = (entity: string) => {
     if (!settings.cameras().includes(entity)) {
       throw new RequestError('not-found', 'That camera is not on the frame.');
     }
-
-    if (!cameraEvents) throw unavailable(NO_HOME_ASSISTANT);
-
-    return cameraEvents;
   };
 
   return {
     cameraToday: (entity: string) => {
-      const events = onFrame(entity);
-      const timeZone = dependencies.timeZone();
+      requireOnFrame(entity);
 
-      return events.today(entity, dayStart(dayOf(now(), timeZone), timeZone));
+      const { now, timeZone } = clockOf(dependencies);
+
+      return cameraEvents.today(entity, dayStart(dayOf(now, timeZone), timeZone));
     },
     changeCamera: async (entity: string, change: FrameCameraChange) => {
-      const events = onFrame(entity);
+      requireOnFrame(entity);
 
       if (change.ring !== undefined) await settings.cameraRing(entity, change.ring);
 
-      if (change.quiet !== undefined) events.quiet(entity, change.quiet);
+      if (change.quiet !== undefined) cameraEvents.quiet(entity, change.quiet);
     },
   };
 };
 
-const chatActions = (dependencies: FrameDependencies, now: () => number) => {
+const chatActions = (dependencies: FrameDependencies) => {
   const shownChat = async (key: string) => {
-    const ticket = frameChat(await dependencies.dashboard(), now(), key);
+    const ticket = frameChat(await dependencies.dashboard(), Date.now(), key);
 
     if (!ticket) throw new RequestError('not-found', 'That chat isn’t on the frame.');
 
@@ -648,7 +614,7 @@ const chatActions = (dependencies: FrameDependencies, now: () => number) => {
     chat: async (key: string): Promise<FrameChat> => {
       if (isLinkedChatKey(key)) return linkedChat(key);
 
-      const chat = await readFrameChat(dependencies, now(), key);
+      const chat = await readFrameChat(dependencies, Date.now(), key);
 
       if (!chat) throw new RequestError('not-found', 'That chat isn’t on the frame.');
 
@@ -657,28 +623,23 @@ const chatActions = (dependencies: FrameDependencies, now: () => number) => {
     listen: async (key: string) => {
       await shownChat(key);
 
-      if (!dependencies.listen) throw unavailable(NO_HOME_ASSISTANT);
-
       return dependencies.listen(key);
     },
     unlisten: async (key: string) => {
       await shownChat(key);
-      dependencies.unlisten?.(key);
+      dependencies.unlisten(key);
     },
   };
 };
 
-const calendarActions = (dependencies: FrameDependencies, now: () => number) => ({
+const calendarActions = (dependencies: FrameDependencies) => ({
   calendar: async (view: CalendarView, day: string) => {
-    const timeZone = dependencies.timeZone();
-    const request = frameCalendarRequest(view, day, timeZone);
-    const { range } = request;
-    const clock = { now: now(), timeZone };
+    const clock = clockOf(dependencies);
+    const request = frameCalendarRequest(view, day, clock.timeZone);
 
     const [sources, list, dashboard, theme] = await Promise.all([
-      dependencies.calendar?.read(range) ?? Promise.resolve({ events: [], home: [], google: [] }),
-      dependencies.calendar?.calendars() ??
-        Promise.resolve({ calendars: [], newEvents: 'pi', errors: [] }),
+      dependencies.calendar.read(request.range),
+      dependencies.calendar.calendars(),
       dependencies.dashboard(),
       dependencies.theme.read(),
     ]);
@@ -689,14 +650,14 @@ const calendarActions = (dependencies: FrameDependencies, now: () => number) => 
   },
 });
 
-const createFrameParts = (dependencies: FrameDependencies, now: () => number): Parts => {
+const createFrameParts = (dependencies: FrameDependencies): Parts => {
   const settings = createFrameSettings(dependencies.secrets('frame-settings'));
-  const home = dependencies.home?.(settings.pinned, settings.areaIcons, settings.cameras);
-  const voice = dependencies.voice?.();
-  const forecast = dependencies.forecast?.();
-  const history = dependencies.history?.(settings.pinned);
+  const home = dependencies.home(settings.pinned, settings.areaIcons, settings.cameras);
+  const voice = dependencies.voice();
+  const forecast = dependencies.forecast();
+  const history = dependencies.history(settings.pinned);
 
-  const cameraEvents = dependencies.cameraEvents?.(async () =>
+  const cameraEvents = dependencies.cameraEvents(async () =>
     cameraCards((await settings.read()).layout),
   );
 
@@ -706,7 +667,7 @@ const createFrameParts = (dependencies: FrameDependencies, now: () => number): P
   return {
     dependencies,
     settings,
-    photos: createPhotoReader(dependencies.photos, now),
+    photos: createPhotoReader(dependencies.photos),
     home,
     voice,
     forecast,
@@ -714,7 +675,6 @@ const createFrameParts = (dependencies: FrameDependencies, now: () => number): P
     cameraEvents,
     answers: createAnswerCache(dependencies.messages),
     linked: createLinkedReader(dependencies.linked),
-    now,
   };
 };
 
@@ -722,10 +682,9 @@ const createDeviceServices = (
   dependencies: FrameDependencies,
   settings: FrameSettingsStore,
   pairings: ReturnType<typeof createFramePairings>,
-  now: () => number,
 ) => {
   const cameras = createFrameCameras({
-    ...(dependencies.camera ? { source: dependencies.camera } : {}),
+    source: dependencies.camera,
     allowed: (entity) => settings.cameras().includes(entity),
   });
 
@@ -734,7 +693,7 @@ const createDeviceServices = (
   const appUpdates = createFrameAppUpdates(
     createFrameAppFile(dependencies.appDirectory),
     presence,
-    now,
+    Date.now,
   );
 
   pairings.onRevoke(cameras.closeDevice);
@@ -745,8 +704,7 @@ const createDeviceServices = (
 };
 
 export const createFrame = (dependencies: FrameDependencies) => {
-  const now = Date.now;
-  const parts = createFrameParts(dependencies, now);
+  const parts = createFrameParts(dependencies);
   const pairings = createFramePairings(dependencies.secrets('frame'));
   const hub = createFrameHub(createSources(parts));
 
@@ -754,16 +712,15 @@ export const createFrame = (dependencies: FrameDependencies) => {
     dependencies,
     parts.settings,
     pairings,
-    now,
   );
 
   const actions = createFrameActions({
     operations: dependencies.operations,
     dashboard: dependencies.dashboard,
     needs: (dashboard, offered) =>
-      frameNeeds(dashboard, clockOf(parts), offered, parts.linked.latest()),
+      frameNeeds(dashboard, clockOf(dependencies), offered, parts.linked.latest()),
     answers: parts.answers,
-    now,
+    now: Date.now,
     timeZone: dependencies.timeZone,
   });
 
@@ -774,16 +731,15 @@ export const createFrame = (dependencies: FrameDependencies) => {
     presence,
     hub,
     cameras,
-    rings: (listener: (ring: FrameRing) => void) =>
-      parts.cameraEvents?.onRing(listener) ?? (() => {}),
-    ...cameraActions(parts.settings, parts.cameraEvents, dependencies, now),
+    rings: parts.cameraEvents.onRing,
+    ...cameraActions(parts.settings, parts.cameraEvents, dependencies),
     todo: (id: string, done: boolean) => afterAction(actions.todo(id, done)),
     need: (id: string, action: string) => afterAction(actions.need(id, action)),
     brightness: async (brightness: FrameBrightness) => {
       await parts.settings.save({ brightness });
     },
-    ...chatActions(dependencies, now),
-    ...calendarActions(dependencies, now),
+    ...chatActions(dependencies),
+    ...calendarActions(dependencies),
     ...homeActions(parts.home),
     ...photoActions(dependencies.photos, parts.settings, parts.photos),
     owner: ownerActions(parts, pairings, presence, appUpdates),
@@ -791,12 +747,12 @@ export const createFrame = (dependencies: FrameDependencies) => {
     authorities: () => frameAuthorities(dependencies),
     close: () => {
       hub.close();
-      parts.home?.close?.();
-      parts.voice?.close?.();
-      parts.forecast?.close?.();
-      parts.history?.close?.();
+      parts.home.close();
+      parts.voice.close();
+      parts.forecast.close();
+      parts.history.close();
       cameras.closeAll();
-      parts.cameraEvents?.close();
+      parts.cameraEvents.close();
     },
   };
 };

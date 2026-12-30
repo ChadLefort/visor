@@ -4,7 +4,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ImageContent, Message } from '@earendil-works/pi-ai';
 import type { GenerationHooks, HookApi } from '@earendil-works/pi-durable';
 
-import { decodePng } from './png';
+import { readPixels } from './png';
 import { gradientPng } from './png.fixture';
 import { smallerImage, webpExtension } from './webp';
 
@@ -36,8 +36,8 @@ test('a provider that takes WebP gets the stored picture, and any other gets it 
   if (typeof first !== 'object' || first.type !== 'image') throw new Error('No picture was sent.');
 
   expect(first.mimeType).toBe('image/png');
-  expect(decodePng(Buffer.from(first.data, 'base64'))).toEqual(
-    decodePng(Buffer.from(data, 'base64')),
+  expect(await readPixels(new Bun.Image(Buffer.from(first.data, 'base64')))).toEqual(
+    await readPixels(new Bun.Image(Buffer.from(data, 'base64'))),
   );
   expect(again).toBe(first);
 });

@@ -50,15 +50,15 @@ export type FrameApplication = {
     snapshot: (key: string) => Promise<{ messages: Message[] }>;
   };
   todos: Pick<TodoActions, 'completeTodo' | 'reopenTodo'>;
-  calendar?: {
+  calendar: {
     listCalendarSources: FrameCalendarReader['read'];
     listCalendars: FrameCalendarReader['calendars'];
   };
   notices: NoticeContext;
   settings: { appearance: SettingsRepository['appearance'] };
-  homeAssistant: { weather: () => Promise<HomeWeather | null>; frame?: FrameHomeAssistant };
-  immich?: FramePhotoLibrary;
-  beszel?: { frame: FrameServersSource };
+  homeAssistant: { weather: () => Promise<HomeWeather | null>; frame: FrameHomeAssistant };
+  immich: FramePhotoLibrary;
+  beszel: { frame: FrameServersSource };
 };
 
 const keptHere = async ({ vmVisors }: FrameApplication) => {
@@ -117,16 +117,12 @@ export const openFrame = (
       watch: app.settings.appearance.watch,
     },
     ...app.homeAssistant.frame,
-    ...(app.immich ? { photos: app.immich } : {}),
-    ...(app.beszel ? { servers: app.beszel.frame } : {}),
-    ...(app.calendar
-      ? {
-          calendar: {
-            read: app.calendar.listCalendarSources,
-            calendars: app.calendar.listCalendars,
-          },
-        }
-      : {}),
+    photos: app.immich,
+    servers: app.beszel.frame,
+    calendar: {
+      read: app.calendar.listCalendarSources,
+      calendars: app.calendar.listCalendars,
+    },
     operations: {
       approve: (key) => app.conversations.approve(key),
       reply: async (key, content, requestId) => {

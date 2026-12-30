@@ -93,15 +93,12 @@ const fakeImmich = (options: { status?: number; preview?: Uint8Array<ArrayBuffer
   return { fetch, requests };
 };
 
-const connected = async (fake = fakeImmich()) => {
-  const immich = openImmich({
+const connected = async (fetch: typeof globalThis.fetch, folder?: string) =>
+  openImmich({
     row: createMemorySecretRows({ immich: { url: URL_, key: KEY } })('immich'),
-    folder: await directory(),
-    fetch: fake.fetch,
+    folder: folder ?? (await directory()),
+    fetch,
   });
-
-  return { immich, fake };
-};
 
 test('saving keeps the key at the same address, drops it for another, and removes it', () => {
   const saved = { url: URL_, key: KEY };
@@ -123,7 +120,7 @@ test('saving keeps the key at the same address, drops it for another, and remove
 });
 
 test('the settings view says a key is saved without ever holding it', async () => {
-  const { immich } = await connected();
+  const immich = await connected(fakeImmich().fetch);
   const view = await immich.settings();
 
   expect(view).toEqual({
@@ -135,11 +132,7 @@ test('the settings view says a key is saved without ever holding it', async () =
   });
   expect(JSON.stringify(view)).not.toContain(KEY);
 
-  const rejected = openImmich({
-    row: createMemorySecretRows({ immich: { url: URL_, key: KEY } })('immich'),
-    folder: await directory(),
-    fetch: fakeImmich({ status: 403 }).fetch,
-  });
+  const rejected = await connected(fakeImmich({ status: 403 }).fetch);
 
   const refused = await rejected.settings();
 
@@ -157,7 +150,8 @@ test('the settings view says a key is saved without ever holding it', async () =
 });
 
 test('albums are listed by name, and an album gives its photos in order without videos', async () => {
-  const { immich, fake } = await connected();
+  const fake = fakeImmich();
+  const immich = await connected(fake.fetch);
 
   expect(await immich.albums()).toEqual([
     { id: asset(99), name: 'Beach', count: 12 },
@@ -210,11 +204,7 @@ test('a big album is capped at what the frame holds', async () => {
     });
   }) as typeof globalThis.fetch;
 
-  const immich = openImmich({
-    row: createMemorySecretRows({ immich: { url: URL_, key: KEY } })('immich'),
-    folder: await directory(),
-    fetch,
-  });
+  const immich = await connected(fetch);
 
   const photos = await immich.assets(ALBUM);
 
@@ -250,11 +240,7 @@ test("recent photos are the library's newest on its timeline, and only so many",
     return Response.json({ assets: { items, nextPage: '2' } });
   }) as typeof globalThis.fetch;
 
-  const immich = openImmich({
-    row: createMemorySecretRows({ immich: { url: URL_, key: KEY } })('immich'),
-    folder: await directory(),
-    fetch,
-  });
+  const immich = await connected(fetch);
 
   const photos = await immich.recent();
 
@@ -286,11 +272,7 @@ test("a key that can't search is refused clearly, until one that can lists photo
     return Response.json({ assets: { items: [{ id: asset(1), type: 'IMAGE' }] } });
   }) as typeof globalThis.fetch;
 
-  const immich = openImmich({
-    row: createMemorySecretRows({ immich: { url: URL_, key: KEY } })('immich'),
-    folder: await directory(),
-    fetch,
-  });
+  const immich = await connected(fetch);
 
   expect(immich.searchRefused()).toBe(false);
   await expect(immich.recent()).rejects.toThrow(
@@ -304,7 +286,8 @@ test("a key that can't search is refused clearly, until one that can lists photo
 });
 
 test('a photo is a JPEG that fits inside 1280 by 800, cached on disk with a strong ETag for good', async () => {
-  const { immich, fake } = await connected();
+  const fake = fakeImmich();
+  const immich = await connected(fake.fetch);
   const first = await immich.photo(asset(1));
   const tag = `"${asset(1)}-1280x800-q80"`;
 
@@ -332,7 +315,8 @@ test('a photo is a JPEG that fits inside 1280 by 800, cached on disk with a stro
 });
 
 test('a small photo keeps its size, and a bad id never reaches Immich or the disk', async () => {
-  const { immich, fake } = await connected(fakeImmich({ preview: png(640, 480) }));
+  const fake = fakeImmich({ preview: png(640, 480) });
+  const immich = await connected(fake.fetch);
 
   const small = await immich.photo(asset(5));
 
@@ -412,8 +396,8 @@ test('a broken preview is refused without logging the key', async () => {
     if (logging) await configure({ ...logging, reset: true });
   });
 
-  const { immich } = await connected(
-    fakeImmich({ preview: new TextEncoder().encode('not an image') }),
+  const immich = await connected(
+    fakeImmich({ preview: new TextEncoder().encode('not an image') }).fetch,
   );
 
   await expect(immich.photo(asset(1))).rejects.toMatchObject({ code: 'unavailable' });
@@ -427,11 +411,7 @@ test('a new address clears the cached photos', async () => {
   const where = await directory();
   const fake = fakeImmich();
 
-  const immich = openImmich({
-    row: createMemorySecretRows({ immich: { url: URL_, key: KEY } })('immich'),
-    folder: where,
-    fetch: fake.fetch,
-  });
+  const immich = await connected(fake.fetch, where);
 
   await immich.photo(asset(1));
   expect(await readdir(where)).toHaveLength(1);

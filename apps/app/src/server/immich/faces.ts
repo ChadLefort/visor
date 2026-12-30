@@ -176,21 +176,34 @@ type FaceCacheOptions = {
   subject: SubjectFinder;
 };
 
-const eachOf = async <T>(
-  items: T[],
+const sweep = async (
+  photos: ImmichPhoto[],
   concurrency: number,
-  work: (item: T) => Promise<void>,
-  stopped: () => boolean,
+  work: (photo: ImmichPhoto) => Promise<void>,
+  failed: (photo: ImmichPhoto) => void,
 ) => {
-  const queue = [...items];
+  const queue = [...photos];
+  const failures: string[] = [];
+  let stopped = false;
 
   const worker = async () => {
-    for (let item = queue.shift(); item !== undefined && !stopped(); item = queue.shift()) {
-      await work(item);
+    for (let photo = queue.shift(); photo && !stopped; photo = queue.shift()) {
+      try {
+        await work(photo);
+      } catch (error) {
+        if (error instanceof ImmichForbiddenError) {
+          stopped = true;
+        } else {
+          failures.push(reason(error));
+          failed(photo);
+        }
+      }
     }
   };
 
   await Promise.all(Array.from({ length: concurrency }, worker));
+
+  return { stopped, failures };
 };
 
 type Asking = {
@@ -199,34 +212,30 @@ type Asking = {
 };
 
 const askFaces = async ({ client }: Asking, held: Map<string, Entry>, due: ImmichPhoto[]) => {
-  const failures: string[] = [];
-  let stopped = false;
   let answered = false;
 
-  await eachOf(
+  const subjectOf = (previous: Entry | undefined) =>
+    previous?.subject ? { subject: previous.subject } : {};
+
+  const { stopped, failures } = await sweep(
     due,
     CONCURRENCY,
     async (photo) => {
-      const previous = held.get(photo.id);
-      const subject = previous?.subject ? { subject: previous.subject } : {};
+      const subject = subjectOf(held.get(photo.id));
+      const focus = await ask(client, photo);
 
-      try {
-        const focus = await ask(client, photo);
-
-        held.set(photo.id, { ...(focus ? { focus } : subject), at: Date.now() });
-        answered = true;
-      } catch (error) {
-        if (error instanceof ImmichForbiddenError) {
-          stopped = true;
-
-          return;
-        }
-
-        failures.push(reason(error));
-        held.set(photo.id, { ...subject, at: Date.now(), failed: (previous?.failed ?? 0) + 1 });
-      }
+      held.set(photo.id, { ...(focus ? { focus } : subject), at: Date.now() });
+      answered = true;
     },
-    () => stopped,
+    (photo) => {
+      const previous = held.get(photo.id);
+
+      held.set(photo.id, {
+        ...subjectOf(previous),
+        at: Date.now(),
+        failed: (previous?.failed ?? 0) + 1,
+      });
+    },
   );
 
   if (stopped) {
@@ -250,39 +259,28 @@ const findSubjects = async (
   held: Map<string, Entry>,
   photos: ImmichPhoto[],
 ) => {
-  const failures: string[] = [];
-  let stopped = false;
   const due = photos.filter((photo) => subjectDue(held.get(photo.id), photo, Date.now()));
 
-  const found = (photo: ImmichPhoto, result: NonNullable<Entry['subject']>) => {
+  const found = (
+    photo: ImmichPhoto,
+    result: Omit<NonNullable<Entry['subject']>, 'at' | 'hash'>,
+  ) => {
     const entry = held.get(photo.id);
+    const hash = photo.thumbhash ? { hash: photo.thumbhash } : {};
 
-    if (entry) held.set(photo.id, { ...entry, subject: result });
+    if (entry) held.set(photo.id, { ...entry, subject: { ...result, ...hash, at: Date.now() } });
   };
 
-  await eachOf(
+  // Without `asset.view` no photo can be read; the frame says so when it loads one.
+  const { failures } = await sweep(
     due,
     SUBJECT_CONCURRENCY,
     async (photo) => {
-      const hash = photo.thumbhash ? { hash: photo.thumbhash } : {};
+      const focus = await subject(photo.id, AbortSignal.timeout(SUBJECT_MS));
 
-      try {
-        const focus = await subject(photo.id, AbortSignal.timeout(SUBJECT_MS));
-
-        found(photo, { ...(focus ? { focus } : {}), ...hash, at: Date.now() });
-      } catch (error) {
-        // Without `asset.view` no photo can be read; the frame says so when it loads one.
-        if (error instanceof ImmichForbiddenError) {
-          stopped = true;
-
-          return;
-        }
-
-        failures.push(reason(error));
-        found(photo, { ...hash, at: Date.now(), failed: true });
-      }
+      found(photo, focus ? { focus } : {});
     },
-    () => stopped,
+    (photo) => found(photo, { failed: true }),
   );
 
   if (failures.length) {

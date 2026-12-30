@@ -87,8 +87,3 @@ export const mdiIcon = (icon: unknown): FrameIconName | undefined => {
 
   return MDI[name] ?? MDI[name.replace(/-(outline|variant|box|circle)+$/, '')];
 };
-
-export const areaIcon = (
-  picked: FrameIconName | undefined,
-  homeAssistant: unknown,
-): FrameIconName | undefined => picked ?? mdiIcon(homeAssistant);

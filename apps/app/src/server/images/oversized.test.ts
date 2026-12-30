@@ -6,7 +6,7 @@ import type { GenerationHooks, HookApi, ToolHooks } from '@earendil-works/pi-dur
 
 import { readImageDimensions } from './dimensions';
 import { oversizedImagesExtension } from './oversized';
-import { decodePng } from './png';
+import { readPixels } from './png';
 import { encodePng, gradientPng, paint } from './png.fixture';
 
 const [generation, tool] = oversizedImagesExtension.hooks ?? [];
@@ -113,7 +113,7 @@ test('a tool result PNG is stored as WebP with the same pixels in fewer bytes', 
   expect(image.mimeType).toBe('image/webp');
   expect(image.data.length).toBeLessThan(png.length);
   expect(readImageDimensions(image.data)).toEqual({ width: 640, height: 400 });
-  expect(decodePng(await new Bun.Image(stored).png().bytes())).toEqual(shot);
+  expect(await readPixels(new Bun.Image(stored))).toEqual(shot);
 });
 
 test('a JPEG, and a PNG that WebP cannot make smaller or whole, are stored as they came', async () => {

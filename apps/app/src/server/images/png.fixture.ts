@@ -4,7 +4,13 @@ import { PNG_SIGNATURE, pngChunk } from '@visor/brand/image.node';
 
 import type { Rgba } from './png';
 
-const pngFile = (width: number, height: number, colorType: number, rows: Uint8Array) => {
+export const pngFile = (
+  width: number,
+  height: number,
+  colorType: number,
+  rows: Uint8Array,
+  extra: Buffer[] = [],
+) => {
   const header = Buffer.alloc(13);
 
   header.writeUInt32BE(width, 0);
@@ -15,52 +21,22 @@ const pngFile = (width: number, height: number, colorType: number, rows: Uint8Ar
     Buffer.concat([
       PNG_SIGNATURE,
       pngChunk('IHDR', header),
+      ...extra,
       pngChunk('IDAT', deflateSync(rows)),
       pngChunk('IEND', new Uint8Array()),
     ]),
   );
 };
 
-const paeth = (left: number, up: number, upLeft: number) => {
-  const guess = left + up - upLeft;
-  const toLeft = Math.abs(guess - left);
-  const toUp = Math.abs(guess - up);
-  const toUpLeft = Math.abs(guess - upLeft);
-
-  if (toLeft <= toUp && toLeft <= toUpLeft) return left;
-
-  return toUp <= toUpLeft ? up : upLeft;
-};
-
-const predictions = [
-  () => 0,
-  (left: number) => left,
-  (_left: number, up: number) => up,
-  (left: number, up: number) => (left + up) >> 1,
-  paeth,
-];
-
 export const encodePng = ({ width, height, pixels }: Rgba) => {
   const stride = width * 4;
-  const raw = new Uint8Array(height * (stride + 1));
+  const rows = new Uint8Array(height * (stride + 1));
 
   for (let y = 0; y < height; y++) {
-    const filter = y % 5;
-    const predict = predictions[filter];
-
-    raw[y * (stride + 1)] = filter;
-
-    for (let i = 0; i < stride; i++) {
-      const at = y * stride + i;
-      const left = i >= 4 ? pixels[at - 4] : 0;
-      const up = y > 0 ? pixels[at - stride] : 0;
-      const upLeft = y > 0 && i >= 4 ? pixels[at - stride - 4] : 0;
-
-      raw[y * (stride + 1) + 1 + i] = (pixels[at] - predict(left, up, upLeft)) & 0xff;
-    }
+    rows.set(pixels.subarray(y * stride, (y + 1) * stride), y * (stride + 1) + 1);
   }
 
-  return pngFile(width, height, 6, raw);
+  return pngFile(width, height, 6, rows);
 };
 
 type Color = readonly [number, number, number] | readonly [number, number, number, number];

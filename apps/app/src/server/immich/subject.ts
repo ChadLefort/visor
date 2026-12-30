@@ -1,4 +1,4 @@
-import { decodePng } from '~/server/images/png';
+import { readPixels } from '~/server/images/png';
 import type { Rgba } from '~/server/images/png';
 
 const SIDE = 64;
@@ -247,12 +247,12 @@ const subjectCenter = (image: Rgba) => {
 };
 
 export const subjectFocus = async (image: Uint8Array) => {
-  const png = await new Bun.Image(image, { maxPixels: MAX_PIXELS })
-    .resize(SIDE, SIDE, { fit: 'inside', withoutEnlargement: true })
-    .png({ compressionLevel: 0 })
-    .bytes();
+  const shrunk = new Bun.Image(image, { maxPixels: MAX_PIXELS }).resize(SIDE, SIDE, {
+    fit: 'inside',
+    withoutEnlargement: true,
+  });
 
-  const found = subjectCenter(decodePng(png));
+  const found = subjectCenter(await readPixels(shrunk));
 
   return found && found.spread <= SUBJECT_SPREAD ? found.focus : undefined;
 };

@@ -49,48 +49,30 @@ type Placed = MapRoom & {
   box: { left: number; top: number; right: number; bottom: number };
 };
 
-const calibration = (points: NonNullable<MapAttributes['calibration_points']>) => {
-  const [origin, across, down] = points;
+const projection = (points: MapAttributes['calibration_points']) => {
+  const [origin, across, down] = points ?? [];
 
   if (!origin || !across || !down) return undefined;
 
+  const scaleX = (across.map.x - origin.map.x) / (across.vacuum.x - origin.vacuum.x);
+  const scaleY = (down.map.y - origin.map.y) / (down.vacuum.y - origin.vacuum.y);
+
   return {
-    origin,
-    scaleX: (across.map.x - origin.map.x) / (across.vacuum.x - origin.vacuum.x),
-    scaleY: (down.map.y - origin.map.y) / (down.vacuum.y - origin.vacuum.y),
+    toPixels: (x: number, y: number): Point => ({
+      x: origin.map.x + (x - origin.vacuum.x) * scaleX,
+      y: origin.map.y + (y - origin.vacuum.y) * scaleY,
+    }),
+    fromPixels: (x: number, y: number): Point => ({
+      x: origin.vacuum.x + (x - origin.map.x) / scaleX,
+      y: origin.vacuum.y + (y - origin.map.y) / scaleY,
+    }),
   };
-};
-
-const toPixels = (points: NonNullable<MapAttributes['calibration_points']>) => {
-  const scale = calibration(points);
-
-  if (!scale) return undefined;
-
-  const { origin, scaleX, scaleY } = scale;
-
-  return (x: number, y: number): Point => ({
-    x: origin.map.x + (x - origin.vacuum.x) * scaleX,
-    y: origin.map.y + (y - origin.vacuum.y) * scaleY,
-  });
-};
-
-const fromPixels = (points: NonNullable<MapAttributes['calibration_points']>) => {
-  const scale = calibration(points);
-
-  if (!scale) return undefined;
-
-  const { origin, scaleX, scaleY } = scale;
-
-  return (x: number, y: number): Point => ({
-    x: origin.vacuum.x + (x - origin.map.x) / scaleX,
-    y: origin.vacuum.y + (y - origin.map.y) / scaleY,
-  });
 };
 
 export type DrawnMap = { map: FrameVacuumMap; toVacuum: (x: number, y: number) => Point };
 
 const placeRooms = (attributes: MapAttributes) => {
-  const project = attributes.calibration_points && toPixels(attributes.calibration_points);
+  const project = projection(attributes.calibration_points)?.toPixels;
 
   if (!project || !attributes.rooms) return [];
 
@@ -305,7 +287,7 @@ export const vacuumMap = (
   version: string,
 ): DrawnMap | undefined => {
   const rooms = placeRooms(attributes);
-  const unproject = attributes.calibration_points && fromPixels(attributes.calibration_points);
+  const unproject = projection(attributes.calibration_points)?.fromPixels;
 
   if (!rooms.length) return undefined;
 
