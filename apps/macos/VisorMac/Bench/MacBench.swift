@@ -82,11 +82,6 @@
 
         report["editor"] = checked
         report["failure"] = checked["failure"]
-      case "editor-look":
-        let looked = try await EditorCheck.look(window, frames)
-
-        report["editor"] = looked
-        report["failure"] = looked["failure"]
       default:
         guard
           let steps = BenchSuites.steps(

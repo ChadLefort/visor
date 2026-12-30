@@ -23,29 +23,6 @@
 
       return report
     }
-
-    // oxlint-disable-next-line visor/comments -- the owner's backend is looked at only, never changed
-    /// The `editor-look` script, for a real backend that must stay as it is: in the folder `-VisorBenchFolder`
-    /// names, it opens the files `-VisorBenchFiles` lists (comma separated) from the tree and checks each shows, with
-    /// no typing, saving or settings changed.
-    static func look(_ window: NSWindow, _ frames: BenchFrames) async throws -> [String: Any] {
-      let defaults = UserDefaults.standard
-
-      guard let out = defaults.string(forKey: "VisorBenchOut"),
-        let folder = defaults.string(forKey: "VisorBenchFolder"),
-        let files = defaults.string(forKey: "VisorBenchFiles")?.split(separator: ",").map(String.init)
-      else { throw BenchFailure("The editor look needs -VisorBenchOut, -VisorBenchFolder and -VisorBenchFiles.") }
-
-      aside(window)
-
-      var report = await EditorCheckRun(window: window, frames: frames, out: out).look(in: folder, at: files)
-
-      if report["failure"] == nil, let failed = report["failed"] as? Int, failed > 0 {
-        report["failure"] = "\(failed) of the editor look's steps failed."
-      }
-
-      return report
-    }
   }
 
   extension EditorCheck {
@@ -134,34 +111,6 @@
         "checks": checks, "passed": checks.count - failed, "failed": failed, "active": NSApp.isActive,
         "key": window.isKeyWindow,
       ]
-    }
-
-    func look(in folder: String, at files: [String]) async -> [String: Any] {
-      do {
-        try await frames.until("The dashboard never arrived.", within: 90) {
-          !self.app.connecting && self.app.dashboard != nil
-        }
-        try await railTo(.code)
-
-        if session.directory?.name != folder {
-          guard let directory = session.directories.value?.first(where: { $0.name == folder }) else {
-            throw BenchFailure("Code has no folder \(folder).")
-          }
-
-          session.pick(directory)
-          try await frames.until("Code didn't open \(folder).", within: 30) {
-            self.session.directory?.name == folder && self.session.editor.ready && !self.session.visibleRows.isEmpty
-          }
-        }
-      } catch {
-        return ["failure": error.localizedDescription, "checks": checks]
-      }
-
-      for file in files { await check("open \(file)", showing: file) { try await self.openFromTree(file) } }
-
-      let failed = checks.filter { $0["ok"] as? Bool == false }.count
-
-      return ["checks": checks, "passed": checks.count - failed, "failed": failed]
     }
 
     private func keyChecks() async {

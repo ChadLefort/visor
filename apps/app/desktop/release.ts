@@ -2,13 +2,13 @@ import { cp, lstat, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/prom
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 
+import packageJson from '@visor/app/package.json';
 import {
   bundleLayout,
   DESKTOP_RUNTIME,
   desktopPlatform,
   LINUX_BUILD,
 } from '@visor/shared/build/desktop-runtime';
-import * as z from 'zod/mini';
 
 import { bundleAppManifest } from './app-manifest';
 import { stageDesktop } from './build-artifact';
@@ -23,15 +23,7 @@ import { stageRelease } from './stage-manifest';
 const project = resolve(import.meta.dir, '..');
 const output = join(project, RELEASE);
 
-const pkg = z
-  .object({ version: z.string() })
-  .safeParse(await Bun.file(join(project, 'package.json')).json());
-
-if (!pkg.success) {
-  throw new Error("The app's package.json has no version.");
-}
-
-const { version } = pkg.data;
+const { version } = packageJson;
 
 const platform = desktopPlatform();
 

@@ -1,9 +1,7 @@
-import { existsSync, readFileSync, renameSync, rmSync } from 'node:fs';
+import { existsSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { parseArgs } from 'node:util';
 
 import { ROOT } from '../repo';
-import { exitOnSignal } from './xcode';
 
 // oxlint-disable-next-line visor/comments -- SwiftUI builds its accessibility elements for clients in other processes
 // The Mac app's editor check (apps/macos/VisorMac/Bench/EditorCheck.swift) clicks and types in itself, but it can't
@@ -88,90 +86,3 @@ export const serveEditorCheck = async (helper: string, out: string, exited: Prom
     await Bun.sleep(50);
   }
 };
-
-const USAGE =
-  'Usage: bun tooling/ios/editor-check.ts --app VisorMac.app [--server origin] --out file [--window 1440x900] [--folder name --files a,b]';
-
-// Runs the check alone, in a VisorMac.app already built, against a demo started with --code-files.
-if (import.meta.main) {
-  const { values } = parseArgs({
-    args: Bun.argv.slice(2),
-    options: {
-      app: { type: 'string' },
-      server: { type: 'string' },
-      out: { type: 'string' },
-      window: { type: 'string', default: '1440x900' },
-      folder: { type: 'string' },
-      files: { type: 'string' },
-    },
-  });
-
-  if (!values.app || !values.out) {
-    console.error(USAGE);
-    process.exit(2);
-  }
-
-  const scratch = `${values.out}.helper`;
-
-  rmSync(scratch, { recursive: true, force: true });
-  Bun.spawnSync(['mkdir', '-p', scratch]);
-
-  const helper = buildEditorCheckHelper(scratch);
-  const blocked = editorCheckBlocked(helper);
-
-  if (blocked) {
-    rmSync(scratch, { recursive: true, force: true });
-    console.error(`The editor check was skipped: ${blocked}`);
-    process.exit(1);
-  }
-
-  const front = frontmostApp(helper);
-
-  const app = Bun.spawn(
-    [
-      'open',
-      '-n',
-      '-W',
-      '-a',
-      values.app,
-      '--args',
-      ...(values.server ? ['-VisorServer', values.server] : []),
-      '-VisorBench',
-      ...(values.folder && values.files
-        ? ['editor-look', '-VisorBenchFolder', values.folder, '-VisorBenchFiles', values.files]
-        : ['editor']),
-      '-VisorBenchOut',
-      values.out,
-      '-captureFrame',
-      values.window,
-      '-ApplePersistenceIgnoreState',
-      'YES',
-    ],
-    { stdout: 'ignore', stderr: 'ignore' },
-  );
-
-  const out = values.out;
-
-  const cleanUp = () => {
-    if (existsSync(`${out}.pid`)) run(['kill', readFileSync(`${out}.pid`, 'utf8').trim()]);
-
-    restoreFront(helper, front);
-    rmSync(scratch, { recursive: true, force: true });
-  };
-
-  // oxlint-disable-next-line visor/comments -- open launches the app outside this process tree
-  // The app isn't this process's child, so a signal that ends the check has to quit it and give the front back too.
-  exitOnSignal(cleanUp);
-
-  try {
-    await Promise.all([app.exited, serveEditorCheck(helper, out, app.exited)]);
-  } finally {
-    cleanUp();
-  }
-
-  const report: unknown = await Bun.file(values.out).json();
-
-  console.log(JSON.stringify(report, null, 2));
-
-  if (typeof report === 'object' && report !== null && 'failure' in report) process.exit(1);
-}

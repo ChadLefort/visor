@@ -3,11 +3,11 @@ import { chmod, cp, link, mkdir, mkdtemp, readFile, rename, rm, symlink } from '
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 
+import packageJson from '@visor/app/package.json';
 import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 import { TERMINAL_PACKAGE, terminalPackageName } from '@visor/shared/build/terminal-package.node';
 import type { TerminalPlatform } from '@visor/shared/build/terminal-package.node';
 import { $ } from 'bun';
-import * as z from 'zod/mini';
 
 import { sharedProfilePaths } from '~/server/database/profile-paths';
 import { vmPackagePath, vmPackageRecordPath } from '~/server/vm-visors/paths';
@@ -52,9 +52,6 @@ exec "$root/bun" --config="$root/bunfig.toml" --no-env-file --no-install "$root/
 
 const nulls = (text: string) => text.split('\0').filter(Boolean);
 const joined = (paths: string[]) => new Blob([paths.map((path) => `${path}\0`).join('')]);
-
-const appVersion = async () =>
-  z.object({ version: z.string() }).parse(await Bun.file(join(APP, 'package.json')).json()).version;
 
 const copySource = async (visor: string) => {
   const inputs = [...(await stageInputs(REPO)), 'apps/app/serve.ts', 'patches'];
@@ -179,7 +176,7 @@ const packFor = async (
 };
 
 const packRelease = async (built: string, platforms: string[], commit: string) => {
-  const version = await appVersion();
+  const { version } = packageJson;
 
   if (!platforms.length || !platforms.every(isPlatform)) {
     throw new Error(`--release takes one or more of ${Object.keys(PLATFORMS).join(', ')}.`);
@@ -216,7 +213,7 @@ try {
   await buildApp(built);
   await Bun.write(
     join(built, TERMINAL_PACKAGE.build),
-    JSON.stringify({ visorBuild: { version: await appVersion(), commit } }),
+    JSON.stringify({ visorBuild: { version: packageJson.version, commit } }),
   );
 
   if (first === '--release') await packRelease(built, rest, commit);

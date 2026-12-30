@@ -10,25 +10,17 @@
 import { mkdir } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
+import packageJson from '@visor/app/package.json';
 import { macDmgName } from '@visor/shared/build/desktop-runtime';
 import { terminalPackageName } from '@visor/shared/build/terminal-package.node';
 import type { TerminalPlatform } from '@visor/shared/build/terminal-package.node';
-import * as z from 'zod/mini';
 
 import { ROOT } from '../repo';
 import { releaseSha256, visorCask, visorCliCask } from './homebrew-cask';
 
 const [given, tapArg] = process.argv.slice(2);
 
-const app = z
-  .object({ version: z.string() })
-  .safeParse(await Bun.file(join(ROOT, 'apps/app/package.json')).json());
-
-if (!app.success) {
-  throw new Error('apps/app/package.json has no version.');
-}
-
-const version = given ?? app.data.version;
+const version = given ?? packageJson.version;
 
 const tap = resolve(tapArg ?? join(ROOT, '..', 'homebrew-visor'));
 const casks = join(tap, 'Casks');

@@ -6,16 +6,7 @@ import { IMAGE_REFS_HEADER, IMAGE_REFS_VALUE, MAX_IMAGES } from '@visor/shared/i
 import { VISOR_SERVICE } from '@visor/shared/sharing/network-names';
 
 import { ROOT } from '../repo';
-import {
-  GLYPH_FONT,
-  GLYPH_LICENSE,
-  IOS_CONTRACT,
-  IOS_GLYPH_FONT,
-  IOS_GLYPH_LICENSE,
-  IOS_MONO_FONT,
-  iosContract,
-  MONO_FONT,
-} from './ios-contract';
+import { FONT_FILES, FONTS, IOS_CONTRACT, IOS_FONTS, iosContract } from './ios-contract';
 
 test("the iPhone app's contract is what tooling/ios/ios-contract.ts makes", async () => {
   const generated = iosContract();
@@ -97,20 +88,8 @@ test('the share sheet offers Visor for as many pictures and files as a message t
   expect(most('File')).toBe(MAX_UPLOADS);
 });
 
-test("the iPhone app's JetBrains Mono is the design system's", async () => {
-  const shipped = await Bun.file(join(ROOT, MONO_FONT)).bytes();
+test.each(FONT_FILES)("the Apple apps' %s is the design system's", async (file) => {
+  const shipped = await Bun.file(join(ROOT, FONTS, file)).bytes();
 
-  expect(await Bun.file(join(ROOT, IOS_MONO_FONT)).bytes()).toEqual(shipped);
-});
-
-test("the iPhone terminal's Nerd Font glyphs are the web terminal's", async () => {
-  const shipped = await Bun.file(join(ROOT, GLYPH_FONT)).bytes();
-
-  expect(await Bun.file(join(ROOT, IOS_GLYPH_FONT)).bytes()).toEqual(shipped);
-});
-
-test("the iPhone app's Nerd Fonts licence is the design system's", async () => {
-  const shipped = await Bun.file(join(ROOT, GLYPH_LICENSE)).text();
-
-  expect(await Bun.file(join(ROOT, IOS_GLYPH_LICENSE)).text()).toBe(shipped);
+  expect(await Bun.file(join(ROOT, IOS_FONTS, file)).bytes()).toEqual(shipped);
 });

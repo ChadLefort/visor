@@ -76,41 +76,25 @@ static int gInsideCef = 0;
 @end
 
 // Dynamically resolved CEF C API functions.
-typedef const char* (*cef_api_hash_fn)(int, int);
-typedef int (*cef_initialize_fn)(
-    const cef_main_args_t*, const cef_settings_t*, cef_app_t*, void*);
-typedef void (*cef_do_message_loop_work_fn)(void);
-typedef void (*cef_shutdown_fn)(void);
-typedef int (*cef_browser_host_create_browser_fn)(
-    const cef_window_info_t*, cef_client_t*, const cef_string_t*,
-    const cef_browser_settings_t*, cef_dictionary_value_t*, cef_request_context_t*);
-typedef cef_request_context_t* (*cef_request_context_create_context_fn)(
-    const cef_request_context_settings_t*, cef_request_context_handler_t*);
-typedef cef_request_context_t* (*cef_request_context_get_global_context_fn)(void);
-typedef cef_value_t* (*cef_value_create_fn)(void);
-typedef int (*cef_string_utf8_to_utf16_fn)(const char*, size_t, cef_string_utf16_t*);
-typedef int (*cef_string_utf16_to_utf8_fn)(const char16_t*, size_t, cef_string_utf8_t*);
-typedef void (*cef_string_utf16_clear_fn)(cef_string_utf16_t*);
-typedef void (*cef_string_utf8_clear_fn)(cef_string_utf8_t*);
-typedef void (*cef_string_userfree_utf16_free_fn)(cef_string_userfree_utf16_t);
-typedef size_t (*cef_string_list_size_fn)(cef_string_list_t);
-typedef int (*cef_string_list_value_fn)(cef_string_list_t, size_t, cef_string_t*);
+#define CEF_FUNCTIONS(X) \
+  X(cef_api_hash) \
+  X(cef_initialize) \
+  X(cef_do_message_loop_work) \
+  X(cef_shutdown) \
+  X(cef_browser_host_create_browser) \
+  X(cef_request_context_create_context) \
+  X(cef_request_context_get_global_context) \
+  X(cef_value_create) \
+  X(cef_string_utf8_to_utf16) \
+  X(cef_string_utf16_to_utf8) \
+  X(cef_string_utf16_clear) \
+  X(cef_string_utf8_clear) \
+  X(cef_string_userfree_utf16_free) \
+  X(cef_string_list_size) \
+  X(cef_string_list_value)
 
-static cef_api_hash_fn p_cef_api_hash;
-static cef_initialize_fn p_cef_initialize;
-static cef_do_message_loop_work_fn p_cef_do_message_loop_work;
-static cef_shutdown_fn p_cef_shutdown;
-static cef_browser_host_create_browser_fn p_cef_browser_host_create_browser;
-static cef_request_context_create_context_fn p_cef_request_context_create_context;
-static cef_request_context_get_global_context_fn p_cef_request_context_get_global_context;
-static cef_value_create_fn p_cef_value_create;
-static cef_string_utf8_to_utf16_fn p_cef_string_utf8_to_utf16;
-static cef_string_utf16_to_utf8_fn p_cef_string_utf16_to_utf8;
-static cef_string_utf16_clear_fn p_cef_string_utf16_clear;
-static cef_string_utf8_clear_fn p_cef_string_utf8_clear;
-static cef_string_userfree_utf16_free_fn p_cef_string_userfree_utf16_free;
-static cef_string_list_size_fn p_cef_string_list_size;
-static cef_string_list_value_fn p_cef_string_list_value;
+#define DECLARE_CEF_FUNCTION(name) static __typeof__(&name) p_##name;
+CEF_FUNCTIONS(DECLARE_CEF_FUNCTION)
 
 static BOOL gInitialized = NO;
 static BOOL gPumpScheduled = NO;
@@ -1132,29 +1116,10 @@ int visor_cef_init(
     return 0;
   }
 
-  p_cef_api_hash = (cef_api_hash_fn)dlsym(handle, "cef_api_hash");
-  p_cef_initialize = (cef_initialize_fn)dlsym(handle, "cef_initialize");
-  p_cef_do_message_loop_work = (cef_do_message_loop_work_fn)dlsym(handle, "cef_do_message_loop_work");
-  p_cef_shutdown = (cef_shutdown_fn)dlsym(handle, "cef_shutdown");
-  p_cef_browser_host_create_browser =
-      (cef_browser_host_create_browser_fn)dlsym(handle, "cef_browser_host_create_browser");
-  p_cef_request_context_create_context =
-      (cef_request_context_create_context_fn)dlsym(handle, "cef_request_context_create_context");
-  p_cef_request_context_get_global_context =
-      (cef_request_context_get_global_context_fn)dlsym(handle, "cef_request_context_get_global_context");
-  p_cef_value_create = (cef_value_create_fn)dlsym(handle, "cef_value_create");
-  p_cef_string_utf8_to_utf16 =
-      (cef_string_utf8_to_utf16_fn)dlsym(handle, "cef_string_utf8_to_utf16");
-  p_cef_string_utf16_to_utf8 =
-      (cef_string_utf16_to_utf8_fn)dlsym(handle, "cef_string_utf16_to_utf8");
-  p_cef_string_utf16_clear = (cef_string_utf16_clear_fn)dlsym(handle, "cef_string_utf16_clear");
-  p_cef_string_utf8_clear = (cef_string_utf8_clear_fn)dlsym(handle, "cef_string_utf8_clear");
-  p_cef_string_userfree_utf16_free =
-      (cef_string_userfree_utf16_free_fn)dlsym(handle, "cef_string_userfree_utf16_free");
-  p_cef_string_list_size = (cef_string_list_size_fn)dlsym(handle, "cef_string_list_size");
-  p_cef_string_list_value = (cef_string_list_value_fn)dlsym(handle, "cef_string_list_value");
-
-  if (!p_cef_api_hash || !p_cef_initialize || !p_cef_browser_host_create_browser) return 0;
+#define LOAD_CEF_FUNCTION(name) \
+  p_##name = (__typeof__(&name))dlsym(handle, #name); \
+  if (!p_##name) return 0;
+  CEF_FUNCTIONS(LOAD_CEF_FUNCTION)
 
   p_cef_api_hash(CEF_API_VERSION, 0);
 
@@ -1177,13 +1142,8 @@ int visor_cef_init(
   settings.main_bundle_path = make_cef_string(main_bundle_dir);
   settings.cache_path = make_cef_string(cache_dir);
   settings.root_cache_path = make_cef_string(cache_dir);
-#if CEF_API_ADDED(15600)
   settings.keychain_service_name = make_cef_string(keychain_service_name);
   settings.keychain_account_name = make_cef_string(keychain_account_name);
-#else
-  (void)keychain_service_name;
-  (void)keychain_account_name;
-#endif
 
   gInsideCef++;
   int ok = p_cef_initialize(&main_args, &settings, &gApp, NULL);
@@ -1192,10 +1152,8 @@ int visor_cef_init(
   p_cef_string_utf16_clear(&settings.main_bundle_path);
   p_cef_string_utf16_clear(&settings.cache_path);
   p_cef_string_utf16_clear(&settings.root_cache_path);
-#if CEF_API_ADDED(15600)
   p_cef_string_utf16_clear(&settings.keychain_service_name);
   p_cef_string_utf16_clear(&settings.keychain_account_name);
-#endif
 
   if (!ok) return 0;
 
@@ -1616,12 +1574,8 @@ typedef struct {
   visor_cef_devtools_detached_fn on_detached;
   void* user_data;
   _Atomic bool detached;
-} VisorDevToolsObserver;
-
-typedef struct {
-  VisorDevToolsObserver* observer;
   cef_registration_t* registration;
-} VisorDevToolsHandle;
+} VisorDevToolsObserver;
 
 DEFINE_REFCOUNT(VisorDevToolsObserver, )
 
@@ -1646,12 +1600,6 @@ static int CEF_CALLBACK dto_on_dev_tools_message(
     VisorDevToolsObserver_release(&self->observer.base);
   });
   return 1;
-}
-
-static void CEF_CALLBACK dto_on_dev_tools_agent_attached(
-    cef_dev_tools_message_observer_t* base, cef_browser_t* browser) {
-  (void)base;
-  if (browser) browser->base.release(&browser->base);
 }
 
 static void CEF_CALLBACK dto_on_dev_tools_agent_detached(
@@ -1681,7 +1629,7 @@ void* visor_cef_devtools_attach(
   cef_browser_host_t* host = tab->browser->get_host(tab->browser);
   if (!host) return NULL;
 
-  // One ref stays with our handle; the second transfers to CEF.
+  // One ref stays with the caller's handle; the second transfers to CEF.
   VisorDevToolsObserver* obs =
       alloc_VisorDevToolsObserver(sizeof(cef_dev_tools_message_observer_t), 2);
   atomic_init(&obs->detached, false);
@@ -1689,7 +1637,6 @@ void* visor_cef_devtools_attach(
   obs->on_detached = on_detached;
   obs->user_data = user_data;
   obs->observer.on_dev_tools_message = dto_on_dev_tools_message;
-  obs->observer.on_dev_tools_agent_attached = dto_on_dev_tools_agent_attached;
   obs->observer.on_dev_tools_agent_detached = dto_on_dev_tools_agent_detached;
 
   gInsideCef++;
@@ -1704,10 +1651,8 @@ void* visor_cef_devtools_attach(
     return NULL;
   }
 
-  VisorDevToolsHandle* handle = (VisorDevToolsHandle*)calloc(1, sizeof(VisorDevToolsHandle));
-  handle->observer = obs;
-  handle->registration = reg;
-  return handle;
+  obs->registration = reg;
+  return obs;
 }
 
 int visor_cef_devtools_send(void* tab_handle, const void* json_bytes, size_t json_length) {
@@ -1728,20 +1673,12 @@ int visor_cef_devtools_send(void* tab_handle, const void* json_bytes, size_t jso
 
 void visor_cef_devtools_detach(void* observer_handle) {
   if (!observer_handle) return;
-  VisorDevToolsHandle* handle = (VisorDevToolsHandle*)observer_handle;
-  if (handle->observer) {
-    atomic_store_explicit(&handle->observer->detached, true, memory_order_release);
-    handle->observer->user_data = NULL;
-  }
-  if (handle->registration) {
-    gInsideCef++;
-    handle->registration->base.release(&handle->registration->base);
-    gInsideCef--;
-    handle->registration = NULL;
-  }
-  if (handle->observer) {
-    VisorDevToolsObserver_release(&handle->observer->observer.base);
-    handle->observer = NULL;
-  }
-  free(handle);
+  VisorDevToolsObserver* obs = (VisorDevToolsObserver*)observer_handle;
+  atomic_store_explicit(&obs->detached, true, memory_order_release);
+  obs->user_data = NULL;
+
+  gInsideCef++;
+  obs->registration->base.release(&obs->registration->base);
+  gInsideCef--;
+  VisorDevToolsObserver_release(&obs->observer.base);
 }

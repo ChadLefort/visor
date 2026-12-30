@@ -12,6 +12,7 @@ import {
 } from '@visor/app/desktop/mac-release';
 import { sha256 } from '@visor/app/desktop/runtime-integrity';
 import { RELEASE } from '@visor/app/desktop/stage-layout';
+import packageJson from '@visor/app/package.json';
 import {
   APP_NAME,
   desktopPlatform,
@@ -19,7 +20,6 @@ import {
   NATIVE_BUNDLE_ID,
   NATIVE_KEYCHAIN_SERVICE,
 } from '@visor/shared/build/desktop-runtime';
-import * as z from 'zod/mini';
 
 import { ROOT } from '../repo';
 import { xcodebuild } from './bench-build';
@@ -50,16 +50,6 @@ Build options:
   --no-notarize            Skip notarization (default)
   --notary-profile <name>  Keychain profile name for xcrun notarytool (default: APPLE_NOTARY_PROFILE)
   -h, --help               Show this help`;
-
-const appVersion = async () => {
-  const pkg = z
-    .object({ version: z.string() })
-    .safeParse(await Bun.file(join(ROOT, 'apps/app/package.json')).json());
-
-  if (!pkg.success) throw new Error("The app's package.json has no version.");
-
-  return pkg.data.version;
-};
 
 const buildNativeApp = async (command: BuildCommand, version: string) => {
   await linkGhostty();
@@ -126,7 +116,7 @@ const runBuildCommand = async (command: BuildCommand) => {
     ? await installSigningIdentity(homedir(), console.log)
     : command.identity;
 
-  const version = await appVersion();
+  const { version } = packageJson;
   const builtApp = await buildNativeApp(command, version);
 
   await mkdir(command.output, { recursive: true });

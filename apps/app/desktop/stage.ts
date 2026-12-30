@@ -3,6 +3,7 @@ import { cp, mkdir, mkdtemp, readdir, realpath, rename, rm, writeFile } from 'no
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 
+import packageJson from '@visor/app/package.json';
 import { describeBuild } from '@visor/shared/build/build-version';
 import {
   bundleLayout,
@@ -12,7 +13,6 @@ import {
 } from '@visor/shared/build/desktop-runtime';
 import { REACT_DEVELOPMENT } from '@visor/shared/build/production-build';
 import { isMissing } from '@visor/shared/fs-errors';
-import * as z from 'zod/mini';
 
 import { sentryRelease } from '~/server/error-reports/status';
 import { FRAME_APP } from '~/server/frame/page-root';
@@ -220,15 +220,7 @@ await builder.buildApp();
 
 const clientOutput = join(project, STAGED.client);
 
-const pkg = z
-  .object({ version: z.string() })
-  .safeParse(await Bun.file(join(source, 'package.json')).json());
-
-if (!pkg.success) {
-  throw new Error("The app's package.json has no version.");
-}
-
-const version = { version: pkg.data.version, commit };
+const version = { version: packageJson.version, commit };
 
 if (/^[0-9a-f]{7,40}$/.test(commit)) {
   await uploadSourceMaps(clientOutput, sentryRelease(describeBuild(version)), { env: callerEnv });
