@@ -42,12 +42,12 @@ it('pages back through a conversation longer than the latest messages', async ()
     const latest = await conversation.commit((tx) => readTranscript(tx, id), BACKGROUND_CONTEXT);
 
     const page = await conversation.commit(
-      (tx) => readEarlier(tx, id, { pages: 1 }),
+      (tx) => readEarlier(tx, id, Number(latest.before)),
       BACKGROUND_CONTEXT,
     );
 
     const rest = await conversation.commit(
-      (tx) => readEarlier(tx, id, { pages: 2 }),
+      (tx) => readEarlier(tx, id, Number(page.before)),
       BACKGROUND_CONTEXT,
     );
 
@@ -57,7 +57,7 @@ it('pages back through a conversation longer than the latest messages', async ()
     expect(page.messages[0]?.text).toBe('message 50');
     expect(page.messages.at(-1)?.text).toBe('message 249');
     expect(rest.earlier).toBeUndefined();
-    expect(rest.messages).toHaveLength(250);
+    expect(rest.messages).toHaveLength(50);
     expect(rest.messages[0]?.text).toBe('message 0');
   } finally {
     await harness.close(BACKGROUND_CONTEXT);
@@ -88,10 +88,7 @@ it('reads on from the entry a page starts at, past entries that show nothing', a
       }, BACKGROUND_CONTEXT);
 
     const before = async (entry: string | undefined) =>
-      conversation.commit(
-        (tx) => readEarlier(tx, id, { before: Number(entry) }),
-        BACKGROUND_CONTEXT,
-      );
+      conversation.commit((tx) => readEarlier(tx, id, Number(entry)), BACKGROUND_CONTEXT);
 
     await append(50, 'first');
     await append(450);
@@ -376,7 +373,7 @@ it('attaches Claude artifact cards across earlier and latest pages using the lat
     const latest = await conversation.commit((tx) => readTranscript(tx, id), BACKGROUND_CONTEXT);
 
     const earlier = await conversation.commit(
-      (tx) => readEarlier(tx, id, { pages: 1 }),
+      (tx) => readEarlier(tx, id, Number(latest.before)),
       BACKGROUND_CONTEXT,
     );
 

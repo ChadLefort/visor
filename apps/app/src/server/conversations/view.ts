@@ -22,7 +22,6 @@ import type { CommitCounts } from '~/server/runtime/commits';
 import { directoryOrHome } from '~/server/runtime/home';
 import { createCacheMissCounter } from '~/server/runtime/snapshot/session-usage';
 import { readEarlier, readSnapshot } from '~/server/runtime/snapshot/snapshot';
-import type { EarlierAsk } from '~/server/runtime/snapshot/snapshot';
 import { readTranscriptPage } from '~/server/runtime/snapshot/transcript-page';
 import type { TranscriptPage } from '~/server/runtime/snapshot/transcript-page';
 import type { ReadSettings, SettingsRepository } from '~/server/settings/repository';
@@ -167,13 +166,13 @@ export const createConversationViews = (
     },
     contextBurden: async (key: string) =>
       contextBurden(await (await engine.conversationFor(key)).context(context)),
-    earlier: async (key: string, ask: EarlierAsk, options?: { imageRefs?: boolean }) => {
+    earlier: async (key: string, before: number, options?: { imageRefs?: boolean }) => {
       const conversation = await engine.conversationFor(key);
       const thinking = (await readSettings()).showThinking === true;
 
       return harness.commit(
         (tx) =>
-          readEarlier(tx, conversation.id, ask, {
+          readEarlier(tx, conversation.id, before, {
             thinking,
             ...(options?.imageRefs ? { imageRefsKey: key } : {}),
           }),

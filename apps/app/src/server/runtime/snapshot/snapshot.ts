@@ -30,8 +30,6 @@ import { readEntryMessages, TRANSCRIPT_PAGE } from './snapshot-messages';
 import type { TranscriptOptions } from './snapshot-messages';
 import type { TranscriptPage } from './transcript-page';
 
-const PAGE = TRANSCRIPT_PAGE;
-
 const shownMessages = async (
   tx: Tx,
   id: ConversationId,
@@ -68,12 +66,10 @@ const shownMessages = async (
   };
 };
 
-type EntryRange = { pages?: number; skip?: number; before?: number };
-
 const readMessages = async (
   tx: Tx,
   id: ConversationId,
-  { pages = 1, skip = 0, before }: EntryRange,
+  before: number | undefined,
   options: TranscriptOptions,
 ) => {
   const { items, next } = await tx.scanEntries(
@@ -82,29 +78,24 @@ const readMessages = async (
       order: 'descending',
       ...(before === undefined ? {} : { maxEntryId: durableId<EntryId>(before - 1) }),
     },
-    PAGE * pages + skip,
+    TRANSCRIPT_PAGE,
   );
 
-  const entries = items
-    .slice(skip)
-    .toReversed()
-    .map((entry) => readEntryMessages(entry, options));
+  const entries = items.toReversed().map((entry) => readEntryMessages(entry, options));
 
   return shownMessages(tx, id, { entries, earlier: Boolean(next) });
 };
 
-export type EarlierAsk = { before: number } | { pages: number };
-
 export const readEarlier = async (
   tx: Tx,
   id: ConversationId,
-  ask: EarlierAsk,
+  before: number,
   options: TranscriptOptions = {},
 ) => {
-  let page = await readMessages(tx, id, 'before' in ask ? ask : { ...ask, skip: PAGE }, options);
+  let page = await readMessages(tx, id, before, options);
 
-  while ('before' in ask && !page.messages.length && page.before) {
-    page = await readMessages(tx, id, { before: Number(page.before) }, options);
+  while (!page.messages.length && page.before) {
+    page = await readMessages(tx, id, Number(page.before), options);
   }
 
   const { shells: _shells, ...earlier } = page;
@@ -163,7 +154,7 @@ export const readTranscript = async (
   id: ConversationId,
   options: TranscriptOptions = {},
 ) => ({
-  ...(await readMessages(tx, id, {}, options)),
+  ...(await readMessages(tx, id, undefined, options)),
   ...liveTranscript(await tx.doc(LiveDoc, id), options.thinking),
 });
 

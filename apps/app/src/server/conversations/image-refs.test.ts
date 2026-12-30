@@ -296,7 +296,9 @@ test('keeps inline base64 without the opt-in header and sends EXIF-upright refer
   ]);
 
   const inlineEarlier = await (
-    await request('/api/tickets/PROJ-1/earlier?pages=1', { headers: { Cookie: cookie } })
+    await request(`/api/tickets/PROJ-1/earlier?before=${inlineSnap.before}`, {
+      headers: { Cookie: cookie },
+    })
   ).json();
 
   expect(
@@ -304,7 +306,7 @@ test('keeps inline base64 without the opt-in header and sends EXIF-upright refer
   ).toEqual([{ mimeType: 'image/png', data: PNG_BASE64 }]);
 
   const refEarlier = await (
-    await request('/api/tickets/PROJ-1/earlier?pages=1', { headers: refHeaders })
+    await request(`/api/tickets/PROJ-1/earlier?before=${refSnap.before}`, { headers: refHeaders })
   ).json();
 
   expect(refEarlier.messages.find((m: { text: string }) => m.text === 'Message 0')?.images).toEqual(

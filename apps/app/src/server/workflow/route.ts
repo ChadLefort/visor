@@ -7,7 +7,6 @@ import {
   CommentChangeSchema,
   CompactInputSchema,
   ConversationMessageSchema,
-  MAX_EARLIER_PAGES,
   ModeInputSchema,
   PendingMessageInputSchema,
   SendAllMessagesInputSchema,
@@ -86,21 +85,7 @@ const AGENT_MESSAGE_ERROR = 'Provide content and a unique requestId.';
 
 const STEER_IMAGES_ERROR = 'A subagent takes text alone. Send the images without its mention.';
 
-const earlierError = { error: `Ask for 1 to ${MAX_EARLIER_PAGES} pages of earlier messages.` };
-
-// oxlint-disable-next-line visor/comments -- an iPhone app older than the server asks by page number
-const EarlierQuerySchema = z.object({
-  before: z
-    .string()
-    .regex(/^[1-9]\d{0,14}$/)
-    .optional(),
-  pages: z.coerce
-    .number(earlierError)
-    .int(earlierError)
-    .min(1, earlierError)
-    .max(MAX_EARLIER_PAGES, earlierError)
-    .default(1),
-});
+const EarlierQuerySchema = z.object({ before: z.string().regex(/^[1-9]\d{0,14}$/) });
 
 const DiffQuerySchema = z.object({
   scope: z._default(
@@ -142,14 +127,12 @@ const createReadRoutes = (app: Conversations, events: TicketEvents) =>
       c.json(await app.conversations.contextBurden(c.req.param('key'))),
     )
     .get(`${TICKET}/earlier`, queryOf(EarlierQuerySchema), async (c) => {
-      const { before, pages } = c.req.valid('query');
-
       c.header('Vary', IMAGE_REFS_HEADER);
 
       return c.json(
         await app.conversations.earlier(
           c.req.param('key'),
-          before ? { before: Number(before) } : { pages },
+          Number(c.req.valid('query').before),
           wantsImageRefs(c.req.raw.headers) ? { imageRefs: true } : undefined,
         ),
       );

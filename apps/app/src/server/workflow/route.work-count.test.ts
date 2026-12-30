@@ -55,8 +55,14 @@ it('opens a conversation by reading one page of it, however long it is', async (
 it('reads one more page for Show earlier, not the whole history', async () => {
   const { counted, shorter, longer } = await openTwoLengths();
 
-  const earlier = (key: string) =>
-    counted.work(() => counted.request('GET', `/api/tickets/${key}/earlier?pages=1`));
+  const earlier = async (key: string) => {
+    const snapshot = await counted.request('GET', `/api/tickets/${key}`);
+    const { before } = PageSchema.parse(JSON.parse(snapshot.text));
+
+    return counted.work(() =>
+      counted.request('GET', `/api/tickets/${key}/earlier?before=${before}`),
+    );
+  };
 
   const short = await earlier(shorter);
   const long = await earlier(longer);
