@@ -163,7 +163,7 @@ it('Add a phone shows a QR code, and the hint follows the phone', async () => {
   await user.click(dialog.getByRole('radio', { name: 'Android or other' }));
   await dialog.findByText('Open it in Chrome.');
   expect(dialog.getByText(/Certificate 1a2b 3c4d 5e6f 7a8b\./)).toBeTruthy();
-  expect(dialog.getByText('Works once, for 10 minutes.')).toBeTruthy();
+  expect(dialog.getByText(/^Works once\. Expires \d/)).toBeTruthy();
 });
 
 it('the Windows app offers to connect WSL to the network, once Visor is shared', async () => {

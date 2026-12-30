@@ -32,7 +32,7 @@ struct AdvancedView: View {
             }
 
             if store.value(.managedPortRange) != nil {
-              Button("Use default") { Task { await store.save(app.queries, now: [.managedPortRange: .null]) } }
+              Button("Use default", action: useDefault)
                 .buttonStyle(BoardButtonStyle())
             }
           }
@@ -75,8 +75,20 @@ struct AdvancedView: View {
     last = range["max"]?.integer.map { String($0) } ?? ""
   }
 
+  private func useDefault() { Task { await store.save(app.queries, now: [.managedPortRange: .null]) } }
+
   private func saveRange() {
-    guard let min = Int(first), let max = Int(last) else { return }
+    if first.isEmpty, last.isEmpty {
+      useDefault()
+
+      return
+    }
+
+    guard let min = Int(first), let max = Int(last) else {
+      store.failure = "Set both ports to a number, or clear both for the default range."
+
+      return
+    }
 
     let range = JSONValue.object(["min": .number(Double(min)), "max": .number(Double(max))])
 

@@ -64,7 +64,7 @@ struct VmChip: View {
 
   private var popover: some View {
     PopoverPanel(width: PopoverWidth.short) {
-      PopoverHeading(RunsIn.label(folder), note: running ? "Running" : "Stopped")
+      PopoverHeading(RunsIn.label(folder), note: vm.map { $0.running ? "Running" : "Stopped" })
 
       if let vm {
         VStack(alignment: .leading, spacing: 3) {
@@ -154,7 +154,7 @@ struct VmChip: View {
           }
         }
       } else {
-        Text("No VM found for \(TildePath.short(folder)).")
+        Text(vms.loading ? "Looking for the VM…" : vms.problem ?? "No VM found for \(TildePath.short(folder)).")
           .font(.desk(.caption))
           .foregroundStyle(Palette.dim)
           .padding(.horizontal, Space.sm)

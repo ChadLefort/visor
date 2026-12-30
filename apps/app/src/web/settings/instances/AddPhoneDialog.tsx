@@ -1,4 +1,5 @@
 import { shortFingerprint } from '@visor/shared/sharing/certificates';
+import { displayClock } from '@visor/shared/time/display-time';
 import { errorText } from '@visor/ui/api';
 import { Segmented } from '@visor/ui/controls/Segmented';
 import { ModalDialog } from '@visor/ui/dialogs/ModalDialog';
@@ -56,9 +57,7 @@ export const AddPhoneDialog: FC<AddPhoneDialogProps> = ({ onClose }) => {
         <li>Scan with your phone's camera.</li>
         <li>{HINTS[kind]}</li>
         <li>
-          {phone.data
-            ? `Works once, for ${Math.round((phone.data.until - phone.dataUpdatedAt) / 60_000)} minutes.`
-            : 'Works once.'}
+          {phone.data ? `Works once. Expires ${displayClock(phone.data.until)}.` : 'Works once.'}
         </li>
       </ul>
       <div className="confirm-actions">

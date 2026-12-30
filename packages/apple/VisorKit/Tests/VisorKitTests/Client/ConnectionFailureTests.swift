@@ -7,10 +7,10 @@ private func words(_ code: URLError.Code, host: String = "visor.example.com") ->
   VisorError.reaching(host, failed: URLError(code))
 }
 
-@Test func saysThePhoneIsOfflineWhenItHasNoNetwork() {
+@Test func saysTheMacIsOfflineWhenItHasNoNetwork() {
   for code in [URLError.Code.notConnectedToInternet, .dataNotAllowed, .internationalRoamingOff] {
     #expect(words(code) == .offline)
-    #expect(words(code)?.message == "This phone is offline.")
+    #expect(words(code)?.message == "This Mac is offline.")
   }
 }
 
@@ -44,7 +44,7 @@ private func words(_ code: URLError.Code, host: String = "visor.example.com") ->
   }
 }
 
-@Test func saysToPairAgainWhenTheCertificateIsntTrusted() {
+@Test func saysWhenTheCertificateIsntTrusted() {
   let codes: [URLError.Code] = [
     .secureConnectionFailed, .serverCertificateUntrusted, .serverCertificateHasUnknownRoot,
     .serverCertificateHasBadDate, .serverCertificateNotYetValid, .clientCertificateRejected,
@@ -56,8 +56,7 @@ private func words(_ code: URLError.Code, host: String = "visor.example.com") ->
       words(code)
         == VisorError(
           status: 0,
-          message:
-            "visor.example.com's certificate isn't one this phone trusts. Pair again from Add a phone in Visor's Settings.",
+          message: "visor.example.com's certificate isn't one this Mac trusts.",
           kind: .untrusted))
   }
 }

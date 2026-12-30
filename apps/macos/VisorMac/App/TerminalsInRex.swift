@@ -50,7 +50,7 @@ struct TerminalRouteScreen: View {
 
   var body: some View {
     Group {
-      if let model { TerminalPane(model: model) } else { inRex }
+      if let model { TerminalPane(model: model) } else if source == nil { inRex } else { Color.clear }
     }
     .pageTitle(model?.title ?? "Terminal", subtitle: model?.subtitle)
     .toolbar {

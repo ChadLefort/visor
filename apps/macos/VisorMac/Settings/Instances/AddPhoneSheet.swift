@@ -87,9 +87,9 @@ struct AddPhoneSheet: View {
   private var expiry: String {
     guard let invite else { return "Works once." }
 
-    let minutes = max(0, Int(((invite.until / 1000 - Date.now.timeIntervalSince1970) / 60).rounded()))
+    let expires = Date(timeIntervalSince1970: invite.until / 1000)
 
-    return "Works once, for \(minutes) minutes."
+    return "Works once. Expires \(expires.formatted(date: .omitted, time: .shortened))."
   }
 
   private static func code(_ text: String) -> NSImage? {

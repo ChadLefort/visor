@@ -149,7 +149,7 @@ private let dashboard = ServerSentEvent(event: "dashboard", data: "{}")
 
   #expect(
     seen.withLock { $0 } == [
-      "connecting", "connecting", "connecting", "This phone is offline. waiting ", "This phone is offline. trying ",
+      "connecting", "connecting", "connecting", "This Mac is offline. waiting ", "This Mac is offline. trying ",
       "\(unreachable) waiting ",
       "\(unreachable) trying ", "connected", "connecting", "connecting",
     ])

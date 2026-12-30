@@ -1,3 +1,4 @@
+import Accessibility
 import SwiftUI
 import VisorKit
 
@@ -50,8 +51,13 @@ struct InstanceNameSection: View {
 
       HStack(spacing: Space.sm) {
         ForEach(InstanceLook.colors, id: \.self) { choice in
-          option(choice.capitalized, chosen: choice == color, save: [.instanceColor: .string(choice)]) {
-            Circle().fill(Color(hexString: choice) ?? Palette.accent).frame(width: 24, height: 24)
+          let shade = Color(hexString: choice) ?? Palette.accent
+
+          option(
+            AXNameFromColor(NSColor(shade).cgColor).capitalized, chosen: choice == color,
+            save: [.instanceColor: .string(choice)]
+          ) {
+            Circle().fill(shade).frame(width: 24, height: 24)
           }
         }
       }

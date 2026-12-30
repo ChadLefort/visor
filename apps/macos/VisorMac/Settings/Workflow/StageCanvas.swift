@@ -454,9 +454,7 @@ private struct StageBoard {
     let split = stages.indices.filter { lanes[$0] == "split" }
     let forked = !split.isEmpty
     let auto = forked ? Self.forkPlaces(stages, lanes: lanes, steps: steps) : Self.railPlaces(stages)
-    var places = auto
-
-    for stage in stages { if let saved = stage.position { places[stage.id] = CGPoint(x: saved.x, y: saved.y) } }
+    let places = Self.settled(auto, stages: stages)
 
     let xs = places.values.map(\.x)
     let ys = places.values.map(\.y)
@@ -506,6 +504,24 @@ private struct StageBoard {
   }
 
   private static let add = ":add"
+
+  private static func settled(_ auto: [String: CGPoint], stages: [WorkflowStage]) -> [String: CGPoint] {
+    var places: [String: CGPoint] = [:]
+
+    for stage in stages { places[stage.id] = stage.position.map { CGPoint(x: $0.x, y: $0.y) } }
+
+    for id in stages.map(\.id) + [add] where places[id] == nil {
+      guard var place = auto[id] else { continue }
+
+      while places.values.contains(where: { abs($0.x - place.x) < slot / 2 && abs($0.y - place.y) < laneDrop }) {
+        place.y += laneDrop
+      }
+
+      places[id] = place
+    }
+
+    return places
+  }
 
   private static func railPlaces(_ stages: [WorkflowStage]) -> [String: CGPoint] {
     let ids = stages.map(\.id) + [add]

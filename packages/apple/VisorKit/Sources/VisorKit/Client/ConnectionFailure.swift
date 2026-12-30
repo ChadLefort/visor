@@ -28,14 +28,24 @@ extension VisorError {
       .clientCertificateRequired:
       return VisorError(
         status: 0,
-        message: "\(host)'s certificate isn't one this phone trusts. Pair again from Add a phone in Visor's Settings.",
+        message: untrusted(host),
         kind: .untrusted)
     default:
       return unreachable(host)
     }
   }
 
-  public static let offline = VisorError(status: 0, message: "This phone is offline.", kind: .offline)
+  #if os(macOS)
+    public static let offline = VisorError(status: 0, message: "This Mac is offline.", kind: .offline)
+
+    private static func untrusted(_ host: String) -> String { "\(host)'s certificate isn't one this Mac trusts." }
+  #else
+    public static let offline = VisorError(status: 0, message: "This phone is offline.", kind: .offline)
+
+    private static func untrusted(_ host: String) -> String {
+      "\(host)'s certificate isn't one this phone trusts. Pair again from Add a phone in Visor's Settings."
+    }
+  #endif
 
   public static func unreachable(_ host: String, private: Bool? = nil) -> VisorError {
     let vpn = `private` ?? isPrivate(host)
