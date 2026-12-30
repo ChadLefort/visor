@@ -4,7 +4,7 @@ import type { FrameCard } from '@visor/frame-shared/wire/frame';
 
 import type { View } from '../active/view';
 import { useCameraViews } from '../camera/lazy';
-import { lastEventText } from '../camera/ring';
+import { cameraName, lastEventText } from '../camera/ring';
 import { useFrame } from '../data/store';
 import { CardHead } from '../home/SmallCards';
 import { useMinute } from '../time/clock';
@@ -31,8 +31,8 @@ export const CameraSlot = ({
   onView: (view: View) => void;
 }) => {
   const camera = card.entity;
-  const info = useFrame('cameras')?.find(({ id }) => id === card.entity);
-  const title = card.title ?? info?.name ?? card.entity ?? 'Camera';
+  const cameras = useFrame('cameras');
+  const title = card.title ?? (camera ? cameraName(camera, cameras) : 'Camera');
   const live = cameraVariant(size) === 'live' && card.entity !== undefined;
   const views = useCameraViews(live);
 

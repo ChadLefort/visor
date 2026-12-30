@@ -36,7 +36,7 @@ describe('doorbell rings', () => {
       title: 'Front Gate Doorbell',
       icon: 'video',
     });
-    expect(cameraLabel(DOOR, layoutWith({}), undefined).title).toBe('Front door');
+    expect(cameraLabel(DOOR, layoutWith({}), undefined).title).toBe('Front gate doorbell');
   });
 
   test('says the later of the last ring and motion, and when', () => {

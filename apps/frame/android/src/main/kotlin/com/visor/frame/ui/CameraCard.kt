@@ -45,7 +45,7 @@ class CameraCard(private val deps: CardDeps, private val card: LayoutCard) : Car
   }
 
   override fun bind(now: Long) {
-    val name = card.title ?: card.entity?.let { deps.store.cameras[it]?.name } ?: card.entity ?: "Camera"
+    val name = card.title ?: card.entity?.let { deps.store.cameras[it]?.name } ?: cameraName(card.entity)
     header.name.say(name)
     if (!live) header.status(CameraText.lastEvent(card.entity?.let { deps.store.cameras[it] }, now, deps.formats))
     header.more.contentDescription = "$name settings"

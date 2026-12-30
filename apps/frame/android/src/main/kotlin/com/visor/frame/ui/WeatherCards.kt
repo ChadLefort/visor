@@ -47,7 +47,6 @@ class BackdropView(
     if (backdrop == key) return
     key = backdrop
     art = FrameWeather.ART[backdrop] ?: FrameWeather.ART.getValue("cloudy")
-    contentDescription = backdrop
     build()
     invalidate()
   }

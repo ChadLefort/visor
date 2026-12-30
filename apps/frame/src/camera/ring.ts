@@ -1,3 +1,4 @@
+import { humanize } from '@visor/frame-shared/devices/entity-text';
 import { whenText } from '@visor/frame-shared/devices/format';
 import type { FrameIconName } from '@visor/frame-shared/icons/icons';
 import type { FrameCameras, FrameRing } from '@visor/frame-shared/wire/camera';
@@ -5,10 +6,13 @@ import type { FrameLayout } from '@visor/frame-shared/wire/frame';
 
 export type HeardRing = FrameRing & { heard: number };
 
-export const cameraCard = (layout: FrameLayout, camera: string) =>
+const cameraCard = (layout: FrameLayout, camera: string) =>
   layout.tabs
     .flatMap((tab) => tab.pages.flatMap((page) => page.cards))
     .find((entry) => entry.kind === 'camera' && entry.entity === camera);
+
+export const cameraName = (camera: string, cameras: FrameCameras | undefined) =>
+  cameras?.find(({ id }) => id === camera)?.name ?? humanize(camera.replace('camera.', ''));
 
 export const cameraLabel = (
   camera: string,
@@ -18,7 +22,7 @@ export const cameraLabel = (
   const card = cameraCard(layout, camera);
 
   return {
-    title: card?.title ?? cameras?.find(({ id }) => id === camera)?.name ?? 'Front door',
+    title: card?.title ?? cameraName(camera, cameras),
     icon: card?.icon ?? 'video',
   };
 };

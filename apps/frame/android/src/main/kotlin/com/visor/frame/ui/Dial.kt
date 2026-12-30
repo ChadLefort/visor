@@ -13,6 +13,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.visor.frame.data.Series
 import com.visor.frame.logic.Dial
+import com.visor.frame.logic.Formats
 import com.visor.frame.logic.SensorText
 import com.visor.frame.theme.Tokens
 import kotlin.math.cos
@@ -45,8 +46,12 @@ class DialView(context: Context, private val ui: Ui) : View(context) {
     this.step = step
     this.tone = tone
     this.fromEnd = fromEnd
-    contentDescription = value?.let { "Target ${it}" }
+    sayTarget()
     invalidate()
+  }
+
+  private fun sayTarget() {
+    contentDescription = value?.let { "Target ${Formats.halfDegrees(it)}" }
   }
 
   private val stroke get() = width * Dial.STROKE
@@ -105,6 +110,7 @@ class DialView(context: Context, private val ui: Ui) : View(context) {
     val next = Dial.valueAt(event.x, event.y, cx, cy, range, step)
     if (next == value) return
     value = next
+    sayTarget()
     invalidate()
     onDrag(next)
   }

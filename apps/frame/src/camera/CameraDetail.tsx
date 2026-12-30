@@ -12,7 +12,7 @@ import { useMinute } from '../time/clock';
 import { FRAME_COPY } from '../ui/copy';
 import { OwnerIcon } from '../ui/OwnerIcon';
 import { useCameraViews } from './lazy';
-import { cameraCard } from './ring';
+import { cameraLabel } from './ring';
 import { changeCamera, EVENT_NAMES, fetchCameraToday, quietUntil, ringsOnFrame } from './today';
 
 import './detail.css';
@@ -68,9 +68,10 @@ const Today = ({ today, now }: { today: FrameCameraToday | undefined; now: numbe
 );
 
 export const CameraDetail = ({ camera, onBack }: { camera: string; onBack: () => void }) => {
-  const info = useFrame('cameras')?.find(({ id }) => id === camera);
+  const cameras = useFrame('cameras');
+  const info = cameras?.find(({ id }) => id === camera);
   const layout = useLayout();
-  const title = cameraCard(layout, camera)?.title ?? info?.name ?? 'Camera';
+  const { title } = cameraLabel(camera, layout, cameras);
   const area = useAreaName(info?.area);
   const now = useMinute();
   const views = useCameraViews(true);
