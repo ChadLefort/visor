@@ -146,8 +146,8 @@ it('keeps a turned-off tool Visor no longer has', () => {
   ]);
 });
 
-it('reads a profile that still has the setting Visor 0.4.0 let VMs work elsewhere with', () => {
-  expect(readStoredSettings({ vmsUseInstances: true, port: 5000 })).toEqual(
-    readStoredSettings({ port: 5000 }),
-  );
+it('reads a profile that still has settings only Visor 0.4.0 knew', () => {
+  expect(
+    readStoredSettings({ vmsUseInstances: true, linkedBrowserPane: true, port: 5000 }),
+  ).toEqual(readStoredSettings({ port: 5000 }));
 });

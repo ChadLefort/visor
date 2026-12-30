@@ -3,32 +3,15 @@ import { afterEach, expect, test } from 'bun:test';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 
-import { PaneRefusedError } from '~/server/link/pane';
 import type { Vault } from '~/server/vault/bitwarden';
 import { ItemDoc } from '~/server/workflow/documents';
 
 import { fakeApi, fakeChrome, stopFakeChromes } from './context.fixture';
 import { PaneMissing } from './desktop';
 import type { DesktopBrowsers } from './desktop';
-import { createChatPanes } from './panes';
-import type { RelayedPanes } from './relay/client';
-import { MAC, paneBrowser, relayedPanesFixture } from './relay/link.fixture';
 import { resolveBrowserScope } from './scope';
 
 const vault = {} as Vault;
-
-const resolverFor = (
-  desktopBrowsers: DesktopBrowsers,
-  relayedPanes: RelayedPanes,
-  settings: Parameters<typeof resolveBrowserScope>[2],
-  chatVault: Vault,
-) =>
-  resolveBrowserScope(
-    desktopBrowsers,
-    createChatPanes(desktopBrowsers, relayedPanes),
-    settings,
-    chatVault,
-  );
 
 afterEach(stopFakeChromes);
 
@@ -48,12 +31,7 @@ const resolve = (item: Record<string, unknown>, desktop = false) => {
 
   const settings = async () => ({ chromeEndpoint: 'http://127.0.0.1:9222' });
 
-  return resolverFor(
-    desktopBrowsers,
-    relayedPanesFixture().panes,
-    settings,
-    vault,
-  )(apiFor(item), BACKGROUND_CONTEXT);
+  return resolveBrowserScope(desktopBrowsers, settings, vault)(apiFor(item), BACKGROUND_CONTEXT);
 };
 
 test('only general chats get the vault, in either browser', async () => {
@@ -95,8 +73,7 @@ test('a conversation whose pane never appears tries the pane again while configu
 
   const api = apiFor({ kind: 'chat' });
   const chrome = { chromeEndpoint: 'http://127.0.0.1:1' };
-  const { panes } = relayedPanesFixture();
-  const resolver = resolverFor(desktopBrowsers, panes, async () => chrome, vault);
+  const resolver = resolveBrowserScope(desktopBrowsers, async () => chrome, vault);
   const first = await resolver(api, BACKGROUND_CONTEXT);
 
   expect(first.chromeEndpoint).toBe('http://127.0.0.1:9333');
@@ -105,7 +82,7 @@ test('a conversation whose pane never appears tries the pane again while configu
   );
   expect((await resolver(api, BACKGROUND_CONTEXT)).chromeEndpoint).toBe('http://127.0.0.1:9333');
 
-  const desktopOnly = resolverFor(desktopBrowsers, panes, async () => ({}), vault);
+  const desktopOnly = resolveBrowserScope(desktopBrowsers, async () => ({}), vault);
   const scope = await desktopOnly(api, BACKGROUND_CONTEXT);
 
   await expect(scope.owned?.open('https://example.com/')).rejects.toBe(missing);
@@ -120,121 +97,53 @@ const noWindow = {
 
 const scopeFor = (
   desktopBrowsers: DesktopBrowsers,
-  relayedPanes: RelayedPanes,
-  settings: Parameters<typeof resolveBrowserScope>[2],
+  settings: Parameters<typeof resolveBrowserScope>[1],
 ) =>
-  resolverFor(
+  resolveBrowserScope(
     desktopBrowsers,
-    relayedPanes,
     settings,
     vault,
   )(apiFor({ kind: 'chat' }), BACKGROUND_CONTEXT);
 
-test("this instance's own window comes first, then a linked computer's pane, then Chrome", async () => {
-  const { panes, calls } = relayedPanesFixture();
+test("this instance's window comes first, then Chrome", async () => {
   const chrome = async () => ({ chromeEndpoint: 'http://127.0.0.1:9222' });
-  const ownWindow = { ...noWindow, available: () => true };
 
-  panes.connect(MAC);
-
-  const own = await scopeFor(ownWindow, panes, chrome);
-
-  expect(own.chromeEndpoint).toBe('http://127.0.0.1:9333');
-  expect(own.relay).toBeUndefined();
-
-  const relayed = await scopeFor(noWindow, panes, chrome);
-
-  expect(relayed.chromeEndpoint).toBeUndefined();
-  expect(relayed.relay?.host).toEqual({ url: MAC, name: 'Mac' });
-  await relayed.relay?.run('list', {});
-  expect(calls.at(-1)?.body).toEqual({ conversation: 'conversation-1' });
-
-  const { panes: unconnected } = relayedPanesFixture();
-
-  expect((await scopeFor(noWindow, unconnected, chrome)).chromeEndpoint).toBe(
-    'http://127.0.0.1:9222',
+  expect((await scopeFor({ ...noWindow, available: () => true }, chrome)).chromeEndpoint).toBe(
+    'http://127.0.0.1:9333',
   );
-  await expect(scopeFor(noWindow, unconnected, async () => ({}))).rejects.toThrow(
-    'No browser is available.',
-  );
+  expect((await scopeFor(noWindow, chrome)).chromeEndpoint).toBe('http://127.0.0.1:9222');
+  await expect(scopeFor(noWindow, async () => ({}))).rejects.toThrow('No browser is available.');
 });
 
-test("a chat with a pane on another computer stays there even once this instance's window opens", async () => {
-  const { panes, signals } = relayedPanesFixture(() => ({ browser: paneBrowser(), screen: 'T1' }));
-  const ownWindow = { ...noWindow, available: () => true };
-  const settings = async () => ({});
-
-  panes.connect(MAC);
-
-  const scope = await scopeFor(noWindow, panes, settings);
-
-  expect(await scope.relay?.open('https://example.com/')).toBe('T1');
-  expect(signals).toEqual([undefined]);
-  expect((await scopeFor(ownWindow, panes, settings)).relay?.host.name).toBe('Mac');
-});
-
-test("a linked computer's pane that never appears falls back to Chrome as this one's does", async () => {
-  const { panes } = relayedPanesFixture(() => {
-    throw new PaneRefusedError({ code: 'pane-missing' });
-  });
-
-  const api = apiFor({ kind: 'chat' });
-
-  panes.connect(MAC);
-
-  const resolver = resolverFor(
-    noWindow,
-    panes,
-    async () => ({ chromeEndpoint: 'http://127.0.0.1:1' }),
-    vault,
-  );
-
-  await expect(
-    (await resolver(api, BACKGROUND_CONTEXT)).relay?.open('https://example.com/'),
-  ).rejects.toThrow(
-    "The browser pane didn't appear, and the Chrome at http://127.0.0.1:1 set in Settings isn't answering.",
-  );
-  expect((await resolver(api, BACKGROUND_CONTEXT)).relay?.host.url).toBe(MAC);
-
-  const paneOnly = resolverFor(noWindow, panes, async () => ({}), vault);
-
-  await expect(
-    (await paneOnly(api, BACKGROUND_CONTEXT)).relay?.open('https://example.com/'),
-  ).rejects.toBeInstanceOf(PaneMissing);
-});
-
-test('a chat whose pane never appeared on the other computer stays in Chrome until it has a pane there', async () => {
-  const missing = { current: true };
-
-  const { panes } = relayedPanesFixture(() => {
-    if (missing.current) throw new PaneRefusedError({ code: 'pane-missing' });
-
-    return { browser: paneBrowser(), screen: 'T1' };
-  });
-
+test('a chat whose pane never appeared stays in Chrome until it has a pane', async () => {
+  const pane = { id: 'tab', url: '', tabs: [], active: 'tab' };
+  const shown: { pane?: typeof pane } = {};
   const chrome = fakeChrome();
   const { api } = fakeApi();
 
-  const resolver = resolverFor(
-    noWindow,
-    panes,
+  const desktopBrowsers = {
+    ...noWindow,
+    available: () => true,
+    get: () => shown.pane,
+    pages: () => new Set<string>(),
+    open: async () => {
+      throw new PaneMissing('The pane never appeared.');
+    },
+  } as unknown as DesktopBrowsers;
+
+  const resolver = resolveBrowserScope(
+    desktopBrowsers,
     async () => ({ chromeEndpoint: chrome.endpoint }),
     vault,
   );
 
-  panes.connect(MAC);
+  const opened = await (
+    await resolver(api, BACKGROUND_CONTEXT)
+  ).owned?.open('https://example.com/');
 
-  const page = await (await resolver(api, BACKGROUND_CONTEXT)).relay?.open('https://example.com/');
+  expect(chrome.state.targets.has(opened?.page ?? '')).toBe(true);
+  expect((await resolver(api, BACKGROUND_CONTEXT)).chromeEndpoint).toBe(chrome.endpoint);
 
-  expect(page).toBeDefined();
-  expect(chrome.state.targets.has(page ?? '')).toBe(true);
-
-  const inChrome = await resolver(api, BACKGROUND_CONTEXT);
-
-  expect(inChrome.chromeEndpoint).toBe(chrome.endpoint);
-  expect(inChrome.relay).toBeUndefined();
-
-  missing.current = false;
-  await createChatPanes(noWindow, panes).open('1');
-  expect((await resolver(api, BACKGROUND_CONTEXT)).relay?.host.url).toBe(MAC);
+  shown.pane = pane;
+  expect((await resolver(api, BACKGROUND_CONTEXT)).chromeEndpoint).toBe('http://127.0.0.1:9333');
 });

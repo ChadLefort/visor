@@ -7,14 +7,12 @@ import type { Dashboard } from '@visor/shared/home/dashboard';
 import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { restoreAfterTest, testQueryClient } from '@visor/testing/render.fixture';
 
-import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
 import { useDashboard } from '~/web/data/dashboard';
 import { CONVERSATIONS_EXIST_KEY, DASHBOARD_KEY } from '~/web/data/query-keys';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
-import { useDesktopBrowser, useDesktopBrowserSync } from './hooks';
+import { useDesktopBrowserSync } from './hooks';
 import { keepBrowserProfile } from './profiles';
-import { desktopBrowserView } from './views';
 import { defineFakeWebview } from './webview.fixture';
 
 defineFakeWebview();
@@ -31,7 +29,7 @@ const chat: Ticket = {
 };
 
 const Sync = () => {
-  useDesktopBrowserSync({ desktop: true, elsewhere: false }, useDashboard().data);
+  useDesktopBrowserSync(true, useDashboard().data);
 
   return null;
 };
@@ -121,54 +119,4 @@ it('clears nothing while the board has not answered, or when asking fails', asyn
     await act(async () => {});
     expect(cleared).not.toContain(PROFILE);
   }
-});
-
-const Offered = () => {
-  const { desktop, paneHost } = useDesktopBrowser();
-
-  return <output>{`${desktop} ${paneHost ?? 'nowhere'}`}</output>;
-};
-
-it("offers the pane on another instance's page once the host says where this computer is, and not before", async () => {
-  const lends = Promise.withResolvers<string | undefined>();
-
-  await renderWebComponent(<Offered />, {
-    desktop: fakeDesktopBridge({ paneHost: () => lends.promise }),
-  });
-
-  const shown = () => document.querySelector('output')?.textContent;
-
-  expect(shown()).toBe('false nowhere');
-
-  lends.resolve('https://mac.example.test:3443');
-  await waitFor(() => expect(shown()).toBe('true https://mac.example.test:3443'));
-});
-
-const PaneSync = () => {
-  useDesktopBrowserSync(useDesktopBrowser(), useDashboard().data);
-
-  return null;
-};
-
-it("draws a pane on another instance's page, in the partition its board names, once this computer lends it", async () => {
-  const partition = 'persist:visor-linked-0123456789abcdef-fedcba9876543210';
-  const key = 'chat-22222222-2222-4222-8222-222222222222';
-
-  const browser = {
-    id: 'tab',
-    url: 'https://example.test/',
-    tabs: [{ id: 'tab', url: 'https://example.test/', title: '' }],
-    active: 'tab',
-    partition,
-    host: { name: 'Mac' },
-  };
-
-  await renderWebComponent(<PaneSync />, {
-    dashboard: { ...dashboard, chats: [{ ...chat, key, browser }] },
-    desktop: fakeDesktopBridge({ paneHost: async () => 'https://mac.example.test' }),
-  });
-
-  await waitFor(() =>
-    expect(desktopBrowserView(key, 'tab')?.getAttribute('partition')).toBe(partition),
-  );
 });

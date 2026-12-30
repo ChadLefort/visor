@@ -22,8 +22,6 @@ export const fakeBackendClient = (overrides: Partial<BackendClient> = {}): Backe
   signInInstance: async () => undefined,
   usage: async () => [],
   reportLaunch: async () => {},
-  paneHost: async () => undefined,
-  paneSeen: async () => {},
   mcpClients: async () => [],
   createMcpClient: async () => {
     throw new Error('unused');

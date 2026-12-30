@@ -88,9 +88,9 @@ const open = () => {
     },
   };
 
-  syncDesktopBrowsers([ticket], handlers, [], gone(), false);
+  syncDesktopBrowsers([ticket], handlers, [], gone());
 
-  const sync = () => syncDesktopBrowsers([ticket], handlers, [], gone(), false);
+  const sync = () => syncDesktopBrowsers([ticket], handlers, [], gone());
 
   return { key, closed, frames, popups, answers, handlers, sync };
 };
@@ -114,18 +114,18 @@ it("keeps a ticket's profile when its browser closes, and clears it once the tic
   const shown = { ...closed, browser: oneTab() };
   const profile = `persist:visor-${key.toLowerCase()}`;
 
-  syncDesktopBrowsers([shown], handlers, [], gone(), false);
+  syncDesktopBrowsers([shown], handlers, [], gone());
   expect(viewOf(key, 'tab').getAttribute('partition')).toBe(profile);
 
-  syncDesktopBrowsers([closed], handlers, [], gone(), false);
+  syncDesktopBrowsers([closed], handlers, [], gone());
   expect(cleared).not.toContain(profile);
 
-  syncDesktopBrowsers([shown], handlers, [], gone(), false);
+  syncDesktopBrowsers([shown], handlers, [], gone());
   expect(viewOf(key, 'tab').getAttribute('partition')).toBe(profile);
-  syncDesktopBrowsers([], handlers, [], gone(key), false);
+  syncDesktopBrowsers([], handlers, [], gone(key));
   expect(cleared.filter((name) => name === profile)).toHaveLength(1);
 
-  syncDesktopBrowsers([], handlers, [], gone(key), false);
+  syncDesktopBrowsers([], handlers, [], gone(key));
   expect(cleared.filter((name) => name === profile)).toHaveLength(1);
 });
 
@@ -140,14 +140,14 @@ it("clears a chat's own profile only once the board says it's gone, never on the
 
   const asked = Date.now() - 1;
 
-  syncDesktopBrowsers([shown], handlers, [], gone(), false);
-  syncDesktopBrowsers([], handlers, [], gone(), false);
-  syncDesktopBrowsers([], handlers, [], undefined, false);
-  syncDesktopBrowsers([], handlers, [], { asked, of: 1, keys: new Set([key]) }, false);
-  syncDesktopBrowsers([shown], handlers, [], gone(key), false);
+  syncDesktopBrowsers([shown], handlers, [], gone());
+  syncDesktopBrowsers([], handlers, [], gone());
+  syncDesktopBrowsers([], handlers, [], undefined);
+  syncDesktopBrowsers([], handlers, [], { asked, of: 1, keys: new Set([key]) });
+  syncDesktopBrowsers([shown], handlers, [], gone(key));
   expect(cleared).not.toContain(profile);
 
-  syncDesktopBrowsers([], handlers, [], gone(key), false);
+  syncDesktopBrowsers([], handlers, [], gone(key));
   expect(cleared).toContain(profile);
 });
 
@@ -159,12 +159,12 @@ it("keeps every sign-in when one answer says too many of this device's conversat
 
   for (const key of keys) keepBrowserProfile(key, `persist:visor-${key}`);
 
-  syncDesktopBrowsers([], handlers, [], { ...gone(...keys), of: 10 }, false);
+  syncDesktopBrowsers([], handlers, [], { ...gone(...keys), of: 10 });
   expect(cleared).toEqual([]);
 
   const [removed = ''] = keys;
 
-  syncDesktopBrowsers([], handlers, [], { ...gone(removed), of: 10 }, false);
+  syncDesktopBrowsers([], handlers, [], { ...gone(removed), of: 10 });
   expect(cleared).toEqual([`persist:visor-${removed}`]);
 });
 
@@ -176,12 +176,12 @@ it("keeps every project's sign-ins when the projects list comes back empty, and 
 
   for (const directory of directories) keepBrowserProfile('PROJ-1', projectProfile(directory));
 
-  syncDesktopBrowsers([], handlers, [], undefined, false);
+  syncDesktopBrowsers([], handlers, [], undefined);
   expect(cleared).toEqual([]);
 
   const [kept = '', other = '', removed = ''] = directories;
 
-  syncDesktopBrowsers([], handlers, [kept, other], undefined, false);
+  syncDesktopBrowsers([], handlers, [kept, other], undefined);
   expect(cleared).toEqual([projectProfile(removed)]);
 });
 
@@ -197,13 +197,13 @@ it('gives general chats one profile between them, which outlasts every chat', ()
     browser: oneTab(),
   }));
 
-  syncDesktopBrowsers(chats, handlers, [], gone(), false);
+  syncDesktopBrowsers(chats, handlers, [], gone());
 
   const profiles = chats.map(({ key }) => viewOf(key, 'tab').getAttribute('partition'));
 
   expect(profiles).toEqual(['persist:visor-_general', 'persist:visor-_general']);
 
-  syncDesktopBrowsers([], handlers, [], gone(), false);
+  syncDesktopBrowsers([], handlers, [], gone());
   expect(cleared).not.toContain('persist:visor-_general');
 });
 
@@ -225,18 +225,18 @@ it("shares one profile across a project's tickets and chats, cleared once the pr
   };
 
   expect(profile).toMatch(/^persist:visor-[a-z0-9._-]{1,200}$/);
-  syncDesktopBrowsers([ticket, chat], handlers, [project], gone(), false);
+  syncDesktopBrowsers([ticket, chat], handlers, [project], gone());
   expect([ticket, chat].map(({ key }) => viewOf(key, 'tab').getAttribute('partition'))).toEqual([
     profile,
     profile,
   ]);
 
-  syncDesktopBrowsers([chat], handlers, [project], gone(), false);
-  syncDesktopBrowsers([], handlers, [project], gone(), false);
+  syncDesktopBrowsers([chat], handlers, [project], gone());
+  syncDesktopBrowsers([], handlers, [project], gone());
   expect(cleared).not.toContain(profile);
 
-  syncDesktopBrowsers([], handlers, [], gone(), false);
-  syncDesktopBrowsers([], handlers, [], gone(), false);
+  syncDesktopBrowsers([], handlers, [], gone());
+  syncDesktopBrowsers([], handlers, [], gone());
   expect(cleared.filter((name) => name === profile)).toHaveLength(1);
 });
 
@@ -256,7 +256,7 @@ it("signs out of a browser by clearing its profile and reloading the project's p
 
   if (!first || !second) throw new Error('Missing the tickets.');
 
-  syncDesktopBrowsers([first, second], handlers, [project], gone(), false);
+  syncDesktopBrowsers([first, second], handlers, [project], gone());
 
   const reloads = [first, second].map(({ key }) => {
     const view = viewOf(key, 'tab');
@@ -540,96 +540,16 @@ it("lets Firebase's retry through when an answer is late, counting from the prel
   expect(frames).toHaveLength(2);
 });
 
-it("offers the pane on this computer's own page without a host's address", () => {
-  expect(desktopBrowserSupport(false, undefined)).toBe(true);
-});
-
 it('offers no pane in an app that says it has none, and one in an older app that says nothing', () => {
   restoreAfterTest(() => Reflect.deleteProperty(window, 'visorDesktop'));
 
-  Object.assign(window, { visorDesktop: { capabilities: { pane: false } } });
-  expect(desktopBrowserSupport(false, undefined)).toBe(false);
+  Object.assign(window, {
+    visorDesktop: { capabilities: { pane: false }, restartBackend: () => {} },
+  });
+  expect(desktopBrowserSupport()).toBe(false);
 
-  Object.assign(window, { visorDesktop: { capabilities: {} } });
-  expect(desktopBrowserSupport(false, undefined)).toBe(true);
-});
-
-const LINKED = 'persist:visor-linked-0123456789abcdef-fedcba9876543210';
-
-it("draws another instance's pane in the partition its board names, and nothing without one, clearing none of this computer's profiles", () => {
-  const cleared = desktopHome();
-
-  const { handlers } = open();
-  const browser = oneTab();
-
-  const linked = {
-    ...generalTicket,
-    key: `PROJ-${++tickets}`,
-    browser: { ...browser, partition: LINKED },
-  };
-
-  const plain = { ...generalTicket, key: `PROJ-${++tickets}`, browser };
-
-  const own = {
-    ...plain,
-    key: `PROJ-${++tickets}`,
-    browser: { ...browser, partition: 'persist:visor-_general' },
-  };
-
-  syncDesktopBrowsers([linked, plain, own], handlers, [], gone(), true);
-
-  expect(viewOf(linked.key, 'tab').getAttribute('partition')).toBe(LINKED);
-  expect(desktopBrowserView(plain.key, 'tab')).toBeUndefined();
-  expect(desktopBrowserView(own.key, 'tab')).toBeUndefined();
-
-  keepBrowserProfile(plain.key, `persist:visor-${plain.key.toLowerCase()}`);
-  syncDesktopBrowsers([], handlers, [], gone(plain.key, linked.key), true);
-  expect(cleared).toEqual([]);
-});
-
-it("never clears a linked pane's profile as a gone conversation's own", () => {
-  const cleared = desktopHome();
-
-  const { handlers } = open();
-  const key = `PROJ-${++tickets}`;
-
-  keepBrowserProfile(key, LINKED);
-  syncDesktopBrowsers([], handlers, [], gone(key), false);
-  expect(cleared).not.toContain(LINKED);
-});
-
-it('makes no view at home for a chat whose pane is on another computer, whatever partition the board names', () => {
-  desktopHome();
-
-  const { handlers } = open();
-  const browser = oneTab();
-
-  const elsewhere = {
-    ...generalTicket,
-    key: `PROJ-${++tickets}`,
-    browser: { ...browser, partition: LINKED, host: { name: 'Mac' } },
-  };
-
-  const own = { ...generalTicket, key: `PROJ-${++tickets}`, browser };
-
-  syncDesktopBrowsers([elsewhere, own], handlers, [], gone(), false);
-
-  expect(desktopBrowserView(elsewhere.key, 'tab')).toBeUndefined();
-  expect(viewOf(own.key, 'tab').getAttribute('partition')).toBe(
-    `persist:visor-${own.key.toLowerCase()}`,
-  );
-});
-
-it('gives no view at home to a key whose own profile would pass for a linked one', () => {
-  desktopHome();
-
-  const { handlers } = open();
-  const key = 'linked-0123456789abcdef-fedcba9876543210';
-  const ticket = { ...generalTicket, key, browser: oneTab('') };
-
-  syncDesktopBrowsers([ticket], handlers, [], gone(), false);
-
-  expect(desktopBrowserView(key, 'tab')).toBeUndefined();
+  Object.assign(window, { visorDesktop: { capabilities: {}, restartBackend: () => {} } });
+  expect(desktopBrowserSupport()).toBe(true);
 });
 
 // happy-dom lays nothing out, so an element's box is wherever its inline style puts it.

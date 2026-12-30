@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { isThisComputer, publicUrl, reachedHosts } from './local-address';
+import { isThisComputer, publicRequests, publicUrl } from './local-address';
 
 const hostname = (address: string) => new URL(address).hostname;
 
@@ -86,22 +86,22 @@ test.each([
   expect(await publicUrl(address, resolvesPublic)).toBe(address);
 });
 
-test('a name reaches every address it resolves to, written as URL hosts', async () => {
-  const resolve = async () => ['93.184.216.34', '::1', '::ffff:127.0.0.1'];
+test('a name is asked for at every address it resolves to, written as URL hosts', async () => {
+  const resolve = async () => ['93.184.216.34', '2606:4700::1111'];
+  const pinned = { headers: { Host: 'site.example' }, tls: { serverName: 'site.example' } };
 
-  expect(await reachedHosts('rebound.example', resolve)).toEqual([
-    'rebound.example',
-    '93.184.216.34',
-    '[::1]',
-    '[::ffff:7f00:1]',
+  expect(await publicRequests('https://site.example/a', resolve)).toEqual([
+    { url: 'https://93.184.216.34/a', ...pinned },
+    { url: 'https://[2606:4700::1111]/a', ...pinned },
   ]);
-  expect((await reachedHosts('rebound.example', resolve)).some(isThisComputer)).toBe(true);
-  expect(await reachedHosts('[::1]', resolve)).toEqual(['[::1]']);
+  expect(await publicRequests('http://[2606:4700::1111]/', resolve)).toEqual([
+    { url: 'http://[2606:4700::1111]/', headers: {} },
+  ]);
   expect(
-    await reachedHosts('gone.example', async () => {
+    await publicRequests('https://gone.example/', async () => {
       throw new Error('ENOTFOUND');
     }),
-  ).toEqual(['gone.example']);
+  ).toEqual([]);
 });
 
 test('a URL is public only when its name resolves, and only to public addresses', async () => {
@@ -109,6 +109,8 @@ test('a URL is public only when its name resolves, and only to public addresses'
     ({
       'public.example': ['93.184.216.34', '2606:4700::1111'],
       'mixed.example': ['93.184.216.34', '10.0.0.1'],
+      'loopback.example': ['93.184.216.34', '::1'],
+      'mapped.example': ['::ffff:127.0.0.1'],
       'link.example': ['fe80::1%en0'],
     })[hostname] ?? [];
 
@@ -117,6 +119,8 @@ test('a URL is public only when its name resolves, and only to public addresses'
 
   for (const url of [
     'https://mixed.example/',
+    'https://loopback.example/',
+    'https://mapped.example/',
     'https://link.example/',
     'https://unresolved.example/',
     'ftp://public.example/',

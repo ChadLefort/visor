@@ -13,8 +13,7 @@ import type { TerminalChatStatus } from '@visor/shared/terminal/terminal-harness
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createBrowserActions } from '~/server/browser/actions';
-import { createChatPanes } from '~/server/browser/panes';
-import { MAC, relayedPanesFixture } from '~/server/browser/relay/link.fixture';
+import type { DesktopBrowsers } from '~/server/browser/desktop';
 import { JiraDoc } from '~/server/jira/jira';
 import { createProviderUsage } from '~/server/models/usage/provider-usage';
 import type { Application } from '~/server/runtime/application';
@@ -455,9 +454,8 @@ const windowOf = async (query: string) => {
       return () => {};
     },
     available: () => own.windows > 0,
-  } as unknown as Parameters<typeof createChatPanes>[0];
+  } as unknown as DesktopBrowsers;
 
-  const { panes: relayedPanes } = relayedPanesFixture();
   const abort = new AbortController();
 
   const app = {
@@ -475,7 +473,7 @@ const windowOf = async (query: string) => {
     browser: createBrowserActions({
       harness: {} as Harness,
       engine: {} as Engine,
-      tools: { desktopBrowsers, panes: createChatPanes(desktopBrowsers, relayedPanes) },
+      tools: { desktopBrowsers },
       searchEngine: async () => DEFAULT_SEARCH_ENGINE,
       favorites: async () => [],
     }),
@@ -495,36 +493,20 @@ const windowOf = async (query: string) => {
     new Request(`http://localhost/events${query}`, { signal: abort.signal }),
   );
 
-  return { own: desktopBrowsers.available(), linked: relayedPanes.available() };
+  return desktopBrowsers.available();
 };
 
-const queryOf = (window: Parameters<typeof dashboardEventsPath>[0]) =>
-  dashboardEventsPath(window).slice(dashboardEventsPath().length);
-
-test("another computer's window names that computer, and never counts as this instance's own", async () => {
-  const cases: [string, { own: boolean; linked: boolean }][] = [
-    ['', { own: false, linked: false }],
-    ['?desktop=0', { own: false, linked: false }],
-    [queryOf('own'), { own: true, linked: false }],
-    [queryOf({ paneHost: MAC }), { own: false, linked: true }],
-    [`?${new URLSearchParams({ paneHost: MAC })}`, { own: false, linked: true }],
-    ['?desktop=1&paneHost=not%20an%20address', { own: false, linked: false }],
-    [
-      `?${new URLSearchParams({ desktop: '1', paneHost: `${MAC}/${'x'.repeat(2048)}` })}`,
-      { own: false, linked: false },
-    ],
-    [
-      `?${new URLSearchParams({ desktop: '1', paneHost: ` ${MAC} ` })}`,
-      { own: false, linked: false },
-    ],
-    [
-      `?${new URLSearchParams({ desktop: '1', paneHost: 'https://unlinked.example' })}`,
-      { own: false, linked: false },
-    ],
+test("only a window of this instance's own can show its browser panes", async () => {
+  const cases: [string, boolean][] = [
+    ['', false],
+    ['?desktop=0', false],
+    [dashboardEventsPath(true).slice(dashboardEventsPath().length), true],
+    // oxlint-disable-next-line visor/comments -- what Visor 0.4.0's page sends from another computer's window
+    [`?${new URLSearchParams({ paneHost: 'https://mac.example' })}`, false],
   ];
 
   for (const [query, opened] of cases) {
-    expect({ query, ...(await windowOf(query)) }).toEqual({ query, ...opened });
+    expect({ query, opened: await windowOf(query) }).toEqual({ query, opened });
   }
 });
 

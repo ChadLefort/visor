@@ -34,8 +34,6 @@ const backend = () => async () => ({
   signInInstance: async () => undefined,
   usage: async () => [],
   reportLaunch: async () => {},
-  paneHost: async () => undefined,
-  paneSeen: async () => {},
   mcpClients: async () => [],
   createMcpClient: async () => {
     throw new Error('No MCP clients here.');
@@ -232,10 +230,9 @@ test('stopping a backend that was already stopped outside the app just finishes'
   expect(replacementStops).toBe(1);
 });
 
-test("the window's reports and asks reach the backend as they are", async () => {
+test("the window's launch times reach the backend as they are", async () => {
   const calls: unknown[] = [];
   const timing = { steps: [], launchedAt: 1000 };
-  const seen = { nonce: 'a'.repeat(32), view: 3, partition: null };
 
   const application = await startDesktopClient(
     options,
@@ -244,18 +241,12 @@ test("the window's reports and asks reach the backend as they are", async () => 
       reportLaunch: async (launch) => {
         calls.push(launch);
       },
-      paneHost: async () => 'https://visor-mac.example',
-      paneSeen: async (report) => {
-        calls.push(report);
-      },
     }),
     async () => {},
   );
 
   await application.reportLaunch?.(timing);
-  await application.paneSeen?.(seen);
-  expect(await application.paneHost?.()).toBe('https://visor-mac.example');
-  expect(calls).toEqual([timing, seen]);
+  expect(calls).toEqual([timing]);
 });
 
 test('the window follows the instance list from whichever backend answers, until it detaches', async () => {

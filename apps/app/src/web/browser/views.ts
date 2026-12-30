@@ -1,11 +1,10 @@
-import { LINKED_PARTITION } from '@visor/shared/browser/browser-partition';
 import type { BrowserFrameInput } from '@visor/shared/chats/conversation';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import * as z from 'zod/mini';
 import { createStore, useStore } from 'zustand';
 
 import { paneWindow } from '~/web/panes/window/pane-window';
-import { desktopBridge } from '~/web/shared/desktop-bridge';
+import { desktopBridge, onAnotherInstance } from '~/web/shared/desktop-bridge';
 
 import { cutSlices, sliceLayer, SLICES } from './holes';
 import {
@@ -179,13 +178,8 @@ const watchLoads = (key: string, element: WebviewElement) => {
 const desktopBrowserTag = () =>
   typeof customElements !== 'undefined' && Boolean(customElements.get('electrobun-webview'));
 
-export const desktopBrowserSupport = (elsewhere: boolean, paneHost: string | undefined) =>
-  desktopBrowserTag() &&
-  desktopBridge()?.capabilities.pane !== false &&
-  (!elsewhere || paneHost !== undefined);
-
-export const drawsHere = (browser: Ticket['browser'], elsewhere: boolean) =>
-  (browser?.partition !== undefined && LINKED_PARTITION.test(browser.partition)) === elsewhere;
+export const desktopBrowserSupport = () =>
+  desktopBrowserTag() && desktopBridge()?.capabilities.pane !== false && !onAnotherInstance();
 
 export type ViewHandlers = {
   newWindow: (key: string, url: string, opener?: PopupOpener) => void;
@@ -603,34 +597,21 @@ const free = (key: string, ticket: TicketViews, browser: Ticket['browser']) => {
   if (!browser) Object.assign(ticket, { active: undefined, browserId: undefined });
 };
 
-const viewProfile = (ticket: Ticket, directories: ReadonlySet<string>, elsewhere: boolean) => {
-  if (!drawsHere(ticket.browser, elsewhere)) return undefined;
-
-  if (elsewhere) return ticket.browser?.partition;
-
-  const profile = browserProfile(ticket, directories);
-
-  return LINKED_PARTITION.test(profile) ? undefined : profile;
-};
-
 export const syncDesktopBrowsers = (
   tickets: Ticket[],
   handlers: ViewHandlers,
   projects: readonly string[],
   gone: GoneConversations | undefined,
-  elsewhere: boolean,
 ) => {
   const directories = new Set(projects);
 
-  const wanted = new Map(
-    tickets.flatMap((ticket) => {
-      const profile = viewProfile(ticket, directories, elsewhere);
+  const wanted = new Map<string, NonNullable<Ticket['browser']> & { profile: string }>();
 
-      return ticket.browser && profile
-        ? [[ticket.key, { ...ticket.browser, profile }] as const]
-        : [];
-    }),
-  );
+  for (const ticket of tickets) {
+    if (!ticket.browser) continue;
+
+    wanted.set(ticket.key, { ...ticket.browser, profile: browserProfile(ticket, directories) });
+  }
 
   for (const [key, { id, tabs, active, profile }] of wanted) {
     const ticket = ticketViews(key);
@@ -647,7 +628,7 @@ export const syncDesktopBrowsers = (
 
   for (const [key, ticket] of views) free(key, ticket, wanted.get(key));
 
-  if (!elsewhere) dropBrowserProfiles(gone, new Set(wanted.keys()), directories);
+  dropBrowserProfiles(gone, new Set(wanted.keys()), directories);
 };
 
 export const signOutDesktopBrowser = (key: string) => {

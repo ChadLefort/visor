@@ -14,7 +14,7 @@ export const createDashboardRoutes = (
   new Hono<ApiEnv>()
     .get('/dashboard', async (c) => c.json(await dashboard()))
     .get('/events', queryOf(DashboardEventsQuerySchema), (c) =>
-      events.dashboard(c.req.raw, c.req.valid('query')),
+      events.dashboard(c.req.raw, c.req.valid('query').desktop !== undefined),
     )
     .get(LOCAL_IMAGE_ROUTE, (c) => localImage(c.req.query('path') ?? ''));
 

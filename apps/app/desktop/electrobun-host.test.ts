@@ -26,11 +26,8 @@ const windows: {
   handlers: Map<string, ((event: unknown) => void)[]>;
 }[] = [];
 
-const createdHandlers = new Set<(view: unknown) => void>();
-
 beforeEach(() => {
   events.clear();
-  createdHandlers.clear();
 
   for (const list of [external, messageBoxes, windows]) list.length = 0;
 });
@@ -91,13 +88,6 @@ class BrowserWindow {
 await mock.module('electrobun/main', () => ({
   default: { events: { on: listen(events), off: () => {} } },
   BrowserWindow,
-  BrowserView: {
-    on: (_name: 'created', handler: (view: unknown) => void) => {
-      createdHandlers.add(handler);
-
-      return () => createdHandlers.delete(handler);
-    },
-  },
   Screen: {},
   Session: { fromPartition: () => ({ clearStorageData: () => {} }) },
   Utils: {
@@ -259,56 +249,6 @@ test("a switch to an instance's one-time sign-in loads in the window, and no oth
 
   expect(webview.loads.slice(before)).toEqual([`${tower.url}${signIn}`, `${tower.url}/`]);
   expect(external).toEqual([]);
-});
-
-const checkDetail = (nonce: string) =>
-  JSON.stringify({ url: `${origin}/api/pane-check/${nonce}`, allowed: true });
-
-test('a view that tries a check address reaches the backend with the partition it was made with', async () => {
-  const seen: unknown[] = [];
-
-  const bothSeen = Promise.withResolvers<void>();
-
-  const ready = Promise.resolve({
-    ...application(),
-    paneSeen: async (report: unknown) => {
-      seen.push(report);
-
-      if (seen.length === 2) bothSeen.resolve();
-    },
-  });
-
-  attachDesktopHost({ setup: { origin, ...savers }, application: ready }, createElectrobunHost());
-
-  const opened = windows.at(-1);
-
-  if (!opened) throw new Error('No window opened.');
-
-  const pane = { id: 40, partition: 'persist:visor-_general', handlers: new Map() };
-
-  for (const handler of createdHandlers) handler({ ...pane, on: listen(pane.handlers) });
-
-  emit(pane.handlers, 'will-navigate', { data: { detail: checkDetail('b'.repeat(32)) } });
-  emit(opened.webview.handlers, 'will-navigate', {
-    data: { detail: checkDetail('c'.repeat(32)) },
-  });
-  await bothSeen.promise;
-
-  expect(seen).toEqual([
-    { nonce: 'b'.repeat(32), view: 40, partition: 'persist:visor-_general' },
-    { nonce: 'c'.repeat(32), view: opened.webview.id, partition: null },
-  ]);
-
-  emit(opened.handlers, 'close', {});
-
-  const later = { id: 41, partition: 'persist:visor-_general', handlers: new Map() };
-
-  for (const handler of createdHandlers) handler({ ...later, on: listen(later.handlers) });
-
-  emit(later.handlers, 'will-navigate', { data: { detail: checkDetail('d'.repeat(32)) } });
-  // oxlint-disable-next-line visor/test-sleeps -- proves a closed window reports nothing, and no event marks an absence
-  await Bun.sleep(0);
-  expect(seen).toHaveLength(2);
 });
 
 const listedInstances = (view: FakeView) => {

@@ -36,35 +36,9 @@ export const VIEW_STREAMS = {
   snapshot: { event: SSE_EVENTS.snapshot, notice: SSE_EVENTS.controlChanged },
 } as const;
 
-export type DashboardWindow = 'own' | { paneHost: string };
+export const dashboardEventsPath = (ownWindow = false) =>
+  ownWindow ? '/api/events?desktop=1' : '/api/events';
 
-export const dashboardEventsPath = (window?: DashboardWindow) => {
-  if (window === undefined) return '/api/events';
-
-  if (window === 'own') return '/api/events?desktop=1';
-
-  return `/api/events?${new URLSearchParams({ paneHost: window.paneHost })}`;
-};
-
-const PaneHostSchema = z.string().check(
-  z.maxLength(2048),
-  z.refine((value) => URL.canParse(value)),
-);
-
-/**
- * The stream's window, which never fails the request. A window that names its computer badly is
- * still not this instance's own, so it names no window at all.
- */
-export const DashboardEventsQuerySchema = z.pipe(
-  z.object({
-    desktop: z.catch(z.optional(z.literal('1')), undefined),
-    paneHost: z.optional(z.unknown()),
-  }),
-  z.transform(({ desktop, paneHost }): DashboardWindow | undefined => {
-    if (paneHost === undefined) return desktop ? 'own' : undefined;
-
-    const named = PaneHostSchema.safeParse(paneHost);
-
-    return named.success ? { paneHost: named.data } : undefined;
-  }),
-);
+export const DashboardEventsQuerySchema = z.object({
+  desktop: z.catch(z.optional(z.literal('1')), undefined),
+});

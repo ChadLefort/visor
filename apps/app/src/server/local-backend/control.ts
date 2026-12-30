@@ -27,8 +27,6 @@ import {
 import type { CreatedMcpClient, McpClient } from '@visor/shared/tools/agent-mcp';
 import * as z from 'zod';
 
-import { PaneSeenSchema } from '~/server/browser/relay/pane-check';
-import type { PaneSeen } from '~/server/browser/relay/pane-check';
 import type { TaggedInstanceList } from '~/server/settings/instance-list';
 import { parseSharingOptions, parseSharingStatus } from '~/server/sharing/sharing-schemas';
 import type { SharingOptions, SharingStatus } from '~/server/sharing/sharing-schemas';
@@ -81,8 +79,6 @@ export type BackendClient = {
   signInInstance: (url: string, next?: string) => Promise<string | undefined>;
   usage: () => Promise<ProviderUsageSnapshot[]>;
   reportLaunch: (timing: LaunchTiming) => Promise<void>;
-  paneHost: () => Promise<string | undefined>;
-  paneSeen: (seen: PaneSeen) => Promise<void>;
   mcpClients: () => Promise<McpClient[]>;
   createMcpClient: (client: Pick<McpClient, 'name' | 'tier'>) => Promise<CreatedMcpClient>;
   revokeMcpClient: (name: string) => Promise<boolean>;
@@ -115,8 +111,6 @@ type OwnerInput = {
   signInInstance?: (target: { url: string; next?: string }) => Promise<string | undefined>;
   listHoldMs?: number;
   usage: () => Promise<ProviderUsageSnapshot[]>;
-  paneHost: () => Promise<string | undefined>;
-  paneSeen: (seen: PaneSeen) => void;
   mcpClients: {
     list: () => Promise<McpClient[]>;
     create: (client: Pick<McpClient, 'name' | 'tier'>) => Promise<CreatedMcpClient>;
@@ -152,7 +146,6 @@ const DaemonFileSchema = z.object({
   file: z.string().regex(/^\d+:\d+:\d+$/),
 });
 
-const PaneHostReplySchema = z.object({ address: z.url().max(2048).optional() });
 const NewReleaseReplySchema = z.object({ release: z.optional(NewReleaseSchema) });
 const LinkSignInReplySchema = z.object({ url: z.url().max(4096).optional() });
 
@@ -274,7 +267,6 @@ type ControlExtra = {
   atLaunch?: boolean;
   theme?: string;
   launch?: LaunchTiming;
-  seen?: PaneSeen;
   client?: Pick<McpClient, 'name' | 'tier'>;
   name?: string;
   tag?: string;
@@ -415,9 +407,6 @@ const replyOf = <S extends z.core.$ZodType>(
   return reply.data;
 };
 
-const paneHostOf = (value: Record<string, unknown>) =>
-  replyOf(PaneHostReplySchema, value, 'Local backend returned an invalid pane host.').address;
-
 const appearanceOf = (value: Record<string, unknown>) => {
   const appearance = parseAppearance(value.appearance);
 
@@ -511,10 +500,6 @@ const backendClient = (
       ),
     reportLaunch: async (launch) => {
       await call('launch-timing', { launch });
-    },
-    paneHost: async () => paneHostOf(await call('pane-host')),
-    paneSeen: async (seen) => {
-      await call('pane-seen', { seen });
     },
     ...mcpClientCalls(call),
   };
@@ -786,15 +771,6 @@ const CONTROL_ACTIONS = {
     keys: ['launch'],
     run: ({ state, value }) => {
       state.input.launchTiming(LaunchTimingSchema.parse(value.launch));
-
-      return {};
-    },
-  },
-  'pane-host': { run: async ({ state }) => ({ address: await state.input.paneHost() }) },
-  'pane-seen': {
-    keys: ['seen'],
-    run: ({ state, value }) => {
-      state.input.paneSeen(PaneSeenSchema.parse(value.seen));
 
       return {};
     },

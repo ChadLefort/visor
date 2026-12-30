@@ -16,7 +16,7 @@ const encoder = new TextEncoder();
 const BodyStream = new Response('-').body?.constructor as typeof ReadableStream;
 
 const Sidebar = () => {
-  useDashboardStream(false, { desktop: false, paneHost: undefined });
+  useDashboardStream(false, false);
 
   return <InstanceSwitcher />;
 };

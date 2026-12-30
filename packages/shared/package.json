@@ -44,7 +44,6 @@
     "./browser/browser-extension-client": "./src/browser/browser-extension-client.ts",
     "./browser/browser-extension-control": "./src/browser/browser-extension-control.ts",
     "./browser/browser-marker": "./src/browser/browser-marker.ts",
-    "./browser/browser-partition": "./src/browser/browser-partition.ts",
     "./browser/browser-pick": "./src/browser/browser-pick.ts",
     "./browser/native-browser-relay": "./src/browser/native-browser-relay.ts",
     "./browser/new-tab": "./src/browser/new-tab.ts",

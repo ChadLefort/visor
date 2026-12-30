@@ -106,7 +106,7 @@ const urlHost = (address: string) => {
   return new URL(`http://${isIP(bare) === 6 ? `[${bare}]` : bare}`).hostname;
 };
 
-export const reachedHosts = async (hostname: string, resolve: ResolveHost) => {
+const reachedHosts = async (hostname: string, resolve: ResolveHost) => {
   if (isIP(hostname.replaceAll(/^\[|\]$/g, ''))) return [hostname];
 
   const addresses = await resolve(hostname).catch(() => []);

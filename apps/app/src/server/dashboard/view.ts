@@ -13,7 +13,7 @@ import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import type { Beszel } from '~/server/beszel/service';
-import type { ChatPanes } from '~/server/browser/panes';
+import type { DesktopBrowsers } from '~/server/browser/desktop';
 import { createPromiseCache, memoPromise, within } from '~/server/cache/promises';
 import { aroundToday } from '~/server/calendar/sources';
 import type { CalendarSourcesReader } from '~/server/calendar/sources';
@@ -61,7 +61,7 @@ type DashboardSources = {
   readSettings: ReadSettings;
   settings: Pick<SettingsRepository, 'appearance' | 'watch'>;
   options: { owner?: OwnerPrincipal };
-  tools: { panes: ChatPanes };
+  tools: { desktopBrowsers: DesktopBrowsers };
   crons: Pick<CronActions, 'listCrons'>;
   scripts: Pick<Scripts, 'list' | 'folder'>;
   speech: Speech;
@@ -197,29 +197,29 @@ type DashboardReads = {
 
 const readBoardRows = async (core: DashboardSources, reuse: DashboardReuse) => {
   const workflowOf = workflowLookup(await core.readSettings());
-  const { panes } = core.tools;
+  const { desktopBrowsers } = core.tools;
 
   return readDashboardBoard(core.harness, core.root, workflowOf, {
     reuse,
-    browsing: (id) => panes.get(id) !== undefined,
+    browsing: (id) => desktopBrowsers.get(id) !== undefined,
   });
 };
 
 type RowViews = {
   completionViews: Parameters<typeof withCompletionView>[1];
   surfaceReplies: Awaited<ReturnType<typeof readSurfaceReplies>>;
-  panes: ChatPanes;
+  desktopBrowsers: DesktopBrowsers;
   elsewhere: readonly Ticket[];
 };
 
 const shownRows = (
   tickets: readonly Ticket[],
-  { completionViews, surfaceReplies, panes, elsewhere }: RowViews,
+  { completionViews, surfaceReplies, desktopBrowsers, elsewhere }: RowViews,
 ) =>
   tickets
     .map((ticket) => withSurfaceReply(withCompletionView(ticket, completionViews), surfaceReplies))
     .map((ticket) => {
-      const browser = panes.get(ticket.conversationId);
+      const browser = desktopBrowsers.get(ticket.conversationId);
 
       return browser ? { ...ticket, browser } : ticket;
     })
@@ -244,7 +244,7 @@ const readDashboard = async (
   { reuse, elsewhere, follows, held, refreshBrowsers }: DashboardReads,
 ): Promise<Dashboard> => {
   const { harness, root } = core;
-  const { panes } = core.tools;
+  const { desktopBrowsers } = core.tools;
 
   const [
     { board, items: tickets, archived },
@@ -282,7 +282,7 @@ const readDashboard = async (
   const items = shownRows(tickets, {
     completionViews,
     surfaceReplies,
-    panes,
+    desktopBrowsers,
     elsewhere: listedElsewhere.open,
   });
 
@@ -318,7 +318,7 @@ const readDashboard = async (
     ...(core.discord.status() ? { discord: core.discord.status() } : {}),
     ...(core.homeAssistant.status() ? { homeAssistant: core.homeAssistant.status() } : {}),
     capabilities: {
-      chrome: Boolean(settings.chromeEndpoint) || panes.available(),
+      chrome: Boolean(settings.chromeEndpoint) || desktopBrowsers.available(),
     },
     newRelease: core.newRelease.current(),
   };
@@ -327,6 +327,8 @@ const readDashboard = async (
 const BROWSER_REFRESH_MS = 2000;
 
 const BROWSER_WAIT_MS = 150;
+
+const BROWSER_REFRESH_LIMIT_MS = 2000;
 
 const SHARED_READ_MS = 750;
 
@@ -344,7 +346,7 @@ const readDashboardConversations = async (
   const items = shownRows(tickets, {
     completionViews,
     surfaceReplies,
-    panes: core.tools.panes,
+    desktopBrowsers: core.tools.desktopBrowsers,
     elsewhere: open,
   });
 
@@ -368,7 +370,11 @@ export const createDashboardReader = (
   // Work without a plan of its own takes its list of stages from the workflow in Settings.
   core.settings.watch(reuseTickets.clear);
 
-  const refreshBrowsers = memoPromise(core.tools.panes.refresh, { ttlMs: BROWSER_REFRESH_MS });
+  const refreshBrowsers = memoPromise(
+    () => core.tools.desktopBrowsers.refresh(AbortSignal.timeout(BROWSER_REFRESH_LIMIT_MS)),
+    { ttlMs: BROWSER_REFRESH_MS },
+  );
+
   const reuse = (): DashboardReuse => ({ open: reuseTickets(), archived: checkedArchived() });
 
   const conversationReads = createPromiseCache<number, Pick<Dashboard, 'tickets' | 'chats'>>({

@@ -5,17 +5,11 @@ import { FieldError, Label, TextField } from 'react-aria-components';
 
 import { NewTabSettings } from '~/web/browser/new-tab/NewTabSettings';
 import { SearchEngineSection } from '~/web/browser/search/SearchEngineSection';
-import { lendPaneLabel } from '~/web/browser/this-computer';
 import { HelpTip } from '~/web/settings/HelpTip';
-import { useLendsPane } from '~/web/shared/desktop-bridge';
 
 import { ABOUT, CHROME_ADDRESS_LABEL } from './browser-words';
 import { optionalText } from './draft';
 import type { SettingsGroupProps } from './draft';
-import { turnFailure, useSettingChanges } from './setting-changes';
-import { SettingSwitch } from './SettingSwitch';
-
-type SwitchProps = Pick<SettingsGroupProps, 'value' | 'disabled'>;
 
 const ChromeLabel: FC = () => (
   <div className="settings-control-help">
@@ -25,29 +19,6 @@ const ChromeLabel: FC = () => (
     </HelpTip>
   </div>
 );
-
-const LinkedPaneSwitch: FC<SwitchProps> = ({ value, disabled }) => {
-  const changes = useSettingChanges();
-
-  return (
-    <SettingSwitch
-      label={lendPaneLabel()}
-      settingId="linkedBrowserPane"
-      isSelected={value.linkedBrowserPane === true}
-      onChange={(on) =>
-        changes.set(
-          'linkedBrowserPane',
-          on || undefined,
-          turnFailure(on, 'the browser pane for linked instances'),
-        )
-      }
-      isDisabled={disabled}
-    />
-  );
-};
-
-const LinkedPane: FC<SwitchProps> = (props) =>
-  useLendsPane() ? <LinkedPaneSwitch {...props} /> : null;
 
 export const BrowserSettings: FC<SettingsGroupProps> = ({ value, onChange, disabled }) => (
   <>
@@ -67,7 +38,6 @@ export const BrowserSettings: FC<SettingsGroupProps> = ({ value, onChange, disab
         <Input />
         <FieldError />
       </TextField>
-      <LinkedPane value={value} disabled={disabled} />
     </fieldset>
     <SearchEngineSection disabled={disabled} />
     <NewTabSettings disabled={disabled} />

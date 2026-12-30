@@ -637,8 +637,6 @@ const startControl = async (runtime: Runtime, root: string) => {
     },
     usage: () => runtime.app.models.usage(),
     launchTiming: logLaunchTiming,
-    paneHost: () => runtime.app.lentPanes.address(),
-    paneSeen: (seen) => runtime.app.lentPanes.seen(seen),
     mcpClients: runtime.app.mcpTokens.clients,
     newRelease: runtime.app.newRelease.current,
     shutdown: drainRuntime,

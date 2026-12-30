@@ -29,12 +29,6 @@ const onBridgeReady = (changed: () => void) => {
 export const useDesktopBridge = () =>
   useSyncExternalStore(onBridgeReady, desktopBridge, () => undefined);
 
-export const useLendsPane = () => {
-  const bridge = useDesktopBridge();
-
-  return hasBackendControls(bridge) && bridge?.capabilities.pane !== false;
-};
-
 export const useBackendOutlivesApp = () => {
   const bridge = useDesktopBridge();
 
@@ -66,8 +60,3 @@ const windowInstances = () => desktopBridge()?.instances;
 
 export const useDesktopInstances = () =>
   useSyncExternalStore(followInstances, windowInstances, windowInstances);
-
-export const windowInstance = () =>
-  desktopBridge()?.instances.find((instance) => instance.url === location.origin);
-
-export const windowName = () => windowInstance()?.name ?? location.host;

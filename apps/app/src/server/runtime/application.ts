@@ -33,8 +33,6 @@ import { createBrowserExtension } from '~/server/browser-extension/service';
 import type { ConnectedTabControl } from '~/server/browser-extension/tools';
 import { createBrowserActions } from '~/server/browser/actions';
 import { createBrowserRelay } from '~/server/browser/native-relay';
-import { createRelayedPanes } from '~/server/browser/relay/client';
-import { createLentPanes } from '~/server/browser/relay/host';
 import { createCalendarActions } from '~/server/calendar/actions';
 import {
   createCalendarFeature,
@@ -831,7 +829,6 @@ const prepareServices = async ({
         jira: () => requireJiraView(integrations.jiraView()),
         ownerPlanning: ownerPlanning(late, options, background.crons, calendars.calendarSources),
         discordConnected: () => late.discord().status()?.connected === true,
-        relayedPanes: createRelayedPanes({ link: late.link }),
       },
       options,
     ),
@@ -1387,13 +1384,6 @@ const createExternalSurfaces = (
   core.lifecycle.closes(() => browserExtension.close());
   opened.connectedTabs = browserExtension.control;
 
-  const lentPanes = createLentPanes({
-    desktop: core.tools.desktopBrowsers,
-    origin: core.config.origin,
-    readSettings: core.readSettings,
-    link: instances.link,
-  });
-
   const homepage = createHomepageService({
     row: core.secrets('homepage'),
     items: async () => conversationsOf(await board.conversations()),
@@ -1411,7 +1401,6 @@ const createExternalSurfaces = (
 
   return {
     browserExtension,
-    lentPanes,
     homepage,
     devices,
     sites,
@@ -2271,7 +2260,6 @@ const assembleApplication = (
   return {
     ...opened,
     frame,
-    lentPanes: parts.lentPanes,
     agentPanes: parts.agentPanes,
     terminalChat: parts.terminalChat,
     languageServer: parts.languageServer,

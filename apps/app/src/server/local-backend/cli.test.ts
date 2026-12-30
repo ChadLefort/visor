@@ -169,8 +169,6 @@ const cliFixture = async (status: SharingStatus = { state: 'off' }) => {
     },
     signInInstance: async () => undefined,
     reportLaunch: async () => {},
-    paneHost: async () => undefined,
-    paneSeen: async () => {},
     mcpClients: async () => [],
     createMcpClient: async () => {
       throw new Error('unused');

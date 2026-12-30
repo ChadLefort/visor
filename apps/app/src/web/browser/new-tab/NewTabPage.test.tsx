@@ -34,7 +34,6 @@ const renderNewTab = async (chosen?: Parameters<typeof newTabBackend>[0]) => {
     viewHandlers(queryClient),
     [],
     undefined,
-    false,
   );
 
   const { user } = await renderWebComponent(

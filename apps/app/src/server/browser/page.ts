@@ -7,7 +7,6 @@ import escapeStringRegexp from 'escape-string-regexp';
 import { LRUCache } from 'lru-cache';
 import * as z from 'zod/mini';
 
-import { PANE_NODE_CHARS } from '~/server/browser/relay/pane-relay';
 import { parseScreen } from '~/server/devices/screens';
 import type { Confinement } from '~/server/files/confinement';
 import type { ShownSize } from '~/server/images/screenshot';
@@ -36,8 +35,6 @@ import type { Cdp, CdpConnect, CdpPageTarget, CdpTransport } from './cdp';
 import { agreesToLeave, answerDialogs } from './dialogs';
 import { matching, noneMatch, notASelector, readWanted, severalMatch } from './elements';
 import type { Wanted } from './elements';
-import { isThisComputer, reachedHosts } from './local-address';
-import type { ResolveHost } from './local-address';
 import { changesIn, folded, linesWith, outline, wholeText } from './outline';
 import { BrowserRefusal, refused } from './refusal';
 import { KEEP_WATCHING, loadedBefore, readable, watchLoading } from './settle';
@@ -58,8 +55,6 @@ export type BrowserConfig = Pick<Config, 'chromeEndpoint'> & {
   // A sandboxed conversation's browser stays on the web, since Chrome reads files outside its VM.
   sandboxed?: boolean;
   owned?: OwnedPages;
-  relayed?: true;
-  resolve?: ResolveHost;
   vault?: Vault;
 };
 
@@ -112,30 +107,9 @@ export const tooLarge = (instead: string) => (error: unknown) => {
   throw error instanceof ResponseTooLarge ? new Error(instead, { cause: error }) : error;
 };
 
-export const ADDRESS_REFUSED =
-  "The pane on the other computer opens only web addresses, not that computer's files or its loopback addresses, so nothing happened.";
-
-// Chrome resolves the name again itself, so a name that rebinds between the two still gets through.
-export const offThisComputer = async (value: string, resolve?: ResolveHost) => {
-  const url = URL.parse(value);
-
-  if (url === null || !['http:', 'https:'].includes(url.protocol)) return false;
-
-  const hosts = resolve ? await reachedHosts(url.hostname, resolve) : [url.hostname];
-
-  return !hosts.some(isThisComputer);
-};
-
 // Chrome runs outside the sandbox, so only a conversation outside it opens local files.
-export const webUrl = async (
-  value: string,
-  { sandboxed, relayed, resolve }: Pick<BrowserConfig, 'sandboxed' | 'relayed' | 'resolve'>,
-) => {
+export const webUrl = async (value: string, { sandboxed }: Pick<BrowserConfig, 'sandboxed'>) => {
   const url = new URL(value);
-
-  if (relayed && !(await offThisComputer(url.href, resolve))) {
-    throw new BrowserRefusal(ADDRESS_REFUSED, { code: 'refused', reason: 'address' });
-  }
 
   const file = url.protocol === 'file:' && !sandboxed;
 
@@ -150,7 +124,7 @@ export const webUrl = async (
   return url;
 };
 
-const MAX_ADDRESS = 8192;
+export const MAX_ADDRESS = 8192;
 
 const identifier = (max: number) =>
   z.string().check(
@@ -352,9 +326,8 @@ const connected = async <T>(
   const page = listed.find((item) => item.id === pageId);
 
   if (!page) {
-    throw new BrowserRefusal(
+    throw new Error(
       'Browser page not found. List this conversation’s screens with the list action.',
-      { code: 'not-found' },
     );
   }
 
@@ -643,7 +616,6 @@ export const locate = async (
       ? { ref, ...element }
       : new BrowserRefusal(
           `Stale browser node: ${ref} isn't on the page as it is now. Name the element instead, like button "Save", or take a fresh snapshot.`,
-          { code: 'refused', reason: 'stale' },
         );
   };
 
@@ -654,24 +626,21 @@ export const locate = async (
 
   if (!first) {
     return wanted.selector
-      ? new BrowserRefusal(notASelector(node), { code: 'refused', reason: 'selector' })
-      : new BrowserRefusal(noneMatch(node, tree, wanted.or ?? wanted, scope.patienceMs / 1000), {
-          code: 'refused',
-          reason: 'missing',
-        });
+      ? new BrowserRefusal(notASelector(node))
+      : new BrowserRefusal(
+          noneMatch(node, tree, wanted.or ?? wanted, scope.patienceMs / 1000),
+          'missing',
+        );
   }
 
   return others.length
-    ? new BrowserRefusal(severalMatch(node, tree, [first, ...others]), {
-        code: 'refused',
-        reason: 'several',
-      })
+    ? new BrowserRefusal(severalMatch(node, tree, [first, ...others]))
     : numbered(first.ref);
 };
 
 const POLL_MS = 250;
 
-const PASSING = new Set<ReturnType<typeof reasonOf>>([
+const PASSING = new Set<BrowserRefusal['reason']>([
   'missing',
   'detached',
   'disabled',
@@ -679,9 +648,6 @@ const PASSING = new Set<ReturnType<typeof reasonOf>>([
   'unseen',
   'moving',
 ]);
-
-export const reasonOf = ({ refusal }: BrowserRefusal) =>
-  refusal.code === 'refused' ? refusal.reason : undefined;
 
 export const patiently = async <T>(
   { patienceMs }: Pick<Scope, 'patienceMs'>,
@@ -695,7 +661,7 @@ export const patiently = async <T>(
 
     if (!(result instanceof BrowserRefusal)) return result;
 
-    if (!PASSING.has(reasonOf(result)) || Date.now() >= deadline) throw result;
+    if (!PASSING.has(result.reason) || Date.now() >= deadline) throw result;
 
     await Bun.sleep(Math.max(POLL_MS, Date.now() - started));
   }
@@ -737,7 +703,7 @@ const shows = (scope: Scope, pageId: string, cdp: Cdp, awaited: string) => {
 
     return new BrowserRefusal(
       `${awaited} didn't appear within ${scope.patienceMs / 1000} seconds. The page shows:\n${folded(outline(tree.items), 3000).join('\n')}`,
-      { code: 'refused', reason: 'missing' },
+      'missing',
     );
   });
 };
@@ -1062,9 +1028,11 @@ export const screenParameter = str({
     'A screen from the list action: a browser page or a device. Left out, it is your newest page.',
 });
 
+export const NODE_CHARS = 400;
+
 export const nodeParameter = str({
   minLength: 1,
-  maxLength: PANE_NODE_CHARS,
+  maxLength: NODE_CHARS,
   description:
     'The element as a snapshot names it, like `button "Save"`, or its number, like `e4`.',
 });

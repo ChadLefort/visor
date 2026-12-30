@@ -76,17 +76,15 @@ export type DesktopBrowserBridge = {
   clearBrowser: (partition: string) => void;
   chooseFolder?: () => Promise<string | undefined>;
   setWorking?: (count: number | null) => void;
-  paneHost?: () => Promise<string | undefined>;
 };
+
+export const BrowserPartitionSchema = z
+  .string()
+  .check(z.regex(/^persist:visor-[a-z0-9._-]{1,200}$/));
 
 export const DirectoryRequestSchema = z.object({ id: z.int().check(z.positive()) });
 
 export const WorkingSchema = z.nullable(z.int().check(z.nonnegative()));
-
-export const PaneHostRequestSchema = z.object({
-  id: z.int().check(z.positive()),
-  origin: z.string().check(z.maxLength(2048)),
-});
 
 export const PageReportSchema = z.object({
   origin: z.string().check(z.maxLength(2048)),

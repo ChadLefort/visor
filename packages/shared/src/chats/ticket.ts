@@ -1,6 +1,5 @@
 import * as z from 'zod/mini';
 
-import { BrowserPartitionSchema } from '../browser/browser-partition';
 import { ServiceIdSchema } from '../cli/managed-services';
 import { isInVm } from '../vms/in-vm';
 import { VmStateSchema } from '../vms/vm-protocol';
@@ -253,9 +252,6 @@ export const TicketSchema = z.object({
       url: z.string(),
       tabs: z.array(BrowserTabSchema),
       active: z.string(),
-      partition: z.optional(BrowserPartitionSchema),
-      host: z.optional(z.object({ name: z.string() })),
-      driven: z.optional(z.number()),
     }),
   ),
   resolvedComments: z.optional(z.array(ResolvedCommentSchema)),

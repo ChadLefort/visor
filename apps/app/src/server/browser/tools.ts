@@ -13,12 +13,6 @@ import { objectKeys } from '@visor/shared/object-keys';
 import { TOOL_CATALOG, toolRegistration } from '@visor/shared/tools/tool-catalog';
 import { LRUCache } from 'lru-cache';
 
-import {
-  PANE_ADDRESS_CHARS,
-  PANE_KEYS_CHARS,
-  PANE_NODE_CHARS,
-  PANE_TYPE_CHARS,
-} from '~/server/browser/relay/pane-relay';
 import { personalSection } from '~/server/chats/capabilities';
 import { DEVICE_BUTTONS, isDeviceScreen, pageScreen } from '~/server/devices/screens';
 import type { DeviceScreens } from '~/server/devices/screens';
@@ -43,15 +37,16 @@ import {
   swipeDevice,
 } from './device-tools';
 import type { DeviceScope } from './device-tools';
-import { readKeys } from './input';
 import {
   arrived,
   assertBrowser,
   capture,
   hasBrowser,
+  MAX_ADDRESS,
   navigatePage,
   newestPage,
   newPageMemory,
+  NODE_CHARS,
   nodeParameter,
   output,
   pageOf,
@@ -71,15 +66,6 @@ import {
   withPage,
 } from './page';
 import type { BrowserConfig, PageMemory, Scope, ShotOptions, SnapshotOptions } from './page';
-import type { PaneRelay } from './relay/client';
-import {
-  noted,
-  relayedList,
-  relayedNewest,
-  relayedScreenshot,
-  relayedText,
-  told,
-} from './relay/tools';
 import { inTurn } from './turns';
 import { credentialKey, fillCredential, vaultTool } from './vault-tools';
 import type { ScopeResolver } from './vault-tools';
@@ -105,12 +91,12 @@ const PARAMETERS = obj({
   url: opt(
     str({
       minLength: 1,
-      maxLength: PANE_ADDRESS_CHARS,
+      maxLength: MAX_ADDRESS,
       description: 'For open and navigate: a web address or a file:// URL.',
     }),
   ),
   node: opt(nodeParameter),
-  text: opt(str({ maxLength: PANE_TYPE_CHARS })),
+  text: opt(str({ maxLength: 4096 })),
   x: pixel(),
   y: pixel(),
   fromX: pixel(),
@@ -118,18 +104,18 @@ const PARAMETERS = obj({
   toX: pixel(),
   toY: pixel(),
   button: opt(StringEnum(DEVICE_BUTTONS)),
-  keys: opt(str({ minLength: 1, maxLength: PANE_KEYS_CHARS })),
+  keys: opt(str({ minLength: 1, maxLength: 200 })),
   accept: opt(bool()),
   key: opt(credentialKey),
   interactive: opt(bool()),
   within: opt(nodeParameter),
-  find: opt(str({ minLength: 1, maxLength: PANE_NODE_CHARS })),
+  find: opt(str({ minLength: 1, maxLength: NODE_CHARS })),
   changes: opt(bool()),
   detail: opt(bool()),
   waitFor: opt(
     str({
       minLength: 1,
-      maxLength: PANE_NODE_CHARS,
+      maxLength: NODE_CHARS,
       description: 'For snapshot: a text, or an element like `button "Save"`.',
     }),
   ),
@@ -170,13 +156,7 @@ const pageNode = (node: string | undefined) => {
   return node;
 };
 
-const listScreens = async (
-  scope: DeviceScope,
-  relay: PaneRelay | undefined,
-  signal?: AbortSignal,
-) => {
-  if (relay) return relayedList(scope, relay, signal);
-
+const listScreens = async (scope: DeviceScope, signal?: AbortSignal) => {
   const { config, privateValues } = scope;
   const devices = await listedDevices(scope);
 
@@ -194,15 +174,10 @@ const listScreens = async (
 
 const snapshotScreen = async (
   scope: Scope,
-  relay: PaneRelay | undefined,
   screen: string,
   options: SnapshotOptions,
   signal?: AbortSignal,
 ) => {
-  if (relay) {
-    return relayedText(relay, 'snapshot', { screen: pageOf(screen), ...options }, signal);
-  }
-
   const text = await withPage(
     scope.config,
     pageOf(screen),
@@ -213,6 +188,11 @@ const snapshotScreen = async (
 
   return textOutput(text);
 };
+
+const noted = (result: ToolExecutionResult, note: string | undefined): ToolExecutionResult =>
+  note && !result.isError
+    ? { ...result, output: [{ type: 'text', text: note }, ...(result.output ?? [])] }
+    : result;
 
 const pageScreenshot = async (
   scope: Scope,
@@ -228,29 +208,16 @@ const pageScreenshot = async (
     SCREENSHOT_BYTES,
   ).catch(tooLarge(SCREENSHOT_TOO_LARGE));
 
-  return { data, result: noted((await sizedScreenshot(data, 'Chrome', { size })).result, note) };
+  return { data, result: noted((await sizedScreenshot(data, 'Chrome', size)).result, note) };
 };
 
 const screenshotScreen = async (
   scope: DeviceScope,
-  relay: PaneRelay | undefined,
   screen: string,
   { path, node, detail }: Pick<Args, 'path' | 'node' | 'detail'>,
   api: ToolExecutionApi,
   context: Context,
 ) => {
-  if (relay && !isDeviceScreen(screen)) {
-    return relayedScreenshot(relay, {
-      confinement: scope.confinement,
-      screen: pageOf(screen),
-      node,
-      detail,
-      path,
-      api,
-      context,
-    });
-  }
-
   const { data, result } = isDeviceScreen(screen)
     ? await deviceScreenshot(scope, screen)
     : await pageScreenshot(scope, screen, { node, detail }, context.abortSignal);
@@ -278,22 +245,8 @@ const openOwned = async (config: BrowserConfig, url: string, signal?: AbortSigna
   return timedStep('screen open', () => owned.open(url, signal), url);
 };
 
-const openPage = async (
-  scope: Scope,
-  relay: PaneRelay | undefined,
-  address: string,
-  signal?: AbortSignal,
-) => {
+const openPage = async (scope: Scope, address: string, signal?: AbortSignal) => {
   const { href: url } = await webUrl(address, scope.config);
-
-  if (relay) {
-    const pageId = await relay.open(url, signal).catch(told(relay, 'open'));
-
-    return output(scope.privateValues, {
-      screen: pageScreen(pageId),
-      status: `opened ${safeUrl(url)}`,
-    });
-  }
 
   const { page, chrome = scope.config } = await openOwned(scope.config, url, signal);
   const status = await arrived({ ...scope, config: chrome }, page, url, signal);
@@ -303,22 +256,10 @@ const openPage = async (
 
 const navigateScreen = async (
   { config, privateValues, numbering }: Scope,
-  relay: PaneRelay | undefined,
   screen: string,
   url: string,
   signal?: AbortSignal,
-) => {
-  if (relay) {
-    const page = { screen: pageOf(screen), url: (await webUrl(url, config)).href };
-
-    return relayedText(relay, 'navigate', page, signal);
-  }
-
-  return output(
-    privateValues,
-    await navigatePage({ config, numbering }, pageOf(screen), url, signal),
-  );
-};
+) => output(privateValues, await navigatePage({ config, numbering }, pageOf(screen), url, signal));
 
 type PageStep = {
   [A in 'click' | 'type' | 'hover' | 'choose' | 'press']: {
@@ -331,36 +272,7 @@ type PageStep = {
   };
 }['click' | 'type' | 'hover' | 'choose' | 'press'];
 
-const relayedStep = (
-  relay: PaneRelay,
-  { action, screen, node, value, accept, report }: PageStep,
-  signal?: AbortSignal,
-) => {
-  const page = { screen, report };
-
-  switch (action) {
-    case 'click':
-      return relayedText(relay, action, { ...page, node: pageNode(node), accept }, signal);
-    case 'hover':
-      return relayedText(relay, action, { ...page, node: pageNode(node) }, signal);
-    case 'type':
-    case 'choose':
-      return relayedText(relay, action, { ...page, node: pageNode(node), text: value }, signal);
-    case 'press':
-      readKeys(value, true);
-
-      return relayedText(relay, action, { ...page, node, keys: value, accept }, signal);
-  }
-};
-
-const stepOnPage = async (
-  scope: Scope,
-  relay: PaneRelay | undefined,
-  step: PageStep,
-  signal?: AbortSignal,
-) => {
-  if (relay) return relayedStep(relay, step, signal);
-
+const stepOnPage = async (scope: Scope, step: PageStep, signal?: AbortSignal) => {
   const { action, screen, value, accept, report } = step;
   const node = action === 'press' ? step.node : pageNode(step.node);
   const options: StepOptions = { accept, report };
@@ -392,7 +304,6 @@ const ON_A_DEVICE = new Set<Args['action']>(['swipe', 'boot']);
 
 const screenOf = async (
   { config }: Scope,
-  relay: PaneRelay | undefined,
   { action, screen, x, button }: Args,
   signal?: AbortSignal,
 ) => {
@@ -400,12 +311,11 @@ const screenOf = async (
     return requireField(screen, action, 'screen');
   }
 
-  return pageScreen(relay ? await relayedNewest(relay, signal) : await newestPage(config, signal));
+  return pageScreen(await newestPage(config, signal));
 };
 
 const onScreen = async (
   scope: DeviceScope,
-  relay: PaneRelay | undefined,
   screen: string,
   args: Args,
   api: ToolExecutionApi,
@@ -434,22 +344,21 @@ const onScreen = async (
 
       return snapshotScreen(
         scope,
-        relay,
         screen,
         { interactive, within, find, changes, waitFor, whole },
         signal,
       );
     }
     case 'screenshot':
-      return screenshotScreen(scope, relay, screen, args, api, context);
+      return screenshotScreen(scope, screen, args, api, context);
     case 'navigate':
-      return navigateScreen(scope, relay, screen, requireField(args.url, action, 'url'), signal);
+      return navigateScreen(scope, screen, requireField(args.url, action, 'url'), signal);
     case 'click':
     case 'hover':
-      return stepOnPage(scope, relay, step(''), signal);
+      return stepOnPage(scope, step(''), signal);
     case 'type':
     case 'choose':
-      return stepOnPage(scope, relay, step(requireField(args.text, action, 'text')), signal);
+      return stepOnPage(scope, step(requireField(args.text, action, 'text')), signal);
     case 'press':
       if (args.button) {
         throw new Error(
@@ -457,7 +366,7 @@ const onScreen = async (
         );
       }
 
-      return stepOnPage(scope, relay, step(requireField(args.keys, action, 'keys')), signal);
+      return stepOnPage(scope, step(requireField(args.keys, action, 'keys')), signal);
     case 'swipe':
       return swipeDevice(scope, screen, args);
     case 'boot':
@@ -466,7 +375,7 @@ const onScreen = async (
       const node = requireField(args.node, action, 'node');
       const key = requireField(args.key, action, 'key');
 
-      return fillCredential(scope, relay, { screen, node, key }, signal);
+      return fillCredential(scope, { screen, node, key }, signal);
     }
     case 'list':
     case 'open':
@@ -476,24 +385,23 @@ const onScreen = async (
 
 const runAction = async (
   scope: DeviceScope,
-  relay: PaneRelay | undefined,
   args: Args,
   api: ToolExecutionApi,
   context: Context,
 ): Promise<ToolExecutionResult> => {
   const signal = context.abortSignal;
 
-  if (args.action === 'list') return listScreens(scope, relay, signal);
+  if (args.action === 'list') return listScreens(scope, signal);
 
   if (args.action === 'open') {
-    return openPage(scope, relay, requireField(args.url, args.action, 'url'), signal);
+    return openPage(scope, requireField(args.url, args.action, 'url'), signal);
   }
 
   return inTurn(
     api,
     args.screen,
-    () => screenOf(scope, relay, args, signal),
-    (screen) => onScreen(scope, relay, screen, args, api, context),
+    () => screenOf(scope, args, signal),
+    (screen) => onScreen(scope, screen, args, api, context),
   );
 };
 
@@ -553,21 +461,18 @@ const screenTool = (resolve: ScopeResolver<DeviceScope>) =>
     },
     executionMode: 'sequential',
     execute: async (args, api, context) => {
-      const { scope, relay } = await resolve(api, context);
+      const scope = await resolve(api, context);
 
       refuseExtraFields(args.action, args, FIELDS);
 
-      return forCaller(api, await runAction(scope, relay, args, api, context));
+      return forCaller(api, await runAction(scope, args, api, context));
     },
   });
-
-export type BrowserScope = BrowserConfig &
-  ({ relay?: undefined } | { relay: PaneRelay; relayed: true });
 
 export type BrowserScopeResolver = (
   api: ToolExecutionApi,
   context: Context,
-) => Promise<BrowserScope>;
+) => Promise<BrowserConfig>;
 
 export const createBrowserTools = (
   resolveScope: BrowserScopeResolver,
@@ -584,7 +489,7 @@ export const createBrowserTools = (
   const scopes = new LRUCache<string, PageMemory>({ max: 32 });
 
   const resolve: ScopeResolver<DeviceScope> = async (api, context) => {
-    const { relay, ...config } = await resolveScope(api, context);
+    const config = await resolveScope(api, context);
 
     const key = JSON.stringify([
       config.transport ? 'native-relay' : config.chromeEndpoint,
@@ -599,7 +504,7 @@ export const createBrowserTools = (
       scopes.set(key, memory);
     }
 
-    return { scope: { ...shared, ...memory, config }, relay };
+    return { ...shared, ...memory, config };
   };
 
   return [screenTool(resolve), vaultTool(resolve)];

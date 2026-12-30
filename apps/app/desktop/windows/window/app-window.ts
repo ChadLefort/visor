@@ -97,7 +97,6 @@ const pageInteractions = (
       setLaunchColors: saveLaunchColors,
       clearBrowser: nothing,
       chooseFolder: async () => undefined,
-      paneHost: async () => undefined,
     },
   });
 

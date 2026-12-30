@@ -42,7 +42,7 @@ const client = new QueryClient({
   defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
 });
 
-syncDesktopBrowsers([{ ...generalTicket, browser }], viewHandlers(client), [], undefined, false);
+syncDesktopBrowsers([{ ...generalTicket, browser }], viewHandlers(client), [], undefined);
 
 const WHOLE = { max: innerWidth, expanded: true };
 

@@ -205,3 +205,33 @@ test.each([LINK_EXTENSION_CONVERSATIONS, LINK_EXTENSION_CONTROL_LIST])(
     }
   },
 );
+
+const failing = (error: unknown) =>
+  fixture(() => {
+    throw error;
+  });
+
+const conversations = (f: ReturnType<typeof fixture>, signal?: AbortSignal) =>
+  extensionRequest(f.state, REMOTE, LINK_EXTENSION_CONVERSATIONS, {}, signal);
+
+test('a certificate the link does not trust is named', async () => {
+  const certificate = Object.assign(new Error('self signed'), {
+    code: 'DEPTH_ZERO_SELF_SIGNED_CERT',
+  });
+
+  await expect(conversations(failing(certificate))).rejects.toThrow(
+    "certificate isn't one this instance trusts",
+  );
+});
+
+test('a request that gets no answer, or that the caller aborted, reads as not answering', async () => {
+  const unanswered = 'The linked Visor is not answering. Open its desktop window and try again.';
+
+  await expect(conversations(failing(new TypeError('fetch failed')))).rejects.toThrow(unanswered);
+
+  const controller = new AbortController();
+  const f = failing(new TypeError('fetch failed'));
+
+  f.response.before = () => controller.abort(new Error('caller went away'));
+  await expect(conversations(f, controller.signal)).rejects.toThrow(unanswered);
+});

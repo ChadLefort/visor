@@ -132,34 +132,6 @@
   background: var(--panel);
 }
 
-.browser-pane-host {
-  display: inline-grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--muted);
-}
-
-.browser-pane-host[data-hovered],
-.browser-pane-host[data-focus-visible] {
-  color: var(--text);
-  background: color-mix(in srgb, var(--text) 4%, transparent);
-}
-
-.browser-pane-host[data-focus-visible] {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
-
-.browser-pane-host[data-driving] {
-  background: var(--warning-soft);
-}
-
 .browser-pick-status {
   margin: 0;
   padding: 6px 12px;

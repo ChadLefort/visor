@@ -30,8 +30,6 @@ import {
 } from './page';
 import type { Scope } from './page';
 import { Refused } from './refusal';
-import type { PaneRelay } from './relay/client';
-import { credentialsRefused } from './relay/tools';
 import { inTurn } from './turns';
 
 const CREDENTIAL_KEY = /^[A-Z][A-Z0-9_]*_(?:EMAIL|PASSWORD|USERNAME)$/;
@@ -89,12 +87,9 @@ type CredentialFill = { screen: string; node: string; key: string };
 
 export const fillCredential = async (
   scope: Scope,
-  relay: PaneRelay | undefined,
   { screen, node, key }: CredentialFill,
   signal: AbortSignal | undefined,
 ) => {
-  if (relay) throw credentialsRefused(relay);
-
   assertBrowser(scope.config);
 
   const pageId = pageOf(screen);
@@ -250,7 +245,7 @@ const DESCRIPTION = [
 export type ScopeResolver<S extends Scope> = (
   api: ToolExecutionApi,
   context: Context,
-) => Promise<{ scope: S; relay?: PaneRelay }>;
+) => Promise<S>;
 
 export const vaultTool = (resolve: ScopeResolver<Scope>) =>
   defineTool({
@@ -259,13 +254,11 @@ export const vaultTool = (resolve: ScopeResolver<Scope>) =>
     parameters: PARAMETERS,
     executionMode: 'sequential',
     execute: async (args, api, context) => {
-      const { scope, relay } = await resolve(api, context);
+      const scope = await resolve(api, context);
 
       refuseExtraFields(args.action, args, FIELDS);
 
       if (args.action === 'logins') return listLogins(scope, args.search);
-
-      if (relay) throw credentialsRefused(relay);
 
       const signal = context.abortSignal;
       const fill = args.action === 'fill_login' ? fillLogin : saveLogin;

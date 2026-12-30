@@ -15,9 +15,6 @@ import { createConnectedTabExtension } from '~/server/browser-extension/tools';
 import type { ConnectedTabControl } from '~/server/browser-extension/tools';
 import { createDesktopBrowsers } from '~/server/browser/desktop';
 import type { DesktopBrowsers } from '~/server/browser/desktop';
-import { createChatPanes } from '~/server/browser/panes';
-import type { ChatPanes } from '~/server/browser/panes';
-import type { RelayedPanes } from '~/server/browser/relay/client';
 import { resolveBrowserScope } from '~/server/browser/scope';
 import { browserSection, createBrowserTools, vaultSection } from '~/server/browser/tools';
 import { createChatAnswerExtension } from '~/server/chats/answer-tool';
@@ -151,8 +148,6 @@ type ExtensionDependencies = {
   speech: Speech;
   readSettings: ReadSettings;
   desktopBrowsers: DesktopBrowsers;
-  relayedPanes: RelayedPanes;
-  panes: ChatPanes;
   jiraWatcher: JiraWatcher;
   cronTask: CronTask;
   crons: CronActions;
@@ -302,8 +297,7 @@ const createServiceExtensions = (dependencies: ExtensionDependencies): Extension
 ];
 
 const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffTools) => {
-  const { config, readSettings, desktopBrowsers, panes, codeFinders, confinement, vm } =
-    dependencies;
+  const { config, readSettings, desktopBrowsers, codeFinders, confinement, vm } = dependencies;
 
   const places = { home: homeDirectory(), profile: profilePaths(config.database).root };
 
@@ -350,7 +344,7 @@ const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffT
       name: 'durable.browser',
       sections: [browserSection, vaultSection],
       tools: createBrowserTools(
-        resolveBrowserScope(desktopBrowsers, panes, readSettings, dependencies.vault),
+        resolveBrowserScope(desktopBrowsers, readSettings, dependencies.vault),
         confinement,
         dependencies.deviceScreens,
       ),
@@ -390,7 +384,7 @@ const withTools = (extensions: readonly Extension[], tools: readonly ToolRegistr
 
 type ToolServices = Pick<
   ExtensionDependencies,
-  'desktopBrowsers' | 'panes' | 'mcp' | 'codemodeSandbox' | 'codeFinders'
+  'desktopBrowsers' | 'mcp' | 'codemodeSandbox' | 'codeFinders'
 >;
 
 type RegistryOptions = Pick<ApplicationOptions, 'desktopBrowsers' | 'codeFinders' | 'extensions'>;
@@ -418,8 +412,7 @@ export const createToolRegistry = async (
   lifecycle.closes(() => mcp.close());
   lifecycle.closes(() => codeFinders.close());
 
-  const panes = createChatPanes(desktopBrowsers, dependencies.relayedPanes);
-  const services: ToolServices = { desktopBrowsers, panes, mcp, codemodeSandbox, codeFinders };
+  const services: ToolServices = { desktopBrowsers, mcp, codemodeSandbox, codeFinders };
 
   const handOff = createHandOffTools(
     agentSources(dependencies),

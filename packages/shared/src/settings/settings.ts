@@ -176,7 +176,6 @@ export const SETTINGS = {
   },
   skillsRoot: { schema: SettingPathSchema, restart: 'live' },
   cloneFolder: { schema: z.optional(SettingPathSchema), restart: 'live' },
-  linkedBrowserPane: { schema: z.optional(z.boolean()), restart: 'live' },
   agentsRoot: { schema: SettingPathSchema, restart: 'live' },
   provider: { schema: z.optional(ProviderIdSchema), restart: 'live' },
   model: { schema: z.optional(identifier(MAX_MODEL_ID_LENGTH)), restart: 'live' },

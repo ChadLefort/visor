@@ -11,25 +11,22 @@ import type { CdpConnect, CdpPageTarget, CdpTransport } from './cdp';
 import { agreesToLeave, answerDialogs } from './dialogs';
 import { deliverInFrame } from './frame-delivery';
 import { pageOrigin, TooLate } from './frames';
-import { BrowserRefusal } from './refusal';
 
 const logger = getLogger(['visor', 'browser', 'desktop']);
 
-export const DESKTOP_ENDPOINT = `http://127.0.0.1:${DESKTOP_DEBUG_PORT}`;
+const DESKTOP_ENDPOINT = `http://127.0.0.1:${DESKTOP_DEBUG_PORT}`;
 
 type Tab = { id: string; url: string; title: string; favicon?: string };
 
 type DesktopBrowser = { id: string; url: string; tabs: Tab[]; active: string };
 
-export type Target = {
+type Target = {
   id: string;
   title: string;
   url: string;
   favicon?: string;
   connect: CdpConnect;
 };
-
-type Admit = (target: Target, owner: string, signal: AbortSignal) => Promise<boolean>;
 
 type Entry = { id: string; tabs: (Tab & { targetId?: string })[]; active: string };
 
@@ -40,8 +37,6 @@ type Registry = {
   transport?: CdpTransport;
   browsers: Map<string, Entry>;
   favicons: LRUCache<string, string>;
-  admit?: Admit;
-  admitted: Map<string, Set<string>>;
 };
 
 const MAX_FAVICONS = 500;
@@ -61,18 +56,7 @@ const listTargets = async (
   signal: AbortSignal,
 ): Promise<Target[]> => (await transport.listTargets(signal)).map(toTarget);
 
-export class PaneMissing extends BrowserRefusal {
-  constructor(message: string, options?: ErrorOptions) {
-    super(message, { code: 'pane-missing' }, options);
-  }
-}
-
-const unknownTab = (message: string) => new BrowserRefusal(message, { code: 'not-found' });
-
-const paneMissing = () =>
-  new PaneMissing(
-    "The browser pane didn't appear. Open this chat in the Visor window, or set a Chrome debugging address in Settings, Browser.",
-  );
+export class PaneMissing extends Error {}
 
 const startHistory = async (target: Target, signal: AbortSignal) => {
   try {
@@ -110,18 +94,13 @@ const findTarget = async (registry: Registry, tabId: string, signal: AbortSignal
     signal.throwIfAborted();
   }
 
-  throw paneMissing();
+  throw new PaneMissing(
+    "The browser pane didn't appear. Open this chat in the Visor window, or set a Chrome debugging address in Settings, Browser.",
+  );
 };
 
-const ownTarget = async (registry: Registry, owner: string, tabId: string, signal: AbortSignal) => {
+const ownTarget = async (registry: Registry, tabId: string, signal: AbortSignal) => {
   const target = await findTarget(registry, tabId, signal);
-  const admitted = registry.admitted.get(owner) ?? new Set<string>();
-
-  if (registry.admit && !admitted.has(target.id)) {
-    if (!(await registry.admit(target, owner, signal))) throw paneMissing();
-
-    registry.admitted.set(owner, admitted.add(target.id));
-  }
 
   await startHistory(target, signal);
 
@@ -135,7 +114,7 @@ const shownTarget = async (
   signal: AbortSignal,
 ) => {
   try {
-    return await ownTarget(registry, owner, entry.active, signal);
+    return await ownTarget(registry, entry.active, signal);
   } catch (error) {
     if (registry.browsers.get(owner)?.id === entry.id) registry.browsers.delete(owner);
 
@@ -243,7 +222,7 @@ const changeTab = async (
   const entry = registry.browsers.get(owner);
 
   if (!entry || !TAB_ID.test(tab) || !tab.startsWith(entry.id)) {
-    throw unknownTab('That tab is not part of this browser.');
+    throw new Error('That tab is not part of this browser.');
   }
 
   const known = entry.tabs.some((item) => item.id === tab);
@@ -268,13 +247,13 @@ const changeTab = async (
     return;
   }
 
-  if (!known && action !== 'add') throw unknownTab('That tab is not part of this browser.');
+  if (!known && action !== 'add') throw new Error('That tab is not part of this browser.');
 
-  const target = known ? undefined : await ownTarget(registry, owner, tab, signal);
+  const target = known ? undefined : await ownTarget(registry, tab, signal);
   // Read again: a refresh may have replaced the entry while the tab's page was found.
   const current = registry.browsers.get(owner);
 
-  if (!current) throw unknownTab('This browser was closed.');
+  if (!current) throw new Error('This browser was closed.');
 
   registry.browsers.set(owner, {
     ...current,
@@ -439,11 +418,11 @@ const findLiveTarget = async (
   return live.find((target) => target.id === targetId);
 };
 
-const trackConnections = (readTransport?: () => CdpTransport | undefined) => {
+const trackConnections = () => {
   const entries: { transport?: CdpTransport }[] = [];
 
   return {
-    current: () => readTransport?.() ?? entries.at(-1)?.transport,
+    current: () => entries.at(-1)?.transport,
     available: () => entries.length > 0,
     connect: (transport?: CdpTransport) => {
       let open = true;
@@ -467,7 +446,6 @@ const trackConnections = (readTransport?: () => CdpTransport | undefined) => {
 const createRegistry = (
   origin: URL,
   currentTransport: () => CdpTransport | undefined,
-  admit?: Admit,
 ): Registry => ({
   origin,
   get transport() {
@@ -475,8 +453,6 @@ const createRegistry = (
   },
   browsers: new Map(),
   favicons: new LRUCache({ max: MAX_FAVICONS }),
-  admitted: new Map(),
-  ...(admit ? { admit } : {}),
 });
 
 const browserPages = (browsers: ReadonlyMap<string, Entry>, owner: string) => {
@@ -489,15 +465,10 @@ const browserPages = (browsers: ReadonlyMap<string, Entry>, owner: string) => {
   return new Set(tabs.flatMap((tab) => (tab.targetId ? [tab.targetId] : [])));
 };
 
-type DesktopOptions = { admit?: Admit; readTransport?: () => CdpTransport | undefined };
-
-export const createDesktopBrowsers = (
-  endpoint = DESKTOP_ENDPOINT,
-  { admit, readTransport }: DesktopOptions = {},
-) => {
+export const createDesktopBrowsers = (endpoint = DESKTOP_ENDPOINT) => {
   const defaultOrigin = endpointUrl(endpoint);
-  const connections = trackConnections(readTransport);
-  const registry = createRegistry(defaultOrigin, connections.current, admit);
+  const connections = trackConnections();
+  const registry = createRegistry(defaultOrigin, connections.current);
   const { browsers } = registry;
 
   return {
@@ -507,8 +478,6 @@ export const createDesktopBrowsers = (
     get transport() {
       return connections.current();
     },
-    guarded: (gate: Admit) =>
-      createDesktopBrowsers(endpoint, { admit: gate, readTransport: connections.current }),
     connect: connections.connect,
     available: connections.available,
     get: (owner: string): DesktopBrowser | undefined => {
@@ -533,7 +502,6 @@ export const createDesktopBrowsers = (
       (await findLiveTarget(registry, owner, signal, tab))?.connect,
     stop: (owner: string) => {
       browsers.delete(owner);
-      registry.admitted.delete(owner);
     },
   };
 };

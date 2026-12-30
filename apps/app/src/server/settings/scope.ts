@@ -15,7 +15,6 @@ const SCOPES = {
   jiraWorkflows: 'portable',
   skillsRoot: 'local',
   cloneFolder: 'local',
-  linkedBrowserPane: 'local',
   agentsRoot: 'local',
   provider: 'portable',
   model: 'portable',

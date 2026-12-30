@@ -87,7 +87,6 @@ const sync = () =>
     handlers,
     [],
     undefined,
-    false,
   );
 
 const handlers: ViewHandlers = {

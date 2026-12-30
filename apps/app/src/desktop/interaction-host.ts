@@ -1,4 +1,3 @@
-import { BrowserPartitionSchema } from '@visor/shared/browser/browser-partition';
 import {
   isLinkedSignInPage,
   LINKED_SIGN_IN_PATH,
@@ -14,10 +13,10 @@ import { bridgeDelivery, bridgeRequest } from './host-bridge';
 import type { DesktopBridgeTokens } from './host-bridge';
 import { desktopInstancesDelivery } from './interaction-preload';
 import {
+  BrowserPartitionSchema,
   DesktopNotificationSchema,
   DirectoryRequestSchema,
   PageReportSchema,
-  PaneHostRequestSchema,
   WorkingSchema,
 } from './interactions';
 import type {
@@ -46,7 +45,6 @@ type NativeInteractionAdapter = {
   setLaunchColors: (colors: LaunchColors) => void;
   clearBrowser: (partition: string) => void;
   chooseFolder: () => Promise<string | undefined>;
-  paneHost: () => Promise<string | undefined>;
   setWorking?: (count: number | undefined) => void;
   readInstances?: () => void;
 };
@@ -65,7 +63,6 @@ type InteractionContext = {
   tickets: Map<string, DesktopNavigationTarget>;
   lastPages: Map<string, string>;
   deliver: (message: unknown) => void;
-  deliverTo: (origin: string, message: unknown) => void;
   deliverInstances: () => void;
   deliverSwitchStatus: (status: DesktopSwitchStatus) => void;
   reportDone: () => void;
@@ -274,24 +271,6 @@ const chooseDirectory = (
     .then((path) => deliver({ kind: 'choose-folder', id: payload.id, ...(path ? { path } : {}) }));
 };
 
-const answerPaneHost = (
-  { adapter, deliverTo, instances, view }: InteractionContext,
-  payload: unknown,
-) => {
-  if (!z.validate(PaneHostRequestSchema, payload)) return;
-
-  const { id, origin } = payload;
-
-  if (origin === view.home || !instances().some((instance) => instance.url === origin)) return;
-
-  void adapter
-    .paneHost()
-    .catch(() => undefined)
-    .then((address) =>
-      deliverTo(origin, { kind: 'pane-host', id, ...(address ? { address } : {}) }),
-    );
-};
-
 const handleBackend = (
   adapter: NativeInteractionAdapter,
   kind: 'restart' | 'stop' | 'quit' | 'connect-network',
@@ -367,10 +346,6 @@ const handleInteraction = (
       chooseDirectory(adapter, deliver, payload);
 
       return;
-    case 'pane-host':
-      answerPaneHost(context, payload);
-
-      return;
     case 'external':
     case 'new-window':
       openLink(context, kind, payload);
@@ -389,8 +364,6 @@ const SWITCHING_KINDS = new Set<unknown>([
   'instances-request',
   'external',
   'new-window',
-  'clear-browser',
-  'pane-host',
   'quit',
 ]);
 
@@ -529,7 +502,6 @@ export const createDesktopInteractions = (options: InteractionOptions) => {
     tickets,
     lastPages,
     deliver,
-    deliverTo,
     deliverInstances,
     deliverSwitchStatus,
     reportDone: reports.report,

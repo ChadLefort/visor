@@ -41,7 +41,6 @@ import { parseRequest, RequestError } from '@visor/shared/responses';
 import * as z from 'zod';
 
 import { hashKey } from '~/server/auth/key-hash';
-import type { PaneOperation, PaneRequest } from '~/server/browser/relay/pane-relay';
 import { createPromiseCache } from '~/server/cache/promises';
 import type { LinkedRunBundleRequest } from '~/server/orchestration/linked-runs';
 import { createSerial } from '~/server/runtime/serialize';
@@ -73,7 +72,6 @@ import type { Group, LinkCaller, Member } from './group-document';
 import { createInStep } from './in-step';
 import { createFollowerLines, createLeaderLine } from './line';
 import { createLinkedNow, otherInstance, peersOf, vmsOf } from './linked-now';
-import { paneRequest } from './pane';
 import { BRIEF_CALL_MS } from './peer-call';
 import { linkSync, RECORDS_BODY_BYTES } from './records';
 import { createNonces, newSigningKeys } from './signing';
@@ -758,12 +756,6 @@ export const createLinkService = (options: LinkOptions) => {
       body: ExtensionLinkedRequest<NoInfer<O>>,
       signal?: AbortSignal,
     ) => extensionRequest(state, url, path, body, signal),
-    paneRequest: <O extends PaneOperation>(
-      url: string,
-      operation: O,
-      body: PaneRequest<NoInfer<O>>,
-      signal?: AbortSignal,
-    ) => paneRequest(state, url, operation, body, signal),
     restartBackend: backends.restart,
     updateBackend: backends.update,
     peerStatus: backends.status,

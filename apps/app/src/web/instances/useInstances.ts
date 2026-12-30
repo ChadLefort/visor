@@ -383,9 +383,3 @@ export const switchInstance = async (
     endSwitch(attempt);
   }
 };
-
-export const switchHome = (next: string) => {
-  const home = homeOf(desktopBridge()?.instances ?? []);
-
-  return home ? switchInstance(home.url, next) : Promise.resolve(false);
-};

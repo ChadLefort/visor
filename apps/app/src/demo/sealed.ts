@@ -11,7 +11,7 @@ import { RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 import type { Vm } from '@visor/shared/vms/vm-protocol';
 
-import { createDesktopBrowsers, DESKTOP_ENDPOINT } from '~/server/browser/desktop';
+import { createDesktopBrowsers } from '~/server/browser/desktop';
 import type { BrowserSuggestions } from '~/server/browser/suggestions';
 import { profilePaths } from '~/server/database/profile-paths';
 import type { DiscordGateway } from '~/server/discord/gateway';
@@ -285,7 +285,7 @@ export const sealedOverrides = ({
   discordGateway: () => sealedDiscord,
   homeAssistantLive: sealedHomeLive,
   apnsRelayUrl: '',
-  desktopBrowsers: createDesktopBrowsers(DESKTOP_ENDPOINT, { admit: async () => false }),
+  desktopBrowsers: { ...createDesktopBrowsers(), available: () => false },
   browserSuggestions: sealedBrowserSuggestions,
   vms: createDemoVms(home, madeVms),
 });

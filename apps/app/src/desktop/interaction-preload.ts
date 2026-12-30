@@ -126,16 +126,11 @@ export const desktopInteractionPreload = (
       ...(isHome && ${JSON.stringify(capabilities.connectNetwork)} ? {
         connectNetwork: () => { send('connect-network'); },
       } : {}),
-      // Asks with the page's own origin, which the host answers only while the window still shows it.
-      ...(isHome ? {} : {
-        paneHost: () => ask('pane-host', {origin: here}, {}, 5000)
-          .then(reply => (typeof reply.address === 'string' ? reply.address : undefined)),
-      }),
     }) });
     Object.defineProperty(window, '__durableDesktopReceive', { value: message => {
       if (message.kind === 'permission') finishPermission?.(message.permission);
       if (message.kind === 'permission-status') finishStatus?.(message.permission);
-      if (['choose-folder', 'pane-host'].includes(message.kind)) answer(message);
+      if (message.kind === 'choose-folder') answer(message);
       if (message.kind === 'navigate') for (const listener of listeners) listener(message.target);
       if (message.kind === 'notices-done' && Array.isArray(message.ids)) {
         const ids = message.ids.filter(id => typeof id === 'string');

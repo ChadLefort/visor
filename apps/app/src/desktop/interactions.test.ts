@@ -35,7 +35,6 @@ const interactions = ({
       setLaunchColors: () => {},
       clearBrowser: () => {},
       chooseFolder: async () => undefined,
-      paneHost: async () => undefined,
       ...adapter,
     },
   });
@@ -278,11 +277,11 @@ test('another instance gets the bridge to switch back, but no notifications', as
   bridge?.switchInstance(origin);
   expect(messages).toEqual([{ token: tokens.switching, kind: 'switch', payload: origin }]);
 
-  bridge?.switchInstance(origin, '/settings/browser?setting=linkedBrowserPane');
+  bridge?.switchInstance(origin, '/settings/browser?setting=chromeEndpoint');
   expect(messages.at(-1)).toEqual({
     token: tokens.switching,
     kind: 'switch',
-    payload: { url: origin, page: '/settings/browser?setting=linkedBrowserPane' },
+    payload: { url: origin, page: '/settings/browser?setting=chromeEndpoint' },
   });
 });
 
@@ -349,8 +348,8 @@ test('a Settings page goes along with only the setting it opens at, and nothing 
     return opened.at(-1)?.slice(tower.length);
   };
 
-  expect(opens('/settings/browser?setting=linkedBrowserPane')).toBe(
-    '/settings/browser?setting=linkedBrowserPane',
+  expect(opens('/settings/browser?setting=chromeEndpoint')).toBe(
+    '/settings/browser?setting=chromeEndpoint',
   );
   expect(opens('/settings/instances?setting=instances.name&next=%2F%2Fevil.example.com')).toBe(
     '/settings/instances?setting=instances.name',
@@ -531,7 +530,7 @@ test("the bridge removes Electrobun's history overrides, which drop changes made
   expect(history.replaceState()).toBe('browser');
 });
 
-test("any listed instance's page can clear its browser panes, and only their partitions", () => {
+test("only this instance's own page can clear its browser panes, and only their partitions", () => {
   const cleared: string[] = [];
 
   const host = interactions({
@@ -543,7 +542,7 @@ test("any listed instance's page can clear its browser panes, and only their par
   host.receive({ token, kind: 'clear-browser', payload: 'persist:default' });
   host.receive({ token, kind: 'clear-browser', payload: 'visor-proj-123' });
   host.receive({ token: 'forged', kind: 'clear-browser', payload: 'persist:visor-proj-124' });
-  expect(cleared).toEqual(['persist:visor-proj-123', 'persist:visor-chat-1']);
+  expect(cleared).toEqual(['persist:visor-proj-123']);
 });
 
 test("an opaque, sandboxed document at this Mac's address, like an artifact, gets no bridge", () => {
@@ -892,92 +891,6 @@ test("the system's directory dialog answers only this Mac's page, each request w
     '"path":"/Users/owner/homelab"',
   );
   expect(scripts.find((script) => script.includes('"id":2'))).not.toContain('"path"');
-});
-
-test("this Mac's place in the link reaches only the instance page that asked for it", async () => {
-  const tower = 'https://tower.example.com:3443';
-  const asked: string[] = [];
-  const answers: (string | undefined)[] = ['https://mac.example.com:3443', undefined];
-  const window: Record<string, unknown> & { visorDesktop?: DesktopBrowserBridge } = {};
-  const location = { origin: tower };
-  const fallbacks: (() => void)[] = [];
-  const scripts: string[] = [];
-
-  const page = createContext({
-    window,
-    location,
-    self: location,
-    setTimeout: (fallback: () => void) => fallbacks.push(fallback),
-    clearTimeout: () => {},
-  });
-
-  const host = interactions({
-    execute: (script) => {
-      scripts.push(script);
-      runInContext(script, page);
-    },
-    instances: () => [{ name: 'Tower', url: tower }],
-    adapter: {
-      paneHost: async () => {
-        asked.push('asked');
-
-        return answers.shift();
-      },
-    },
-  });
-
-  window.top = window;
-  window.__electrobunSendToHost = (message: unknown) => host.receive(message);
-  runInContext(
-    desktopInteractionPreload(origin, tokens, hostCapabilities({ notifications: false }), [
-      { name: 'Tower', url: tower },
-    ]),
-    page,
-  );
-
-  const bridge = window.visorDesktop;
-
-  expect(await bridge?.paneHost?.()).toBe('https://mac.example.com:3443');
-  expect(await bridge?.paneHost?.()).toBeUndefined();
-
-  host.receive({ token: tokens.switching, kind: 'pane-host', payload: { id: 9, origin } });
-  host.receive({
-    token: tokens.switching,
-    kind: 'pane-host',
-    payload: { id: 9, origin: 'https://evil.invalid' },
-  });
-  host.receive({ token: 'forged', kind: 'pane-host', payload: { id: 9, origin: tower } });
-  expect(asked).toHaveLength(2);
-
-  answers.push('https://mac.example.com:3443');
-
-  const sent = scripts.length;
-  const pending = bridge?.paneHost?.();
-
-  location.origin = 'https://evil.invalid';
-  await eventually(() => scripts.length > sent);
-  location.origin = tower;
-  fallbacks.at(-1)?.();
-  expect(asked).toHaveLength(3);
-  expect(await pending).toBeUndefined();
-});
-
-test("this Mac's own page has no pane host to ask for", () => {
-  const window: {
-    top?: unknown;
-    visorDesktop?: DesktopBrowserBridge;
-    __electrobunSendToHost: () => void;
-  } = {
-    __electrobunSendToHost: () => {},
-  };
-
-  window.top = window;
-  runInNewContext(desktopInteractionPreload(origin, tokens, hostCapabilities()), {
-    window,
-    location: { origin },
-    self: { origin },
-  });
-  expect(window.visorDesktop?.paneHost).toBeUndefined();
 });
 
 test("this Mac's answers reach only a page still at this Mac's origin", async () => {

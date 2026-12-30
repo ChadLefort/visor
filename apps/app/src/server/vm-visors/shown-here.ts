@@ -127,12 +127,6 @@ export const placedHere = <T extends Placed>(ticket: T, side: VmSide): T => {
   delete placed.repository;
   delete placed.workspace;
 
-  if (placed.browser && 'partition' in placed.browser) {
-    const { partition: _partition, ...browser } = placed.browser;
-
-    placed.browser = browser;
-  }
-
   if (placed.runOf && !mine(placed.runOf)) delete placed.runOf;
 
   if (placed.runs) placed.runs = placed.runs.filter(mine);

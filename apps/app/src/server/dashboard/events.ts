@@ -7,7 +7,6 @@ import { wantsImageRefs } from '@visor/shared/images/attachments';
 import { INSTANCES_EVENT, LINK_EVENT, LINKED_NOW_EVENT } from '@visor/shared/link/instances';
 import { wantsPatchGrowth } from '@visor/shared/streams/snapshot-patch';
 import { SSE_EVENTS, VIEW_STREAMS } from '@visor/shared/streams/transport';
-import type { DashboardWindow } from '@visor/shared/streams/transport';
 import type { TerminalHarnessEvent } from '@visor/shared/terminal/terminal-harness';
 
 import { viewStream } from '~/lib/http/view-stream.server';
@@ -217,8 +216,8 @@ const snapshotStream =
 export const createEvents = (context: EventsContext) => {
   const { app, authenticated, finish } = context;
 
-  const dashboard = (request: Request, window?: DashboardWindow) => {
-    const release = window && app.browser.connectWindow(window);
+  const dashboard = (request: Request, ownWindow = false) => {
+    const release = ownWindow ? app.browser.connectWindow() : undefined;
 
     const finished = finish(request);
 

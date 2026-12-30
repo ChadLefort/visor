@@ -3,8 +3,6 @@ import type { FC } from 'react';
 
 import { NewTabSettings } from '~/web/browser/new-tab/NewTabSettings';
 import { SearchEngineSection } from '~/web/browser/search/SearchEngineSection';
-import { lendPaneLabel } from '~/web/browser/this-computer';
-import { useLendsPane } from '~/web/shared/desktop-bridge';
 
 import { ABOUT, CHROME_ADDRESS_LABEL } from './browser-words';
 
@@ -20,14 +18,6 @@ export const BrowserBones: FC = () => (
         </div>
         <Bone height="var(--control-height)" className="bone-field" />
       </div>
-      {useLendsPane() && (
-        <span className="switch">
-          <span className="settings-switch-label">
-            <strong>{lendPaneLabel()}</strong>
-          </span>
-          <Bone width={36} height={20} />
-        </span>
-      )}
     </fieldset>
     <SearchEngineSection disabled />
     <NewTabSettings disabled />

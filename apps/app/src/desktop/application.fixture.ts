@@ -9,8 +9,6 @@ export const applicationFixture = (
   close: async () => {},
   stopBackend: async () => {},
   reportLaunch: async () => {},
-  paneHost: async () => undefined,
-  paneSeen: async () => {},
   followInstances: () => {},
   ...overrides,
 });

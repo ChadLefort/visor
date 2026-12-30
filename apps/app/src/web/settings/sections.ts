@@ -12,7 +12,6 @@ import type { SettingId, SettingsSnapshot, SettingsValues } from '@visor/shared/
 
 import { sectionSettingId } from '../browser/new-tab/words';
 import { SEARCH_ENGINE_LABEL } from '../browser/search/search-words';
-import { lendPaneLabel } from '../browser/this-computer';
 import type { SettingsGroupProps } from './draft';
 
 export type SectionProps = SettingsGroupProps & {
@@ -400,7 +399,6 @@ const SECTION_LIST = [
       })),
       { id: 'newTab.reset', label: 'Reset new tab sections' },
       { id: 'chromeEndpoint', label: 'Chrome debugging address (optional)' },
-      { id: 'linkedBrowserPane', label: lendPaneLabel() },
     ],
     terms: ['chrome', 'cdp', 'start page', ...SEARCH_ENGINES.map(({ name }) => name)],
   },

@@ -11435,7 +11435,6 @@
       "jiraWorkflows",
       "skillsRoot",
       "cloneFolder",
-      "linkedBrowserPane",
       "agentsRoot",
       "provider",
       "model",
@@ -17808,10 +17807,6 @@
           {
             "id": "chromeEndpoint",
             "label": "Chrome debugging address (optional)"
-          },
-          {
-            "id": "linkedBrowserPane",
-            "label": "Let linked instances use this computer's browser pane"
           }
         ]
       },

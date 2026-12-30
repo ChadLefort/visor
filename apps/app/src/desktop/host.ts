@@ -8,7 +8,6 @@ import type {
   InstanceList,
 } from '@visor/shared/link/instances';
 
-import type { PaneSeen } from '~/server/browser/relay/pane-check';
 import type { LaunchTiming } from '~/server/runtime/launch-timing';
 
 import { desktopInstances } from './instances';
@@ -28,8 +27,6 @@ export type DesktopApplication = DesktopLifetime & {
   claimSession: () => Promise<{ claim: string }>;
   stopBackend: () => Promise<void>;
   reportLaunch: (timing: LaunchTiming) => Promise<void>;
-  paneHost: () => Promise<string | undefined>;
-  paneSeen: (seen: PaneSeen) => Promise<void>;
   signInInstance?: (url: string, next?: string) => Promise<string | undefined>;
   followInstances: (changed: (list: InstanceList) => void) => void;
 };
@@ -76,8 +73,6 @@ export type DesktopHost = {
     saveEditorPreferences: (preferences: EditorPreferences) => Promise<void>;
     onLaunchShown?: () => void;
     onPageLoaded?: () => void;
-    paneHost: () => Promise<string | undefined>;
-    paneSeen: (seen: PaneSeen) => Promise<void>;
     signInInstance?: DesktopHostSignIn;
   }) => DesktopWindow;
   onBeforeQuit: (callback: (event: { response?: { allow: boolean } }) => void) => void;
@@ -179,11 +174,6 @@ const launchColorsOf = (setup: DesktopWindowSetup) => {
   };
 };
 
-const paneBridge = (application: Promise<DesktopApplication>) => ({
-  paneHost: async () => (await application).paneHost(),
-  paneSeen: async (seen: PaneSeen) => (await application).paneSeen(seen),
-});
-
 const signInBridge =
   (application: Promise<DesktopApplication>): DesktopHostSignIn =>
   async (url, next) => {
@@ -216,7 +206,6 @@ export const attachDesktopHost = (launch: DesktopLaunch, host: DesktopHost) => {
     editorPreferences: setup.editorPreferences ?? DEFAULT_EDITOR_PREFERENCES,
     saveEditorPreferences: setup.saveEditorPreferences,
     onLaunchShown: launch.shown,
-    ...paneBridge(launch.application),
     signInInstance: signInBridge(launch.application),
     onPageLoaded: () => {
       void launch.application.then((application) => launch.loaded?.(application));

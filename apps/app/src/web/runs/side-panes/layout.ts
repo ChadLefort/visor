@@ -12,9 +12,8 @@ import {
 } from 'react';
 import type { CSSProperties } from 'react';
 
-import { useDesktopBrowser } from '~/web/browser/hooks';
-import { drawsHere } from '~/web/browser/views';
-import { LEND_PANE, useBrowserVisibility } from '~/web/browser/visibility';
+import { desktopBrowserSupport } from '~/web/browser/views';
+import { useBrowserVisibility } from '~/web/browser/visibility';
 import { useDeviceVisibility } from '~/web/devices/state';
 import { PaneContext } from '~/web/panes/window/pane-window';
 
@@ -124,8 +123,8 @@ export const useSidePanes = ({
   width,
 }: SidePanesOptions) => {
   const [expanded, setExpanded] = useState(false);
-  const { desktop, elsewhere } = useDesktopBrowser();
-  const drawn = desktop && drawsHere(browser, elsewhere) ? browser : undefined;
+  const offersBrowser = desktopBrowserSupport();
+  const drawn = offersBrowser ? browser : undefined;
   const browserVisibility = useBrowserVisibility(ticketKey, drawn);
   const deviceToggle = useDeviceVisibility(ticketKey);
   const deviceVisibility = isMobile ? undefined : deviceToggle;
@@ -142,9 +141,9 @@ export const useSidePanes = ({
   });
 
   return {
-    offersBrowser: desktop || elsewhere,
+    offersBrowser,
     browser: drawn,
-    browserVisibility: elsewhere && !desktop ? LEND_PANE : browserVisibility,
+    browserVisibility,
     deviceVisibility,
     showBrowser,
     showDevice,

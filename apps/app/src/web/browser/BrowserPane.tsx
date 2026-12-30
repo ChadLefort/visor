@@ -14,7 +14,6 @@ import { BrowserTabs } from './BrowserTabs';
 import { BrowserTools } from './BrowserTools';
 import { rememberAddress } from './history';
 import { NewTabPage } from './new-tab/NewTabPage';
-import { PaneHost } from './PaneHost';
 import { useBrowserTabs } from './useBrowserTabs';
 import { usePicker } from './usePicker';
 import { desktopBrowserView, followDesktopSlot, openInTab, useTabAddress } from './views';
@@ -93,7 +92,6 @@ export const BrowserPane: FC<BrowserPaneProps> = ({
   const field = useAddressField();
   const [customized, setCustomized] = useState<string>();
   const customizing = customized === tabs.active;
-  const linked = browser.host !== undefined;
 
   const go = (next: string) => {
     setCustomized(undefined);
@@ -134,12 +132,10 @@ export const BrowserPane: FC<BrowserPaneProps> = ({
             onCustomizingChange={(on) => setCustomized(on ? tabs.active : undefined)}
           />
         )}
-        {linked && <PaneHost key={ticketKey} driven={browser.driven} />}
         <BrowserTools
           ticketKey={ticketKey}
           tab={tabs.active}
           page={url ? { url, title: open?.title ?? '', icon: open?.favicon } : undefined}
-          linked={linked}
           picker={picker}
           expanded={expanded}
           onExpandedChange={onExpandedChange}

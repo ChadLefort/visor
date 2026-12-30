@@ -9,7 +9,6 @@ import { adoptOpenedPages, chromePages, openChromePage } from './context';
 import { PaneMissing } from './desktop';
 import type { DesktopBrowsers } from './desktop';
 import type { BrowserConfig, OwnedPages } from './page';
-import type { ChatPanes } from './panes';
 import type { BrowserScopeResolver } from './tools';
 
 type ChromeScope = BrowserConfig & { owned: OwnedPages };
@@ -87,7 +86,6 @@ const desktopScope = (
 
 export const resolveBrowserScope = (
   desktopBrowsers: DesktopBrowsers,
-  panes: ChatPanes,
   readSettings: () => Promise<Pick<SettingsValues, 'chromeEndpoint'>>,
   vault: Vault,
 ): BrowserScopeResolver => {
@@ -114,18 +112,7 @@ export const resolveBrowserScope = (
     const fallback = (open: Parameters<typeof orChrome>[0]) =>
       orChrome(open, chrome, () => inChrome.add(ownerKey));
 
-    const stayInChrome = chrome && inChrome.has(ownerKey) && !panes.get(ownerKey);
-    const relay = stayInChrome ? undefined : panes.place(ownerKey);
-
-    if (relay) {
-      const open = fallback(relay.open);
-
-      return {
-        ...scope,
-        relayed: true,
-        relay: { ...relay, open: async (url, signal) => (await open(url, signal)).page },
-      };
-    }
+    const stayInChrome = chrome && inChrome.has(ownerKey) && !desktopBrowsers.get(ownerKey);
 
     if (desktopBrowsers.available() && !stayInChrome) {
       return desktopScope(desktopBrowsers, scope, ownerKey, fallback);

@@ -2,10 +2,8 @@ import { afterEach, expect, mock, spyOn, test } from 'bun:test';
 
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { PANE_LINK_PATH } from '~/server/browser/relay/pane-relay';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { savedLinks } from '~/server/link/link-state.fixture';
-import { settleChat } from '~/server/runtime/application.fixture';
 import { openTemporaryApplication } from '~/server/runtime/temporary-application.fixture';
 
 const cleanups: (() => Promise<void>)[] = [];
@@ -55,54 +53,4 @@ test('the dashboard says which synced reminders this instance holds, and that th
     homeAssistant: false,
     held: { todos: true, events: false, away: true },
   });
-});
-
-test("a chat's pane on the computer whose window shows it is on the board at once, even while that computer hangs", async () => {
-  const hanging = Promise.withResolvers<Response>();
-  const id = '0b5e8f4e-3c1a-4d2b-9f6e-7a8b9c0d1e2f';
-  const partition = 'persist:visor-linked-0123456789abcdef-0123456789abcdef';
-  const browser = { id, url: '', tabs: [{ id, url: '', title: '' }], active: id, partition };
-
-  const answer = async (input: RequestInfo | URL) => {
-    const path = new URL(input instanceof Request ? input.url : String(input)).pathname;
-
-    if (path === `${PANE_LINK_PATH}/open`) return Response.json({ browser });
-
-    if (path === `${PANE_LINK_PATH}/state`) return hanging.promise;
-
-    throw new TypeError('Fixture peers are offline.');
-  };
-
-  spyOn(globalThis, 'fetch').mockImplementation(
-    Object.assign(answer, { preconnect: fetch.preconnect }),
-  );
-
-  const { app, close } = await openTemporaryApplication({
-    secrets: createMemorySecretRows({ link: following() }),
-    jiraReader: async () => [],
-  });
-
-  cleanups.push(async () => {
-    hanging.resolve(Response.json({ browsers: {} }));
-    await close();
-  });
-
-  await app.jira.createTicket({ key: 'PROJ-1', summary: 'Pane', description: '' });
-  await settleChat(app, 'PROJ-1');
-
-  const release = app.browser.connectWindow({ paneHost: 'https://visor-tower.example.test' });
-
-  cleanups.push(async () => release?.());
-  await app.browser.openBrowser('PROJ-1');
-
-  await app.dashboard();
-
-  const { tickets, capabilities } = await app.dashboard();
-
-  expect(tickets.find((ticket) => ticket.key === 'PROJ-1')?.browser).toMatchObject({
-    id,
-    partition,
-    host: { name: 'Tower' },
-  });
-  expect(capabilities.chrome).toBe(true);
 });

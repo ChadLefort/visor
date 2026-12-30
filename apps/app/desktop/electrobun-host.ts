@@ -21,7 +21,6 @@ import {
   nativeNavigationRules,
   navigationRuleList,
 } from '../src/desktop/navigation';
-import { createPaneViews } from '../src/desktop/pane-views';
 import {
   createDesktopSessionDelivery,
   desktopSessionPreload,
@@ -315,26 +314,6 @@ const linkOpener =
     if (target?.opens === 'here') load(target.url);
   };
 
-const watchPaneChecks = (
-  window: HostWindow,
-  view: HostView,
-  { origin, paneSeen }: WindowOptions,
-) => {
-  const panes = createPaneViews({ home: origin, report: paneSeen, now: Date.now });
-
-  const watch = (target: HostView) =>
-    target.on('will-navigate', (event) => panes.navigating(target.id, eventData(event)?.detail));
-
-  watch(view);
-
-  const stop = BrowserView.on('created', (created) => {
-    panes.created({ id: created.id, partition: created.partition });
-    watch(created);
-  });
-
-  window.on('close', stop);
-};
-
 const followInstances =
   (
     state: HostState,
@@ -428,7 +407,6 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
       openExternal: openLink,
       signInInstance: options.signInInstance,
       setLaunchColors: options.saveLaunchColors,
-      paneHost: options.paneHost,
     },
   });
 
@@ -477,7 +455,6 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
 
   Electrobun.events.on(hostMessageEvent, receiveMessage);
   Electrobun.events.on(newWindowEvent, openNewWindow);
-  watchPaneChecks(window, view, options);
   window.on('close', () => {
     interactions.clear();
     Electrobun.events.off(hostMessageEvent, receiveMessage);

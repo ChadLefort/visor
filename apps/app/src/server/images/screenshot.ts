@@ -7,20 +7,14 @@ import { readImageDimensions } from './dimensions';
 import { imageProcessor } from './processor';
 import { sniffImageType } from './sniff';
 
-type Limits = { maxBytes?: number; size?: ShownSize };
-
-export const chatSizedImage = (
-  bytes: Uint8Array,
-  mimeType: string,
-  { maxBytes = MAX_IMAGE_LENGTH, size }: Limits = {},
-) =>
+export const chatSizedImage = (bytes: Uint8Array, mimeType: string, size?: ShownSize) =>
   imageProcessor.prepare(bytes, mimeType, {
     maxWidth: Math.min(size?.width ?? CHAT_IMAGE_SIDE, CHAT_IMAGE_SIDE),
     maxHeight: Math.min(size?.height ?? CHAT_IMAGE_SIDE, CHAT_IMAGE_SIDE),
-    maxBytes,
+    maxBytes: MAX_IMAGE_LENGTH,
   });
 
-export const imageResult = ({
+const imageResult = ({
   mimeType,
   data,
 }: {
@@ -41,7 +35,7 @@ export const decodable = ({ width, height }: ShownSize) =>
 export const sizedScreenshot = async (
   data: string,
   source: string,
-  limits: Limits = {},
+  shownAt?: ShownSize,
 ): Promise<{ result: ToolExecutionResult; size?: ShownSize }> => {
   const bytes = Buffer.from(data, 'base64');
 
@@ -54,7 +48,7 @@ export const sizedScreenshot = async (
     return { result: failure(`${source} returned unsupported image dimensions.`) };
   }
 
-  const prepared = await chatSizedImage(bytes, 'image/png', limits);
+  const prepared = await chatSizedImage(bytes, 'image/png', shownAt);
 
   if (!prepared) {
     return { result: failure(`${source} returned a PNG that is invalid or too large to show.`) };

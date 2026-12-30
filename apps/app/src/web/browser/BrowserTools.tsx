@@ -22,7 +22,7 @@ import type { usePicker } from './usePicker';
 import { signOutDesktopBrowser, toggleTabDevTools } from './views';
 import { hideBrowser } from './visibility';
 
-const SignOut: FC<{ ticketKey: string; linked: boolean }> = ({ ticketKey, linked }) => {
+const SignOut: FC<{ ticketKey: string }> = ({ ticketKey }) => {
   const [confirming, setConfirming] = useState(false);
 
   return (
@@ -37,7 +37,7 @@ const SignOut: FC<{ ticketKey: string; linked: boolean }> = ({ ticketKey, linked
       <ConfirmDialog
         isOpen={confirming}
         onOpenChange={setConfirming}
-        title={linked ? "Sign out of this chat's browser pane?" : 'Sign out of this browser?'}
+        title="Sign out of this browser?"
         confirmLabel="Sign out"
         pendingLabel="Signing out…"
         onConfirm={() => {
@@ -46,10 +46,8 @@ const SignOut: FC<{ ticketKey: string; linked: boolean }> = ({ ticketKey, linked
         }}
       >
         <p>
-          Every site in this browser signs out, and its pages reload.{' '}
-          {linked
-            ? 'No other chat shares this browser.'
-            : "Tickets and chats in the same project share this browser, so they're signed out too."}
+          Every site in this browser signs out, and its pages reload. Tickets and chats in the same
+          project share this browser, so they're signed out too.
         </p>
       </ConfirmDialog>
     </>
@@ -106,11 +104,10 @@ type PageToolsProps = {
   ticketKey: string;
   tab: string;
   page: BrowserPage;
-  linked: boolean;
   picker: ReturnType<typeof usePicker>;
 };
 
-const PageTools: FC<PageToolsProps> = ({ ticketKey, tab, page, linked, picker }) => {
+const PageTools: FC<PageToolsProps> = ({ ticketKey, tab, page, picker }) => {
   const { url } = page;
   // Another site's window.open goes to the default browser, since the pane can't play H.264 and AAC.
   const web = /^https?:/.test(url);
@@ -119,7 +116,7 @@ const PageTools: FC<PageToolsProps> = ({ ticketKey, tab, page, linked, picker })
   return (
     <>
       <FavoriteToggle page={page} web={web} />
-      {!linked && <PickerTools picker={picker} />}
+      <PickerTools picker={picker} />
       <IconButton
         placement="top"
         label="Open in your browser"
@@ -151,14 +148,14 @@ export const BrowserTools: FC<BrowserToolsProps> = ({
   onExpandedChange,
   ...tools
 }) => {
-  const { ticketKey, linked } = tools;
+  const { ticketKey } = tools;
   const close = useTicketAction(ticketKey);
 
   // Tooltips open upward: below, the native page leaves only a square hole for them.
   return (
     <>
       {page && <PageTools {...tools} page={page} />}
-      <SignOut ticketKey={ticketKey} linked={linked} />
+      <SignOut ticketKey={ticketKey} />
       <ToggleIconButton
         placement="top"
         label={expanded ? 'Collapse browser' : 'Expand browser'}

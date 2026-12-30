@@ -38,7 +38,6 @@ import {
 } from '~/server/browser-extension/route';
 import { createConversationBrowserRoutes } from '~/server/browser/conversation-route';
 import { createBrowserRelayRoutes } from '~/server/browser/native-relay-route';
-import { createPaneCheckRoutes } from '~/server/browser/relay/check-route';
 import { createBrowserRoutes } from '~/server/browser/route';
 import { createCalendarRoutes } from '~/server/calendar/route';
 import { createFlowRoutes } from '~/server/chats/flow-route';
@@ -417,8 +416,6 @@ const mountPublic = (api: Hono<ApiEnv>, context: ApiContext) => {
 
   api.use(gate(requestPolicy.host, config));
   api.route(EXTENSION_CLIENT_PATH, createExtensionClientRoutes(app.browserExtension));
-  // A pane sent here is a cross-site navigation, which the gates below would answer with a page.
-  api.route('/', createPaneCheckRoutes());
   // OIDC callbacks and mobile handoff arrive from the identity provider with sec-fetch-site: cross-site.
   api.route('/', context.authRoutes.crossSiteApp);
   // A diagram artifact's opaque origin loads this cross-site, with no session.

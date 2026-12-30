@@ -17,7 +17,6 @@ import {
   patiently,
   quoted,
   readPage,
-  reasonOf,
   sameDocument,
   WAITING_BYTES,
   webUrl,
@@ -349,7 +348,7 @@ const actOn = async (turn: Turn, node: string, before: Start | undefined) => {
     const stopped = await carryOut({ scope, cdp, current, world, objectId, act }, answer);
 
     if (stopped) {
-      if (reasonOf(stopped) === 'detached' && found.name) {
+      if (stopped.reason === 'detached' && found.name) {
         wanted = { role: found.role, name: found.name };
       }
 
@@ -405,9 +404,7 @@ const unread = (error: unknown) => {
 
   if (error instanceof NavigationFailed) return 'The page it led to couldn’t load.';
 
-  return error instanceof BrowserRefusal && reasonOf(error) === 'address'
-    ? 'It led to an address the pane doesn’t open.'
-    : UNREAD;
+  return UNREAD;
 };
 
 const onMac = async (cdp: Cdp, { id }: PageFrame) =>

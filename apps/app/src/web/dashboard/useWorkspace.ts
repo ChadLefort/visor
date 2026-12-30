@@ -7,7 +7,8 @@ import { useState } from 'react';
 
 import { ARCHIVED_KEY } from '~/web/archive/archive';
 import { useSignOut } from '~/web/auth/useSignOut';
-import { useDesktopBrowser, useDesktopBrowserSync } from '~/web/browser/hooks';
+import { useDesktopBrowserSync } from '~/web/browser/hooks';
+import { desktopBrowserSupport } from '~/web/browser/views';
 import { useCodeTerminal } from '~/web/code/hooks';
 import { useInvalidateOnChange } from '~/web/data/lookups';
 import { useTellAppInstances } from '~/web/instances/useTellAppInstances';
@@ -77,7 +78,7 @@ const useWorkspaceCommands = ({
 };
 
 const useLiveDashboard = (paused: boolean, dashboard: Dashboard | undefined) => {
-  const desktopBrowser = useDesktopBrowser();
+  const desktopBrowser = desktopBrowserSupport();
 
   useDesktopBrowserSync(desktopBrowser, dashboard);
   useAgentCount(dashboard);

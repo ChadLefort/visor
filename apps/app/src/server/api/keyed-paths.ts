@@ -45,8 +45,6 @@ import {
 // bring every keyed route's server code with it.
 import { AGENT_MCP_PATH } from '@visor/shared/tools/agent-mcp';
 
-import { PANE_LINK_PATH, PANE_OPERATIONS } from '~/server/browser/relay/pane-relay';
-
 export const KEYED_PATHS = new Map([
   [AGENT_MCP_PATH, 'POST'],
   [HOME_ASSISTANT_VOICE_PATH, 'POST'],
@@ -84,7 +82,4 @@ export const KEYED_PATHS = new Map([
   [LINK_EXTENSION_AUTHORIZE, 'POST'],
   [LINK_EXTENSION_CONTROL_LIST, 'POST'],
   [LINK_EXTENSION_CONTROL_EXECUTE, 'POST'],
-  ...Object.values(PANE_OPERATIONS).map(
-    ({ suffix }) => [`${PANE_LINK_PATH}${suffix}`, 'POST'] as const,
-  ),
 ]);
