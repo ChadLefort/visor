@@ -1,25 +1,6 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  Outlet,
-  RouterProvider,
-  useLocation,
-} from '@tanstack/react-router';
+import { QueryClient } from '@tanstack/react-query';
+import { createRootRoute, createRoute, Outlet, useLocation } from '@tanstack/react-router';
 import type { AnyRootRoute } from '@tanstack/react-router';
-import type { CSSProperties, ReactNode } from 'react';
-import { createRoot } from 'react-dom/client';
-
-import { DASHBOARD_KEY } from '~/web/data/query-keys';
-import { linkedView } from '~/web/orchestration/instances-data.fixture';
-import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
-
-import '~/web/assets/styles/styles.css';
-import '@visor/ui/assets/styles/typography.css';
-import '@visor/ui/assets/styles/tokens.css';
-import '@visor/ui/assets/styles/components.css';
 import { CodeViewSearchSchema } from '@visor/editor/browser/search';
 import { EditorHostContext } from '@visor/editor/host';
 import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
@@ -27,13 +8,17 @@ import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 import { NavigationSheet } from '@visor/ui/responsive/navigation-sheet';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { themeCss } from '@visor/ui/themes/css';
+import type { CSSProperties, ReactNode } from 'react';
 
 import { CodeRoute } from '~/web/code/CodeRoute';
 import { editorHost } from '~/web/code/editor-host';
 import { BulkActions } from '~/web/conversation-actions/BulkActions';
 import { SideSheet } from '~/web/dashboard/sheet/SideSheet';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { setVimMode } from '~/web/keys/vim-mode.fixture';
+import { linkedView } from '~/web/orchestration/instances-data.fixture';
 import { DashboardSearchSchema } from '~/web/router/search';
+import { openPage } from '~/web/testing/page.fixture';
 
 import { ExpandedNavigationProvider } from './ExpandedNavigation';
 import '~/web/dashboard/assets/focus.css';
@@ -186,9 +171,7 @@ export const SidebarRoutesProviders = ({ children }: { children: ReactNode }) =>
   </EditorHostContext>
 );
 
-const container = document.getElementById('root');
-
-if (container) {
+if (document.getElementById('root')) {
   const viewport = document.createElement('meta');
 
   viewport.name = 'viewport';
@@ -208,20 +191,16 @@ if (container) {
     document.head.append(style);
   }
 
-  const root = createRootRoute();
-
-  const router = createRouter({
-    routeTree: root.addChildren(sidebarRoutesTree(root, params.has('focus'))),
-    history: createMemoryHistory({ initialEntries: ['/work'] }),
+  const root = createRootRoute({
+    component: () => (
+      <SidebarRoutesProviders>
+        <Outlet />
+      </SidebarRoutesProviders>
+    ),
   });
 
-  createRoot(container).render(
-    <PreferencesProvider>
-      <QueryClientProvider client={sidebarRoutesClient(params)}>
-        <SidebarRoutesProviders>
-          <RouterProvider router={router} />
-        </SidebarRoutesProviders>
-      </QueryClientProvider>
-    </PreferencesProvider>,
-  );
+  await openPage(root.addChildren(sidebarRoutesTree(root, params.has('focus'))), {
+    route: '/work',
+    client: sidebarRoutesClient(params),
+  });
 }

@@ -1,19 +1,5 @@
-import { DASHBOARD_KEY, SESSION_KEY } from '~/web/data/query-keys';
-import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
-import '~/web/assets/styles/styles.css';
-import '@visor/ui/assets/styles/typography.css';
-import '@visor/ui/assets/styles/tokens.css';
-import '@visor/ui/assets/styles/components.css';
-
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  Outlet,
-  RouterProvider,
-} from '@tanstack/react-router';
+import { QueryClient } from '@tanstack/react-query';
+import { createRootRoute, createRoute, Outlet } from '@tanstack/react-router';
 import type { AnyRootRoute } from '@tanstack/react-router';
 import type { Session } from '@visor/shared/auth/auth';
 import type { Dashboard } from '@visor/shared/home/dashboard';
@@ -22,11 +8,11 @@ import { VIEWS } from '@visor/shared/navigation/views';
 import { TooltipInset } from '@visor/ui/controls/tooltip-inset';
 import { keysFor } from '@visor/ui/keys/keymap';
 import { Toasts } from '@visor/ui/toasts/Toasts';
-import { createRoot } from 'react-dom/client';
 
 import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
 import { CommandPalette, openPaletteForTouch } from '~/web/commands/CommandPalette';
 import { ViewGate } from '~/web/dashboard/ViewGate';
+import { DASHBOARD_KEY, SESSION_KEY } from '~/web/data/query-keys';
 import { CustomizeHomeSearchSchema } from '~/web/home/customize/customize-search';
 import { CustomizeHome } from '~/web/home/customize/CustomizeHome';
 import { KeymapSync } from '~/web/keys/KeymapSync';
@@ -38,6 +24,7 @@ import { SidebarRail } from '~/web/shell/SidebarRail';
 import { useDesktopFrame } from '~/web/shell/useDesktopFrame';
 import { useSidebarCommand } from '~/web/shell/useSidebarCommand';
 import { useSidebarLayout } from '~/web/shell/useSidebarLayout';
+import { openPage } from '~/web/testing/page.fixture';
 import { useThemeSync } from '~/web/themes/apply';
 import { LeaderKeys } from '~/web/vim/LeaderKeys';
 import { useVimNavigation } from '~/web/vim/useVimNavigation';
@@ -163,9 +150,7 @@ export const settingsRoutes = (root: AnyRootRoute) => {
   return [settings.addChildren([index, section]), frameScreens, customizeHome, ...workspace];
 };
 
-const element = document.getElementById('root');
-
-if (element) {
+if (document.getElementById('root')) {
   const viewport = document.createElement('meta');
 
   viewport.name = 'viewport';
@@ -197,28 +182,18 @@ if (element) {
 
   const root = createRootRoute({ component: SettingsRoot });
 
-  const router = createRouter({
-    context: { queryClient: client },
-    routeTree: root.addChildren(settingsRoutes(root)),
-    history: createMemoryHistory({
-      initialEntries: [new URLSearchParams(location.search).get('at') ?? '/settings'],
-    }),
-  });
-
   Object.assign(window, {
     setVimMode,
     queryClient: client,
     keysFor,
     visorDesktop: settingsDesktop(layout),
-    router,
     openPaletteForTouch,
   });
 
-  createRoot(element).render(
-    <PreferencesProvider>
-      <QueryClientProvider client={client}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
-    </PreferencesProvider>,
-  );
+  const router = await openPage(root.addChildren(settingsRoutes(root)), {
+    route: new URLSearchParams(location.search).get('at') ?? '/settings',
+    client,
+  });
+
+  Object.assign(window, { router });
 }

@@ -1,21 +1,9 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
-import { createRoot } from 'react-dom/client';
+import { QueryClient } from '@tanstack/react-query';
+import { createRootRoute, createRoute } from '@tanstack/react-router';
 
 import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
-import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
-
-import '~/web/assets/styles/styles.css';
-import '@visor/ui/assets/styles/typography.css';
-import '@visor/ui/assets/styles/tokens.css';
-import '@visor/ui/assets/styles/components.css';
+import { openPage } from '~/web/testing/page.fixture';
 import '~/web/instances/assets/instances.css';
 import { dashboard } from '@visor/shared/home/dashboard.fixture';
 
@@ -72,21 +60,4 @@ const Fixture = () => {
 const root = createRootRoute();
 const index = createRoute({ getParentRoute: () => root, path: '/', component: Fixture });
 
-const router = createRouter({
-  routeTree: root.addChildren([index]),
-  history: createMemoryHistory({ initialEntries: ['/'] }),
-});
-
-await router.load();
-
-const element = document.getElementById('root');
-
-if (element) {
-  createRoot(element).render(
-    <PreferencesProvider>
-      <QueryClientProvider client={client}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
-    </PreferencesProvider>,
-  );
-}
+await openPage(root.addChildren([index]), { client });

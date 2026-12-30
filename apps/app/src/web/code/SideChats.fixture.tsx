@@ -1,29 +1,18 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
+import { QueryClient } from '@tanstack/react-query';
+import { createRootRoute } from '@tanstack/react-router';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { dashboard } from '@visor/shared/home/dashboard.fixture';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
-import { createRoot } from 'react-dom/client';
 
 import { activitySnapshot } from '~/web/conversation/activity-data.fixture';
 import { DASHBOARD_KEY, SESSION_KEY } from '~/web/data/query-keys';
 import { setVimMode } from '~/web/keys/vim-mode.fixture';
-import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { SideChat } from '~/web/side-chats/SideChat';
+import { openPage } from '~/web/testing/page.fixture';
 import { QuietSource } from '~/web/testing/quiet-source.fixture';
 import { LeaderKeys } from '~/web/vim/LeaderKeys';
-
-import '~/web/assets/styles/styles.css';
-import '@visor/ui/assets/styles/typography.css';
-import '@visor/ui/assets/styles/tokens.css';
-import '@visor/ui/assets/styles/components.css';
 import '@visor/editor/testing/browser/assets/code.css';
 
 import { startChatWith } from './ask-agent';
@@ -109,9 +98,7 @@ const SideChatsFixture = () => (
   </>
 );
 
-const root = document.getElementById('root');
-
-if (root) {
+if (document.getElementById('root')) {
   const backend = sideChatsBackend();
 
   window.fetch = Object.assign(
@@ -134,21 +121,15 @@ if (root) {
   });
   setVimMode(true);
 
-  const router = createRouter({
-    routeTree: createRootRoute({
+  await openPage(
+    createRootRoute({
       validateSearch: DashboardSearchSchema,
-      component: SideChatsFixture,
-    }),
-    history: createMemoryHistory({ initialEntries: ['/'] }),
-  });
-
-  createRoot(root).render(
-    <PreferencesProvider>
-      <QueryClientProvider client={backend.client}>
+      component: () => (
         <ContextMenuProvider>
-          <RouterProvider router={router} />
+          <SideChatsFixture />
         </ContextMenuProvider>
-      </QueryClientProvider>
-    </PreferencesProvider>,
+      ),
+    }),
+    { client: backend.client },
   );
 }

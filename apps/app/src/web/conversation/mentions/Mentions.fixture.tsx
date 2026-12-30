@@ -1,11 +1,5 @@
 import { noop, QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
+import { createRootRoute, createRoute } from '@tanstack/react-router';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { AgentStatus } from '@visor/shared/chats/conversation';
 import type { HandOff } from '@visor/shared/chats/hand-offs';
@@ -15,24 +9,16 @@ import { fileContext } from '@visor/shared/code/file-context';
 import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { withInstanceColor } from '@visor/shared/link/instances';
 import type { LinkView, RemoteChat } from '@visor/shared/link/link';
-import { createRoot } from 'react-dom/client';
-
-import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY } from '~/web/data/query-keys';
-import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
-
-import { fixtureAgent } from '../activity-data.fixture';
-
-import '~/web/assets/styles/styles.css';
-import '@visor/ui/assets/styles/typography.css';
-import '@visor/ui/assets/styles/tokens.css';
-import '@visor/ui/assets/styles/components.css';
 
 import { councilsOptions } from '~/web/council/council-api';
+import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY } from '~/web/data/query-keys';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { SETTINGS_KEY } from '~/web/settings/data';
 import { linkOptions } from '~/web/settings/instances/link-hooks';
 import { ToolDirectory } from '~/web/shared/markdown/tool-directory';
+import { openPage } from '~/web/testing/page.fixture';
 
+import { fixtureAgent } from '../activity-data.fixture';
 import { Composer } from '../composer/Composer';
 import { useComposerDraft } from '../composer/useComposerDraft';
 import { MessageItem } from '../messages/MessageItem';
@@ -276,22 +262,8 @@ const Fixture = () => (
   </QueryClientProvider>
 );
 
-const root = document.getElementById('root');
 const rootRoute = createRootRoute({ validateSearch: DashboardSearchSchema, component: Fixture });
 const index = createRoute({ getParentRoute: () => rootRoute, path: '/' });
 
-const router = createRouter({
-  routeTree: rootRoute.addChildren([index]),
-  history: createMemoryHistory({ initialEntries: ['/'] }),
-});
-
 await client.query(agentDefinitionsOptions(ticket.key)).catch(noop);
-await router.load();
-
-if (root) {
-  createRoot(root).render(
-    <PreferencesProvider>
-      <RouterProvider router={router} />
-    </PreferencesProvider>,
-  );
-}
+await openPage(rootRoute.addChildren([index]));

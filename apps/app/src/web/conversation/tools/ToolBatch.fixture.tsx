@@ -1,26 +1,15 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
+import { QueryClient } from '@tanstack/react-query';
+import { createRootRoute } from '@tanstack/react-router';
 import type { Message } from '@visor/shared/chats/transcript';
-import { useState } from 'react';
-import { createRoot } from 'react-dom/client';
-
-import { DASHBOARD_KEY, modelCatalogKey } from '~/web/data/query-keys';
-import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
-import '~/web/assets/styles/styles.css';
-import '@visor/ui/assets/styles/typography.css';
-import '@visor/ui/assets/styles/tokens.css';
-import '@visor/ui/assets/styles/components.css';
 import { dashboard } from '@visor/shared/home/dashboard.fixture';
+import { useState } from 'react';
 import { Button } from 'react-aria-components';
 
+import { DASHBOARD_KEY, modelCatalogKey } from '~/web/data/query-keys';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { SETTINGS_KEY } from '~/web/settings/data';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
+import { openPage } from '~/web/testing/page.fixture';
 
 import { activitySnapshot } from '../activity-data.fixture';
 import { Conversation } from '../Conversation';
@@ -158,9 +147,7 @@ export const ToolBatchFixture = () => {
   );
 };
 
-const root = document.getElementById('root');
-
-if (root) {
+if (document.getElementById('root')) {
   window.visorEditor = {
     home: '/home/pi',
     origins: [],
@@ -175,19 +162,11 @@ if (root) {
   client.setQueryData(DASHBOARD_KEY, dashboard);
   seedToolBatch(client);
 
-  const router = createRouter({
-    routeTree: createRootRoute({
+  await openPage(
+    createRootRoute({
       validateSearch: DashboardSearchSchema,
       component: ToolBatchFixture,
     }),
-    history: createMemoryHistory({ initialEntries: ['/'] }),
-  });
-
-  createRoot(root).render(
-    <PreferencesProvider>
-      <QueryClientProvider client={client}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
-    </PreferencesProvider>,
+    { client },
   );
 }

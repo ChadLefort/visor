@@ -1,11 +1,5 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
+import { QueryClient } from '@tanstack/react-query';
+import { createRootRoute, createRoute } from '@tanstack/react-router';
 import { dashboard } from '@visor/shared/home/dashboard.fixture';
 import { providerUsageSnapshot } from '@visor/shared/models/provider-usage';
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
@@ -13,25 +7,19 @@ import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 import { toast } from '@visor/ui/toasts/toast';
 import { Toasts } from '@visor/ui/toasts/Toasts';
 import { useState } from 'react';
-import { createRoot } from 'react-dom/client';
 
 import { unseenChats } from '~/web/chats/unseen-chats';
 import { TicketSheet } from '~/web/dashboard/sheet/TicketSheet';
 import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY } from '~/web/data/query-keys';
 import { useFrameInsets } from '~/web/instances/useFrameInsets';
-import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { RunTitle } from '~/web/runs/RunHeader';
 import { useToastInset } from '~/web/shared/layout/useToastInset';
 import { useVisualViewport } from '~/web/shared/layout/useVisualViewport';
 import { holdWorkspaceMain } from '~/web/shell/workspace-elements';
+import { openPage } from '~/web/testing/page.fixture';
 import { QuietSource } from '~/web/testing/quiet-source.fixture';
 import { cachedNeedsSources, seedNeeds } from '~/web/tickets/needs-backend.fixture';
-
-import '~/web/assets/styles/styles.css';
-import '@visor/ui/assets/styles/typography.css';
-import '@visor/ui/assets/styles/tokens.css';
-import '@visor/ui/assets/styles/components.css';
 import '@visor/ui/assets/styles/motion.css';
 import '~/web/dashboard/assets/mobile.css';
 import '../assets/layout.css';
@@ -190,26 +178,15 @@ const Fixture = () => {
   );
 };
 
-const root = createRootRoute({ validateSearch: DashboardSearchSchema, component: Fixture });
-const page = createRoute({ getParentRoute: () => root, path: '/chat/$key' });
-
-const router = createRouter({
-  routeTree: root.addChildren([page]),
-  history: createMemoryHistory({ initialEntries: ['/chat/phone-chat'] }),
+const root = createRootRoute({
+  validateSearch: DashboardSearchSchema,
+  component: () => (
+    <ContextMenuProvider>
+      <Fixture />
+    </ContextMenuProvider>
+  ),
 });
 
-await router.load();
+const page = createRoute({ getParentRoute: () => root, path: '/chat/$key' });
 
-const container = document.getElementById('root');
-
-if (container) {
-  createRoot(container).render(
-    <PreferencesProvider>
-      <QueryClientProvider client={client}>
-        <ContextMenuProvider>
-          <RouterProvider router={router} />
-        </ContextMenuProvider>
-      </QueryClientProvider>
-    </PreferencesProvider>,
-  );
-}
+await openPage(root.addChildren([page]), { route: '/chat/phone-chat', client });

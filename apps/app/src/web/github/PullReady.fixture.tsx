@@ -1,23 +1,12 @@
-import { DASHBOARD_KEY } from '~/web/data/query-keys';
-import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
-import '~/web/assets/styles/styles.css';
-import '@visor/ui/assets/styles/tokens.css';
-import '@visor/ui/assets/styles/typography.css';
-import '@visor/ui/assets/styles/components.css';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
+import { QueryClient } from '@tanstack/react-query';
+import { createRootRoute, createRoute, Outlet } from '@tanstack/react-router';
 import type { AnyRootRoute } from '@tanstack/react-router';
 import { Toasts } from '@visor/ui/toasts/Toasts';
-import { createRoot } from 'react-dom/client';
 
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { sidebarRouteDashboard } from '~/web/shell/sidebar-routes-data.fixture';
+import { openPage } from '~/web/testing/page.fixture';
 
 import { PullPage } from './PullPage';
 import { pullsOptions, searchPullsOptions, ticketPullsOptions } from './queries';
@@ -58,9 +47,7 @@ export const pullReadyClient = () => {
   return client;
 };
 
-const container = document.getElementById('root');
-
-if (container) {
+if (document.getElementById('root')) {
   const viewport = document.createElement('meta');
 
   viewport.name = 'viewport';
@@ -71,19 +58,14 @@ if (container) {
 
   Object.assign(window, { readyClient: client });
 
-  const root = createRootRoute();
-
-  const router = createRouter({
-    routeTree: root.addChildren(pullReadyRoutes(root)),
-    history: createMemoryHistory({ initialEntries: [PULL_READY_PATH] }),
+  const root = createRootRoute({
+    component: () => (
+      <>
+        <Outlet />
+        <Toasts />
+      </>
+    ),
   });
 
-  createRoot(container).render(
-    <PreferencesProvider>
-      <QueryClientProvider client={client}>
-        <RouterProvider router={router} />
-        <Toasts />
-      </QueryClientProvider>
-    </PreferencesProvider>,
-  );
+  await openPage(root.addChildren(pullReadyRoutes(root)), { route: PULL_READY_PATH, client });
 }

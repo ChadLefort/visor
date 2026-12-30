@@ -1,30 +1,17 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
+import { QueryClient } from '@tanstack/react-query';
+import { createRootRoute } from '@tanstack/react-router';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import type { Message } from '@visor/shared/chats/transcript';
+import { dashboard } from '@visor/shared/home/dashboard.fixture';
 import { useEffect, useState } from 'react';
-import { createRoot } from 'react-dom/client';
 
 import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY } from '~/web/data/query-keys';
 import { setVimMode } from '~/web/keys/vim-mode.fixture';
-import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
-
-import '~/web/assets/styles/styles.css';
-import '@visor/ui/assets/styles/typography.css';
-import '@visor/ui/assets/styles/tokens.css';
-import '@visor/ui/assets/styles/components.css';
-
-import { dashboard } from '@visor/shared/home/dashboard.fixture';
-
 import { DashboardSearchSchema } from '~/web/router/search';
 import { SETTINGS_KEY } from '~/web/settings/data';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 import { holdWorkspaceMain } from '~/web/shell/workspace-elements';
+import { openPage } from '~/web/testing/page.fixture';
 import { useVimNavigation } from '~/web/vim/useVimNavigation';
 
 import { activitySnapshot } from './activity-data.fixture';
@@ -230,9 +217,7 @@ export const SuggestedRepliesFixture = ({ kept = false, ...variant }: FixturePro
   );
 };
 
-const root = document.getElementById('root');
-
-if (root) {
+if (document.getElementById('root')) {
   const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
   const search = new URLSearchParams(location.search);
   const backend = suggestedRepliesBackend(search.has('hold'));
@@ -250,21 +235,13 @@ if (root) {
   Object.assign(window, { suggestedReplies: { sent: backend.sent, release: backend.release } });
   setVimMode(search.has('vim'));
 
-  const router = createRouter({
-    routeTree: createRootRoute({
+  await openPage(
+    createRootRoute({
       validateSearch: DashboardSearchSchema,
       component: () => (
         <SuggestedRepliesFixture long={search.has('long')} waiting={search.has('waiting')} />
       ),
     }),
-    history: createMemoryHistory({ initialEntries: ['/'] }),
-  });
-
-  createRoot(root).render(
-    <PreferencesProvider>
-      <QueryClientProvider client={client}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
-    </PreferencesProvider>,
+    { client },
   );
 }

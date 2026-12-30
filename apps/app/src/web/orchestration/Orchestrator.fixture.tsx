@@ -1,30 +1,17 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
+import { QueryClient } from '@tanstack/react-query';
+import { createRootRoute } from '@tanstack/react-router';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
-import type { Split } from '@visor/shared/workflow/orchestration';
-import { createRoot } from 'react-dom/client';
-
-import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY, snapshotKey } from '~/web/data/query-keys';
-import { setVimMode } from '~/web/keys/vim-mode.fixture';
-import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
-
-import '~/web/assets/styles/styles.css';
-import '@visor/ui/assets/styles/typography.css';
-import '@visor/ui/assets/styles/tokens.css';
-import '@visor/ui/assets/styles/components.css';
-
 import { dashboard } from '@visor/shared/home/dashboard.fixture';
+import type { Split } from '@visor/shared/workflow/orchestration';
 
 import { activitySnapshot } from '~/web/conversation/activity-data.fixture';
 import { Conversation } from '~/web/conversation/Conversation';
+import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY, snapshotKey } from '~/web/data/query-keys';
+import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { SETTINGS_KEY } from '~/web/settings/data';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
+import { openPage } from '~/web/testing/page.fixture';
 import { useVimNavigation } from '~/web/vim/useVimNavigation';
 
 import { linkedView, repositoryReply } from './instances-data.fixture';
@@ -96,41 +83,29 @@ const OrchestratorFixture = ({ snapshot }: { snapshot: ConversationSnapshot }) =
   );
 };
 
-const root = document.getElementById('root');
+const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
+const search = new URLSearchParams(location.search);
+const snapshot = snapshotFor(search.has('more'), search.has('full'), search.get('on'));
 
-if (root) {
-  const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
-  const search = new URLSearchParams(location.search);
-  const snapshot = snapshotFor(search.has('more'), search.has('full'), search.get('on'));
+client.setQueryData(DASHBOARD_KEY, dashboard);
+client.setQueryData(snapshotKey(snapshot.ticket.key), snapshot);
+client.setQueryData(SESSION_KEY, { authenticated: true, owner: { id: 'owner' } });
+client.setQueryData(SETTINGS_KEY, settingsFixture);
+client.setQueryData(modelCatalogKey(snapshot.ticket.key), {
+  models: [base.agent.model],
+  workspace: { path: null, branch: null },
+});
+setVimMode(search.has('vim'));
 
-  client.setQueryData(DASHBOARD_KEY, dashboard);
-  client.setQueryData(snapshotKey(snapshot.ticket.key), snapshot);
-  client.setQueryData(SESSION_KEY, { authenticated: true, owner: { id: 'owner' } });
-  client.setQueryData(SETTINGS_KEY, settingsFixture);
-  client.setQueryData(modelCatalogKey(snapshot.ticket.key), {
-    models: [base.agent.model],
-    workspace: { path: null, branch: null },
-  });
-  setVimMode(search.has('vim'));
-
-  if (search.has('linked')) {
-    client.setQueryData(['link'], linkedView);
-    client.setQueryData(['link', 'repository', PROJECT], repositoryReply());
-  }
-
-  const router = createRouter({
-    routeTree: createRootRoute({
-      validateSearch: DashboardSearchSchema,
-      component: () => <OrchestratorFixture snapshot={snapshot} />,
-    }),
-    history: createMemoryHistory({ initialEntries: ['/'] }),
-  });
-
-  createRoot(root).render(
-    <PreferencesProvider>
-      <QueryClientProvider client={client}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
-    </PreferencesProvider>,
-  );
+if (search.has('linked')) {
+  client.setQueryData(['link'], linkedView);
+  client.setQueryData(['link', 'repository', PROJECT], repositoryReply());
 }
+
+await openPage(
+  createRootRoute({
+    validateSearch: DashboardSearchSchema,
+    component: () => <OrchestratorFixture snapshot={snapshot} />,
+  }),
+  { client },
+);

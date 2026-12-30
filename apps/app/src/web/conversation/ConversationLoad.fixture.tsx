@@ -1,12 +1,5 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  Outlet,
-  RouterProvider,
-} from '@tanstack/react-router';
+import { QueryClient } from '@tanstack/react-query';
+import { createRootRoute, createRoute, Outlet } from '@tanstack/react-router';
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import type { Ticket } from '@visor/shared/chats/ticket';
@@ -16,19 +9,14 @@ import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage'
 import type { Keybindings } from '@visor/shared/navigation/keybindings';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 import { setKeybindings } from '@visor/ui/keys/keymap';
-import { createRoot } from 'react-dom/client';
 
 import { ticketLinksOptions } from '~/web/ci/queries';
 import { CommandPalette } from '~/web/commands/CommandPalette';
 import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY, snapshotKey } from '~/web/data/query-keys';
 import { issueOptions } from '~/web/jira/queries';
 import { setVimMode } from '~/web/keys/vim-mode.fixture';
-import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import { openPage } from '~/web/testing/page.fixture';
 import { QuietSource } from '~/web/testing/quiet-source.fixture';
-import '~/web/assets/styles/styles.css';
-import '@visor/ui/assets/styles/typography.css';
-import '@visor/ui/assets/styles/tokens.css';
-import '@visor/ui/assets/styles/components.css';
 import '@visor/ui/assets/styles/motion.css';
 import { App } from '~/web/dashboard/App';
 import { DashboardSearchSchema } from '~/web/router/search';
@@ -213,23 +201,7 @@ const routes = ['/work/$key', '/chat/$key'].map((path) =>
   createRoute({ getParentRoute: () => workspace, path }),
 );
 
-const router = createRouter({
-  routeTree: root.addChildren([workspace.addChildren(routes)]),
-  history: createMemoryHistory({
-    initialEntries: [chat ? `/chat/${ticket.key}` : `/work/${ticket.key}`],
-  }),
+await openPage(root.addChildren([workspace.addChildren(routes)]), {
+  route: chat ? `/chat/${ticket.key}` : `/work/${ticket.key}`,
+  client,
 });
-
-await router.load();
-
-const element = document.getElementById('root');
-
-if (element) {
-  createRoot(element).render(
-    <PreferencesProvider>
-      <QueryClientProvider client={client}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
-    </PreferencesProvider>,
-  );
-}

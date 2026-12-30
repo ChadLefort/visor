@@ -1,37 +1,25 @@
 import { EditorView } from '@codemirror/view';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
+import { createRootRoute, createRoute } from '@tanstack/react-router';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { ModelCatalog } from '@visor/shared/chats/conversation';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { runShortcut } from '@visor/ui/commands/registry';
-import { createRoot } from 'react-dom/client';
 
 import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY } from '~/web/data/query-keys';
 import { setVimMode } from '~/web/keys/vim-mode.fixture';
-import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { choose } from '~/web/preferences/store';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { RunStatusline } from '~/web/runs/statusline/RunStatusline';
 import { nowPlaying } from '~/web/speech/playback';
+import { openPage } from '~/web/testing/page.fixture';
 
 import { fixtureAgent } from '../activity-data.fixture';
 import { ConversationMentions } from '../mentions/conversation-mentions';
 import { QuoteProvider } from '../QuoteContext';
 import { Composer } from './Composer';
 import { useComposerDraft } from './useComposerDraft';
-
-import '~/web/assets/styles/styles.css';
-import '@visor/ui/assets/styles/typography.css';
-import '@visor/ui/assets/styles/tokens.css';
-import '@visor/ui/assets/styles/components.css';
 
 const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
 
@@ -139,19 +127,4 @@ const Fixture = () => (
 const rootRoute = createRootRoute({ validateSearch: DashboardSearchSchema, component: Fixture });
 const index = createRoute({ getParentRoute: () => rootRoute, path: '/' });
 
-const router = createRouter({
-  routeTree: rootRoute.addChildren([index]),
-  history: createMemoryHistory({ initialEntries: ['/'] }),
-});
-
-await router.load();
-
-const root = document.getElementById('root');
-
-if (root) {
-  createRoot(root).render(
-    <PreferencesProvider>
-      <RouterProvider router={router} />
-    </PreferencesProvider>,
-  );
-}
+await openPage(rootRoute.addChildren([index]));

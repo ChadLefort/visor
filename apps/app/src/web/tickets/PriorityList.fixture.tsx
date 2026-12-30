@@ -1,10 +1,5 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
+import { QueryClient } from '@tanstack/react-query';
+import { createRootRoute } from '@tanstack/react-router';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 import type { LinkedItem } from '@visor/shared/link/link';
@@ -12,15 +7,10 @@ import { itemNeed } from '@visor/shared/needs-you/listed-needs';
 import { priorityItems, remoteItems } from '@visor/shared/needs-you/priority';
 import type { RemoteItem } from '@visor/shared/needs-you/priority';
 import { useState } from 'react';
-import { createRoot } from 'react-dom/client';
 
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
-import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { DashboardSearchSchema } from '~/web/router/search';
-import '~/web/assets/styles/styles.css';
-import '@visor/ui/assets/styles/typography.css';
-import '@visor/ui/assets/styles/tokens.css';
-import '@visor/ui/assets/styles/components.css';
+import { openPage } from '~/web/testing/page.fixture';
 import '~/web/shell/assets/sidebar.css';
 
 import { PriorityList } from './PriorityList';
@@ -184,30 +174,17 @@ const Fixture = () => {
   );
 };
 
-const root = document.getElementById('root');
+const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
 
-if (root) {
-  const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
+client.setQueryData(DASHBOARD_KEY, withRuns ? { ...dashboard, chats: [runHere] } : dashboard);
+client.setQueryData(['link'], {
+  linked: true,
+  self: HERE.url,
+  master: HERE.url,
+  members: MEMBERS,
+  sync: { todos: false, calendar: false },
+});
 
-  client.setQueryData(DASHBOARD_KEY, withRuns ? { ...dashboard, chats: [runHere] } : dashboard);
-  client.setQueryData(['link'], {
-    linked: true,
-    self: HERE.url,
-    master: HERE.url,
-    members: MEMBERS,
-    sync: { todos: false, calendar: false },
-  });
-
-  const router = createRouter({
-    routeTree: createRootRoute({ validateSearch: DashboardSearchSchema, component: Fixture }),
-    history: createMemoryHistory({ initialEntries: ['/'] }),
-  });
-
-  createRoot(root).render(
-    <PreferencesProvider>
-      <QueryClientProvider client={client}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
-    </PreferencesProvider>,
-  );
-}
+await openPage(createRootRoute({ validateSearch: DashboardSearchSchema, component: Fixture }), {
+  client,
+});

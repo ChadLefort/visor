@@ -1,28 +1,13 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  Outlet,
-  RouterProvider,
-  useRouterState,
-} from '@tanstack/react-router';
+import { QueryClient } from '@tanstack/react-query';
+import { createRootRoute, createRoute, Outlet, useRouterState } from '@tanstack/react-router';
 import type { AnyRootRoute } from '@tanstack/react-router';
-import { createRoot } from 'react-dom/client';
-
-import { DASHBOARD_KEY } from '~/web/data/query-keys';
-import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
-
-import '~/web/assets/styles/styles.css';
-import '@visor/ui/assets/styles/typography.css';
-import '@visor/ui/assets/styles/tokens.css';
-import '@visor/ui/assets/styles/components.css';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { useSelectedTicket } from '~/web/router/workspace-state';
 import { Sidebar } from '~/web/shell/Sidebar';
+import { openPage } from '~/web/testing/page.fixture';
 import { seedAgentNeeds } from '~/web/tickets/needs-seed.fixture';
 
 import { cronFixture, cronSidebarDashboard } from './sidebar-conversations.fixture';
@@ -71,9 +56,7 @@ export const cronSidebarRoutes = (root: AnyRootRoute) =>
     createRoute({ getParentRoute: () => root, path, component: () => null }),
   );
 
-const element = document.getElementById('root');
-
-if (element) {
+if (document.getElementById('root')) {
   const data = cronSidebarData(
     new URLSearchParams(location.search).get('density') === 'compact' ? 'compact' : 'comfortable',
   );
@@ -88,18 +71,5 @@ if (element) {
     component: () => <CronSidebarFixture data={data} />,
   });
 
-  const router = createRouter({
-    routeTree: root.addChildren(cronSidebarRoutes(root)),
-    history: createMemoryHistory({ initialEntries: ['/bot'] }),
-  });
-
-  await router.load();
-
-  createRoot(element).render(
-    <PreferencesProvider>
-      <QueryClientProvider client={client}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
-    </PreferencesProvider>,
-  );
+  await openPage(root.addChildren(cronSidebarRoutes(root)), { route: '/bot', client });
 }

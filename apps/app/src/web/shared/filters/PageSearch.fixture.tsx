@@ -1,11 +1,8 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
 import {
-  createMemoryHistory,
   createRootRoute,
   createRoute,
-  createRouter,
   Outlet,
-  RouterProvider,
   useRouter,
   useRouterState,
 } from '@tanstack/react-router';
@@ -13,27 +10,20 @@ import type { AnyRootRoute } from '@tanstack/react-router';
 import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
 import type { GithubPull, GithubRun } from '@visor/shared/github/github';
 import { withStanding } from '@visor/shared/github/github-stage';
+import { dashboard } from '@visor/shared/home/dashboard.fixture';
 import type { JiraIssue } from '@visor/shared/jira/jira-panel';
 import { runShortcut } from '@visor/ui/commands/registry';
 import { themeCss } from '@visor/ui/themes/css';
 import { Button } from 'react-aria-components';
-import { createRoot } from 'react-dom/client';
 
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
-import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
-
-import '~/web/assets/styles/styles.css';
-import '@visor/ui/assets/styles/typography.css';
-import '@visor/ui/assets/styles/tokens.css';
-import '@visor/ui/assets/styles/components.css';
-import { dashboard } from '@visor/shared/home/dashboard.fixture';
-
 import { GithubSearchSchema } from '~/web/github/filters';
 import { GithubView } from '~/web/github/GithubView';
 import { everyPullOptions } from '~/web/github/queries';
 import { JiraView } from '~/web/jira/JiraView';
 import { boardIssuesOptions, boardSubtasksOptions } from '~/web/jira/queries';
 import { JiraSearchSchema } from '~/web/jira/search';
+import { openPage } from '~/web/testing/page.fixture';
 
 const issues: JiraIssue[] = [
   {
@@ -214,9 +204,7 @@ export const pageSearchRoutes = (root: AnyRootRoute) => {
   return [workspace.addChildren([jira, github])];
 };
 
-const element = document.getElementById('root');
-
-if (element) {
+if (document.getElementById('root')) {
   const fixtureParams = new URLSearchParams(location.search);
   const viewport = document.createElement('meta');
 
@@ -240,18 +228,8 @@ if (element) {
 
   const root = createRootRoute({ component: PageSearchFixture });
 
-  const router = createRouter({
-    routeTree: root.addChildren(pageSearchRoutes(root)),
-    history: createMemoryHistory({ initialEntries: [fixtureParams.get('route') ?? '/jira/'] }),
+  await openPage(root.addChildren(pageSearchRoutes(root)), {
+    route: fixtureParams.get('route') ?? '/jira/',
+    client: pageSearchClient(fixtureParams.get('stack')),
   });
-
-  await router.load();
-
-  createRoot(element).render(
-    <PreferencesProvider>
-      <QueryClientProvider client={pageSearchClient(fixtureParams.get('stack'))}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
-    </PreferencesProvider>,
-  );
 }

@@ -1,29 +1,19 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
 import {
-  createMemoryHistory,
   createRootRoute,
   createRoute,
-  createRouter,
   Outlet,
-  RouterProvider,
   useNavigate,
   useRouterState,
 } from '@tanstack/react-router';
-import { createRoot } from 'react-dom/client';
-
-import { DASHBOARD_KEY } from '~/web/data/query-keys';
-import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
-
-import '~/web/assets/styles/styles.css';
-import '@visor/ui/assets/styles/typography.css';
-import '@visor/ui/assets/styles/tokens.css';
-import '@visor/ui/assets/styles/components.css';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { isViewId } from '@visor/shared/navigation/views';
 import { Button } from 'react-aria-components';
 
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { DashboardSearchSchema } from '~/web/router/search';
+import { openPage } from '~/web/testing/page.fixture';
 
 import { GlobalChatResults } from './GlobalChatResults';
 import { GlobalChatSearch } from './GlobalChatSearch';
@@ -102,21 +92,4 @@ const routes = ['/chat', '/work', '/code', '/usage'].map((path) =>
   createRoute({ getParentRoute: () => root, path, component: () => null }),
 );
 
-const router = createRouter({
-  routeTree: root.addChildren(routes),
-  history: createMemoryHistory({ initialEntries: ['/code'] }),
-});
-
-await router.load();
-
-const element = document.getElementById('root');
-
-if (element) {
-  createRoot(element).render(
-    <PreferencesProvider>
-      <QueryClientProvider client={client}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
-    </PreferencesProvider>,
-  );
-}
+await openPage(root.addChildren(routes), { route: '/code', client });

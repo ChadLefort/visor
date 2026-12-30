@@ -1,34 +1,18 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  Outlet,
-  RouterProvider,
-  useRouterState,
-} from '@tanstack/react-router';
+import { QueryClient } from '@tanstack/react-query';
+import { createRootRoute, createRoute, Outlet, useRouterState } from '@tanstack/react-router';
 import type { AnyRootRoute } from '@tanstack/react-router';
-import { FileSearch, TextSearch } from 'lucide-react';
-import { createRoot } from 'react-dom/client';
-
-import { DASHBOARD_KEY } from '~/web/data/query-keys';
-import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
-
-import '~/web/assets/styles/styles.css';
-import '@visor/ui/assets/styles/typography.css';
-import '@visor/ui/assets/styles/tokens.css';
-import '@visor/ui/assets/styles/components.css';
-
 import type { GithubPull } from '@visor/shared/github/github';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 import type { JiraIssue } from '@visor/shared/jira/jira-panel';
 import { useCommands } from '@visor/ui/commands/registry';
 import { setKeybindings } from '@visor/ui/keys/keymap';
+import { FileSearch, TextSearch } from 'lucide-react';
 import { Button } from 'react-aria-components';
 
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { setVimMode } from '~/web/keys/vim-mode.fixture';
+import { openPage } from '~/web/testing/page.fixture';
 import { LeaderKeys } from '~/web/vim/LeaderKeys';
 import { VimKeys } from '~/web/vim/VimKeys.fixture';
 
@@ -158,23 +142,13 @@ export const commandPaletteRoutes = (root: AnyRootRoute) =>
     '/settings',
   ].map((path) => createRoute({ getParentRoute: () => root, path }));
 
-const element = document.getElementById('root');
-
-if (element) {
+if (document.getElementById('root')) {
   setCommandPaletteKeys();
 
   const rootRoute = createRootRoute({ component: CommandPaletteFixture });
 
-  const router = createRouter({
-    routeTree: rootRoute.addChildren(commandPaletteRoutes(rootRoute)),
-    history: createMemoryHistory({ initialEntries: ['/chat'] }),
+  await openPage(rootRoute.addChildren(commandPaletteRoutes(rootRoute)), {
+    route: '/chat',
+    client: commandPaletteClient(),
   });
-
-  createRoot(element).render(
-    <PreferencesProvider>
-      <QueryClientProvider client={commandPaletteClient()}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
-    </PreferencesProvider>,
-  );
 }

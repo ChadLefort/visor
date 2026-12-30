@@ -1,25 +1,12 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
-import { createRoot } from 'react-dom/client';
-
-import { DASHBOARD_KEY } from '~/web/data/query-keys';
-import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
-
-import '~/web/assets/styles/styles.css';
-import '@visor/ui/assets/styles/typography.css';
-import '@visor/ui/assets/styles/tokens.css';
-import '@visor/ui/assets/styles/components.css';
+import { QueryClient } from '@tanstack/react-query';
+import { createRootRoute, createRoute } from '@tanstack/react-router';
 import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 
 import { SideSheet } from '~/web/dashboard/sheet/SideSheet';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { Sidebar } from '~/web/shell/Sidebar';
+import { openPage } from '~/web/testing/page.fixture';
 import { seedAgentNeeds } from '~/web/tickets/needs-seed.fixture';
 
 const viewport = document.createElement('meta');
@@ -57,21 +44,7 @@ const Fixture = () => (
 
 const route = createRootRoute({ validateSearch: DashboardSearchSchema, component: Fixture });
 
-const router = createRouter({
-  routeTree: route.addChildren([createRoute({ getParentRoute: () => route, path: '/code' })]),
-  history: createMemoryHistory({ initialEntries: ['/code'] }),
+await openPage(route.addChildren([createRoute({ getParentRoute: () => route, path: '/code' })]), {
+  route: '/code',
+  client,
 });
-
-await router.load();
-
-const root = document.getElementById('root');
-
-if (root) {
-  createRoot(root).render(
-    <PreferencesProvider>
-      <QueryClientProvider client={client}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
-    </PreferencesProvider>,
-  );
-}

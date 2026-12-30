@@ -1,33 +1,22 @@
-import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-
-import { DASHBOARD_KEY, SESSION_KEY } from '~/web/data/query-keys';
-import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
-import '~/web/assets/styles/styles.css';
-import '@visor/ui/assets/styles/typography.css';
-import '@visor/ui/assets/styles/tokens.css';
-import '@visor/ui/assets/styles/components.css';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
+import { QueryClient } from '@tanstack/react-query';
+import { createRootRoute } from '@tanstack/react-router';
 import { SIDEBAR_LIMITS } from '@visor/shared/appearance/sidebar-widths';
 import { dashboard } from '@visor/shared/home/dashboard.fixture';
 import { setKeybindings } from '@visor/ui/keys/keymap';
+import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { useState } from 'react';
 import type { CSSProperties } from 'react';
 import { Button, Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components';
-import { createRoot } from 'react-dom/client';
 
 import { activitySnapshot } from '~/web/conversation/activity-data.fixture';
 import { Conversation } from '~/web/conversation/Conversation';
+import { DASHBOARD_KEY, SESSION_KEY } from '~/web/data/query-keys';
 import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { DETAILS_LIMITS } from '~/web/preferences/sidebar-widths';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { EvidencePanel } from '~/web/runs/RunDetails';
 import { holdWorkspaceMain } from '~/web/shell/workspace-elements';
+import { openPage } from '~/web/testing/page.fixture';
 import '~/web/dashboard/assets/mobile.css';
 
 import { useVimNavigation } from './useVimNavigation';
@@ -125,21 +114,4 @@ const Fixture = () => {
 
 const root = createRootRoute({ validateSearch: DashboardSearchSchema, component: Fixture });
 
-const router = createRouter({
-  routeTree: root,
-  history: createMemoryHistory({ initialEntries: ['/'] }),
-});
-
-await router.load();
-
-const container = document.getElementById('root');
-
-if (container) {
-  createRoot(container).render(
-    <PreferencesProvider>
-      <QueryClientProvider client={client}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
-    </PreferencesProvider>,
-  );
-}
+await openPage(root, { client });

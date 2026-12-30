@@ -1,43 +1,18 @@
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
-import { createRoot } from 'react-dom/client';
+import { createRootRoute, createRoute } from '@tanstack/react-router';
 
-import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { markSwitched } from '~/web/pwa/launch-protocol.fixture';
+import { openPage } from '~/web/testing/page.fixture';
 
 import { WorkspaceLoading } from './WorkspaceLoading';
 
-import '~/web/assets/styles/styles.css';
-import '@visor/ui/assets/styles/typography.css';
-import '@visor/ui/assets/styles/tokens.css';
-import '@visor/ui/assets/styles/components.css';
-
-const container = document.getElementById('root');
-
 if (new URLSearchParams(location.search).has('switched')) markSwitched();
 
-if (container) {
-  const root = createRootRoute();
+const root = createRootRoute();
 
-  const page = createRoute({
-    getParentRoute: () => root,
-    path: '/work',
-    component: () => <WorkspaceLoading label="Connecting to Visor" />,
-  });
+const page = createRoute({
+  getParentRoute: () => root,
+  path: '/work',
+  component: () => <WorkspaceLoading label="Connecting to Visor" />,
+});
 
-  const router = createRouter({
-    routeTree: root.addChildren([page]),
-    history: createMemoryHistory({ initialEntries: ['/work'] }),
-  });
-
-  createRoot(container).render(
-    <PreferencesProvider>
-      <RouterProvider router={router} />
-    </PreferencesProvider>,
-  );
-}
+await openPage(root.addChildren([page]), { route: '/work' });

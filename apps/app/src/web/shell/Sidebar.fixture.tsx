@@ -1,24 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  Outlet,
-  RouterProvider,
-} from '@tanstack/react-router';
-import { createRoot } from 'react-dom/client';
-
-import { DASHBOARD_KEY } from '~/web/data/query-keys';
-import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
-
-import '~/web/assets/styles/styles.css';
-import '@visor/ui/assets/styles/typography.css';
-import '@visor/ui/assets/styles/tokens.css';
-import '@visor/ui/assets/styles/components.css';
+import { createRootRoute, createRoute, Outlet } from '@tanstack/react-router';
 import { dashboard, generalTicket, withSections } from '@visor/shared/home/dashboard.fixture';
 
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { boardIssuesOptions, JIRA_ASSIGNED_KEY } from '~/web/jira/queries';
+import { openPage } from '~/web/testing/page.fixture';
 import { seedAgentNeeds } from '~/web/tickets/needs-seed.fixture';
 
 import { Sidebar } from './Sidebar';
@@ -108,17 +94,4 @@ const jira = createRoute({
 const work = createRoute({ getParentRoute: () => root, path: '/work' });
 const jiraBoard = createRoute({ getParentRoute: () => root, path: '/jira' });
 
-const router = createRouter({
-  routeTree: root.addChildren([index, jira, jiraBoard, work]),
-  history: createMemoryHistory({ initialEntries: ['/'] }),
-});
-
-const container = document.getElementById('root');
-
-if (container) {
-  createRoot(container).render(
-    <PreferencesProvider>
-      <RouterProvider router={router} />
-    </PreferencesProvider>,
-  );
-}
+await openPage(root.addChildren([index, jira, jiraBoard, work]));

@@ -1,33 +1,19 @@
-import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  Outlet,
-  RouterProvider,
-} from '@tanstack/react-router';
-import { useState } from 'react';
-import type { CSSProperties } from 'react';
-import { createRoot } from 'react-dom/client';
-
-import { DASHBOARD_KEY } from '~/web/data/query-keys';
-import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
-
-import '~/web/assets/styles/styles.css';
-import '@visor/ui/assets/styles/typography.css';
-import '@visor/ui/assets/styles/tokens.css';
-import '@visor/ui/assets/styles/components.css';
+import { QueryClient, useQuery } from '@tanstack/react-query';
+import { createRootRoute, createRoute, Outlet } from '@tanstack/react-router';
 import { artifactPath } from '@visor/shared/chats/artifacts';
 import type { ArtifactSummary } from '@visor/shared/chats/artifacts';
 import type { GithubPull } from '@visor/shared/github/github';
+import { useState } from 'react';
+import type { CSSProperties } from 'react';
 
 import { ArtifactViewer } from '~/web/artifacts/ArtifactViewer';
 import { ToolFullScreen } from '~/web/conversation/tools/ToolFullScreen';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { parsePatch } from '~/web/diff/parse-patch';
 import { GitModal } from '~/web/git/GitWindow';
 import { PullFiles } from '~/web/github/PullFiles';
 import { useReviewDraft } from '~/web/shared/review/draft';
+import { openPage } from '~/web/testing/page.fixture';
 import '~/web/github/assets/github.css';
 import { dashboard } from '@visor/shared/home/dashboard.fixture';
 import { Button } from 'react-aria-components';
@@ -242,21 +228,4 @@ const routes = [
   }),
 );
 
-const router = createRouter({
-  routeTree: root.addChildren(routes),
-  history: createMemoryHistory({ initialEntries: ['/github/example/storefront/pull/1'] }),
-});
-
-await router.load();
-
-const element = document.getElementById('root');
-
-if (element) {
-  createRoot(element).render(
-    <PreferencesProvider>
-      <QueryClientProvider client={client}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
-    </PreferencesProvider>,
-  );
-}
+await openPage(root.addChildren(routes), { route: '/github/example/storefront/pull/1', client });

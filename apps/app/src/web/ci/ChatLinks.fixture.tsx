@@ -1,24 +1,13 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
+import { QueryClient } from '@tanstack/react-query';
+import { createRootRoute } from '@tanstack/react-router';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
-import { createRoot } from 'react-dom/client';
 
 import { setVimMode } from '~/web/keys/vim-mode.fixture';
-import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { RunHeader } from '~/web/runs/RunHeader';
+import { openPage } from '~/web/testing/page.fixture';
 import { useVimNavigation } from '~/web/vim/useVimNavigation';
-
-import '~/web/assets/styles/styles.css';
-import '@visor/ui/assets/styles/typography.css';
-import '@visor/ui/assets/styles/tokens.css';
-import '@visor/ui/assets/styles/components.css';
 
 const CHAT_KEY = 'chat-12345678-1234-4234-8234-123456789abc';
 const CHAT_PULL = 'https://github.com/acme/bookshop/pull/1329';
@@ -49,25 +38,12 @@ const Fixture = () => {
   );
 };
 
-const root = createRootRoute({ component: Fixture });
-
-const router = createRouter({
-  routeTree: root,
-  history: createMemoryHistory({ initialEntries: ['/'] }),
+const root = createRootRoute({
+  component: () => (
+    <ContextMenuProvider>
+      <Fixture />
+    </ContextMenuProvider>
+  ),
 });
 
-await router.load();
-
-const element = document.getElementById('root');
-
-if (element) {
-  createRoot(element).render(
-    <PreferencesProvider>
-      <QueryClientProvider client={client}>
-        <ContextMenuProvider>
-          <RouterProvider router={router} />
-        </ContextMenuProvider>
-      </QueryClientProvider>
-    </PreferencesProvider>,
-  );
-}
+await openPage(root, { client });

@@ -1,23 +1,10 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  Outlet,
-  RouterProvider,
-} from '@tanstack/react-router';
-import { createRoot } from 'react-dom/client';
+import { QueryClient } from '@tanstack/react-query';
+import { createRootRoute, createRoute, Outlet } from '@tanstack/react-router';
 
 import { setVimMode } from '~/web/keys/vim-mode.fixture';
-import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { settingsOptions } from '~/web/settings/data';
+import { openPage } from '~/web/testing/page.fixture';
 import { useVimNavigation } from '~/web/vim/useVimNavigation';
-
-import '~/web/assets/styles/styles.css';
-import '@visor/ui/assets/styles/tokens.css';
-import '@visor/ui/assets/styles/typography.css';
-import '@visor/ui/assets/styles/components.css';
 
 import { JiraView } from './JiraView';
 import { JiraSearchSchema } from './search';
@@ -39,8 +26,10 @@ if (new URLSearchParams(location.search).has('mapping')) await import('./Workflo
 const root = createRootRoute({ component: Root });
 const workspace = createRoute({ getParentRoute: () => root, id: '_workspace' });
 
-const router = createRouter({
-  routeTree: root.addChildren([
+await client.query(settingsOptions);
+
+await openPage(
+  root.addChildren([
     workspace.addChildren([
       createRoute({
         getParentRoute: () => workspace,
@@ -54,19 +43,5 @@ const router = createRouter({
       }),
     ]),
   ]),
-  history: createMemoryHistory({ initialEntries: ['/jira/'] }),
-});
-
-const container = document.getElementById('root');
-
-await client.query(settingsOptions);
-
-if (container) {
-  createRoot(container).render(
-    <PreferencesProvider>
-      <QueryClientProvider client={client}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
-    </PreferencesProvider>,
-  );
-}
+  { route: '/jira/', client },
+);

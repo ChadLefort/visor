@@ -1,20 +1,9 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
-import { createRoot } from 'react-dom/client';
+import { QueryClient } from '@tanstack/react-query';
+import { createRootRoute } from '@tanstack/react-router';
 
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { setProjectOpen } from '~/web/preferences/layout';
-import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
-
-import '~/web/assets/styles/styles.css';
-import '@visor/ui/assets/styles/typography.css';
-import '@visor/ui/assets/styles/tokens.css';
-import '@visor/ui/assets/styles/components.css';
+import { openPage } from '~/web/testing/page.fixture';
 import '~/web/shell/assets/sidebar.css';
 import '~/web/runs/assets/toolbar.css';
 
@@ -54,16 +43,4 @@ const root = createRootRoute({
   ),
 });
 
-const router = createRouter({
-  routeTree: root,
-  history: createMemoryHistory({ initialEntries: ['/'] }),
-});
-
-await router.load();
-createRoot(document.getElementById('root')!).render(
-  <PreferencesProvider>
-    <QueryClientProvider client={client}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
-  </PreferencesProvider>,
-);
+await openPage(root, { client });

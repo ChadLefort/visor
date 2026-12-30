@@ -1,19 +1,8 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
-import { createRoot } from 'react-dom/client';
+import { QueryClient } from '@tanstack/react-query';
+import { createRootRoute } from '@tanstack/react-router';
 
-import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { useSidebarWidth } from '~/web/preferences/sidebar-widths';
-
-import '~/web/assets/styles/styles.css';
-import '@visor/ui/assets/styles/typography.css';
-import '@visor/ui/assets/styles/tokens.css';
-import '@visor/ui/assets/styles/components.css';
+import { openPage } from '~/web/testing/page.fixture';
 
 import { CodeGitPanel } from './CodeGit';
 
@@ -30,15 +19,4 @@ const Code = () => (
   </main>
 );
 
-const router = createRouter({
-  routeTree: createRootRoute({ component: Code }),
-  history: createMemoryHistory({ initialEntries: ['/'] }),
-});
-
-createRoot(document.getElementById('root')!).render(
-  <PreferencesProvider>
-    <QueryClientProvider client={client}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
-  </PreferencesProvider>,
-);
+await openPage(createRootRoute({ component: Code }), { client });

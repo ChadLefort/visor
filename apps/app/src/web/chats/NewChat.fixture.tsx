@@ -1,24 +1,13 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
+import { QueryClient } from '@tanstack/react-query';
+import { createRootRoute, createRoute } from '@tanstack/react-router';
 import type { ModelOption } from '@visor/shared/models/model-options';
 import { providerUsageSnapshot } from '@visor/shared/models/provider-usage';
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
 import { runCommand } from '@visor/ui/commands/registry';
-import { createRoot } from 'react-dom/client';
 
 import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY } from '~/web/data/query-keys';
 import { boardIssuesOptions } from '~/web/jira/queries';
-import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
-import '~/web/assets/styles/styles.css';
-import '@visor/ui/assets/styles/typography.css';
-import '@visor/ui/assets/styles/tokens.css';
-import '@visor/ui/assets/styles/components.css';
+import { openPage } from '~/web/testing/page.fixture';
 import '@visor/ui/assets/styles/motion.css';
 import '~/web/shared/layout/assets/scrollbars.css';
 import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
@@ -191,23 +180,7 @@ if (params.has('project') || params.has('in-project')) {
 
 if (params.has('link')) search.set('link', params.get('link') ?? '');
 
-const router = createRouter({
-  routeTree: root.addChildren([workspace.addChildren([route, projects])]),
-  history: createMemoryHistory({
-    initialEntries: [`${params.has('in-project') ? '/work' : '/chat'}?${search}`],
-  }),
+await openPage(root.addChildren([workspace.addChildren([route, projects])]), {
+  route: `${params.has('in-project') ? '/work' : '/chat'}?${search}`,
+  client,
 });
-
-await router.load();
-
-const element = document.getElementById('root');
-
-if (element) {
-  createRoot(element).render(
-    <PreferencesProvider>
-      <QueryClientProvider client={client}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
-    </PreferencesProvider>,
-  );
-}

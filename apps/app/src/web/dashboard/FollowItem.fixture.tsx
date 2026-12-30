@@ -1,31 +1,18 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
+import { QueryClient } from '@tanstack/react-query';
+import { createRootRoute, createRoute } from '@tanstack/react-router';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { dashboard, withSections } from '@visor/shared/home/dashboard.fixture';
-import { createRoot } from 'react-dom/client';
 
 import { activitySnapshot } from '~/web/conversation/activity-data.fixture';
 import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY, snapshotKey } from '~/web/data/query-keys';
-import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { SETTINGS_KEY } from '~/web/settings/data';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
+import { openPage } from '~/web/testing/page.fixture';
 
 import { WorkspacePage } from './WorkspacePage';
-import '~/web/assets/styles/styles.css';
-import '@visor/ui/assets/styles/typography.css';
-import '@visor/ui/assets/styles/tokens.css';
-import '@visor/ui/assets/styles/components.css';
-
-const container = document.getElementById('root');
 
 const PROJECT = '/projects/chambers';
 const base = activitySnapshot('waiting', '');
@@ -71,57 +58,45 @@ const FollowItem = () => (
   </div>
 );
 
-if (container) {
-  const at = new URLSearchParams(location.search).get('at') ?? `/chat/${chat.key}`;
-  const first = at.startsWith('/work') ? staged : chat;
+const at = new URLSearchParams(location.search).get('at') ?? `/chat/${chat.key}`;
+const first = at.startsWith('/work') ? staged : chat;
 
-  const client = new QueryClient({
-    defaultOptions: { queries: { enabled: false, retry: false, refetchOnWindowFocus: false } },
-  });
+const client = new QueryClient({
+  defaultOptions: { queries: { enabled: false, retry: false, refetchOnWindowFocus: false } },
+});
 
-  const show = (item: Ticket) => {
-    client.setQueryData(DASHBOARD_KEY, listing(item));
-    client.setQueryData(snapshotKey(item.key), snapshotOf(item));
-  };
+const show = (item: Ticket) => {
+  client.setQueryData(DASHBOARD_KEY, listing(item));
+  client.setQueryData(snapshotKey(item.key), snapshotOf(item));
+};
 
-  show(first);
-  client.setQueryData(SESSION_KEY, { authenticated: true, owner: { id: 'owner' } });
-  client.setQueryData(SETTINGS_KEY, settingsFixture);
-  client.setQueryData(modelCatalogKey(chat.key), {
-    models: [base.agent.model],
-    workspace: { path: null, branch: null },
-  });
+show(first);
+client.setQueryData(SESSION_KEY, { authenticated: true, owner: { id: 'owner' } });
+client.setQueryData(SETTINGS_KEY, settingsFixture);
+client.setQueryData(modelCatalogKey(chat.key), {
+  models: [base.agent.model],
+  workspace: { path: null, branch: null },
+});
 
-  const root = createRootRoute();
+const root = createRootRoute();
 
-  const workspace = createRoute({
-    getParentRoute: () => root,
-    id: '_workspace',
-    component: FollowItem,
-    validateSearch: DashboardSearchSchema,
-  });
+const workspace = createRoute({
+  getParentRoute: () => root,
+  id: '_workspace',
+  component: FollowItem,
+  validateSearch: DashboardSearchSchema,
+});
 
-  const pages = ['/work', '/work/$key', '/chat', '/chat/$key'].map((path) =>
-    createRoute({ getParentRoute: () => workspace, path }),
-  );
+const pages = ['/work', '/work/$key', '/chat', '/chat/$key'].map((path) =>
+  createRoute({ getParentRoute: () => workspace, path }),
+);
 
-  const history = createMemoryHistory({ initialEntries: [at] });
+const router = await openPage(root.addChildren([workspace.addChildren(pages)]), {
+  route: at,
+  client,
+});
 
-  const router = createRouter({
-    routeTree: root.addChildren([workspace.addChildren(pages)]),
-    history,
-  });
-
-  Object.assign(window, {
-    changeKind: () => show(first === chat ? staged : chat),
-    fixtureLocation: () => ({ path: router.state.location.pathname, entries: history.length }),
-  });
-
-  createRoot(container).render(
-    <PreferencesProvider>
-      <QueryClientProvider client={client}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
-    </PreferencesProvider>,
-  );
-}
+Object.assign(window, {
+  changeKind: () => show(first === chat ? staged : chat),
+  fixtureLocation: () => ({ path: router.state.location.pathname, entries: router.history.length }),
+});

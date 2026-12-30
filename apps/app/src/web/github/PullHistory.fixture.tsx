@@ -1,25 +1,12 @@
-import { DASHBOARD_KEY } from '~/web/data/query-keys';
-import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
-import '~/web/assets/styles/styles.css';
-import '@visor/ui/assets/styles/tokens.css';
-import '@visor/ui/assets/styles/typography.css';
-import '@visor/ui/assets/styles/components.css';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  Outlet,
-  RouterProvider,
-  useRouterState,
-} from '@tanstack/react-router';
+import { QueryClient } from '@tanstack/react-query';
+import { createRootRoute, createRoute, Outlet, useRouterState } from '@tanstack/react-router';
 import type { AnyRootRoute } from '@tanstack/react-router';
 import type { CliCapability } from '@visor/shared/cli/cli-capabilities';
 import { dashboard } from '@visor/shared/home/dashboard.fixture';
-import { createRoot } from 'react-dom/client';
 
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { DashboardSearchSchema } from '~/web/router/search';
+import { openPage } from '~/web/testing/page.fixture';
 
 import { GithubSearchSchema } from './filters';
 import { GithubView } from './GithubView';
@@ -68,9 +55,7 @@ export const pullHistoryRoutes = (root: AnyRootRoute) => {
   ];
 };
 
-const container = document.getElementById('root');
-
-if (container) {
+if (document.getElementById('root')) {
   const viewport = document.createElement('meta');
 
   viewport.name = 'viewport';
@@ -79,19 +64,8 @@ if (container) {
 
   const root = createRootRoute({ component: PullHistoryFixture });
 
-  const router = createRouter({
-    routeTree: root.addChildren(pullHistoryRoutes(root)),
-    history: createMemoryHistory({
-      initialEntries: [new URLSearchParams(location.search).get('route') ?? '/github/?tab=all'],
-    }),
+  await openPage(root.addChildren(pullHistoryRoutes(root)), {
+    route: new URLSearchParams(location.search).get('route') ?? '/github/?tab=all',
+    client: pullHistoryClient(),
   });
-
-  await router.load();
-  createRoot(container).render(
-    <PreferencesProvider>
-      <QueryClientProvider client={pullHistoryClient()}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
-    </PreferencesProvider>,
-  );
 }

@@ -1,21 +1,9 @@
-import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
+import { QueryClient, useQuery } from '@tanstack/react-query';
+import { createRootRoute, createRoute } from '@tanstack/react-router';
 import { Toasts } from '@visor/ui/toasts/Toasts';
-import { createRoot } from 'react-dom/client';
 
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
-import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
-
-import '~/web/assets/styles/styles.css';
-import '@visor/ui/assets/styles/typography.css';
-import '@visor/ui/assets/styles/tokens.css';
-import '@visor/ui/assets/styles/components.css';
+import { openPage } from '~/web/testing/page.fixture';
 import '@visor/ui/assets/styles/motion.css';
 import { PullLabels } from '~/web/github/PullLabels';
 import { pullOptions } from '~/web/github/queries';
@@ -93,16 +81,4 @@ const Fixture = () => (
 const root = createRootRoute({ validateSearch: DashboardSearchSchema, component: Fixture });
 const route = createRoute({ getParentRoute: () => root, path: '/', component: () => null });
 
-const router = createRouter({
-  routeTree: root.addChildren([route]),
-  history: createMemoryHistory({ initialEntries: ['/'] }),
-});
-
-await router.load();
-createRoot(document.getElementById('root')!).render(
-  <PreferencesProvider>
-    <QueryClientProvider client={client}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
-  </PreferencesProvider>,
-);
+await openPage(root.addChildren([route]), { client });

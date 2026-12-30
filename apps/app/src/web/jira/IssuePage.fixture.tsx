@@ -1,85 +1,62 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
+import { QueryClient } from '@tanstack/react-query';
+import { createRootRoute, createRoute } from '@tanstack/react-router';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { generalTicket } from '@visor/shared/home/dashboard.fixture';
-import { createRoot } from 'react-dom/client';
 
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { ticketPullsOptions } from '~/web/github/queries';
-import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { settingsOptions } from '~/web/settings/data';
 import { sidebarRouteDashboard } from '~/web/shell/sidebar-routes-data.fixture';
-import '~/web/assets/styles/styles.css';
-import '@visor/ui/assets/styles/tokens.css';
-import '@visor/ui/assets/styles/typography.css';
-import '@visor/ui/assets/styles/components.css';
+import { openPage } from '~/web/testing/page.fixture';
 
 import { IssuePage } from './IssuePage';
 
 const ISSUE_KEY = 'TEST-436';
 
-const container = document.getElementById('root');
+const viewport = document.createElement('meta');
 
-if (container) {
-  const viewport = document.createElement('meta');
+viewport.name = 'viewport';
+viewport.content = 'width=device-width, initial-scale=1';
+document.head.append(viewport);
 
-  viewport.name = 'viewport';
-  viewport.content = 'width=device-width, initial-scale=1';
-  document.head.append(viewport);
+const client = new QueryClient({
+  defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false, staleTime: Infinity } },
+});
 
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false, staleTime: Infinity } },
-  });
+client.setQueryData(DASHBOARD_KEY, {
+  ...sidebarRouteDashboard,
+  tickets: [
+    ...sidebarRouteDashboard.tickets,
+    {
+      ...generalTicket,
+      key: ISSUE_KEY,
+      source: 'jira',
+      kind: 'coding',
+      summary: 'Make the chamber board readable on phones',
+    },
+  ],
+} satisfies Dashboard);
+client.setQueryData(ticketPullsOptions(ISSUE_KEY).queryKey, []);
+await client.query(settingsOptions);
 
-  client.setQueryData(DASHBOARD_KEY, {
-    ...sidebarRouteDashboard,
-    tickets: [
-      ...sidebarRouteDashboard.tickets,
-      {
-        ...generalTicket,
-        key: ISSUE_KEY,
-        source: 'jira',
-        kind: 'coding',
-        summary: 'Make the chamber board readable on phones',
-      },
-    ],
-  } satisfies Dashboard);
-  client.setQueryData(ticketPullsOptions(ISSUE_KEY).queryKey, []);
-  await client.query(settingsOptions);
+const root = createRootRoute();
 
-  const root = createRootRoute();
+const workspace = createRoute({
+  getParentRoute: () => root,
+  id: '_workspace',
+  validateSearch: DashboardSearchSchema,
+});
 
-  const workspace = createRoute({
-    getParentRoute: () => root,
-    id: '_workspace',
-    validateSearch: DashboardSearchSchema,
-  });
-
-  const router = createRouter({
-    routeTree: root.addChildren([
-      workspace.addChildren([
-        createRoute({
-          getParentRoute: () => workspace,
-          path: '/jira/$key',
-          component: IssuePage,
-        }),
-      ]),
+await openPage(
+  root.addChildren([
+    workspace.addChildren([
+      createRoute({
+        getParentRoute: () => workspace,
+        path: '/jira/$key',
+        component: IssuePage,
+      }),
     ]),
-    history: createMemoryHistory({ initialEntries: [`/jira/${ISSUE_KEY}`] }),
-  });
-
-  createRoot(container).render(
-    <PreferencesProvider>
-      <QueryClientProvider client={client}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
-    </PreferencesProvider>,
-  );
-}
+  ]),
+  { route: `/jira/${ISSUE_KEY}`, client },
+);

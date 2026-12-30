@@ -1,17 +1,10 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
+import { QueryClient } from '@tanstack/react-query';
+import { createRootRoute } from '@tanstack/react-router';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { Maximize2, PanelRight, SquareTerminal } from 'lucide-react';
 import { useState } from 'react';
 import { MenuItem, Separator, Text } from 'react-aria-components';
-import { createRoot } from 'react-dom/client';
 
-import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import '~/web/conversation/assets/layout.css';
 import { SideSheet } from '~/web/dashboard/sheet/SideSheet';
 import { DashboardSearchSchema } from '~/web/router/search';
@@ -22,9 +15,7 @@ import { IconButton } from '@visor/ui/controls/controls';
 
 import { SETTINGS_KEY } from '~/web/settings/data';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
-import '~/web/assets/styles/styles.css';
-import '@visor/ui/assets/styles/tokens.css';
-import '@visor/ui/assets/styles/components.css';
+import { openPage } from '~/web/testing/page.fixture';
 
 import { RunToolbar } from './RunToolbar';
 import type { ToolbarVisibility } from './toolbar-state';
@@ -234,21 +225,6 @@ const Fixture = () => {
   );
 };
 
-const router = createRouter({
-  routeTree: createRootRoute({ validateSearch: DashboardSearchSchema, component: Fixture }),
-  history: createMemoryHistory({ initialEntries: ['/'] }),
+await openPage(createRootRoute({ validateSearch: DashboardSearchSchema, component: Fixture }), {
+  client,
 });
-
-await router.load();
-
-const root = document.getElementById('root');
-
-if (root) {
-  createRoot(root).render(
-    <PreferencesProvider>
-      <QueryClientProvider client={client}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
-    </PreferencesProvider>,
-  );
-}
