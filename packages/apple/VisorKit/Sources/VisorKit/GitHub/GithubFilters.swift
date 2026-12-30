@@ -22,16 +22,22 @@ public struct ListFilter<Item>: Sendable, Identifiable {
   public let id: String
   public let label: String
   let group: String
+  let alwaysListed: Bool
   let test: @Sendable (Item) -> Bool
 
-  public init(id: String, label: String, group: String = "", test: @escaping @Sendable (Item) -> Bool) {
+  public init(
+    id: String, label: String, group: String = "", alwaysListed: Bool = false, test: @escaping @Sendable (Item) -> Bool
+  ) {
     self.id = id
     self.label = label
     self.group = group
+    self.alwaysListed = alwaysListed
     self.test = test
   }
 
-  public func grouped(_ group: String) -> Self { Self(id: id, label: label, group: group, test: test) }
+  public func grouped(_ group: String) -> Self {
+    Self(id: id, label: label, group: group, alwaysListed: alwaysListed, test: test)
+  }
 
   public static func narrow(_ items: [Item], by filters: [Self], chosen: Set<String>) -> [Item] {
     let groups = Dictionary(grouping: filters.filter { chosen.contains($0.id) }, by: \.group).values
@@ -40,20 +46,18 @@ public struct ListFilter<Item>: Sendable, Identifiable {
   }
 
   public static func menu(_ items: [Item], filters: [Self], chosen: Set<String>) -> [ConversationFilters.Heading] {
-    var groups: [String] = []
-
-    for filter in filters where !groups.contains(filter.group) { groups.append(filter.group) }
-
-    return groups.compactMap { group in
-      let choices = filters.filter { $0.group == group }.compactMap { filter -> ConversationFilters.Choice? in
+    filters.grouped(by: \.group).compactMap { group in
+      let choices = group.items.compactMap { filter -> ConversationFilters.Choice? in
         let count = items.count(where: filter.test)
+        let isChosen = chosen.contains(filter.id)
 
-        guard chosen.contains(filter.id) || (count > 0 && count < items.count) else { return nil }
+        guard isChosen || filter.alwaysListed || (count > 0 && count < items.count) else { return nil }
 
-        return ConversationFilters.Choice(id: filter.id, label: filter.label, count: count, disabled: false)
+        return ConversationFilters.Choice(
+          id: filter.id, label: filter.label, count: count, disabled: count == 0 && !isChosen)
       }
 
-      return choices.isEmpty ? nil : ConversationFilters.Heading(label: group, choices: choices)
+      return choices.isEmpty ? nil : ConversationFilters.Heading(label: group.key, choices: choices)
     }
   }
 }
@@ -120,13 +124,5 @@ public struct GithubListFilter: Sendable, Hashable {
     Dictionary(grouping: names) { $0 }
       .map { FilterOption(name: $0.key, count: $0.value.count) }
       .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-  }
-}
-
-extension Array where Element == GithubPull {
-  public var unique: [GithubPull] {
-    var seen = Set<String>()
-
-    return filter { seen.insert($0.id).inserted }
   }
 }

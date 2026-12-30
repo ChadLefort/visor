@@ -6,7 +6,7 @@ extension VisorClient {
   }
 
   public func saveTheme(_ theme: VisorTheme, everywhere: Bool) async throws {
-    let saved = try JSONDecoder().decode(JSONValue.self, from: Self.encoder.encode(theme))
+    let saved = JSONValue.encoding(theme)
 
     try await changeAppearance { appearance in
       let others = appearance["custom"]?.array?.filter { $0["id"]?.string != theme.id } ?? []

@@ -104,5 +104,5 @@ private func pullFilters(_ lists: [String]) -> [ListFilter<GithubPull>] {
 @Test func readsTheSamePullOnceAcrossLists() throws {
   let pulls = try listFixtures().pulls
 
-  #expect((pulls + pulls.prefix(2)).unique.map(\.number) == pulls.map(\.number))
+  #expect((pulls + pulls.prefix(2)).unique(by: \.id).map(\.number) == pulls.map(\.number))
 }

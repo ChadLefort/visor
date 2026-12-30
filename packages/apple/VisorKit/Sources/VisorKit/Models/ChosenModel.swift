@@ -29,11 +29,5 @@ public struct ChosenModel: Codable, Sendable, Hashable {
 
   public var thinking: ThinkingLevel? { thinkingLevel.map { ThinkingLevel(rawValue: $0) ?? .other($0) } }
 
-  public var json: JSONValue {
-    var fields: [String: JSONValue] = ["provider": .string(provider), "modelId": .string(modelId)]
-
-    fields["thinkingLevel"] = thinkingLevel.map(JSONValue.string)
-
-    return .object(fields)
-  }
+  public var json: JSONValue { .encoding(self) }
 }

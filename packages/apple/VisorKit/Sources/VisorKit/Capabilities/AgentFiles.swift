@@ -74,18 +74,9 @@ extension VisorClient {
   }
 
   public func saveInstructions(_ text: String, project: String?) async throws -> InstructionsFile {
-    nonisolated struct Global: Encodable {
-      let name = "AGENTS.md"
-      let text: String
-    }
-    nonisolated struct Project: Encodable {
-      let project: String
-      let text: String
-    }
+    guard let project else { return try await post("/api/instructions", ["name": "AGENTS.md", "text": text]) }
 
-    guard let project else { return try await post("/api/instructions", Global(text: text)) }
-
-    return try await post("/api/project-instructions", Project(project: project, text: text))
+    return try await post("/api/project-instructions", ["project": project, "text": text])
   }
 
   public func definitions(_ kind: DefinitionKind, project: String?) async throws -> DefinitionFiles {

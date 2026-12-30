@@ -91,42 +91,26 @@ public struct Mutation<Result: Sendable>: Sendable {
     self.send = send
   }
 
-  public func invalidating(_ keys: QueryKey...) -> Mutation {
-    var next = self
-
-    next.invalidates += keys
-
-    return next
-  }
+  public func invalidating(_ keys: QueryKey...) -> Mutation { with { $0.invalidates += keys } }
 
   public func editing(_ edit: @escaping @MainActor @Sendable (QueryStore) -> Void) -> Mutation {
-    var next = self
-
-    next.edit = edit
-
-    return next
+    with { $0.edit = edit }
   }
 
   public func showing<Value>(_ query: Query<Value>, _ change: @escaping @Sendable (Value) -> Value) -> Mutation {
-    var next = self
-
-    next.show = { $0[query].show(change) }
-
-    return next
+    with { $0.show = { $0[query].show(change) } }
   }
 
-  public func inTurn(_ line: QueryKey) -> Mutation {
-    var next = self
-
-    next.line = line
-
-    return next
-  }
+  public func inTurn(_ line: QueryKey) -> Mutation { with { $0.line = line } }
 
   public func settling(_ sent: @escaping @MainActor @Sendable (QueryStore, Result) -> Void) -> Mutation {
+    with { $0.sent = sent }
+  }
+
+  private func with(_ change: (inout Mutation) -> Void) -> Mutation {
     var next = self
 
-    next.sent = sent
+    change(&next)
 
     return next
   }

@@ -32,13 +32,8 @@ extension [Dashboard.Pin] {
 
 extension VisorClient {
   public func moveRow(_ key: String, _ placement: Order.Placement) async throws {
-    nonisolated struct Move: Encodable {
-      let key: String
-      let target: String
-      let place: Order.Place
-    }
-
-    try await send("/api/sections/move", Move(key: key, target: placement.target, place: placement.place))
+    try await send(
+      "/api/sections/move", ["key": key, "target": placement.target, "place": placement.place.rawValue])
   }
 
   public func placePin(_ id: String, _ placement: Order.Placement) async throws {

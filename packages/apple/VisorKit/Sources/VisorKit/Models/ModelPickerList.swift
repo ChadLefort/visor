@@ -102,19 +102,9 @@ public struct ModelPickerList: Sendable {
       sections.append(ModelPickerSection(id: "favorites", title: "Favorites", models: pinned))
     }
 
-    var byProvider: [String: [ModelOption]] = [:]
-    var order: [String] = []
-
-    for model in models where !favorites.contains(ModelReference(model)) {
-      if byProvider[model.provider] == nil { order.append(model.provider) }
-
-      byProvider[model.provider, default: []].append(model)
-    }
-
-    for provider in order {
+    for (provider, models) in models.filter({ !favorites.contains(ModelReference($0)) }).grouped(by: \.provider) {
       sections.append(
-        ModelPickerSection(
-          id: "provider:\(provider)", title: ProviderName.of(provider), models: byProvider[provider] ?? []))
+        ModelPickerSection(id: "provider:\(provider)", title: ProviderName.of(provider), models: models))
     }
 
     return sections

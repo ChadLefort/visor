@@ -87,16 +87,12 @@ public enum GitHubService {
   }
 
   public static func markViewed(_ repository: String, _ number: Int, path: String, viewed: Bool) -> Mutation<Void> {
-    nonisolated struct Mark: Encodable {
-      let path: String
-      let viewed: Bool
-    }
-
     let files = viewedFiles(repository, number)
 
     return Mutation {
       try await $0.send(
-        VisorClient.repositoryPath("pulls", repository, "/\(number)/viewed"), Mark(path: path, viewed: viewed))
+        VisorClient.repositoryPath("pulls", repository, "/\(number)/viewed"),
+        ["path": JSONValue.string(path), "viewed": .bool(viewed)])
     }
     .editing { store in
       store.update(files) { paths in

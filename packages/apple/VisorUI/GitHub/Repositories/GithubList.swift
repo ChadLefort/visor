@@ -86,10 +86,11 @@ final class GithubList {
   private func source(_ queries: QueryStore) -> [GithubPull] {
     switch tab {
     case .review: pulls(queries)?.reviewing ?? []
-    case .all: ((every(queries) ?? []) + chosenHistory.flatMap { everyHistoryRead($0, queries).value ?? [] }).unique
+    case .all:
+      ((every(queries) ?? []) + chosenHistory.flatMap { everyHistoryRead($0, queries).value ?? [] }).unique(by: \.id)
     default:
       ((pulls(queries)?.authored ?? []) + chosenHistory.flatMap { historyRead($0, queries).value?.authored ?? [] })
-        .unique
+        .unique(by: \.id)
     }
   }
 
@@ -122,16 +123,8 @@ final class GithubList {
   }
 
   func runsByRepository(_ queries: QueryStore) -> [(repository: String, runs: [GithubRun])] {
-    var order: [String] = []
-    var groups: [String: [GithubRun]] = [:]
-
-    for run in narrowedRuns(queries).shown.sorted(by: { $0.created > $1.created }) {
-      if groups[run.repository] == nil { order.append(run.repository) }
-
-      groups[run.repository, default: []].append(run)
-    }
-
-    return order.map { ($0, groups[$0] ?? []) }
+    narrowedRuns(queries).shown.sorted { $0.created > $1.created }.grouped(by: \.repository)
+      .map { ($0.key, $0.items) }
   }
 
   func filterMenu(_ queries: QueryStore) -> GithubFilterMenu {

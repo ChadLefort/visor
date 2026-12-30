@@ -223,22 +223,11 @@ public struct PendingMessage: Decodable, Sendable, Hashable, Identifiable {
 
 // oxlint-disable-next-line visor/comments -- newer servers can send unknown levels
 /// A level a newer server names keeps its name, so choosing another model or fast mode sends it back unchanged.
-public enum ThinkingLevel: OpenEnum, Encodable, Sendable, Hashable {
+public enum ThinkingLevel: NamedOpenEnum, Encodable, Sendable, Hashable {
   case off, minimal, low, medium, high, xhigh, max
   case other(String)
 
-  public init?(rawValue: String) {
-    switch rawValue {
-    case "off": self = .off
-    case "minimal": self = .minimal
-    case "low": self = .low
-    case "medium": self = .medium
-    case "high": self = .high
-    case "xhigh": self = .xhigh
-    case "max": self = .max
-    default: return nil
-    }
-  }
+  public static let known: [Self] = [.off, .minimal, .low, .medium, .high, .xhigh, .max]
 
   public init(unknown: String) { self = .other(unknown) }
 
@@ -359,21 +348,11 @@ public struct AgentTranscript: Decodable, Sendable, Hashable {
   public let tools: [LiveTool]
 }
 
-public enum RunState: OpenEnum, Sendable, Hashable {
+public enum RunState: NamedOpenEnum, Sendable, Hashable {
   case working, waiting, handedBack, stopped, failed, moved
   case other(String)
 
-  public init?(rawValue: String) {
-    switch rawValue {
-    case "working": self = .working
-    case "waiting": self = .waiting
-    case "handed-back": self = .handedBack
-    case "stopped": self = .stopped
-    case "failed": self = .failed
-    case "moved": self = .moved
-    default: return nil
-    }
-  }
+  public static let known: [Self] = [.working, .waiting, .handedBack, .stopped, .failed, .moved]
 
   public init(unknown: String) { self = .other(unknown) }
 

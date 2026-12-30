@@ -41,14 +41,11 @@ public struct ModelChoice: Sendable {
 
 extension VisorClient {
   public func favor(_ model: ModelReference, _ favorite: Bool) async throws -> [ModelReference] {
-    nonisolated struct Change: Encodable {
-      let provider: String
-      let modelId: String
-      let favorite: Bool
-    }
     nonisolated struct Favorites: Decodable { let favorites: [String] }
 
-    let change = Change(provider: model.provider, modelId: model.modelId, favorite: favorite)
+    let change: [String: JSONValue] = [
+      "provider": .string(model.provider), "modelId": .string(model.modelId), "favorite": .bool(favorite),
+    ]
 
     return try await post("/api/model-favorites", change, as: Favorites.self).favorites
       .compactMap(ModelReference.init(rawValue:))

@@ -103,6 +103,10 @@ public enum JSONValue: Sendable, Hashable {
     return JSONValue(jsonObject: raw)
   }
 
+  public static func encoding(_ value: some Encodable) -> JSONValue {
+    (try? encoder.encode(value)).flatMap(parse) ?? .null
+  }
+
   public func decode<T: Decodable>(_ type: T.Type) throws -> T {
     try Self.decoder.decode(type, from: Self.encoder.encode(self))
   }

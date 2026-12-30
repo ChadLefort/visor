@@ -126,10 +126,10 @@ public struct WorkflowDraft: Sendable, Hashable {
   public func saving(into settings: [String: JSONValue], from saved: WorkflowDraft) -> [String: JSONValue] {
     var next = settings
 
-    next[SettingKey.workflow.rawValue] = Self.value(cleaned(config))
+    next[SettingKey.workflow.rawValue] = .encoding(cleaned(config))
 
     if keepsNamed || named != saved.named {
-      next[SettingKey.workflows.rawValue] = Self.value(
+      next[SettingKey.workflows.rawValue] = .encoding(
         named.map { workflow in
           var workflow = workflow
 
@@ -192,10 +192,6 @@ public struct WorkflowDraft: Sendable, Hashable {
     stage.commands = stage.checks
 
     return stage
-  }
-
-  static func value(_ encodable: some Encodable) -> JSONValue? {
-    (try? JSONEncoder().encode(encodable)).flatMap(JSONValue.parse)
   }
 }
 

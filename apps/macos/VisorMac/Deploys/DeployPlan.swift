@@ -129,16 +129,8 @@ struct PlanCard: View {
   ) -> [(
     env: String, items: [(index: Int, dispatch: DeployDispatch)]
   )] {
-    var order: [String] = []
-    var groups: [String: [(index: Int, dispatch: DeployDispatch)]] = [:]
-
-    for (index, dispatch) in dispatches.enumerated() {
-      if groups[dispatch.env] == nil { order.append(dispatch.env) }
-
-      groups[dispatch.env, default: []].append((index, dispatch))
-    }
-
-    return order.map { ($0, groups[$0] ?? []) }
+    dispatches.enumerated().map { (index: $0.offset, dispatch: $0.element) }.grouped(by: \.dispatch.env)
+      .map { ($0.key, $0.items) }
   }
 }
 
@@ -344,9 +336,7 @@ private struct DeployConfirm: View {
   private var plan: DeployPlan { planned.plan }
 
   private var tags: String {
-    var seen = Set<String>()
-
-    return selection.groups.map(\.tag).filter { seen.insert($0).inserted }.formatted(.list(type: .and))
+    selection.groups.map(\.tag).unique(by: \.self).formatted(.list(type: .and))
   }
 
   var body: some View {

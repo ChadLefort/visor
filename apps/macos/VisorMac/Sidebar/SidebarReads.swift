@@ -92,7 +92,7 @@ struct SidebarScoped {
     let covered = Set(needs.rows.flatMap(\.pulls))
     let authored = Set(pulls.authored.map(\.id))
     let reviewing = Set(pulls.reviewing.map(\.id))
-    let all = (pulls.authored + pulls.reviewing).unique
+    let all = (pulls.authored + pulls.reviewing).unique(by: \.id)
     var repositories: [String] = []
 
     for pull in all where !repositories.contains(pull.repository) { repositories.append(pull.repository) }
@@ -248,8 +248,7 @@ nonisolated struct CronChat: Sendable {
     let linked = Set(recorded.map(\.chat.key))
     let unrecorded = open.filter { $0.origin == "cron" && !linked.contains($0.key) }
       .map { CronChat(chat: $0, name: $0.summary, run: nil) }
-    var seen = Set<String>()
 
-    return (recorded + unrecorded).sorted { $0.at > $1.at }.filter { seen.insert($0.chat.key).inserted }
+    return (recorded + unrecorded).sorted { $0.at > $1.at }.unique(by: \.chat.key)
   }
 }

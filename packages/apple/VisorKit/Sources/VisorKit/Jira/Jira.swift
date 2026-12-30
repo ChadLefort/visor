@@ -124,7 +124,7 @@ public enum JiraDrop: Sendable, Hashable {
   case unreachable
 }
 
-public struct JiraBoard: Decodable, Sendable, Hashable {
+public struct JiraBoard: Codable, Sendable, Hashable {
   public struct Status: Codable, Sendable, Hashable {
     public let id: String
     public let name: String
@@ -333,9 +333,8 @@ public struct JiraBoards: Sendable, Hashable {
   public init(_ saved: SettingsSnapshot) throws {
     let chosen = try (saved.settings[SettingKey.jiraBoard.rawValue] ?? .null).decode(JiraBoard.self)
     let opened = try saved.settings[SettingKey.jiraBoards.rawValue]?.decode([JiraBoard].self) ?? []
-    var seen = Set<Int?>()
 
-    boards = ([chosen] + opened).filter { seen.insert($0.id).inserted }
+    boards = ([chosen] + opened).unique(by: \.id)
   }
 
   public var defaultBoard: JiraBoard? { boards.first }

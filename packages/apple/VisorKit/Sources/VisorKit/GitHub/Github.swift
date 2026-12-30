@@ -93,17 +93,7 @@ public struct GithubPulls: Decodable, Sendable, Hashable {
   public let reviewing: [GithubPull]
 
   public static func byRepository(_ pulls: [GithubPull]) -> [(repository: String, pulls: [GithubPull])] {
-    let sorted = pulls.sorted { $0.updated > $1.updated }
-    var order: [String] = []
-    var groups: [String: [GithubPull]] = [:]
-
-    for pull in sorted {
-      if groups[pull.repository] == nil { order.append(pull.repository) }
-
-      groups[pull.repository, default: []].append(pull)
-    }
-
-    return order.map { ($0, groups[$0] ?? []) }
+    pulls.sorted { $0.updated > $1.updated }.grouped(by: \.repository).map { ($0.key, $0.items) }
   }
 }
 
@@ -177,18 +167,8 @@ public struct GithubCheck: Decodable, Sendable, Hashable, Identifiable {
   public var id: String { "\(workflow ?? ""):\(name):\(jobId.map(String.init) ?? "")" }
 
   public static func byWorkflow(_ checks: [GithubCheck]) -> [(workflow: String, checks: [GithubCheck])] {
-    var order: [String] = []
-    var groups: [String: [GithubCheck]] = [:]
-
-    for check in checks.sorted(by: { $0.state.order < $1.state.order }) {
-      let workflow = check.workflow ?? "Other checks"
-
-      if groups[workflow] == nil { order.append(workflow) }
-
-      groups[workflow, default: []].append(check)
-    }
-
-    return order.map { ($0, groups[$0] ?? []) }
+    checks.sorted { $0.state.order < $1.state.order }.grouped { $0.workflow ?? "Other checks" }
+      .map { ($0.key, $0.items) }
   }
 }
 

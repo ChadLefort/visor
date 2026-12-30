@@ -104,12 +104,8 @@ extension VisorClient {
   public func setupSkills() async throws -> SkillChecks { try await get("/api/setup/skills") }
 
   public func installSetupSkills(_ names: [String], replacing: Bool = false) async throws -> SkillChecks {
-    nonisolated struct Install: Encodable {
-      let names: [String]
-      let force: Bool
-    }
-
-    return try await post("/api/setup/skills/install", Install(names: names, force: replacing))
+    try await post(
+      "/api/setup/skills/install", ["names": JSONValue.array(names.map(JSONValue.string)), "force": .bool(replacing)])
   }
 
   public func refreshSetup() async throws {

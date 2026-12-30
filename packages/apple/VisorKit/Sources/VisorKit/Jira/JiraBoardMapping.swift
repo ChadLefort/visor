@@ -130,33 +130,7 @@ extension JiraBoard {
     return unmapped + uncovered
   }
 
-  public var jsonValue: JSONValue {
-    var dict: [String: JSONValue] = [
-      "name": .string(name),
-      "projectKeys": .array(projectKeys.map(JSONValue.string)),
-      "columns": .array(
-        columns.map { column in
-          .object([
-            "name": .string(column.name),
-            "statuses": .array(
-              column.statuses.map { .object(["id": .string($0.id), "name": .string($0.name)]) }
-            ),
-          ])
-        }
-      ),
-      "stages": .object(stages.mapValues(JSONValue.string)),
-    ]
-
-    if let id { dict["id"] = .number(Double(id)) }
-
-    if let backlog { dict["backlog"] = .string(backlog) }
-
-    return .object(dict)
-  }
-
   public static func linkedProjectKeys(in boards: [JiraBoard]) -> [String] {
-    var seen = Set<String>()
-
-    return boards.flatMap(\.projectKeys).filter { seen.insert($0).inserted }
+    boards.flatMap(\.projectKeys).unique(by: \.self)
   }
 }

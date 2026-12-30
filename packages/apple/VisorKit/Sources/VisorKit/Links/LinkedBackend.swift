@@ -105,8 +105,7 @@ public enum BackendRestart {
   public static func canRestart(_ backend: BackendStatus?) -> Bool { skip(backend) == nil }
 
   public static func order(_ urls: [String], last selfURL: String?) -> [String] {
-    var seen = Set<String>()
-    let once = urls.filter { seen.insert($0).inserted }
+    let once = urls.unique(by: \.self)
 
     return once.filter { $0 != selfURL } + once.filter { $0 == selfURL }
   }

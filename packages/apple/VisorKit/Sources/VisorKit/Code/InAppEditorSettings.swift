@@ -47,38 +47,10 @@ public struct InAppEditorSettings: Codable, Equatable, Sendable {
     value >= 1 && value <= maxIndentWidth
   }
 
-  public init(
-    wordWrap: Bool,
-    relativeNumbers: Bool,
-    indentGuides: Bool,
-    breadcrumbs: Bool,
-    symbolMap: Bool,
-    inApp: Bool,
-    formatOnSave: Bool,
-    autosave: AutosaveMode,
-    inlayHints: Bool,
-    copilot: Bool,
-    languages: [String: LanguageSetting],
-    languagesSeen: [String]
-  ) {
-    self.wordWrap = wordWrap
-    self.relativeNumbers = relativeNumbers
-    self.indentGuides = indentGuides
-    self.breadcrumbs = breadcrumbs
-    self.symbolMap = symbolMap
-    self.inApp = inApp
-    self.formatOnSave = formatOnSave
-    self.autosave = autosave
-    self.inlayHints = inlayHints
-    self.copilot = copilot
-    self.languages = languages
-    self.languagesSeen = languagesSeen
-  }
-
   // oxlint-disable-next-line visor/comments -- the languages a device opened stay on it, so opening a file saves nothing
   /// The settings the server keeps under `editor`, over the defaults; the languages a device has opened stay on it.
   public init(saved: JSONValue?) {
-    var merged = (try? JSONValue.parse(JSONEncoder().encode(Self.defaults)))?.object ?? [:]
+    var merged = JSONValue.encoding(Self.defaults).object ?? [:]
 
     for (key, value) in saved?.object ?? [:] where key != "languagesSeen" { merged[key] = value }
 
@@ -86,7 +58,7 @@ public struct InAppEditorSettings: Codable, Equatable, Sendable {
   }
 
   public var saved: JSONValue {
-    var object = (try? JSONValue.parse(JSONEncoder().encode(self)))?.object ?? [:]
+    var object = JSONValue.encoding(self).object ?? [:]
 
     object["languagesSeen"] = nil
 

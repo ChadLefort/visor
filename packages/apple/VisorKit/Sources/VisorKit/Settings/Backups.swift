@@ -38,12 +38,8 @@ extension VisorClient {
   public func backups() async throws -> BackupsSnapshot { try await get("/api/backups") }
 
   public func saveBackups(beforeUpdates: Bool, keep: Int) async throws -> BackupsSnapshot {
-    nonisolated struct Change: Encodable {
-      let beforeUpdates: Bool
-      let keep: Int
-    }
-
-    return try await put("/api/backups/settings", Change(beforeUpdates: beforeUpdates, keep: keep))
+    try await put(
+      "/api/backups/settings", ["beforeUpdates": JSONValue.bool(beforeUpdates), "keep": .number(Double(keep))])
   }
 
   public func removeBackup(_ name: String) async throws -> BackupsSnapshot {

@@ -16,8 +16,9 @@ public struct ModelLoginStatus: Decodable, Sendable, Equatable {
     return featured.compactMap { id in left.first { $0.id == id } } + left.filter { !featured.contains($0.id) }
   }
 
-  // oxlint-disable-next-line visor/comments -- ported from the web's setup rule, which reads the same fixture
-  /// The model setup saves when the owner hasn't picked one that works, ported from `apps/app/src/web/setup/providers.ts`.
+  // oxlint-disable-next-line visor/comments -- ported from the shared setup rule, which reads the same fixture
+  /// The model setup saves when the owner hasn't picked one that works, ported from
+  /// `packages/shared/src/setup/implicit-model.ts`.
   public func implicitModel(current provider: String?) -> ImplicitModel? {
     if let provider, !provider.isEmpty {
       let known = providers.first { $0.id == provider }

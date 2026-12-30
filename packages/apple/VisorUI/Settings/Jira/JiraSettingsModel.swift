@@ -72,11 +72,11 @@ final class JiraSettingsModel {
     savedBanner = false
 
     if isDefault {
-      store.stage(.jiraBoard, board.jsonValue)
+      store.stage(.jiraBoard, .encoding(board))
     } else {
       let updated = otherBoards.map { $0.id == board.id ? board : $0 }
 
-      store.stage(.jiraBoards, .array(updated.map(\.jsonValue)))
+      store.stage(.jiraBoards, .encoding(updated))
     }
   }
 

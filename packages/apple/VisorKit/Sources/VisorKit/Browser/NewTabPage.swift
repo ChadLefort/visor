@@ -93,9 +93,7 @@ public struct NewTabPage: Decodable, Sendable, Hashable {
   }
 
   private static func oncePerPage(_ items: [Item]) -> [Item] {
-    var seen: Set<String> = []
-
-    return items.filter { seen.insert(Favorite.samePage($0.url)).inserted }
+    items.unique { Favorite.samePage($0.url) }
   }
 
   private static func words(_ query: String) -> [String] {

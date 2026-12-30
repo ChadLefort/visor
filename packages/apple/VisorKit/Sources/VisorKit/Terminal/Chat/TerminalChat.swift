@@ -347,20 +347,8 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
       return [TerminalChatModelGroup(title: agentName, providerMark: providerMarkId, models: models)]
     }
 
-    var order: [String] = []
-    var byProvider: [String: [TerminalChatModel]] = [:]
-
-    for choice in models {
-      let provider = ModelReference(rawValue: choice.id)?.provider ?? providerMarkId
-
-      if byProvider[provider] == nil { order.append(provider) }
-
-      byProvider[provider, default: []].append(choice)
-    }
-
-    return order.map { provider in
-      TerminalChatModelGroup(
-        title: ProviderName.of(provider), providerMark: provider, models: byProvider[provider] ?? [])
+    return models.grouped { ModelReference(rawValue: $0.id)?.provider ?? providerMarkId }.map { provider, models in
+      TerminalChatModelGroup(title: ProviderName.of(provider), providerMark: provider, models: models)
     }
   }
 

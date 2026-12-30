@@ -158,34 +158,15 @@ public struct GitHistoryFilters: Sendable, Hashable {
 }
 
 public struct GitAction: Codable, Sendable, Hashable {
-  public enum Kind: OpenEnum, Sendable, Hashable {
+  public enum Kind: NamedOpenEnum, Sendable, Hashable {
     case stage, unstage, discard, commit, pull, push, rebase, merge, fastForward, cherryPick, rewrite
     case branchCreate, checkout, revert, reset, branchDelete, `continue`, abort
     case unknown(String)
 
-    public init?(rawValue: String) {
-      switch rawValue {
-      case "stage": self = .stage
-      case "unstage": self = .unstage
-      case "discard": self = .discard
-      case "commit": self = .commit
-      case "pull": self = .pull
-      case "push": self = .push
-      case "rebase": self = .rebase
-      case "merge": self = .merge
-      case "fast-forward": self = .fastForward
-      case "cherry-pick": self = .cherryPick
-      case "rewrite": self = .rewrite
-      case "branch-create": self = .branchCreate
-      case "checkout": self = .checkout
-      case "revert": self = .revert
-      case "reset": self = .reset
-      case "branch-delete": self = .branchDelete
-      case "continue": self = .continue
-      case "abort": self = .abort
-      default: return nil
-      }
-    }
+    public static let known: [Self] = [
+      .stage, .unstage, .discard, .commit, .pull, .push, .rebase, .merge, .fastForward, .cherryPick, .rewrite,
+      .branchCreate, .checkout, .revert, .reset, .branchDelete, .continue, .abort,
+    ]
 
     public init(unknown: String) { self = .unknown(unknown) }
 
@@ -395,9 +376,8 @@ public enum CommitMentions {
 
   public static func candidates(_ text: String) -> [String] {
     let found = pattern?.matches(in: text, range: NSRange(text.startIndex..., in: text)) ?? []
-    var seen = Set<String>()
 
-    return found.compactMap { Range($0.range, in: text).map { String(text[$0]) } }.filter { seen.insert($0).inserted }
+    return found.compactMap { Range($0.range, in: text).map { String(text[$0]) } }.unique(by: \.self)
   }
 }
 
@@ -494,12 +474,7 @@ extension VisorClient {
   }
 
   public func gitUndo(_ target: GitTarget, entry: String, override: Bool = false) async throws -> GitActionResult {
-    nonisolated struct Body: Encodable {
-      let id: String
-      let override: Bool
-    }
-
-    return try await git(\.undo, target, body: Body(id: entry, override: override))
+    try await git(\.undo, target, body: ["id": JSONValue.string(entry), "override": .bool(override)])
   }
 
   public func gitAsk(_ target: GitTarget, _ intent: GitAskIntent, commit: String? = nil) async throws -> GitAsked {
@@ -513,9 +488,7 @@ extension VisorClient {
   }
 
   public func gitResolve(_ target: GitTarget, _ hashes: [String]) async throws -> GitResolved {
-    nonisolated struct Body: Encodable { let hashes: [String] }
-
-    return try await git(\.resolve, target, body: Body(hashes: hashes))
+    try await git(\.resolve, target, body: ["hashes": hashes])
   }
 }
 

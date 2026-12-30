@@ -1,20 +1,10 @@
 import Foundation
 
-public enum TicketStatus: OpenEnum, Sendable, Hashable {
+public enum TicketStatus: NamedOpenEnum, Sendable, Hashable {
   case running, waiting, approval, blocked, stopped, completed
   case other(String)
 
-  public init?(rawValue: String) {
-    switch rawValue {
-    case "running": self = .running
-    case "waiting": self = .waiting
-    case "approval": self = .approval
-    case "blocked": self = .blocked
-    case "stopped": self = .stopped
-    case "completed": self = .completed
-    default: return nil
-    }
-  }
+  public static let known: [Self] = [.running, .waiting, .approval, .blocked, .stopped, .completed]
 
   public init(unknown: String) { self = .other(unknown) }
 
@@ -275,9 +265,7 @@ public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
   public var vmFolder: String? { runsInVm ? vm ?? workspace : nil }
 
   public var chatTickets: [LinkedTicket] {
-    var seen = Set<String>()
-
-    return ([linkedTicket].compactMap { $0 } + (linkedTickets ?? [])).filter { seen.insert($0.key).inserted }
+    ([linkedTicket].compactMap { $0 } + (linkedTickets ?? [])).unique(by: \.key)
   }
 
   public var pulls: [PullRequest] { pullRequests ?? [pullRequest].compactMap { $0 } }

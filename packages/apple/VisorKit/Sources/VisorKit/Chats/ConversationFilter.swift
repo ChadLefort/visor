@@ -69,9 +69,8 @@ public struct ConversationFilters: Sendable {
     let prefix = Contract.shared.sections.projectPrefix
     let kept = chosen.filter { $0.hasPrefix(prefix) }.map { String($0.dropFirst(prefix.count)) }
     let names = Dictionary(projects.map { ($0.path, $0.name) }) { first, _ in first }
-    var seen = Set<String>()
 
-    return (projects.map(\.path) + rows.compactMap(\.repository) + kept).filter { seen.insert($0).inserted }
+    return (projects.map(\.path) + rows.compactMap(\.repository) + kept).unique(by: \.self)
       .map { path in
         let id = prefix + path
 
@@ -86,10 +85,9 @@ public struct ConversationFilters: Sendable {
     let staged = rows.filter(\.kind.hasStages)
     let current = Set(staged.map(\.stage))
     let kept = chosen.filter { $0.hasPrefix("stage:") }.map { String($0.dropFirst("stage:".count)) }.sorted()
-    var seen = Set<String>()
 
     return (staged.flatMap { $0.stages.map(\.id) + [$0.stage] }.filter(current.contains) + kept)
-      .filter { seen.insert($0).inserted }
+      .unique(by: \.self)
       .map { id in
         let label = staged.first { $0.stage == id }?.stageName(id) ?? Ticket.fallbackStageName(id)
 
@@ -106,26 +104,14 @@ extension [ConversationFilter] {
   }
 
   public func menu(_ rows: [Ticket], chosen: Set<String>, waiting: Set<String>) -> [ConversationFilters.Heading] {
-    var labels: [String] = []
-
-    for option in self where !labels.contains(option.group) { labels.append(option.group) }
-
     let prefix = Contract.shared.sections.projectPrefix
-
-    return labels.compactMap { label in
-      let choices = filter { $0.group == label }
-        .map { option in
-          let count = rows.count { option.keeps($0, waiting: waiting) }
-
-          return ConversationFilters.Choice(
-            id: option.id, label: option.label, count: count, disabled: count == 0 && !chosen.contains(option.id))
-        }
-        .filter {
-          chosen.contains($0.id) || $0.id.hasPrefix(prefix) || ($0.count > 0 && $0.count < rows.count)
-        }
-
-      return choices.isEmpty ? nil : ConversationFilters.Heading(label: label, choices: choices)
+    let filters = map { option in
+      ListFilter<Ticket>(
+        id: option.id, label: option.label, group: option.group, alwaysListed: option.id.hasPrefix(prefix)
+      ) { option.keeps($0, waiting: waiting) }
     }
+
+    return ListFilter.menu(rows, filters: filters, chosen: chosen)
   }
 }
 

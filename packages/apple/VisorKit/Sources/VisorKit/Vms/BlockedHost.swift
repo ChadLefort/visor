@@ -21,15 +21,11 @@ extension VmsService {
   }
 
   public static func allow(_ host: BlockedHost, in folder: String) -> Mutation<Void> {
-    nonisolated struct Allow: Encodable {
-      let folder: String
-      let host: String
-      let port: Int
-    }
-
-    return Mutation {
+    Mutation {
       try await $0.send(
-        "/api/vms/allow", Allow(folder: folder, host: host.host, port: host.port), timeout: VisorClient.vmTimeout)
+        "/api/vms/allow",
+        ["folder": JSONValue.string(folder), "host": .string(host.host), "port": .number(Double(host.port))],
+        timeout: VisorClient.vmTimeout)
     }
     .invalidating(blocked(folder).key)
   }

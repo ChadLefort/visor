@@ -129,36 +129,13 @@ public enum VimMappingValidator {
 
 extension KeyBindings {
   public var vimMappings: [VimMapping] {
-    guard let entries = saved["vimMappings"]?.array else { return [] }
-
-    return entries.compactMap { entry in
-      guard
-        let object = entry.object,
-        let modeName = object["mode"]?.string,
-        let mode = VimMappingMode(rawValue: modeName),
-        let from = object["from"]?.string,
-        let to = object["to"]?.string
-      else { return nil }
-
-      return VimMapping(mode: mode, from: from, to: to)
-    }
+    (try? saved["vimMappings"]?.decode([VimMapping].self)) ?? []
   }
 
   public func setting(vimMappings: [VimMapping]) -> KeyBindings {
     var next = saved
 
-    if vimMappings.isEmpty {
-      next.removeValue(forKey: "vimMappings")
-    } else {
-      next["vimMappings"] = .array(
-        vimMappings.map { mapping in
-          .object([
-            "mode": .string(mapping.mode.rawValue),
-            "from": .string(mapping.from),
-            "to": .string(mapping.to),
-          ])
-        })
-    }
+    next["vimMappings"] = vimMappings.isEmpty ? nil : .encoding(vimMappings)
 
     return KeyBindings(saved: next)
   }

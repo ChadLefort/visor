@@ -4,7 +4,7 @@ import Foundation
 /// (`apps/app/src/server/push/activities.ts`). `reply` is a chat whose finished reply the owner
 /// hasn't read, and `completed` and `done` (stopped or waiting) only show once the activity ends. It's
 /// Encodable too, since ActivityKit needs the activity's content state Codable.
-public enum ActivityStatus: OpenEnum, Encodable, Sendable, Hashable {
+public enum ActivityStatus: NamedOpenEnum, Encodable, Sendable, Hashable {
   case running, approval, blocked, question, reply, completed, done
   case other(String)
 
@@ -22,18 +22,7 @@ public enum ActivityStatus: OpenEnum, Encodable, Sendable, Hashable {
     }
   }
 
-  public init?(rawValue: String) {
-    switch rawValue {
-    case "running": self = .running
-    case "approval": self = .approval
-    case "blocked": self = .blocked
-    case "question": self = .question
-    case "reply": self = .reply
-    case "completed": self = .completed
-    case "done": self = .done
-    default: return nil
-    }
-  }
+  public static let known: [Self] = [.running, .approval, .blocked, .question, .reply, .completed, .done]
 
   public init(unknown: String) { self = .other(unknown) }
 

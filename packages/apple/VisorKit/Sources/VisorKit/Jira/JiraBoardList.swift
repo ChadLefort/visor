@@ -37,21 +37,10 @@ public struct JiraBoardList: Decodable, Sendable, Hashable {
   public var readDate: Date? { readAt.flatMap(ISO8601.date) }
 
   public static func grouped(_ boards: [JiraBoardSummary]) -> [Group] {
-    var order: [String] = []
-    var held: [String: [JiraBoardSummary]] = [:]
+    let groups = boards.grouped { $0.project?.key ?? "" }
 
-    for board in boards {
-      let key = board.project?.key ?? ""
-
-      if held[key] == nil { order.append(key) }
-
-      held[key, default: []].append(board)
-    }
-
-    return (order.filter { !$0.isEmpty } + order.filter(\.isEmpty)).map { key in
-      let boards = held[key] ?? []
-
-      return Group(key: key, name: boards.first?.project?.name ?? "Other boards", boards: boards)
+    return (groups.filter { !$0.key.isEmpty } + groups.filter(\.key.isEmpty)).map { key, boards in
+      Group(key: key, name: boards.first?.project?.name ?? "Other boards", boards: boards)
     }
   }
 }

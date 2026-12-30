@@ -57,12 +57,8 @@ public struct CreatedMcpClient: Decodable, Sendable, Hashable {
 
 extension VisorClient {
   public func setSkill(_ name: String, slashOnly: Bool) async throws -> Capabilities {
-    nonisolated struct Change: Encodable {
-      let name: String
-      let slashOnly: Bool
-    }
-
-    return try await post("/api/capabilities/skill-slash-only", Change(name: name, slashOnly: slashOnly))
+    try await post(
+      "/api/capabilities/skill-slash-only", ["name": JSONValue.string(name), "slashOnly": .bool(slashOnly)])
   }
 
   public func mcpClients() async throws -> [McpClient] {
