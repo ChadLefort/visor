@@ -486,8 +486,11 @@ final class PickerFocusView: ClickThroughView {
 
     claim()
     // oxlint-disable-next-line visor/comments -- AppKit selects a text field's whole text when it takes focus
-    // AppKit selects all of the search as it takes focus back, which the next key would replace.
-    ownField()?.currentEditor()?.moveToEndOfDocument(nil)
+    // AppKit selects all of the search as it takes focus back, which the next key would replace. A click that
+    // brought the focus here has already put the cursor where it belongs.
+    if let editor = ownField()?.currentEditor(), editor.selectedRange.length == editor.string.utf16.count {
+      editor.moveToEndOfDocument(nil)
+    }
   }
 
   private func claim() {
