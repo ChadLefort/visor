@@ -11,10 +11,10 @@ struct NewChatPage: View {
   var body: some View {
     GeometryReader { pane in
       let width = HomeGridLayout.width(in: pane.size.width)
-      let sizes = HomeSizes([], in: pane.size, width: width, composer: composer, summary: project == nil ? 1 : 2)
+      let sizes = HomeSizes([], in: pane.size, width: width, summary: project == nil ? 1 : 2)
 
       let room = pane.size.height - composer - HomeSizes.foot - HomeSizes.top - HomeSizes.bottom
-      let mark = sizes.eye - sizes.lift + sizes.title
+      let mark = sizes.eye - sizes.lift(over: composer) + sizes.title
       let marked = words + mark <= room
       let worded = words <= room
 
@@ -32,14 +32,14 @@ struct NewChatPage: View {
           .homePage(width: width, height: 0)
           .frame(minHeight: 0, maxHeight: .infinity)
 
-        HomeComposer(height: $composer, project: project)
+        HomeComposer(project: project) { composer = $0 }
       }
     }
   }
 
   private func greeting(_ sizes: HomeSizes, marked: Bool) -> some View {
     HomeGreeting(gaps: sizes.greeting, marked: marked) {
-      HomeEye(eye: app.homeEye, covered: covered, size: sizes.eye, lift: sizes.lift)
+      HomeEye(eye: app.homeEye, covered: covered, size: sizes.eye, lift: sizes.lift(over: composer))
     } summary: {
       Text(project.map { "What are we working on in \($0.name)?" } ?? "What are we working on?")
         .font(HomeSizes.summary)

@@ -3,8 +3,8 @@ import VisorKit
 
 struct HomeComposer: View {
   @Environment(AppModel.self) private var app
-  @Binding var height: CGFloat
   var project: Project?
+  let measured: (CGFloat) -> Void
 
   private var composer: NewChatComposer {
     guard let project else { return NewChatComposer(docked: true) }
@@ -20,7 +20,7 @@ struct HomeComposer: View {
       .onGeometryChange(for: CGFloat.self) {
         $0.size.height.rounded()
       } action: {
-        height = $0
+        measured($0)
       }
       .padding(.horizontal, ReadingColumn.side)
       .padding(.bottom, HomeSizes.foot)

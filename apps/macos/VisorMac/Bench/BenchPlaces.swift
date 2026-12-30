@@ -3,6 +3,17 @@
   import VisorKit
 
   extension BenchScript {
+    func resizeHomeComposer() async throws -> BenchSample {
+      let handle = "Composer height"
+      let low = try await control(handle)
+      let raised = await drag(along: [low, CGPoint(x: low.x, y: low.y + 260)], for: 1.5, settle: 0.3)
+      let high = try await control(handle)
+
+      guard high.y > low.y + 100 else { throw BenchFailure("The message box didn't grow with its handle.") }
+
+      return raised + (await drag(along: [high, low], for: 1.5, settle: 0.3))
+    }
+
     private func paletteField() async throws -> NSTextView {
       app.paletteOpen = true
       try await frames.until("The palette didn't take the keys.") { [window] in window.firstResponder is NSTextView }

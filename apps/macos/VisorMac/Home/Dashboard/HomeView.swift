@@ -1,12 +1,42 @@
 import SwiftUI
 import VisorKit
 
+// oxlint-disable-next-line visor/comments -- SwiftUI runs a view's whole body again when a value it reads changes
+/// Read only by the parts of Home that move with the message box, so resizing it leaves the cards alone.
+@Observable
+private final class HomeComposerRoom {
+  var composer = HomeSizes.restingComposer
+}
+
+private struct RaisedEye: View {
+  let room: HomeComposerRoom
+  let sizes: HomeSizes
+  let perked: Bool
+  @Environment(AppModel.self) private var app
+
+  var body: some View {
+    HomeEye(
+      eye: app.homeEye, perked: perked, covered: !app.path.isEmpty, size: sizes.eye,
+      lift: sizes.lift(over: room.composer))
+  }
+}
+
+private struct HomePageRoom: ViewModifier {
+  let room: HomeComposerRoom
+  let width: CGFloat
+  let pane: CGFloat
+
+  func body(content: Content) -> some View {
+    content.homePage(width: width, height: pane - room.composer - HomeSizes.foot)
+  }
+}
+
 struct HomeView: View {
   @Environment(AppModel.self) private var app
   @State private var edits = HomeEdits()
   @State private var customizing = false
   @State private var reorder = Reorder()
-  @State private var composer = HomeSizes.restingComposer
+  @State private var room = HomeComposerRoom()
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var inspected: ContainerItem?
   @Environment(\.undoManager) private var undo
@@ -32,20 +62,20 @@ struct HomeView: View {
     return GeometryReader { pane in
       let width = HomeGridLayout.width(in: pane.size.width)
       let sizes = HomeSizes(
-        shown.compactMap(\.box), in: pane.size, width: width, composer: composer,
+        shown.compactMap(\.box), in: pane.size, width: width,
         summary: app.homeSources.weather == nil ? 1 : 2)
 
       VStack(spacing: 0) {
         ScrollView {
           page(cards, shown: shown, order: order, width: width, sizes: sizes)
-            .homePage(width: width, height: pane.size.height - composer - HomeSizes.foot)
+            .modifier(HomePageRoom(room: room, width: width, pane: pane.size.height))
         }
         .scrollBounceBehavior(.basedOnSize)
         .scrollEdgeFades()
         .ringRefreshable { await app.refresh() }
         .overlay(alignment: .topLeading) { leftRing }
 
-        HomeComposer(height: $composer)
+        HomeComposer { room.composer = $0 }
       }
     }
     .environment(\.inspectedContainer, $inspected)
@@ -61,9 +91,7 @@ struct HomeView: View {
   {
     VStack(spacing: HomeSizes.gap) {
       HomeGreeting(gaps: sizes.greeting) {
-        HomeEye(
-          eye: app.homeEye, perked: !app.live.needs.rows.isEmpty, covered: !app.path.isEmpty, size: sizes.eye,
-          lift: sizes.lift)
+        RaisedEye(room: room, sizes: sizes, perked: !app.live.needs.rows.isEmpty)
       } summary: {
         summary
       }

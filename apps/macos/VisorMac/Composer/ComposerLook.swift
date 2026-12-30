@@ -76,6 +76,15 @@ enum ComposerRoom {
   static func key(_ place: String) -> String { "composer.height.\(place)" }
 }
 
+// oxlint-disable-next-line visor/comments -- a write to UserDefaults updates every @AppStorage in the app
+/// The heights being dragged, by place, saved once the drag ends.
+@Observable
+private final class ComposerDrag {
+  static let shared = ComposerDrag()
+
+  var heights: [String: Double] = [:]
+}
+
 extension View {
   func composerMenuChrome(_ title: String, note: String? = nil, returns: String = "pick") -> some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -241,28 +250,34 @@ struct StoredComposerRoom<Content: View>: View {
 
 private struct StoredRoom<Content: View>: View {
   @AppStorage private var height: Double
+  let place: String
   let content: (CGFloat) -> Content
 
   init(place: String, @ViewBuilder content: @escaping (CGFloat) -> Content) {
     _height = AppStorage(wrappedValue: 0, ComposerRoom.key(place))
+    self.place = place
     self.content = content
   }
 
-  var body: some View { content(height) }
+  var body: some View { content(ComposerDrag.shared.heights[place] ?? height) }
 }
 
 private struct ComposerGrabber: View {
   @Environment(\.composerPlace) private var place
 
-  var body: some View { Grabber(height: AppStorage(wrappedValue: 0, ComposerRoom.key(place))) }
+  var body: some View { Grabber(place: place) }
 }
 
 private struct Grabber: View {
   @AppStorage private var height: Double
   @State private var start: Double?
   @State private var hovering = false
+  let place: String
 
-  init(height: AppStorage<Double>) { _height = height }
+  init(place: String) {
+    _height = AppStorage(wrappedValue: 0, ComposerRoom.key(place))
+    self.place = place
+  }
 
   var body: some View {
     Capsule()
@@ -278,11 +293,13 @@ private struct Grabber: View {
             let from = start ?? max(height, ComposerRoom.compact)
 
             start = from
-            height = min(max(from - drag.translation.height, 0), ComposerRoom.most).rounded()
+            ComposerDrag.shared.heights[place] =
+              min(max(from - drag.translation.height, 0), ComposerRoom.most).rounded()
           }
           .onEnded { _ in
-            if height <= ComposerRoom.compact { height = 0 }
+            let dragged = ComposerDrag.shared.heights.removeValue(forKey: place) ?? height
 
+            height = dragged <= ComposerRoom.compact ? 0 : dragged
             start = nil
           }
       )

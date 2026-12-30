@@ -48,7 +48,7 @@
   enum BenchSuites {
     static let all = [
       "frames", "shaped", "places", "lists", "panes", "code", "busy", "sidebars", "chats", "layout", "glass", "menus",
-      "settings", "servers", "diffs", "writing", "mentions",
+      "settings", "servers", "diffs", "writing", "mentions", "home",
     ]
 
     static func steps(
@@ -61,6 +61,7 @@
       case "shaped": shaped(script)
       case "frames": chat(script, long: long, heavy: heavy)
       case "places": places(script)
+      case "home": home(script)
       case "lists": lists(script)
       case "panes": panes(script) + paneKeys(script, chat: long)
       case "code": code(script)
@@ -128,6 +129,10 @@
           try await script.stream(into: try await script.opened(long), asking: "Explain it in long paragraphs.")
         },
       ]
+    }
+
+    private static func home(_ script: BenchScript) -> [BenchStep] {
+      [BenchStep("home composer resize", prepare: showing(script, [])) { try await script.resizeHomeComposer() }]
     }
 
     private static func places(_ script: BenchScript) -> [BenchStep] {

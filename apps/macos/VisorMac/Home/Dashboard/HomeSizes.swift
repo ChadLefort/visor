@@ -22,7 +22,7 @@ struct HomeSizes {
   private static let raised = 56 / rule.most
 
   let eye: CGFloat
-  let lift: CGFloat
+  private let spare: CGFloat
   let title: CGFloat
   let row: CGFloat
 
@@ -32,7 +32,7 @@ struct HomeSizes {
     HomeGreetingGaps(title: title, lines: 14, size: 38, tracking: 0.02, weight: .ultraLight)
   }
 
-  init(_ boxes: [HomeBox], in pane: CGSize, width: CGFloat, composer: CGFloat, summary: Int) {
+  init(_ boxes: [HomeBox], in pane: CGSize, width: CGFloat, summary: Int) {
     let lines = Self.words + CGFloat(summary - 1) * Self.line
     let wide = width >= HomeGridLayout.wide
     let growth = (Self.titles.upperBound - Self.titles.lowerBound) / (Self.eyes.upperBound - Self.eyes.lowerBound)
@@ -55,6 +55,10 @@ struct HomeSizes {
 
     eye = (fit / 4).rounded(.down) * 4
     title = (Self.titles.lowerBound + max(0, eye - Self.eyes.lowerBound) * growth).rounded()
-    lift = max(0, min(eye * Self.raised, (page - composer - used - eye - title) / 2)).rounded()
+    spare = page - used - eye - title
+  }
+
+  func lift(over composer: CGFloat) -> CGFloat {
+    max(0, min(eye * Self.raised, (spare - composer) / 2)).rounded()
   }
 }
