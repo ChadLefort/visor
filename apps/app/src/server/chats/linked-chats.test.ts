@@ -696,7 +696,7 @@ test('a report on an earlier message is shown, and only the one on the last mess
 
   await send('request-4', more('fourth'));
   await settleChat(app, chat.key);
-  await report('Audit done: from an older Visor.');
+  await report('The run failed.');
   expect(woken).toHaveLength(2);
 });
 

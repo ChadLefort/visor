@@ -9,9 +9,11 @@ const RESPONSE_FLUSH_MS = 500;
 // oxlint-disable-next-line visor/comments -- clients read an update's progress once a second, so every open page hears the install is next before this backend goes quiet
 const INSTALL_NOTICE_MS = 1500;
 
+export type RestartStatus = Pick<BackendStatus, 'bootId' | 'available' | 'restarting' | 'error'>;
+
 export type BackendRestart = {
-  status: () => BackendStatus;
-  request: (bootId: unknown) => BackendStatus;
+  status: () => RestartStatus;
+  request: (bootId: unknown) => RestartStatus;
   swap: (install: () => Promise<void>) => void;
 };
 
@@ -28,7 +30,7 @@ export const createBackendRestart = (options: {
   let restarting = false;
   let error: string | undefined;
 
-  const status = (): BackendStatus => ({
+  const status = (): RestartStatus => ({
     bootId,
     available: options.available(),
     restarting,

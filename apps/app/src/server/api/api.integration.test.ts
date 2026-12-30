@@ -11,7 +11,7 @@ import { MERMAID_SCRIPT_PATH } from '@visor/shared/chats/artifacts';
 import type { CreateTicket } from '@visor/shared/chats/ticket';
 import { HOME_ASSISTANT_VOICE_PATH } from '@visor/shared/integrations/home-assistant';
 import { LINK_SYNC_PATH, LINKED_SIGN_IN_PATH } from '@visor/shared/link/link';
-import { applyPatch, PATCH_GROWTH_HEADERS } from '@visor/shared/streams/snapshot-patch';
+import { applyPatch } from '@visor/shared/streams/snapshot-patch';
 import { SSE_PING_MS } from '@visor/shared/streams/transport';
 import { eventually } from '@visor/testing/eventually.fixture';
 
@@ -311,6 +311,7 @@ it('backend restart requires an owner session and same-origin POST', async () =>
     bootId: 'fixture',
     available: true,
     restarting: true,
+    update: { state: 'by-hand' },
   });
 
   const input = {
@@ -1636,7 +1637,7 @@ describe('session-bound event streams', () => {
     await done;
   });
 
-  it('sends a running tool only its new output when the client asks, and rebuilds it for both', async () => {
+  it('sends only the new output of a running tool, and rebuilds it whole', async () => {
     const fixture = await start();
     const { request, login, app } = fixture;
     const { cookie } = await login();
@@ -1644,15 +1645,11 @@ describe('session-bound event streams', () => {
 
     if (!id) throw new Error('Missing fixture ticket.');
 
-    const open = async (headers: Record<string, string>) => {
-      const reader = streamReader(
-        await request('/api/tickets/PROJ-1/events', { headers: { Cookie: cookie, ...headers } }),
-      );
+    const reader = streamReader(
+      await request('/api/tickets/PROJ-1/events', { headers: { Cookie: cookie } }),
+    );
 
-      return { reader, ...rebuildStream(reader) };
-    };
-
-    const streams = [await open({}), await open(PATCH_GROWTH_HEADERS)];
+    const { state, done } = rebuildStream(reader);
 
     const show = async (output: string) => {
       await app.harness.commit(async (tx) => {
@@ -1663,9 +1660,7 @@ describe('session-bound event streams', () => {
 
       const expected = await app.conversations.snapshot('PROJ-1');
 
-      for (const { state } of streams) {
-        await eventually(() => Bun.deepEquals(state.value, expected));
-      }
+      await eventually(() => Bun.deepEquals(state.value, expected));
     };
 
     const output = 'ok the pricing card\n'.repeat(500);
@@ -1673,15 +1668,10 @@ describe('session-bound event streams', () => {
     await show(output);
     await show(`${output.slice(100)}done\n`);
 
-    const [whole, grown] = streams.map(({ state }) => state.patches.at(-1)?.length ?? 0);
+    expect(state.patches.at(-1)?.length).toBeLessThan(200);
 
-    expect(whole).toBeGreaterThan(output.length);
-    expect(grown).toBeLessThan(200);
-
-    for (const { reader, done } of streams) {
-      await reader.cancel();
-      await done;
-    }
+    await reader.cancel();
+    await done;
   });
 
   it('keeps patching a chat past its first page as each new picture slides the page', async () => {

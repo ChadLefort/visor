@@ -130,19 +130,19 @@ const changeLinks = (path: string, body: Record<string, unknown>) => {
 
   const pulls = chat.pullRequests ?? [];
 
-  if (typeof body.pullRequest === 'string') {
-    chat.pullRequests = [...pulls, { number: 1, url: body.pullRequest }];
+  if (Array.isArray(body.pullRequests)) {
+    chat.pullRequests = [...pulls, ...body.pullRequests.map((url) => ({ number: 1, url }))];
   }
 
   if (typeof body.unlinkPullRequest === 'string') {
     chat.pullRequests = pulls.filter(({ url }) => url !== body.unlinkPullRequest);
   }
 
-  if (body.linkedTicket || Array.isArray(body.linkedTickets)) {
+  if (Array.isArray(body.linkedTickets)) {
     chat.linkedTicket = { key: 'DEMO-1', summary: 'Issue' };
   }
 
-  if (body.linkedTicket === null || body.unlinkTicket === 'DEMO-1') delete chat.linkedTicket;
+  if (body.unlinkTicket === 'DEMO-1') delete chat.linkedTicket;
 };
 
 export const installChoiceMenuFetch = () => {

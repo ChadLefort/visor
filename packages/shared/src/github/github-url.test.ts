@@ -6,7 +6,9 @@ import { parsePullPrefix, parsePullUrl, PULL_REQUEST_IN_TEXT } from './github';
 test('linked pull requests require an exact github.com URL', () => {
   const url = 'https://github.com/an-owner/a.repo/pull/012';
 
-  expect(ItemLinksSchema.parse({ pullRequest: url }).pullRequest).toEqual({ url, number: 12 });
+  expect(ItemLinksSchema.parse({ pullRequests: [url] }).pullRequests).toEqual([
+    { url, number: 12 },
+  ]);
 
   for (const value of [
     url + '/',
@@ -15,7 +17,7 @@ test('linked pull requests require an exact github.com URL', () => {
     'see ' + url,
     url.replace('https:', 'http:'),
   ]) {
-    expect(ItemLinksSchema.safeParse({ pullRequest: value }).success).toBe(false);
+    expect(ItemLinksSchema.safeParse({ pullRequests: [value] }).success).toBe(false);
   }
 });
 

@@ -9,7 +9,6 @@ import { API_PATHS } from '@visor/shared/api/api-paths';
 import { MERMAID_SCRIPT_PATH } from '@visor/shared/chats/artifacts';
 import { HOME_ASSISTANT_VOICE_PATH } from '@visor/shared/integrations/home-assistant';
 import { LINK_SIGNED_HEADERS } from '@visor/shared/link/link';
-import { PATCH_GROWTH_HEADERS } from '@visor/shared/streams/snapshot-patch';
 import { cookieNameRegex } from 'better-auth/cookies';
 
 import { compressResponse } from '~/lib/compression.server';
@@ -149,7 +148,6 @@ const requestHeaders = [
   'if-modified-since',
   'last-event-id',
   'range',
-  ...Object.keys(PATCH_GROWTH_HEADERS),
 ];
 
 // oxlint-disable-next-line visor/comments -- MCP 2026-07-28 refuses a request without these with a 400

@@ -54,7 +54,7 @@ class VisorApi(private val origin: String, private val client: OkHttpClient) {
 
   fun authorities(): Handed = try {
     val answer = JSONObject(get(FramePaths.authorities()))
-    Handed(strings(answer.getJSONArray("authorities")), answer.optJSONArray("keys")?.let(::strings))
+    Handed(strings(answer.getJSONArray("authorities")), strings(answer.getJSONArray("keys")))
   } catch (e: org.json.JSONException) {
     throw VisorError(200)
   }

@@ -109,7 +109,7 @@ it('shows the wall, where it shows, and saves each choice with Undo', async () =
   await waitFor(() => expect(saved.at(-1)).toEqual({ night: { start: '22:00', end: '07:15' } }));
 });
 
-it('says a frame that runs an older app trusts only its pinned certificate', async () => {
+it('says when a frame trusts only its pinned certificate', async () => {
   const { element } = await openFrameSettings([], {}, frameUpdatable);
 
   await waitFor(() =>

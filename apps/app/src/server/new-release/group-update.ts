@@ -9,6 +9,7 @@ import { updateLinked } from './linked-update';
 import type { LinkedMachines } from './linked-update';
 import { absentNote, isCurrent, machineNote } from './machine-note';
 import { runSummary } from './run-summary';
+import { updateStatus } from './updater';
 import type { Updater } from './updater';
 
 const logger = getLogger(['visor', 'new-release', 'group']);
@@ -42,7 +43,7 @@ const thisMachine = ({
   const status = (): BackendStatus => ({
     ...(restart?.status() ?? { bootId: '', available: false, restarting: false }),
     build,
-    update: own?.status(),
+    update: updateStatus(own),
   });
 
   return {
@@ -50,7 +51,7 @@ const thisMachine = ({
     updating: () => {
       const { error, update } = status();
 
-      return !error && update?.state === 'updating';
+      return !error && update.state === 'updating';
     },
   };
 };

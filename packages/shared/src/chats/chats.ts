@@ -39,20 +39,18 @@ const PullLinkSchema = z.codec(
   },
 );
 
-// oxlint-disable-next-line visor/comments -- older Visors read only the single fields
+// oxlint-disable-next-line visor/comments -- the wire contract with the apps
 /**
  * Links to change; a missing field leaves that link alone. `linkedTicket` sets the chat's primary
- * ticket, the one its branch and checks follow, or with null takes it off and the next one linked
- * takes its place. `linkedTickets` adds tickets beside it and `unlinkTicket` takes one off. A pull
- * request, alone or in `pullRequests`, adds to the ones already linked, and `unlinkPullRequest`
- * takes one off. `guidedReview` adds a pull request marked as the one the chat is a guided review
- * of. Older instances read only the single fields.
+ * ticket, the one its branch and checks follow. `linkedTickets` adds tickets beside it, and
+ * `unlinkTicket` takes one off; the next one linked takes the primary's place. `pullRequests` adds
+ * to the ones already linked, and `unlinkPullRequest` takes one off. `guidedReview` adds a pull
+ * request marked as the one the chat is a guided review of.
  */
 export const ItemLinksSchema = z.object({
-  linkedTicket: z.optional(z.nullable(TicketLinkSchema)),
+  linkedTicket: z.optional(TicketLinkSchema),
   linkedTickets: z.optional(z.array(TicketLinkSchema).check(z.maxLength(MAX_CHAT_LINKS))),
   unlinkTicket: z.optional(z.string().check(z.regex(JIRA_KEY))),
-  pullRequest: z.optional(z.nullable(PullLinkSchema)),
   pullRequests: z.optional(z.array(PullLinkSchema).check(z.maxLength(MAX_CHAT_LINKS))),
   unlinkPullRequest: z.optional(z.string().check(z.regex(PULL_REQUEST_URL))),
   guidedReview: z.optional(PullLinkSchema),
@@ -93,12 +91,10 @@ const withTicket = (item: TicketLinks, ticket: LinkedTicket): TicketLinks => {
 const withoutTicket = (item: TicketLinks, key: string): TicketLinks =>
   ticketFields(chatTickets(item).filter((ticket) => ticket.key !== key));
 
-export const withPrimaryTicket = (item: TicketLinks, ticket: LinkedTicket | null): TicketLinks => {
+const withPrimaryTicket = (item: TicketLinks, ticket: LinkedTicket): TicketLinks => {
   const [, ...others] = chatTickets(item);
 
-  return ticketFields(
-    ticket ? [ticket, ...others.filter(({ key }) => key !== ticket.key)] : others,
-  );
+  return ticketFields([ticket, ...others.filter(({ key }) => key !== ticket.key)]);
 };
 
 export const relinkedTickets = (
@@ -109,7 +105,7 @@ export const relinkedTickets = (
     unlinkTicket,
   }: Pick<ItemLinks, 'linkedTicket' | 'linkedTickets' | 'unlinkTicket'>,
 ): TicketLinks => {
-  const primary = linkedTicket === undefined ? item : withPrimaryTicket(item, linkedTicket);
+  const primary = linkedTicket ? withPrimaryTicket(item, linkedTicket) : item;
   const added = (linkedTickets ?? []).reduce(withTicket, ticketFields(chatTickets(primary)));
 
   return unlinkTicket ? withoutTicket(added, unlinkTicket) : added;

@@ -42,7 +42,7 @@ it('orders rows stamped at the same time by kind, staged work first, then by key
   }
 });
 
-it("drops a linked instance's reply that reached the owner where they asked, keeping what an older instance sent", () => {
+it("drops a linked instance's reply that reached the owner where they asked, keeping one that did not", () => {
   const item = {
     key: 'chat-voice',
     summary: 'Kitchen lights',

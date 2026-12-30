@@ -1150,9 +1150,6 @@ const link = async (options: EngineOptions, key: string, links: ItemLinks) =>
   update(options, await conversationFor(options, key), (item) => {
     ownerLinksTickets(item, links);
 
-    if (links.pullRequest === null && item.pullRequest) removePull(item, item.pullRequest.url);
-    else if (links.pullRequest) addPull(item, links.pullRequest);
-
     for (const pull of links.pullRequests ?? []) addPull(item, pull);
 
     if (links.guidedReview) addPull(item, { ...links.guidedReview, guidedReview: true });

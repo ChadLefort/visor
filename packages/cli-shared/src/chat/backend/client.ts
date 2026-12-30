@@ -127,8 +127,7 @@ export const createChatBackend = (signIn: SignIn, openUrl = openInBrowser) => {
     browse: (target: string) => openTarget(target, address, openUrl),
     follow: (path: string, handlers: StreamHandlers) =>
       followStream(
-        (signal) =>
-          open(path, { signal, headers: { Accept: 'text/event-stream', ...handlers.headers } }),
+        (signal) => open(path, { signal, headers: { Accept: 'text/event-stream' } }),
         handlers,
       ),
   };

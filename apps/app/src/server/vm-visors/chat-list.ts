@@ -3,7 +3,6 @@ import { resolve } from 'node:path';
 import { getLogger } from '@logtape/logtape';
 import { TicketSchema } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
-import { defaultWorktreeDirectory } from '@visor/shared/projects/projects';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
 import { pathInVm } from '@visor/shared/vms/in-vm';
 import { vmHolds } from '@visor/shared/vms/vm-holds';
@@ -26,11 +25,8 @@ type Options = {
   movedOn: (key: string) => void;
 };
 
-// oxlint-disable-next-line visor/comments -- Visor 0.3.0 and older put a VM's worktrees beside its clone
 const holding = (vms: readonly string[], path: string) =>
-  vms
-    .filter((vm) => vmHolds(vm, path) || vmHolds(defaultWorktreeDirectory(vm), path))
-    .toSorted((a, b) => b.length - a.length)[0];
+  vms.filter((vm) => vmHolds(vm, path)).toSorted((a, b) => b.length - a.length)[0];
 
 const createSavedChats = (path: string) => {
   const { entries: chats, loaded: read, save } = createSavedMap(path, TicketSchema);

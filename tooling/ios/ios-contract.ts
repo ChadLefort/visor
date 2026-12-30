@@ -573,7 +573,6 @@ import { SKILL_BLOCK, SKILL_COMMAND } from '@visor/shared/skills/skill-block';
 import { DICTATION } from '@visor/shared/speech/dictation';
 import { SPEECH_WORDS, VOICE_MARKER } from '@visor/shared/speech/speech';
 import { QUERY_TIMING } from '@visor/shared/streams/query-timing';
-import { PATCH_GROWTH_HEADERS } from '@visor/shared/streams/snapshot-patch';
 import { DASHBOARD_NOTICES, QUERY_ROOTS } from '@visor/shared/streams/stream-notices';
 import {
   SSE_BACKOFF_FIRST_MS,
@@ -1563,7 +1562,6 @@ const ownContract = () => ({
   notifications: notificationsContract(),
   savedImage: pattern(SAVED_IMAGE),
   runSteps: RUN_STEPS,
-  patchGrowth: PATCH_GROWTH_HEADERS,
   voiceReplyMs: HOME_ASSISTANT_VOICE_REPLY_MS,
   artifacts: {
     saved: pattern(SAVED_ARTIFACT),

@@ -328,14 +328,12 @@ class NetTest {
   @Test
   fun readsVisorsAuthoritiesAndKeys() {
     server.enqueue(MockResponse().setBody("""{"authorities":["one","two"],"keys":["k"]}"""))
-    server.enqueue(MockResponse().setBody("""{"authorities":["one"]}"""))
-    server.enqueue(MockResponse().setBody("""{"authorities":"one"}"""))
+    server.enqueue(MockResponse().setBody("""{"authorities":"one","keys":["k"]}"""))
     val api = VisorApi(origin(), client())
     val handed = api.authorities()
     assertEquals(listOf("one", "two"), handed.authorities)
     assertEquals(listOf("k"), handed.keys)
     assertEquals("/api/frame/authorities", server.takeRequest().path)
-    assertNull(api.authorities().keys)
     try {
       api.authorities()
       fail("read an answer that isn't a list")

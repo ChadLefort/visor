@@ -51,11 +51,9 @@ public final class LiveStream: Sendable {
   private let handlers = Shared<Handlers?>(nil)
   private let wasRefused = Shared(false)
 
-  public convenience init(
-    client: VisorClient, path: String, headers: [String: String] = [:], staleAfter: Duration? = nil
-  ) {
+  public convenience init(client: VisorClient, path: String, staleAfter: Duration? = nil) {
     self.init(
-      events: { client.events(path, headers: headers) }, host: client.host, path: Log.safePath(path),
+      events: { client.events(path) }, host: client.host, path: Log.safePath(path),
       staleAfter: staleAfter ?? .milliseconds(Contract.shared.eventStream.staleMs))
   }
 

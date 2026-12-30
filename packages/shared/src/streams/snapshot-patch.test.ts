@@ -354,13 +354,13 @@ describe('growing tool output', () => {
     return { messages: [], partial: '', tools: [...others, { id: 'call', name: 'bash', output }] };
   };
 
-  const follow = (values: Value[], grows: boolean) => {
+  const follow = (values: Value[]) => {
     let held: HeldValue | undefined;
     let rebuilt: Record<string, unknown> | undefined;
     const patches: string[] = [];
 
     for (const value of values) {
-      const update = splitChanges(held, value, 'messages', value.messages, { grows });
+      const update = splitChanges(held, value, 'messages', value.messages);
 
       held = update.held;
 
@@ -379,7 +379,7 @@ describe('growing tool output', () => {
 
   it('sends only the new lines, also once the window slides', () => {
     const values = Array.from({ length: 200 }, (_, tick) => running(1 + tick * 10));
-    const patches = follow(values, true);
+    const patches = follow(values);
 
     expect(patches).toHaveLength(199);
     expect(Math.max(...patches.map((patch) => patch.length))).toBeLessThan(1000);
@@ -394,21 +394,15 @@ describe('growing tool output', () => {
 
     const next = { messages: [], tools: [{ id: 'call', output: `${'.'.repeat(900)}ab` }] };
 
-    expect(JSON.parse(follow([repeated('a'), next], true)[0]).grow).toEqual([
+    expect(JSON.parse(follow([repeated('a'), next])[0]).grow).toEqual([
       [['tools', 0, 'output'], 1001, 100, 'b'],
     ]);
   });
 
-  it('sends the list whole when a tool starts, and always to a client that does not ask', () => {
+  it('sends the list whole when a tool starts', () => {
     const second = { id: 'second', name: 'read', output: '' };
 
-    expect(JSON.parse(follow([running(2), running(2, [second])], true)[0]).set.tools).toHaveLength(
-      2,
-    );
-    expect(JSON.parse(follow([running(2), running(3)], false)[0])).toEqual({
-      revision: 1,
-      set: { tools: running(3).tools },
-    });
+    expect(JSON.parse(follow([running(2), running(2, [second])])[0]).set.tools).toHaveLength(2);
   });
 
   it('sends a value whole when more than its text changed', () => {
@@ -417,7 +411,7 @@ describe('growing tool output', () => {
       shells: { '7': { output, status } },
     });
 
-    expect(JSON.parse(follow([value('a', 'running'), value('ab', 'done')], true)[0])).toEqual({
+    expect(JSON.parse(follow([value('a', 'running'), value('ab', 'done')])[0])).toEqual({
       revision: 1,
       set: { shells: { '7': { output: 'ab', status: 'done' } } },
     });

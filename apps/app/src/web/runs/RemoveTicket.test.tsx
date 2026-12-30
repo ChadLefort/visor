@@ -217,9 +217,8 @@ test('a run still working leaves the box off, and says ticking it stops that run
   );
 });
 
-test('a run an older instance only released is named in a toast', async () => {
-  const older =
-    'Studio needs updating to remove a run, so Note from Studio stays there as a conversation of its own.';
+test('a run its instance kept is named in a toast', async () => {
+  const kept = 'Studio turned it away, so Note from Studio stays there.';
 
   const { user } = await removeOrchestrator(
     orchestrator,
@@ -230,11 +229,11 @@ test('a run an older instance only released is named in a toast', async () => {
       'Note from Studio (on Studio) leaves its list as well. Its files, worktree and branch stay on disk.',
       true,
     ),
-    [older],
+    [kept],
   );
 
   await screen.findByRole('checkbox', { name: 'Remove its run too' });
   await user.click(screen.getByRole('button', { name: 'Remove' }));
 
-  expect(await screen.findByText(older)).toBeTruthy();
+  expect(await screen.findByText(kept)).toBeTruthy();
 });

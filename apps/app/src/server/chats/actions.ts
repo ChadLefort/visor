@@ -209,7 +209,6 @@ const namedWorkflow = async (
 const startingLinks = (links: ItemLinks) => {
   const pulls = [
     ...(links.guidedReview ? [{ ...links.guidedReview, guidedReview: true as const }] : []),
-    ...(links.pullRequest ? [links.pullRequest] : []),
     ...(links.pullRequests ?? []),
   ];
 

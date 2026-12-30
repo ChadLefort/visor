@@ -103,7 +103,7 @@ Each ticket gets one row, preserving any existing agent row and folding PR alert
 
 Each [linked instance](/docs/settings/instances/) shares its reminders, handoffs, PRs, reviews, model fallbacks, and server alerts, badged with its instance name. Duplicate Jira issues or PRs appear once using the local instance's entry, and instances never re-share rows received from a third instance. Unreachable instances' rows disappear until they reconnect.
 
-An instance tells the others the moment what it shares changes, so opening or clearing something on one takes it out of the others' lists right away. One running an older Visor doesn't say so, and its rows are read again every 30 seconds.
+An instance tells the others the moment what it shares changes, so opening or clearing something on one takes it out of the others' lists right away. If that message gets lost, its rows are read again within 30 seconds.
 
 Selecting another instance's row opens it there. In the Mac app, that goes to the tab that already shows it, or opens a new one beside the tabs you left on that instance.
 

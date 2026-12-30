@@ -176,7 +176,7 @@ test('searches tickets and pull requests from + Link, grouped, with what is link
     .poll(() => posted)
     .toEqual([
       { linkedTickets: [{ key: 'PROJ-5340', summary: 'Filter settings by section' }] },
-      { pullRequest: 'https://github.com/acme/bookshop/pull/1335' },
+      { pullRequests: ['https://github.com/acme/bookshop/pull/1335'] },
     ]);
   await expect(dialog).toBeVisible();
 });
@@ -316,6 +316,6 @@ test.describe('on a phone', () => {
     await page.getByRole('menuitemcheckbox', { name: /bookshop#1335/ }).tap();
     await expect
       .poll(() => posted)
-      .toEqual([{ pullRequest: 'https://github.com/acme/bookshop/pull/1335' }]);
+      .toEqual([{ pullRequests: ['https://github.com/acme/bookshop/pull/1335'] }]);
   });
 });

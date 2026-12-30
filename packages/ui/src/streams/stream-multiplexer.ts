@@ -9,7 +9,6 @@ import {
   multiplexOpenPath,
   StreamOpenResponseSchema,
 } from '@visor/shared/streams/multiplex';
-import { PATCH_GROWTH_HEADERS } from '@visor/shared/streams/snapshot-patch';
 import { backoffDelay, SSE_STALE_MS } from '@visor/shared/streams/transport';
 import * as z from 'zod/mini';
 
@@ -226,11 +225,7 @@ const postJson = (
   fetcher(url, {
     method: 'POST',
     credentials: 'same-origin',
-    // oxlint-disable-next-line visor/comments -- the server hub hands each channel the open request's headers
-    headers: {
-      'Content-Type': 'application/json',
-      ...PATCH_GROWTH_HEADERS,
-    },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
     signal,
   });

@@ -4,7 +4,6 @@ import { readEventStream } from './read-event-stream';
 import { backoffDelay, SSE_EVENTS, SSE_STALE_MS } from './transport';
 
 export type StreamHandlers = {
-  headers?: Record<string, string>;
   onOpen?: () => void;
   onEvent: (event: string, value: unknown) => boolean;
   onDrop: (error?: unknown, first?: boolean) => void;

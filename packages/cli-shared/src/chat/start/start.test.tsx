@@ -186,7 +186,7 @@ test('an existing worktree brings its ticket and pull request', async () => {
     folder: '/work/site',
     mode: 'worktree',
     worktree: '/work/site.worktrees/portal',
-    links: { linkedTicket: { key: 'PROJ-1' }, pullRequest: pull.url },
+    links: { linkedTicket: { key: 'PROJ-1' }, pullRequests: [pull.url] },
   });
 });
 
@@ -238,7 +238,7 @@ test('links tickets and pull requests to the chat, and takes them off again', as
 
   const sent = await send(opened);
 
-  expect(sent).toMatchObject({ links: { pullRequest: pull.url } });
+  expect(sent).toMatchObject({ links: { pullRequests: [pull.url] } });
   expect(sent).not.toHaveProperty('links.linkedTicket');
 });
 
@@ -554,7 +554,7 @@ const PORTAL_REQUEST = {
   folder: '/work/site',
   mode: 'worktree',
   worktree: PORTAL.path,
-  links: { linkedTicket: { key: 'PROJ-1' }, pullRequest: pull.url },
+  links: { linkedTicket: { key: 'PROJ-1' }, pullRequests: [pull.url] },
 };
 
 test('a message not sent yet keeps its worktree and links while you look at another chat', async () => {

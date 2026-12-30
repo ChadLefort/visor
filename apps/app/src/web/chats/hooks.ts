@@ -28,7 +28,6 @@ export type NewChat = {
   links?: {
     linkedTicket?: { key: string };
     linkedTickets?: { key: string; summary?: string }[];
-    pullRequest?: string;
     pullRequests?: string[];
     guidedReview?: string;
   };

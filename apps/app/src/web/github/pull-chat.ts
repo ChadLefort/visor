@@ -35,7 +35,7 @@ export const usePullChat = (pull: Pull | undefined) => {
         images: [],
         mode: 'folder',
         vm: null,
-        links: guided ? { guidedReview: pull.url } : { pullRequest: pull.url },
+        links: guided ? { guidedReview: pull.url } : { pullRequests: [pull.url] },
       });
     },
     onError: (error, { guided }) =>

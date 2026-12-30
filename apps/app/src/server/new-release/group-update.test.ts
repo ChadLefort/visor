@@ -12,7 +12,7 @@ const STUDIO = 'https://studio.example.com';
 type Machine = {
   build: string;
   bootId?: string;
-  update?: OwnUpdate;
+  update: OwnUpdate;
   onUpdate?: (machine: Machine) => void;
   away?: boolean;
 };
@@ -27,6 +27,7 @@ const linkOf = (names: Record<string, string>): LinkView => ({
 
 const NAMES: Record<string, string> = { [HOME]: 'Home', [TOWER]: 'Tower', [STUDIO]: 'Studio' };
 const READY = { build: '0.1.0 (abc123def)', update: { state: 'ready' } } as const;
+const CURRENT = { ...READY, build: '0.2.0 (def456abc)' };
 
 const becomes = (version: string) => (machine: Machine) => {
   machine.build = `${version} (def456abc)`;
@@ -76,7 +77,12 @@ const group = (machines: Record<string, Machine>, view = linkOf(NAMES)) => {
 
         if (machine) machine.onUpdate?.(machine);
 
-        return status(url).catch(() => ({ bootId: url, available: true, restarting: true }));
+        return status(url).catch(() => ({
+          bootId: url,
+          available: true,
+          restarting: true,
+          update: { state: 'updating' as const },
+        }));
       },
     },
     latest: () => github.heard,
@@ -116,7 +122,7 @@ const summaryOf = async (states: Record<string, Machine>) =>
           bootId: url,
           available: true,
           restarting: false,
-          ...(states[url] ?? { build: '0.2.0 (def456abc)' }),
+          ...(states[url] ?? CURRENT),
         }),
         updateBackend: async () => {
           throw new Error('Nobody asked for an update.');
@@ -140,7 +146,9 @@ test('a Visor that just came back from its own update says how the run ended', a
     detail: 'Studio isn’t on the latest version yet.',
   });
 
-  expect((await summaryOf({ [STUDIO]: { build: 'abc123def-dirty' } })).complete).toBe(true);
+  expect((await summaryOf({ [STUDIO]: { ...READY, build: 'abc123def-dirty' } })).complete).toBe(
+    true,
+  );
 });
 
 test('nothing counts as the latest version until GitHub said which that is', async () => {
@@ -233,7 +241,7 @@ test('one that was away says so until it is seen on the latest version', async (
   const studio: Machine = { ...READY, away: true };
 
   const { updates, github, notes } = group({
-    [TOWER]: { ...READY, update: undefined },
+    [TOWER]: { ...READY, update: { state: 'by-hand' } },
     [STUDIO]: studio,
   });
 
@@ -280,7 +288,7 @@ test('each step moves a machine on, also while it is away, and a failure stays w
     update: { state: 'ready', error: 'No room.', step: 'unpacking' },
   } as const;
 
-  const done = group({ [TOWER]: failed, [STUDIO]: { build: '0.2.0 (def456abc)' } });
+  const done = group({ [TOWER]: failed, [STUDIO]: CURRENT });
 
   done.github.heard = '0.2.0';
   expect((await done.updates.view()).machines.slice(1)).toMatchObject([
@@ -331,9 +339,9 @@ test('it runs until this one is replaced, unless this one could not stop', async
   expect((await updates.view()).running).toBe(false);
 });
 
-test('one from before updates, and one that is away, are left alone', async () => {
+test('one without a package to install, and one that is away, are left alone', async () => {
   const { updates, events, notes } = group({
-    [TOWER]: { build: '0.1.0 (abc123def)' },
+    [TOWER]: { ...READY, update: { state: 'by-hand' } },
     [STUDIO]: { ...READY, away: true },
   });
 
@@ -342,8 +350,7 @@ test('one from before updates, and one that is away, are left alone', async () =
 
   expect(events).toEqual(['Home']);
   expect(await notes()).toMatchObject({
-    Tower:
-      'Visor 0.1.0, 0.2.0 is out. Update it on that computer this once, and later ones can start here',
+    Tower: 'Visor 0.1.0, 0.2.0 is out. Download it on that computer',
     Studio: 'Not reachable, so it wasn’t updated',
   });
 });

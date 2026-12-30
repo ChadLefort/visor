@@ -1,8 +1,7 @@
-import type { BackendStatus } from '@visor/shared/link/link';
 import type { BackupResult, BackupSettings, BackupsView } from '@visor/shared/profile/backups';
 import { RequestError } from '@visor/shared/responses';
 
-import type { BackendRestart } from '~/server/local-backend/restart';
+import type { BackendRestart, RestartStatus } from '~/server/local-backend/restart';
 
 import {
   backupDirectory,
@@ -29,7 +28,7 @@ type BackupServiceOptions = {
   build: () => string | undefined;
 };
 
-const refuseRestart = async (home: string, status: BackendStatus, bootId: string, now: Date) => {
+const refuseRestart = async (home: string, status: RestartStatus, bootId: string, now: Date) => {
   await refuseDuringTrial(home).catch((error: unknown) => {
     throw new RequestError(
       'invalid-request',

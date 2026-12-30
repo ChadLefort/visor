@@ -50,7 +50,6 @@ class TrustTest {
     assertTrue(trust.accepts(der("own")))
     assertFalse(trust.accepts(der("reissued")))
     assertFalse("no keys", Trust(null, trusting(authority)).accepts(der("own")))
-    assertTrue(Trust(null, Trusted(authority, null)).accepts(der("reissued")))
   }
 
   @Test
@@ -81,7 +80,7 @@ class TrustTest {
     assertEquals(Kept(pem("group-authority").trim() + "\n" + pem("authority").trim(), keys.joinToString(",")), kept)
     assertEquals(listOf(Pin.fingerprint(der("group-authority")), ca), Trust.fingerprints(Trust.authorities(kept?.pem)))
     assertEquals(keys, Trust.keys(kept?.keys))
-    assertNull("none kept yet", Trust.keys(null))
+    assertEquals("none kept yet", emptyList<String>(), Trust.keys(null))
     assertNull(Trust.keep(Handed(listOf(pem("group-authority")), keys), ca))
     assertEquals(pem("group-authority").trim(), Trust.keep(Handed(listOf(pem("group-authority")), keys), null)?.pem)
     assertNull("a server certificate", Trust.keep(Handed(listOf(pem("authority"), pem("own")), keys), null))
@@ -89,7 +88,6 @@ class TrustTest {
     assertNull("text around it", Trust.keep(Handed(listOf("x" + pem("authority")), keys), null))
     assertNull("none", Trust.keep(Handed(emptyList(), keys), null))
     assertNull("too many", Trust.keep(Handed(List(5) { pem("authority") }, keys), null))
-    assertNull("no keys named", Trust.keep(Handed(listOf(pem("authority")), null), null))
     assertNull("no keys", Trust.keep(Handed(listOf(pem("authority")), emptyList()), null))
     assertNull("not a key", Trust.keep(Handed(listOf(pem("authority")), listOf("AB:CD")), null))
     assertNull("too many keys", Trust.keep(Handed(listOf(pem("authority")), List(5) { key("own") }), null))

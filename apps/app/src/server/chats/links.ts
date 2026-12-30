@@ -16,7 +16,6 @@ const pullContext = (url: string) => `This chat is about pull request ${url}.`;
 export const linkedContext = ({
   linkedTicket,
   linkedTickets,
-  pullRequest,
   pullRequests,
   guidedReview,
 }: ItemLinks) => [
@@ -24,21 +23,15 @@ export const linkedContext = ({
     ...(linkedTicket ? { linkedTicket } : {}),
     ...(linkedTickets ? { linkedTickets } : {}),
   }).map(ticketContext),
-  ...[
-    ...new Set([
-      guidedReview?.url,
-      pullRequest?.url,
-      ...(pullRequests ?? []).map(({ url }) => url),
-    ]),
-  ].flatMap((url) => (url ? [pullContext(url)] : [])),
+  ...[...new Set([guidedReview?.url, ...(pullRequests ?? []).map(({ url }) => url)])].flatMap(
+    (url) => (url ? [pullContext(url)] : []),
+  ),
 ];
 
 const ownerLinkContext = (links: ItemLinks) =>
   [
-    links.linkedTicket === null && "The owner unlinked this chat's primary Jira ticket.",
     links.unlinkTicket && `The owner unlinked Jira ${links.unlinkTicket} from this chat.`,
     ...linkedContext(links),
-    links.pullRequest === null && "The owner unlinked this chat's pull request.",
     links.unlinkPullRequest &&
       `The owner unlinked pull request ${links.unlinkPullRequest} from this chat.`,
   ]
@@ -88,17 +81,13 @@ export const normalizedLinks = ({
   linkedTicket,
   linkedTickets,
   unlinkTicket,
-  pullRequest,
   pullRequests,
   unlinkPullRequest,
   guidedReview,
 }: ItemLinks): ItemLinks => ({
-  ...(linkedTicket === undefined
-    ? {}
-    : { linkedTicket: linkedTicket && plainTicket(linkedTicket) }),
+  ...(linkedTicket ? { linkedTicket: plainTicket(linkedTicket) } : {}),
   ...(linkedTickets?.length ? { linkedTickets: linkedTickets.map(plainTicket) } : {}),
   ...(unlinkTicket === undefined ? {} : { unlinkTicket }),
-  ...(pullRequest === undefined ? {} : { pullRequest }),
   ...(pullRequests?.length ? { pullRequests } : {}),
   ...(unlinkPullRequest === undefined ? {} : { unlinkPullRequest }),
   ...(guidedReview ? { guidedReview } : {}),

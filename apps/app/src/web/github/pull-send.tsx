@@ -49,7 +49,7 @@ const sendPullComment = async (
     mode: 'folder',
     vm: null,
     ...(folder ? { folder } : {}),
-    links: { pullRequest: url },
+    links: { pullRequests: [url] },
   });
 };
 

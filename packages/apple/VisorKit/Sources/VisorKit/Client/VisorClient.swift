@@ -366,11 +366,9 @@ public final class VisorClient: Sendable {
     return cookie
   }
 
-  public func events(
-    _ path: String, headers: [String: String] = [:]
-  ) -> AsyncThrowingStream<ServerSentEvent, any Error> {
+  public func events(_ path: String) -> AsyncThrowingStream<ServerSentEvent, any Error> {
     let request = Result {
-      var request = try request(path, headers: headers)
+      var request = try request(path)
 
       request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
       request.timeoutInterval = .infinity

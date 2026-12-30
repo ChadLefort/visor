@@ -148,7 +148,7 @@ const machineBackend = () => {
       }, RESTART_DELAY);
     }
 
-    return Response.json({ ...boot, available: true });
+    return Response.json({ ...boot, available: true, update: { state: 'by-hand' } });
   };
 };
 

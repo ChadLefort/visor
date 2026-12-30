@@ -103,14 +103,12 @@ export const withoutLink = (links: DraftLinks, { kind, value }: LinkRemoval): Dr
 
 export const requestLinks = (tickets: { key: string; summary?: string }[], pulls: string[]) => {
   const [primary, ...others] = tickets.map(({ key, summary }) => ticketLink(key, summary));
-  const [pull, ...morePulls] = pulls;
 
-  return primary || pull
+  return primary || pulls.length
     ? {
         ...(primary ? { linkedTicket: primary } : {}),
         ...(others.length ? { linkedTickets: others } : {}),
-        ...(pull ? { pullRequest: pull } : {}),
-        ...(morePulls.length ? { pullRequests: morePulls } : {}),
+        ...(pulls.length ? { pullRequests: pulls } : {}),
       }
     : undefined;
 };

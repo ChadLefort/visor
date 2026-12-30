@@ -1,7 +1,6 @@
 import { expect, test } from 'bun:test';
 
 import { MAX_MULTIPLEX_SESSIONS, MULTIPLEX_EVENTS } from '@visor/shared/streams/multiplex';
-import { PATCH_GROWTH_HEADERS, wantsPatchGrowth } from '@visor/shared/streams/snapshot-patch';
 import { createParser } from 'eventsource-parser';
 import { Hono } from 'hono';
 
@@ -79,7 +78,8 @@ const setup = (dispatch: (request: Request, address: string) => Promise<Response
 };
 
 test('multiplexes sub-streams, preserves client address and headers, rejects other sessions, and aborts on disconnect', async () => {
-  const opened: { path: string; address: string; signal: AbortSignal; grows: boolean }[] = [];
+  const opened: { path: string; address: string; signal: AbortSignal; language: string | null }[] =
+    [];
   const writers = new Map<string, WritableStreamDefaultWriter<string>>();
 
   const { app, streams } = setup(async (request, address) => {
@@ -90,7 +90,7 @@ test('multiplexes sub-streams, preserves client address and headers, rejects oth
       path,
       address,
       signal: request.signal,
-      grows: wantsPatchGrowth(request.headers),
+      language: request.headers.get('accept-language'),
     });
     writers.set(path, pipe.writable.getWriter());
 
@@ -129,7 +129,7 @@ test('multiplexes sub-streams, preserves client address and headers, rejects oth
   const openMixed = await app.fetch(
     new Request(`http://127.0.0.1:3141/api/streams/${id}/open`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', ...PATCH_GROWTH_HEADERS },
+      headers: { 'content-type': 'application/json', 'accept-language': 'fr' },
       body: JSON.stringify({
         channels: [
           { id: 'bad', path: '/api/code/file?path=a.ts' },
@@ -148,9 +148,9 @@ test('multiplexes sub-streams, preserves client address and headers, rejects oth
   });
   await reader.waitFor(3);
 
-  expect(opened.map((entry) => [entry.path, entry.address, entry.grows])).toEqual([
-    ['/api/events', '192.168.1.40', true],
-    ['/api/needs/events', '192.168.1.40', true],
+  expect(opened.map((entry) => [entry.path, entry.address, entry.language])).toEqual([
+    ['/api/events', '192.168.1.40', 'fr'],
+    ['/api/needs/events', '192.168.1.40', 'fr'],
   ]);
 
   await writers.get('/api/needs/events')!.write('event: needs\ndata: {"rows":[]}\n\n');

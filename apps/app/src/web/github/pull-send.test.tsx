@@ -73,7 +73,7 @@ test('a new side chat starts with the comment, linked to the pull request, in it
     folder: '/projects/app',
     mode: 'folder',
     vm: null,
-    links: { pullRequest: pull.url },
+    links: { pullRequests: [pull.url] },
   });
   expect(String(started?.body.content)).toStartWith('Why three?\n\nOn https://github.com');
   expect(String(started?.body.content)).toContain(

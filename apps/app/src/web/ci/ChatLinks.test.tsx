@@ -269,7 +269,7 @@ it('links and unlinks anything from + Link, grouped, with what is linked checked
   await page.user.click(within(menu).getByRole('menuitemcheckbox', { name: /PROJ-5334/ }));
   await waitFor(() =>
     expect(page.posted.map(({ body }) => body)).toEqual([
-      { pullRequest: pull(1335, '').url },
+      { pullRequests: [pull(1335, '').url] },
       { linkedTickets: [{ key: 'PROJ-5340', summary: 'Filter settings by section' }] },
       { unlinkTicket: 'PROJ-5334' },
     ]),

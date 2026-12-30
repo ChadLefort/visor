@@ -63,8 +63,8 @@ const heldBackend = (linked: string[]) => {
 
     if (!summary || request.method !== 'POST') return undefined;
 
-    const body = (await request.json()) as { pullRequest?: string };
-    const set = body.pullRequest === PULL;
+    const body = (await request.json()) as { pullRequests?: string[] };
+    const set = body.pullRequests?.includes(PULL) ?? false;
 
     if ((await hold(`${set ? 'link' : 'unlink'} ${summary}`)) === 'fail') {
       return Response.json({ error: 'The backend could not save it.' }, { status: 500 });

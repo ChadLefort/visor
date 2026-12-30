@@ -205,7 +205,6 @@ export const LINK_SIGNED_HEADERS = [
 
 const versionText = z.string().check(z.regex(RELEASE_VERSION));
 
-// oxlint-disable-next-line visor/comments -- an instance from before 0.3.0 leaves this out, and can't be told to update
 export const OwnUpdateSchema = z.object({
   state: z.enum(['ready', 'updating', 'by-hand']),
   to: z.optional(versionText),
@@ -224,7 +223,7 @@ export const BackendStatusSchema = z.object({
   error: z.optional(z.string().check(z.overwrite((said) => said.slice(0, 1000)))),
   build: z.optional(z.string().check(z.maxLength(200))),
   sharing: z.optional(z.string().check(z.maxLength(300))),
-  update: z.catch(z.optional(OwnUpdateSchema), undefined),
+  update: OwnUpdateSchema,
 });
 
 export type BackendStatus = z.infer<typeof BackendStatusSchema>;

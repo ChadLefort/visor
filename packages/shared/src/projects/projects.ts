@@ -74,7 +74,7 @@ export const WorktreeDirectorySchema = DirectorySchema.check(
   ),
 );
 
-// oxlint-disable-next-line visor/comments -- null is this computer, which installed iPhone and Mac apps read as no VM; without a value, the owner hasn't been asked yet
+// oxlint-disable-next-line visor/comments -- null is this computer; without a value, the owner hasn't been asked yet
 const ProjectVmSchema = z.optional(z.nullable(VmFolderSchema.shape.folder));
 
 export const EditProjectSchema = z.strictObject({
@@ -83,7 +83,7 @@ export const EditProjectSchema = z.strictObject({
   worktreeFolder: z.optional(WorktreeDirectorySchema),
   workflow: z.optional(WorkflowIdSchema),
   memoryBudget: z.optional(MemoryBudgetSchema),
-  // oxlint-disable-next-line visor/comments -- null runs the project on this computer; left out, as installed iPhone apps do, it keeps what it has
+  // oxlint-disable-next-line visor/comments -- null runs the project on this computer; left out, it keeps what it has
   vm: ProjectVmSchema,
 });
 

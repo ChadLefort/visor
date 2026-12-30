@@ -21,7 +21,12 @@ test('GLaDOS restarts on request and answers from a new boot a moment later', as
   const ask = glados();
   const before = await statusOf(await ask({ action: 'status' }));
 
-  expect(before).toEqual({ bootId: expect.any(String), available: true, restarting: false });
+  expect(before).toEqual({
+    bootId: expect.any(String),
+    available: true,
+    restarting: false,
+    update: { state: 'by-hand' },
+  });
 
   const restart = await ask({ action: 'restart', bootId: before.bootId });
 

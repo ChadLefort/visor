@@ -33,7 +33,7 @@ const settled = async (machine: LinkedUpdate) => {
 
     if (!status) continue;
 
-    if (status.error || (!status.restarting && status.update?.state !== 'updating')) return status;
+    if (status.error || (!status.restarting && status.update.state !== 'updating')) return status;
 
     heard = performance.now();
   }
@@ -50,7 +50,7 @@ const asked = async (machine: LinkedUpdate) => {
     const status = await read(machine);
 
     // oxlint-disable-next-line visor/comments -- the network can lose the answer to a request that arrived
-    if (status?.restarting || status?.update?.state === 'updating') return true;
+    if (status?.restarting || status?.update.state === 'updating') return true;
 
     machine.fail(`Couldn’t update: ${error instanceof Error ? error.message : String(error)}`);
 
@@ -68,7 +68,7 @@ export const updateLinked = async (machine: LinkedUpdate) => {
     return true;
   }
 
-  const state = before.update?.state;
+  const state = before.update.state;
 
   if (state !== 'updating' && (state !== 'ready' || !(await asked(machine)))) return true;
 
@@ -83,7 +83,7 @@ export const updateLinked = async (machine: LinkedUpdate) => {
   if (
     releaseOf(after.build) === releaseOf(before.build) &&
     after.bootId !== before.bootId &&
-    !after.update?.error
+    !after.update.error
   ) {
     fail('It started again without the update. Look at Visor on that computer');
   }

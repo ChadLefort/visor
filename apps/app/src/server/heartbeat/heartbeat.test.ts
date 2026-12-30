@@ -275,7 +275,7 @@ test('review feedback goes to the linked chat, which can’t push until the owne
     { id: 'owner', username: 'owner', name: 'Owner' },
   );
 
-  await app.conversations.link(chat.key, { pullRequest: { number: 9, url: PULL_URL } });
+  await app.conversations.link(chat.key, { pullRequests: [{ number: 9, url: PULL_URL }] });
   await app.heartbeat.save({ ...allDay, sources: ['feedback'] });
 
   const [beat] = (await waitForBeat(() => app.heartbeat.view())).beats;
@@ -324,7 +324,7 @@ const meanwhile = async (change: (app: Application, key: string) => Promise<unkn
     { id: 'owner', username: 'owner', name: 'Owner' },
   );
 
-  await app.conversations.link(chat.key, { pullRequest: { number: 9, url: PULL_URL } });
+  await app.conversations.link(chat.key, { pullRequests: [{ number: 9, url: PULL_URL }] });
 
   const before = (await app.conversations.snapshot(chat.key)).messages.filter(
     (message) => message.role === 'user',

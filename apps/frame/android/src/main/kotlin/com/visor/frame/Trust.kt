@@ -10,12 +10,10 @@ import java.security.cert.X509Certificate
 /**
  * What Visor handed over, on a connection the frame already trusted, to trust beside the pin: its
  * certificate authorities, and the SHA-256 of each public key (SPKI DER) it serves its origin with.
- * Null keys: handed over before Visor named them, so the frame trusts as it did then until it next
- * asks, on launch, and keeps the keys from then on.
  */
-class Trusted(val authorities: List<X509Certificate>, val keys: List<String>?)
+class Trusted(val authorities: List<X509Certificate>, val keys: List<String>)
 
-class Handed(val authorities: List<String>, val keys: List<String>?)
+class Handed(val authorities: List<String>, val keys: List<String>)
 
 data class Kept(val pem: String, val keys: String)
 
@@ -37,7 +35,7 @@ class Trust(private val pin: String?, private val trusted: Trusted) {
     if (der == null || der.isEmpty() || trusted.authorities.isEmpty()) return false
     val leaf = certificate(der) ?: return false
     if (leaf.basicConstraints != -1) return false
-    if (trusted.keys != null && Pin.fingerprint(leaf.publicKey.encoded) !in trusted.keys) return false
+    if (Pin.fingerprint(leaf.publicKey.encoded) !in trusted.keys) return false
     return trusted.authorities.any { it.subjectX500Principal == leaf.issuerX500Principal && verifies(leaf, it) }
   }
 
@@ -47,11 +45,11 @@ class Trust(private val pin: String?, private val trusted: Trusted) {
     fun authorities(pem: String?): List<X509Certificate> =
       if (pem == null) emptyList() else BLOCK.findAll(pem).take(FrameWire.AUTHORITIES_MAX).mapNotNull { authority(it.value) }.toList()
 
-    fun keys(kept: String?): List<String>? = kept?.split(',')?.filter { FrameSetup.isFingerprint(it) }
+    fun keys(kept: String?): List<String> = kept.orEmpty().split(',').filter { FrameSetup.isFingerprint(it) }
 
     fun keep(answer: Handed, ca: String?): Kept? {
       val listed = answer.authorities
-      val keys = answer.keys ?: return null
+      val keys = answer.keys
       if (listed.isEmpty() || listed.size > FrameWire.AUTHORITIES_MAX) return null
       if (keys.isEmpty() || keys.size > FrameWire.KEYS_MAX || !keys.all { FrameSetup.isFingerprint(it) }) return null
       val blocks = listed.map { it.trim() }

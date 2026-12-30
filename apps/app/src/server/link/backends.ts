@@ -6,15 +6,21 @@ import {
 import type { BackendStatus, LinkedBackend } from '@visor/shared/link/link';
 import { parseRequest, RequestError } from '@visor/shared/responses';
 
+import type { RestartStatus } from '~/server/local-backend/restart';
+import { updateStatus } from '~/server/new-release/updater';
+
 import { call } from './trade';
 import type { LinkState } from './trade';
 
-const unavailable: BackendStatus = { bootId: '', available: false, restarting: false };
+const unavailable: RestartStatus = { bootId: '', available: false, restarting: false };
 
-const own = ({ options: { backendRestart, updater } }: LinkState): BackendStatus => ({
-  ...(backendRestart?.status() ?? unavailable),
-  ...(updater ? { update: updater.status() } : {}),
+const withUpdate = ({ options }: LinkState, status: RestartStatus): BackendStatus => ({
+  ...status,
+  update: updateStatus(options.updater),
 });
+
+const own = (state: LinkState) =>
+  withUpdate(state, state.options.backendRestart?.status() ?? unavailable);
 
 const request = (state: LinkState, bootId: string | undefined) => {
   if (!state.options.backendRestart || !own(state).available) {
@@ -31,7 +37,7 @@ const request = (state: LinkState, bootId: string | undefined) => {
     );
   }
 
-  return state.options.backendRestart.request(bootId);
+  return withUpdate(state, state.options.backendRestart.request(bootId));
 };
 
 const readBackend = async (state: LinkState, url: string): Promise<LinkedBackend> => {

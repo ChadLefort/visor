@@ -12755,9 +12755,6 @@
   },
   "savedImage": "Saved the image to (.+?\\.(?:png|jpg|webp))\\.",
   "runSteps": "Prompt and steps",
-  "patchGrowth": {
-    "X-Visor-Patches": "grow"
-  },
   "voiceReplyMs": 50000,
   "artifacts": {
     "saved": "^Saved artifact \"(.*)\" \\(id ([a-z0-9-]+), version (\\d+)\\)(, shown inline)?",

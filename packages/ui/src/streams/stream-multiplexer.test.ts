@@ -1,7 +1,6 @@
 import { afterEach, expect, test, vi } from 'bun:test';
 
 import { MULTIPLEX_EVENTS, MULTIPLEX_STREAM_PATH } from '@visor/shared/streams/multiplex';
-import { wantsPatchGrowth } from '@visor/shared/streams/snapshot-patch';
 import { SSE_STALE_MS } from '@visor/shared/streams/transport';
 
 import { createStreamMultiplexer } from './stream-multiplexer';
@@ -742,25 +741,6 @@ test('410 on a control request reconnects the parent instead of closing channels
   FakeParent.opened[1]?.emit(MULTIPLEX_EVENTS.channelOpen, { id: '2' });
   expect(first.readyState).toBe(1);
   expect(second.readyState).toBe(1);
-
-  mux.reset();
-});
-
-test('channel opens ask for only what text gained', async () => {
-  const sent: Headers[] = [];
-
-  const mux = openMux(async (_url, init) => {
-    sent.push(new Headers(init?.headers));
-
-    return Response.json({ ok: true, rejected: [] });
-  });
-
-  mux.open('/api/events');
-  FakeParent.opened[0]?.emit(MULTIPLEX_EVENTS.session, 'session-1');
-  await flush();
-
-  expect(sent.map(wantsPatchGrowth)).toEqual([true]);
-  expect(sent[0]?.get('content-type')).toBe('application/json');
 
   mux.reset();
 });

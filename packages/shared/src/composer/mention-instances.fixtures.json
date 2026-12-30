@@ -25,7 +25,7 @@
     ]
   },
   {
-    "name": "a linked machine from an older Visor",
+    "name": "linked machines without VMs",
     "view": {
       "linked": true,
       "self": "https://here.example.test",

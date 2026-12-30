@@ -24,7 +24,7 @@ public enum ChatLinkChange: Encodable, Sendable, Hashable {
     let summary: String?
   }
 
-  private enum CodingKeys: String, CodingKey { case linkedTickets, unlinkTicket, pullRequest, unlinkPullRequest }
+  private enum CodingKeys: String, CodingKey { case linkedTickets, unlinkTicket, pullRequests, unlinkPullRequest }
 
   public func encode(to encoder: any Encoder) throws {
     var container = encoder.container(keyedBy: CodingKeys.self)
@@ -33,7 +33,7 @@ public enum ChatLinkChange: Encodable, Sendable, Hashable {
     case .ticket(let key, let summary, true):
       try container.encode([Linked(key: key, summary: shortSummary(summary))], forKey: .linkedTickets)
     case .ticket(let key, _, false): try container.encode(key, forKey: .unlinkTicket)
-    case .pull(let url, true): try container.encode(url, forKey: .pullRequest)
+    case .pull(let url, true): try container.encode([url], forKey: .pullRequests)
     case .pull(let url, false): try container.encode(url, forKey: .unlinkPullRequest)
     }
   }
@@ -51,7 +51,6 @@ public struct NewChatLinks: Encodable, Sendable, Hashable {
 
   var linkedTicket: Ticket?
   var linkedTickets: [Ticket]?
-  var pullRequest: String?
   var pullRequests: [String]?
   var guidedReview: String?
 
@@ -66,8 +65,7 @@ public struct NewChatLinks: Encodable, Sendable, Hashable {
 
     linkedTicket = linked.first
     linkedTickets = linked.count > 1 ? Array(linked.dropFirst()) : nil
-    pullRequest = pulls.first
-    pullRequests = pulls.count > 1 ? Array(pulls.dropFirst()) : nil
+    pullRequests = pulls.isEmpty ? nil : pulls
   }
 }
 
@@ -210,9 +208,7 @@ extension VisorClient {
   }
 
   public func conversationStream(_ key: String) -> LiveStream {
-    LiveStream(
-      client: self, path: Self.conversationPath(key, "events"),
-      headers: Contract.shared.patchGrowth)
+    LiveStream(client: self, path: Self.conversationPath(key, "events"))
   }
 
   public func startChat(_ chat: NewChat) async throws -> StartedChat {

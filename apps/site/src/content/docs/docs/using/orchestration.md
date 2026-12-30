@@ -141,7 +141,7 @@ On [linked](/docs/settings/instances/#link-instances) instances, each split line
 | Doesn't have the repository | No checkout and no clone directory; unselectable.                                              |
 | Doesn't answer              | Unreachable, or it doesn't recognize this instance; unselectable.                              |
 | Needs an origin remote      | The line's project has no origin remote to match; unselectable.                                |
-| Can't tell                  | It runs an older version of Visor. You can still pick it.                                      |
+| Can't tell                  | It answered, but not whether it has the repository. You can still pick it.                     |
 
 **Start** stays disabled while any remote line is checking, unreachable, or missing the repository without a clone directory. Visor rechecks every 15 seconds and re-enables Start automatically once resolved.
 

@@ -5,7 +5,12 @@ import type { BackendStatus } from '@visor/shared/link/link';
 
 import { restartLinkedBackends } from './restart-backends';
 
-const status = (bootId: string): BackendStatus => ({ bootId, available: true, restarting: false });
+const status = (bootId: string): BackendStatus => ({
+  bootId,
+  available: true,
+  restarting: false,
+  update: { state: 'ready' },
+});
 
 type Restart = (url: string, bootId: string) => Response;
 

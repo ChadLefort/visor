@@ -25,7 +25,7 @@ const ticketBody = ({ key, summary, set }: TicketChange) =>
 export const chatLinkBody = (change: ChatLinkChange) => {
   if (change.kind === 'ticket') return ticketBody(change);
 
-  return change.set ? { pullRequest: change.url } : { unlinkPullRequest: change.url };
+  return change.set ? { pullRequests: [change.url] } : { unlinkPullRequest: change.url };
 };
 
 export const relinked = (item: Ticket, change: ChatLinkChange): Ticket => {

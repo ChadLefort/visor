@@ -213,7 +213,7 @@ it('starts a chat from a pull request linked to it, in a project or not', async 
     await page.send();
     expect(page.bodies).toEqual([
       expect.objectContaining({
-        links: { pullRequest: pull },
+        links: { pullRequests: [pull] },
         ...(project ? { folder: project.path } : {}),
       }),
     ]);
@@ -792,7 +792,7 @@ it("adds a worktree's open pull request once GitHub answers, and Backspace drops
     expect.objectContaining({
       folder: bookshop.path,
       worktree: worktreePath,
-      links: { pullRequest: prUrl },
+      links: { pullRequests: [prUrl] },
     }),
   ]);
 });
@@ -868,8 +868,7 @@ it("starts linked to several tickets and pull requests, the worktree's own first
       links: {
         linkedTicket: { key: 'PROJ-5334' },
         linkedTickets: [{ key: 'PROJ-5340', summary: 'Filter settings by section' }],
-        pullRequest: prUrl,
-        pullRequests: [other.url],
+        pullRequests: [prUrl, other.url],
       },
     }),
   ]);

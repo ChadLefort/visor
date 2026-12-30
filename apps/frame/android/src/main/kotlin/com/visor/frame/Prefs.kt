@@ -83,7 +83,7 @@ class Prefs(context: Context) {
     private const val CALENDAR_DAY_HIDDEN = "calendarDayHidden"
 
     private var jar: FrameCookies? = null
-    private var read: Triple<String?, String?, Trusted> = Triple(null, null, Trusted(emptyList(), null))
+    private var read: Triple<String?, String?, Trusted> = Triple(null, null, Trusted(emptyList(), emptyList()))
 
     @Synchronized
     private fun parsed(pem: String?, keys: String?): Trusted {

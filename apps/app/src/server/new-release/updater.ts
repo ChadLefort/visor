@@ -109,3 +109,6 @@ export const createUpdater = ({
 };
 
 export type Updater = ReturnType<typeof createUpdater>;
+
+export const updateStatus = (updater: Pick<Updater, 'status'> | undefined): OwnUpdate =>
+  updater?.status() ?? { state: 'by-hand' };

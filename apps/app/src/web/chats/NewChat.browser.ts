@@ -801,7 +801,7 @@ test('opens the Where menu upward, and a worktree links its ticket and then its 
       worktree: '/tmp/example-project.worktrees/PROJ-5334',
       links: {
         linkedTicket: { key: 'PROJ-5334' },
-        pullRequest: 'https://github.com/acme/example-project/pull/1329',
+        pullRequests: ['https://github.com/acme/example-project/pull/1329'],
       },
     }),
   ]);

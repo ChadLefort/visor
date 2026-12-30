@@ -1296,13 +1296,16 @@ describe('links', () => {
     const url = 'https://github.com/example/site/pull/9';
 
     expect(
-      await app.conversations.link(chat.key, normalizedLinks({ pullRequest: { number: 9, url } })),
+      await app.conversations.link(
+        chat.key,
+        normalizedLinks({ pullRequests: [{ number: 9, url }] }),
+      ),
     ).toMatchObject({
       linkedTicket: { key: 'PROJ-7' },
       pullRequest: { number: 9, url },
     });
     expect(
-      await app.conversations.link(chat.key, normalizedLinks({ linkedTicket: null })),
+      await app.conversations.link(chat.key, normalizedLinks({ unlinkTicket: 'PROJ-7' })),
     ).not.toHaveProperty('linkedTicket');
   });
 });

@@ -48,7 +48,7 @@ test('links a ticket and a pull request pasted whole, and stays open for more', 
   await type(PULL);
   await sees('shop#12');
   await enter();
-  expect((await sentAll('links', 2)).at(-1)).toEqual({ pullRequest: PULL });
+  expect((await sentAll('links', 2)).at(-1)).toEqual({ pullRequests: [PULL] });
 });
 
 test('takes a link off, but not one a finished part opened', async () => {

@@ -61,7 +61,7 @@ import UniformTypeIdentifiers
   pull.add(link: URL(string: "https://example.com")!)
   pull.add(link: URL(string: "https://github.com/acme/app/pull/12")!)
 
-  #expect(pull.chatLinks?.pullRequest == "https://github.com/acme/app/pull/12")
+  #expect(pull.chatLinks?.pullRequests == ["https://github.com/acme/app/pull/12"])
 
   var tab = SharedContent()
 

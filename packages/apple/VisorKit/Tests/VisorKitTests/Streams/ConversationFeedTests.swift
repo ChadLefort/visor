@@ -174,26 +174,6 @@ private struct Whole: Decodable {
 }
 
 extension StubbedNetworkTests {
-  @Test func conversationStreamAsksForOutputOnce() async throws {
-    let (heard, hearing) = AsyncStream<String?>.makeStream()
-
-    StubProtocol.handler = { request in
-      hearing.yield(request.value(forHTTPHeaderField: "X-Visor-Patches"))
-
-      return (200, ["Content-Type": "text/event-stream"], "")
-    }
-
-    let client = try stubbed("https://glados.aperture.example")
-    let stream = client.conversationStream("TEST-1")
-
-    stream.start { _ in }
-    defer { stream.stop() }
-
-    var iterator = heard.makeAsyncIterator()
-
-    #expect(await iterator.next() == "grow")
-  }
-
   @Test func earlierMessagesReadsPicturesByReference() async throws {
     let (heard, hearing) = AsyncStream<String?>.makeStream()
     let body = #"""

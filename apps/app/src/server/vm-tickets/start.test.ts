@@ -447,7 +447,7 @@ it('hands over only feedback on a pull request that the ticket published', async
   await start();
   await ready();
   await vm.app.context.engine().link(KEY, {
-    pullRequest: { number: 9, url: 'https://github.com/acme/other/pull/9' },
+    pullRequests: [{ number: 9, url: 'https://github.com/acme/other/pull/9' }],
   });
   await eventually(async () => (await mac.listed(KEY))?.pullRequest);
   expect(await pulls()).toEqual([undefined]);

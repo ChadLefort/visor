@@ -158,7 +158,7 @@ You can close Settings while it runs. The instance you started it from does the 
 - **One that doesn't come back** within 15 minutes ends the update, so the others keep the version that works.
 - **One that is updating its own group** isn't interrupted. It updates itself when it's done with the others.
 - **One that is away** is skipped. Press **Update all** again when it's back.
-- **One you have to update there** says so. That's Visor from a Linux package or a DMG, and any Visor from before 0.3.0, which couldn't do this yet. For a Linux package, **Copy command** copies what to run on that computer.
+- **One you have to update there** says so. That's Visor from a Linux package or a DMG. For a Linux package, **Copy command** copies what to run on that computer.
 
 A linked instance can only tell another to get the latest release. It can't name a version, an address or a command. Every machine asks GitHub itself which release is the latest, and checks what it downloads.
 

@@ -10,15 +10,6 @@ export type HeldValue = {
   revision: number;
 };
 
-const PATCH_GROWTH_HEADER = 'X-Visor-Patches';
-const PATCH_GROWTH_VALUE = 'grow';
-
-// oxlint-disable-next-line visor/comments -- installed apps drop a patch key they don't know without failing, so only a client that sends these gets `grow`
-export const PATCH_GROWTH_HEADERS = { [PATCH_GROWTH_HEADER]: PATCH_GROWTH_VALUE } as const;
-
-export const wantsPatchGrowth = (headers: Headers) =>
-  headers.get(PATCH_GROWTH_HEADER)?.trim() === PATCH_GROWTH_VALUE;
-
 const PathSchema = z.array(z.union([z.string(), z.int().check(z.gte(0))])).check(z.minLength(2));
 
 export const StreamSnapshotSchema = z.object({
@@ -36,7 +27,7 @@ export const SnapshotPatchSchema = z.object({
   // oxlint-disable-next-line visor/comments -- the wire contract with the apps
   /**
    * Text inside another key's value, like a running tool's output, as [path, length held, UTF-16
-   * units dropped from its front, tail]. Only for a client that sends `PATCH_GROWTH_HEADERS`.
+   * units dropped from its front, tail].
    */
   grow: z.optional(
     z.array(z.tuple([PathSchema, z.int().check(z.gte(0)), z.int().check(z.gte(0)), z.string()])),
@@ -229,7 +220,7 @@ const nestedGrowth = (key: string, before: string, data: string) => {
 const patchData = (
   previous: HeldValue,
   next: HeldValue,
-  { drop, from, grows }: { drop: number; from: number; grows: boolean },
+  { drop, from }: { drop: number; from: number },
 ) => {
   const parts: [string, string][] = [];
   const changed = [...next.keys].filter(([key, data]) => previous.keys.get(key) !== data);
@@ -248,7 +239,7 @@ const patchData = (
       return false;
     }
 
-    const growth = grows && !data.startsWith('"') ? nestedGrowth(key, before, data) : undefined;
+    const growth = data.startsWith('"') ? undefined : nestedGrowth(key, before, data);
 
     if (growth === undefined) return true;
 
@@ -300,7 +291,7 @@ export const splitChanges = (
   value: Record<string, unknown>,
   split: string,
   items: unknown[],
-  { stable = false, grows = false }: { stable?: Stable; grows?: boolean } = {},
+  { stable = false }: { stable?: Stable } = {},
 ) => {
   const next = heldValue(value, split, items, stable, previous?.ids);
   const slide = previous && slideFrom(previous.items, next.items);
@@ -313,7 +304,7 @@ export const splitChanges = (
 
   next.revision = previous.revision;
 
-  const data = patchData(previous, next, { ...slide, grows });
+  const data = patchData(previous, next, slide);
 
   return { held: next, event: SSE_EVENTS.patch, data };
 };

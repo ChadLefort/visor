@@ -163,11 +163,11 @@ private func body(_ value: some Encodable) throws -> JSONValue {
   #expect(
     try body(ChatLinkChange.ticket(key: "TEST-1", summary: nil, set: false))
       == .object(["unlinkTicket": .string("TEST-1")]))
-  #expect(try body(ChatLinkChange.pull(url: "u", set: true)) == .object(["pullRequest": .string("u")]))
+  #expect(try body(ChatLinkChange.pull(url: "u", set: true)) == .object(["pullRequests": .array([.string("u")])]))
   #expect(try body(ChatLinkChange.pull(url: "u", set: false)) == .object(["unlinkPullRequest": .string("u")]))
 }
 
-@Test func startsAChatWithTheFirstOfEachLinkWhereOlderVisorsReadIt() throws {
+@Test func startsAChatWithTheFirstTicketAsItsPrimary() throws {
   #expect(NewChatLinks(tickets: [], pulls: []) == nil)
 
   let links = try #require(NewChatLinks(tickets: [("TEST-1", "One"), ("TEST-2", nil)], pulls: ["a", "b"]))
@@ -176,7 +176,7 @@ private func body(_ value: some Encodable) throws -> JSONValue {
     try body(links)
       == .object([
         "linkedTicket": .object(["key": .string("TEST-1"), "summary": .string("One")]),
-        "linkedTickets": .array([.object(["key": .string("TEST-2")])]), "pullRequest": .string("a"),
-        "pullRequests": .array([.string("b")]),
+        "linkedTickets": .array([.object(["key": .string("TEST-2")])]),
+        "pullRequests": .array([.string("a"), .string("b")]),
       ]))
 }

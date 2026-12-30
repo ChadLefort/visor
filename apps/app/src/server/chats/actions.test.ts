@@ -293,7 +293,7 @@ const startFromPull = async (app: Application, linkedTicket?: { key: string }) =
   const input = NewChatSchema.parse({
     content: 'Review it',
     mode: 'folder',
-    links: { pullRequest: PULL_URL, ...(linkedTicket ? { linkedTicket } : {}) },
+    links: { pullRequests: [PULL_URL], ...(linkedTicket ? { linkedTicket } : {}) },
   });
 
   return app.chats.createChat(input, FIXTURE_OWNER);
@@ -405,7 +405,7 @@ it('tells the agent when the owner links or unlinks, without showing it in the t
       started.key,
       ItemLinksSchema.parse({
         linkedTicket: { key: 'PROJ-3', summary: 'Fix it' },
-        pullRequest: PULL_URL,
+        pullRequests: [PULL_URL],
       }),
     );
     await app.conversations.link(started.key, { unlinkPullRequest: PULL_URL });
@@ -438,8 +438,7 @@ it('starts a chat linked to several tickets and pull requests, and tells the age
         links: {
           linkedTicket: { key: 'PROJ-1' },
           linkedTickets: [{ key: 'PROJ-2', summary: 'Sub task' }, { key: 'PROJ-1' }],
-          pullRequest: PULL_URL,
-          pullRequests: [PULL_URL, other],
+          pullRequests: [PULL_URL, PULL_URL, other],
         },
       }),
       FIXTURE_OWNER,
@@ -554,7 +553,7 @@ it("starts a chat in a project's worktree, as the project's, linked from the fir
         folder: repository,
         mode: 'worktree',
         worktree,
-        links: { linkedTicket: { key: 'PROJ-12' }, pullRequest: PULL_URL },
+        links: { linkedTicket: { key: 'PROJ-12' }, pullRequests: [PULL_URL] },
       }),
       FIXTURE_OWNER,
     );

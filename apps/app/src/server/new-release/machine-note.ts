@@ -28,10 +28,6 @@ const byHand = ({ build, update }: BackendStatus, latest: string | undefined) =>
 
   if (!version || !latest || !isNewerVersion(latest, version)) return undefined;
 
-  if (!update) {
-    return { how: 'Update it on that computer this once, and later ones can start here' };
-  }
-
   if (update.state !== 'by-hand') return undefined;
 
   return update.package
@@ -58,11 +54,11 @@ export const machineNote = (
 
   if (error) return { state: 'failed', note: error };
 
-  if (update?.state === 'updating' || (asked && !restarting)) {
+  if (update.state === 'updating' || (asked && !restarting)) {
     return {
       state: 'updating',
-      note: stepNote(update ?? {}),
-      progress: stepProgress(update ?? {}),
+      note: stepNote(update),
+      progress: stepProgress(update),
     };
   }
 
@@ -72,7 +68,7 @@ export const machineNote = (
 
   if (isCurrent(status, latest)) return { state: 'updated', note: version, progress: 100 };
 
-  if (update?.error) {
+  if (update.error) {
     return {
       state: 'failed',
       note: `${version}. Couldn’t update: ${update.error}`,

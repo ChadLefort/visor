@@ -27,16 +27,12 @@ it('promotes the next ticket when the primary comes off, and drops the list once
   expect(relinkedTickets({ linkedTicket: ONE }, { unlinkTicket: 'PROJ-1' })).toEqual({});
 });
 
-it("reads an older instance's ticket change as one to the primary alone", () => {
+it('sets the primary ticket ahead of the others, and never lists it twice', () => {
   const linked = { linkedTicket: ONE, linkedTickets: [TWO, THREE] };
 
   expect(relinkedTickets(linked, { linkedTicket: THREE })).toEqual({
     linkedTicket: THREE,
     linkedTickets: [TWO],
-  });
-  expect(relinkedTickets(linked, { linkedTicket: null })).toEqual({
-    linkedTicket: TWO,
-    linkedTickets: [THREE],
   });
 });
 
@@ -57,7 +53,7 @@ it('stops adding tickets at the most a chat holds', () => {
   expect(chatTickets(relinkedTickets({}, { linkedTickets: many }))).toHaveLength(MAX_CHAT_LINKS);
 });
 
-it('accepts the old single links beside the new lists', () => {
+it('reads each pull request address, and refuses what is not a ticket key', () => {
   const url = 'https://github.com/acme/site/pull/7';
 
   expect(
@@ -65,14 +61,12 @@ it('accepts the old single links beside the new lists', () => {
       linkedTicket: ONE,
       linkedTickets: [TWO],
       unlinkTicket: 'PROJ-3',
-      pullRequest: url,
       pullRequests: [url],
     }),
   ).toEqual({
     linkedTicket: ONE,
     linkedTickets: [TWO],
     unlinkTicket: 'PROJ-3',
-    pullRequest: { number: 7, url },
     pullRequests: [{ number: 7, url }],
   });
   expect(ItemLinksSchema.safeParse({ unlinkTicket: 'not a key' }).success).toBe(false);

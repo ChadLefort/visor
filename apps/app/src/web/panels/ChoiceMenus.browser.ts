@@ -106,7 +106,9 @@ test.describe('on a phone', () => {
     await shown(page);
     await search(page, 'Conversation 39');
     await pick(page, 'Conversation 39', 'menuitemcheckbox');
-    await expect.poll(() => mutation(page)).toEqual({ pullRequest: 'https://example.test/pull/1' });
+    await expect
+      .poll(() => mutation(page))
+      .toEqual({ pullRequests: ['https://example.test/pull/1'] });
     await page.getByRole('button', { name: 'Close link a chat' }).click();
     await hidden(page);
     await button(page, 'Start a chat').first().click();

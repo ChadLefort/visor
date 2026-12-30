@@ -1183,8 +1183,8 @@ it('sends a linked pull request the way a page does', async () => {
   const url = 'https://github.com/work/shop/pull/7';
   const { visors, sent } = await setup();
 
-  await begin(visors, { ...start('default'), links: { pullRequest: { number: 7, url } } });
-  expect(chatSent(sent)).toMatchObject({ links: { pullRequest: url } });
+  await begin(visors, { ...start('default'), links: { pullRequests: [{ number: 7, url }] } });
+  expect(chatSent(sent)).toMatchObject({ links: { pullRequests: [url] } });
 });
 
 it('opens a VM’s dev servers here when they start or change, and not for any other news', async () => {
@@ -1523,7 +1523,7 @@ it('shows a VM’s chat only in directories of that VM, and with no chat from el
 
 it('never takes a worktree inside a VM for the project of its chats', async () => {
   const { visors, lists } = await setup();
-  const inside = '/work/shop.worktrees/PROJ-2';
+  const inside = '/work/shop/.worktrees/PROJ-2';
 
   await begin(visors, start('default'));
   await lists([{ ...chat, key: OTHER, repository: inside }]);
