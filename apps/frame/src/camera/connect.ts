@@ -1,12 +1,21 @@
-import { FrameCameraConfigSchema, FrameCameraStartedSchema } from '@visor/frame-shared/wire/camera';
-import type { FrameCameraCandidate, FrameCameraConfig } from '@visor/frame-shared/wire/camera';
+import {
+  FrameCameraConfigSchema,
+  FrameCameraEvents,
+  FrameCameraStartedSchema,
+} from '@visor/frame-shared/wire/camera';
+import type {
+  FrameCameraCandidate,
+  FrameCameraConfig,
+  FrameCameraEventName,
+} from '@visor/frame-shared/wire/camera';
 import { framePath } from '@visor/frame-shared/wire/frame';
+import type * as z from 'zod/mini';
 
 import { post, request, send, sendJson } from '../data/api';
+import { parsed } from '../data/parsed';
 import {
   INITIAL_CAMERA,
   keepVideoFeedback,
-  parseCameraEvent,
   readStats,
   remoteCandidate,
   signal,
@@ -14,7 +23,10 @@ import {
 import type { CameraAction, CameraState, CameraStats } from './signalling';
 
 const STATS_MS = 1000;
-const EVENTS = ['answer', 'candidate', 'error', 'closed'] as const;
+
+type CameraEvents = { [N in FrameCameraEventName]: z.infer<(typeof FrameCameraEvents)[N]> };
+
+const SCHEMAS: { [N in FrameCameraEventName]: z.ZodMiniType<CameraEvents[N]> } = FrameCameraEvents;
 
 export type CameraView = {
   onState: (state: CameraState) => void;
@@ -71,29 +83,32 @@ const followSession = (
   const source = new EventSource(framePath('cameraEvents', { session }));
   const fail = (error: unknown) => dispatch({ type: 'failed', message: message(error) });
 
-  for (const name of EVENTS) {
+  const on = <N extends FrameCameraEventName>(name: N, handle: (data: CameraEvents[N]) => void) =>
     source.addEventListener(name, (received) => {
-      const event = parseCameraEvent(name, String(received.data));
+      // oxlint-disable-next-line visor/comments -- how EventSource reports a dropped connection
+      // The browser's own connection error is an `error` event too, but carries no data.
+      const data = parsed(SCHEMAS[name], String(received.data));
 
-      if (!event) return;
-
-      if (event.event === 'answer') {
-        peer
-          .setRemoteDescription({
-            type: 'answer',
-            sdp: keepVideoFeedback(peer.localDescription?.sdp ?? '', event.data.answer),
-          })
-          .then(() => dispatch({ type: 'answered' }), fail);
-      } else if (event.event === 'candidate') {
-        peer.addIceCandidate(remoteCandidate(event.data)).catch(() => {});
-      } else if (event.event === 'error') fail(new Error(event.data.message));
-      else {
-        dispatch({ type: 'closed', reason: event.data.reason });
-        source.close();
-        onEnd();
-      }
+      if (data) handle(data);
     });
-  }
+
+  on('answer', ({ answer }) => {
+    peer
+      .setRemoteDescription({
+        type: 'answer',
+        sdp: keepVideoFeedback(peer.localDescription?.sdp ?? '', answer),
+      })
+      .then(() => dispatch({ type: 'answered' }), fail);
+  });
+  on('candidate', (candidate) => {
+    peer.addIceCandidate(remoteCandidate(candidate)).catch(() => {});
+  });
+  on('error', (error) => fail(new Error(error.message)));
+  on('closed', ({ reason }) => {
+    dispatch({ type: 'closed', reason });
+    source.close();
+    onEnd();
+  });
 
   // Visor ends the session when this stream drops, so it isn't reopened.
   source.onerror = () => {

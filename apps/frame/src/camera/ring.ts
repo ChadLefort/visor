@@ -1,29 +1,21 @@
 import { whenText } from '@visor/frame-shared/devices/format';
 import type { FrameIconName } from '@visor/frame-shared/icons/icons';
-import { FrameRingSchema } from '@visor/frame-shared/wire/camera';
 import type { FrameCameras, FrameRing } from '@visor/frame-shared/wire/camera';
 import type { FrameLayout } from '@visor/frame-shared/wire/frame';
 
 export type HeardRing = FrameRing & { heard: number };
 
-export const parseRing = (data: string): FrameRing | undefined => {
-  try {
-    const parsed = FrameRingSchema.safeParse(JSON.parse(data));
-
-    return parsed.success ? parsed.data : undefined;
-  } catch {
-    return undefined;
-  }
-};
+export const cameraCard = (layout: FrameLayout, camera: string) =>
+  layout.tabs
+    .flatMap((tab) => tab.pages.flatMap((page) => page.cards))
+    .find((entry) => entry.kind === 'camera' && entry.entity === camera);
 
 export const cameraLabel = (
   camera: string,
   layout: FrameLayout,
   cameras: FrameCameras | undefined,
 ): { title: string; icon: FrameIconName } => {
-  const card = layout.tabs
-    .flatMap((tab) => tab.pages.flatMap((page) => page.cards))
-    .find((entry) => entry.kind === 'camera' && entry.entity === camera);
+  const card = cameraCard(layout, camera);
 
   return {
     title: card?.title ?? cameras?.find(({ id }) => id === camera)?.name ?? 'Front door',

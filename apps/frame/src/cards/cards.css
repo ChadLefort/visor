@@ -30,9 +30,10 @@
   font-size: 16px;
 }
 
+/* oxlint-disable-next-line visor/comments -- the Android app's own layout */
 /*
  * Under a row of area chips, rows 1 to 9 fit what's left: 144 px down to 8 px from the bottom and
- * 8 px in from the sides, 79 by 72 px cells, as frame-native lays them out. In rem, so the owner's
+ * 8 px in from the sides, 79 by 72 px cells, as the Android app lays them out. In rem, so the owner's
  * scale leaves the grid alone.
  */
 .frame-grid.has-chips {

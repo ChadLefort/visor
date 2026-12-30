@@ -12,6 +12,7 @@ import { useMinute } from '../time/clock';
 import { FRAME_COPY } from '../ui/copy';
 import { OwnerIcon } from '../ui/OwnerIcon';
 import { useCameraViews } from './lazy';
+import { cameraCard } from './ring';
 import { changeCamera, EVENT_NAMES, fetchCameraToday, quietUntil, ringsOnFrame } from './today';
 
 import './detail.css';
@@ -83,12 +84,7 @@ const Today = ({ today, now }: { today: FrameCameraToday | undefined; now: numbe
 export const CameraDetail = ({ camera, onBack }: { camera: string; onBack: () => void }) => {
   const info = useFrame('cameras')?.find(({ id }) => id === camera);
   const layout = useLayout();
-
-  const card = layout.tabs
-    .flatMap((tab) => tab.pages.flatMap((page) => page.cards))
-    .find((entry) => entry.kind === 'camera' && entry.entity === camera);
-
-  const title = card?.title ?? info?.name ?? 'Camera';
+  const title = cameraCard(layout, camera)?.title ?? info?.name ?? 'Camera';
   const area = useAreaName(info?.area);
   const now = useMinute();
   const views = useCameraViews(true);

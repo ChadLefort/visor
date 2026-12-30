@@ -6,6 +6,7 @@ import { degrees } from '../today/weather';
 import { Icon } from '../ui/Icon';
 import { Choices } from './Choices';
 import { climateReading } from './climate';
+import { ClimateStep } from './ClimateStep';
 import { DetailHeader } from './DetailHeader';
 import { useAreaName } from './useAreaName';
 import { useClimateTarget } from './useClimateTarget';
@@ -24,6 +25,7 @@ const Target = ({
   const off = entity.state === 'off';
   const status = climateStatus(entity);
   const reading = climateReading(entity);
+  const step = { off: off || shown === undefined, nudge, size: 36, className: 'step' };
 
   return (
     <div className="climate-main">
@@ -32,27 +34,11 @@ const Target = ({
         {status.text}
       </div>
       <div className="climate-target-row">
-        <button
-          type="button"
-          className="step"
-          aria-label="Lower target"
-          disabled={off || shown === undefined}
-          onClick={() => nudge(-1)}
-        >
-          <Icon name="minus" size={36} />
-        </button>
+        <ClimateStep {...step} by={-1} />
         <div className={off ? 'climate-target is-off' : 'climate-target'} aria-live="polite">
           {off || shown === undefined ? 'Off' : `${shown}°`}
         </div>
-        <button
-          type="button"
-          className="step"
-          aria-label="Raise target"
-          disabled={off || shown === undefined}
-          onClick={() => nudge(1)}
-        >
-          <Icon name="plus" size={36} />
-        </button>
+        <ClimateStep {...step} by={1} />
       </div>
       {reading && <div className="climate-now">{reading}</div>}
     </div>

@@ -14,6 +14,7 @@ import type { FrameEntity, FrameHomeCall } from '@visor/frame-shared/wire/frame'
 
 import type { View } from '../active/view';
 import { useLayout } from '../data/layout';
+import { ClimateStep } from '../home/ClimateStep';
 import { CardHead } from '../home/SmallCards';
 import { useClimateTarget } from '../home/useClimateTarget';
 import { useHomeCall } from '../home/useHomeCall';
@@ -25,19 +26,7 @@ const MODE_TONES: Record<string, string> = { heat: 'heat', cool: 'cool' };
 
 type DialProps = { entity: FrameEntity; send: (call: FrameHomeCall) => Promise<boolean> };
 
-type Steps = { off: boolean; nudge: (by: 1 | -1) => void };
-
-const Step = ({ off, nudge, by }: Steps & { by: 1 | -1 }) => (
-  <button
-    type="button"
-    className="round"
-    aria-label={by < 0 ? 'Lower target' : 'Raise target'}
-    disabled={off}
-    onClick={() => nudge(by)}
-  >
-    <Icon name={by < 0 ? 'minus' : 'plus'} size={26} />
-  </button>
-);
+type Steps = { off: boolean; nudge: (by: 1 | -1) => void; size: number };
 
 const RingArt = ({ entity, target }: { entity: FrameEntity; target: number | undefined }) => {
   const range = dialRange(entity.unit);
@@ -78,25 +67,25 @@ const Middle = ({ entity, target }: { entity: FrameEntity; target: number | unde
 
 const StepRow = (steps: Steps) => (
   <div className="dial-steps">
-    <Step {...steps} by={-1} />
-    <Step {...steps} by={1} />
+    <ClimateStep {...steps} by={-1} />
+    <ClimateStep {...steps} by={1} />
   </div>
 );
 
 const Ring = ({ entity, send, plan }: DialProps & { plan: DialPlan }) => {
   const { target, nudge } = useClimateTarget(entity, send);
-  const steps = { off: entity.state === 'off', nudge };
+  const steps = { off: entity.state === 'off', nudge, size: 26 };
 
   return (
     <div className={`dial-area is-${plan.steps}`}>
-      {plan.steps === 'sides' && <Step {...steps} by={-1} />}
+      {plan.steps === 'sides' && <ClimateStep {...steps} by={-1} />}
       {/* The dial's font size is its diameter, so its parts size in `em`. */}
       <div className="dial" style={{ fontSize: `${Math.floor(plan.diameter)}px` }}>
         <RingArt entity={entity} target={target} />
         <Middle entity={entity} target={target} />
         {plan.steps === 'gap' && <StepRow {...steps} />}
       </div>
-      {plan.steps === 'sides' && <Step {...steps} by={1} />}
+      {plan.steps === 'sides' && <ClimateStep {...steps} by={1} />}
       {plan.steps === 'below' && <StepRow {...steps} />}
     </div>
   );

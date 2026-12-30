@@ -1,11 +1,6 @@
-import { FrameCameraEntitySchema, FrameCameraEvents } from '@visor/frame-shared/wire/camera';
-import type {
-  FrameCameraCandidate,
-  FrameCameraClosed,
-  FrameCameraEvent,
-} from '@visor/frame-shared/wire/camera';
+import { FrameCameraEntitySchema } from '@visor/frame-shared/wire/camera';
+import type { FrameCameraCandidate, FrameCameraClosed } from '@visor/frame-shared/wire/camera';
 import { FRAME_PAGE_PATH } from '@visor/frame-shared/wire/frame';
-import type * as z from 'zod/mini';
 
 const CAMERA_PAGE_PATH = `${FRAME_PAGE_PATH}camera/`;
 
@@ -106,47 +101,6 @@ export const signal = (
   }
 };
 
-export const parseCameraEvent = (event: string, data: string): FrameCameraEvent | undefined => {
-  let json: unknown;
-
-  try {
-    json = JSON.parse(data);
-  } catch {
-    return undefined;
-  }
-
-  const read = <T>(schema: z.ZodMiniType<T>) => {
-    const parsed = schema.safeParse(json);
-
-    return parsed.success ? parsed.data : undefined;
-  };
-
-  switch (event) {
-    case 'answer': {
-      const answer = read(FrameCameraEvents.answer);
-
-      return answer && { event, data: answer };
-    }
-    case 'candidate': {
-      const candidate = read(FrameCameraEvents.candidate);
-
-      return candidate && { event, data: candidate };
-    }
-    case 'error': {
-      const error = read(FrameCameraEvents.error);
-
-      return error && { event, data: error };
-    }
-    case 'closed': {
-      const closed = read(FrameCameraEvents.closed);
-
-      return closed && { event, data: closed };
-    }
-    default:
-      return undefined;
-  }
-};
-
 /**
  * A camera's candidate as the browser takes it. Home Assistant may leave out both its media line
  * and index, which `RTCIceCandidate` refuses, so it gets the first line, as Home Assistant's
@@ -210,16 +164,16 @@ export const playBlocked = (error: unknown) =>
   error.name === 'NotAllowedError';
 
 export type CameraStats = {
-  width?: number;
-  height?: number;
-  framesDecoded?: number;
-  fps?: number;
-  codec?: string;
+  width?: number | undefined;
+  height?: number | undefined;
+  framesDecoded?: number | undefined;
+  fps?: number | undefined;
+  codec?: string | undefined;
   /**
    * What decodes it, like `ExternalDecoder` (the device's) or `libvpx`. Newer Chrome reports it
    * only to a page that captures media, so a desktop browser leaves it out.
    */
-  decoder?: string;
+  decoder?: string | undefined;
 };
 
 const number = (value: unknown) => (typeof value === 'number' ? value : undefined);
@@ -232,27 +186,15 @@ export const readStats = (stats: Iterable<Record<string, unknown>>): CameraStats
   if (!video) return {};
 
   const codec = all.find((stat) => stat.id === video.codecId);
-  const result: CameraStats = {};
-  const width = number(video.frameWidth);
-  const height = number(video.frameHeight);
-  const framesDecoded = number(video.framesDecoded);
-  const fps = number(video.framesPerSecond);
-  const mime = string(codec?.mimeType);
-  const decoder = string(video.decoderImplementation);
 
-  if (width !== undefined) result.width = width;
-
-  if (height !== undefined) result.height = height;
-
-  if (framesDecoded !== undefined) result.framesDecoded = framesDecoded;
-
-  if (fps !== undefined) result.fps = fps;
-
-  if (mime) result.codec = mime;
-
-  if (decoder) result.decoder = decoder;
-
-  return result;
+  return {
+    width: number(video.frameWidth),
+    height: number(video.frameHeight),
+    framesDecoded: number(video.framesDecoded),
+    fps: number(video.framesPerSecond),
+    codec: string(codec?.mimeType),
+    decoder: string(video.decoderImplementation),
+  };
 };
 
 export const cameraError = (state: CameraState | undefined) =>

@@ -13,6 +13,7 @@ import { SensorCard } from '../cards/SensorCard';
 import { Icon } from '../ui/Icon';
 import { CardIcon } from '../ui/OwnerIcon';
 import { climateReading } from './climate';
+import { ClimateStep } from './ClimateStep';
 import { stateText } from './entity';
 import { FanCard } from './FanCard';
 import { PlayPause } from './PlayPause';
@@ -68,25 +69,9 @@ const ClimateRow = ({ entity, icon, tab, onView }: TileProps) => {
         </button>
       </div>
       <div className="tile-controls">
-        <button
-          type="button"
-          className="round"
-          aria-label="Lower target"
-          disabled={off}
-          onClick={() => nudge(-1)}
-        >
-          <Icon name="minus" size={22} />
-        </button>
+        <ClimateStep by={-1} off={off} nudge={nudge} size={22} />
         <span className="tile-target">{target === undefined ? '' : `${target}°`}</span>
-        <button
-          type="button"
-          className="round"
-          aria-label="Raise target"
-          disabled={off}
-          onClick={() => nudge(1)}
-        >
-          <Icon name="plus" size={22} />
-        </button>
+        <ClimateStep by={1} off={off} nudge={nudge} size={22} />
       </div>
     </div>
   );

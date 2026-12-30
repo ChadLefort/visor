@@ -4,7 +4,6 @@ import {
   cameraFromPath,
   INITIAL_CAMERA,
   keepVideoFeedback,
-  parseCameraEvent,
   playBlocked,
   readStats,
   remoteCandidate,
@@ -137,20 +136,6 @@ describe('the camera page signalling', () => {
     expect(cameraFromPath('/frame/camera/camera.a%2F..')).toBeUndefined();
     expect(cameraFromPath('/frame/camera/%E0%A4%A')).toBeUndefined();
     expect(cameraFromPath('/frame/')).toBeUndefined();
-  });
-
-  test('checks session events and drops what is not one', () => {
-    expect(parseCameraEvent('answer', '{"answer":"v=0"}')).toEqual({
-      event: 'answer',
-      data: { answer: 'v=0' },
-    });
-    expect(parseCameraEvent('closed', '{"reason":"expired"}')).toEqual({
-      event: 'closed',
-      data: { reason: 'expired' },
-    });
-    expect(parseCameraEvent('answer', '{}')).toBeUndefined();
-    expect(parseCameraEvent('answer', 'not json')).toBeUndefined();
-    expect(parseCameraEvent('toString', '{}')).toBeUndefined();
   });
 
   test('gives a camera candidate without a media line the first one', () => {

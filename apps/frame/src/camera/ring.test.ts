@@ -4,7 +4,7 @@ import { cameraVariant } from '@visor/frame-shared/layout/cards';
 import { DEFAULT_FRAME_LAYOUT } from '@visor/frame-shared/wire/frame';
 import type { FrameLayout } from '@visor/frame-shared/wire/frame';
 
-import { cameraLabel, FRAME_CAMERA_EVENT_CASES, lastEventText, parseRing } from './ring';
+import { cameraLabel, FRAME_CAMERA_EVENT_CASES, lastEventText } from './ring';
 
 const DOOR = 'camera.front_gate_doorbell';
 
@@ -25,15 +25,6 @@ const layoutWith = (
 });
 
 describe('doorbell rings', () => {
-  test('reads a ring event and drops what is not one', () => {
-    expect(parseRing(`{"camera":"${DOOR}","at":"2026-11-12T20:00:00.000Z"}`)).toEqual({
-      camera: DOOR,
-      at: '2026-11-12T20:00:00.000Z',
-    });
-    expect(parseRing('{"camera":"light.porch","at":"x"}')).toBeUndefined();
-    expect(parseRing('not json')).toBeUndefined();
-  });
-
   test("names a camera by its card's title and icon, else Home Assistant's name and video", () => {
     const cameras = [{ id: DOOR, name: 'Front Gate Doorbell' }];
 

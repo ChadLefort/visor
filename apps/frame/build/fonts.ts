@@ -1,6 +1,6 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 
 /**
  * Makes the frame's fonts from the app's: Latin only, each variable font cut to the weights the
@@ -19,7 +19,7 @@ const ANDROID_TARGET = resolve(import.meta.dir, '../android/src/main/assets/font
 const LATIN =
   'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD';
 
-export const FRAME_FONTS = [
+const FRAME_FONTS = [
   { file: 'roboto.woff2', weights: '300:600' },
   { file: 'jetbrains-mono.woff2', weights: '400:500' },
 ] as const;
@@ -31,60 +31,50 @@ const ANDROID_FONTS = [
 
 const fonttools = (args: string[]) => Bun.$`uvx --from ${FONTTOOLS} ${args}`.quiet();
 
-const subset = (input: string, output: string, flavor: string[]) =>
-  fonttools([
-    'pyftsubset',
-    input,
-    `--unicodes=${LATIN}`,
-    '--layout-features=kern,liga,calt,tnum',
-    ...flavor,
-    `--output-file=${output}`,
-  ]);
+type Cut = { file: string; weights: string; target: string; android: boolean };
 
-const webFont = async (scratch: string, { file, weights }: (typeof FRAME_FONTS)[number]) => {
-  const instanced = join(scratch, `${file}.ttf`);
+const cut = async (scratch: string, { file, weights, target, android }: Cut) => {
+  const instanced = join(scratch, `${basename(target)}.ttf`);
 
   await fonttools([
     'fonttools',
     'varLib.instancer',
     join(SOURCE, file),
     `wght=${weights}`,
+    ...(android ? ['--static'] : []),
     '-o',
     instanced,
   ]);
-  await subset(instanced, join(TARGET, file), ['--flavor=woff2']);
-  console.log(`${file}: ${Bun.file(join(TARGET, file)).size} bytes`);
-};
-
-const androidFont = async (scratch: string, file: string, name: string, weight: number) => {
-  const instanced = join(scratch, `${name}-${weight}.ttf`);
-  const target = join(ANDROID_TARGET, `${name}-${weight}.ttf`);
-
   await fonttools([
-    'fonttools',
-    'varLib.instancer',
-    join(SOURCE, file),
-    `wght=${weight}`,
-    '--static',
-    '-o',
+    'pyftsubset',
     instanced,
+    `--unicodes=${LATIN}`,
+    '--layout-features=kern,liga,calt,tnum',
+    ...(android ? [] : ['--flavor=woff2']),
+    `--output-file=${target}`,
   ]);
-  await subset(instanced, target, []);
-  console.log(`${name}-${weight}.ttf: ${Bun.file(target).size} bytes`);
+  console.log(`${basename(target)}: ${Bun.file(target).size} bytes`);
 };
 
-const webFonts = (scratch: string) => FRAME_FONTS.map((font) => webFont(scratch, font));
+const webCuts = () =>
+  FRAME_FONTS.map((font): Cut => ({ ...font, target: join(TARGET, font.file), android: false }));
 
-const androidFonts = (scratch: string) =>
+const androidCuts = () =>
   ANDROID_FONTS.flatMap(({ file, name, weights }) =>
-    weights.map((weight) => androidFont(scratch, file, name, weight)),
+    weights.map((weight): Cut => {
+      const target = join(ANDROID_TARGET, `${name}-${weight}.ttf`);
+
+      return { file, weights: `${weight}`, target, android: true };
+    }),
   );
 
 if (import.meta.main) {
   const scratch = await mkdtemp(join(tmpdir(), 'visor-frame-fonts-'));
 
   try {
-    await Promise.all(process.argv[2] === 'android' ? androidFonts(scratch) : webFonts(scratch));
+    const cuts = process.argv[2] === 'android' ? androidCuts() : webCuts();
+
+    await Promise.all(cuts.map((font) => cut(scratch, font)));
   } finally {
     await rm(scratch, { recursive: true, force: true });
   }

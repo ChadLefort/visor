@@ -1,4 +1,4 @@
-import { FRAME_RING_EVENT } from '@visor/frame-shared/wire/camera';
+import { FRAME_RING_EVENT, FrameRingSchema } from '@visor/frame-shared/wire/camera';
 import {
   FRAME_SERVERS_EVENT,
   FRAME_STREAM,
@@ -8,26 +8,14 @@ import {
 } from '@visor/frame-shared/wire/frame';
 import type * as z from 'zod/mini';
 
-import { parseRing } from '../camera/ring';
+import { parsed } from './parsed';
 import type { FrameStore, SectionName, Sections } from './store';
 
 const STREAM_URL = framePath('stream');
 
 const SCHEMAS: { [N in SectionName]: z.ZodMiniType<Sections[N]> } = FrameStreamSchemas;
 
-const parseSection = <N extends SectionName>(name: N, data: string): Sections[N] | undefined => {
-  let json: unknown;
-
-  try {
-    json = JSON.parse(data);
-  } catch {
-    return undefined;
-  }
-
-  const result = SCHEMAS[name].safeParse(json);
-
-  return result.success ? result.data : undefined;
-};
+const parseSection = <N extends SectionName>(name: N, data: string) => parsed(SCHEMAS[name], data);
 
 const keepServers = (
   source: Pick<Source, 'addEventListener'>,
@@ -174,7 +162,8 @@ export const startStream = (store: FrameStore, deps: StreamDeps) => {
     keepServers(current, store, heard);
 
     current.addEventListener(FRAME_RING_EVENT, (event) => {
-      const ring = event instanceof MessageEvent ? parseRing(String(event.data)) : undefined;
+      const ring =
+        event instanceof MessageEvent ? parsed(FrameRingSchema, String(event.data)) : undefined;
 
       heard();
 
