@@ -19,9 +19,9 @@ import type { useFileEditor } from './useFileEditor';
 import type { useFilePreview } from './useFilePreview';
 import { useViewPreference } from './view-preferences';
 
-type FileConflictProps = { overwrite: () => void; reload: () => void; compare: () => void };
+type EditorProps = { editor: ReturnType<typeof useFileEditor> };
 
-const FileConflict: FC<FileConflictProps> = ({ overwrite, reload, compare }) => (
+const FileConflict: FC<EditorProps> = ({ editor: { overwrite, reload, compare } }) => (
   <span className="file-editor-conflict" role="alert">
     Changed on disk.
     <Button className="button button-quiet" onPress={overwrite}>
@@ -75,58 +75,31 @@ const PaneButtons: FC<PaneButtonsProps> = ({ pane }) => (
   </>
 );
 
-type SaveStatusProps = Pick<
-  ReturnType<typeof useFileEditor>,
-  'status' | 'save' | 'overwrite' | 'compare'
-> & {
-  reload: () => void;
-  readOnly: boolean;
-  large: boolean;
-  undoFiles: () => void;
-};
-
-const UndoFilesButton: FC<{ onPress: () => void }> = ({ onPress }) => (
-  <Button
-    className="button button-quiet"
-    aria-label="Undo that change in every file"
-    onPress={onPress}
-  >
-    Undo
-  </Button>
-);
-
-type SaveProblemsProps = Pick<SaveStatusProps, 'status' | 'overwrite' | 'reload' | 'compare'>;
-
-const SaveProblems: FC<SaveProblemsProps> = ({ status, overwrite, reload, compare }) => (
+const SaveProblems: FC<EditorProps> = ({ editor }) => (
   <>
-    {status.error && (
+    {editor.status.error && (
       <span className="file-editor-error" role="alert">
-        {status.error}
+        {editor.status.error}
       </span>
     )}
-    {status.changedOnDisk && status.review?.mode !== 'compare' && (
-      <FileConflict overwrite={overwrite} reload={reload} compare={compare} />
+    {editor.status.changedOnDisk && editor.status.review?.mode !== 'compare' && (
+      <FileConflict editor={editor} />
     )}
   </>
 );
 
-const SaveStatus: FC<SaveStatusProps> = ({
-  status,
-  save,
-  overwrite,
-  reload,
-  compare,
-  readOnly,
-  large,
-  undoFiles,
-}) => {
+const SaveStatus: FC<EditorProps> = ({ editor }) => {
+  const { session, status, save } = editor;
+  const { readOnly } = session;
   const autosave = useStore(editorSettings, (state) => state.autosave);
   const quiet = autosave === 'delay' && !readOnly && !status.error && !status.changedOnDisk;
 
   return (
     <>
       {readOnly && (
-        <span className="file-editor-read-only">{large ? 'Too big to edit' : 'Read-only'}</span>
+        <span className="file-editor-read-only">
+          {session.large ? 'Too big to edit' : 'Read-only'}
+        </span>
       )}
       {status.dirty && !quiet && <span className="file-editor-dirty">Unsaved</span>}
       {status.dirty && !readOnly && !quiet && (
@@ -134,8 +107,19 @@ const SaveStatus: FC<SaveStatusProps> = ({
           Save
         </Button>
       )}
-      {status.fileUndo && !readOnly && <UndoFilesButton onPress={undoFiles} />}
-      <SaveProblems status={status} overwrite={overwrite} reload={reload} compare={compare} />
+      {status.fileUndo && !readOnly && (
+        <Button
+          className="button button-quiet"
+          aria-label="Undo that change in every file"
+          onPress={() => {
+            void undoFileEdits(session);
+            session.view?.focus();
+          }}
+        >
+          Undo
+        </Button>
+      )}
+      <SaveProblems editor={editor} />
     </>
   );
 };
@@ -160,10 +144,7 @@ const SymbolMapToggle: FC<SymbolMapToggleProps> = ({ session }) => {
   );
 };
 
-type FileStatusLineProps = Pick<
-  ReturnType<typeof useFileEditor>,
-  'session' | 'status' | 'save' | 'overwrite' | 'reload' | 'compare'
-> & {
+type FileStatusLineProps = EditorProps & {
   pane: EditorPane;
   vim: boolean;
   folder: string;
@@ -171,51 +152,38 @@ type FileStatusLineProps = Pick<
 };
 
 export const FileStatusLine: FC<FileStatusLineProps> = ({
-  session,
-  status,
+  editor,
   vim,
   folder: directory,
   preview,
-  save,
-  overwrite,
-  reload,
-  compare,
   pane,
-}) => (
-  <div className="code-status">
-    {vim && <VimMode mode={status.prompt ?? status.mode} />}
-    <span className="code-status-path">{session.path}</span>
-    <PreviewToggle preview={preview} />
-    {!session.native && (
-      <IconButton label="Comment on this file" onPress={() => commentOnFile(session)}>
-        <MessageSquarePlus size={15} aria-hidden="true" />
-      </IconButton>
-    )}
-    <OpenInEditor external compact folder={directory} path={session.path} line={status.line} />
-    <SymbolMapToggle session={session} />
-    <PaneButtons pane={pane} />
-    <SaveStatus
-      status={status}
-      save={save}
-      overwrite={overwrite}
-      reload={() => void reload()}
-      compare={compare}
-      readOnly={session.readOnly}
-      large={session.large}
-      undoFiles={() => {
-        void undoFileEdits(session);
-        session.view?.focus();
-      }}
-    />
-    <span className="code-status-facts">
-      <span>{languageName(session.path)}</span>
-      <span>{status.indent}</span>
-      <span>{lineEndingText(session)}</span>
-      {/* oxlint-disable-next-line unicorn/text-encoding-identifier-case -- The encoding's name as the owner reads it. */}
-      <span>{session.encoding ?? 'UTF-8'}</span>
-    </span>
-    <span className="code-status-position">
-      <StatusPosition status={status} />
-    </span>
-  </div>
-);
+}) => {
+  const { session, status } = editor;
+
+  return (
+    <div className="code-status">
+      {vim && <VimMode mode={status.prompt ?? status.mode} />}
+      <span className="code-status-path">{session.path}</span>
+      <PreviewToggle preview={preview} />
+      {!session.native && (
+        <IconButton label="Comment on this file" onPress={() => commentOnFile(session)}>
+          <MessageSquarePlus size={15} aria-hidden="true" />
+        </IconButton>
+      )}
+      <OpenInEditor external compact folder={directory} path={session.path} line={status.line} />
+      <SymbolMapToggle session={session} />
+      <PaneButtons pane={pane} />
+      <SaveStatus editor={editor} />
+      <span className="code-status-facts">
+        <span>{languageName(session.path)}</span>
+        <span>{status.indent}</span>
+        <span>{lineEndingText(session)}</span>
+        {/* oxlint-disable-next-line unicorn/text-encoding-identifier-case -- The encoding's name as the owner reads it. */}
+        <span>{session.encoding ?? 'UTF-8'}</span>
+      </span>
+      <span className="code-status-position">
+        <StatusPosition status={status} />
+      </span>
+    </div>
+  );
+};

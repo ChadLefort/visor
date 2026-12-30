@@ -1,16 +1,16 @@
 import { expect, test } from 'bun:test';
 
 import { Text } from '@codemirror/state';
+import type { DocumentHighlight } from 'vscode-languageserver-protocol';
 
 import { highlightMarks } from './highlight-marks';
-import type { Highlight } from './highlight-marks';
 
 const at = (line: number, character: number) => ({ line, character });
 
 test('uses need another to show, and an empty one isn’t drawn', () => {
   const doc = Text.of(['one two one']);
 
-  const use = (from: number, to: number, kind?: number): Highlight => ({
+  const use = (from: number, to: number, kind?: DocumentHighlight['kind']): DocumentHighlight => ({
     range: { start: at(0, from), end: at(0, to) },
     kind,
   });

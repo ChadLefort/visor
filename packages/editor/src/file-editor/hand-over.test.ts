@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
-import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
-import { FakeEventSource } from '../testing/event-source.fixture';
+import { fakeStreams } from '../testing/event-source.fixture';
 import { draftKey, isDraftDirty } from './drafts';
 import { dropEdits, landEdits, readEdits, takeEdits } from './hand-over';
 import type { HeldEdits } from './hand-over';
@@ -10,16 +10,7 @@ import { openEditor } from './session.fixture';
 const PATH = 'notes.txt';
 const DISK = 'one\ntwo\n';
 
-const realEventSource = globalThis.EventSource;
-
-beforeEach(() => {
-  globalThis.EventSource = FakeEventSource as unknown as typeof EventSource;
-});
-
-afterEach(() => {
-  FakeEventSource.opened = [];
-  globalThis.EventSource = realEventSource;
-});
+fakeStreams();
 
 const open = (folder: string) => openEditor(folder, PATH, DISK);
 

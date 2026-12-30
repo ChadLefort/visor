@@ -4,7 +4,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { LSPClient, Transport } from '@codemirror/lsp-client';
-import type { InlayHint } from '@visor/editor/testing/lsp/hint-decorations.ts';
 import { hintLabel } from '@visor/editor/testing/lsp/hint-label.ts';
 import { SessionClient } from '@visor/editor/testing/lsp/session-client.ts';
 import { fileEditsOf } from '@visor/editor/testing/lsp/workspace-edit.ts';
@@ -150,7 +149,9 @@ const ask = <Reply>(method: string, params: object) =>
 const wholeFile = { start: { line: 0, character: 0 }, end: { line: 30, character: 0 } };
 
 test('inlay hints come once the server’s been given its settings, in both languages', async () => {
-  const hints = await ask<InlayHint[] | null>('textDocument/inlayHint', {
+  type Hints = Parameters<typeof hintLabel>[0][] | null;
+
+  const hints = await ask<Hints>('textDocument/inlayHint', {
     textDocument: fileAt('src/app.ts'),
     range: wholeFile,
   });
@@ -161,7 +162,7 @@ test('inlay hints come once the server’s been given its settings, in both lang
   expect(labels).not.toContain('values:');
   expect(labels).toContain(': number');
 
-  const script = await ask<InlayHint[] | null>('textDocument/inlayHint', {
+  const script = await ask<Hints>('textDocument/inlayHint', {
     textDocument: fileAt('src/script.js'),
     range: wholeFile,
   });

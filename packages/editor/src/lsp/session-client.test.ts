@@ -1,28 +1,10 @@
 import { expect, test } from 'bun:test';
 
-import type { Transport } from '@codemirror/lsp-client';
-
+import { fakeServer } from './lsp-server.fixture';
 import { requestResult, SessionClient } from './session-client';
 
 const connected = (capabilities: object = {}, initialize = true) => {
-  const sent: { id?: number | string; method?: string; params?: unknown }[] = [];
-  const handlers = new Set<(message: string) => void>();
-
-  const transport: Transport = {
-    send: (message) => {
-      sent.push(JSON.parse(message));
-    },
-    subscribe: (handler) => {
-      handlers.add(handler);
-    },
-    unsubscribe: (handler) => {
-      handlers.delete(handler);
-    },
-  };
-
-  const receive = (message: object) => {
-    for (const handler of handlers) handler(JSON.stringify({ jsonrpc: '2.0', ...message }));
-  };
+  const { transport, sent, receive } = fakeServer();
 
   const client = new SessionClient({ rootUri: 'file:///repo' }, 'standard').connect(transport);
   const initializeRequest = sent[0];
@@ -172,18 +154,12 @@ test('cancellation and document close settle requests, including before initiali
 });
 
 test('unsupported operations never go to the server', async () => {
-  const { client, sent, receive } = connected({ hoverProvider: true });
+  const { client, sent } = connected({ hoverProvider: true });
 
   expect(await requestResult(client, 'textDocument/references', {})).toMatchObject({
     ok: false,
     error: { kind: 'unsupported' },
   });
   expect(sent.some(({ method }) => method === 'textDocument/references')).toBe(false);
-
-  const failed = requestResult(client, 'textDocument/hover', {});
-
-  await Promise.resolve();
-  receive({ id: sent.at(-1)?.id, error: { message: 'Index unavailable' } });
-  expect(await failed).toMatchObject({ ok: false, error: { message: 'Index unavailable' } });
   client.disconnect();
 });

@@ -1,4 +1,6 @@
-import type { FileEdits, TextEdit } from '../file-editor/text-edits';
+import type { TextEdit } from 'vscode-languageserver-protocol';
+
+import type { FileEdits } from '../file-editor/text-edits';
 import { relativePath } from './uri';
 
 type DocumentChange = { kind?: string; textDocument?: { uri: string }; edits?: TextEdit[] };

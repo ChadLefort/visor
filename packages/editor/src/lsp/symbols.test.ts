@@ -1,13 +1,15 @@
 import { expect, test } from 'bun:test';
 
+import type { DocumentSymbol } from 'vscode-languageserver-protocol';
+
 import { fileSymbolRows, projectSymbolRows } from './symbols';
-import type { DocumentSymbol, ProjectSymbol } from './symbols';
+import type { ProjectSymbol } from './symbols';
 
 const at = (line: number, character: number) => ({ line, character });
 
 const symbol = (
   name: string,
-  kind: number,
+  kind: DocumentSymbol['kind'],
   selection: [number, number, number, number],
   range = selection,
   children?: DocumentSymbol[],

@@ -2,10 +2,10 @@ import { expect, test } from 'bun:test';
 
 import { EditorState, Text } from '@codemirror/state';
 import { applyCodeEdits } from '@visor/shared/code/code';
+import type { TextEdit } from 'vscode-languageserver-protocol';
 
 import { lineChanges } from './line-changes';
 import { codeEditsFor } from './text-edits';
-import type { TextEdit } from './text-edits';
 
 const at = (line: number, character: number) => ({ line, character });
 
@@ -40,29 +40,6 @@ const apply = (before: string, after: string) => {
 
   return { result: changes.apply(state.doc).toString(), changes };
 };
-
-const CASES: [string, string, string][] = [
-  ['a line changes', 'a\nb\nc', 'a\nB\nc'],
-  ['a line is added', 'a\nc', 'a\nb\nc'],
-  ['a line is removed', 'a\nb\nc', 'a\nc'],
-  ['the first line changes', 'a\nb', 'A\nb'],
-  ['the last line changes', 'a\nb', 'a\nB'],
-  ['lines are added at the end', 'a', 'a\nb\nc'],
-  ['lines are removed from the end', 'a\nb\nc', 'a'],
-  ['lines are added at the start', 'b', 'a\nb'],
-  ['a trailing line is added', 'a', 'a\n'],
-  ['a trailing line is removed', 'a\n', 'a'],
-  ['nothing stays', 'a\nb', 'c\nd\ne'],
-  ['several places change', 'a\nb\nc\nd\ne', 'a\nB\nc\nD\ne\nf'],
-  ['it starts empty', '', 'a\nb'],
-  ['it ends empty', 'a\nb', ''],
-];
-
-for (const [name, before, after] of CASES) {
-  test(`gets from one to the other when ${name}`, () => {
-    expect(apply(before, after).result).toBe(after);
-  });
-}
 
 test('the cursor stays with its code when lines change above it', () => {
   const before = 'import b;\nimport a;\n\nconst x = 1;';

@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 
 import { EditorState, Text } from '@codemirror/state';
+import { quickly } from '@visor/shared/time/quickly.fixture';
 
 import { changeAt, changeFrom, findChanges, headLineOf, markLine, revertChange } from './changes';
 import type { GitChange } from './changes';
@@ -40,12 +41,10 @@ test('keeps separate changes apart, however far apart they are', () => {
 test('too many differences read as one change, not a stall', () => {
   const head = Array.from({ length: 5000 }, (_, index) => `old ${index}`);
   const now = Array.from({ length: 5000 }, (_, index) => `new ${index}`);
-  const started = performance.now();
 
-  expect(findChanges(['same', ...head, 'end'], ['same', ...now, 'end'])).toEqual([
+  expect(quickly(() => findChanges(['same', ...head, 'end'], ['same', ...now, 'end']))).toEqual([
     { kind: 'changed', first: 2, last: 5001, at: 1, old: head },
   ]);
-  expect(performance.now() - started).toBeLessThan(2000);
 });
 
 const revertAll = (text: string, changes: readonly GitChange[]) => {

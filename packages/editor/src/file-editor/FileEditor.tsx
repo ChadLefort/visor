@@ -74,12 +74,8 @@ const FileEditor: FC<FileEditorProps> = ({ readOnly = false, ...props }) => {
   const vim = useVimPreference();
   const { theme } = useSyntaxTheme();
 
-  const { host, session, status, save, overwrite, reload, compare } = useFileEditor({
-    ...props,
-    theme,
-    vim,
-    readOnly,
-  });
+  const editor = useFileEditor({ ...props, theme, vim, readOnly });
+  const { host, session, status, save } = editor;
 
   const { path } = props.file;
   const mode = status.prompt ?? status.mode;
@@ -113,15 +109,10 @@ const FileEditor: FC<FileEditorProps> = ({ readOnly = false, ...props }) => {
       <FileReviewRegions session={session} status={status} />
       <WhichKey entries={whichKeys(status)} />
       <FileStatusLine
-        session={session}
-        status={status}
+        editor={editor}
         vim={vim}
         folder={props.directory}
         preview={preview}
-        save={save}
-        overwrite={overwrite}
-        reload={reload}
-        compare={compare}
         pane={pane}
       />
       {savingAs && <SaveAsDialog session={session} onClose={() => setSavingAs(false)} />}

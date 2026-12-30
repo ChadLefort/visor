@@ -5,6 +5,7 @@ import { command, status } from './file-editor-page.fixture';
 import {
   actions,
   AGENT,
+  agentEdits,
   bar,
   button,
   doc,
@@ -155,8 +156,7 @@ test('a file deleted while showing changes stays, says so and can be restored', 
 }) => {
   const disk = await openReview();
 
-  disk.agentWrites(AGENT);
-  await expect(bar(page)).toContainText('2 changes');
+  await agentEdits(page, disk);
 
   const trees = disk.counts.trees;
 
@@ -186,8 +186,7 @@ test('a deleted file is still deleted after going to another tab and back', asyn
   await showFile(page, OTHER, 'other\n');
   await showFile(page, PATH, 'const first');
 
-  disk.agentWrites(AGENT);
-  await expect(bar(page)).toContainText('2 changes');
+  await agentEdits(page, disk);
   disk.agentDeletes();
   await expect(bar(page)).toContainText('Deleted on disk');
 
@@ -221,8 +220,7 @@ test('a deleted file with unsaved edits saves back on the next save', async ({
 test('a deleted file coming back goes back to following the disk', async ({ page, openReview }) => {
   const disk = await openReview();
 
-  disk.agentWrites(AGENT);
-  await expect(bar(page)).toContainText('2 changes');
+  await agentEdits(page, disk);
   disk.agentDeletes();
   await expect(bar(page)).toContainText('Deleted on disk');
 
@@ -234,8 +232,7 @@ test('a deleted file coming back goes back to following the disk', async ({ page
 test('Close on a deleted file lets go of it', async ({ page, openReview }) => {
   const disk = await openReview();
 
-  disk.agentWrites(AGENT);
-  await expect(bar(page)).toContainText('2 changes');
+  await agentEdits(page, disk);
   disk.agentDeletes();
   await expect(bar(page)).toContainText('Deleted on disk');
   await button(page, 'Close').click();

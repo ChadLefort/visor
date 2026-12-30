@@ -1,9 +1,9 @@
 import { expect, test } from 'bun:test';
 
 import { Text } from '@codemirror/state';
+import type { InlayHint } from 'vscode-languageserver-protocol';
 
 import { hintDecorations } from './hint-decorations';
-import type { InlayHint } from './hint-decorations';
 
 const at = (line: number, character: number) => ({ line, character });
 

@@ -3,8 +3,8 @@ import type { EditorView } from '@codemirror/view';
 import * as z from 'zod/mini';
 
 import type { PlaceRow } from '../file-editor/file-opener';
+import { askAtCursor } from './at-cursor';
 import { NO_SERVER } from './language';
-import { stillAt } from './position';
 import { requestResult } from './session-client';
 import { placeRow } from './symbols';
 import { relativePath } from './uri';
@@ -68,27 +68,9 @@ const callRows = (found: unknown[], directory: string, direction: CallDirection)
   );
 
 export const callItemHere = async (view: EditorView, directory: string) => {
-  const plugin = LSPPlugin.get(view);
+  const found = await askAtCursor<CallItem[] | null>(view, 'textDocument/prepareCallHierarchy');
 
-  if (!plugin) return NO_SERVER;
-
-  const { doc } = view.state;
-  const pos = view.state.selection.main.head;
-
-  plugin.client.sync();
-
-  const found = await requestResult<unknown, CallItem[] | null>(
-    plugin.client,
-    'textDocument/prepareCallHierarchy',
-    {
-      textDocument: { uri: plugin.uri },
-      position: plugin.toPosition(pos),
-    },
-  );
-
-  if (!stillAt(view, doc, pos)) return undefined;
-
-  if (!found.ok) return found.error.message;
+  if (!found || typeof found === 'string') return found;
 
   const [item] = found.value ?? [];
 
@@ -109,7 +91,7 @@ export const findCalls = async (
 
   plugin.client.sync();
 
-  const found = await requestResult<unknown, unknown[] | null>(
+  const found = await requestResult<unknown[] | null>(
     plugin.client,
     `callHierarchy/${direction}Calls`,
     { item },

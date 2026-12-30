@@ -121,14 +121,14 @@ const failureOf = (error: unknown) =>
         { cause: error },
       );
 
-export const requestResult = async <Params, Result>(
+export const requestResult = async <Result>(
   client: Pick<SessionClient, 'request'>,
   method: string,
-  params: Params,
+  params: unknown,
   options?: RequestOptions,
 ): Promise<LspResult<Result>> => {
   try {
-    const value = await client.request<Params, Result>(method, params, options);
+    const value = await client.request<unknown, Result>(method, params, options);
 
     return { ok: true, value };
   } catch (error) {

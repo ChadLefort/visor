@@ -136,11 +136,7 @@ class CopilotFile {
 
     this.asking = params;
 
-    const reply = await requestResult<typeof params, unknown>(
-      client,
-      'textDocument/inlineCompletion',
-      params,
-    );
+    const reply = await requestResult(client, 'textDocument/inlineCompletion', params);
 
     if (this.asking === params) this.asking = undefined;
 

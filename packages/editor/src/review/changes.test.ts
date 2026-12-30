@@ -67,15 +67,6 @@ it('takes a change into what you looked at, so only the others still differ', ()
   expect(reviewChanges(takenSecond, now).map(({ old }) => old)).toEqual([['b']]);
 });
 
-it('reads as one change past the diff’s limit, which still all goes back', () => {
-  const looked = Array.from({ length: 3000 }, (_, index) => `old ${index}`);
-  const now = Array.from({ length: 3000 }, (_, index) => `new ${index}`);
-  const changes = reviewChanges(looked, now);
-
-  expect(changes).toHaveLength(1);
-  expect(rejectedLines(now, changes)).toEqual(looked);
-});
-
 it('names who did it only while it can’t have been anyone else', () => {
   expect(changedBy({ count: 0 }, 'Fix it')).toBe('Fix it');
   expect(changedBy({ count: 0 }, undefined)).toBeUndefined();

@@ -2,25 +2,17 @@ import { afterEach, expect, test, vi } from 'bun:test';
 
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { FakeEventSource } from '../testing/event-source.fixture';
+import { FakeEventSource, fakeStreams } from '../testing/event-source.fixture';
 import { NO_SERVER } from './language';
+import { answerPosts } from './lsp-backend.fixture';
+import type { LspMessage } from './lsp-server.fixture';
 import { requestResult } from './session-client';
 import { holdLspClient, stopLspServer } from './sessions';
 import { explainNoServer } from './status';
 
-const realFetch = globalThis.fetch;
-const realEventSource = globalThis.EventSource;
-
-const fakeServers = () => {
-  vi.useFakeTimers();
-  globalThis.fetch = (async () => Response.json({ ok: true })) as unknown as typeof fetch;
-  FakeEventSource.opened = [];
-  globalThis.EventSource = FakeEventSource as unknown as typeof EventSource;
-};
+fakeStreams();
 
 afterEach(() => {
-  globalThis.fetch = realFetch;
-  globalThis.EventSource = realEventSource;
   vi.useRealTimers();
 });
 
@@ -28,7 +20,7 @@ const noop = () => {};
 const MINUTES = 60_000;
 
 test('a server outlasts tab switches, and stops once nothing has used it for a while', () => {
-  fakeServers();
+  vi.useFakeTimers();
 
   const first = holdLspClient('/idle', noop, 'typescript');
   const [source] = FakeEventSource.opened;
@@ -60,7 +52,7 @@ test('a server outlasts tab switches, and stops once nothing has used it for a w
 });
 
 test('files using a server hear when it stops, and the next one starts another', () => {
-  fakeServers();
+  vi.useFakeTimers();
 
   let stopped = 0;
 
@@ -76,7 +68,7 @@ test('files using a server hear when it stops, and the next one starts another',
 });
 
 test('an old server’s idle timer leaves its replacement alone', () => {
-  fakeServers();
+  vi.useFakeTimers();
 
   holdLspClient('/replaced', noop, 'typescript').release();
   FakeEventSource.opened[0]?.emit('error');
@@ -95,7 +87,7 @@ test('an old server’s idle timer leaves its replacement alone', () => {
 });
 
 test('each language has its own server, and the backend ending one reaches its files', () => {
-  fakeServers();
+  vi.useFakeTimers();
 
   let stopped = 0;
 
@@ -112,7 +104,7 @@ test('each language has its own server, and the backend ending one reaches its f
 });
 
 test('a language with no server stays quiet until asked, then says why', () => {
-  fakeServers();
+  vi.useFakeTimers();
 
   const reason = 'No Rust language server found. Install rust-analyzer.';
 
@@ -138,7 +130,7 @@ test('a language with no server stays quiet until asked, then says why', () => {
 });
 
 test('a session that ends during startup never reconnects from its resolved transport', async () => {
-  fakeServers();
+  vi.useFakeTimers();
 
   const held = holdLspClient('/startup-race', noop, 'typescript');
   const source = FakeEventSource.opened[0];
@@ -150,35 +142,11 @@ test('a session that ends during startup never reconnects from its resolved tran
 });
 
 test('negotiates background diagnostic refresh and acknowledges it across the session', async () => {
-  const sent: {
-    jsonrpc?: string;
-    id?: string | number;
-    method?: string;
-    params?: { capabilities?: { workspace?: { diagnostics?: { refreshSupport?: boolean } } } };
-    result?: unknown;
-  }[] = [];
-
-  globalThis.EventSource = FakeEventSource as unknown as typeof EventSource;
-  globalThis.fetch = (async (_path: unknown, options: RequestInit) => {
-    const message = JSON.parse(
-      JSON.parse(typeof options.body === 'string' ? options.body : '').message,
-    );
-
-    sent.push(message);
-
-    if (message.method === 'initialize') {
-      source?.emit(
-        'message',
-        JSON.stringify({
-          jsonrpc: '2.0',
-          id: message.id,
-          result: { capabilities: { diagnosticProvider: {} } },
-        }),
-      );
+  const sent = answerPosts<
+    LspMessage & {
+      params?: { capabilities?: { workspace?: { diagnostics?: { refreshSupport?: boolean } } } };
     }
-
-    return Response.json({ ok: true });
-  }) as unknown as typeof fetch;
+  >(() => ({ capabilities: { diagnosticProvider: {} } }));
 
   const held = holdLspClient('/background-refresh', noop, 'typescript');
   const source = FakeEventSource.opened.at(-1);
@@ -225,34 +193,25 @@ test('negotiates background diagnostic refresh and acknowledges it across the se
 });
 
 test('negotiates the editor providers before gating their requests', async () => {
-  globalThis.EventSource = FakeEventSource as unknown as typeof EventSource;
-  globalThis.fetch = (async (_path: unknown, options: RequestInit) => {
-    const message = JSON.parse(
-      JSON.parse(typeof options.body === 'string' ? options.body : '').message,
-    );
+  type Capabilities = Record<'textDocument' | 'workspace', Record<string, unknown> | undefined>;
 
-    if (message.id !== undefined) {
-      const text = message.params?.capabilities?.textDocument ?? {};
-      const workspace = message.params?.capabilities?.workspace ?? {};
+  answerPosts<{ method?: string; params?: { capabilities?: Capabilities } }>(
+    ({ method, params }) => {
+      const { textDocument, workspace } = params?.capabilities ?? {};
 
-      const result =
-        message.method === 'initialize'
-          ? {
-              capabilities: {
-                documentHighlightProvider: Boolean(text.documentHighlight),
-                inlayHintProvider: Boolean(text.inlayHint),
-                callHierarchyProvider: Boolean(text.callHierarchy),
-                selectionRangeProvider: Boolean(text.selectionRange),
-                workspaceSymbolProvider: Boolean(workspace.symbol),
-              },
-            }
-          : message.method;
-
-      source?.emit('message', JSON.stringify({ jsonrpc: '2.0', id: message.id, result }));
-    }
-
-    return Response.json({ ok: true });
-  }) as unknown as typeof fetch;
+      return method === 'initialize'
+        ? {
+            capabilities: {
+              documentHighlightProvider: Boolean(textDocument?.documentHighlight),
+              inlayHintProvider: Boolean(textDocument?.inlayHint),
+              callHierarchyProvider: Boolean(textDocument?.callHierarchy),
+              selectionRangeProvider: Boolean(textDocument?.selectionRange),
+              workspaceSymbolProvider: Boolean(workspace?.symbol),
+            },
+          }
+        : method;
+    },
+  );
 
   const held = holdLspClient('/provider-negotiation', noop, 'typescript');
   const source = FakeEventSource.opened.at(-1);

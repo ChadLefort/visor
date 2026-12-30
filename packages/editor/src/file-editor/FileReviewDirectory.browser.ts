@@ -1,6 +1,7 @@
 import { status } from './file-editor-page.fixture';
 import {
   AGENT,
+  agentEdits,
   bar,
   button,
   doc,
@@ -67,8 +68,7 @@ test('what you last looked at outlasts a reload, until you accept it', async ({
 test('with editing off, changes show and there’s no Reject', async ({ page, openReview }) => {
   const disk = await openReview('?read-only');
 
-  disk.agentWrites(AGENT);
-  await expect(bar(page)).toContainText('2 changes');
+  await agentEdits(page, disk);
   await expect(olds(page)).toHaveCount(2);
   expect(await doc(page)).toBe(AGENT);
 

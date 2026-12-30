@@ -3,12 +3,13 @@ import type { Text } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 import type { Command } from '@visor/ui/commands/registry';
 import { ChevronsLeftRight, ChevronsRightLeft } from 'lucide-react';
+import type { SelectionRange } from 'vscode-languageserver-protocol';
 
 import { requestResult } from '../lsp/session-client';
 import { EXPAND_SELECTION, SHRINK_SELECTION } from '../tab-commands';
 import { leaveVisual, selectingLines } from '../vim/file-editor-vim';
 import { largerSpan, serverSpans, smallerSpan, syntaxSpans } from './selection-steps';
-import type { ServerRange, Span } from './selection-steps';
+import type { Span } from './selection-steps';
 import type { FileSession } from './session';
 
 type Steps = { doc: Text; origin: number; spans: Span[] };
@@ -26,7 +27,7 @@ const askServer = async (view: EditorView, at: number) => {
 
   plugin.client.sync();
 
-  const result = await requestResult<unknown, ServerRange[] | null>(
+  const result = await requestResult<SelectionRange[] | null>(
     plugin.client,
     'textDocument/selectionRange',
     {

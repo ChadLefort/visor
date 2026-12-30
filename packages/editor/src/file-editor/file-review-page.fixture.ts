@@ -215,6 +215,12 @@ export const marked = (page: Page) => page.locator('.cm-review-line');
 
 export const actions = (page: Page) => page.locator('.file-review-actions');
 
+export const agentEdits = async (page: Page, disk: ReviewDisk) => {
+  disk.agentWrites(AGENT);
+  await expect(bar(page)).toContainText('2 changes');
+  await expect(actions(page)).toHaveCount(2);
+};
+
 export const button = (page: Page, label: string) =>
   page.locator('.file-editor').getByRole('button', { name: label, exact: true });
 

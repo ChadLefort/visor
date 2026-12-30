@@ -1,14 +1,6 @@
-import {
-  clampSidebarWidth,
-  navigationWidthFor,
-  SIDEBAR_LIMITS,
-  treeWidthOf,
-} from '@visor/shared/appearance/sidebar-widths';
+import { SIDEBAR_LIMITS, treeWidthOf } from '@visor/shared/appearance/sidebar-widths';
 import { useRef, useState } from 'react';
 import type { FC, KeyboardEvent, PointerEvent } from 'react';
-
-const clampWidth = (width: number) =>
-  treeWidthOf(clampSidebarWidth('navigation', navigationWidthFor(width)));
 
 type Divider = {
   label: string;
@@ -44,22 +36,14 @@ const keyStep = (axis: Divider['axis'], key: string) =>
 const placeOn = (axis: Divider['axis'], { clientX, clientY }: PointerEvent<HTMLDivElement>) =>
   axis === 'x' ? clientX : clientY;
 
-const useDividerResize = ({
-  width,
-  onResize,
-  onResizeEnd,
-  divider = FILE_TREE,
-}: TreeResizeProps) => {
+const useDividerResize = ({ width, onResize, onResizeEnd, divider }: Required<TreeResizeProps>) => {
   const drag = useRef<{ x: number; width: number; moved: boolean }>(undefined);
   const [dragging, setDragging] = useState(false);
   const { min, max, axis, perPixel } = divider;
 
-  const clamp = (next: number) =>
-    divider === FILE_TREE ? clampWidth(next) : Math.min(Math.max(next, min), max);
+  const clamp = (next: number) => Math.min(Math.max(next, min), max);
 
-  const place = (event: PointerEvent<HTMLDivElement>) => placeOn(axis, event);
-
-  const end = (event: PointerEvent<HTMLDivElement>) => {
+  const end = () => {
     if (!drag.current) return;
 
     const moved = drag.current.moved;
@@ -68,24 +52,22 @@ const useDividerResize = ({
     setDragging(false);
 
     if (moved) onResizeEnd();
-
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    }
   };
 
   return {
     dragging,
     onPointerDown: (event: PointerEvent<HTMLDivElement>) => {
-      drag.current = { x: place(event), width, moved: false };
+      drag.current = { x: placeOn(axis, event), width, moved: false };
       setDragging(true);
       event.currentTarget.setPointerCapture(event.pointerId);
     },
     onPointerMove: (event: PointerEvent<HTMLDivElement>) => {
-      if (!drag.current || (!drag.current.moved && place(event) === drag.current.x)) return;
+      const at = placeOn(axis, event);
+
+      if (!drag.current || (!drag.current.moved && at === drag.current.x)) return;
 
       drag.current.moved = true;
-      onResize(clamp(drag.current.width + (place(event) - drag.current.x) * perPixel()));
+      onResize(clamp(drag.current.width + (at - drag.current.x) * perPixel()));
     },
     onPointerUp: end,
     onPointerCancel: end,

@@ -5,31 +5,19 @@ import { LSPPlugin } from '@codemirror/lsp-client';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { stopLspServer } from '../lsp/sessions';
-import { FakeEventSource } from '../testing/event-source.fixture';
+import { FakeEventSource, fakeStreams } from '../testing/event-source.fixture';
 import { openEditor } from './session.fixture';
-
-const realEventSource = globalThis.EventSource;
-const realFetch = globalThis.fetch;
 
 afterEach(() => {
   stopLspServer('/wake-edit', 'typescript');
-  FakeEventSource.opened = [];
-  globalThis.EventSource = realEventSource;
-  globalThis.fetch = realFetch;
 });
 
-const stubBackend = () => {
-  FakeEventSource.opened = [];
-  globalThis.EventSource = FakeEventSource as unknown as typeof EventSource;
-  globalThis.fetch = (async () => Response.json({ ok: true })) as unknown as typeof fetch;
-};
+fakeStreams();
 
 const sourcesFor = (language: string) =>
   FakeEventSource.opened.filter((source) => source.language === language);
 
 test('the language server attaches, and an edit brings it back after an idle stop', async () => {
-  stubBackend();
-
   const session = openEditor('/wake-edit', 'app.ts');
 
   await eventually(() => sourcesFor('typescript').length === 1);

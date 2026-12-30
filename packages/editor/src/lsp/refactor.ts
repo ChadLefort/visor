@@ -1,7 +1,7 @@
 import { LSPPlugin } from '@codemirror/lsp-client';
 import type { EditorView } from '@codemirror/view';
+import type { Range } from 'vscode-languageserver-protocol';
 
-import type { TextEdit } from '../file-editor/text-edits';
 import { pushedDiagnostics } from './diagnostics';
 import type { ServerDiagnostic } from './diagnostics';
 import { NO_SERVER } from './language';
@@ -16,7 +16,7 @@ const place = (plugin: LSPPlugin) => ({
   position: plugin.toPosition(plugin.view.state.selection.main.head),
 });
 
-type Prepared = { placeholder?: string; range?: TextEdit['range'] };
+type Prepared = { placeholder?: string; range?: Range };
 
 const describeFailure = (failure: unknown, otherwise: string) =>
   failure instanceof Error && failure.message ? failure.message : otherwise;
@@ -92,7 +92,7 @@ export const codeActions = async (view: EditorView, directory: string) => {
 
   plugin.client.sync();
 
-  const pulled = await requestResult<unknown, { items?: ServerDiagnostic[] }>(
+  const pulled = await requestResult<{ items?: ServerDiagnostic[] }>(
     plugin.client,
     'textDocument/diagnostic',
     { textDocument },
@@ -107,7 +107,7 @@ export const codeActions = async (view: EditorView, directory: string) => {
   );
 
   const ask = (context: object) =>
-    requestResult<unknown, CodeAction[] | null>(plugin.client, 'textDocument/codeAction', {
+    requestResult<CodeAction[] | null>(plugin.client, 'textDocument/codeAction', {
       textDocument,
       range,
       context,
@@ -143,7 +143,7 @@ export const organizeImportsEdits = async (view: EditorView, directory: string) 
 
   plugin.client.sync();
 
-  const result = await requestResult<unknown, CodeAction[] | null>(
+  const result = await requestResult<CodeAction[] | null>(
     plugin.client,
     'textDocument/codeAction',
     {
@@ -168,7 +168,7 @@ export const fileMoveEdits = async (directory: string, moves: { from: string; to
   const held = holdLspClient(directory, () => {}, 'typescript');
 
   try {
-    const result = await requestResult<unknown, WorkspaceEdit | null>(
+    const result = await requestResult<WorkspaceEdit | null>(
       held.client,
       'workspace/willRenameFiles',
       {

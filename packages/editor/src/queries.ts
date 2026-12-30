@@ -23,8 +23,16 @@ import type {
 import { editorApiPath } from '@visor/shared/code/paths';
 import { post, request } from '@visor/ui/api';
 import { currentSyntaxTheme } from '@visor/ui/themes/syntax';
+import type * as z from 'zod/mini';
 
 const params = (values: Record<string, string>) => new URLSearchParams(values).toString();
+
+const read = <T>(
+  name: Parameters<typeof editorApiPath>[0],
+  values: Record<string, string>,
+  schema: z.core.$ZodType<T>,
+  signal?: AbortSignal,
+) => request(`${editorApiPath(name)}?${params(values)}`, schema, { signal });
 
 export const codeKeys = {
   folders: ['code', 'folders'],
@@ -45,10 +53,7 @@ export const codeDirectoriesOptions = queryOptions({
 export const codeTreeOptions = (directory: string) =>
   queryOptions({
     queryKey: codeKeys.tree(directory),
-    queryFn: ({ signal }) =>
-      request(`${editorApiPath('tree')}?${params({ folder: directory })}`, CodeTreeSchema, {
-        signal,
-      }),
+    queryFn: ({ signal }) => read('tree', { folder: directory }, CodeTreeSchema, signal),
     retry: false,
   });
 
@@ -71,12 +76,11 @@ export const codeSearchOptions = (
   queryOptions({
     queryKey: [...codeKeys.searches(directory), mode, q, options],
     queryFn: ({ signal }) =>
-      request(
-        `${editorApiPath('search')}?${params({ folder: directory, mode, q, ...grepParams(options) })}`,
+      read(
+        'search',
+        { folder: directory, mode, q, ...grepParams(options) },
         CodeSearchSchema,
-        {
-          signal,
-        },
+        signal,
       ),
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[2] === directory ? previous : undefined,
@@ -85,11 +89,7 @@ export const codeSearchOptions = (
   });
 
 const readCodeFile = (directory: string, path: string, signal: AbortSignal, theme?: SyntaxTheme) =>
-  request(
-    `${editorApiPath('file')}?${params({ folder: directory, path, ...(theme ? { theme } : {}) })}`,
-    CodeFileSchema,
-    { signal },
-  );
+  read('file', { folder: directory, path, ...(theme ? { theme } : {}) }, CodeFileSchema, signal);
 
 export const codeFileOptions = (directory: string, path: string) =>
   queryOptions({
@@ -121,35 +121,20 @@ export const shownCodeFileOptions = (directory: string, path: string) =>
 export const codeLargeFileOptions = (directory: string, path: string, stamp: string) =>
   queryOptions({
     queryKey: ['code', 'large-file', directory, path, stamp],
-    queryFn: ({ signal }) =>
-      request(
-        `${editorApiPath('largeFile')}?${params({ folder: directory, path })}`,
-        CodeFileSchema,
-        {
-          signal,
-        },
-      ),
+    queryFn: ({ signal }) => read('largeFile', { folder: directory, path }, CodeFileSchema, signal),
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: 0,
     retry: false,
   });
 
 export const readCodeHead = (directory: string, path: string, signal: AbortSignal) =>
-  request(`${editorApiPath('head')}?${params({ folder: directory, path })}`, CodeHeadSchema, {
-    signal,
-  });
+  read('head', { folder: directory, path }, CodeHeadSchema, signal);
 
 export const readCodeBlame = (directory: string, path: string, line: number) =>
-  request(
-    `${editorApiPath('blame')}?${params({ folder: directory, path, line: String(line) })}`,
-    CodeBlameSchema,
-  );
+  read('blame', { folder: directory, path, line: String(line) }, CodeBlameSchema);
 
 export const readCodeEditorConfig = (directory: string, path: string) =>
-  request(
-    `${editorApiPath('editorConfig')}?${params({ folder: directory, path })}`,
-    CodeEditorConfigSchema,
-  );
+  read('editorConfig', { folder: directory, path }, CodeEditorConfigSchema);
 
 export const saveCodeFile = (save: CodeFileSaveRequest) =>
   post(editorApiPath('file'), CodeTextFileSchema, save);

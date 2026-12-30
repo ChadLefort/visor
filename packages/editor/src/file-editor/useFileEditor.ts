@@ -180,7 +180,7 @@ export const useFileEditor = (options: Options) => {
       void overwriteFile(session);
       session.view?.focus();
     },
-    reload,
+    reload: () => void reload(),
     compare: () => {
       void startCompare(session);
       session.view?.focus();

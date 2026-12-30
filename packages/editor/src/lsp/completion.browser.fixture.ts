@@ -9,11 +9,10 @@ import { EditorView } from '@codemirror/view';
 import { getCM, Vim, vim } from '@replit/codemirror-vim';
 
 import { lspExtension } from './file-editor-lsp';
+import { fakeServer } from './lsp-server.fixture';
 import { SessionClient } from './session-client';
 
 const language = new URLSearchParams(location.search).get('language') ?? 'css';
-const handlers = new Set<(message: string) => void>();
-const messages: { method?: string }[] = [];
 
 const client = new SessionClient(
   {
@@ -22,82 +21,60 @@ const client = new SessionClient(
   language === 'css' ? 'css' : 'standard',
 );
 
-client.connect({
-  subscribe: (handler) => {
-    handlers.add(handler);
-  },
-  unsubscribe: (handler) => {
-    handlers.delete(handler);
-  },
-  send: (text) => {
-    const message = JSON.parse(text) as {
-      id?: string | number;
-      method?: string;
-      params?: {
-        capabilities?: {
-          textDocument?: { completion?: { completionItem?: { snippetSupport?: boolean } } };
-        };
-      };
+type Message = {
+  id?: string | number;
+  method?: string;
+  params?: {
+    capabilities?: {
+      textDocument?: { completion?: { completionItem?: { snippetSupport?: boolean } } };
     };
+  };
+};
 
-    messages.push(message);
+const range = { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } };
 
-    if (message.id === undefined) return;
+const item = {
+  label: language === 'css' ? 'color' : 'div',
+  documentation: 'Already included documentation',
+  insertTextFormat: 2,
+  textEdit: {
+    range,
+    newText: language === 'css' ? 'color: ${1:red};$0' : '<${1:div}>$0</$1>',
+  },
+};
 
-    const range = { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } };
+const items = [
+  item,
+  { label: 'literal', insertText: '$1', insertTextFormat: 1 },
+  { label: 'defaults', textEditText: '${1:default}$0' },
+  { label: 'escaped', insertText: '\\${name} \\$1 \\} \\\\ #{literal}$0', insertTextFormat: 2 },
+];
 
-    const item = {
-      label: language === 'css' ? 'color' : 'div',
-      documentation: 'Already included documentation',
-      insertTextFormat: 2,
-      textEdit: {
-        range,
-        newText: language === 'css' ? 'color: ${1:red};$0' : '<${1:div}>$0</$1>',
+const server = fakeServer<Message>(({ method, params }) => {
+  if (method === 'initialize') {
+    const { completionItem } = params?.capabilities?.textDocument?.completion ?? {};
+
+    return {
+      capabilities: {
+        textDocumentSync: 1,
+        completionProvider:
+          language === 'typescript' || completionItem?.snippetSupport
+            ? { resolveProvider: language === 'html' }
+            : undefined,
       },
     };
+  }
 
-    const result =
-      message.method === 'initialize'
-        ? {
-            capabilities: {
-              textDocumentSync: 1,
-              completionProvider:
-                language === 'typescript' ||
-                message.params?.capabilities?.textDocument?.completion?.completionItem
-                  ?.snippetSupport
-                  ? { resolveProvider: language === 'html' }
-                  : undefined,
-            },
-          }
-        : message.method === 'completionItem/resolve'
-          ? { ...item, documentation: 'Resolved documentation' }
-          : [
-              item,
-              { label: 'literal', insertText: '$1', insertTextFormat: 1 },
-              { label: 'defaults', textEditText: '${1:default}$0' },
-              {
-                label: 'escaped',
-                insertText: '\\${name} \\$1 \\} \\\\ #{literal}$0',
-                insertTextFormat: 2,
-              },
-            ];
+  if (method === 'completionItem/resolve') {
+    return { ...item, documentation: 'Resolved documentation' };
+  }
 
-    queueMicrotask(() => {
-      for (const handler of handlers) {
-        handler(
-          JSON.stringify({
-            jsonrpc: '2.0',
-            id: message.id,
-            result:
-              message.method === 'textDocument/completion' && language !== 'css'
-                ? { items: result, itemDefaults: { insertTextFormat: 2, editRange: range } }
-                : result,
-          }),
-        );
-      }
-    });
-  },
+  return method === 'textDocument/completion' && language !== 'css'
+    ? { items, itemDefaults: { insertTextFormat: 2, editRange: range } }
+    : items;
 });
+
+client.connect(server.transport);
 
 await client.initializing;
 
@@ -116,7 +93,7 @@ if (cm) Vim.handleKey(cm, 'i', 'user');
 
 Object.assign(window, {
   completionFixture: {
-    messages,
+    messages: server.sent,
     start: () => {
       view.focus();
       startCompletion(view);

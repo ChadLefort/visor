@@ -1,3 +1,5 @@
+import { afterEach, beforeEach } from 'bun:test';
+
 type Listener = (event: { data: string }) => void;
 
 export class FakeEventSource {
@@ -25,6 +27,21 @@ export class FakeEventSource {
     this.closed = true;
   }
 }
+
+export const fakeStreams = () => {
+  const { EventSource: realEventSource, fetch: realFetch } = globalThis;
+
+  beforeEach(() => {
+    FakeEventSource.opened = [];
+    globalThis.EventSource = FakeEventSource as unknown as typeof EventSource;
+    globalThis.fetch = (async () => Response.json({ ok: true })) as unknown as typeof fetch;
+  });
+
+  afterEach(() => {
+    globalThis.EventSource = realEventSource;
+    globalThis.fetch = realFetch;
+  });
+};
 
 export const flushMicrotasks = async (turns = 10) => {
   for (let turn = 0; turn < turns; turn += 1) await Promise.resolve();

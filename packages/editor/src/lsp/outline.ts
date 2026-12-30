@@ -3,13 +3,13 @@ import type { Text } from '@codemirror/state';
 import { ViewPlugin } from '@codemirror/view';
 import type { EditorView, ViewUpdate } from '@codemirror/view';
 import { Debouncer } from '@tanstack/pacer/debouncer';
+import type { DocumentSymbol } from 'vscode-languageserver-protocol';
 
 import { outlineWanted, readOutline, setOutline, watchOutlineAsks } from '../symbols/outline-feed';
 import { sameTrail, symbolTrail } from '../symbols/tree';
 import type { SymbolNode } from '../symbols/tree';
 import { offsetOf } from './position';
 import { isListed, requestDocumentSymbols } from './symbols';
-import type { DocumentSymbol } from './symbols';
 
 const METHOD = 6;
 const PROPERTY = 7;

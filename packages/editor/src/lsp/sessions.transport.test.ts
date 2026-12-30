@@ -1,81 +1,34 @@
 import { afterEach, expect, test } from 'bun:test';
 
+import { FakeEventSource, fakeStreams } from '../testing/event-source.fixture';
+import { answerPosts } from './lsp-backend.fixture';
 import { requestResult } from './session-client';
 import { holdLspClient, stopLspServer } from './sessions';
 
-class Source {
-  static current: Source;
-  closed = false;
-  listeners = new Map<string, (event: { data: string }) => void>();
+afterEach(() => stopLspServer('/repo', 'typescript'));
 
-  constructor() {
-    Source.current = this;
-  }
-
-  addEventListener(name: string, listener: (event: { data: string }) => void) {
-    this.listeners.set(name, listener);
-  }
-
-  emit(name: string, value: unknown) {
-    this.listeners.get(name)?.({ data: JSON.stringify(value) });
-  }
-
-  close() {
-    this.closed = true;
-  }
-}
-
-const realSource = globalThis.EventSource;
-const realFetch = globalThis.fetch;
-
-afterEach(() => {
-  stopLspServer('/repo', 'typescript');
-
-  globalThis.EventSource = realSource;
-  globalThis.fetch = realFetch;
-});
+fakeStreams();
 
 const open = (onEnd: () => void) => {
-  globalThis.EventSource = Source as unknown as typeof EventSource;
-
   const held = holdLspClient('/repo', onEnd, 'typescript');
 
-  Source.current.emit('session', { id: 'test-session', provider: 'typescript' });
+  FakeEventSource.opened[0]?.emit('session', { id: 'test-session', provider: 'typescript' });
 
   return held;
 };
 
 test('a refused document request settles alone while the next document keeps working', async () => {
   let ended = false;
-  const sent: { id?: string | number; method: string }[] = [];
 
-  globalThis.fetch = (async (_path: unknown, options: RequestInit) => {
-    const message = JSON.parse(
-      JSON.parse(typeof options.body === 'string' ? options.body : '').message,
-    );
-
-    sent.push(message);
-
-    if (message.method === 'textDocument/diagnostic') {
+  const sent = answerPosts(({ method }) => {
+    if (method === 'textDocument/diagnostic') {
       return Response.json({ error: 'File removed' }, { status: 400 });
     }
 
-    if (message.id !== undefined) {
-      Source.current.emit(
-        'message',
-        JSON.stringify({
-          jsonrpc: '2.0',
-          id: message.id,
-          result:
-            message.method === 'initialize'
-              ? { capabilities: { diagnosticProvider: {}, hoverProvider: true } }
-              : { contents: 'Still working' },
-        }),
-      );
-    }
-
-    return Response.json({ ok: true });
-  }) as unknown as typeof fetch;
+    return method === 'initialize'
+      ? { capabilities: { diagnosticProvider: {}, hoverProvider: true } }
+      : { contents: 'Still working' };
+  });
 
   const transport = open(() => {
     ended = true;
@@ -112,38 +65,20 @@ test('a refused document request settles alone while the next document keeps wor
   expect(await healthy).toEqual({ ok: true, value: { contents: 'Still working' } });
   expect(sent.some(({ method }) => method === 'textDocument/hover')).toBe(true);
   expect(ended).toBe(false);
-  expect(Source.current.closed).toBe(false);
+  expect(FakeEventSource.opened[0]?.closed).toBe(false);
   client.disconnect();
 });
 
 test('a refused notification leaves queued requests running', async () => {
   let ended = false;
-  const sent: string[] = [];
 
-  globalThis.fetch = (async (_path: unknown, options: RequestInit) => {
-    const { id, method } = JSON.parse(
-      JSON.parse(typeof options.body === 'string' ? options.body : '').message,
-    );
-
-    sent.push(method);
-
+  const sent = answerPosts(({ method }) => {
     if (method === 'textDocument/didChange') {
       return Response.json({ error: 'File removed' }, { status: 400 });
     }
 
-    if (id !== undefined) {
-      Source.current.emit(
-        'message',
-        JSON.stringify({
-          jsonrpc: '2.0',
-          id,
-          result: method === 'initialize' ? { capabilities: { hoverProvider: true } } : 'Healthy',
-        }),
-      );
-    }
-
-    return Response.json({ ok: true });
-  }) as unknown as typeof fetch;
+    return method === 'initialize' ? { capabilities: { hoverProvider: true } } : 'Healthy';
+  });
 
   const held = open(() => {
     ended = true;
@@ -155,19 +90,21 @@ test('a refused notification leaves queued requests running', async () => {
     textDocument: { uri: 'file:///repo/removed.ts' },
   });
   expect(await held.client.request('textDocument/hover', {})).toBe('Healthy');
-  expect(sent.slice(-2)).toEqual(['textDocument/didChange', 'textDocument/hover']);
+  expect(sent.slice(-2).map(({ method }) => method)).toEqual([
+    'textDocument/didChange',
+    'textDocument/hover',
+  ]);
   expect(ended).toBe(false);
 });
 
 test('a failed HTTP session still ends the transport', async () => {
   const ended = Promise.withResolvers<void>();
 
-  globalThis.fetch = (async () =>
-    Response.json({ error: 'Session gone' }, { status: 404 })) as unknown as typeof fetch;
+  answerPosts(() => Response.json({ error: 'Session gone' }, { status: 404 }));
 
   open(ended.resolve);
   await ended.promise;
-  expect(Source.current.closed).toBe(true);
+  expect(FakeEventSource.opened[0]?.closed).toBe(true);
 });
 
 test('ending a transport aborts its outstanding HTTP write', async () => {
@@ -187,5 +124,5 @@ test('ending a transport aborts its outstanding HTTP write', async () => {
   await sending.promise;
   stopLspServer('/repo', 'typescript');
   await aborted.promise;
-  expect(Source.current.closed).toBe(true);
+  expect(FakeEventSource.opened[0]?.closed).toBe(true);
 });

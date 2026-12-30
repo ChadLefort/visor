@@ -1,50 +1,7 @@
 import { expect, test } from 'bun:test';
 
-import { applyCodeEdits } from '@visor/shared/code/code';
-import type { CodeReplaceFile, CodeReplaceResult } from '@visor/shared/code/code';
-
+import { disk } from './disk.fixture';
 import { prepareFileEdits, problemsText, writeFileEdits } from './file-edits';
-import type { FileAccess } from './file-edits';
-
-const disk = (files: Record<string, string>) => {
-  const revisions = new Map(Object.keys(files).map((path) => [path, 1]));
-
-  const access: FileAccess = {
-    read: async (path) => {
-      const text = files[path];
-
-      if (text === undefined) throw new Error('No such file');
-
-      if (path.endsWith('.bin')) {
-        return { path, size: 1, unavailable: 'This looks like a binary file.' };
-      }
-
-      return { path, size: text.length, text, revision: `r${revisions.get(path)}` };
-    },
-    isDirty: () => false,
-    write: async (changes: readonly CodeReplaceFile[]) =>
-      changes.map(({ path, revision, edits }): CodeReplaceResult => {
-        if (revision !== `r${revisions.get(path)}`) {
-          return { path, ok: false, reason: 'changed', message: 'Changed.' };
-        }
-
-        files[path] = applyCodeEdits(files[path] ?? '', edits);
-        revisions.set(path, (revisions.get(path) ?? 0) + 1);
-
-        return { path, ok: true, revision: `r${revisions.get(path)}`, size: 1 };
-      }),
-    saved: () => {},
-  };
-
-  return {
-    files,
-    access,
-    change: (path: string, text: string) => {
-      files[path] = text;
-      revisions.set(path, (revisions.get(path) ?? 0) + 1);
-    },
-  };
-};
 
 const at = (line: number, character: number) => ({ line, character });
 

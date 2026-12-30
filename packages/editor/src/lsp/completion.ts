@@ -1,10 +1,11 @@
 import { insertCompletionText, pickedCompletion, snippet } from '@codemirror/autocomplete';
 import type { Completion, CompletionContext, CompletionResult } from '@codemirror/autocomplete';
 import { LSPPlugin } from '@codemirror/lsp-client';
+import type { Range } from 'vscode-languageserver-protocol';
 
 import { completionMenu } from '../file-editor/completion-menu';
 import { describeItem } from './completion-item';
-import type { CompletionItem, Range } from './completion-item';
+import type { CompletionItem } from './completion-item';
 import { renderDocs } from './docs';
 import { requestResult } from './session-client';
 
@@ -30,7 +31,7 @@ const KINDS: Record<number, string> = {
 
 const resolve = async (plugin: LSPPlugin, item: CompletionItem) =>
   plugin.client.serverCapabilities?.completionProvider?.resolveProvider
-    ? requestResult<CompletionItem, CompletionItem>(plugin.client, 'completionItem/resolve', item)
+    ? requestResult<CompletionItem>(plugin.client, 'completionItem/resolve', item)
     : { ok: true as const, value: item };
 
 const addImports = (plugin: LSPPlugin, item: CompletionItem) => {
@@ -170,7 +171,6 @@ const completionSource = async (context: CompletionContext): Promise<CompletionR
   context.addEventListener('abort', () => plugin.client.cancelRequest(params));
 
   const result = await requestResult<
-    unknown,
     | {
         items: CompletionItem[];
         isIncomplete?: boolean;

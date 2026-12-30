@@ -3,9 +3,9 @@ import { StateEffect, StateField } from '@codemirror/state';
 import { Decoration, EditorView, ViewPlugin } from '@codemirror/view';
 import type { DecorationSet, ViewUpdate } from '@codemirror/view';
 import { Debouncer } from '@tanstack/pacer/debouncer';
+import type { DocumentHighlight } from 'vscode-languageserver-protocol';
 
 import { highlightMarks } from './highlight-marks';
-import type { Highlight } from './highlight-marks';
 import { requestResult } from './session-client';
 
 const setUses = StateEffect.define<DecorationSet>();
@@ -69,7 +69,7 @@ const askForUses = ViewPlugin.fromClass(
 
       plugin.client.sync();
 
-      const result = await requestResult<unknown, Highlight[] | null>(
+      const result = await requestResult<DocumentHighlight[] | null>(
         plugin.client,
         'textDocument/documentHighlight',
         {

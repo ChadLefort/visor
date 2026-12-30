@@ -4,6 +4,7 @@ import { command, status } from './file-editor-page.fixture';
 import {
   actions,
   AGENT,
+  agentEdits,
   bar,
   button,
   doc,
@@ -42,9 +43,7 @@ test('Reject writes that one change back with its revision, and undo can’t und
 }) => {
   const disk = await openReview();
 
-  disk.agentWrites(AGENT);
-  await expect(bar(page)).toContainText('2 changes');
-  await expect(actions(page)).toHaveCount(2);
+  await agentEdits(page, disk);
 
   await button(page, 'Reject').first().click();
   await expect(bar(page)).toContainText('1 change');
@@ -67,9 +66,7 @@ test('a stale reject says so, leaves the newer change alone and shows it', async
 }) => {
   const disk = await openReview();
 
-  disk.agentWrites(AGENT);
-  await expect(bar(page)).toContainText('2 changes');
-  await expect(actions(page)).toHaveCount(2);
+  await agentEdits(page, disk);
 
   const newest = AGENT.replace('sixth', 'SIXTH');
 
@@ -89,15 +86,13 @@ test('Reject all puts back what you last looked at, and Accept all starts over f
 }) => {
   const disk = await openReview();
 
-  disk.agentWrites(AGENT);
-  await expect(bar(page)).toContainText('2 changes');
+  await agentEdits(page, disk);
   await button(page, 'Reject all').click();
   await expect(bar(page)).toHaveCount(0);
   expect(disk.text()).toBe(ORIGINAL);
   expect(await doc(page)).toBe(ORIGINAL);
 
-  disk.agentWrites(AGENT);
-  await expect(bar(page)).toContainText('2 changes');
+  await agentEdits(page, disk);
   await button(page, 'Accept all').click();
   await expect(bar(page)).toHaveCount(0);
   expect(disk.text()).toBe(AGENT);
@@ -115,9 +110,7 @@ test('Accept takes one change in, so a later change doesn’t bring it back', as
 }) => {
   const disk = await openReview();
 
-  disk.agentWrites(AGENT);
-  await expect(bar(page)).toContainText('2 changes');
-  await expect(actions(page)).toHaveCount(2);
+  await agentEdits(page, disk);
   await button(page, 'Accept').first().click();
   await expect(bar(page)).toContainText('1 change');
 
@@ -155,8 +148,7 @@ test('your own save keeps showing the agent’s changes as they were, and not yo
 }) => {
   const disk = await openReview();
 
-  disk.agentWrites(AGENT);
-  await expect(bar(page)).toContainText('2 changes');
+  await agentEdits(page, disk);
 
   await typeSequence(page, 'ggj');
   await page.keyboard.type('Omine');
@@ -182,8 +174,7 @@ test('a save that joins two changes shows them as one, so Accept takes what it s
 }) => {
   const disk = await openReview();
 
-  disk.agentWrites(AGENT);
-  await expect(bar(page)).toContainText('2 changes');
+  await agentEdits(page, disk);
 
   await typeSequence(page, 'ggjjdd');
   await command(page, ':w');
@@ -207,9 +198,7 @@ test('with your own edits, a reject writes what’s saved and leaves your typing
 }) => {
   const disk = await openReview();
 
-  disk.agentWrites(AGENT);
-  await expect(bar(page)).toContainText('2 changes');
-  await expect(actions(page)).toHaveCount(2);
+  await agentEdits(page, disk);
 
   await typeSequence(page, 'gg');
   await page.keyboard.type('Omine');
@@ -227,9 +216,7 @@ test('with your own edits, a reject writes what’s saved and leaves your typing
 test('a reject never takes typing inside the change with it', async ({ page, openReview }) => {
   const disk = await openReview();
 
-  disk.agentWrites(AGENT);
-  await expect(bar(page)).toContainText('2 changes');
-  await expect(actions(page)).toHaveCount(2);
+  await agentEdits(page, disk);
 
   await typeSequence(page, 'ggj');
   await page.keyboard.type('Amine');
@@ -247,9 +234,7 @@ test('typing the change’s new line above it while a reject writes leaves the t
 }) => {
   const disk = await openReview();
 
-  disk.agentWrites(AGENT);
-  await expect(bar(page)).toContainText('2 changes');
-  await expect(actions(page)).toHaveCount(2);
+  await agentEdits(page, disk);
 
   const held = Promise.withResolvers<void>();
 
@@ -275,8 +260,7 @@ test('an agent writing over and over shows one review, with its elements staying
 }) => {
   const disk = await openReview();
 
-  disk.agentWrites(AGENT);
-  await expect(bar(page)).toContainText('2 changes');
+  await agentEdits(page, disk);
   await expect(olds(page)).toHaveCount(2);
   await page.evaluate(() => {
     Object.assign(globalThis, {
@@ -309,8 +293,7 @@ test('an agent writing over and over shows one review, with its elements staying
 test('an agent putting it all back leaves nothing to review', async ({ page, openReview }) => {
   const disk = await openReview();
 
-  disk.agentWrites(AGENT);
-  await expect(bar(page)).toContainText('2 changes');
+  await agentEdits(page, disk);
   disk.agentWrites(ORIGINAL);
   await expect(bar(page)).toHaveCount(0);
 });

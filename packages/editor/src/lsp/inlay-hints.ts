@@ -4,10 +4,10 @@ import { Decoration, EditorView, ViewPlugin } from '@codemirror/view';
 import type { DecorationSet, ViewUpdate } from '@codemirror/view';
 import { Debouncer } from '@tanstack/pacer/debouncer';
 import { subscribeTo } from '@visor/ui/state/persisted';
+import type { InlayHint } from 'vscode-languageserver-protocol';
 
 import { editorSettings } from '../settings/store';
 import { hintDecorations } from './hint-decorations';
-import type { InlayHint } from './hint-decorations';
 import { requestResult } from './session-client';
 
 const hintsOn = () => editorSettings.getState().inlayHints;
@@ -78,7 +78,7 @@ const askForHints = ViewPlugin.fromClass(
 
       plugin.client.sync();
 
-      const result = await requestResult<unknown, InlayHint[] | null>(
+      const result = await requestResult<InlayHint[] | null>(
         plugin.client,
         'textDocument/inlayHint',
         {

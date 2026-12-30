@@ -1,8 +1,5 @@
 import type { CodeEdit } from '@visor/shared/code/code';
-
-type Place = { line: number; character: number };
-
-export type TextEdit = { range: { start: Place; end: Place }; newText: string };
+import type { Position, TextEdit } from 'vscode-languageserver-protocol';
 
 export type FileEdits = { path: string; edits: TextEdit[] };
 
@@ -17,7 +14,7 @@ export const lineStarts = (text: string) => {
 export const codeEditsFor = (text: string, edits: readonly TextEdit[]): CodeEdit[] => {
   const starts = lineStarts(text);
 
-  const offset = ({ line, character }: Place) =>
+  const offset = ({ line, character }: Position) =>
     line >= starts.length ? text.length : (starts[line] ?? 0) + character;
 
   const ending = text.includes('\r\n') ? '\r\n' : '\n';

@@ -1,6 +1,4 @@
-type Place = { line: number; character: number };
-
-export type Range = { start: Place; end: Place };
+import type { Range, TextEdit } from 'vscode-languageserver-protocol';
 
 type Docs = string | { kind: 'markdown' | 'plaintext'; value: string };
 
@@ -16,7 +14,7 @@ export type CompletionItem = {
   insertTextFormat?: 1 | 2;
   textEditText?: string;
   textEdit?: { newText: string; range?: Range; insert?: Range };
-  additionalTextEdits?: { range: Range; newText: string }[];
+  additionalTextEdits?: TextEdit[];
   data?: { autoImport?: unknown };
 };
 

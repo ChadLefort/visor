@@ -261,31 +261,22 @@ export const organizeImportsHere = async (session: FileSession) => {
   } else await applyAndSay(session, view, plan, 'Imports organized');
 };
 
-export const showSignatureHere = async (session: FileSession) => {
+const showHere = async (session: FileSession, tip: 'showHover' | 'showSignature') => {
   const { view } = session;
 
   if (!view) return;
 
   await languageServerReady(session);
 
-  const { showSignature } = await loadLanguageServer();
-  const message = await showSignature(view);
+  const server = await loadLanguageServer();
+  const message = await server[tip](view);
 
   if (message) session.announce(message);
 };
 
-export const showHoverHere = async (session: FileSession) => {
-  const { view } = session;
+export const showSignatureHere = (session: FileSession) => showHere(session, 'showSignature');
 
-  if (!view) return;
-
-  await languageServerReady(session);
-
-  const { showHover } = await loadLanguageServer();
-  const message = await showHover(view);
-
-  if (message) session.announce(message);
-};
+export const showHoverHere = (session: FileSession) => showHere(session, 'showHover');
 
 export const jumpToErrorHere = async (session: FileSession, direction: 'next' | 'previous') => {
   const { view } = session;

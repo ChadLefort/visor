@@ -1,27 +1,14 @@
-import { LSPPlugin } from '@codemirror/lsp-client';
+import type { LSPPlugin } from '@codemirror/lsp-client';
 import { EditorView, ViewPlugin } from '@codemirror/view';
+import type { ParameterInformation, SignatureHelp } from 'vscode-languageserver-protocol';
 
+import { askAtCursor } from './at-cursor';
 import { docsBox } from './docs-box';
-import { stillAt } from './position';
-import { requestResult } from './session-client';
 import { tooltipSlot } from './tooltip-slot';
-
-type Parameter = { label: string | [number, number] };
-
-type SignatureHelp = {
-  signatures: {
-    label: string;
-    documentation?: Parameters<LSPPlugin['docToHTML']>[0];
-    parameters?: Parameter[];
-    activeParameter?: number;
-  }[];
-  activeSignature?: number;
-  activeParameter?: number;
-} | null;
 
 const activeRange = (
   label: string,
-  parameter: Parameter | undefined,
+  parameter: ParameterInformation | undefined,
 ): [number, number] | undefined => {
   if (!parameter) {
     return undefined;
@@ -36,7 +23,7 @@ const activeRange = (
   return at < 0 ? undefined : [at, at + parameter.label.length];
 };
 
-const signatureDom = (plugin: LSPPlugin, help: NonNullable<SignatureHelp>) => {
+const signatureDom = (plugin: LSPPlugin, help: SignatureHelp) => {
   const signature = help.signatures[help.activeSignature ?? 0];
 
   if (!signature) {
@@ -78,37 +65,19 @@ const signatureTip = tooltipSlot((tip, transaction) =>
 export const closeSignature = signatureTip.close;
 
 export const askSignature = async (view: EditorView) => {
-  const plugin = LSPPlugin.get(view);
+  const found = await askAtCursor<SignatureHelp | null>(view, 'textDocument/signatureHelp', {
+    context: { triggerKind: 1, isRetrigger: false },
+  });
 
-  if (!plugin) {
-    return false;
-  }
-
-  const { doc } = view.state;
-  const pos = view.state.selection.main.head;
-
-  plugin.client.sync();
-
-  const result = await requestResult<unknown, SignatureHelp>(
-    plugin.client,
-    'textDocument/signatureHelp',
-    {
-      textDocument: { uri: plugin.uri },
-      position: plugin.toPosition(pos),
-      context: { triggerKind: 1, isRetrigger: false },
-    },
-  );
-
-  if (!result.ok) {
-    return result.error.message;
-  }
-
-  const help = result.value;
-
-  if (!stillAt(view, doc, pos)) {
+  if (!found) {
     return true;
   }
 
+  if (typeof found === 'string') {
+    return found;
+  }
+
+  const { plugin, pos, value: help } = found;
   const dom = help && signatureDom(plugin, help);
 
   view.dispatch({

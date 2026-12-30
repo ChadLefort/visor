@@ -5,9 +5,11 @@ import type { StateEffect } from '@codemirror/state';
 import { EditorView, hoverTooltip, ViewPlugin } from '@codemirror/view';
 import type { ViewUpdate } from '@codemirror/view';
 import { Debouncer } from '@tanstack/pacer/debouncer';
+import type { Range } from 'vscode-languageserver-protocol';
 
 import type { PlaceRow } from '../file-editor/file-opener';
 import { whileVisible } from '../while-visible';
+import { askAtCursor } from './at-cursor';
 import { lspCompletion } from './completion';
 import { providerDiagnostics, setChannel, toDiagnostics } from './diagnostics';
 import type { ServerDiagnostic } from './diagnostics';
@@ -15,9 +17,7 @@ import { renderDocs } from './docs';
 import { docsBox, docsTheme } from './docs-box';
 import { lspHighlights } from './highlights';
 import { lspInlayHints } from './inlay-hints';
-import { NO_SERVER } from './language';
 import { lspLint } from './lint';
-import { stillAt } from './position';
 import { renameBox } from './rename-box';
 import type { SessionClient } from './session-client';
 import { requestResult } from './session-client';
@@ -60,7 +60,7 @@ class PullDiagnostics {
 
     plugin.client.sync();
 
-    const result = await requestResult<unknown, { items?: ServerDiagnostic[] }>(
+    const result = await requestResult<{ items?: ServerDiagnostic[] }>(
       plugin.client,
       'textDocument/diagnostic',
       {
@@ -87,21 +87,17 @@ class PullDiagnostics {
 
 type Hover = { contents?: Parameters<LSPPlugin['docToHTML']>[0]; range?: Range } | null;
 
-const askHover = async (plugin: LSPPlugin, pos: number) => {
-  plugin.client.sync();
-
-  return requestResult<unknown, Hover>(plugin.client, 'textDocument/hover', {
-    textDocument: { uri: plugin.uri },
-    position: plugin.toPosition(pos),
-  });
-};
-
 const mouseHover = hoverTooltip(async (view, pos) => {
   const plugin = LSPPlugin.get(view);
 
   if (!plugin) return null;
 
-  const result = await askHover(plugin, pos);
+  plugin.client.sync();
+
+  const result = await requestResult<Hover>(plugin.client, 'textDocument/hover', {
+    textDocument: { uri: plugin.uri },
+    position: plugin.toPosition(pos),
+  });
 
   if (!result.ok) return null;
 
@@ -166,35 +162,20 @@ export const tellServerSaved = (view: EditorView) => {
 };
 
 export const showHover = async (view: EditorView) => {
-  const plugin = LSPPlugin.get(view);
+  const found = await askAtCursor<Hover>(view, 'textDocument/hover');
 
-  if (!plugin) return NO_SERVER;
+  if (!found || typeof found === 'string') return found;
 
-  const { doc } = view.state;
-  const pos = view.state.selection.main.head;
-
-  const result = await askHover(plugin, pos);
-
-  if (!result.ok) return result.error.message;
-
-  const hover = result.value;
-
-  if (!stillAt(view, doc, pos)) return undefined;
+  const { plugin, pos, value: hover } = found;
 
   if (!hover?.contents) return 'Nothing to show about this';
 
   const dom = renderDocs(view, plugin.docToHTML(hover.contents, 'markdown'));
 
-  if (stillAt(view, doc, pos)) {
-    view.dispatch({ effects: keyHover.set.of({ pos, create: () => ({ dom }) }) });
-  }
+  view.dispatch({ effects: keyHover.set.of({ pos, create: () => ({ dom }) }) });
 
   return undefined;
 };
-
-type Place = { line: number; character: number };
-
-type Range = { start: Place; end: Place };
 
 type Location = {
   uri?: string;
@@ -223,31 +204,11 @@ export const describeLocation = (uri: string) => {
 };
 
 export const findLocation = async (view: EditorView, directory: string, kind: LocationKind) => {
-  const plugin = LSPPlugin.get(view);
+  const found = await askAtCursor<Location | Location[] | null>(view, `textDocument/${kind}`);
 
-  if (!plugin) return NO_SERVER;
+  if (!found || typeof found === 'string') return found;
 
-  const { doc } = view.state;
-  const pos = view.state.selection.main.head;
-
-  plugin.client.sync();
-
-  const result = await requestResult<unknown, Location | Location[] | null>(
-    plugin.client,
-    `textDocument/${kind}`,
-    {
-      textDocument: { uri: plugin.uri },
-      position: plugin.toPosition(pos),
-    },
-  );
-
-  if (!result.ok) return result.error.message;
-
-  const found = result.value;
-
-  if (!stillAt(view, doc, pos)) return undefined;
-
-  const location = Array.isArray(found) ? found[0] : found;
+  const location = Array.isArray(found.value) ? found.value[0] : found.value;
   const uri = location?.targetUri ?? location?.uri;
   const range = location?.targetSelectionRange ?? location?.range;
 
@@ -266,33 +227,17 @@ export const findLocation = async (view: EditorView, directory: string, kind: Lo
 };
 
 export const findReferences = async (view: EditorView, directory: string, path: string) => {
-  const plugin = LSPPlugin.get(view);
-
-  if (!plugin) return NO_SERVER;
-
-  const { doc } = view.state;
-  const pos = view.state.selection.main.head;
-  const here = plugin.toPosition(pos);
-
-  plugin.client.sync();
-
-  const result = await requestResult<unknown, { uri: string; range: Range }[] | null>(
-    plugin.client,
+  const found = await askAtCursor<{ uri: string; range: Range }[] | null>(
+    view,
     'textDocument/references',
-    {
-      textDocument: { uri: plugin.uri },
-      position: here,
-      context: { includeDeclaration: true },
-    },
+    { context: { includeDeclaration: true } },
   );
 
-  if (!result.ok) return result.error.message;
+  if (!found || typeof found === 'string') return found;
 
-  const found = result.value;
+  const here = found.plugin.toPosition(found.pos);
 
-  if (!stillAt(view, doc, pos)) return undefined;
-
-  return (found ?? []).flatMap<CodeLocation>(({ uri, range: { start, end } }) => {
+  return (found.value ?? []).flatMap<CodeLocation>(({ uri, range: { start, end } }) => {
     const target = relativePath(directory, uri);
 
     const onCursor =
@@ -315,8 +260,6 @@ export const findReferences = async (view: EditorView, directory: string, path: 
 };
 
 export const showSignature = async (view: EditorView) => {
-  if (!LSPPlugin.get(view)) return NO_SERVER;
-
   const result = await askSignature(view);
 
   return typeof result === 'string' ? result : result ? undefined : 'Not inside a call';

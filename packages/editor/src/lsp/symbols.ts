@@ -1,22 +1,11 @@
 import { LSPPlugin } from '@codemirror/lsp-client';
 import type { EditorView } from '@codemirror/view';
+import type { DocumentSymbol, Position, Range } from 'vscode-languageserver-protocol';
 
 import type { PlaceRow } from '../file-editor/file-opener';
 import { NO_SERVER } from './language';
 import { requestResult } from './session-client';
 import { relativePath } from './uri';
-
-type Place = { line: number; character: number };
-
-type Range = { start: Place; end: Place };
-
-export type DocumentSymbol = {
-  name: string;
-  kind: number;
-  range: Range;
-  selectionRange: Range;
-  children?: DocumentSymbol[];
-};
 
 export type ProjectSymbol = {
   name: string;
@@ -30,7 +19,7 @@ type NamedPlace = {
   name: string;
   kind: number;
   container?: string;
-  start: Place;
+  start: Position;
   lineOnly?: boolean;
 };
 
@@ -150,13 +139,9 @@ export const serverAttached = (view: EditorView) => Boolean(LSPPlugin.get(view))
 export const requestDocumentSymbols = (plugin: LSPPlugin) => {
   plugin.client.sync();
 
-  return requestResult<unknown, DocumentSymbol[] | null>(
-    plugin.client,
-    'textDocument/documentSymbol',
-    {
-      textDocument: { uri: plugin.uri },
-    },
-  );
+  return requestResult<DocumentSymbol[] | null>(plugin.client, 'textDocument/documentSymbol', {
+    textDocument: { uri: plugin.uri },
+  });
 };
 
 export const fileSymbols = async (view: EditorView, path: string) => {
@@ -181,11 +166,9 @@ export const projectSymbols = async (view: EditorView, directory: string, query:
 
   plugin.client.sync();
 
-  const found = await requestResult<unknown, ProjectSymbol[] | null>(
-    plugin.client,
-    'workspace/symbol',
-    { query },
-  );
+  const found = await requestResult<ProjectSymbol[] | null>(plugin.client, 'workspace/symbol', {
+    query,
+  });
 
   if (!found.ok) throw found.error;
 

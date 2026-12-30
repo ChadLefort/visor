@@ -1,9 +1,9 @@
 import { expect, it } from 'bun:test';
 
 import { Text } from '@codemirror/state';
+import type { DocumentSymbol } from 'vscode-languageserver-protocol';
 
 import { symbolTree } from './outline';
-import type { DocumentSymbol } from './symbols';
 
 const FUNCTION = 12;
 const VARIABLE = 13;
@@ -20,7 +20,7 @@ const inDoc = (lines: string[]) => {
   };
 
   const symbol = (
-    kind: number,
+    kind: DocumentSymbol['kind'],
     name: string,
     declares = name,
     children: DocumentSymbol[] = [],

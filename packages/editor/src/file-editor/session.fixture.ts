@@ -1,6 +1,7 @@
 import { restoreAfterTest } from '@visor/testing/render.fixture';
 
 import type { NativeComments } from '../host';
+import { createEditorNavigation } from './file-opener';
 import { attachSession, createFileSession } from './session';
 
 export const openEditor = (
@@ -28,15 +29,7 @@ export const openEditor = (
       diffKey: () => undefined,
       running: () => undefined,
     },
-    navigation: {
-      connect: () => () => {},
-      connectDialogs: () => () => {},
-      openFile: () => true,
-      stepHistory: () => false,
-      listedFiles: () => [],
-      arrivalColumn: () => 1,
-      showEditorDialog: () => false,
-    },
+    navigation: createEditorNavigation(),
     files: {
       read: async () => ({ path, text: '', revision: 'rev-1', size: 0 }),
       isDirty: () => false,

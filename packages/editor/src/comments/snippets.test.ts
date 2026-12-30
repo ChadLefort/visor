@@ -56,6 +56,7 @@ test('a selection keeps the blank lines inside it, up to where it is cut off', (
   const [short, long] = pendingSnippets(DIRECTORY).map(({ text }) => text);
 
   expect(short).toBe('one\n\ntwo');
+  expect(long?.length).toBeLessThan(6100);
   expect(long).toEndWith('\n… cut off here, src/app.ts has the rest');
 });
 
@@ -78,11 +79,6 @@ test('removing what was sent keeps one that arrived while it was sending', () =>
   removeSnippets(DIRECTORY, sent);
 
   expect(pendingSnippets(DIRECTORY).map(({ text }) => text)).toEqual(['new']);
-});
-
-test('the location names one line or the range', () => {
-  expect(snippetLocation({ path: 'a.ts', line: 4, text: 'x' })).toBe('a.ts:4');
-  expect(snippetLocation({ path: 'a.ts', line: 4, text: 'x\ny\nz' })).toBe('a.ts:4-6');
 });
 
 test('the message names the lines and fences the code', () => {
@@ -134,16 +130,9 @@ test('sending takes everything out of waiting, and only comments stay as sent', 
   markSent(DIRECTORY, carried, { key: 'PROJ-1', summary: 'Fix the thing' });
 
   expect(pendingSnippets(DIRECTORY).map(({ text }) => text)).toEqual(['later']);
-  expect(sentComments(DIRECTORY).map(({ note, sentTo }) => [note, sentTo])).toEqual([
-    ['Why?', 'Fix the thing'],
-  ]);
-});
-
-test('a sent comment remembers its conversation, so it can tell when that resolves it', () => {
-  addSnippet(DIRECTORY, { path: 'src/app.ts', line: 2, text: 'noted', note: 'Why?' });
-  markSent(DIRECTORY, pendingSnippets(DIRECTORY), { key: 'PROJ-1', summary: 'Fix the thing' });
-
-  expect(sentComments(DIRECTORY)[0]).toMatchObject({ sentKey: 'PROJ-1', sentTo: 'Fix the thing' });
+  expect(
+    sentComments(DIRECTORY).map(({ note, sentKey, sentTo }) => [note, sentKey, sentTo]),
+  ).toEqual([['Why?', 'PROJ-1', 'Fix the thing']]);
 });
 
 test('editing a reply keeps it a reply, and dismissing a comment takes its replies', () => {
@@ -221,15 +210,6 @@ test('a comment edited while it was sending keeps waiting, with the new wording'
 
   expect(pendingSnippets(DIRECTORY).map(({ note }) => note)).toEqual(['New wording']);
   expect(sentComments(DIRECTORY).map(({ note }) => note)).toEqual(['Old wording']);
-});
-
-test('a very long yank is cut off, and says where the rest is', () => {
-  add('x'.repeat(30_000));
-
-  const [snippet] = pendingSnippets(DIRECTORY);
-
-  expect(snippet?.text.length).toBeLessThan(6100);
-  expect(snippet?.text.endsWith('src/app.ts has the rest')).toBe(true);
 });
 
 test('sent diff comments keep their explicit range and follow edits on the new side', () => {

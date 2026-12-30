@@ -1,59 +1,10 @@
 import { expect, test } from 'bun:test';
 
-import { applyCodeEdits } from '@visor/shared/code/code';
-import type { CodeReplaceFile, CodeReplaceResult } from '@visor/shared/code/code';
-
+import { disk } from '../file-editor/disk.fixture';
 import { writeFileEdits } from '../file-editor/file-edits';
-import type { FileAccess } from '../file-editor/file-edits';
 import { applyReplace, outcomeText } from './replace-apply';
 import { pickedFiles, replaceRows } from './replace-plan';
 import type { FilePick } from './replace-plan';
-
-const disk = (files: Record<string, string>, dirty: string[] = []) => {
-  const revisions = new Map(Object.keys(files).map((path) => [path, 1]));
-  const saved: string[] = [];
-
-  const access: FileAccess = {
-    read: async (path) => {
-      const text = files[path];
-
-      if (text === undefined) throw new Error('No such file');
-
-      if (path.endsWith('.bin')) {
-        return { path, size: 1, unavailable: 'This looks like a binary file.' };
-      }
-
-      return { path, size: text.length, text, revision: `r${revisions.get(path)}` };
-    },
-    isDirty: (path) => dirty.includes(path),
-    write: async (changes: readonly CodeReplaceFile[]) =>
-      changes.map(({ path, revision, edits }): CodeReplaceResult => {
-        if (revision !== `r${revisions.get(path)}`) {
-          return { path, ok: false, reason: 'changed', message: 'Changed.' };
-        }
-
-        if (path.endsWith('read-only.ts')) {
-          return { path, ok: false, reason: 'failed', message: 'This file is read-only.' };
-        }
-
-        files[path] = applyCodeEdits(files[path] ?? '', edits);
-        revisions.set(path, (revisions.get(path) ?? 0) + 1);
-
-        return { path, ok: true, revision: `r${revisions.get(path)}`, size: 1 };
-      }),
-    saved: (file) => saved.push(`${file.path}=${file.text}`),
-  };
-
-  return {
-    files,
-    saved,
-    access,
-    change: (path: string, text: string) => {
-      files[path] = text;
-      revisions.set(path, (revisions.get(path) ?? 0) + 1);
-    },
-  };
-};
 
 const search = (files: Record<string, string>, query: string, replacement: string) =>
   pickedFiles(

@@ -1,16 +1,10 @@
 import { ensureSyntaxTree, syntaxTree } from '@codemirror/language';
 import type { EditorState, Text } from '@codemirror/state';
+import type { SelectionRange } from 'vscode-languageserver-protocol';
 
 import { offsetOf } from '../lsp/position';
 
 export type Span = { from: number; to: number };
-
-type Place = { line: number; character: number };
-
-export type ServerRange = {
-  range: { start: Place; end: Place };
-  parent?: ServerRange;
-};
 
 const size = ({ from, to }: Span) => to - from;
 
@@ -22,10 +16,10 @@ const smallestFirst = (spans: readonly Span[]) => {
   return [...unique.values()].filter((span) => size(span) > 0).sort((a, b) => size(a) - size(b));
 };
 
-export const serverSpans = (doc: Text, first: ServerRange) => {
+export const serverSpans = (doc: Text, first: SelectionRange) => {
   const spans: Span[] = [];
 
-  for (let step: ServerRange | undefined = first; step; step = step.parent) {
+  for (let step: SelectionRange | undefined = first; step; step = step.parent) {
     spans.push({ from: offsetOf(doc, step.range.start), to: offsetOf(doc, step.range.end) });
   }
 

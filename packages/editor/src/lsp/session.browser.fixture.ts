@@ -2,70 +2,53 @@ import { forEachDiagnostic } from '@codemirror/lint';
 import { EditorView } from '@codemirror/view';
 
 import { lspExtension } from './file-editor-lsp';
+import { fakeServer } from './lsp-server.fixture';
 import { SessionClient } from './session-client';
 
-const handlers = new Set<(message: string) => void>();
 const documents = new Map<string, string>();
-const messages: { method?: string; params?: unknown }[] = [];
 const client = new SessionClient({ rootUri: 'file:///repo' });
 
-client.connect({
-  subscribe: (handler) => {
-    handlers.add(handler);
-  },
-  unsubscribe: (handler) => {
-    handlers.delete(handler);
-  },
-  send: (text) => {
-    const message = JSON.parse(text) as {
-      id?: number | string;
-      method?: string;
-      params?: {
-        textDocument?: { uri: string; text?: string };
-        contentChanges?: { text: string }[];
-      };
-    };
+type Message = {
+  id?: number | string;
+  method?: string;
+  params?: {
+    textDocument?: { uri: string; text?: string };
+    contentChanges?: { text: string }[];
+  };
+};
 
-    messages.push(message);
+const server = fakeServer<Message>(({ method, params }) => {
+  const document = params?.textDocument;
 
-    const document = message.params?.textDocument;
+  if (document && method === 'textDocument/didOpen') {
+    documents.set(document.uri, document.text ?? '');
+  }
 
-    if (document && message.method === 'textDocument/didOpen') {
-      documents.set(document.uri, document.text ?? '');
-    }
+  if (document && method === 'textDocument/didChange') {
+    documents.set(document.uri, params.contentChanges?.[0]?.text ?? '');
+  }
 
-    if (document && message.method === 'textDocument/didChange') {
-      documents.set(document.uri, message.params?.contentChanges?.[0]?.text ?? '');
-    }
+  if (method === 'initialize') {
+    return { capabilities: { textDocumentSync: 1, diagnosticProvider: {} } };
+  }
 
-    if (message.id === undefined) return;
+  const broken =
+    document?.uri === 'file:///repo/b.ts' && documents.get('file:///repo/a.ts')?.includes('"text"');
 
-    const broken =
-      document?.uri === 'file:///repo/b.ts' &&
-      documents.get('file:///repo/a.ts')?.includes('"text"');
-
-    const result =
-      message.method === 'initialize'
-        ? { capabilities: { textDocumentSync: 1, diagnosticProvider: {} } }
-        : {
-            items: broken
-              ? [
-                  {
-                    range: { start: { line: 0, character: 0 }, end: { line: 0, character: 1 } },
-                    message: 'toFixed is not available on a string',
-                    severity: 1,
-                  },
-                ]
-              : [],
-          };
-
-    queueMicrotask(() => {
-      for (const handler of handlers) {
-        handler(JSON.stringify({ jsonrpc: '2.0', id: message.id, result }));
-      }
-    });
-  },
+  return {
+    items: broken
+      ? [
+          {
+            range: { start: { line: 0, character: 0 }, end: { line: 0, character: 1 } },
+            message: 'toFixed is not available on a string',
+            severity: 1,
+          },
+        ]
+      : [],
+  };
 });
+
+client.connect(server.transport);
 
 await client.initializing;
 
@@ -84,7 +67,7 @@ const views = [
 
 Object.assign(window, {
   lspFixture: {
-    messages,
+    messages: server.sent,
     diagnostics: () =>
       views.map((view) => {
         const messages: string[] = [];

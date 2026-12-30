@@ -10,32 +10,15 @@ import type { SyntaxLine } from './syntax-decorations';
 import { changesToSyntaxEdits } from './syntax-edits';
 import type { SyntaxEdit } from './syntax-edits';
 
+type LineWindow = { startLine: number; endLine: number };
+
+type WindowRequest =
+  | { type: 'open'; code: string; language: string; theme: SyntaxTheme }
+  | { type: 'edit'; edits: SyntaxEdit[] }
+  | { type: 'viewport' };
+
 export type SyntaxRequest =
-  | {
-      type: 'open';
-      id: number;
-      docId: number;
-      code: string;
-      language: string;
-      theme: SyntaxTheme;
-      startLine: number;
-      endLine: number;
-    }
-  | {
-      type: 'edit';
-      id: number;
-      docId: number;
-      edits: SyntaxEdit[];
-      startLine: number;
-      endLine: number;
-    }
-  | {
-      type: 'viewport';
-      id: number;
-      docId: number;
-      startLine: number;
-      endLine: number;
-    }
+  | (WindowRequest & LineWindow & { id: number; docId: number })
   | { type: 'close'; docId: number }
   | { type: 'snippet'; id: number; code: string; language: string; theme: SyntaxTheme }
   | { type: 'html'; id: number; code: string; language: string; theme: SyntaxTheme }
@@ -155,7 +138,7 @@ const resetWorker = () => {
 
   for (const [id, resolve] of pending) {
     pending.delete(id);
-    resolve({ type: 'lines', id, foreground: '', colors: [], startLine: 0, lines: [] });
+    resolve(emptyLines(id));
   }
 };
 
@@ -242,10 +225,6 @@ const visibleLineSpan = (view: EditorView) => {
   const { doc } = view.state;
   const ranges = view.visibleRanges;
 
-  if (!ranges.length) {
-    return { startLine: 0, endLine: Math.min(doc.lines, MIN_WINDOW_LINES) };
-  }
-
   const first = ranges[0];
   const last = ranges.at(-1);
 
@@ -322,7 +301,7 @@ const syntaxPainter = ViewPlugin.fromClass(
     readonly docId = (nextDocId += 1);
     revision = 0;
     openedEpoch = 0;
-    requestedRange?: { revision: number; startLine: number; endLine: number };
+    requestedRange?: LineWindow & { revision: number };
 
     constructor(readonly view: EditorView) {
       const cache = view.state.field(syntaxCache);
@@ -365,29 +344,24 @@ const syntaxPainter = ViewPlugin.fromClass(
       });
     }
 
-    open() {
-      const revision = (this.revision += 1);
-      const { language, theme } = this.view.state.facet(syntaxSource);
-      const { startLine, endLine } = bufferedWindow(this.view);
-      const code = this.view.state.doc.toString();
+    ask(what: WindowRequest, { startLine, endLine }: LineWindow, replace: boolean) {
+      const { docId, revision } = this;
 
       this.requestedRange = { revision, startLine, endLine };
+
+      void requestLines((id) => ({ ...what, id, docId, startLine, endLine }), startLine).then(
+        (result) => this.apply(result, revision, replace),
+      );
+    }
+
+    open() {
+      const { language, theme } = this.view.state.facet(syntaxSource);
+      const code = this.view.state.doc.toString();
+
+      this.revision += 1;
       ensureWorker();
       this.openedEpoch = workerEpoch;
-
-      void requestLines(
-        (id) => ({
-          type: 'open',
-          id,
-          docId: this.docId,
-          code,
-          language,
-          theme,
-          startLine,
-          endLine,
-        }),
-        startLine,
-      ).then((result) => this.apply(result, revision, true));
+      this.ask({ type: 'open', code, language, theme }, bufferedWindow(this.view), true);
     }
 
     edit(startDoc: Text, changes: ChangeSet) {
@@ -403,22 +377,8 @@ const syntaxPainter = ViewPlugin.fromClass(
         return;
       }
 
-      const revision = (this.revision += 1);
-      const { startLine, endLine } = bufferedWindow(this.view);
-
-      this.requestedRange = { revision, startLine, endLine };
-
-      void requestLines(
-        (id) => ({
-          type: 'edit',
-          id,
-          docId: this.docId,
-          edits,
-          startLine,
-          endLine,
-        }),
-        startLine,
-      ).then((result) => this.apply(result, revision, true));
+      this.revision += 1;
+      this.ask({ type: 'edit', edits }, bufferedWindow(this.view), true);
     }
 
     fetchViewport() {
@@ -428,26 +388,19 @@ const syntaxPainter = ViewPlugin.fromClass(
         return;
       }
 
-      const { startLine, endLine } = bufferedWindow(this.view);
+      const wanted = bufferedWindow(this.view);
       const pendingRange = this.requestedRange;
 
       if (
         pendingRange &&
         pendingRange.revision === this.revision &&
-        pendingRange.startLine <= startLine &&
-        pendingRange.endLine >= endLine
+        pendingRange.startLine <= wanted.startLine &&
+        pendingRange.endLine >= wanted.endLine
       ) {
         return;
       }
 
-      const revision = this.revision;
-
-      this.requestedRange = { revision, startLine, endLine };
-
-      void requestLines(
-        (id) => ({ type: 'viewport', id, docId: this.docId, startLine, endLine }),
-        startLine,
-      ).then((result) => this.apply(result, revision, false));
+      this.ask({ type: 'viewport' }, wanted, false);
     }
 
     update(update: ViewUpdate) {

@@ -8,25 +8,18 @@ import { restoreAfterTest } from '@visor/testing/render.fixture';
 import { fileEditorState } from '../file-editor/setup';
 import { stopLspServer } from '../lsp/sessions';
 import { editorSettings } from '../settings/store';
-import { FakeEventSource } from '../testing/event-source.fixture';
+import { FakeEventSource, fakeStreams } from '../testing/event-source.fixture';
 import { connectCopilot } from './connect';
 import { ghostField } from './ghost';
-
-const realEventSource = globalThis.EventSource;
-const realFetch = globalThis.fetch;
 
 afterEach(() => {
   editorSettings.setState({ copilot: false });
   stopLspServer('/copilot-wake', 'copilot');
-  FakeEventSource.opened = [];
-  globalThis.EventSource = realEventSource;
-  globalThis.fetch = realFetch;
 });
 
+fakeStreams();
+
 const openCopilotView = (directory: string) => {
-  FakeEventSource.opened = [];
-  globalThis.EventSource = FakeEventSource as unknown as typeof EventSource;
-  globalThis.fetch = (async () => Response.json({ ok: true })) as unknown as typeof fetch;
   editorSettings.setState({ copilot: true });
 
   const parent = document.createElement('div');
