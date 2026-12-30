@@ -370,7 +370,7 @@ private struct RevealAnchor: NSViewRepresentable {
   func updateNSView(_ view: RevealAnchorView, context: Context) { view.reveals = reveals }
 }
 
-private final class RevealAnchorView: NSView {
+private final class RevealAnchorView: ClickThroughView {
   var reveals = false {
     didSet {
       if reveals, !oldValue, let scroll = scrollAround {
@@ -378,8 +378,6 @@ private final class RevealAnchorView: NSView {
       }
     }
   }
-
-  override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
 
 private final class StillClipView: NSClipView {

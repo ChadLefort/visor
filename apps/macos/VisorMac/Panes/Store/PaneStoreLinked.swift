@@ -257,7 +257,7 @@ private struct AgentToolPaneOpener: ViewModifier {
       let client = app.client,
       let browser = store.models[id]?.browserPane
     {
-      browser.session.open(address, BrowserReach(client: client, linkedHosts: app.group.hosts)) { _ in false }
+      browser.session.open(address, client) { _ in false }
     }
   }
 }

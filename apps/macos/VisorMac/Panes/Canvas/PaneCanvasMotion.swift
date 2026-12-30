@@ -149,7 +149,7 @@ final class PaneContainerView: NSView, WindowPart {
   }
 }
 
-final class PaneLayerStageView: NSView {
+final class PaneLayerStageView: ClickThroughView {
   override init(frame frameRect: NSRect) {
     super.init(frame: frameRect)
     wantsLayer = true
@@ -160,8 +160,6 @@ final class PaneLayerStageView: NSView {
   required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
   override var isFlipped: Bool { true }
-
-  override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
 
 extension CGPath {

@@ -313,16 +313,12 @@ final class CEFDevToolsClient {
 final class BrowserTabRegistry {
   static let shared = BrowserTabRegistry()
 
-  private struct Box {
-    weak var tab: BrowserTab?
-  }
-
-  private var entries: [String: Box] = [:]
+  private var entries: [String: Weak<BrowserTab>] = [:]
 
   private init() {}
 
   func register(_ tab: BrowserTab) {
-    entries[tab.relayTargetID] = Box(tab: tab)
+    entries[tab.relayTargetID] = Weak(value: tab)
   }
 
   func unregister(_ targetID: String) {
@@ -330,14 +326,14 @@ final class BrowserTabRegistry {
   }
 
   func tab(id: String) -> BrowserTab? {
-    if let tab = entries[id]?.tab { return tab }
+    if let tab = entries[id]?.value { return tab }
 
     entries.removeValue(forKey: id)
     return nil
   }
 
   func tab(holding view: NSView) -> BrowserTab? {
-    entries.values.lazy.compactMap(\.tab).first { view.isDescendant(of: $0.hosts.page) }
+    entries.values.lazy.compactMap(\.value).first { view.isDescendant(of: $0.hosts.page) }
   }
 
   func reload(sharing context: BrowserContext?) {
@@ -345,7 +341,7 @@ final class BrowserTabRegistry {
   }
 
   func tabs(sharing context: BrowserContext?) -> [BrowserTab] {
-    entries.values.compactMap(\.tab).filter { $0.context === context }
+    entries.values.compactMap(\.value).filter { $0.context === context }
   }
 
   func targets() -> [BrowserRelayTarget] {
@@ -353,7 +349,7 @@ final class BrowserTabRegistry {
     var dead: [String] = []
 
     for (id, box) in entries {
-      if let tab = box.tab, let target = tab.relayTarget {
+      if let tab = box.value, let target = tab.relayTarget {
         live.append(target)
       } else {
         dead.append(id)

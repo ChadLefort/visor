@@ -70,7 +70,7 @@
     func updateNSView(_ view: VimAreaAnchorView, context: Context) { view.setArea(area) }
   }
 
-  final class VimAreaAnchorView: NSView {
+  final class VimAreaAnchorView: ClickThroughView {
     private(set) var area: VimArea
     private let keys: (any VimKeys)?
 
@@ -82,8 +82,6 @@
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
-
-    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     func setArea(_ next: VimArea) {
       guard next != area else { return }

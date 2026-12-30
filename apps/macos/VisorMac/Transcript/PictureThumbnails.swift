@@ -117,12 +117,10 @@ private struct PictureAnchor: NSViewRepresentable {
   }
 }
 
-private final class PictureAnchorView: NSView {
+private final class PictureAnchorView: ClickThroughView {
   private var messageID: String?
   private var pictureID = ""
   private var cornerRadius: CGFloat = 14
-
-  override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
   func configure(messageID: String?, pictureID: String, cornerRadius: CGFloat) {
     self.messageID = messageID

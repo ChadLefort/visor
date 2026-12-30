@@ -9,7 +9,7 @@
     private static let feedbackDelay: Duration = .milliseconds(100)
     private static let slop: CGFloat = 5
 
-    private var targets: [ObjectIdentifier: Weak] = [:]
+    private var targets: [ObjectIdentifier: Weak<PressTarget>] = [:]
     private var monitor: Any?
     private var pressed: PressTarget?
     private var down = NSPoint.zero
@@ -29,7 +29,7 @@
     }
 
     func add(_ target: PressTarget) {
-      targets[ObjectIdentifier(target)] = Weak(target: target)
+      targets[ObjectIdentifier(target)] = Weak(value: target)
       start()
     }
 
@@ -137,7 +137,7 @@
     }
 
     private func target(at event: NSEvent) -> PressTarget? {
-      targets.values.compactMap(\.target)
+      targets.values.compactMap(\.value)
         .filter { $0.hovered && $0.window === event.window && !$0.isHiddenOrHasHiddenAncestor }
         .map { ($0, $0.convert($0.visibleRect, to: nil)) }
         .filter { $0.1.contains(event.locationInWindow) }
@@ -151,12 +151,9 @@
         eventNumber: event.eventNumber, clickCount: event.clickCount, pressure: 0)
     }
 
-    private struct Weak {
-      weak var target: PressTarget?
-    }
   }
 
-  final class PressTarget: NSView {
+  final class PressTarget: ClickThroughView {
     // oxlint-disable-next-line visor/comments -- SwiftUI hover skips covered views
     /// SwiftUI's hover, which a view covered by another doesn't get.
     var hovered = false
@@ -168,7 +165,5 @@
 
       if window == nil { PressMonitor.shared.remove(self) } else { PressMonitor.shared.add(self) }
     }
-
-    override func hitTest(_ point: NSPoint) -> NSView? { nil }
   }
 #endif

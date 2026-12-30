@@ -47,125 +47,108 @@ struct BrowserSuggestionsList: View {
     }
   }
 
-  private func isHighlighted(_ item: BrowserSuggestionItem) -> Bool { suggester.highlighted == item.id }
-
   private func favicon(for url: String) -> NSImage? {
     session.tabs.first { $0.address?.absoluteString == url }?.favicon
   }
 
-  private func topHitRow(_ candidate: BrowserSuggestionRanker.LocalCandidate) -> some View {
-    let item = BrowserSuggestionItem.local(candidate, isTopHit: true)
-    let isHighlighted = isHighlighted(item)
+  private func names(of candidate: BrowserSuggestionRanker.LocalCandidate) -> (host: String, title: String) {
     let host = URL(string: candidate.url).map(BrowserAddressFormatting.compactHost(for:)) ?? candidate.url
-    let title = candidate.title.isEmpty ? host : candidate.title
 
-    return Button {
-      choose(item)
-    } label: {
-      HStack(spacing: Space.sm) {
-        iconSlot {
-          BrowserFavicon(image: favicon(for: candidate.url), size: 16)
-        }
-
-        VStack(alignment: .leading, spacing: 2) {
-          Text(title)
-            .font(.desk(.row, weight: .semibold))
-            .foregroundStyle(Palette.text)
-            .lineLimit(1)
-
-          HStack(spacing: 4) {
-            if case .openTab = candidate.source {
-              Text("Switch to tab")
-                .font(.desk(.caption, weight: .medium))
-                .foregroundStyle(Palette.accent)
-              Text("·")
-                .font(.desk(.caption))
-                .foregroundStyle(Palette.dim)
-            }
-
-            Text(host)
-              .font(.desk(.caption))
-              .foregroundStyle(Palette.dim)
-              .lineLimit(1)
-          }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-      }
-      .padding(.horizontal, Space.sm)
-      .frame(minHeight: 48)
-      .rowHighlight(chosen: isHighlighted, focused: false, radius: Space.rowRadius)
-    }
-    .buttonStyle(.plain)
-    .focusable(false)
-    .onHover { suggester.highlighted = $0 ? item.id : nil }
+    return (host, candidate.title.isEmpty ? host : candidate.title)
   }
 
-  private func localRow(_ candidate: BrowserSuggestionRanker.LocalCandidate) -> some View {
-    let item = BrowserSuggestionItem.local(candidate, isTopHit: false)
-    let isHighlighted = isHighlighted(item)
-    let host = URL(string: candidate.url).map(BrowserAddressFormatting.compactHost(for:)) ?? candidate.url
-    let title = candidate.title.isEmpty ? host : candidate.title
+  private func topHitRow(_ candidate: BrowserSuggestionRanker.LocalCandidate) -> some View {
+    let (host, title) = names(of: candidate)
 
-    return Button {
-      choose(item)
-    } label: {
-      HStack(spacing: Space.sm) {
-        iconSlot {
-          BrowserFavicon(image: favicon(for: candidate.url), size: 14)
-        }
+    return row(.local(candidate, isTopHit: true), height: 48) {
+      BrowserFavicon(image: favicon(for: candidate.url), size: 16)
+    } content: {
+      VStack(alignment: .leading, spacing: 2) {
+        Text(title)
+          .font(.desk(.row, weight: .semibold))
+          .foregroundStyle(Palette.text)
+          .lineLimit(1)
 
-        VStack(alignment: .leading, spacing: 1) {
-          Text(title)
-            .font(.desk(.row, weight: .medium))
-            .foregroundStyle(Palette.text)
-            .lineLimit(1)
+        HStack(spacing: 4) {
+          if case .openTab = candidate.source {
+            Text("Switch to tab")
+              .font(.desk(.caption, weight: .medium))
+              .foregroundStyle(Palette.accent)
+            Text("·")
+              .font(.desk(.caption))
+              .foregroundStyle(Palette.dim)
+          }
 
           Text(host)
             .font(.desk(.caption))
             .foregroundStyle(Palette.dim)
             .lineLimit(1)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-
-        if case .openTab = candidate.source {
-          Text("Open tab")
-            .font(.desk(.tag, weight: .medium))
-            .foregroundStyle(Palette.dim)
-        }
       }
-      .padding(.horizontal, Space.sm)
-      .frame(minHeight: 42)
-      .rowHighlight(chosen: isHighlighted, focused: false, radius: Space.rowRadius)
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
-    .buttonStyle(.plain)
-    .focusable(false)
-    .onHover { suggester.highlighted = $0 ? item.id : nil }
+  }
+
+  private func localRow(_ candidate: BrowserSuggestionRanker.LocalCandidate) -> some View {
+    let (host, title) = names(of: candidate)
+
+    return row(.local(candidate, isTopHit: false), height: 42) {
+      BrowserFavicon(image: favicon(for: candidate.url), size: 14)
+    } content: {
+      VStack(alignment: .leading, spacing: 1) {
+        Text(title)
+          .font(.desk(.row, weight: .medium))
+          .foregroundStyle(Palette.text)
+          .lineLimit(1)
+
+        Text(host)
+          .font(.desk(.caption))
+          .foregroundStyle(Palette.dim)
+          .lineLimit(1)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+
+      if case .openTab = candidate.source {
+        Text("Open tab")
+          .font(.desk(.tag, weight: .medium))
+          .foregroundStyle(Palette.dim)
+      }
+    }
   }
 
   private func searchRow(_ suggestion: String) -> some View {
-    let item = BrowserSuggestionItem.search(suggestion)
-    let isHighlighted = isHighlighted(item)
     let split = BrowserAddressFormatting.splitPrefix(suggestion, query: suggestions.query)
 
-    return Button {
+    return row(.search(suggestion), height: 36) {
+      Image(systemName: "magnifyingglass")
+        .font(.system(size: 12, weight: .medium))
+        .foregroundStyle(Palette.muted)
+    } content: {
+      searchLabel(prefix: split.prefix, rest: split.rest)
+        .font(.desk(.row))
+        .foregroundStyle(Palette.text)
+        .lineLimit(1)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+  }
+
+  private func row<Icon: View, Content: View>(
+    _ item: BrowserSuggestionItem, height: CGFloat, @ViewBuilder icon: () -> Icon,
+    @ViewBuilder content: () -> Content
+  ) -> some View {
+    Button {
       choose(item)
     } label: {
       HStack(spacing: Space.sm) {
-        iconSlot {
-          Image(systemName: "magnifyingglass")
-            .font(.system(size: 12, weight: .medium))
-            .foregroundStyle(Palette.muted)
-        }
+        icon()
+          .frame(width: 24, height: 24)
+          .background(Palette.text.opacity(0.08), in: .rect(cornerRadius: 6))
 
-        searchLabel(prefix: split.prefix, rest: split.rest)
-          .font(.desk(.row))
-          .foregroundStyle(Palette.text)
-          .lineLimit(1)
-          .frame(maxWidth: .infinity, alignment: .leading)
+        content()
       }
       .padding(.horizontal, Space.sm)
-      .frame(minHeight: 36)
-      .rowHighlight(chosen: isHighlighted, focused: false, radius: Space.rowRadius)
+      .frame(minHeight: height)
+      .rowHighlight(chosen: suggester.highlighted == item.id, focused: false, radius: Space.rowRadius)
     }
     .buttonStyle(.plain)
     .focusable(false)
@@ -178,11 +161,5 @@ struct BrowserSuggestionsList: View {
     }
 
     return Text("\(Text(prefix).fontWeight(.regular))\(Text(rest).fontWeight(.semibold))")
-  }
-
-  private func iconSlot<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-    content()
-      .frame(width: 24, height: 24)
-      .background(Palette.text.opacity(0.08), in: .rect(cornerRadius: 6))
   }
 }

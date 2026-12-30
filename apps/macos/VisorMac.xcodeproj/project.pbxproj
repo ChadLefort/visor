@@ -371,7 +371,7 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
 				SUPPORTED_PLATFORMS = macosx;
-				SWIFT_OBJC_BRIDGING_HEADER = VisorMac/LocalBackend/BackendKeeper.h;
+				SWIFT_OBJC_BRIDGING_HEADER = VisorMac/App/BridgingHeader.h;
 			};
 			name = Debug;
 		};
@@ -400,7 +400,7 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
 				SUPPORTED_PLATFORMS = macosx;
-				SWIFT_OBJC_BRIDGING_HEADER = VisorMac/LocalBackend/BackendKeeper.h;
+				SWIFT_OBJC_BRIDGING_HEADER = VisorMac/App/BridgingHeader.h;
 			};
 			name = Release;
 		};

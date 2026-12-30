@@ -108,18 +108,11 @@ final class BrowserTab: Identifiable {
   var relayTarget: BrowserRelayTarget? {
     guard browserReady, let cefHandle else { return nil }
 
-    let liveURL = CEFRuntime.shared.currentURL(cefHandle)
-    let isMarker =
-      liveURL == nil || liveURL?.isEmpty == true || liveURL == "about:blank"
-      || liveURL?.hasPrefix("data:text/html,<title>visor:") == true
-
-    if isMarker {
+    guard let liveURL = CEFRuntime.shared.currentURL(cefHandle), !Self.isBlank(liveURL) else {
       return BrowserRelayTarget(id: relayTargetID, title: markerTitle ?? "", url: "about:blank")
     }
 
-    return BrowserRelayTarget(
-      id: relayTargetID, title: title ?? "", url: liveURL ?? address?.absoluteString ?? "about:blank",
-      faviconUrl: iconURL)
+    return BrowserRelayTarget(id: relayTargetID, title: title ?? "", url: liveURL, faviconUrl: iconURL)
   }
 
   func open(_ url: URL) {
@@ -293,9 +286,8 @@ final class BrowserTab: Identifiable {
   }
 
   private func handleAddress(_ raw: String) {
-    if raw.isEmpty || raw == "about:blank" || raw.hasPrefix("data:text/html,<title>visor:") {
+    if Self.isBlank(raw) {
       // oxlint-disable-next-line visor/comments -- Chromium reports a new tab's blank page late
-      // Chromium also reports the blank page a new tab starts on, which can come after the tab was given an address.
       if landed {
         landed = false
         address = nil
@@ -338,12 +330,8 @@ final class BrowserTab: Identifiable {
     }
   }
 
-  private func handleProgress(_ value: Double) {
-    progress = value
-  }
-
   private func handleLoadError(code: Int32, text: String, failedURL: String) {
-    if failedURL.hasPrefix("data:text/html,<title>visor:") { return }
+    if failedURL.hasPrefix(Self.markerPage) { return }
 
     problem = .unopened(text.isEmpty ? "Error \(code)" : text)
   }
@@ -376,6 +364,12 @@ final class BrowserTab: Identifiable {
       byAgent: serverTabID != nil || BrowserRelayLink.shared.drives(self))
   }
 
+  private static let markerPage = "data:text/html,<title>visor:"
+
+  private static func isBlank(_ address: String) -> Bool {
+    address.isEmpty || address == "about:blank" || address.hasPrefix(markerPage)
+  }
+
   private static func isMarkerTitle(_ text: String) -> Bool {
     text.hasPrefix("visor:")
   }
@@ -386,91 +380,86 @@ final class BrowserTab: Identifiable {
     return Unmanaged<BrowserTab>.fromOpaque(pointer).takeUnretainedValue()
   }
 
-  private static func makeCallbacks() -> VisorCEFCallbacks {
-    VisorCEFCallbacks(
-      onCreated: { user, _ in
-        guard let tab = BrowserTab.tab(from: user) else { return }
+  private static func makeCallbacks() -> visor_cef_callbacks_t {
+    var callbacks = visor_cef_callbacks_t()
 
-        tab.handleCreated()
-      },
-      onAddressChange: { user, cUrl in
-        guard let tab = BrowserTab.tab(from: user), let cUrl else { return }
+    callbacks.on_created = { user, _ in
+      BrowserTab.tab(from: user)?.handleCreated()
+    }
+    callbacks.on_address_change = { user, cUrl in
+      guard let tab = BrowserTab.tab(from: user), let cUrl else { return }
 
-        tab.handleAddress(String(cString: cUrl))
-      },
-      onTitleChange: { user, cTitle in
-        guard let tab = BrowserTab.tab(from: user), let cTitle else { return }
+      tab.handleAddress(String(cString: cUrl))
+    }
+    callbacks.on_title_change = { user, cTitle in
+      guard let tab = BrowserTab.tab(from: user), let cTitle else { return }
 
-        tab.handleTitle(String(cString: cTitle))
-      },
-      onLoadingStateChange: { user, isLoading, canGoBack, canGoForward in
-        guard let tab = BrowserTab.tab(from: user) else { return }
+      tab.handleTitle(String(cString: cTitle))
+    }
+    callbacks.on_loading_state_change = { user, isLoading, canGoBack, canGoForward in
+      BrowserTab.tab(from: user)?.handleLoadingState(
+        isLoading: isLoading, canGoBack: canGoBack, canGoForward: canGoForward)
+    }
+    callbacks.on_loading_progress_change = { user, progress in
+      BrowserTab.tab(from: user)?.progress = progress
+    }
+    callbacks.on_load_error = { user, code, cErr, cUrl in
+      guard let tab = BrowserTab.tab(from: user) else { return }
 
-        tab.handleLoadingState(isLoading: isLoading, canGoBack: canGoBack, canGoForward: canGoForward)
-      },
-      onLoadingProgressChange: { user, progress in
-        guard let tab = BrowserTab.tab(from: user) else { return }
+      let err = cErr.map { String(cString: $0) } ?? ""
+      let url = cUrl.map { String(cString: $0) } ?? ""
+      tab.handleLoadError(code: code, text: err, failedURL: url)
+    }
+    callbacks.on_favicon_url_change = { user, cIcon in
+      guard let tab = BrowserTab.tab(from: user), let cIcon else { return }
 
-        tab.handleProgress(progress)
-      },
-      onLoadError: { user, code, cErr, cUrl in
-        guard let tab = BrowserTab.tab(from: user) else { return }
-
-        let err = cErr.map { String(cString: $0) } ?? ""
-        let url = cUrl.map { String(cString: $0) } ?? ""
-        tab.handleLoadError(code: code, text: err, failedURL: url)
-      },
-      onFaviconURLChange: { user, cIcon in
-        guard let tab = BrowserTab.tab(from: user), let cIcon else { return }
-
-        tab.handleFaviconURL(String(cString: cIcon))
-      },
-      onFavicon: { user, cIcon, png, length in
-        guard let tab = BrowserTab.tab(from: user), let cIcon, let png, String(cString: cIcon) == tab.iconURL else {
-          return
-        }
-
-        tab.favicon = NSImage(data: Data(bytes: png, count: length))
-      },
-      onBeforePopup: { user, cUrl in
-        guard let tab = BrowserTab.tab(from: user), let cUrl else { return }
-
-        tab.handlePopup(String(cString: cUrl))
-      },
-      onBeforeClose: { user in
-        guard let tab = BrowserTab.tab(from: user) else { return }
-
-        tab.stopInspecting()
-        tab.browserReady = false
-        BrowserTabRegistry.shared.unregister(tab.relayTargetID)
-        tab.devTools?.invalidate()
-        tab.devTools = nil
-        tab.onClose(tab.id)
-      },
-      onInspect: { user, x, y in
-        BrowserTab.tab(from: user)?.onInspect(CGPoint(x: Int(x), y: Int(y)))
-      },
-      onPageEnded: { user, status in
-        BrowserTab.tab(from: user)?.handleEnded(PageEnd(status: status))
-      },
-      onPageHung: { user in
-        BrowserTab.tab(from: user)?.problem = .hung
-      },
-      onPageRecovered: { user in
-        guard let tab = BrowserTab.tab(from: user), tab.problem == .hung else { return }
-
-        tab.problem = nil
-      },
-      onDownload: { user, id, cName in
-        guard let tab = BrowserTab.tab(from: user) else { return }
-
-        tab.handleDownload(id, suggested: cName.map { String(cString: $0) } ?? "")
-      },
-      onDownloadChanged: { user, id, state, received, total, reason in
-        guard let tab = BrowserTab.tab(from: user), let state = CEFDownloadState(rawValue: state) else { return }
-
-        tab.downloads.changed(id, state, received: received, total: total, reason: reason)
+      tab.handleFaviconURL(String(cString: cIcon))
+    }
+    callbacks.on_favicon = { user, cIcon, png, length in
+      guard let tab = BrowserTab.tab(from: user), let cIcon, let png, String(cString: cIcon) == tab.iconURL else {
+        return
       }
-    )
+
+      tab.favicon = NSImage(data: Data(bytes: png, count: length))
+    }
+    callbacks.on_before_popup = { user, cUrl in
+      guard let tab = BrowserTab.tab(from: user), let cUrl else { return }
+
+      tab.handlePopup(String(cString: cUrl))
+    }
+    callbacks.on_before_close = { user in
+      guard let tab = BrowserTab.tab(from: user) else { return }
+
+      tab.stopInspecting()
+      tab.browserReady = false
+      BrowserTabRegistry.shared.unregister(tab.relayTargetID)
+      tab.devTools?.invalidate()
+      tab.devTools = nil
+      tab.onClose(tab.id)
+    }
+    callbacks.on_inspect = { user, x, y in
+      BrowserTab.tab(from: user)?.onInspect(CGPoint(x: Int(x), y: Int(y)))
+    }
+    callbacks.on_page_ended = { user, status in
+      BrowserTab.tab(from: user)?.handleEnded(PageEnd(status: status))
+    }
+    callbacks.on_page_hung = { user in
+      BrowserTab.tab(from: user)?.problem = .hung
+    }
+    callbacks.on_page_recovered = { user in
+      guard let tab = BrowserTab.tab(from: user), tab.problem == .hung else { return }
+
+      tab.problem = nil
+    }
+    callbacks.on_download = { user, id, cName in
+      guard let tab = BrowserTab.tab(from: user) else { return }
+
+      tab.handleDownload(id, suggested: cName.map { String(cString: $0) } ?? "")
+    }
+    callbacks.on_download_changed = { user, id, state, received, total, reason in
+      BrowserTab.tab(from: user)?.downloads.changed(id, state, received: received, total: total, reason: reason)
+    }
+
+    return callbacks
   }
 }

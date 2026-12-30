@@ -40,7 +40,7 @@
     func updateNSView(_ view: TextVimAnchorView, context: Context) { view.registration = registration }
   }
 
-  final class TextVimAnchorView: NSView {
+  final class TextVimAnchorView: ClickThroughView {
     var registration: TextVimRegistration
     private let keys: (any VimKeys)?
 
@@ -52,8 +52,6 @@
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
-
-    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     override func viewDidMoveToWindow() {
       super.viewDidMoveToWindow()
@@ -68,26 +66,20 @@
     func updateNSView(_ view: VimOwnRowRingView, context: Context) {}
   }
 
-  final class VimOwnRowRingView: NSView {
-    private static var markers: [WeakMarker] = []
-
-    private struct WeakMarker {
-      weak var view: VimOwnRowRingView?
-    }
-
-    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+  final class VimOwnRowRingView: ClickThroughView {
+    private static var markers: [Weak<VimOwnRowRingView>] = []
 
     override func viewDidMoveToWindow() {
       super.viewDidMoveToWindow()
-      Self.markers.removeAll { $0.view == nil || $0.view === self }
+      Self.markers.removeAll { $0.value == nil || $0.value === self }
 
-      if window != nil { Self.markers.append(WeakMarker(view: self)) }
+      if window != nil { Self.markers.append(Weak(value: self)) }
     }
 
     static func contains(_ view: NSView) -> Bool {
       guard let window = view.window else { return false }
 
-      markers.removeAll { $0.view == nil }
+      markers.removeAll { $0.value == nil }
 
       let target = (view as? NSTableView)?.enclosingScrollView ?? view
       let frame = target.convert(target.bounds, to: nil)
@@ -97,7 +89,7 @@
       let center = CGPoint(x: frame.midX, y: frame.midY)
 
       return markers.contains { entry in
-        guard let marker = entry.view, marker.window === window, !marker.isHiddenOrHasHiddenAncestor else {
+        guard let marker = entry.value, marker.window === window, !marker.isHiddenOrHasHiddenAncestor else {
           return false
         }
 

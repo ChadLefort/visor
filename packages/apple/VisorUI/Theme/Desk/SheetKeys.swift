@@ -20,7 +20,7 @@
     func updateNSView(_ view: SheetKeysView, context: Context) {}
   }
 
-  final class SheetKeysView: NSView {
+  final class SheetKeysView: ClickThroughView {
     private enum Stop {
       case field(NSView)
       case control(AnyObject)
@@ -52,8 +52,6 @@
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
-
-    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     override func viewDidMoveToWindow() {
       super.viewDidMoveToWindow()

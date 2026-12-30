@@ -6,7 +6,6 @@ enum SystemSettings {
     let layer: Int
     let alpha: Double
     // oxlint-disable-next-line visor/comments -- CGWindowList reports bounds from the top left of the primary display
-    /// Quartz coordinates: from the top left of the primary display.
     let frame: CGRect
     let isSettings: Bool
     let isSystemPrompt: Bool

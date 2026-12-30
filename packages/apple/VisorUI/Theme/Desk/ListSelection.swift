@@ -73,14 +73,12 @@
     func updateNSView(_ view: ListSelectionProbeView, context: Context) { view.apply() }
   }
 
-  private final class ListSelectionProbeView: NSView {
+  private final class ListSelectionProbeView: ClickThroughView {
     private let found = NSHashTable<NSTableView>.weakObjects()
     private let holds = NSMapTable<NSTableView, NSKeyValueObservation>.weakToStrongObjects()
     private var observers: [NSObjectProtocol] = []
 
     isolated deinit { stopObserving() }
-
-    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     override func viewDidMoveToWindow() {
       super.viewDidMoveToWindow()

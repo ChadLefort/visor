@@ -182,7 +182,7 @@ extension View {
     }
   }
 
-  private final class TableScrollReaderView: NSView {
+  private final class TableScrollReaderView: ClickThroughView {
     var onChange: (ScrollFadeReach) -> Void
     private weak var scroller: NSScrollView?
     private weak var observedDocument: NSView?
@@ -196,8 +196,6 @@ extension View {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
-
-    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     override func viewDidMoveToWindow() {
       super.viewDidMoveToWindow()

@@ -33,53 +33,47 @@ struct ConnectedTabBadge: View {
     }
   }
 
-  @ViewBuilder
   private func extensionBadge(_ first: ControlledTab, linked: PaneID?) -> some View {
     let place = tabs.count > 1 ? "\(tabs.count) tabs" : first.host
     let label = "An agent can control Chrome" + (place.map { " on \($0)" } ?? "")
 
-    Button {
+    return badge(tint: Palette.yellow, arrow: linked != nil, help: label, label: label) {
+      if let place { Text(place).lineLimit(1) }
+    } action: {
       _ = store.openLinkedPane(for: conversation, kind: .browser, from: paneModel?.id, focusing: true)
-    } label: {
-      HStack(spacing: Space.xxs + 2) {
-        Image(systemName: "globe").font(.system(size: 11, weight: .semibold))
-        if let place { Text(place).lineLimit(1) }
-        if linked != nil { Image(systemName: "arrow.up.right").font(.system(size: 9, weight: .bold)) }
-      }
-      .font(.desk(.caption, weight: .medium))
-      .foregroundStyle(Palette.yellow)
-      .padding(.horizontal, Space.xs)
-      .frame(height: 24)
-      .background(Palette.yellow.opacity(0.14), in: .capsule)
-      .contentShape(.capsule)
     }
-    .buttonStyle(.plain)
-    .help(label)
-    .accessibilityLabel(label)
   }
 
-  @ViewBuilder
   private func paneBadge(_ pane: PaneID, browser: BrowserPaneModel) -> some View {
     let place = browser.subtitle ?? browser.title
-    let label = "Browser pane: \(place)"
 
-    Button {
+    return badge(tint: Palette.accent, arrow: true, help: "Focus linked browser pane", label: "Browser pane: \(place)")
+    {
+      Text(place).lineLimit(1).truncationMode(.tail).frame(maxWidth: 160)
+    } action: {
       store.focusPane(pane)
-    } label: {
+    }
+  }
+
+  private func badge<Place: View>(
+    tint: Color, arrow: Bool, help: String, label: String, @ViewBuilder place: () -> Place,
+    action: @escaping () -> Void
+  ) -> some View {
+    Button(action: action) {
       HStack(spacing: Space.xxs + 2) {
         Image(systemName: "globe").font(.system(size: 11, weight: .semibold))
-        Text(place).lineLimit(1).truncationMode(.tail).frame(maxWidth: 160)
-        Image(systemName: "arrow.up.right").font(.system(size: 9, weight: .bold))
+        place()
+        if arrow { Image(systemName: "arrow.up.right").font(.system(size: 9, weight: .bold)) }
       }
       .font(.desk(.caption, weight: .medium))
-      .foregroundStyle(Palette.accent)
+      .foregroundStyle(tint)
       .padding(.horizontal, Space.xs)
       .frame(height: 24)
-      .background(Palette.accent.opacity(0.14), in: .capsule)
+      .background(tint.opacity(0.14), in: .capsule)
       .contentShape(.capsule)
     }
     .buttonStyle(.plain)
-    .help("Focus linked browser pane")
+    .help(help)
     .accessibilityLabel(label)
   }
 }

@@ -273,7 +273,7 @@ final class PaneDividerView: NSView {
   }
 }
 
-final class PaneDividerOverlayView: NSView {
+final class PaneDividerOverlayView: ClickThroughView {
   private static let gripSize = CGSize(width: 24, height: 28)
   private static let past = 15.0
   private static let margin = 8.0
@@ -327,8 +327,6 @@ final class PaneDividerOverlayView: NSView {
   required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
   override var isFlipped: Bool { true }
-
-  override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
   override func viewDidChangeEffectiveAppearance() {
     super.viewDidChangeEffectiveAppearance()

@@ -3,12 +3,8 @@ import QuartzCore
 import SwiftUI
 import VisorKit
 
-final class VimWindowOverlay: NSView {
-  private static var overlays: [WeakOverlay] = []
-
-  private struct WeakOverlay {
-    weak var view: VimWindowOverlay?
-  }
+final class VimWindowOverlay: ClickThroughView {
+  private static var overlays: [Weak<VimWindowOverlay>] = []
 
   private struct Drawing {
     let ring: CGRect
@@ -31,8 +27,6 @@ final class VimWindowOverlay: NSView {
 
   override var isOpaque: Bool { false }
 
-  override func hitTest(_ point: NSPoint) -> NSView? { nil }
-
   override func layout() {
     super.layout()
     refresh()
@@ -41,9 +35,9 @@ final class VimWindowOverlay: NSView {
   static func attach(to window: NSWindow) {
     guard TextVim.ownsWindow(window), let content = window.contentView else { return }
 
-    overlays.removeAll { $0.view == nil }
+    overlays.removeAll { $0.value == nil }
 
-    if let existing = overlays.first(where: { $0.view?.window === window })?.view {
+    if let existing = overlays.first(where: { $0.value?.window === window })?.value {
       if existing.superview !== content {
         existing.frame = content.bounds
         content.addSubview(existing, positioned: .above, relativeTo: nil)
@@ -56,14 +50,14 @@ final class VimWindowOverlay: NSView {
     let overlay = VimWindowOverlay(frame: content.bounds)
 
     content.addSubview(overlay, positioned: .above, relativeTo: nil)
-    overlays.append(WeakOverlay(view: overlay))
+    overlays.append(Weak(value: overlay))
     overlay.refresh()
   }
 
   static func refreshAll() {
-    overlays.removeAll { $0.view == nil }
+    overlays.removeAll { $0.value == nil }
 
-    for entry in overlays { entry.view?.refresh() }
+    for entry in overlays { entry.value?.refresh() }
   }
 
   func refresh() {

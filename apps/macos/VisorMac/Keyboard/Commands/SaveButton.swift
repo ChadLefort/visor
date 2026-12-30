@@ -37,11 +37,9 @@ private struct SaveKey: NSViewRepresentable {
   }
 }
 
-private final class SaveKeyView: NSView {
+private final class SaveKeyView: ClickThroughView {
   var enabled = false
   var action: () -> Void = {}
-
-  override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
   override func performKeyEquivalent(with event: NSEvent) -> Bool {
     guard enabled, let chord = KeyChord(event), Keyboard.shared.preferences.keys.saves(on: chord) else { return false }

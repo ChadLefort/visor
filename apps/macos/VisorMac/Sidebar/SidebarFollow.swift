@@ -49,7 +49,7 @@ private struct SidebarScrollProbe: NSViewRepresentable {
   func updateNSView(_ view: SidebarScrollView, context: Context) { view.show(key) }
 }
 
-private final class SidebarScrollView: NSView {
+private final class SidebarScrollView: ClickThroughView {
   private var key: String
   private weak var scroll: NSScrollView?
   private var observers: [NSObjectProtocol] = []
@@ -64,8 +64,6 @@ private final class SidebarScrollView: NSView {
   required init?(coder: NSCoder) { nil }
 
   isolated deinit { stop() }
-
-  override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()

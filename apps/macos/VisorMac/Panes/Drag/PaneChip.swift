@@ -75,7 +75,7 @@ private struct PaneChipTracker: NSViewRepresentable {
   }
 }
 
-private final class PaneChipTrackView: NSView {
+private final class PaneChipTrackView: ClickThroughView {
   private var shown: PaneDragItem?
   private var settlingID: UUID?
   private var origin = CGPoint.zero
@@ -99,8 +99,6 @@ private final class PaneChipTrackView: NSView {
   isolated deinit { PaneDrag.shared.onPointerMove = nil }
 
   override var isFlipped: Bool { true }
-
-  override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
   override func viewWillMove(toWindow next: NSWindow?) {
     super.viewWillMove(toWindow: next)

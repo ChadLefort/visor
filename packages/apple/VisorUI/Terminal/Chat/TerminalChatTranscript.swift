@@ -266,7 +266,7 @@ extension View {
 
     func updateNSView(_ keeper: Keeper, context: Context) { keeper.landed(pages) }
 
-    final class Keeper: NSView {
+    final class Keeper: ClickThroughView {
       private var pages: Int
       private var keeping = false
       private var watch: NSKeyValueObservation?
@@ -278,8 +278,6 @@ extension View {
 
       @available(*, unavailable)
       required init?(coder: NSCoder) { nil }
-
-      override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
       func landed(_ count: Int) {
         guard count != pages else { return }

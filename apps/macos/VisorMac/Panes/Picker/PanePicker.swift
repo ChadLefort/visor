@@ -456,7 +456,7 @@ struct PickerFieldFocus: NSViewRepresentable {
   func updateNSView(_ view: PickerFocusView, context: Context) { view.set(active: active, focus: focus) }
 }
 
-final class PickerFocusView: NSView {
+final class PickerFocusView: ClickThroughView {
   private var active: Bool
   private var focus: () -> Void
 
@@ -468,8 +468,6 @@ final class PickerFocusView: NSView {
 
   @available(*, unavailable)
   required init?(coder: NSCoder) { nil }
-
-  override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()

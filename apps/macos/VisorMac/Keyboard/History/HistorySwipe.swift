@@ -7,10 +7,6 @@ import VisorKit
 final class HistorySwipe {
   static let shared = HistorySwipe()
 
-  private struct WeakStage {
-    weak var view: HistorySwipeStageView?
-  }
-
   private struct Step {
     let pane: PaneID
     let currentKey: HistorySnapshotKey?
@@ -59,7 +55,7 @@ final class HistorySwipe {
 
   private var app: AppModel?
   private var monitor: Any?
-  private var stages: [PaneID: WeakStage] = [:]
+  private var stages: [PaneID: Weak<HistorySwipeStageView>] = [:]
   private var watchedPanes: Set<PaneID> = []
   private var resting: [PaneID: Task<Void, Never>] = [:]
   private var stepping = false
@@ -88,16 +84,16 @@ final class HistorySwipe {
     }
   }
 
-  var covering: Bool { stages.values.contains { $0.view.map { !$0.isHidden } == true } }
+  var covering: Bool { stages.values.contains { $0.value.map { !$0.isHidden } == true } }
 
   func register(_ stage: HistorySwipeStageView, for pane: PaneID) {
-    stages[pane] = WeakStage(view: stage)
+    stages[pane] = Weak(value: stage)
 
     if !watchedPanes.contains(pane) { watchNavigation(for: pane) }
   }
 
   func unregister(_ stage: HistorySwipeStageView, for pane: PaneID) {
-    if stages[pane]?.view === stage || stages[pane]?.view == nil {
+    if stages[pane]?.value === stage || stages[pane]?.value == nil {
       stages[pane] = nil
       watchedPanes.remove(pane)
       resting.removeValue(forKey: pane)?.cancel()
@@ -112,11 +108,11 @@ final class HistorySwipe {
 
   private func play(_ direction: HistoryDirection, in model: PaneModel) {
     finishWaiting()
-    stages[model.id]?.view?.finishPendingCommitIfNeeded()
+    stages[model.id]?.value?.finishPendingCommitIfNeeded()
 
     guard let step = resolveStep(for: model, direction: direction) else { return }
 
-    let stage = stages[step.pane]?.view
+    let stage = stages[step.pane]?.value
 
     stage?.finishPendingCommitIfNeeded()
 
@@ -290,7 +286,7 @@ final class HistorySwipe {
     finishWaiting()
 
     let step = resolveStep(for: target.model, direction: direction)
-    let stage = step.flatMap { stages[$0.pane]?.view } ?? target.stage
+    let stage = step.flatMap { stages[$0.pane]?.value } ?? target.stage
 
     stage.finishPendingCommitIfNeeded()
 
@@ -318,7 +314,7 @@ final class HistorySwipe {
     finishWaiting()
 
     let step = resolveStep(for: target.model, direction: direction)
-    let stage = step.flatMap { stages[$0.pane]?.view } ?? target.stage
+    let stage = step.flatMap { stages[$0.pane]?.value } ?? target.stage
 
     stage.finishPendingCommitIfNeeded()
 
@@ -494,7 +490,7 @@ final class HistorySwipe {
   }
 
   private func watchNavigation(for pane: PaneID) {
-    guard stages[pane]?.view != nil, let model = PaneStore.shared.models[pane] else {
+    guard stages[pane]?.value != nil, let model = PaneStore.shared.models[pane] else {
       watchedPanes.remove(pane)
 
       return
@@ -509,7 +505,7 @@ final class HistorySwipe {
   private func willLeaveSpot(in pane: PaneID) {
     resting.removeValue(forKey: pane)?.cancel()
 
-    if !stepping, let stage = stages[pane]?.view, let model = PaneStore.shared.models[pane] {
+    if !stepping, let stage = stages[pane]?.value, let model = PaneStore.shared.models[pane] {
       if stage.isAnimatingOrActive {
         stage.cancelImmediately()
       } else if model.isPage, webPage(in: pane, on: stage) != nil {
@@ -543,7 +539,7 @@ final class HistorySwipe {
       model = PaneStore.shared.active
     }
 
-    guard let stage = stages[model.id]?.view, stage.window === window else { return nil }
+    guard let stage = stages[model.id]?.value, stage.window === window else { return nil }
 
     if requireInsideStage {
       guard stage.containsWindowPoint(location) else { return nil }
@@ -559,7 +555,7 @@ final class HistorySwipe {
 
   private func pane(under location: NSPoint, in window: NSWindow) -> PaneModel? {
     let hovered = stages.first { _, stage in
-      guard let view = stage.view, view.window === window, view.superview?.isHiddenOrHasHiddenAncestor == false else {
+      guard let view = stage.value, view.window === window, view.superview?.isHiddenOrHasHiddenAncestor == false else {
         return false
       }
 
@@ -588,7 +584,7 @@ extension HistorySwipe {
   }
 
   fileprivate func takePicture(of pane: PaneID) async {
-    guard let stage = stages[pane]?.view, !stage.isAnimatingOrActive, let model = PaneStore.shared.models[pane],
+    guard let stage = stages[pane]?.value, !stage.isAnimatingOrActive, let model = PaneStore.shared.models[pane],
       model.isPage, webPage(in: pane, on: stage) == nil
     else { return }
 

@@ -53,10 +53,6 @@ struct BrowserSidebar: View {
     .accessibilityLabel("Browser tabs")
   }
 
-  private var reach: BrowserReach? {
-    app.client.map { BrowserReach(client: $0, linkedHosts: app.group.hosts) }
-  }
-
   private var newTab: some View {
     Button {
       session.newTab()
@@ -72,7 +68,7 @@ struct BrowserSidebar: View {
     }
     .buttonStyle(.plain)
     .keyboardShortcut("t", modifiers: [.command, .option])
-    .disabled(reach == nil)
+    .disabled(app.client == nil)
     .sidebarRow(chosen: false, focused: false)
   }
 
@@ -108,7 +104,7 @@ struct BrowserSidebar: View {
   private func close(_ id: BrowserTab.ID) {
     DeskMotion.panel {
       session.close(id)
-      if let reach { session.start(reach) }
+      if let client = app.client { session.start(client) }
     }
   }
 }

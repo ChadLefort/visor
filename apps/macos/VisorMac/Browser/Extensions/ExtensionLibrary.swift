@@ -42,17 +42,8 @@ final class ExtensionLibrary {
       UserDefaults.standard.data(forKey: Self.key).flatMap {
         try? JSONDecoder().decode([AddedExtension].self, from: $0)
       }
-      ?? Self.atFirst()
+      ?? [AddedExtension(id: StoreExtension.ublock, name: "uBlock Origin Lite")]
     for item in added { look(at: item.id) }
-  }
-
-  private static func atFirst() -> [AddedExtension] {
-    let blocks = UserDefaults.standard.object(forKey: "browser.extension.ublock-origin-lite") as? Bool ?? true
-    let ublock = AddedExtension(id: StoreExtension.ublock, name: "uBlock Origin Lite", isOn: blocks)
-
-    guard UserDefaults.standard.bool(forKey: "browser.extension.react-developer-tools") else { return [ublock] }
-
-    return [ublock, AddedExtension(id: StoreExtension.react, name: "React Developer Tools")]
   }
 
   func isOn(_ id: String) -> Bool { item(id)?.isOn == true }

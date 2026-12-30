@@ -22,9 +22,7 @@ struct BrowserPaneView: View {
       }
 
       if let client = app.client {
-        let reach = BrowserReach(client: client, linkedHosts: app.group.hosts)
-
-        if showsTabs { BrowserTabStrip(session: session, reach: reach).vimControls(.browserBar) }
+        if showsTabs { BrowserTabStrip(session: session, client: client).vimControls(.browserBar) }
 
         if let tab = session.shown {
           BrowserBar(session: session, tab: tab, room: room)
@@ -54,7 +52,7 @@ struct BrowserPaneView: View {
     .overlay {
       ZStack {
         if session.choosingTab, let client = app.client {
-          FloatingNewTab(session: session, reach: BrowserReach(client: client, linkedHosts: app.group.hosts))
+          FloatingNewTab(session: session, client: client)
             .transition(DeskMotion.palette(still: still))
         }
       }
@@ -79,7 +77,7 @@ struct BrowserPaneView: View {
         .task(id: app.client?.server.origin) {
           guard let client = app.client else { return }
 
-          model.start(BrowserReach(client: client, linkedHosts: app.group.hosts))
+          model.start(client)
         }
         .mounted(at: .sidebar)
     }
@@ -189,7 +187,7 @@ private struct BrowserPage: View {
 
 private struct BrowserTabStrip: View {
   let session: BrowserSession
-  let reach: BrowserReach
+  let client: VisorClient
 
   var body: some View {
     HStack(spacing: Space.xxs) {
@@ -201,7 +199,7 @@ private struct BrowserTabStrip: View {
             } close: {
               DeskMotion.panel {
                 session.close(tab.id)
-                session.start(reach)
+                session.start(client)
               }
             }
           }

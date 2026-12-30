@@ -4,7 +4,7 @@ import VisorKit
 struct FloatingNewTab: View {
   @Environment(AppModel.self) private var app
   let session: BrowserSession
-  let reach: BrowserReach
+  let client: VisorClient
   @State private var typed = ""
   @State private var typing = false
   @State private var selectToken = 0
@@ -56,7 +56,7 @@ struct FloatingNewTab: View {
     }
     .onChange(of: query) { _, query in
       says = nil
-      suggester.ask(for: query, from: app.client)
+      suggester.ask(for: query, from: client)
     }
     .onDisappear { suggester.clear() }
   }
@@ -128,7 +128,7 @@ struct FloatingNewTab: View {
   private func go(to choice: BrowserSuggester.Choice) {
     switch choice {
     case .tab(let id): session.select(id)
-    case .page(let url): session.add(reach, url: url)
+    case .page(let url): session.add(client, url: url)
     }
 
     close()

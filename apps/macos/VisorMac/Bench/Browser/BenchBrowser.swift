@@ -19,7 +19,6 @@
         ExtensionLibrary.shared.turn(StoreExtension.ublock, on: blocks)
       }
 
-      let reach = BrowserReach(client: client, linkedHosts: app.group.hosts)
       let pages = (0...Self.tabs).map { page.appending(queryItems: [URLQueryItem(name: "tab", value: "\($0)")]) }
 
       let first = try await frames.timed(
@@ -27,11 +26,11 @@
         until: { self.session.shown?.browserReady == true }, act: { self.app.show(Place.sites.path) }
       ).walls[0]
 
-      _ = try await timed("The first page") { self.session.open(pages[0], reach) { _ in false } }
+      _ = try await timed("The first page") { self.session.open(pages[0], client) { _ in false } }
 
       var opened: [Double] = []
 
-      for page in pages.dropFirst() { opened.append(try await timed("A tab") { self.session.add(reach, url: page) }) }
+      for page in pages.dropFirst() { opened.append(try await timed("A tab") { self.session.add(client, url: page) }) }
 
       let tabs = session.tabs.map(\.id)
       var switched: [Double] = []
@@ -55,7 +54,7 @@
       let divider = try await dragDivider().report
 
       for cycle in 0..<Self.cycles {
-        let tab = session.add(reach, url: page)
+        let tab = session.add(client, url: page)
 
         do {
           try await frames.until("", within: 30) { tab.browserReady && !tab.loading }

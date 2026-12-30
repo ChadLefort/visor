@@ -13,7 +13,7 @@ struct SidebarSlideAnchor: NSViewRepresentable {
   }
 }
 
-final class SidebarSlideAnchorView: NSView {
+final class SidebarSlideAnchorView: ClickThroughView {
   var slide: SidebarSlide
 
   init(slide: SidebarSlide) {
@@ -23,8 +23,6 @@ final class SidebarSlideAnchorView: NSView {
 
   @available(*, unavailable)
   required init?(coder: NSCoder) { fatalError() }
-
-  override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()
@@ -175,7 +173,7 @@ final class SidebarLayerContainer<Content: View>: NSView, WindowPart {
 // oxlint-disable-next-line visor/comments -- AppKit re-entrancy during layout
 /// Calls back in the display pass of the next AppKit commit, after layout, where views AppKit is still laying out can
 /// be moved.
-final class DisplayPassHook: NSView {
+final class DisplayPassHook: ClickThroughView {
   var onDisplay: (() -> Void)?
 
   override init(frame: NSRect) {
@@ -187,8 +185,6 @@ final class DisplayPassHook: NSView {
   required init?(coder: NSCoder) { fatalError() }
 
   override var wantsUpdateLayer: Bool { true }
-
-  override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
   override func layout() {
     super.layout()

@@ -16,7 +16,7 @@ private struct PointerTracker: NSViewRepresentable {
   func updateNSView(_ view: PointerTrackingView, context: Context) { view.changed = changed }
 }
 
-private final class PointerTrackingView: NSView {
+private final class PointerTrackingView: ClickThroughView {
   var changed: (Bool) -> Void = { _ in }
 
   override init(frame: CGRect) {
@@ -31,8 +31,6 @@ private final class PointerTrackingView: NSView {
 
   @available(*, unavailable)
   required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
-
-  override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
   override func mouseEntered(with event: NSEvent) { changed(true) }
 

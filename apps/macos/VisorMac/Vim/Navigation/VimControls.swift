@@ -24,7 +24,7 @@ final class VimControls {
     let escaped: (String?) -> Void
   }
 
-  private var anchors: [WeakAnchor] = []
+  private var anchors: [Weak<VimControlAnchorView>] = []
   private weak var window: NSWindow?
   private weak var before: NSResponder?
   private var row: VimControlRow?
@@ -34,10 +34,6 @@ final class VimControls {
   private var around: Around?
   private var chords: [KeyChord] = []
 
-  private struct WeakAnchor {
-    weak var view: VimControlAnchorView?
-  }
-
   private struct Control {
     let element: AnyObject
     let frame: CGRect
@@ -46,12 +42,12 @@ final class VimControls {
   private init() {}
 
   fileprivate func register(_ view: VimControlAnchorView) {
-    anchors.removeAll { $0.view == nil || $0.view === view }
-    anchors.append(WeakAnchor(view: view))
+    anchors.removeAll { $0.value == nil || $0.value === view }
+    anchors.append(Weak(value: view))
   }
 
   fileprivate func unregister(_ view: VimControlAnchorView) {
-    anchors.removeAll { $0.view == nil || $0.view === view }
+    anchors.removeAll { $0.value == nil || $0.value === view }
   }
 
   func offers(_ row: VimControlRow, in window: NSWindow?) -> Bool {
@@ -203,9 +199,9 @@ final class VimControls {
   }
 
   private func rects(of row: VimControlRow, in window: NSWindow) -> [CGRect] {
-    anchors.removeAll { $0.view == nil }
+    anchors.removeAll { $0.value == nil }
 
-    let shown = anchors.compactMap(\.view).filter {
+    let shown = anchors.compactMap(\.value).filter {
       $0.row == row && $0.window === window && !$0.covered && !$0.isHiddenOrHasHiddenAncestor && !$0.bounds.isEmpty
     }
     let focus = VimFocus.shared
@@ -289,7 +285,7 @@ private struct VimControlAnchor: NSViewRepresentable {
   }
 }
 
-final class VimControlAnchorView: NSView {
+final class VimControlAnchorView: ClickThroughView {
   var row: VimControlRow
   var covered = false
 
@@ -300,8 +296,6 @@ final class VimControlAnchorView: NSView {
 
   @available(*, unavailable)
   required init?(coder: NSCoder) { nil }
-
-  override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()

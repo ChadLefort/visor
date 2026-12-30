@@ -80,7 +80,7 @@ final class ExtensionWindows {
 
     let session = try session(window)
     let shown = session.shown
-    let tab = session.add(BrowserReach(client: client, linkedHosts: AppModel.shared.group.hosts), url: address)
+    let tab = session.add(client, url: address)
 
     if !active, let shown { session.select(shown.id) }
 

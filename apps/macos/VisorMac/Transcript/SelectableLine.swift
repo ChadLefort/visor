@@ -3,7 +3,6 @@ import SwiftUI
 import VisorKit
 
 // oxlint-disable-next-line visor/comments -- SwiftUI selectable Text accepts no context menu items
-/// SwiftUI's selectable Text takes no menu items, so a reply's prose is an NSTextView to offer Comment.
 struct SelectableLine: NSViewRepresentable {
   let spec: SelectableSpec
   let comment: ReplyComment?

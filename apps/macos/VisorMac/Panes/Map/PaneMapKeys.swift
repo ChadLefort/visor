@@ -15,7 +15,7 @@ struct PaneMapKeys: NSViewRepresentable {
   }
 }
 
-final class PaneMapKeyView: NSView {
+final class PaneMapKeyView: ClickThroughView {
   private let map: PaneMap
   private var saved: SavedFocus?
 
@@ -30,8 +30,6 @@ final class PaneMapKeyView: NSView {
   override var acceptsFirstResponder: Bool { true }
 
   var holdsKeys: Bool { window?.firstResponder === self }
-
-  override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()

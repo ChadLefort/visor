@@ -15,7 +15,7 @@ struct HistorySwipeStageViewRepresentable: NSViewRepresentable {
   }
 }
 
-final class HistorySwipeStageView: NSView {
+final class HistorySwipeStageView: ClickThroughView {
   enum Mode {
     case idle
     case interactive(InteractiveState)
@@ -99,8 +99,6 @@ final class HistorySwipeStageView: NSView {
     link?.invalidate()
     HistorySwipe.shared.unregister(self, for: pane)
   }
-
-  override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()

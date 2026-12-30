@@ -336,7 +336,7 @@ final class AppModel {
     homeSources.dashboardArrived()
 
     #if os(macOS)
-      if let client { AgentBrowserSync.sync(dashboard, client: client, linkedHosts: group.hosts) }
+      if let client { AgentBrowserSync.sync(dashboard, client: client) }
     #endif
 
     if catalog.models.isEmpty { Task { await catalog.load() } }

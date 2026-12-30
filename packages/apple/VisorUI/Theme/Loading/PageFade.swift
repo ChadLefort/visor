@@ -4,7 +4,7 @@
   // oxlint-disable-next-line visor/comments -- SwiftUI's own animations stop while the main thread builds the next page
   /// Fades from a page to the one that takes its place, as the page leaves. Core Animation holds the old page's picture
   /// and runs the fade itself.
-  final class PageFade: NSView {
+  final class PageFade: ClickThroughView {
     var armed = false
 
     override func viewWillMove(toWindow next: NSWindow?) {
@@ -17,8 +17,6 @@
       super.viewDidHide()
       start()
     }
-
-    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     private func start() {
       guard armed, !DeskMotion.still else { return }

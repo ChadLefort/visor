@@ -7,20 +7,16 @@ import WebKit
 /// Which of a session's boxes shows its web view: the newest one in a window, so an older box still leaving in a
 /// transition never takes the web view back from a newer one.
 final class EditorPlacement {
-  private struct WeakBox {
-    weak var box: EditorBox?
-  }
-
-  private var boxes: [WeakBox] = []
+  private var boxes: [Weak<EditorBox>] = []
 
   func add(_ box: EditorBox) {
-    boxes.removeAll { $0.box == nil }
+    boxes.removeAll { $0.value == nil }
 
-    if !boxes.contains(where: { $0.box === box }) { boxes.append(WeakBox(box: box)) }
+    if !boxes.contains(where: { $0.value === box }) { boxes.append(Weak(value: box)) }
   }
 
   func remove(_ box: EditorBox, holding web: CodeEditorWebView?) -> Bool {
-    boxes.removeAll { $0.box == nil || $0.box === box }
+    boxes.removeAll { $0.value == nil || $0.value === box }
 
     guard let web, web.superview === box else { return false }
 
@@ -30,9 +26,9 @@ final class EditorPlacement {
   }
 
   func place(_ web: CodeEditorWebView, trigger: String, requester: EditorBox?) -> Bool {
-    boxes.removeAll { $0.box == nil }
+    boxes.removeAll { $0.value == nil }
 
-    guard let target = boxes.last(where: { $0.box?.window != nil })?.box else {
+    guard let target = boxes.last(where: { $0.value?.window != nil })?.value else {
       if let requester, web.superview !== requester {
         CodeLog.info(
           "decline \(requester.label) trigger=\(trigger) \(web.label) reason=no-box-in-window \(web.whereabouts)")

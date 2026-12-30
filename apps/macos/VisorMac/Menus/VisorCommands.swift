@@ -152,7 +152,6 @@ struct VisorCommands: Commands {
   }
 
   // oxlint-disable-next-line visor/comments -- macOS menus work with no window open
-  // A menu works with the window closed too, so it brings the window back first.
   private func show(_ action: () -> Void) {
     if PaneWindows.main?.isVisible != true { openWindow(id: VisorWindow.main) }
 

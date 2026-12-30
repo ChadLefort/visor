@@ -164,14 +164,18 @@ final class BrowserTools {
 
   private func call(_ method: String, _ params: [String: Any]) { front?.post(method, params) }
 
-  private static let callbacks = VisorCEFCallbacks(
-    onCreated: { user, _ in BrowserTools.from(user)?.open() },
-    onBeforePopup: { user, address in
+  private static let callbacks = {
+    var callbacks = visor_cef_callbacks_t()
+
+    callbacks.on_created = { user, _ in BrowserTools.from(user)?.open() }
+    callbacks.on_before_popup = { user, address in
       guard let address, let url = URL(string: String(cString: address)) else { return }
 
       BrowserTools.from(user)?.opensPage(url)
     }
-  )
+
+    return callbacks
+  }()
 
   private static func from(_ user: UnsafeMutableRawPointer?) -> BrowserTools? {
     user.map { Unmanaged<BrowserTools>.fromOpaque($0).takeUnretainedValue() }

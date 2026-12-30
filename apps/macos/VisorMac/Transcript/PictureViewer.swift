@@ -42,9 +42,7 @@ private struct HostWindowProbe: NSViewRepresentable {
   func updateNSView(_ view: ProbeView, context: Context) { box.view = view }
 }
 
-private final class ProbeView: NSView {
-  override func hitTest(_ point: NSPoint) -> NSView? { nil }
-}
+private final class ProbeView: ClickThroughView {}
 
 struct PictureViewer: View {
   private static let modalCornerRadius: CGFloat = 10

@@ -15,12 +15,8 @@ final class BrowserPageHosts {
     didSet { if !paced { fit() } }
   }
   private var drawing = false
-  private var hosts: [Held] = []
+  private var hosts: [Weak<BrowserTabHost>] = []
   private var waiting: ((NSWindow?) -> Void)?
-
-  private struct Held {
-    weak var host: BrowserTabHost?
-  }
 
   init(keys: BrowserPageKeys? = nil) {
     self.keys = keys
@@ -29,20 +25,20 @@ final class BrowserPageHosts {
   }
 
   fileprivate func shown(_ host: BrowserTabHost) {
-    hosts.removeAll { $0.host == nil || $0.host === host }
-    hosts.append(Held(host: host))
+    hosts.removeAll { $0.value == nil || $0.value === host }
+    hosts.append(Weak(value: host))
     settle()
   }
 
   fileprivate func gone(_ host: BrowserTabHost) {
-    hosts.removeAll { $0.host == nil || $0.host === host }
+    hosts.removeAll { $0.value == nil || $0.value === host }
     settle()
   }
 
   fileprivate func settle() {
-    defer { for held in hosts { held.host?.place.follow() } }
+    defer { for held in hosts { held.value?.place.follow() } }
 
-    guard let host = hosts.last(where: { $0.host?.showing == true })?.host, page.superview !== host else { return }
+    guard let host = hosts.last(where: { $0.value?.showing == true })?.value, page.superview !== host else { return }
 
     page.removeFromSuperview()
     page.frame = host.bounds
@@ -123,7 +119,6 @@ final class BrowserTabHost: NSView {
     place.host = self
 
     // oxlint-disable-next-line visor/comments -- SwiftUI's clip shape does not reach into an AppKit view
-    // SwiftUI's clip shape stops at an AppKit view, so the page's own layers are rounded here.
     wantsLayer = true
     layer?.cornerRadius = PaneLook.radius
     layer?.cornerCurve = .continuous

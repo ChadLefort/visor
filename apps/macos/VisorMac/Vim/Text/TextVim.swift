@@ -33,23 +33,19 @@ final class TextVim {
 
   @ObservationIgnored var sessions: [ObjectIdentifier: Session] = [:]
   @ObservationIgnored private var leaveReader = LeaveSequenceReader()
-  @ObservationIgnored private var anchors: [WeakAnchor] = []
+  @ObservationIgnored private var anchors: [Weak<TextVimAnchorView>] = []
   @ObservationIgnored private var applyingSelection = false
   @ObservationIgnored private var landingNormal = false
-
-  private struct WeakAnchor {
-    weak var view: TextVimAnchorView?
-  }
 
   private init() {}
 
   func registerAnchor(_ anchor: TextVimAnchorView) {
-    anchors.removeAll { $0.view == nil || $0.view === anchor }
-    anchors.append(WeakAnchor(view: anchor))
+    anchors.removeAll { $0.value == nil || $0.value === anchor }
+    anchors.append(Weak(value: anchor))
   }
 
   func unregisterAnchor(_ anchor: TextVimAnchorView) {
-    anchors.removeAll { $0.view == nil || $0.view === anchor }
+    anchors.removeAll { $0.value == nil || $0.value === anchor }
   }
 
   func isQuietNormal(for responder: NSResponder?) -> Bool {
@@ -230,13 +226,13 @@ final class TextVim {
   }
 
   func registration(for textView: NSTextView) -> TextVimRegistration {
-    anchors.removeAll { $0.view == nil }
+    anchors.removeAll { $0.value == nil }
 
     let start = styledContainer(for: textView) ?? textView
     var node: NSView? = start
 
     while let view = node {
-      if let found = anchors.last(where: { $0.view?.superview === view })?.view { return found.registration }
+      if let found = anchors.last(where: { $0.value?.superview === view })?.value { return found.registration }
 
       node = view.superview
     }
@@ -245,7 +241,9 @@ final class TextVim {
       let frame = start.convert(start.bounds, to: nil)
       let center = CGPoint(x: frame.midX, y: frame.midY)
       let hits = anchors.compactMap { entry -> (reg: TextVimRegistration, size: CGFloat)? in
-        guard let anchor = entry.view, anchor.window === window, !anchor.isHiddenOrHasHiddenAncestor else { return nil }
+        guard let anchor = entry.value, anchor.window === window, !anchor.isHiddenOrHasHiddenAncestor else {
+          return nil
+        }
 
         let box = anchor.convert(anchor.bounds, to: nil)
 

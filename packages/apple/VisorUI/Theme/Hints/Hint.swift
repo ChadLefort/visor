@@ -50,7 +50,7 @@ import SwiftUI
     }
   }
 
-  final class HintAnchorView: NSView {
+  final class HintAnchorView: ClickThroughView {
     var tip: HintTip? {
       didSet { if let tip, tip != oldValue, window != nil { HintPanel.shared.hover(view: self, tip: tip) } }
     }
@@ -60,8 +60,6 @@ import SwiftUI
 
       if let tip, window != nil { HintPanel.shared.hover(view: self, tip: tip) } else { HintPanel.shared.leave(self) }
     }
-
-    override func hitTest(_ point: NSPoint) -> NSView? { nil }
   }
 #else
   extension View {

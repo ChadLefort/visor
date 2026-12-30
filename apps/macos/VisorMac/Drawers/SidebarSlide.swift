@@ -33,7 +33,7 @@ final class SidebarSlide {
   @ObservationIgnored private var splitObserver: NSObjectProtocol?
   @ObservationIgnored private let sidebarMask = CALayer()
   @ObservationIgnored private let detailMask = CALayer()
-  @ObservationIgnored private var animatedToolbarViewers: [WeakView] = []
+  @ObservationIgnored private var animatedToolbarViewers: [Weak<NSView>] = []
   @ObservationIgnored private var lastOpenWidth = CGFloat(SidebarLimits.shared.navigation.default)
   @ObservationIgnored var fold: (Double?) -> Void = { _ in }
 
@@ -59,10 +59,6 @@ final class SidebarSlide {
     var maskWidth: CGFloat
     let titleX: CGFloat
     let lightsY: CGFloat
-  }
-
-  private struct WeakView {
-    weak var view: NSView?
   }
 
   init(open: Bool) {
@@ -310,7 +306,7 @@ final class SidebarSlide {
 
     let viewers = WindowLights.leadingToolbar(in: window)?.items ?? []
 
-    animatedToolbarViewers = viewers.map { WeakView(view: $0) }
+    animatedToolbarViewers = viewers.map { Weak(value: $0) }
     installMasks(maskTarget: maskTarget, detailHost: detailHost, maskWidth: from.maskWidth)
 
     phase = .animating(generation: gen, toOpen: toOpen, openWidth: openWidth)
@@ -505,7 +501,7 @@ extension SidebarSlide {
     }
 
     for entry in animatedToolbarViewers {
-      guard let layer = entry.view?.layer else { continue }
+      guard let layer = entry.value?.layer else { continue }
 
       layer.removeAnimation(forKey: Self.toolbarAnimationKey)
       layer.transform = CATransform3DIdentity

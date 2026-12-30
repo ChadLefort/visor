@@ -1,7 +1,6 @@
 import SwiftUI
 
 // oxlint-disable-next-line visor/comments -- AppKit animates List .onMove
-/// Lists use `.onMove` instead, which AppKit animates.
 @MainActor @Observable
 final class Reorder {
   private(set) var live: [String]?

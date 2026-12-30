@@ -83,7 +83,7 @@ struct TurningShape<Outline: Shape>: View {
     }
   }
 
-  private final class TurningLayerView: NSView {
+  private final class TurningLayerView: ClickThroughView {
     var outline: (CGRect) -> CGPath = { CGPath(rect: $0, transform: nil) } { didSet { needsLayout = true } }
     var motion = TurningMotion.still { didSet { if motion != oldValue { play() } } }
     private let shape = CAShapeLayer()
@@ -96,8 +96,6 @@ struct TurningShape<Outline: Shape>: View {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
-
-    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     func paint(_ stroke: StrokeStyle?, _ color: CGColor) {
       unanimated {

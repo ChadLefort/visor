@@ -133,11 +133,15 @@ final class ExtensionPage {
     user.map { Unmanaged<ExtensionPage>.fromOpaque($0).takeUnretainedValue() }
   }
 
-  private static let callbacks = VisorCEFCallbacks(
-    onCreated: { user, _ in page(user)?.opened() },
-    onAutoResize: { user, width, height in
+  private static let callbacks = {
+    var callbacks = visor_cef_callbacks_t()
+
+    callbacks.on_created = { user, _ in page(user)?.opened() }
+    callbacks.on_auto_resize = { user, width, height in
       page(user)?.resized?(NSSize(width: Int(width), height: Int(height)))
-    },
-    onCloseAsked: { user in page(user)?.asksToClose?() }
-  )
+    }
+    callbacks.on_close_asked = { user in page(user)?.asksToClose?() }
+
+    return callbacks
+  }()
 }

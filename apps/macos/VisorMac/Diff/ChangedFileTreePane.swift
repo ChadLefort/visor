@@ -390,11 +390,9 @@ private struct TreeReveal: NSViewRepresentable {
   func updateNSView(_ view: TreeRevealView, context: Context) { view.reveal(path, at: row) }
 }
 
-private final class TreeRevealView: NSView {
+private final class TreeRevealView: ClickThroughView {
   private var path: String?
   private weak var scroll: NSScrollView?
-
-  override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
   func reveal(_ path: String?, at row: Int?) {
     guard path != self.path else { return }

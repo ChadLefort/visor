@@ -6,27 +6,23 @@
   final class VimTabs {
     static let shared = VimTabs()
 
-    private var rows: [WeakRow] = []
-
-    private struct WeakRow {
-      weak var view: VimTabsAnchorView?
-    }
+    private var rows: [Weak<VimTabsAnchorView>] = []
 
     private init() {}
 
     fileprivate func register(_ view: VimTabsAnchorView) {
-      rows.removeAll { $0.view == nil || $0.view === view }
-      rows.append(WeakRow(view: view))
+      rows.removeAll { $0.value == nil || $0.value === view }
+      rows.append(Weak(value: view))
     }
 
     fileprivate func unregister(_ view: VimTabsAnchorView) {
-      rows.removeAll { $0.view == nil || $0.view === view }
+      rows.removeAll { $0.value == nil || $0.value === view }
     }
 
     func step(_ by: Int, in window: NSWindow?, area: (NSResponder?) -> VimArea?) -> Bool {
       guard let window else { return false }
 
-      let shown = rows.compactMap(\.view).filter {
+      let shown = rows.compactMap(\.value).filter {
         $0.window === window && !$0.covered && !$0.isHiddenOrHasHiddenAncestor && !$0.bounds.isEmpty
       }
       let focused = area(window.firstResponder)
@@ -76,7 +72,7 @@
     }
   }
 
-  final class VimTabsAnchorView: NSView {
+  final class VimTabsAnchorView: ClickThroughView {
     var step: (Int) -> Void
     var covered = false
 
@@ -87,8 +83,6 @@
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
-
-    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     override func viewDidMoveToWindow() {
       super.viewDidMoveToWindow()

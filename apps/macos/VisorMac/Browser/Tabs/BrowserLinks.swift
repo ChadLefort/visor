@@ -29,7 +29,7 @@ private struct ArtifactsInPane: ViewModifier {
         if let pane = store.openLinkedPane(for: conversation, kind: .browser, from: paneModel?.id, focusing: true),
           let browser = store.models[pane]?.browserPane
         {
-          browser.session.open(url, BrowserReach(client: client, linkedHosts: app.group.hosts)) {
+          browser.session.open(url, client) {
             Self.artifact($0) == id
           }
         }

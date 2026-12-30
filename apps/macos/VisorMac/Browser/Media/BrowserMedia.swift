@@ -112,17 +112,17 @@ extension BrowserTab {
   }
 }
 
-extension VisorCEFCallbacks {
+extension visor_cef_callbacks_t {
   mutating func hearMedia() {
-    onPageStarted = { user in BrowserTab.tab(from: user)?.media.started() }
-    onMediaAsked = { user, id, origin, page, permissions in
+    on_page_started = { user in BrowserTab.tab(from: user)?.media.started() }
+    on_media_asked = { user, id, origin, page, permissions in
       guard let origin, let page else { return }
 
       BrowserTab.tab(from: user)?.media.ask(
         id, origin: String(cString: origin), page: String(cString: page), permissions: permissions)
     }
-    onMediaOver = { user, id in BrowserTab.tab(from: user)?.media.over(id) }
-    onMediaUse = { user, microphone, camera in
+    on_media_over = { user, id in BrowserTab.tab(from: user)?.media.over(id) }
+    on_media_use = { user, microphone, camera in
       BrowserTab.tab(from: user)?.media.use(microphone: microphone, camera: camera)
     }
   }

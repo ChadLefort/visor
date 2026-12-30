@@ -66,18 +66,18 @@ final class BrowserDownloads {
 
   func dismiss(_ id: UInt32) { shown.removeAll { $0.id == id } }
 
-  func changed(_ id: UInt32, _ change: CEFDownloadState, received: Int64, total: Int64, reason: Int32) {
+  func changed(_ id: UInt32, _ state: visor_cef_download_state_t, received: Int64, total: Int64, reason: Int32) {
     guard let download = shown.first(where: { $0.id == id }) else { return }
 
-    switch change {
-    case .running:
+    switch state {
+    case VISOR_CEF_DOWNLOAD_RUNNING:
       guard case .running = download.state, total > 0 else { return }
 
       set(id, .running((Double(received) / Double(total) * 100).rounded() / 100))
-    case .complete:
+    case VISOR_CEF_DOWNLOAD_COMPLETE:
       if case .asking = download.state { whole.insert(id) } else { finish(id) }
-    case .canceled: end(id)
-    case .interrupted:
+    case VISOR_CEF_DOWNLOAD_CANCELED: end(id)
+    default:
       folders.removeValue(forKey: id)?.discard()
       set(id, .failed(DownloadFailure.line(reason: reason)))
     }

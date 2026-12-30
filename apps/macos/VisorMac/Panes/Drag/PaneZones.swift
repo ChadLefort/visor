@@ -189,7 +189,7 @@ private struct PaneZonesOverlay: NSViewRepresentable {
   }
 }
 
-private final class PaneZonesOverlayView: NSView {
+private final class PaneZonesOverlayView: ClickThroughView {
   private let litFillLayer = CALayer()
   private let litStrokeLayer = CAShapeLayer()
   private let edgeLayers: [PaneSide: CALayer]
@@ -238,8 +238,6 @@ private final class PaneZonesOverlayView: NSView {
   required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
   override var isFlipped: Bool { true }
-
-  override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
   override func viewDidChangeEffectiveAppearance() {
     super.viewDidChangeEffectiveAppearance()
@@ -361,7 +359,7 @@ private final class PaneZonesOverlayView: NSView {
   }
 }
 
-private final class PaneDropPillView: NSView {
+private final class PaneDropPillView: ClickThroughView {
   private static let padX: CGFloat = 14
   private static let padY: CGFloat = 8
   private static let gap: CGFloat = 8
@@ -395,8 +393,6 @@ private final class PaneDropPillView: NSView {
   required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
   override var isFlipped: Bool { true }
-
-  override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
   func applyPalette() {
     CATransaction.begin()

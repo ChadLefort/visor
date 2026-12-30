@@ -37,7 +37,7 @@ final class BrowserPaneModel {
 
   var subtitle: String? { session.shown?.address?.host(percentEncoded: false) }
 
-  func start(_ reach: BrowserReach) {
+  func start(_ client: VisorClient) {
     if session.tabs.isEmpty, !restoredURLs.isEmpty {
       let urls = restoredURLs
       let activeIndex = restoredActive
@@ -45,11 +45,11 @@ final class BrowserPaneModel {
       restoredURLs = []
       restoredActive = 0
 
-      for url in urls { session.add(reach, url: url, asleep: true) }
+      for url in urls { session.add(client, url: url, asleep: true) }
 
       session.select(session.tabs[session.tabs.indices.contains(activeIndex) ? activeIndex : 0].id)
     } else {
-      session.start(reach)
+      session.start(client)
     }
   }
 
@@ -105,8 +105,8 @@ final class BrowserSession {
     conversation = nil
   }
 
-  func start(_ reach: BrowserReach) {
-    if tabs.isEmpty { add(reach, url: nil) }
+  func start(_ client: VisorClient) {
+    if tabs.isEmpty { add(client, url: nil) }
   }
 
   func newTab() {
@@ -114,12 +114,12 @@ final class BrowserSession {
   }
 
   @discardableResult func add(
-    _ reach: BrowserReach, url: URL?, serverTabID: String? = nil, asleep: Bool = false
+    _ client: VisorClient, url: URL?, serverTabID: String? = nil, asleep: Bool = false
   ) -> BrowserTab {
     let tab = BrowserTab(
       url: url, conversation: conversation, isGeneral: isGeneral, serverTabID: serverTabID, asleep: asleep
     ) { [weak self] popupURL in
-      self?.addPopup(popupURL, from: serverTabID, reach: reach)
+      self?.addPopup(popupURL, from: serverTabID, client: client)
     } inspects: { [weak self] element in
       if let self { PaneStore.shared.showTools(of: self, at: element) }
     } closes: { [weak self] id in
@@ -133,19 +133,19 @@ final class BrowserSession {
     return tab
   }
 
-  private func addPopup(_ url: URL, from opener: String?, reach: BrowserReach) -> BrowserTab {
+  private func addPopup(_ url: URL, from opener: String?, client: VisorClient) -> BrowserTab {
     guard let conversation, let opener,
       tabs.contains(where: { $0.serverTabID == opener && BrowserRelayLink.shared.drives($0) })
-    else { return add(reach, url: url) }
+    else { return add(client, url: url) }
 
     let id = AgentBrowserTab.opened(from: opener)
-    let tab = add(reach, url: nil, serverTabID: id)
+    let tab = add(client, url: nil, serverTabID: id)
 
     joiningServerTabs.insert(id)
 
     Task {
       do {
-        try await reach.client.addBrowserTab(id, to: conversation)
+        try await client.addBrowserTab(id, to: conversation)
       } catch {
         Log.browser.info("A page the agent opened stays the owner's: \(error.localizedDescription)")
       }
@@ -156,7 +156,7 @@ final class BrowserSession {
     return tab
   }
 
-  func syncServerBrowser(_ browser: TicketBrowser, following: Bool, reach: BrowserReach) {
+  func syncServerBrowser(_ browser: TicketBrowser, following: Bool, client: VisorClient) {
     if tabs.count == 1, let only = tabs.first, only.serverTabID == nil, only.address == nil {
       close(only.id)
     }
@@ -168,7 +168,7 @@ final class BrowserSession {
       !closedServerTabs.contains(id) && !tabs.contains { $0.serverTabID == id }
     }
 
-    for id in missing { add(reach, url: nil, serverTabID: id) }
+    for id in missing { add(client, url: nil, serverTabID: id) }
 
     if following || !missing.isEmpty, let activeTab = tabs.first(where: { $0.serverTabID == browser.active }) {
       select(activeTab.id)
@@ -225,18 +225,13 @@ final class BrowserSession {
     joiningServerTabs = []
   }
 
-  func open(_ url: URL, _ reach: BrowserReach, sameTab: (URL) -> Bool) {
+  func open(_ url: URL, _ client: VisorClient, sameTab: (URL) -> Bool) {
     if let existing = tabs.first(where: { $0.address.map { $0 == url || sameTab($0) } ?? false }) {
       return select(existing.id)
     }
 
     if let shown, shown.address == nil { return shown.open(url) }
 
-    add(reach, url: url)
+    add(client, url: url)
   }
-}
-
-struct BrowserReach {
-  let client: VisorClient
-  let linkedHosts: Set<String>
 }

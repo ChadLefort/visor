@@ -4,40 +4,6 @@ import Foundation
 import VisorKit
 import os
 
-// Must match visor_cef_callbacks_t in tooling/ios/cef/visor-cef-bridge.h.
-struct VisorCEFCallbacks {
-  var onCreated: (@convention(c) (UnsafeMutableRawPointer?, UnsafeMutableRawPointer?) -> Void)?
-  var onAddressChange: (@convention(c) (UnsafeMutableRawPointer?, UnsafePointer<CChar>?) -> Void)?
-  var onTitleChange: (@convention(c) (UnsafeMutableRawPointer?, UnsafePointer<CChar>?) -> Void)?
-  var onLoadingStateChange: (@convention(c) (UnsafeMutableRawPointer?, Bool, Bool, Bool) -> Void)?
-  var onLoadingProgressChange: (@convention(c) (UnsafeMutableRawPointer?, Double) -> Void)?
-  var onLoadError:
-    (@convention(c) (UnsafeMutableRawPointer?, Int32, UnsafePointer<CChar>?, UnsafePointer<CChar>?) -> Void)?
-  var onFaviconURLChange: (@convention(c) (UnsafeMutableRawPointer?, UnsafePointer<CChar>?) -> Void)?
-  var onFavicon: (@convention(c) (UnsafeMutableRawPointer?, UnsafePointer<CChar>?, UnsafeRawPointer?, Int) -> Void)?
-  var onBeforePopup: (@convention(c) (UnsafeMutableRawPointer?, UnsafePointer<CChar>?) -> Void)?
-  var onBeforeClose: (@convention(c) (UnsafeMutableRawPointer?) -> Void)?
-  var onInspect: (@convention(c) (UnsafeMutableRawPointer?, Int32, Int32) -> Void)?
-  var onPageEnded: (@convention(c) (UnsafeMutableRawPointer?, Int32) -> Void)?
-  var onPageHung: (@convention(c) (UnsafeMutableRawPointer?) -> Void)?
-  var onPageRecovered: (@convention(c) (UnsafeMutableRawPointer?) -> Void)?
-  var onAutoResize: (@convention(c) (UnsafeMutableRawPointer?, Int32, Int32) -> Void)?
-  var onCloseAsked: (@convention(c) (UnsafeMutableRawPointer?) -> Void)?
-  var onDownload: (@convention(c) (UnsafeMutableRawPointer?, UInt32, UnsafePointer<CChar>?) -> Void)?
-  var onDownloadChanged: (@convention(c) (UnsafeMutableRawPointer?, UInt32, Int32, Int64, Int64, Int32) -> Void)?
-  var onPageStarted: (@convention(c) (UnsafeMutableRawPointer?) -> Void)?
-  var onMediaAsked:
-    (@convention(c) (UnsafeMutableRawPointer?, UInt32, UnsafePointer<CChar>?, UnsafePointer<CChar>?, UInt32) -> Void)?
-  var onMediaOver: (@convention(c) (UnsafeMutableRawPointer?, UInt32) -> Void)?
-  var onMediaUse: (@convention(c) (UnsafeMutableRawPointer?, Bool, Bool) -> Void)?
-}
-
-// oxlint-disable-next-line visor/comments -- Swift reads the C header of a dylib it opens at run time only by hand
-// Must match visor_cef_download_state_t in tooling/ios/cef/visor-cef-bridge.h.
-enum CEFDownloadState: Int32 {
-  case running, complete, canceled, interrupted
-}
-
 final class BrowserContext {
   let pointer: UnsafeMutableRawPointer
   let media = MediaMemory()
@@ -61,7 +27,7 @@ final class CEFRuntime {
   typealias ClearStorageFn = @convention(c) (UnsafeMutableRawPointer?) -> Void
   typealias CreateBrowserFn =
     @convention(c) (
-      UnsafeMutableRawPointer, UnsafePointer<CChar>, UnsafeMutableRawPointer?, UnsafeRawPointer,
+      UnsafeMutableRawPointer, UnsafePointer<CChar>, UnsafeMutableRawPointer?, UnsafePointer<visor_cef_callbacks_t>,
       UnsafeMutableRawPointer?
     ) -> UnsafeMutableRawPointer?
   typealias FitContentFn = @convention(c) (UnsafeMutableRawPointer?, Int32, Int32, Int32, Int32) -> Void
@@ -87,7 +53,7 @@ final class CEFRuntime {
   var onSwipeSpent: ((HistoryDirection) -> Void)?
 
   private(set) var started = false
-  private var privateContexts: [String: HeldContext] = [:]
+  private var privateContexts: [String: Weak<BrowserContext>] = [:]
   private var terminateObserver: NSObjectProtocol?
 
   private var fnInit: InitFn?
@@ -117,10 +83,6 @@ final class CEFRuntime {
   private var fnDevToolsSend: DevToolsSendFn?
   private var fnDevToolsDetach: DevToolsDetachFn?
   private var fnWatchSwipes: WatchSwipesFn?
-
-  private struct HeldContext {
-    weak var context: BrowserContext?
-  }
 
   private init() {}
 
@@ -213,12 +175,12 @@ final class CEFRuntime {
   func requestContext(for conversation: String?, isGeneral: Bool) -> BrowserContext? {
     guard started, let conversation, !isGeneral else { return nil }
 
-    if let existing = privateContexts[conversation]?.context { return existing }
+    if let existing = privateContexts[conversation]?.value { return existing }
 
     guard let created = fnCreatePrivateContext?().map(BrowserContext.init) else { return nil }
 
-    privateContexts = privateContexts.filter { $0.value.context != nil }
-    privateContexts[conversation] = HeldContext(context: created)
+    privateContexts = privateContexts.filter { $0.value.value != nil }
+    privateContexts[conversation] = Weak(value: created)
 
     return created
   }
@@ -238,20 +200,15 @@ final class CEFRuntime {
   }
 
   func createBrowser(
-    in parentView: NSView, url: String, context: UnsafeMutableRawPointer?, callbacks: VisorCEFCallbacks,
+    in parentView: NSView, url: String, context: UnsafeMutableRawPointer?, callbacks: visor_cef_callbacks_t,
     userData: UnsafeMutableRawPointer
   ) -> UnsafeMutableRawPointer? {
     guard ensureStarted(), let fnCreateBrowser else { return nil }
 
     let parentPtr = Unmanaged.passUnretained(parentView).toOpaque()
-    var copy = callbacks
 
     return url.withCString { cUrl in
-      withUnsafeBytes(of: &copy) { cbBytes in
-        guard let base = cbBytes.baseAddress else { return nil }
-
-        return fnCreateBrowser(parentPtr, cUrl, context, base, userData)
-      }
+      withUnsafePointer(to: callbacks) { fnCreateBrowser(parentPtr, cUrl, context, $0, userData) }
     }
   }
 

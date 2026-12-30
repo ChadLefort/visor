@@ -17,13 +17,11 @@
         let framed = PageOrigin("http://localhost:\(port)/"), let site = PageOrigin(page.absoluteString)
       else { throw BenchFailure("The bench has no demo or no page.") }
 
-      let reach = BrowserReach(client: client, linkedHosts: app.group.hosts)
-
       app.show(Place.sites.path)
       try await frames.until("Chromium didn't start.", within: 60) { self.session.shown?.browserReady == true }
 
       let open = { (asks: String) in
-        self.session.add(reach, url: URL(string: "/media?\(asks)", relativeTo: page)?.absoluteURL)
+        self.session.add(client, url: URL(string: "/media?\(asks)", relativeTo: page)?.absoluteURL)
       }
       var steps: [String: String] = [:]
       let tab = open("microphone")

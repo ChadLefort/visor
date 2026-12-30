@@ -19,7 +19,7 @@ private struct FocusTaker: NSViewRepresentable {
   func updateNSView(_ view: TakerView, context: Context) {}
 }
 
-private final class TakerView: NSView {
+private final class TakerView: ClickThroughView {
   private let focus: () -> Void
   private var saved: SavedFocus?
   private weak var field: NSResponder?
@@ -31,8 +31,6 @@ private final class TakerView: NSView {
 
   @available(*, unavailable)
   required init?(coder: NSCoder) { nil }
-
-  override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()

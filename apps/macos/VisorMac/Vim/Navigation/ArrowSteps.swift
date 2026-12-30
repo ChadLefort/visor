@@ -51,7 +51,7 @@ private struct ArrowStepsAnchor: NSViewRepresentable {
 
 // oxlint-disable-next-line visor/comments -- SwiftUI's focusable() has no view of its own for AppKit to make first responder
 /// Marks where the steps are, so landing on a page finds them among its views.
-final class ArrowStepsView: NSView {
+final class ArrowStepsView: ClickThroughView {
   fileprivate var focus: () -> Void
 
   init(focus: @escaping () -> Void) {
@@ -61,8 +61,6 @@ final class ArrowStepsView: NSView {
 
   @available(*, unavailable)
   required init?(coder: NSCoder) { nil }
-
-  override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
   // oxlint-disable-next-line visor/comments -- @FocusState doesn't take first responder from another AppKit view
   func takeKeys() {

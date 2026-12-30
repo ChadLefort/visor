@@ -3,14 +3,12 @@
   import SwiftUI
   import VisorKit
 
-  final class VimControlRing: NSView {
+  final class VimControlRing: ClickThroughView {
     static let pressable: Set<NSAccessibility.Role> = [
       .button, .popUpButton, .menuButton, .checkBox, .radioButton, .disclosureTriangle,
     ]
 
     var capsule = false
-
-    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     override func draw(_ dirtyRect: NSRect) {
       let width = CGFloat(VimFocusRing.shared.width)

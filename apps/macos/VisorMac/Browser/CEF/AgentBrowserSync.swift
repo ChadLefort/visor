@@ -3,15 +3,13 @@ import VisorKit
 enum AgentBrowserSync {
   private static var watch = AgentBrowserWatch()
 
-  static func sync(_ dashboard: Dashboard, client: VisorClient, linkedHosts: Set<String>) {
+  static func sync(_ dashboard: Dashboard, client: VisorClient) {
     guard CEFRuntime.shared.isBundled else { return }
 
-    let reach = BrowserReach(client: client, linkedHosts: linkedHosts)
-
-    for ticket in dashboard.tickets + (dashboard.chats ?? []) { sync(ticket, reach: reach) }
+    for ticket in dashboard.tickets + (dashboard.chats ?? []) { sync(ticket, client: client) }
   }
 
-  private static func sync(_ ticket: Ticket, reach: BrowserReach) {
+  private static func sync(_ ticket: Ticket, client: VisorClient) {
     let store = PaneStore.shared
     let open = store.linkedPane(for: ticket.key, kind: .browser)
 
@@ -26,7 +24,7 @@ enum AgentBrowserSync {
     let pane = opens ? opened(for: ticket, in: store) : open
 
     if let session = pane.flatMap({ store.models[$0]?.browserPane })?.session {
-      session.syncServerBrowser(browser, following: watch.moved(browser, in: ticket.key), reach: reach)
+      session.syncServerBrowser(browser, following: watch.moved(browser, in: ticket.key), client: client)
     }
 
     if pane != nil || !opens { watch.saw(browser, in: ticket.key) }
