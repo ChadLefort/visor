@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { afterEach, expect, mock, spyOn, test } from 'bun:test';
 
 import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
 
@@ -11,6 +11,10 @@ import { createJiraBoards } from './boards';
 import { memoryJira, memorySettings } from './boards.fixture';
 import { createJiraRest, JiraError, JiraNotFound } from './panel';
 import type { JiraRest } from './panel';
+
+afterEach(() => {
+  mock.restore();
+});
 
 const SITE = 'https://jira.aperture.example';
 
@@ -203,11 +207,13 @@ test('a features read that hangs gives up in a few seconds rather than holding t
       }),
   );
 
-  const started = performance.now();
-  const read = await hung.view.readBoard(7);
+  const clock = new AbortController();
+  const timeout = spyOn(AbortSignal, 'timeout').mockReturnValue(clock.signal);
+  const read = hung.view.readBoard(7);
 
-  expect(performance.now() - started).toBeLessThan(6000);
-  expect(read.backlogUnread).toBe(true);
+  clock.abort();
+  expect((await read).backlogUnread).toBe(true);
+  expect(timeout).toHaveBeenCalledWith(3000);
 });
 
 test('reopening a Kanban board while Jira is busy keeps the backlog it saved', async () => {

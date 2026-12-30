@@ -1,12 +1,16 @@
-import { afterEach, expect, setSystemTime, test } from 'bun:test';
+import { afterEach, expect, setSystemTime, test, vi } from 'bun:test';
 
-import { EXTENSION_DELIVERY_ERRORS } from '@visor/shared/browser/browser-extension';
+import {
+  EXTENSION_DELIVERY_ERRORS,
+  EXTENSION_RECEIVER_POLICY,
+} from '@visor/shared/browser/browser-extension';
 import type { ExtensionDelivery } from '@visor/shared/browser/browser-extension';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createExtensionInbox } from './inbox';
 
 afterEach(() => {
+  vi.useRealTimers();
   setSystemTime();
 });
 
@@ -164,11 +168,20 @@ test('missing, expired, closed and other-session receivers cannot receive captur
 });
 
 test('an unacknowledged capture expires rather than reporting successful enqueue', async () => {
+  vi.useFakeTimers();
+
   const inbox = createExtensionInbox();
   const target = receiver();
 
   inbox.register('session', target, allowed);
-  await expect(inbox.deliver(capture(), allowed)).rejects.toThrow('did not acknowledge');
+
+  const delivery = inbox.deliver(capture(), allowed).catch((error: unknown) => error);
+
+  expect((await inbox.poll('session', target.id)).captures).toEqual([]);
+  vi.advanceTimersByTime(EXTENSION_RECEIVER_POLICY.leaseMs);
+  expect(await delivery).toMatchObject({
+    message: expect.stringContaining('did not acknowledge'),
+  });
   inbox.close();
 });
 
