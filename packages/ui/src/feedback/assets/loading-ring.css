@@ -38,11 +38,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .loading-ring-turn,
-  .loading-ring-orbit {
-    animation: none;
-  }
-
   .loading-ring-pupil {
     transform: none;
   }

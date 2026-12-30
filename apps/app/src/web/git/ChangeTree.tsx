@@ -284,19 +284,16 @@ const useTreeListeners = (wrapRef: RefObject<HTMLDivElement | null>, state: Tree
       clearTree(modelRef.current, clearingRef, selectedRef);
     };
 
-    element.addEventListener('click', noteModifier, true);
-    element.addEventListener('click', resetModifier);
-    element.addEventListener('keydown', onKeyDownCapture, true);
-    element.addEventListener('keydown', resetModifier);
-    document.addEventListener('keydown', onDocumentKeyDown);
+    const listening = new AbortController();
+    const { signal } = listening;
 
-    return () => {
-      element.removeEventListener('click', noteModifier, true);
-      element.removeEventListener('click', resetModifier);
-      element.removeEventListener('keydown', onKeyDownCapture, true);
-      element.removeEventListener('keydown', resetModifier);
-      document.removeEventListener('keydown', onDocumentKeyDown);
-    };
+    element.addEventListener('click', noteModifier, { capture: true, signal });
+    element.addEventListener('click', resetModifier, { signal });
+    element.addEventListener('keydown', onKeyDownCapture, { capture: true, signal });
+    element.addEventListener('keydown', resetModifier, { signal });
+    document.addEventListener('keydown', onDocumentKeyDown, { signal });
+
+    return () => listening.abort();
   }, [wrapRef, enabled, modelRef, selectedRef, modifierRef, clearingRef]);
 };
 

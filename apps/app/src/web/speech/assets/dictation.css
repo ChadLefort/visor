@@ -75,9 +75,3 @@
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .dictation-levels > span {
-    transition: none;
-  }
-}

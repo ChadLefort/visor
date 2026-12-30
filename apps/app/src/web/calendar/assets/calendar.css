@@ -637,12 +637,6 @@
   border: 0;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .calendar-run-times > .button svg {
-    transition: none;
-  }
-}
-
 .calendar-empty-day {
   margin: var(--space-3) 0;
 }

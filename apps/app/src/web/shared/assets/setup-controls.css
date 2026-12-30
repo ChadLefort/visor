@@ -255,13 +255,6 @@ p.setup-muted {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .setup-banner,
-  .setup-login {
-    animation: none;
-  }
-}
-
 .provider-picker {
   display: flex;
   flex-direction: column;

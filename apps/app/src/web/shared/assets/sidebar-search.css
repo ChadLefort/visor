@@ -61,12 +61,6 @@
   display: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .conversation-search-input {
-    transition: none;
-  }
-}
-
 .mobile-filter-bar {
   position: fixed;
   top: calc(var(--visual-viewport-height, 100dvh) - 60px - var(--safe-bottom, 0px));
@@ -117,12 +111,6 @@
   from {
     opacity: 0;
     translate: 0 12px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mobile-filter-bar {
-    animation: none;
   }
 }
 

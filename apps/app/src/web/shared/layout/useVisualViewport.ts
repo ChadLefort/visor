@@ -79,24 +79,21 @@ export const useVisualViewport = () => {
     };
 
     update();
-    viewport.addEventListener('resize', update);
-    viewport.addEventListener('scroll', update);
-    window.addEventListener('resize', update);
-    window.addEventListener('scroll', update);
-    window.addEventListener('pageshow', shown);
-    window.addEventListener('focus', shown);
-    document.addEventListener('visibilitychange', shown);
-    document.addEventListener('focusin', revealOnFocus);
+
+    const listening = new AbortController();
+    const { signal } = listening;
+
+    viewport.addEventListener('resize', update, { signal });
+    viewport.addEventListener('scroll', update, { signal });
+    window.addEventListener('resize', update, { signal });
+    window.addEventListener('scroll', update, { signal });
+    window.addEventListener('pageshow', shown, { signal });
+    window.addEventListener('focus', shown, { signal });
+    document.addEventListener('visibilitychange', shown, { signal });
+    document.addEventListener('focusin', revealOnFocus, { signal });
 
     return () => {
-      viewport.removeEventListener('resize', update);
-      viewport.removeEventListener('scroll', update);
-      window.removeEventListener('resize', update);
-      window.removeEventListener('scroll', update);
-      window.removeEventListener('pageshow', shown);
-      window.removeEventListener('focus', shown);
-      document.removeEventListener('visibilitychange', shown);
-      document.removeEventListener('focusin', revealOnFocus);
+      listening.abort();
       root.style.removeProperty('--visual-viewport-height');
       delete root.dataset.keyboard;
     };

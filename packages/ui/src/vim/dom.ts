@@ -1,3 +1,5 @@
+import { objectKeys } from '@visor/shared/object-keys';
+
 export const VIM_ATTRIBUTE = {
   pane: 'data-vim-pane',
   tile: 'data-vim-tile',
@@ -30,33 +32,12 @@ export const VIM_ATTRIBUTE = {
 const SCOPE_OFF = `[${VIM_ATTRIBUTE.scope}="off"]`;
 
 export const VIM_SELECTOR = {
-  pane: `[${VIM_ATTRIBUTE.pane}]`,
-  tile: `[${VIM_ATTRIBUTE.tile}]`,
-  controls: `[${VIM_ATTRIBUTE.controls}]`,
-  paneFocus: `[${VIM_ATTRIBUTE.paneFocus}]`,
-  list: `[${VIM_ATTRIBUTE.list}]`,
-  item: `[${VIM_ATTRIBUTE.item}]`,
-  stop: `[${VIM_ATTRIBUTE.stop}]`,
-  section: `[${VIM_ATTRIBUTE.section}]`,
-  tabs: `[${VIM_ATTRIBUTE.tabs}]`,
-  columns: `[${VIM_ATTRIBUTE.columns}]`,
-  column: `[${VIM_ATTRIBUTE.column}]`,
-  scroll: `[${VIM_ATTRIBUTE.scroll}]`,
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.fromEntries can't return a mapped type, and every key comes from objectKeys of VIM_ATTRIBUTE.
+  ...(Object.fromEntries(
+    objectKeys(VIM_ATTRIBUTE).map((name) => [name, `[${VIM_ATTRIBUTE[name]}]`]),
+  ) as Record<keyof typeof VIM_ATTRIBUTE, string>),
   scope: `[${VIM_ATTRIBUTE.scope}]:not(${SCOPE_OFF})`,
-  editor: `[${VIM_ATTRIBUTE.editor}]`,
-  pending: `[${VIM_ATTRIBUTE.pending}]`,
-  mode: `[${VIM_ATTRIBUTE.mode}]`,
-  prompt: `[${VIM_ATTRIBUTE.prompt}]`,
-  jump: `[${VIM_ATTRIBUTE.jump}]`,
-  landed: `[${VIM_ATTRIBUTE.landed}]`,
-  window: `[${VIM_ATTRIBUTE.window}]`,
-  dimmed: `[${VIM_ATTRIBUTE.dimmed}]`,
-  quiet: `[${VIM_ATTRIBUTE.quiet}]`,
-  fileEditor: `[${VIM_ATTRIBUTE.fileEditor}]`,
-  composer: `[${VIM_ATTRIBUTE.composer}]`,
-  markdownEditor: `[${VIM_ATTRIBUTE.markdownEditor}]`,
-  terminal: `[${VIM_ATTRIBUTE.terminal}]`,
-} satisfies Record<keyof typeof VIM_ATTRIBUTE, string>;
+};
 
 export const COLLECTION = ['listbox', 'menu', 'tree', 'grid', 'treegrid', 'tablist', 'radiogroup']
   .map((role) => `[role="${role}"]`)

@@ -113,12 +113,6 @@
     width var(--motion) var(--ease-out);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .page-tabs-highlight[data-ready] {
-    transition: none;
-  }
-}
-
 .page-empty {
   margin: 0;
   padding: var(--space-8) var(--space-4);
@@ -899,12 +893,6 @@ a.page-row:hover .page-row-title {
     flex: 1 1 0;
     min-width: 0;
     padding-inline: var(--space-2);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .page-row {
-    transition: none;
   }
 }
 

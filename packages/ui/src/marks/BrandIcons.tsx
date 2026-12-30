@@ -41,6 +41,31 @@ const brandIcon = (name: string, path: string, color: string, evenOdd = false) =
   return Icon;
 };
 
+const layeredIcon = (
+  name: string,
+  viewBox: string,
+  layers: readonly (readonly [color: string, path: string])[],
+) => {
+  const Icon = ({ size = 24, className, colored }: BrandIconProps) => (
+    <svg
+      className={className}
+      viewBox={viewBox}
+      width={size}
+      height={size}
+      aria-hidden="true"
+      focusable="false"
+    >
+      {layers.map(([color, path]) => (
+        <path key={color} d={path} fill={colored ? color : 'currentColor'} />
+      ))}
+    </svg>
+  );
+
+  Icon.displayName = `${name}Icon`;
+
+  return Icon;
+};
+
 // Editor marks: Simple Icons v11 (VS Code) and v14 (Zed and Neovim), CC0.
 export const VscodeIcon = brandIcon(
   'Vscode',
@@ -128,20 +153,7 @@ const IMMICH_PETALS = [
   ],
 ] as const;
 
-export const ImmichIcon = ({ size = 24, className, colored }: BrandIconProps) => (
-  <svg
-    className={className}
-    viewBox="80 69 630 630"
-    width={size}
-    height={size}
-    aria-hidden="true"
-    focusable="false"
-  >
-    {IMMICH_PETALS.map(([color, path]) => (
-      <path key={color} d={path} fill={colored ? color : 'currentColor'} />
-    ))}
-  </svg>
-);
+export const ImmichIcon = layeredIcon('Immich', '80 69 630 630', IMMICH_PETALS);
 
 // Pi's mark, from its own logo (pi.dev/logo-auto.svg): three blocks in its three colors. Its view box
 // pads the blocks to the visual size of the Simple Icons marks.
@@ -151,20 +163,7 @@ const PI_BLOCKS = [
   ['#f1be58', 'M517.36 400H634.72V634.72H517.36Z'],
 ] as const;
 
-const PiIcon = ({ size = 24, className, colored }: BrandIconProps) => (
-  <svg
-    className={className}
-    viewBox="136 136 528 528"
-    width={size}
-    height={size}
-    aria-hidden="true"
-    focusable="false"
-  >
-    {PI_BLOCKS.map(([color, path]) => (
-      <path key={color} d={path} fill={colored ? color : 'currentColor'} />
-    ))}
-  </svg>
-);
+const PiIcon = layeredIcon('Pi', '136 136 528 528', PI_BLOCKS);
 
 // Beszel's mark, from its hub's own icon (MIT), drawn in its gradient or the text color.
 const BESZEL_PATH =

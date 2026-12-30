@@ -29,9 +29,3 @@
 .git-avatar-image[data-loaded] {
   opacity: 1;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .git-avatar-image {
-    transition: none;
-  }
-}

@@ -113,12 +113,6 @@
   rotate: 90deg;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .symbol-chevron svg {
-    transition: none;
-  }
-}
-
 .symbol-icon {
   flex-shrink: 0;
 }

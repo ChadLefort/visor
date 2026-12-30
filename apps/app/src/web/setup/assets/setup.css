@@ -730,20 +730,6 @@ button.setup-step[data-focus-visible] {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .setup-card,
-  .setup-body,
-  .setup-banner,
-  .setup-login,
-  .setup-option-body,
-  .setup-summary-row,
-  .setup-stages .stage-marker svg,
-  .setup-mark,
-  .setup-celebrate {
-    animation: none;
-  }
-}
-
 .setup-body :is(.settings-section, .provider-group) {
   margin: 0;
   padding: 0;

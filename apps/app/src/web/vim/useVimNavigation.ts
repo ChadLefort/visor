@@ -276,14 +276,17 @@ export const useVimNavigation = () => {
 
     const stopKeys = listenForKeys('navigation', onKeyDown);
 
-    window.addEventListener('focusin', reset);
-    window.addEventListener('pointerdown', reset, true);
-    window.addEventListener('blur', reset);
+    const listening = new AbortController();
+    const { signal } = listening;
+
+    window.addEventListener('focusin', reset, { signal });
+    window.addEventListener('pointerdown', reset, { capture: true, signal });
+    window.addEventListener('blur', reset, { signal });
 
     if (enabled) {
-      window.addEventListener('focusin', lift);
-      window.addEventListener('pointerdown', lift, true);
-      window.addEventListener('wheel', lift, { passive: true });
+      window.addEventListener('focusin', lift, { signal });
+      window.addEventListener('pointerdown', lift, { capture: true, signal });
+      window.addEventListener('wheel', lift, { passive: true, signal });
     }
 
     const unsubscribe = subscribeKeybindings(reset);
@@ -292,12 +295,7 @@ export const useVimNavigation = () => {
       unsubscribe();
       liftPane();
       stopKeys();
-      window.removeEventListener('focusin', reset);
-      window.removeEventListener('pointerdown', reset, true);
-      window.removeEventListener('focusin', lift);
-      window.removeEventListener('pointerdown', lift, true);
-      window.removeEventListener('wheel', lift);
-      window.removeEventListener('blur', reset);
+      listening.abort();
     };
   }, [enabled]);
 };

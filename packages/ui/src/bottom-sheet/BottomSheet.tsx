@@ -146,21 +146,20 @@ const keepAtRest = (overlay: HTMLDivElement | null) => {
   // The scroller is two screens tall, so it resizes with the screen.
   resized.observe(scroller);
   resized.observe(sheet);
-  scroller.addEventListener('scroll', onScroll, { passive: true });
-  scroller.addEventListener('scrollend', onScrollEnd);
-  scroller.addEventListener('touchstart', onTouchStart, { passive: true });
-  scroller.addEventListener('touchend', onTouchEnd);
-  scroller.addEventListener('touchcancel', onTouchEnd);
-  scroller.addEventListener('wheel', onWheel, { passive: true });
+
+  const listening = new AbortController();
+  const passive = { passive: true, signal: listening.signal };
+
+  scroller.addEventListener('scroll', onScroll, passive);
+  scroller.addEventListener('scrollend', onScrollEnd, passive);
+  scroller.addEventListener('touchstart', onTouchStart, passive);
+  scroller.addEventListener('touchend', onTouchEnd, passive);
+  scroller.addEventListener('touchcancel', onTouchEnd, passive);
+  scroller.addEventListener('wheel', onWheel, passive);
 
   return () => {
     resized.disconnect();
-    scroller.removeEventListener('scroll', onScroll);
-    scroller.removeEventListener('scrollend', onScrollEnd);
-    scroller.removeEventListener('touchstart', onTouchStart);
-    scroller.removeEventListener('touchend', onTouchEnd);
-    scroller.removeEventListener('touchcancel', onTouchEnd);
-    scroller.removeEventListener('wheel', onWheel);
+    listening.abort();
   };
 };
 

@@ -44,12 +44,6 @@
   transform: rotate(90deg);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .auth-security-disclosure > .button svg {
-    transition: none;
-  }
-}
-
 .auth-security-panel:not([hidden]) {
   display: flex;
   flex-direction: column;

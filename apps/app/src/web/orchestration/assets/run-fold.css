@@ -77,12 +77,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .run-fold-chevron {
-    transition: none;
-  }
-}
-
 .sidebar .conversation-list .ticket-item.run-row-remote {
   cursor: pointer;
 }

@@ -139,9 +139,3 @@
   background: var(--panel-light);
   color: var(--text);
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .voice-player[data-loading] .voice-bars > span {
-    animation: none;
-  }
-}

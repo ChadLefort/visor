@@ -367,12 +367,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .capability-group-chevron svg {
-    transition: none;
-  }
-}
-
 .mcp-client-title {
   display: inline-flex;
   align-items: center;

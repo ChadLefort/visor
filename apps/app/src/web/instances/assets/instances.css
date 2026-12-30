@@ -152,13 +152,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .instance-frame,
-  .instance-switcher-spin,
-  .instance-switch-bar::after {
-    transition: none;
-    animation: none;
-  }
-
   .instance-switch-bar::after {
     width: 100%;
   }

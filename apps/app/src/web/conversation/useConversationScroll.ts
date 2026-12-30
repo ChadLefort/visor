@@ -193,19 +193,16 @@ const useReadingEarlier = (
       }
     };
 
-    element.addEventListener('click', onClick, true);
-    element.addEventListener('focusin', onFocusIn);
-    element.addEventListener('pointerdown', onPointerDown);
-    addEventListener('pointerup', onPointerUp);
-    addEventListener('pointercancel', onPointerUp);
+    const listening = new AbortController();
+    const { signal } = listening;
 
-    return () => {
-      element.removeEventListener('click', onClick, true);
-      element.removeEventListener('focusin', onFocusIn);
-      element.removeEventListener('pointerdown', onPointerDown);
-      removeEventListener('pointerup', onPointerUp);
-      removeEventListener('pointercancel', onPointerUp);
-    };
+    element.addEventListener('click', onClick, { capture: true, signal });
+    element.addEventListener('focusin', onFocusIn, { signal });
+    element.addEventListener('pointerdown', onPointerDown, { signal });
+    addEventListener('pointerup', onPointerUp, { signal });
+    addEventListener('pointercancel', onPointerUp, { signal });
+
+    return () => listening.abort();
   }, [viewport, follow]);
 };
 

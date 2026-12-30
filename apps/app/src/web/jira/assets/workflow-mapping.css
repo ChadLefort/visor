@@ -366,12 +366,6 @@
   color: var(--accent);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .jira-map-lane {
-    transition: none;
-  }
-}
-
 @media (--phone) {
   .jira-map-lanes,
   .jira-map-lanes-work,

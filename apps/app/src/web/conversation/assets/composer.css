@@ -828,9 +828,3 @@
     transform: translateY(4px);
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .dictated-word {
-    animation: fade-in var(--motion) var(--ease-out) both;
-  }
-}

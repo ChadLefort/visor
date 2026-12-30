@@ -164,12 +164,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .split-line-brief-toggle svg {
-    transition: none;
-  }
-}
-
 .split-line-hint {
   flex-basis: 100%;
   margin: 0;

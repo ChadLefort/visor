@@ -35,10 +35,3 @@
     opacity: 0.4;
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .segmented-bar-fill {
-    transition: none;
-    animation: none;
-  }
-}

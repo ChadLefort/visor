@@ -254,13 +254,3 @@
     opacity: 0;
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  [data-expanded] > [role='group'][id] {
-    animation: none;
-  }
-
-  [style*='--disclosure-panel-height'] {
-    transition: none;
-  }
-}

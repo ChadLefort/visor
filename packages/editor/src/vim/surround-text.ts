@@ -22,31 +22,14 @@ const ADDED: Record<string, Delimiters> = {
   a: { open: '<', close: '>' },
 };
 
-const BRACKETS: Record<string, string> = {
-  '(': '(',
-  ')': '(',
-  b: '(',
-  '[': '[',
-  ']': '[',
-  r: '[',
-  '{': '{',
-  '}': '{',
-  B: '{',
-};
-
-const PADDED = new Set(['(', '[', '{']);
-
 const PUNCTUATION = /^[^\w\s]$/;
 
 export const asksForTag = (key: string) => key === 't' || key === '<';
 
-export const delimitersOf = (key: string): Delimiters | undefined => {
-  const added = Object.hasOwn(ADDED, key) ? ADDED[key] : undefined;
+const addedBy = (key: string) => (Object.hasOwn(ADDED, key) ? ADDED[key] : undefined);
 
-  if (added) return added;
-
-  return PUNCTUATION.test(key) ? { open: key, close: key } : undefined;
-};
+export const delimitersOf = (key: string): Delimiters | undefined =>
+  addedBy(key) ?? (PUNCTUATION.test(key) ? { open: key, close: key } : undefined);
 
 export const tagDelimiters = (typed: string): Delimiters | undefined => {
   const name = /^[A-Za-z][\w.:-]*/.exec(typed.trim())?.[0];
@@ -122,13 +105,13 @@ const angleBrackets = (text: string, at: number) => {
 };
 
 const spanFor = (key: string, text: string, at: number) => {
-  const bracket = Object.hasOwn(BRACKETS, key) ? BRACKETS[key] : undefined;
-
-  if (bracket) return findBracket(text, at, bracket);
-
   if (key === 'q') return findTextObject('q', false, { text, at });
 
-  if (key === '<' || key === '>' || key === 'a') return angleBrackets(text, at);
+  const bracket = key === '<' ? key : addedBy(key)?.open[0];
+
+  if (bracket === '<') return angleBrackets(text, at);
+
+  if (bracket) return findBracket(text, at, bracket);
 
   return PUNCTUATION.test(key) ? findQuoted(text, at, key) : undefined;
 };
@@ -150,21 +133,13 @@ export const findSurrounding = (key: string, text: string, at: number): Surround
 
   if (!(span.from <= at && at < span.to) && !onOneLine(text, at, span.from)) return undefined;
 
-  if (PADDED.has(key)) return padded(text, span);
+  if (addedBy(key)?.open.endsWith(' ')) return padded(text, span);
 
   return {
     open: { from: span.from, to: span.from + 1 },
     close: { from: span.to - 1, to: span.to },
   };
 };
-
-export const deleteSurrounding = ({ open, close }: Surrounding): SurroundEdit => ({
-  changes: [
-    { ...open, insert: '' },
-    { ...close, insert: '' },
-  ],
-  cursor: open.from,
-});
 
 export const changeSurrounding = (
   { open, close }: Surrounding,
@@ -176,6 +151,9 @@ export const changeSurrounding = (
   ],
   cursor: open.from,
 });
+
+export const deleteSurrounding = (found: Surrounding) =>
+  changeSurrounding(found, { open: '', close: '' });
 
 export const renameSurroundingTag = (
   { open, close, name }: Surrounding,

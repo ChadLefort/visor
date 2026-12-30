@@ -131,20 +131,18 @@ export const listenForLongPress = (document: Document) => {
   };
 
   // Captured, because React Aria's press handling stops these from bubbling.
-  document.addEventListener('pointerdown', down, true);
-  document.addEventListener('pointermove', move, true);
-  document.addEventListener('pointerup', end, true);
-  document.addEventListener('pointercancel', end, true);
-  document.addEventListener('contextmenu', native, true);
-  document.addEventListener('click', click, true);
+  const listening = new AbortController();
+  const captured = { capture: true, signal: listening.signal };
+
+  document.addEventListener('pointerdown', down, captured);
+  document.addEventListener('pointermove', move, captured);
+  document.addEventListener('pointerup', end, captured);
+  document.addEventListener('pointercancel', end, captured);
+  document.addEventListener('contextmenu', native, captured);
+  document.addEventListener('click', click, captured);
 
   return () => {
     hold.cancel();
-    document.removeEventListener('pointerdown', down, true);
-    document.removeEventListener('pointermove', move, true);
-    document.removeEventListener('pointerup', end, true);
-    document.removeEventListener('pointercancel', end, true);
-    document.removeEventListener('contextmenu', native, true);
-    document.removeEventListener('click', click, true);
+    listening.abort();
   };
 };
