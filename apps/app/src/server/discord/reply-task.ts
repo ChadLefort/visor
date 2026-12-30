@@ -2,7 +2,6 @@ import type { Context } from '@earendil-works/chord/context';
 import { defineTask } from '@earendil-works/pi-durable';
 import type { TaskRuntime } from '@earendil-works/pi-durable';
 import { turnFinished, turnMessages } from '@visor/shared/chats/turn';
-import { RequestError } from '@visor/shared/responses';
 import { CHAT_ID } from '@visor/shared/tasks/local-tasks';
 
 import type { IdleChatWait } from '~/server/chats/read-turn';
@@ -11,6 +10,7 @@ import { pendingQuestion } from '~/server/chats/turn-end';
 import type { FileReach } from '~/server/files/confinement';
 import { abortTask } from '~/server/runtime/harness';
 import type { Spoken } from '~/server/speech/speech';
+import { isNotFound } from '~/server/workflow/documents';
 
 import { buttonLabel, chunks, questionText, replyImages, replyText, voiceNotes } from './format';
 import type { DiscordButton, DiscordGateway } from './gateway';
@@ -242,10 +242,9 @@ const readAgain = async (
 ) => {
   if (runtime.signal.aborted) throw error;
 
-  const isGone = error instanceof RequestError && error.code === 'not-found';
   const giveUp = waiting.giveUp ?? runtime.now() + RECONNECT_WAIT_MS;
 
-  if (!isGone && runtime.now() < giveUp) {
+  if (!isNotFound(error) && runtime.now() < giveUp) {
     return runtime.sleepUntil(runtime.now() + RECONNECT_POLL_MS, { ...waiting, giveUp }, context);
   }
 

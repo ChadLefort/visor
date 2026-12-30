@@ -74,6 +74,6 @@ it('stops following a VM whose event never ends', async () => {
   const list = { chatsIn: async () => [] } as unknown as VmChatList;
   const heard = { memory: async () => {}, asks: () => {}, modelCalls: () => {} };
 
-  await expect(followVm('/work/shop', guest, list, heard)).rejects.toThrow('sent more than');
+  await expect(followVm('/work/shop', guest, list, heard)).rejects.toThrow('exceeded');
   expect(read.bytes).toBeLessThan(2 * ANSWER_BYTES);
 });

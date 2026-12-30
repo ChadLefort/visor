@@ -1,12 +1,10 @@
 import { RequestError } from '@visor/shared/responses';
 
 import { VM_GONE } from '~/server/vm-visors/passing';
-
-export const isGone = (error: unknown) =>
-  error instanceof RequestError && error.code === 'not-found';
+import { isNotFound } from '~/server/workflow/documents';
 
 export const refusalOf = (error: unknown) => {
-  if (isGone(error)) return VM_GONE;
+  if (isNotFound(error)) return VM_GONE;
 
   return error instanceof RequestError && error.code === 'invalid-request'
     ? error.message

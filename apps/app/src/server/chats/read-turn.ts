@@ -1,11 +1,11 @@
 import { BACKGROUND_CONTEXT, withAbortSignal, withCancel } from '@earendil-works/chord/context';
 import type { Context } from '@earendil-works/chord/context';
 import type { Harness } from '@earendil-works/pi-durable';
-import { RequestError } from '@visor/shared/responses';
 
 import { readOwnerWait, readTicketState } from '~/server/conversations/tickets';
 import { councilTasks } from '~/server/council/coordinator';
 import { readTranscript } from '~/server/runtime/snapshot/snapshot';
+import { isNotFound } from '~/server/workflow/documents';
 import type { Engine } from '~/server/workflow/engine';
 import { backgroundAgentTasks } from '~/server/workflow/subagents/documents';
 
@@ -40,9 +40,7 @@ export const createChatTurnReader =
 export type ChatTurnReader = ReturnType<typeof createChatTurnReader>;
 
 export const turnOrGone = (read: Promise<ChatTurn>): Promise<ChatTurn | 'gone' | undefined> =>
-  read.catch((error: unknown) =>
-    error instanceof RequestError && error.code === 'not-found' ? 'gone' : undefined,
-  );
+  read.catch((error: unknown) => (isNotFound(error) ? 'gone' : undefined));
 
 // oxlint-disable-next-line visor/comments
 /**

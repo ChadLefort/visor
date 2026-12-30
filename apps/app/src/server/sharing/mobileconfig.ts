@@ -1,14 +1,10 @@
-import { createHash } from 'node:crypto';
-
 import { iconPng } from '@visor/brand/image.node';
 import { plainFingerprint } from '@visor/shared/sharing/certificates';
 
-// The same profile installed again replaces itself rather than adding a second.
-const uuid = (seed: string) => {
-  const hex = createHash('sha256').update(seed).digest('hex');
+import { uuidFrom } from '~/server/chats/chat-key';
 
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`.toUpperCase();
-};
+// The same profile installed again replaces itself rather than adding a second.
+const uuid = (seed: string) => uuidFrom(seed).toUpperCase();
 
 export type ProfileInput = {
   der: Uint8Array;

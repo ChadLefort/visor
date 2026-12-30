@@ -7,7 +7,6 @@ import { hasStages, WAITING_WORDS } from '@visor/shared/chats/ticket';
 import type { LinkedWaiting, RunState, TicketState } from '@visor/shared/chats/ticket';
 import type { Message } from '@visor/shared/chats/transcript';
 import { lastAssistantText } from '@visor/shared/chats/turn';
-import { RequestError } from '@visor/shared/responses';
 import { canCarryOn } from '@visor/shared/workflow/orchestration';
 import { fallbackStageName, findStage } from '@visor/shared/workflow/workflow-config';
 import type { WorkflowOf } from '@visor/shared/workflow/workflow-config';
@@ -17,7 +16,7 @@ import { pendingQuestion } from '~/server/chats/turn-end';
 import { plainCopy } from '~/server/database/plain-copy';
 import { UNRECOGNIZED_LIMIT_MS } from '~/server/link/peer-call';
 import { abortTask, finishTask } from '~/server/runtime/harness';
-import { requireItem } from '~/server/workflow/documents';
+import { requireItem, unlessGone } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 
 import { noteRuns, RUN_REPORT_ENTRY, SplitDoc } from './documents';
@@ -295,8 +294,6 @@ const deliver = async (
   );
 };
 
-const notFound = (error: unknown) => error instanceof RequestError && error.code === 'not-found';
-
 const GONE: RunLook = { state: 'stopped', mark: 'gone' };
 
 type LookedAt = { orchestrator: Conversation | null; look?: RunLook; news?: NewsOfRun };
@@ -305,13 +302,7 @@ const lookAt = async (
   dependencies: RunReportDependencies,
   input: RunWatchInput,
 ): Promise<LookedAt> => {
-  const orchestrator = await dependencies
-    .conversationFor(input.orchestrator)
-    .catch((error: unknown) => {
-      if (notFound(error)) return null;
-
-      throw error;
-    });
+  const orchestrator = (await unlessGone(dependencies.conversationFor(input.orchestrator))) ?? null;
 
   if (!orchestrator) return { orchestrator };
 

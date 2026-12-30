@@ -13,6 +13,7 @@ import { pushHoldRefusal, stageRefusal } from '@visor/shared/workflow/workflow-p
 
 import { isUnattended } from '~/server/automation/gate';
 import { repositoryIdentity } from '~/server/git/repository-identity';
+import { textOutput } from '~/server/tools/text-output';
 import { readOwnedItem } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 import { itemWorkflow } from '~/server/workflow/item-workflow';
@@ -74,9 +75,8 @@ export const inheritedBy = (item: StoredItem): ChatLimits => ({
   ...(isUnattended(item) ? { unattended: true as const } : {}),
 });
 
-const startedOutput = (chat: Parameters<typeof startedChatText>[0]) => ({
-  output: [{ type: 'text' as const, text: startedChatText(chat) }],
-});
+const startedOutput = (chat: Parameters<typeof startedChatText>[0]) =>
+  textOutput(startedChatText(chat));
 
 const MODEL_FORMAT =
   'Name the model as provider/model or provider/model:level, like anthropic/claude-opus-5-6:high.';

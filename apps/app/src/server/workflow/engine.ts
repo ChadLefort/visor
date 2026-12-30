@@ -609,15 +609,28 @@ const warmServices = async (options: EngineOptions, starts: ServiceStarts, key: 
   starts.start(conversation.id);
 };
 
-const updateItem = (
-  { context }: EngineOptions,
+const messageConversation = async (
+  options: EngineOptions,
+  starts: ServiceStarts,
   conversation: Conversation,
-  change: (item: StoredItem, tx: Tx) => Promise<void> | void,
-) =>
-  conversation.commit(async (tx) => {
+  message: EngineMessage,
+) => {
+  const { content, requestId, note, said } = message;
+
+  const ticket = await conversation.commit(async (tx) => {
     const item = await requireItem(tx, conversation.id);
 
-    await change(item, tx);
+    if (['blocked', 'stopped'].includes(item.status)) {
+      item.status = 'running';
+      delete item.blocker;
+    }
+
+    noteSentComments(item, content);
+
+    if (!(await tx.submissionByRequest(conversation.id, requestId))) {
+      await hearWord(tx, item, requestId, said);
+    }
+
     item.updatedAt = new Date().toISOString();
 
     return {
@@ -626,35 +639,14 @@ const updateItem = (
       services: item.services,
       workspace: item.workspace,
     };
-  }, context);
-
-const messageConversation = async (
-  options: EngineOptions,
-  starts: ServiceStarts,
-  conversation: Conversation,
-  message: EngineMessage,
-) => {
-  const { content, requestId, note, said } = message;
-  let running = false;
-
-  const ticket = await updateItem(options, conversation, async (item, tx) => {
-    if (['blocked', 'stopped'].includes(item.status)) {
-      item.status = 'running';
-      delete item.blocker;
-    }
-
-    running = item.status === 'running';
-    noteSentComments(item, content);
-
-    if (!(await tx.submissionByRequest(conversation.id, requestId))) {
-      await hearWord(tx, item, requestId, said);
-    }
-  });
+  }, options.context);
 
   // The owner's message goes in at once rather than after the worktree's dev services, which can
   // take half a minute: they start again beside it, and the agent hears they may not be up yet.
   const failed = starts.takeFailure(conversation.id);
-  const restarting = running && (await servicesDown(options, conversation.id, ticket));
+
+  const restarting =
+    ticket.status === 'running' && (await servicesDown(options, conversation.id, ticket));
 
   if (restarting) starts.start(conversation.id);
 

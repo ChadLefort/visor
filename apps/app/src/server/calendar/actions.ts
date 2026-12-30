@@ -221,10 +221,6 @@ export const linkEventConversation = async (
     );
   }
 
-  if (event.revision >= Number.MAX_SAFE_INTEGER) {
-    throw new RequestError('unavailable', 'The event revision limit has been reached.');
-  }
-
   event.links = { ...event.links, conversationKeys: [...keys, key] };
   event.revision++;
   event.updatedAt = changedAt(new Date().toISOString(), event.updatedAt);

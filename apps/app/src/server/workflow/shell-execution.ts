@@ -229,7 +229,7 @@ export const commandStart = (words: string[]) => {
   return at;
 };
 
-const XARGS_INPUT = '$(xargs input)';
+export const XARGS_INPUT = '$(xargs input)';
 
 const FOUND = '$(found)';
 

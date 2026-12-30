@@ -178,13 +178,8 @@ type Sessions = Map<string, Session>;
 
 type HarnessListener = (terminalId: string, status: TerminalChatStatus) => void;
 
-type TerminalContext = {
+type TerminalContext = Required<TerminalOptions> & {
   sessions: Sessions;
-  shell: string;
-  environment: () => Record<string, string | undefined>;
-  detect: (pid: number) => Promise<ForegroundProgram | undefined>;
-  cwd: (pid: number) => Promise<string | undefined>;
-  home: () => string;
   harnessListeners: Set<HarnessListener>;
 };
 

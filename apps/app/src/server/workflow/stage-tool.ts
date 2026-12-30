@@ -9,6 +9,7 @@ import { STAGE_LIMIT } from '@visor/shared/workflow/workflow-config';
 
 import { withSplitNote } from '~/server/orchestration/stages';
 import { refuseExtraFields } from '~/server/tools/action-fields';
+import { ended, textOutput } from '~/server/tools/text-output';
 
 import { openTodosReminder } from './checklist';
 import { requireItem, WorkspaceDoc } from './documents';
@@ -17,15 +18,13 @@ import { itemWorkflow } from './item-workflow';
 import { refuseSubagent } from './primary-only';
 import { stageOutcome } from './stage-outcome';
 import { backgroundAgentsWorking } from './subagents/documents';
-import { stageId, stageWait } from './tools';
+import { stageId, stageWait, text } from './tools';
 import { recordStageReport, returnStageRefusal, returnToStage } from './transitions';
 import type { ReadWorkflows, StageMove } from './transitions';
 
 const DESCRIPTION = `Finish the current stage, or go back to an earlier one.
 - finish always takes \`stage\`, the current one, \`summary\`, what it did, and \`outcome\`: "completed" when its work is done, or "blocked" with the \`blockers\` you need the owner to resolve. When the first stage finishes, list in skipStages the ids of stages its instructions say the work may leave out and that it doesn't need. Set noChangeNeeded at any stage, before a pull request is linked, when the ticket turns out to need no code change, with the why in \`summary\`: the work completes and the later stages show as not needed. Set split only when its instructions offer it.
 - return: \`stage\` is the earlier stage to run again, with the stages after it, and \`reason\` says why. Each stage goes back only to the earlier stages the workflow allows from it; a refusal names them. Use it when later work shows the change falls short, like a missed acceptance criterion or a review or CI finding that needs real rework, rather than patching it in a later stage. To start the next part of a ticket split into stacked pull requests, go back with nextBranch to the earliest stage this one can go back to, once this part is published, even after the ticket has completed.`;
-
-const text = (maxLength: number) => str({ minLength: 1, maxLength });
 
 type StageArgs = {
   action: 'finish' | 'return';
@@ -179,11 +178,8 @@ export const createStageTool = (readWorkflows: ReadWorkflows, engine: () => Engi
         ? finish(moving)
         : goBack(moving));
 
-      const text = began ? await engine().beginStage(api.conversationId, began, reply) : reply;
+      const said = began ? await engine().beginStage(api.conversationId, began, reply) : reply;
 
-      return {
-        output: [{ type: 'text' as const, text }],
-        ...(ends ? { control: { terminate: true as const } } : {}),
-      };
+      return ends ? ended(said) : textOutput(said);
     },
   });

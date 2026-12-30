@@ -15,6 +15,7 @@ import type { ArtifactKind } from '@visor/shared/chats/artifacts';
 import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 
 import type { Confinement } from '~/server/files/confinement';
+import { textOutput } from '~/server/tools/text-output';
 
 import { artifactSource } from './artifact-files';
 import { diagramPage } from './diagram-page';
@@ -111,18 +112,15 @@ export const createArtifactTool = (confinement: Confinement) =>
       );
 
       return {
-        output: [
-          {
-            type: 'text',
-            text: [
-              `${savedArtifactSentence(saved, args.inline)} The owner ${args.inline ? 'sees it in the chat' : 'can open it from the conversation'}.`,
-              missing.length > 0 &&
-                `These images weren't found, so they stay as written: ${missing.join(', ')}.`,
-            ]
-              .filter(Boolean)
-              .join(' '),
-          },
-        ],
+        ...textOutput(
+          [
+            `${savedArtifactSentence(saved, args.inline)} The owner ${args.inline ? 'sees it in the chat' : 'can open it from the conversation'}.`,
+            missing.length > 0 &&
+              `These images weren't found, so they stay as written: ${missing.join(', ')}.`,
+          ]
+            .filter(Boolean)
+            .join(' '),
+        ),
         details: { id: saved.id, title: saved.title, kind: saved.kind, version: saved.versions[0] },
       };
     },

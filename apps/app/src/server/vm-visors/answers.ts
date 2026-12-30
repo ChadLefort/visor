@@ -10,7 +10,7 @@ const REASON_LENGTH = 500;
 
 export const ANSWER_BYTES = 32 * 1024 * 1024;
 
-export const tooMuch = () =>
+const tooMuch = () =>
   new RequestError('unavailable', 'The VM’s Visor sent more than Visor here reads at once.');
 
 const notRead = (error: unknown): never => {

@@ -41,7 +41,7 @@ const speakingTools = ({ ffmpeg, piper }: Partial<Tools>) => {
   return { ffmpeg, piper };
 };
 
-const voiceModel = (directory: string, voice: Voice) => join(directory, `${voice.model}.onnx`);
+const voiceModel = (directory: string, voice: Voice) => join(directory, `${voice.id}.onnx`);
 
 type MachineSpeech = Omit<SpeechStatus, 'voice' | 'dictation'> & {
   dictationModels: DictationModelId[];

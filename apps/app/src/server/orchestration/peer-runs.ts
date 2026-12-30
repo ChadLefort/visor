@@ -20,7 +20,7 @@ import type { StartChat } from '~/server/chats/start-chat-tool';
 import { repositoryIdentity } from '~/server/git/repository-identity';
 import { captureGit } from '~/server/processes/git';
 import { uncommittedChanges } from '~/server/repositories/worktrees';
-import { BoardDoc, ItemDoc, requireItem, ticketId } from '~/server/workflow/documents';
+import { BoardDoc, isNotFound, ItemDoc, requireItem, ticketId } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 import type { Engine } from '~/server/workflow/engine';
 import { receivedWord } from '~/server/workflow/owners-word';
@@ -459,7 +459,7 @@ export const createPeerRuns = (dependencies: CloneDependencies, execMinuteMs?: n
       const reply = await (request.action === 'start'
         ? start(dependencies, starts, caller, request)
         : act(dependencies, starts, caller, request).catch((error: unknown) => {
-            if (error instanceof RequestError && error.code === 'not-found') {
+            if (isNotFound(error)) {
               return refused('That run is gone from this instance.');
             }
 

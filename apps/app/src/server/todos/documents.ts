@@ -156,10 +156,6 @@ export const requireTodo = (
 };
 
 export const bumpRevision = (todo: StoredTodo, now: string) => {
-  if (todo.revision >= Number.MAX_SAFE_INTEGER) {
-    throw new RequestError('unavailable', 'The todo revision limit has been reached.');
-  }
-
   todo.revision++;
   todo.updatedAt = changedAt(now, todo.updatedAt);
 };

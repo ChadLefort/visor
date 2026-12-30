@@ -18,7 +18,7 @@ import { objectKeys } from '@visor/shared/object-keys';
 import { TOOL_CATALOG, toolRegistration } from '@visor/shared/tools/tool-catalog';
 
 import { refuseExtraFields, requireField } from '~/server/tools/action-fields';
-import { textOutput } from '~/server/tools/text-output';
+import { ended, textOutput } from '~/server/tools/text-output';
 import { ItemDoc } from '~/server/workflow/documents';
 import { wordsFor } from '~/server/workflow/owners-word';
 import { refuseSubagent } from '~/server/workflow/primary-only';
@@ -168,8 +168,6 @@ const councilNamed = async (dependencies: CouncilDependencies, id: ConversationI
 
   throw new Error(`${args.action} needs \`council\`. ${names}`);
 };
-
-const ended = (text: string) => ({ ...textOutput(text), control: { terminate: true as const } });
 
 const proposeAction = async (
   dependencies: CouncilDependencies,

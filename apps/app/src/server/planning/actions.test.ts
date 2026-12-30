@@ -14,7 +14,7 @@ afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
 });
 
-test('admitted chats enforce capacity and revision limits without evicting links', async () => {
+test('admitted chats enforce the link limit without evicting links', async () => {
   const f = await openPlanningFixture();
 
   cleanup.push(f.close);
@@ -37,16 +37,6 @@ test('admitted chats enforce capacity and revision limits without evicting links
       conversationKeys: keys,
     });
   }
-
-  const exhausted = await f.createTodo({ revision: Number.MAX_SAFE_INTEGER });
-
-  await expect(f.admitLink({ kind: 'todo', id: exhausted.id })).rejects.toMatchObject({
-    code: 'unavailable',
-  });
-  expect(await f.links({ kind: 'todo', id: exhausted.id })).toMatchObject({
-    revision: Number.MAX_SAFE_INTEGER,
-    conversationKeys: [],
-  });
 });
 
 test('an admitted chat links once, inside its own commit', async () => {

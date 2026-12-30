@@ -8,12 +8,13 @@ import { GUEST_COMMANDS_PATH, GUEST_SPLIT_RUNS_PATH } from '~/server/vm-visors/g
 import { VM_GONE } from '~/server/vm-visors/passing';
 import type { Passing } from '~/server/vm-visors/passing';
 import { post } from '~/server/vm-visors/start-post';
+import { isNotFound } from '~/server/workflow/documents';
 import { passedWord } from '~/server/workflow/owners-word';
 
 import type { OwedSender } from './owed';
 import { attemptOf, hasWork, waitsToGo } from './passed';
 import type { KeptMessage, Passed, PassedRun, PassedStore } from './passed';
-import { isGone, refusalOf } from './refusals';
+import { refusalOf } from './refusals';
 import { hiddenStart, standInFor, startedBy } from './stand-in';
 
 const RETRY_MS = 30_000;
@@ -228,7 +229,7 @@ export const createPassTask = (options: PassOptions) =>
             const { error } = failure;
             const reason = error instanceof RequestError ? error.message : 'Its VM didn’t answer.';
 
-            if (isGone(error)) await neverReached(store, id, passed.at);
+            if (isNotFound(error)) await neverReached(store, id, passed.at);
 
             await giveUp(options, id, passed, refusal ?? reason);
 

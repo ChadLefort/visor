@@ -6,7 +6,6 @@ import type { CodeDirectory } from '@visor/shared/code/code';
 import type { PortRange } from '@visor/shared/network';
 import { repositoryName } from '@visor/shared/projects/project-groups';
 import type { Project } from '@visor/shared/projects/projects';
-import { RequestError } from '@visor/shared/responses';
 import type { PlanningSource } from '@visor/shared/todos/planning';
 import { pathInVm } from '@visor/shared/vms/in-vm';
 import { runsInLabel } from '@visor/shared/vms/runs-in';
@@ -25,6 +24,7 @@ import type { TicketGrants } from '~/server/vm-tickets/grants';
 import { createVmTickets } from '~/server/vm-tickets/tickets';
 import type { VmTickets } from '~/server/vm-tickets/tickets';
 import { actOnVm, listVms } from '~/server/vms/vm-cli';
+import { isNotFound } from '~/server/workflow/documents';
 import { publishVm } from '~/server/workspaces/managed-cli';
 
 import { createVmChatList } from './chat-list';
@@ -229,7 +229,7 @@ const createConnections = ({
       watching.start();
 
       const guest = await open(vm, asked).catch(async (error: unknown) => {
-        if (error instanceof RequestError && error.code === 'not-found') {
+        if (isNotFound(error)) {
           listAgain();
           await passed.gone(vm);
         }

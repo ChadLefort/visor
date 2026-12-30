@@ -13,7 +13,7 @@ import { repositoryIdentity } from '~/server/git/repository-identity';
 import { gitIn } from '~/server/git/run';
 import { jiraMoveRefusal, ONLY_PRIMARY_MOVES } from '~/server/jira/move-rule';
 import { createJiraTool } from '~/server/jira/tool';
-import { needed } from '~/server/tools/needed';
+import { requireField } from '~/server/tools/action-fields';
 import { textOutput } from '~/server/tools/text-output';
 import type { Asks } from '~/server/vm-runs/asks';
 import { readOwnedItem, requireItem } from '~/server/workflow/documents';
@@ -37,7 +37,8 @@ const ticketHere = async (api: ToolExecutionApi, context: Context) => {
   return { owner, item, key };
 };
 
-const idOf = (value: string | undefined, name: string) => Number(needed(value, name));
+const idOf = (value: string | undefined, action: string, name: string) =>
+  Number(requireField(value, action, name));
 
 const committed = async ({ workspace }: StoredItem) => {
   if (!workspace) throw new Error('Call prepare_workspace first, and commit your work there.');
@@ -100,8 +101,8 @@ const pullRequestTool = ({ asks, readWorkflows }: ToolOptions) =>
         const { log } = await asks.ticket('log', {
           key,
           pull,
-          run: idOf(args.run, 'run'),
-          job: idOf(args.job, 'job'),
+          run: idOf(args.run, args.action, 'run'),
+          job: idOf(args.job, args.action, 'job'),
         });
 
         return textOutput(fromGithub(log.slice(-LOG_SHOWN)));
@@ -121,7 +122,7 @@ const pullRequestTool = ({ asks, readWorkflows }: ToolOptions) =>
       const { pull, commit } = await asks.ticket('publish', {
         key,
         ...(await committed(item)),
-        title: needed(args.title, 'title'),
+        title: requireField(args.title, args.action, 'title'),
         ...(args.body === undefined ? {} : { body: args.body }),
         ...(args.base === undefined ? {} : { base: args.base }),
       });

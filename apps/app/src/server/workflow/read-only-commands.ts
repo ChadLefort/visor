@@ -15,7 +15,7 @@ import { has, plainWords, setsShort, spells } from './command-options';
 import { GIT_SUBCOMMANDS, gitCommand } from './git-command';
 import { evaluatesValues } from './shell';
 import type { ShellCommand } from './shell';
-import { parsed, toolName } from './shell-execution';
+import { parsed, toolName, XARGS_INPUT } from './shell-execution';
 
 type SedReader = { script: string; at: number };
 
@@ -820,8 +820,6 @@ const refusedAs = (words: readonly string[], reason: string | undefined) =>
   reason === undefined ? undefined : { words, reason };
 
 const programReason = (command: ShellCommand, name: string, args: string[]) => {
-  if (command.runtime && OPTIONS_DECIDE.has(name)) return RUNTIME;
-
   if (Object.hasOwn(COMMAND_CHECKS, name)) return COMMAND_CHECKS[name]?.(command, args);
 
   return Object.hasOwn(READ_ONLY, name) ? READ_ONLY[name]?.(args) : NOT_KNOWN;
@@ -860,8 +858,6 @@ const XARGS: Grammar = {
   attached: ['-i', '--replace', '-e', '--eof', '-l'],
   stops: true,
 };
-
-const XARGS_INPUT = '$(xargs input)';
 
 const programRefusal = (command: ShellCommand): Refused | undefined => {
   const [name = '', ...args] = command.words;

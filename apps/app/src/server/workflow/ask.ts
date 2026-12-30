@@ -7,6 +7,7 @@ import { TOOL_NAMES, toolRegistration } from '@visor/shared/tools/tool-catalog';
 
 import { JIRA_CHANGE_FORMS, parseJiraChange } from '~/server/jira/changes';
 import { NO_JIRA_SANDBOXED } from '~/server/jira/move-rule';
+import { ended, textOutput } from '~/server/tools/text-output';
 
 import { readOwner, requireItem } from './documents';
 import { refuseSubagent } from './primary-only';
@@ -97,15 +98,7 @@ export const createAskTool = ({ inVm }: { inVm: boolean }) =>
       if (args.waiting === false) {
         checkReplies(args);
 
-        return {
-          output: [
-            {
-              type: 'text',
-              text: "Shown under your answer. Stop here; the owner's reply is the next message.",
-            },
-          ],
-          control: { terminate: true },
-        };
+        return ended("Shown under your answer. Stop here; the owner's reply is the next message.");
       }
 
       checkWaiting(args, inVm);
@@ -119,12 +112,7 @@ export const createAskTool = ({ inVm }: { inVm: boolean }) =>
         else item.permission = { command: args.command };
       }, context);
 
-      return {
-        output: [
-          { type: 'text', text: 'Asked the owner. Stop here; their answer is the next message.' },
-        ],
-        control: { terminate: true },
-      };
+      return ended('Asked the owner. Stop here; their answer is the next message.');
     },
   });
 
@@ -189,7 +177,7 @@ export const askHook = hook(ToolTask, {
 
     return {
       ...result,
-      output: [{ type: 'text', text: UNWRITTEN }],
+      ...textOutput(UNWRITTEN),
       control: { terminate: false },
     };
   },

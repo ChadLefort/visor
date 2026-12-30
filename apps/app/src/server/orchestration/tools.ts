@@ -13,7 +13,7 @@ import {
 
 import { stableKey } from '~/server/chats/chat-key';
 import { refuseExtraFields, requireField } from '~/server/tools/action-fields';
-import { textOutput } from '~/server/tools/text-output';
+import { ended, textOutput } from '~/server/tools/text-output';
 import { ItemDoc } from '~/server/workflow/documents';
 import { wordsFor } from '~/server/workflow/owners-word';
 import { refuseSubagent } from '~/server/workflow/primary-only';
@@ -197,10 +197,7 @@ const act =
 
     const parts = requireField(args.parts, 'start', 'parts');
 
-    return {
-      ...textOutput(await proposeSplit(dependencies.runs, api, parts, context)),
-      control: { terminate: true as const },
-    };
+    return ended(await proposeSplit(dependencies.runs, api, parts, context));
   };
 
 export const createRunTools = (dependencies: RunToolDependencies) => {

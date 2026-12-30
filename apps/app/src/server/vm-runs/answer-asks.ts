@@ -11,6 +11,7 @@ import { answerOf } from '~/server/vm-visors/answers';
 import type { Guest } from '~/server/vm-visors/guest';
 import { GUEST_ASKS_PATH } from '~/server/vm-visors/guest-route';
 import { post } from '~/server/vm-visors/start-post';
+import { isNotFound } from '~/server/workflow/documents';
 
 import { AsksSchema } from './asks';
 import type { Ask } from './asks';
@@ -144,8 +145,6 @@ type Line = {
   heard: number;
 };
 
-const isClosed = (error: unknown) => error instanceof RequestError && error.code === 'not-found';
-
 export const createAskAnswers = (options: AnswerOptions) => {
   const { store, retryMs = RETRY_MS } = options;
   const lines = new Map<string, Line>();
@@ -159,7 +158,7 @@ export const createAskAnswers = (options: AnswerOptions) => {
       } else if (found) await sendBundle(options, found, ask, reached);
       else await post(line.guest, reached.path, { refused: NOT_PASSED });
     } catch (error) {
-      if (isClosed(error)) return;
+      if (isNotFound(error)) return;
 
       logger.warning('Couldn’t send work into the VM at {vm} yet: {error}', { vm, error });
       setTimeout(() => {

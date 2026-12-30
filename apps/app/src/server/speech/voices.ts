@@ -9,7 +9,6 @@ export type Voice = {
   name: string;
   description: string;
   sample: string;
-  model: string;
   source: VoiceSource;
 };
 
@@ -22,7 +21,6 @@ export const VOICES: Record<VoiceId, Voice> = {
     name: 'GLaDOS',
     description: 'Aperture Science’s facility AI: dry, clinical and faintly superior.',
     sample: 'Oh, it’s you. I’ve been expecting you. Let’s get to work.',
-    model: 'glados',
     // The model's checksum is the one GLaDOS publishes in `src/glados/cli.py`; the config is
     // pinned to the commit that last changed it.
     source: {
@@ -41,7 +39,6 @@ export const VOICES: Record<VoiceId, Voice> = {
     name: 'HAL 9000',
     description: 'Discovery One’s shipboard computer: calm, courteous and quietly certain.',
     sample: 'Good afternoon. Everything is running smoothly, and I’m ready whenever you are.',
-    model: 'hal',
     // Both files are pinned to one commit; the model's checksum is its Git LFS hash, and the
     // config, which isn't in LFS, is pinned to the hash of that commit's file.
     source: {

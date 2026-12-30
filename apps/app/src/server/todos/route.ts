@@ -10,6 +10,7 @@ import { Hono } from 'hono';
 import * as z from 'zod/mini';
 
 import {
+  caller,
   jsonBody,
   noQuery,
   paramOf,
@@ -49,79 +50,40 @@ const createTodoStartRoutes = (app: TodoStartActions) =>
           ),
         ),
     )
-    .get('/progress', signedIn, async (c) =>
-      c.json(await app.todosProgress(c.var.session.owner, requestContext(c))),
-    )
-    .get('/progress/linked', signedIn, async (c) =>
-      c.json(await app.linkedProgress(c.var.session.owner, requestContext(c))),
-    )
+    .get('/progress', signedIn, async (c) => c.json(await app.todosProgress(...caller(c))))
+    .get('/progress/linked', signedIn, async (c) => c.json(await app.linkedProgress(...caller(c))))
     .get('/:id/runs-in', todo, signedIn, async (c) =>
-      c.json(await app.todoRunsIn(c.req.valid('param').id, c.var.session.owner, requestContext(c))),
+      c.json(await app.todoRunsIn(c.req.valid('param').id, ...caller(c))),
     )
     .get('/:id/progress', todo, signedIn, async (c) =>
-      c.json(
-        await app.todoProgress(c.req.valid('param').id, c.var.session.owner, requestContext(c)),
-      ),
+      c.json(await app.todoProgress(c.req.valid('param').id, ...caller(c))),
     );
 
 export const createTodoRoutes = (app: TodoActions & TodoStartActions) =>
   new Hono<ApiEnv>()
     .basePath('/todos')
     .get('/done', queryOf(TodoDoneQuerySchema), signedIn, async (c) =>
-      c.json(await app.listDoneTodos(c.req.valid('query'), c.var.session.owner, requestContext(c))),
+      c.json(await app.listDoneTodos(c.req.valid('query'), ...caller(c))),
     )
     .get('/lookup', queryOf(TodoLookupQuerySchema), signedIn, async (c) =>
-      c.json(await app.findTodos(c.req.valid('query').ids, c.var.session.owner, requestContext(c))),
+      c.json(await app.findTodos(c.req.valid('query').ids, ...caller(c))),
     )
     .use(noQuery('Todo actions take no query parameters.'))
-    .get('/', signedIn, async (c) =>
-      c.json(await app.listTodos(c.var.session.owner, requestContext(c))),
-    )
+    .get('/', signedIn, async (c) => c.json(await app.listTodos(...caller(c))))
     .post('/', parsedBody(parseTodo), signedIn, async (c) =>
-      c.json(
-        await app.createTodo(c.req.valid('json'), c.var.session.owner, requestContext(c), true),
-        201,
-      ),
+      c.json(await app.createTodo(c.req.valid('json'), ...caller(c), true), 201),
     )
     .post('/:id/edit', todo, parsedBody(parseTodoEdit), signedIn, async (c) =>
-      c.json(
-        await app.editTodo(
-          c.req.valid('param').id,
-          c.req.valid('json'),
-          c.var.session.owner,
-          requestContext(c),
-        ),
-      ),
+      c.json(await app.editTodo(c.req.valid('param').id, c.req.valid('json'), ...caller(c))),
     )
     .post('/:id/delete', todo, revision, signedIn, async (c) =>
-      c.json(
-        await app.deleteTodo(
-          c.req.valid('param').id,
-          c.req.valid('json'),
-          c.var.session.owner,
-          requestContext(c),
-        ),
-      ),
+      c.json(await app.deleteTodo(c.req.valid('param').id, c.req.valid('json'), ...caller(c))),
     )
     .post('/:id/complete', todo, revision, signedIn, async (c) =>
-      c.json(
-        await app.completeTodo(
-          c.req.valid('param').id,
-          c.req.valid('json'),
-          c.var.session.owner,
-          requestContext(c),
-        ),
-      ),
+      c.json(await app.completeTodo(c.req.valid('param').id, c.req.valid('json'), ...caller(c))),
     )
     .post('/:id/reopen', todo, revision, signedIn, async (c) =>
-      c.json(
-        await app.reopenTodo(
-          c.req.valid('param').id,
-          c.req.valid('json'),
-          c.var.session.owner,
-          requestContext(c),
-        ),
-      ),
+      c.json(await app.reopenTodo(c.req.valid('param').id, c.req.valid('json'), ...caller(c))),
     )
     .post(
       '/:id/move',
@@ -129,14 +91,7 @@ export const createTodoRoutes = (app: TodoActions & TodoStartActions) =>
       jsonBody(TodoMoveSchema, { message: 'Name the todo to move before, or null for the end.' }),
       signedIn,
       async (c) =>
-        c.json(
-          await app.moveTodo(
-            c.req.valid('param').id,
-            c.req.valid('json'),
-            c.var.session.owner,
-            requestContext(c),
-          ),
-        ),
+        c.json(await app.moveTodo(c.req.valid('param').id, c.req.valid('json'), ...caller(c))),
     )
     .route('/', createTodoStartRoutes(app))
     .all('*', notFound);

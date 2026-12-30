@@ -169,9 +169,12 @@ export const WorkspaceDoc = defineDoc<{
   },
 });
 
+export const isNotFound = (error: unknown) =>
+  error instanceof RequestError && error.code === 'not-found';
+
 export const unlessGone = <T>(found: Promise<T>) =>
   found.catch((error: unknown) => {
-    if (error instanceof RequestError && error.code === 'not-found') return undefined;
+    if (isNotFound(error)) return undefined;
 
     throw error;
   });

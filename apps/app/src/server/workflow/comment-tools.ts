@@ -12,19 +12,17 @@ import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 import type { CodeFinders } from '~/server/code/search/finders';
 import type { Confinement, FileReach } from '~/server/files/confinement';
 import { refuseExtraFields, requireField } from '~/server/tools/action-fields';
+import { textOutput } from '~/server/tools/text-output';
 
 import { addAgentComment, addCommentReply, resolveComment } from './code-comments';
 import { readOwnedItem, requireItem } from './documents';
 import type { StoredItem } from './documents';
+import { text } from './tools';
 
 const MAX_LINES = 100;
 
 const callKey = (api: Pick<ToolExecutionApi, 'callId' | 'conversationId'>) =>
   `c-${createHash('sha256').update(`${api.conversationId}:${api.callId}`).digest('hex').slice(0, 16)}`;
-
-const text = (maxLength: number) => str({ minLength: 1, maxLength });
-
-const answer = (reply: string) => ({ output: [{ type: 'text' as const, text: reply }] });
 
 const nowIso = (api: Pick<ToolExecutionApi, 'now'>) => new Date(api.now()).toISOString();
 
@@ -177,10 +175,10 @@ export const createCommentTool = (finders: CodeFinders, confinement: Confinement
         ...(await readOwnedItem(api, api.conversationId, context)),
       };
 
-      if (args.action === 'resolve') return answer(await resolveAction(options));
+      if (args.action === 'resolve') return textOutput(await resolveAction(options));
 
-      if (args.action === 'reply') return answer(await replyAction(options));
+      if (args.action === 'reply') return textOutput(await replyAction(options));
 
-      return answer(await createAction(finders, confinement, options));
+      return textOutput(await createAction(finders, confinement, options));
     },
   });

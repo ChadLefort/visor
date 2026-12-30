@@ -10,7 +10,7 @@ import type { JiraIssueDetail } from '@visor/shared/jira/jira-panel';
 import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 import { JIRA_ASK } from '@visor/shared/workflow/workflow-policy';
 
-import { needed } from '~/server/tools/needed';
+import { requireField } from '~/server/tools/action-fields';
 import { textOutput } from '~/server/tools/text-output';
 import { readOwnedItem } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
@@ -63,9 +63,9 @@ export const createJiraTool = (
         case 'read':
           return fromJira(await read(key, api, context));
         case 'search':
-          return fromJira(await search(needed(jql, 'jql'), api, context));
+          return fromJira(await search(requireField(jql, action, 'jql'), api, context));
         case 'move':
-          return textOutput(await move(key, needed(to, 'to'), api, context));
+          return textOutput(await move(key, requireField(to, action, 'to'), api, context));
       }
     },
   });
@@ -106,17 +106,17 @@ const conversation = async (api: ToolExecutionApi, context: Context) => {
   return { item, primary: owner === api.conversationId };
 };
 
-const keyOf = (key: string | undefined, item: StoredItem | undefined) => {
+const keyOf = (key: string | undefined, action: Action, item: StoredItem | undefined) => {
   const [own] = item ? ticketsOf(item) : [];
 
-  return needed(key ?? own, 'key');
+  return requireField(key ?? own, action, 'key');
 };
 
 const backend = ({ jira, readWorkflows }: JiraToolOptions): Backend => ({
   read: async (key, api, context) => {
     const { item } = await conversation(api, context);
 
-    return shown(await jira().issue(keyOf(key, item), context.abortSignal));
+    return shown(await jira().issue(keyOf(key, 'read', item), context.abortSignal));
   },
   search: async (jql, api, context) => {
     await conversation(api, context);
@@ -137,7 +137,7 @@ const backend = ({ jira, readWorkflows }: JiraToolOptions): Backend => ({
 
     if (!primary) throw new Error(ONLY_PRIMARY_MOVES);
 
-    const key = keyOf(asked, item);
+    const key = keyOf(asked, 'move', item);
 
     if (!item || !ticketsOf(item).includes(key)) {
       throw new Error(`${key} isn’t this conversation’s ticket. ${JIRA_ASK}`);

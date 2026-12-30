@@ -64,7 +64,7 @@ test('reads this conversation’s own ticket by default, any other by its key, a
   expect((await run(CHAT, { action: 'search', jql: 'assignee = currentUser()' })).text).toContain(
     'PROJ-2',
   );
-  await expect(run(CHAT, { action: 'search' })).rejects.toThrow('Pass `jql` too.');
+  await expect(run(CHAT, { action: 'search' })).rejects.toThrow('search needs `jql`.');
 });
 
 test('moves its own ticket when the workflow allows it, and asks about the rest', async () => {

@@ -37,18 +37,6 @@ export type VmChatPlaces = {
   chatInVm: (key: string) => Promise<Pick<Ticket, 'vm' | 'workspace'> | undefined>;
 };
 
-type PaneShellOptions = {
-  terminals: PaneShellTerminals;
-  workingDirectory: (conversation: string) => Promise<string>;
-  known: KnownDirectory;
-  listVms?: () => Promise<Vm[]>;
-  vmChats?: VmChatPlaces;
-  home?: () => string;
-  limit?: number;
-  agentLimit?: number;
-  now?: () => number;
-};
-
 type FolderLookup = {
   terminals: PaneShellTerminals;
   workingDirectory: (conversation: string) => Promise<string>;
@@ -118,6 +106,9 @@ type PaneShellState = FolderLookup & {
   agentLimit: number;
   now: () => number;
 };
+
+type PaneShellOptions = Omit<FolderLookup, 'home'> &
+  Partial<Pick<PaneShellState, 'home' | 'limit' | 'agentLimit' | 'now'>>;
 
 const forgetShell = (state: PaneShellState, id: string) => {
   state.waiting.delete(id);
@@ -252,22 +243,14 @@ const openingAt = async (place: PaneShellPlace, state: PaneShellState): Promise<
 };
 
 export const createPaneShells = ({
-  terminals,
-  workingDirectory,
-  known,
-  listVms,
-  vmChats,
   home = homeDirectory,
   limit = PANE_SHELL_LIMIT,
   agentLimit = PANE_LIMITS.agentShells,
   now = Date.now,
+  ...lookup
 }: PaneShellOptions) => {
   const state: PaneShellState = {
-    terminals,
-    workingDirectory,
-    known,
-    listVms,
-    vmChats,
+    ...lookup,
     home,
     waiting: new Map(),
     owners: new Map(),
@@ -308,7 +291,7 @@ export const createPaneShells = ({
     list: (host: string): Promise<PaneShell[]> => listHostShells(state, host),
     sweep,
     forget: (id: string) => forgetShell(state, id),
-    folder: (id: string) => terminals.folder(id) ?? state.waiting.get(id)?.folder,
+    folder: (id: string) => lookup.terminals.folder(id) ?? state.waiting.get(id)?.folder,
     consumeCommand: (id: string) => {
       const waiting = state.waiting.get(id);
 

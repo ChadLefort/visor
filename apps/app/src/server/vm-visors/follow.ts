@@ -3,9 +3,10 @@ import { TicketSchema } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import { SSE_EVENTS } from '@visor/shared/streams/transport';
+import { EventSourceParserStream } from 'eventsource-parser/stream';
 import * as z from 'zod/mini';
 
-import { ANSWER_BYTES, answerOf, tooMuch } from './answers';
+import { ANSWER_BYTES, answerOf } from './answers';
 import type { VmChatList } from './chat-list';
 import type { Guest } from './guest';
 import { GUEST_ASKS_EVENT, GUEST_MEMORY_EVENT, GUEST_MODEL_CALLS_EVENT } from './guest-route';
@@ -15,40 +16,14 @@ const GuestDashboardSchema = z.object({
   chats: z.optional(z.array(TicketSchema)),
 });
 
-const FOLLOWED = new Set<string>([
-  SSE_EVENTS.dashboard,
-  GUEST_MEMORY_EVENT,
-  GUEST_ASKS_EVENT,
-  GUEST_MODEL_CALLS_EVENT,
-]);
-
-const eventsOf = async function* (guest: Guest) {
-  const response = await guest.request('/api/events', {
+const eventsOf = async (guest: Guest) => {
+  const { body } = await guest.request('/api/events', {
     headers: { Accept: 'text/event-stream' },
   });
 
-  let event = '';
-  let rest = '';
-
-  for await (const text of (response.body ?? new ReadableStream()).pipeThrough(
-    new TextDecoderStream(),
-  )) {
-    const [first = '', ...others] = text.split('\n');
-    const lines = [`${rest}${first}`, ...others];
-
-    rest = lines.pop() ?? '';
-
-    if (rest.length > ANSWER_BYTES) throw tooMuch();
-
-    for (const line of lines) {
-      if (line.startsWith('event: ')) event = line.slice(7);
-      else if (line.startsWith('data: ') && FOLLOWED.has(event)) {
-        const data: unknown = JSON.parse(line.slice(6));
-
-        yield { event, data };
-      }
-    }
-  }
+  return (body ?? new ReadableStream<Uint8Array<ArrayBuffer>>())
+    .pipeThrough(new TextDecoderStream())
+    .pipeThrough(new EventSourceParserStream({ maxBufferSize: ANSWER_BYTES }));
 };
 
 // oxlint-disable-next-line visor/comments -- the VM's dashboard keeps an archived chat for as long as it runs
@@ -88,9 +63,9 @@ export const followVm = async (
   // oxlint-disable-next-line visor/comments -- a chat that was started moments ago isn't on the VM's list yet
   let listed = new Set((await list.chatsIn(vm)).map(({ key }) => key));
 
-  for await (const { event, data } of eventsOf(guest)) {
+  for await (const { event, data } of await eventsOf(guest)) {
     if (event === GUEST_MEMORY_EVENT) {
-      await heard.memory(data);
+      await heard.memory(JSON.parse(data));
       continue;
     }
 
@@ -104,7 +79,9 @@ export const followVm = async (
       continue;
     }
 
-    const read = GuestDashboardSchema.safeParse(data);
+    if (event !== SSE_EVENTS.dashboard) continue;
+
+    const read = GuestDashboardSchema.safeParse(JSON.parse(data));
 
     if (!read.success) continue;
 

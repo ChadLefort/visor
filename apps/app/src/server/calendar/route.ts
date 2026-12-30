@@ -6,16 +6,15 @@ import {
 import { GoogleEventInputSchema } from '@visor/shared/calendar/calendar-sources';
 import { TODO_ID } from '@visor/shared/todos/todo-list';
 import { Hono } from 'hono';
-import type { Context } from 'hono';
 import * as z from 'zod/mini';
 
 import {
+  caller,
   jsonBody,
   noQuery,
   paramOf,
   parsedBody,
   queryOf,
-  requestContext,
   stillSignedIn,
 } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
@@ -41,8 +40,6 @@ const event = paramOf(z.object({ id: z.string().check(z.regex(CALENDAR_EVENT_ID)
 const todo = paramOf(z.object({ id: z.string().check(z.regex(TODO_ID)) }), notFound);
 const signedIn = stillSignedIn('Sign in to manage calendar events.');
 const noParameters = noQuery('Calendar actions take no query parameters.');
-
-const caller = (c: Context<ApiEnv>) => [c.var.session.owner, requestContext(c)] as const;
 
 export const createCalendarRoutes = (
   app: CalendarRouteActions,

@@ -1,9 +1,8 @@
-import { createHash } from 'node:crypto';
-
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 import { nextRun } from '@visor/shared/crons/cron-schedule';
 import { RequestError } from '@visor/shared/responses';
 
+import { uuidFrom } from '~/server/chats/chat-key';
 import { TombstonesDoc } from '~/server/planning/tombstones';
 
 import { bumpRevision } from './documents';
@@ -31,12 +30,8 @@ const nextDueAt = (todo: StoredTodo) => {
  * Every linked instance that completes `previous` makes this same todo, so sync sees only one,
  * and it's never `previous` itself or one before it, even when `previous` was moved.
  */
-const occurrenceId = (previous: string, dueAt: string) => {
-  const hex = createHash('sha256').update(`${previous}\n${dueAt}`).digest('hex');
-  const variant = ((Number.parseInt(hex[16] ?? '0', 16) & 0x3) | 0x8).toString(16);
-
-  return `todo-${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
-};
+const occurrenceId = (previous: string, dueAt: string) =>
+  `todo-${uuidFrom(`${previous}\n${dueAt}`)}`;
 
 type CompletionDocs = { tx: Tx; root: ConversationId; doc: TodoList };
 

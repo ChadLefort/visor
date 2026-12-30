@@ -2,6 +2,7 @@ import { defineTool } from '@earendil-works/pi-durable';
 import { obj } from '@earendil-works/pi-schema';
 import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 
+import { ended } from '~/server/tools/text-output';
 import { readOwner } from '~/server/workflow/documents';
 
 export const nothingToAddTool = defineTool({
@@ -18,9 +19,6 @@ export const nothingToAddTool = defineTool({
       );
     }
 
-    return {
-      output: [{ type: 'text', text: 'Nothing shown. Stop here.' }],
-      control: { terminate: true },
-    };
+    return ended('Nothing shown. Stop here.');
   },
 });

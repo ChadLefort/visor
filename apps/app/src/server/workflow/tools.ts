@@ -32,7 +32,7 @@ import { switchPull } from './pulls';
 import { clearFinishedAgents } from './subagents/documents';
 import type { ReadWorkflows } from './transitions';
 
-const text = (maxLength: number) => str({ minLength: 1, maxLength });
+export const text = (maxLength: number) => str({ minLength: 1, maxLength });
 
 export const stageId = str({ minLength: 1, maxLength: STAGE_ID_LIMIT, pattern: STAGE_ID.source });
 
@@ -163,14 +163,9 @@ export const tidyUpTool = defineTool({
       return { todos, agents };
     }, context);
 
-    return {
-      output: [
-        {
-          type: 'text',
-          text: `Cleared ${countText(cleared.todos, 'completed checklist item')} and ${countText(cleared.agents, 'finished subagent')}.`,
-        },
-      ],
-    };
+    return textOutput(
+      `Cleared ${countText(cleared.todos, 'completed checklist item')} and ${countText(cleared.agents, 'finished subagent')}.`,
+    );
   },
 });
 

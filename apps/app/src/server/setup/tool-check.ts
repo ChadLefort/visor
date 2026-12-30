@@ -36,12 +36,10 @@ const runTool: ToolRunner = async (command, args) => {
 };
 
 type ToolSpec = {
-  version: string[];
   signIn?: string[][];
   install?: string;
   login?: string;
   command?: (setup: ToolSetup) => string | Error;
-  carried?: boolean;
 };
 
 const setupCli = ({ bundled, ownCli }: ToolSetup) => {
@@ -53,9 +51,8 @@ const setupCli = ({ bundled, ownCli }: ToolSetup) => {
 };
 
 const TOOLS: Record<SetupTool, ToolSpec> = {
-  git: { version: ['--version'], install: 'xcode-select --install' },
+  git: { install: 'xcode-select --install' },
   gh: {
-    version: ['--version'],
     // oxlint-disable-next-line visor/comments -- gh added --active in 2.57, and Ubuntu 24.04 and Debian 13 have older ones
     // Another account's expired sign-in fails the plain one, so it's only for a gh without --active.
     signIn: [
@@ -65,11 +62,7 @@ const TOOLS: Record<SetupTool, ToolSpec> = {
     install: 'brew install gh',
     login: 'gh auth login --web',
   },
-  visor: {
-    version: ['--version'],
-    command: setupCli,
-    carried: true,
-  },
+  visor: { command: setupCli },
 };
 
 type Packages = Partial<Record<SetupTool, string>>;
@@ -105,7 +98,7 @@ type ToolSetup = {
 const firstLine = (output: string) => output.trim().split('\n')[0]?.slice(0, 120);
 
 const carried = (manifest: string | undefined, tool: SetupTool) =>
-  Boolean(TOOLS[tool].carried) && manifest !== undefined;
+  Boolean(TOOLS[tool].command) && manifest !== undefined;
 
 const fromApp = (tool: SetupTool, setup: ToolSetup) =>
   Boolean(
@@ -137,7 +130,7 @@ const check = async (tool: SetupTool, setup: ToolSetup): Promise<ToolCheck> => {
 
   if (command instanceof Error) return { tool, installed: false, note: command.message };
 
-  const version = await run(command, spec.version);
+  const version = await run(command, ['--version']);
 
   if (!version.ok) return { tool, installed: false, ...howToInstall(tool, setup) };
 

@@ -26,9 +26,9 @@ export const fakeManagedCli = (): ManagedCli => ({
   prepare: async ({ sourceRepo, root, name, branch }) => {
     const workspace = join(root, name);
 
-    git(sourceRepo, 'worktree', 'add', '-q', '-b', branch, workspace);
+    gitAt(sourceRepo, 'worktree', 'add', '-q', '-b', branch, workspace);
 
-    return { workspace, branch, baseCommit: git(workspace, 'rev-parse', 'HEAD') };
+    return { workspace, branch, baseCommit: gitAt(workspace, 'rev-parse', 'HEAD') };
   },
   start: async () => ({ services: [] }),
   status: async () => ({ running: false, services: [], phone: [] }),

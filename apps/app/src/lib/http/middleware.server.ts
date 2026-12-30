@@ -26,6 +26,8 @@ export const requestLog = defineMiddleware(logRequest);
 
 export const requestContext = (c: Context) => withAbortSignal(c.req.raw.signal, BACKGROUND_CONTEXT);
 
+export const caller = (c: Context<ApiEnv>) => [c.var.session.owner, requestContext(c)] as const;
+
 export const apiHeaders = defineMiddleware(async (c, next) => {
   await next();
 

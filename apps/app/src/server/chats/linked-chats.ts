@@ -27,6 +27,7 @@ import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { isUnrecognized, UNRECOGNIZED_LIMIT_MS } from '~/server/link/peer-call';
 import { isMcpClientChat } from '~/server/mcp/chats';
 import { abortTask, finishTask } from '~/server/runtime/harness';
+import { isNotFound } from '~/server/workflow/documents';
 import { receivedWord } from '~/server/workflow/owners-word';
 import { AGENT_REPORT_ENTRY } from '~/server/workflow/subagents/documents';
 
@@ -168,7 +169,7 @@ export const createLinkedReportTask = ({
         );
 
         const turn = await readTurn(chat, checkpoint.mark).catch((error: unknown) =>
-          error instanceof RequestError && error.code === 'not-found' ? null : undefined,
+          isNotFound(error) ? null : undefined,
         );
 
         const sendGone = (vmGone: boolean) =>
