@@ -174,23 +174,22 @@ private struct DiffCutter {
       added[index].counterpart = removed[index].text
     }
 
-    let sides = removed + added
-
     switch layout {
     case .unified:
-      for side in sides {
+      for side in removed + added {
         place(DiffCodeRow(left: side, right: nil))
         annotate(side)
       }
     case .split:
       for index in 0..<max(removed.count, added.count) {
-        place(
-          DiffCodeRow(
-            left: removed.indices.contains(index) ? removed[index] : nil,
-            right: added.indices.contains(index) ? added[index] : nil))
-      }
+        let row = DiffCodeRow(
+          left: removed.indices.contains(index) ? removed[index] : nil,
+          right: added.indices.contains(index) ? added[index] : nil)
 
-      for side in sides { annotate(side) }
+        place(row)
+
+        for side in [row.left, row.right].compactMap(\.self) { annotate(side) }
+      }
     }
 
     removed.removeAll(keepingCapacity: true)

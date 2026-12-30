@@ -20,7 +20,7 @@ import {
   sendComment,
   startChatFromComment,
 } from './file-comments';
-import { usePendingSnippets } from './snippets';
+import { useIsSending, usePendingSnippets } from './snippets';
 import { markThreads } from './thread-marks';
 
 type CommentsProps = { session: FileSession; editing: FileEditorStatus['commenting'] };
@@ -32,6 +32,7 @@ const isShownHere = (session: FileSession, { path, note, oldSide }: Written) =>
 
 const EditorBox: FC<CommentsProps> = ({ session, editing }) => {
   const { CommentEditor } = useEditorHost();
+  const isSending = useIsSending(editing?.id);
 
   if (!editing) return null;
 
@@ -48,6 +49,7 @@ const EditorBox: FC<CommentsProps> = ({ session, editing }) => {
       directory={session.folder}
       label={`Comment on ${location}`}
       initialText={editing.note}
+      isSending={isSending}
       onChange={(note) => noteWriting(session, note)}
       onSave={(note) => saveComment(session, note)}
       onSend={(note, key) => sendComment(session, note, key)}

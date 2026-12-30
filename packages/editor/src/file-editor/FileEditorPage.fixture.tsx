@@ -73,10 +73,16 @@ const Editor = () => {
 
   Object.assign(window, {
     changeOnDisk: (text: string) => setShown({ ...file, text, revision: `disk-${text}` }),
+    showFile: (path: string) => setShown({ ...file, path }),
   });
 
   return (
-    <FileEditor directory="/repo" file={shown} readOnly={location.search.includes('read-only')} />
+    <FileEditor
+      key={shown.path}
+      directory="/repo"
+      file={shown}
+      readOnly={location.search.includes('read-only')}
+    />
   );
 };
 

@@ -38,7 +38,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import type { CSSProperties, Dispatch, FC, ReactNode, RefObject, SetStateAction } from 'react';
+import type { CSSProperties, FC, ReactNode, RefObject } from 'react';
 import {
   Button,
   CheckboxButton,
@@ -722,6 +722,7 @@ const useLineComments = (
   directory?: string,
 ) => {
   const [editing, setEditing] = useState<CodeComment>();
+  const [sending, setSending] = useState(false);
   const [selection, setSelection] = useState<{ id: string; range: SelectedLineRange } | null>(null);
   const [rangeError, setRangeError] = useState('');
   const saved = review.draft.comments.filter((comment) => comment.scope === scope);
@@ -737,6 +738,8 @@ const useLineComments = (
     const excerpt = file && lines && excerptFor(file, lines.side, lines.start, lines.end);
 
     setSelection(null);
+
+    if (sending) return;
 
     if (!lines || excerpt === undefined) {
       setRangeError(REVIEW_RANGE_ERROR);
@@ -760,9 +763,23 @@ const useLineComments = (
     });
   };
 
+  const send = (sent: void | Promise<void>) => {
+    setSending(true);
+
+    return Promise.resolve(sent)
+      .then(() => setEditing(undefined))
+      .finally(() => setSending(false));
+  };
+
   return {
-    editing,
-    setEditing,
+    box: {
+      editing,
+      sending,
+      onEdit: (comment: CodeComment | undefined) => {
+        if (!sending) setEditing(comment);
+      },
+      onSend: send,
+    },
     selectedLines: selectedLinesFor(editing, selection),
     setSelection,
     rangeError,
@@ -824,8 +841,13 @@ const DiffFiles: FC<DiffFilesProps> = ({
 }) => {
   const preview = useRef<HTMLDivElement>(null);
 
-  const { editing, setEditing, selectedLines, setSelection, rangeError, comments, startComment } =
-    useLineComments(files, scope, review, surface, directory);
+  const { box, selectedLines, setSelection, rangeError, comments, startComment } = useLineComments(
+    files,
+    scope,
+    review,
+    surface,
+    directory,
+  );
 
   const options = useDiffOptions(layout, startComment);
   const fileOf = (id: string) => files.find((file) => file.name === id);
@@ -861,11 +883,10 @@ const DiffFiles: FC<DiffFilesProps> = ({
             metadata={metadata}
             threads={threads}
             comments={comments}
-            editing={editing}
+            {...box}
             review={review}
             sendNow={sendNow}
             surface={surface}
-            onEdit={setEditing}
           />
         )}
       />
@@ -934,7 +955,12 @@ type LineThreadProps = DraftCommentsProps & {
 };
 
 const boxButtons = (
-  { sendNow, review, onEdit }: Pick<DraftCommentsProps, 'sendNow' | 'review' | 'onEdit'>,
+  {
+    sendNow,
+    review,
+    onEdit,
+    onSend,
+  }: Pick<DraftCommentsProps, 'sendNow' | 'review' | 'onEdit' | 'onSend'>,
   comment: CodeComment,
 ) => {
   const save = (note: string) => {
@@ -950,10 +976,7 @@ const boxButtons = (
     return {
       target,
       saveLabel: 'Send',
-      onSave: async (note: string) => {
-        await send({ ...comment, note });
-        onEdit((current) => (current?.note === note ? undefined : current));
-      },
+      onSave: (note: string) => onSend(send({ ...comment, note })),
       second: { label: saveLabel, onPress: save },
     };
   }
@@ -1000,7 +1023,9 @@ type DraftCommentsProps = {
   editing?: CodeComment | undefined;
   review: ReviewDraftState;
   sendNow?: DiffSendNow | undefined;
-  onEdit: Dispatch<SetStateAction<CodeComment | undefined>>;
+  sending: boolean;
+  onEdit: (comment: CodeComment | undefined) => void;
+  onSend: (sent: void | Promise<void>) => Promise<void>;
 };
 
 const DraftComments: FC<DraftCommentsProps> = ({
@@ -1010,7 +1035,9 @@ const DraftComments: FC<DraftCommentsProps> = ({
   editing,
   review,
   sendNow,
+  sending,
   onEdit,
+  onSend,
 }) =>
   comments
     .filter(
@@ -1027,7 +1054,8 @@ const DraftComments: FC<DraftCommentsProps> = ({
           initialText={editing.note ?? ''}
           // oxlint-disable-next-line visor/comments -- Pierre unmounts annotations of files scrolled out of view
           onChange={(note) => onEdit({ ...editing, note })}
-          {...boxButtons({ sendNow, review, onEdit }, editing)}
+          isSending={sending}
+          {...boxButtons({ sendNow, review, onEdit, onSend }, editing)}
           onCancel={() => onEdit(undefined)}
         />
       ) : (

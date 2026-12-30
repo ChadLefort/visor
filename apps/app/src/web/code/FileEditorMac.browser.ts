@@ -40,16 +40,17 @@ test('in the Mac app the box opens under the lines, sends to one chat, and leave
     'Send',
   ]);
 
-  await commentBox(page)
-    .getByRole('button', { name: /^Send to/ })
-    .click();
+  const picker = commentBox(page).getByRole('button', { name: /^Send to/ });
+
+  await picker.click();
   await expect(page.getByRole('option')).toHaveText([
     'Fix the thing',
     'And the other',
     'A new chat',
   ]);
   await page.getByRole('option', { name: 'And the other' }).click();
-  await pressBoxButton(page, 'Send');
+  await expect(picker).toBeFocused();
+  await page.keyboard.press('ControlOrMeta+Enter');
 
   await expect(commentBox(page)).toHaveCount(0);
   await expect(cards(page)).toContainText('Why two?');
@@ -91,6 +92,33 @@ test('in the Mac app a failed send keeps the box and what was written', async ({
   await expect(commentBox(page).getByRole('alert')).toHaveText('The agent is away');
   expect(await boxText(page)).toBe('Keep me');
   await expect(cards(page)).toHaveCount(0);
+});
+
+test('in the Mac app a comment being sent stays locked when its file is left and opened again', async ({
+  page,
+  openCode,
+}) => {
+  const { asks, holdAsks } = await openCode(MAC);
+  const answer = holdAsks();
+
+  await page.locator('.cm-line').first().click();
+  await keys(page, 'gCC');
+  await typeInBox(page, 'Just once');
+  await pressBoxButton(page, 'Send');
+  await expect.poll(() => asks.length).toBe(1);
+
+  await page.evaluate('showFile("src/other.ts")');
+  await expect(commentBox(page)).toHaveCount(0);
+  await page.evaluate('showFile("src/app.ts")');
+  await expect(commentBox(page).getByRole('button', { name: 'Send', exact: true })).toBeDisabled();
+
+  await page.evaluate('showFile("src/other.ts")');
+  answer();
+  await expect(cards(page)).toHaveCount(0);
+  await page.evaluate('showFile("src/app.ts")');
+  await expect(cards(page)).toContainText('Just once');
+  await expect(commentBox(page)).toHaveCount(0);
+  expect(asks).toHaveLength(1);
 });
 
 test('in the Mac app an agent’s comment is a card that takes a reply', async ({

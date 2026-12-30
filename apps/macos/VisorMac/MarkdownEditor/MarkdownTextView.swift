@@ -405,6 +405,7 @@ private struct MarkdownTextViewRepresentable: NSViewRepresentable {
     guard let textView = context.coordinator.textView else { return }
 
     context.coordinator.parent = self
+    context.coordinator.takesTyping = context.environment.isEnabled
     context.coordinator.configure(textView, from: self)
 
     guard !textView.hasMarkedText() else { return context.coordinator.measureHeight(textView) }
@@ -479,6 +480,7 @@ private struct MarkdownTextViewRepresentable: NSViewRepresentable {
     // oxlint-disable-next-line visor/comments -- NSTextView's undo steps don't retain its text storage
     /// The editor's own undo steps. In the window's they outlive the editor, and undoing one then crashes.
     let history = UndoManager()
+    var takesTyping = true
     var syncingText = false
     var reportedFocus = false
     var lastFocusRequest = 0
@@ -488,6 +490,10 @@ private struct MarkdownTextViewRepresentable: NSViewRepresentable {
 
     init(_ parent: MarkdownTextViewRepresentable) {
       self.parent = parent
+    }
+
+    func textView(_ textView: NSTextView, shouldChangeTextIn range: NSRange, replacementString: String?) -> Bool {
+      takesTyping
     }
 
     func configure(_ textView: LiveMarkdownNSTextView, from view: MarkdownTextViewRepresentable) {

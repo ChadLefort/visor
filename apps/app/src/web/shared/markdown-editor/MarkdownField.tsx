@@ -16,7 +16,7 @@ type MarkdownFieldProps = {
   placeholder?: string;
   isDisabled?: boolean;
   maxLength: number;
-  focusOnMount: boolean;
+  focusOnMount: boolean | 'end';
   menu?: { id: string; active?: string };
   viewRef: RefObject<EditorView | null>;
   onKeyDown: (event: KeyboardEvent, view: EditorView) => boolean;
@@ -74,7 +74,13 @@ export const MarkdownField: FC<MarkdownFieldProps> = (props) => {
 
   // Once in the page, as a mounting parent like a file's comment slot attaches it after React.
   useLayoutEffect(() => {
-    if (focusOnMount && viewRef.current) return focusWhenMounted(viewRef.current);
+    const view = viewRef.current;
+
+    if (!focusOnMount || !view) return;
+
+    if (focusOnMount === 'end') view.dispatch({ selection: { anchor: view.state.doc.length } });
+
+    return focusWhenMounted(view);
   }, [focusOnMount, viewRef]);
 
   useEffect(() => {

@@ -20,6 +20,7 @@ import {
   removeSnippets,
   sentComments,
   snippetFrom,
+  whileSending,
 } from './snippets';
 import type { NewSnippet } from './snippets';
 
@@ -319,7 +320,7 @@ const sendFromBox = async (session: FileSession, note: string, key?: string) => 
 
   if (!comment) return;
 
-  const summary = await session.agent.sendComment(comment, key);
+  const summary = await whileSending(comment.id, session.agent.sendComment(comment, key));
 
   session.announce(`Sent to ${summary}`);
 };

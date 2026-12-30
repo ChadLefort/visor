@@ -11,7 +11,7 @@ const agentBackend = () => {
   const askedOf: string[] = [];
   const started: { content: string; folder: string }[] = [];
   const commentChanges: { action: string; id: string }[] = [];
-  const state = { askFails: false, chatFails: false };
+  const state = { askFails: false, chatFails: false, answered: Promise.resolve() };
 
   const handleRequest = async (request: Request) => {
     const { pathname } = new URL(request.url);
@@ -34,6 +34,7 @@ const agentBackend = () => {
 
       asks.push(content);
       askedOf.push(pathname.split('/')[3] ?? '');
+      await state.answered;
 
       return state.askFails
         ? Response.json({ error: 'The agent is away' }, { status: 500 })
@@ -55,6 +56,13 @@ const agentBackend = () => {
     askedOf,
     started,
     commentChanges,
+    holdAsks: () => {
+      const { promise, resolve } = Promise.withResolvers<void>();
+
+      state.answered = promise;
+
+      return resolve;
+    },
     failAsks: () => {
       state.askFails = true;
     },

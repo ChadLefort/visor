@@ -8,7 +8,7 @@ import {
 import type { SentComment, SentTo } from '@visor/shared/comment-threads/sent-comments';
 import { persistedStore } from '@visor/ui/state/persisted';
 import * as z from 'zod/mini';
-import { useStore } from 'zustand';
+import { createStore, useStore } from 'zustand';
 
 const DirectorySnippetsSchema = z.object({
   pending: z.array(CodeCommentSchema),
@@ -136,6 +136,23 @@ export const markSent = (directory: string | undefined, carried: CodeComment[], 
     pending: pendingSnippets(directory).filter((item) => !went(item)),
     sent: withSent(sentComments(directory), carried, to),
   });
+};
+
+// oxlint-disable-next-line visor/comments -- a tab switched away from loses its editor and builds another
+/** The comments on their way, kept apart from the box, which another tab or pane can draw again meanwhile. */
+const leaving = createStore<{ ids: readonly string[] }>(() => ({ ids: [] }));
+
+export const useIsSending = (id: string | undefined) =>
+  useStore(leaving, ({ ids }) => id !== undefined && ids.includes(id));
+
+export const whileSending = async <T>(id: string, sent: Promise<T>) => {
+  leaving.setState(({ ids }) => ({ ids: [...ids, id] }));
+
+  try {
+    return await sent;
+  } finally {
+    leaving.setState(({ ids }) => ({ ids: ids.filter((other) => other !== id) }));
+  }
 };
 
 export const dismissSent = (directory: string, id: string) =>

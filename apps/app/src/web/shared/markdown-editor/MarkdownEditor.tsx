@@ -65,7 +65,7 @@ type MarkdownEditorProps = {
   isDisabled?: boolean;
   maxLength: number;
   placeholder?: string;
-  autoFocus?: boolean;
+  autoFocus?: boolean | 'end';
   defaultPreview?: boolean;
   /**
    * Uses toggle buttons instead of React Aria `Tabs`, for inside a CodeMirror editor. `Tabs` renders
@@ -357,7 +357,7 @@ type EditorTextFieldProps = Pick<
   'value' | 'isDisabled' | 'maxLength' | 'placeholder'
 > & {
   labelId: string;
-  focusOnMount: boolean;
+  focusOnMount: boolean | 'end';
   vim: MarkdownVim;
   editor: EditorText;
   list: Mentions;
@@ -727,7 +727,7 @@ const EditorAttachments: FC<EditorAttachmentsProps> = ({
   </>
 );
 
-const writing = (editor: EditorText, vim: MarkdownVim, autoFocus: boolean) => ({
+const writing = (editor: EditorText, vim: MarkdownVim, autoFocus: boolean | 'end') => ({
   onWrite: () => {
     if (autoFocus && editor.view.current) focusWhenMounted(editor.view.current);
   },

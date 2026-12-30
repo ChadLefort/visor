@@ -15,6 +15,7 @@ type CommentEditorProps = {
   directory: string;
   label: string;
   initialText: string;
+  isSending: boolean;
   onChange: (note: string) => void;
   onSave: (note: string) => void;
   onSend: (note: string, key: string) => void | Promise<void>;

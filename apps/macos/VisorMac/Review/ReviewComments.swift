@@ -140,6 +140,7 @@ private struct SendTargetPicker: View {
       }
       .buttonStyle(.plain)
       .accessibilityLabel("Send to")
+      .accessibilityValue(to?.summary ?? "A new chat")
       .anchoredPopover(isPresented: $choosing, arrowEdge: .bottom) { choices }
     }
   }

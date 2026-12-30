@@ -19,15 +19,19 @@ type ReviewCommentEditorProps = {
   onChange?: (text: string) => void;
   onSave: SubmitComment;
   target?: ReactNode;
+  // oxlint-disable-next-line visor/comments -- Pierre unmounts annotations of files scrolled out of view
+  /** For an owner that can take the box away and bring it back while its comment is still being sent. */
+  isSending?: boolean;
   second?: { label: string; icon?: ReactNode; onPress: SubmitComment } | undefined;
   onCancel: () => void;
 };
 
 export type SubmitComment = (text: string) => void | Promise<void>;
 
-const useSubmitting = (text: string) => {
-  const [sending, setSending] = useState(false);
+const useSubmitting = (text: string, isSending: boolean) => {
+  const [submitting, setSubmitting] = useState(false);
   const [failure, setFailure] = useState('');
+  const sending = submitting || isSending;
   const ready = Boolean(text.trim()) && !sending;
 
   const submit = async (action: SubmitComment) => {
@@ -40,17 +44,50 @@ const useSubmitting = (text: string) => {
 
       if (!answer) return;
 
-      setSending(true);
+      setSubmitting(true);
       await answer;
     } catch (error) {
       setFailure(errorText(error));
     }
 
-    setSending(false);
+    setSubmitting(false);
   };
 
   return { sending, failure, ready, submit };
 };
+
+type BoxActionsProps = Pick<ReviewCommentEditorProps, 'target' | 'second' | 'onCancel'> & {
+  saveLabel: string;
+  sending: boolean;
+  ready: boolean;
+  onSecond: (action: SubmitComment) => void;
+};
+
+const BoxActions: FC<BoxActionsProps> = ({
+  target,
+  second,
+  saveLabel,
+  sending,
+  ready,
+  onSecond,
+  onCancel,
+}) => (
+  <div className="review-comment-actions">
+    {target && <div className="review-comment-target">{target}</div>}
+    <Button className="button button-quiet" isDisabled={sending} onPress={onCancel}>
+      Cancel
+    </Button>
+    {second && (
+      <Button className="button" isDisabled={!ready} onPress={() => onSecond(second.onPress)}>
+        {second.icon}
+        {second.label}
+      </Button>
+    )}
+    <Button className="button button-primary" type="submit" isDisabled={!ready}>
+      {saveLabel}
+    </Button>
+  </div>
+);
 
 export const ReviewCommentEditor: FC<ReviewCommentEditorProps> = ({
   label,
@@ -59,12 +96,13 @@ export const ReviewCommentEditor: FC<ReviewCommentEditorProps> = ({
   onChange,
   onSave,
   target,
+  isSending = false,
   second,
   onCancel,
 }) => {
   const [opened] = useState(initialText);
   const [text, setText] = useState(opened);
-  const { sending, failure, ready, submit } = useSubmitting(text);
+  const { sending, failure, ready, submit } = useSubmitting(text, isSending);
 
   return (
     <Form
@@ -77,15 +115,20 @@ export const ReviewCommentEditor: FC<ReviewCommentEditorProps> = ({
       render={(domProps) => (
         <form
           {...domProps}
-          onKeyDown={(event) => {
-            if (event.key === 'Escape') {
-              event.stopPropagation();
+          // oxlint-disable-next-line visor/comments -- a React Aria button keeps Enter, whatever is held with it
+          onKeyDownCapture={(event) => {
+            if (!matchesAction(event, 'edit.save') || !text.trim()) return;
 
-              if (text === opened && !sending) onCancel();
-            } else if (matchesAction(event, 'edit.save') && text.trim()) {
-              event.preventDefault();
-              void submit(onSave);
-            }
+            event.preventDefault();
+            event.stopPropagation();
+            void submit(onSave);
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape') return;
+
+            event.stopPropagation();
+
+            if (text === opened && !sending) onCancel();
           }}
         />
       )}
@@ -102,7 +145,7 @@ export const ReviewCommentEditor: FC<ReviewCommentEditorProps> = ({
         isDisabled={sending}
         maxLength={MAX_REVIEW_TEXT}
         placeholder="What should change here?"
-        autoFocus
+        autoFocus="end"
         // Among a file's lines the box lives inside CodeMirror, which owns that part of the page, so it
         // stays put there rather than move out to fill the window.
         focusMode={false}
@@ -112,25 +155,10 @@ export const ReviewCommentEditor: FC<ReviewCommentEditorProps> = ({
           {failure}
         </p>
       )}
-      <div className="review-comment-actions">
-        {target && <div className="review-comment-target">{target}</div>}
-        <Button className="button button-quiet" isDisabled={sending} onPress={onCancel}>
-          Cancel
-        </Button>
-        {second && (
-          <Button
-            className="button"
-            isDisabled={!ready}
-            onPress={() => void submit(second.onPress)}
-          >
-            {second.icon}
-            {second.label}
-          </Button>
-        )}
-        <Button className="button button-primary" type="submit" isDisabled={!ready}>
-          {saveLabel}
-        </Button>
-      </div>
+      <BoxActions
+        {...{ target, second, saveLabel, onCancel, sending, ready }}
+        onSecond={(action) => void submit(action)}
+      />
     </Form>
   );
 };
