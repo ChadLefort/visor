@@ -29,6 +29,15 @@ describe('parseGithubLogLine', () => {
     });
   });
 
+  it.each([
+    ['Found 0 warnings and 0 errors.', 'muted'],
+    ['12 passed, 0 failed', 'muted'],
+    ['Found 3 warnings and 0 errors.', 'warn'],
+    ['Found 10 errors.', 'error'],
+  ])('colors %j by what went wrong', (raw, color) => {
+    expect(parseGithubLogLine(raw)).toMatchObject({ color });
+  });
+
   it('drops endgroup markers and empty lines', () => {
     expect(parseGithubLogLine('##[endgroup]')).toBeNull();
     expect(parseGithubLogLine('\u001b[0m')).toBeNull();

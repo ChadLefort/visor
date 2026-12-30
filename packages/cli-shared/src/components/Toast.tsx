@@ -9,7 +9,7 @@ type ToastType = 'success' | 'error' | 'info';
 
 type ToastEntry = { message: string; type: ToastType };
 
-const TOAST_DURATION = 2500;
+const DURATIONS: Record<ToastType, number> = { success: 2500, info: 2500, error: 8000 };
 
 const toastIcon: Record<ToastType, string> = {
   success: icons.success,
@@ -23,16 +23,20 @@ const toastColor: Record<ToastType, CliColor> = {
   info: 'blue',
 };
 
-const useToastStore = create<{ latest?: ToastEntry }>()(() => ({}));
+const useToastStore = create<{ shown: readonly ToastEntry[] }>()(() => ({ shown: [] }));
 
 export const toast = (message: string, type: ToastType = 'success') => {
   const latest = { message, type };
 
-  useToastStore.setState({ latest });
+  useToastStore.setState(({ shown }) => ({
+    shown: [...shown.filter((each) => each.type === 'error' && each.message !== message), latest],
+  }));
 
-  setTimeout(() => {
-    if (useToastStore.getState().latest === latest) useToastStore.setState({ latest: undefined });
-  }, TOAST_DURATION);
+  setTimeout(
+    () =>
+      useToastStore.setState(({ shown }) => ({ shown: shown.filter((each) => each !== latest) })),
+    DURATIONS[type],
+  );
 };
 
 export const useToast = () => ({ toast });
@@ -40,29 +44,30 @@ export const useToast = () => ({ toast });
 export const ToastDisplay = () => {
   const hex = useHex();
 
-  const latest = useToastStore((state) => state.latest);
+  const shown = useToastStore((state) => state.shown);
 
-  useEffect(() => () => useToastStore.setState({ latest: undefined }), []);
+  useEffect(() => () => useToastStore.setState({ shown: [] }), []);
 
-  if (!latest) {
-    return null;
-  }
+  if (!shown.length) return null;
 
   return (
-    <box position="absolute" bottom={2} right={0} flexDirection="row" justifyContent="flex-end">
-      <box
-        borderStyle="rounded"
-        borderColor={hex[toastColor[latest.type]]}
-        backgroundColor={hex.focusBg}
-        padding={1}
-        minWidth={40}
-        minHeight={2}
-        justifyContent="center"
-      >
-        <text fg={hex[toastColor[latest.type]]} attributes={TextAttributes.BOLD}>
-          {toastIcon[latest.type]} {latest.message}
-        </text>
-      </box>
+    <box position="absolute" bottom={2} right={0} maxWidth="100%" alignItems="flex-end">
+      {shown.map(({ message, type }) => (
+        <box
+          key={message}
+          borderStyle="rounded"
+          borderColor={hex[toastColor[type]]}
+          backgroundColor={hex.focusBg}
+          padding={1}
+          minWidth={40}
+          minHeight={2}
+          justifyContent="center"
+        >
+          <text fg={hex[toastColor[type]]} attributes={TextAttributes.BOLD}>
+            {toastIcon[type]} {message}
+          </text>
+        </box>
+      ))}
     </box>
   );
 };

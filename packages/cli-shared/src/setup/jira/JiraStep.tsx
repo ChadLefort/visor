@@ -36,7 +36,7 @@ const useWhereToMove = () => {
 
   const {
     data: sharing,
-    isPending,
+    isLoading: readsSharing,
     refetch,
   } = useReadQuery({
     path: API_PATHS.sharing,
@@ -46,7 +46,7 @@ const useWhereToMove = () => {
 
   const shared = sharing?.state === 'advertising' ? sharing.url : undefined;
 
-  const { data: local } = useQuery({
+  const { data: local, isLoading: readsLocal } = useQuery({
     queryKey: JIRA_SETTINGS_KEY,
     queryFn: () => chats.address(JIRA_SETTINGS),
     enabled: !setup.hasApp && !setup.overSsh,
@@ -54,7 +54,7 @@ const useWhereToMove = () => {
 
   if (setup.hasApp) return { text: 'The Visor app can move them, in Settings, Jira.' };
 
-  if (isPending) return { text: '' };
+  if (readsSharing || readsLocal) return { text: '', reading: true };
 
   const address = shared ? new URL(JIRA_SETTINGS, shared).href : local;
 
@@ -138,7 +138,7 @@ const useBoardRows = ({ settings }: StepProps['flow'], whereToMove: string): Pag
 
 export const JiraStep = ({ flow }: StepProps) => {
   const picked = flow.settings.jiraBoard.id !== undefined;
-  const { text, checkSharing } = useWhereToMove();
+  const { text, reading, checkSharing } = useWhereToMove();
   const boardRows = useBoardRows(flow, text);
 
   const { data, isPending } = useReadQuery({
@@ -153,7 +153,9 @@ export const JiraStep = ({ flow }: StepProps) => {
     <StepPage
       flow={flow}
       start={data?.connected && !picked ? 'board' : undefined}
-      rows={isPending ? [checkingRow('Checking Jira')] : rows}
+      rows={
+        isPending || (data?.connected && picked && reading) ? [checkingRow('Checking Jira')] : rows
+      }
       acts={
         data?.connected && picked && checkSharing ? [{ ...CHECK_AGAIN, run: checkSharing }] : []
       }

@@ -14,7 +14,9 @@ export const usePullConfirms = (pull: GithubPull) => {
   const { github } = useApp();
   const queries = useQueryClient();
 
-  const tell = async (done: string, work: Promise<Result>) => {
+  const tell = async (doing: string, done: string, work: Promise<Result>) => {
+    toast(`${doing}...`, 'info');
+
     const result = await work;
 
     if (!result.ok) return toast(result.error, 'error');
@@ -29,7 +31,13 @@ export const usePullConfirms = (pull: GithubPull) => {
         title={`Approve #${number}?`}
         body="GitHub shows your approval right away."
         yes="Approve"
-        onYes={() => void tell(`Approved #${number}`, github.approve(number, repository))}
+        onYes={() =>
+          void tell(
+            `Approving #${number}`,
+            `Approved #${number}`,
+            github.approve(number, repository),
+          )
+        }
       />,
     );
 
@@ -38,7 +46,11 @@ export const usePullConfirms = (pull: GithubPull) => {
       <MergePull
         pull={pull}
         onMerge={(method) =>
-          void tell(`Merged #${number}`, github.merge(number, repository, { method, head }))
+          void tell(
+            `Merging #${number}`,
+            `Merged #${number}`,
+            github.merge(number, repository, { method, head }),
+          )
         }
       />,
     );

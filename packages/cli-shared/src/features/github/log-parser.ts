@@ -50,8 +50,10 @@ const applyPrefixRule = (message: string, plainMessage: string) => {
   };
 };
 
+const NOTHING_WRONG = /\b(?:0|no) (?:errors?|fail\w*|warnings?)\b/g;
+
 const resolveContentColor = (text: string, initialColor: CliColor): CliColor => {
-  const normalized = text.toLowerCase();
+  const normalized = text.toLowerCase().replaceAll(NOTHING_WRONG, '');
 
   if (normalized.includes('error') || normalized.includes('fail')) return 'error';
 
