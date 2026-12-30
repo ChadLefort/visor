@@ -3,6 +3,7 @@ import { cronRunLabel } from '@visor/shared/crons/crons';
 import type { Cron, CronRun } from '@visor/shared/crons/crons';
 import { displayTime } from '@visor/shared/time/display-time';
 import { plainText } from '@visor/shared/transcript/plain-text';
+import { Switch } from '@visor/ui/controls/Switch';
 import { LoadingRing } from '@visor/ui/feedback/LoadingRing';
 import { Ellipsis, Pencil, Play, Rows3, Trash2 } from 'lucide-react';
 import { useState } from 'react';
@@ -12,7 +13,6 @@ import { Button, Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-compone
 import { useNow } from '~/web/shared/useNow';
 
 import { cronMarks, whenWords } from './cron-words';
-import { CronSwitch } from './CronSwitch';
 import { DeleteCronDialog } from './DeleteCron';
 import { useCronEnabled, useRunCron } from './hooks';
 import { nextTime, runTime } from './next-run';
@@ -122,7 +122,13 @@ export const CronRow: FC<CronRowProps> = ({ cron: reported, onEdit, onDetails })
       }
       prompt={cron.prompt}
       enabled={cron.enabled}
-      toggle={<CronSwitch name={name} isSelected={cron.enabled} onChange={setEnabled} />}
+      toggle={
+        <Switch
+          aria-label={`Run ${name} on schedule`}
+          isSelected={cron.enabled}
+          onChange={setEnabled}
+        />
+      }
       when={whenWords(cron)}
       next={nextTime(cron, now)}
       runs={<LastRuns runs={cron.runs} />}

@@ -9,8 +9,9 @@ import { SHELL_COMMANDS } from '@visor/shared/navigation/web-shell';
 import { displayTime } from '@visor/shared/time/display-time';
 import { call, errorText } from '@visor/ui/api';
 import { useCommands } from '@visor/ui/commands/registry';
-import { IconButton, Modal } from '@visor/ui/controls/controls';
+import { IconButton } from '@visor/ui/controls/controls';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
+import { ModalDialog } from '@visor/ui/dialogs/ModalDialog';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { Bone, Lines, skeleton } from '@visor/ui/feedback/Skeleton';
 import { preloadable } from '@visor/ui/preloadable';
@@ -33,14 +34,12 @@ import type * as React from 'react';
 import { Suspense, useEffect, useId, useRef, useState } from 'react';
 import {
   Button,
-  Dialog,
   Heading,
   ListBox,
   ListBoxItem,
   Menu,
   MenuItem,
   MenuTrigger,
-  ModalOverlay,
   Text,
 } from 'react-aria-components';
 
@@ -417,47 +416,41 @@ export const ArtifactViewer: React.FC<ArtifactViewerProps> = ({
   const deletion = useDeleteArtifact({ ticketKey, artifacts, onSelect, onClose });
 
   return (
-    <ModalOverlay
-      className="artifact-overlay dialog-overlay"
+    <ModalDialog
+      overlayClassName="artifact-overlay dialog-overlay"
+      modalClassName="artifact-modal dialog-modal"
       isOpen={Boolean(artifact)}
-      isDismissable
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
+      onClose={onClose}
+      className={listed ? 'artifact-dialog' : 'artifact-dialog artifact-dialog-full'}
+      aria-label={artifact?.title ?? 'Artifact'}
+      style={cssVars({ '--artifact-navigation-width': `${treeWidthOf(navigationWidth)}px` })}
+      {...{ [VIM.window]: true }}
     >
-      <Modal className="artifact-modal dialog-modal">
-        <Dialog
-          className={listed ? 'artifact-dialog' : 'artifact-dialog artifact-dialog-full'}
-          aria-label={artifact?.title ?? 'Artifact'}
-          style={cssVars({ '--artifact-navigation-width': `${treeWidthOf(navigationWidth)}px` })}
-          {...{ [VIM.window]: true }}
-        >
-          <ExpandedRail onNavigate={onClose} sidebarId={hasList ? listId : undefined} />
-          {artifact && src && (
-            <>
-              {listed && (
-                <ArtifactList
-                  id={listId}
-                  artifacts={artifacts}
-                  selectedId={artifact.id}
-                  onSelect={onSelect}
-                />
-              )}
-              <div ref={mainRef} className="artifact-main">
-                <ArtifactToolbar
-                  artifact={artifact}
-                  version={version}
-                  src={src}
-                  onSelect={onSelect}
-                  onDelete={() => deletion.setConfirming(true)}
-                />
-                <ArtifactContent artifact={artifact} src={src} />
-              </div>
-            </>
+      <ExpandedRail onNavigate={onClose} sidebarId={hasList ? listId : undefined} />
+      {artifact && src && (
+        <>
+          {listed && (
+            <ArtifactList
+              id={listId}
+              artifacts={artifacts}
+              selectedId={artifact.id}
+              onSelect={onSelect}
+            />
           )}
-        </Dialog>
-        {artifact && <DeleteArtifactDialog artifact={artifact} deletion={deletion} />}
-      </Modal>
-    </ModalOverlay>
+          <div ref={mainRef} className="artifact-main">
+            <ArtifactToolbar
+              artifact={artifact}
+              version={version}
+              src={src}
+              onSelect={onSelect}
+              onDelete={() => deletion.setConfirming(true)}
+            />
+            <ArtifactContent artifact={artifact} src={src} />
+          </div>
+        </>
+      )}
+
+      {artifact && <DeleteArtifactDialog artifact={artifact} deletion={deletion} />}
+    </ModalDialog>
   );
 };

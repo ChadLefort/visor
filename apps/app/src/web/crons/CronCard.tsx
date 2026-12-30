@@ -2,6 +2,7 @@ import { cronRunLabel } from '@visor/shared/crons/crons';
 import type { Cron, CronRun } from '@visor/shared/crons/crons';
 import { displayTime } from '@visor/shared/time/display-time';
 import { plainText } from '@visor/shared/transcript/plain-text';
+import { Switch } from '@visor/ui/controls/Switch';
 import { LoadingRing } from '@visor/ui/feedback/LoadingRing';
 import { Pencil, Play } from 'lucide-react';
 import type { FC } from 'react';
@@ -10,7 +11,6 @@ import { Button } from 'react-aria-components';
 import { useSelectedTicket } from '~/web/router/workspace-state';
 
 import { cronMarks, whenWords } from './cron-words';
-import { CronSwitch } from './CronSwitch';
 import { DeleteCron } from './DeleteCron';
 import { useCronEnabled, useRunCron } from './hooks';
 import { nextLabel } from './next-run';
@@ -90,7 +90,11 @@ export const CronCard: FC<CronCardProps> = ({ cron: reported, onEdit, onDeleted 
           <h3>{cron.name}</h3>
           <CronMeta cron={cron} />
         </div>
-        <CronSwitch name={cron.name} isSelected={cron.enabled} onChange={setEnabled} />
+        <Switch
+          aria-label={`Run ${cron.name} on schedule`}
+          isSelected={cron.enabled}
+          onChange={setEnabled}
+        />
       </header>
       <p className="cron-card-preview">{plainText(cron.prompt)}</p>
       <footer className="cron-card-footer">

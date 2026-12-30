@@ -7,7 +7,8 @@ import {
 } from '@visor/shared/setup/provider-copy';
 import { IMAGE_LOGIN } from '@visor/shared/setup/setup';
 import type { ModelLoginState, ModelProvider } from '@visor/shared/setup/setup';
-import { IconButton, Modal } from '@visor/ui/controls/controls';
+import { IconButton } from '@visor/ui/controls/controls';
+import { ModalDialog } from '@visor/ui/dialogs/ModalDialog';
 import { PasswordField } from '@visor/ui/forms/PasswordField';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { toast } from '@visor/ui/toasts/toast';
@@ -16,7 +17,6 @@ import { useState } from 'react';
 import type { FC } from 'react';
 import {
   Button,
-  Dialog,
   Disclosure,
   DisclosurePanel,
   Form,
@@ -25,7 +25,6 @@ import {
   MenuItem,
   MenuSection,
   MenuTrigger,
-  ModalOverlay,
   Separator,
   Text,
 } from 'react-aria-components';
@@ -261,49 +260,45 @@ const Sheet: FC<SheetProps> = ({ provider, login, onClose, onUseKey }) => {
   };
 
   return (
-    <ModalOverlay
-      className="provider-sheet-overlay dialog-overlay"
-      isOpen
-      isDismissable
-      onOpenChange={(open) => !open && close()}
+    <ModalDialog
+      overlayClassName="provider-sheet-overlay dialog-overlay"
+      modalClassName="provider-sheet dialog-modal"
+      onClose={close}
+      className="provider-sheet-dialog"
     >
-      <Modal className="provider-sheet dialog-modal">
-        <Dialog className="provider-sheet-dialog">
-          <header>
-            <ProviderMark provider={provider} size={22} className="provider-mark" />
-            <Heading slot="title">
-              {provider.signIn ? `Sign in to ${provider.name}` : `Add your ${provider.name} key`}
-            </Heading>
-            <IconButton label="Close" onPress={close}>
-              <X size={20} />
-            </IconButton>
-          </header>
-          {signsItselfIn(provider) ? (
-            <ClaudePlan
-              onSignedIn={() => {
-                toast.success(`${provider.name} is connected`);
-                onClose();
-              }}
-            />
-          ) : keyPrompt ? (
-            <KeyForm name={provider.name} onCancel={close} />
-          ) : mine ? (
-            <>
-              <LoginPanel login={mine} name={provider.name} />
-              {mine.method === 'oauth' && mine.status !== 'done' && provider.apiKey && (
-                <Button className="text-button provider-use-key" onPress={() => onUseKey(provider)}>
-                  Use an API key instead
-                </Button>
-              )}
-            </>
-          ) : (
-            <p className="setup-muted" role="status">
-              Starting…
-            </p>
+      <header>
+        <ProviderMark provider={provider} size={22} className="provider-mark" />
+        <Heading slot="title">
+          {provider.signIn ? `Sign in to ${provider.name}` : `Add your ${provider.name} key`}
+        </Heading>
+        <IconButton label="Close" onPress={close}>
+          <X size={20} />
+        </IconButton>
+      </header>
+      {signsItselfIn(provider) ? (
+        <ClaudePlan
+          onSignedIn={() => {
+            toast.success(`${provider.name} is connected`);
+            onClose();
+          }}
+        />
+      ) : keyPrompt ? (
+        <KeyForm name={provider.name} onCancel={close} />
+      ) : mine ? (
+        <>
+          <LoginPanel login={mine} name={provider.name} />
+          {mine.method === 'oauth' && mine.status !== 'done' && provider.apiKey && (
+            <Button className="text-button provider-use-key" onPress={() => onUseKey(provider)}>
+              Use an API key instead
+            </Button>
           )}
-        </Dialog>
-      </Modal>
-    </ModalOverlay>
+        </>
+      ) : (
+        <p className="setup-muted" role="status">
+          Starting…
+        </p>
+      )}
+    </ModalDialog>
   );
 };
 

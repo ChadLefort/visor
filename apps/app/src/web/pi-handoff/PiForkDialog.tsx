@@ -1,11 +1,12 @@
 import { useMutation } from '@tanstack/react-query';
 import { errorText } from '@visor/ui/api';
-import { IconButton, Modal } from '@visor/ui/controls/controls';
+import { IconButton } from '@visor/ui/controls/controls';
 import { copyText } from '@visor/ui/controls/useCopy';
+import { ModalDialog } from '@visor/ui/dialogs/ModalDialog';
 import { X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { FC } from 'react';
-import { Dialog, Heading, ModalOverlay } from 'react-aria-components';
+import { Heading } from 'react-aria-components';
 
 import { createPiFork } from './api';
 import { PiForkPanel } from './PiForkPanel';
@@ -49,30 +50,28 @@ export const PiForkDialog: FC<PiForkDialogProps> = ({ ticketKey, label, isOpen, 
   const panel = usePiForkPanel(ticketKey);
 
   return (
-    <ModalOverlay
-      className="pi-fork-overlay dialog-overlay"
-      isDismissable
+    <ModalDialog
+      overlayClassName="pi-fork-overlay dialog-overlay"
+      modalClassName="pi-fork-modal dialog-modal"
       isOpen={isOpen}
-      onOpenChange={onOpenChange}
+      onClose={() => onOpenChange(false)}
+      ref={dialog}
+      className="pi-fork-dialog"
     >
-      <Modal className="pi-fork-modal dialog-modal">
-        <Dialog ref={dialog} className="pi-fork-dialog">
-          <header className="pi-fork-heading">
-            <Heading slot="title">Fork {label} to Pi</Heading>
-            <IconButton label="Close Pi fork" slot="close">
-              <X size={18} />
-            </IconButton>
-          </header>
-          <PiForkPanel
-            {...panel}
-            onFork={() => {
-              // oxlint-disable-next-line visor/comments -- a browser drops focus out of the dialog when the focused button is disabled
-              dialog.current?.querySelector<HTMLButtonElement>('[slot="close"]')?.focus();
-              panel.onFork();
-            }}
-          />
-        </Dialog>
-      </Modal>
-    </ModalOverlay>
+      <header className="pi-fork-heading">
+        <Heading slot="title">Fork {label} to Pi</Heading>
+        <IconButton label="Close Pi fork" slot="close">
+          <X size={18} />
+        </IconButton>
+      </header>
+      <PiForkPanel
+        {...panel}
+        onFork={() => {
+          // oxlint-disable-next-line visor/comments -- a browser drops focus out of the dialog when the focused button is disabled
+          dialog.current?.querySelector<HTMLButtonElement>('[slot="close"]')?.focus();
+          panel.onFork();
+        }}
+      />
+    </ModalDialog>
   );
 };

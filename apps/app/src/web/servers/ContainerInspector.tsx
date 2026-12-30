@@ -19,24 +19,16 @@ import {
   CopyButton,
   IconButton,
   Input,
-  Modal,
   RefreshButton,
   SegmentTab,
 } from '@visor/ui/controls/controls';
+import { ModalDialog } from '@visor/ui/dialogs/ModalDialog';
 import { Bone } from '@visor/ui/feedback/Skeleton';
 import { Empty } from '@visor/ui/feedback/ui';
 import { ArrowUpCircle, Clock, Search, X } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import {
-  Button,
-  Dialog,
-  Heading,
-  ModalOverlay,
-  TabList,
-  TabPanel,
-  Tabs,
-} from 'react-aria-components';
+import { Button, Heading, TabList, TabPanel, Tabs } from 'react-aria-components';
 
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
@@ -488,52 +480,47 @@ export const ContainerInspector: FC<ContainerInspectorProps> = ({
   const containerId = target.container.id;
 
   return (
-    <ModalOverlay
-      className="form-modal-overlay dialog-overlay"
-      isOpen
-      isDismissable
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
+    <ModalDialog
+      overlayClassName="form-modal-overlay dialog-overlay"
+      modalClassName="form-modal dialog-modal container-inspector-modal"
+      onClose={onClose}
+      className="form-modal-dialog"
+      aria-label={target.container.name}
     >
-      <Modal className="form-modal dialog-modal container-inspector-modal">
-        <Dialog className="form-modal-dialog" aria-label={target.container.name}>
-          <InspectorHeader target={target} showHostLink={showHostLink} onClose={onClose} />
-          <InspectorSummary container={target.container} />
-          <div className="form-modal-body container-inspector-body">
-            <Tabs
-              selectedKey={tab}
-              onSelectionChange={(key) => {
-                if (key === 'metrics' || key === 'logs' || key === 'inspect') setTab(key);
-              }}
-              className="container-inspector-tabs"
-            >
-              <TabList aria-label="Container views" className="segmented">
-                <SegmentTab id="metrics">Metrics</SegmentTab>
-                <SegmentTab id="logs">Logs</SegmentTab>
-                <SegmentTab id="inspect">Inspect</SegmentTab>
-              </TabList>
-              <TabPanel id="metrics" className="container-inspector-panel">
-                <MetricsTab target={target} range={range} onRangeChange={setRange} />
-              </TabPanel>
-              <TabPanel id="logs" className="container-inspector-panel">
-                {containerId ? (
-                  <LogsTab systemId={target.systemId} containerId={containerId} />
-                ) : (
-                  <NoDockerId />
-                )}
-              </TabPanel>
-              <TabPanel id="inspect" className="container-inspector-panel">
-                {containerId ? (
-                  <InspectTab systemId={target.systemId} containerId={containerId} />
-                ) : (
-                  <NoDockerId />
-                )}
-              </TabPanel>
-            </Tabs>
-          </div>
-        </Dialog>
-      </Modal>
-    </ModalOverlay>
+      <InspectorHeader target={target} showHostLink={showHostLink} onClose={onClose} />
+      <InspectorSummary container={target.container} />
+      <div className="form-modal-body container-inspector-body">
+        <Tabs
+          selectedKey={tab}
+          onSelectionChange={(key) => {
+            if (key === 'metrics' || key === 'logs' || key === 'inspect') setTab(key);
+          }}
+          className="container-inspector-tabs"
+        >
+          <TabList aria-label="Container views" className="segmented">
+            <SegmentTab id="metrics">Metrics</SegmentTab>
+            <SegmentTab id="logs">Logs</SegmentTab>
+            <SegmentTab id="inspect">Inspect</SegmentTab>
+          </TabList>
+          <TabPanel id="metrics" className="container-inspector-panel">
+            <MetricsTab target={target} range={range} onRangeChange={setRange} />
+          </TabPanel>
+          <TabPanel id="logs" className="container-inspector-panel">
+            {containerId ? (
+              <LogsTab systemId={target.systemId} containerId={containerId} />
+            ) : (
+              <NoDockerId />
+            )}
+          </TabPanel>
+          <TabPanel id="inspect" className="container-inspector-panel">
+            {containerId ? (
+              <InspectTab systemId={target.systemId} containerId={containerId} />
+            ) : (
+              <NoDockerId />
+            )}
+          </TabPanel>
+        </Tabs>
+      </div>
+    </ModalDialog>
   );
 };

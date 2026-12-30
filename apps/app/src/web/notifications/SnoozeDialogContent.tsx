@@ -2,12 +2,12 @@ import { SNOOZE_PRESETS, snoozeTime } from '@visor/shared/notifications/snooze';
 import { snoozeTimeLabel } from '@visor/shared/notifications/snooze-options';
 import { errorText } from '@visor/ui/api';
 import { BottomSheet } from '@visor/ui/bottom-sheet/BottomSheet';
-import { Modal } from '@visor/ui/controls/controls';
+import { ModalDialog } from '@visor/ui/dialogs/ModalDialog';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { useState } from 'react';
 import type { FC } from 'react';
-import { Button, Dialog, Heading, ModalOverlay } from 'react-aria-components';
+import { Button, Heading } from 'react-aria-components';
 import '@visor/ui/dialogs/assets/confirm-dialog.css';
 
 import { useSnoozeConversations } from './snooze';
@@ -92,18 +92,14 @@ export const SnoozeDialogContent: FC<SnoozeDialogProps> = ({
   }
 
   return (
-    <ModalOverlay
-      className="confirm-overlay dialog-overlay"
+    <ModalDialog
+      overlayClassName="confirm-overlay dialog-overlay"
+      modalClassName="confirm-modal dialog-modal snooze-modal"
       isOpen={isOpen}
-      isDismissable
-      onOpenChange={onOpenChange}
+      onClose={() => onOpenChange(false)}
     >
-      <Modal className="confirm-modal dialog-modal snooze-modal">
-        <Dialog>
-          <Heading slot="title">Snooze</Heading>
-          <SnoozeChoices conversationKeys={conversationKeys} onClose={() => onOpenChange(false)} />
-        </Dialog>
-      </Modal>
-    </ModalOverlay>
+      <Heading slot="title">Snooze</Heading>
+      <SnoozeChoices conversationKeys={conversationKeys} onClose={() => onOpenChange(false)} />
+    </ModalDialog>
   );
 };

@@ -35,6 +35,7 @@
     "./dialogs/assets/form-modal.css": "./src/dialogs/assets/form-modal.css",
     "./dialogs/ConfirmDialog": "./src/dialogs/ConfirmDialog.tsx",
     "./dialogs/FormModal": "./src/dialogs/FormModal.tsx",
+    "./dialogs/ModalDialog": "./src/dialogs/ModalDialog.tsx",
     "./display-time": "./src/display-time.ts",
     "./dither/colors": "./src/dither/colors.ts",
     "./dither/dither-eye": "./src/dither/dither-eye.ts",

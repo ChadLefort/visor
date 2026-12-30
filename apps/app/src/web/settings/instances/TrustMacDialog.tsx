@@ -1,8 +1,7 @@
+import { ModalDialog } from '@visor/ui/dialogs/ModalDialog';
 import { KeyRound, Lock, ShieldCheck } from 'lucide-react';
 import type { FC } from 'react';
 import { Button, Heading } from 'react-aria-components';
-
-import { InstancesDialog } from './InstancesDialog';
 
 type TrustMacDialogProps = {
   isOpen: boolean;
@@ -29,7 +28,13 @@ const POINTS = [
 ];
 
 export const TrustMacDialog: FC<TrustMacDialogProps> = ({ isOpen, onNotNow, onContinue }) => (
-  <InstancesDialog isOpen={isOpen} onClose={onNotNow} className="settings-trust-dialog">
+  <ModalDialog
+    overlayClassName="confirm-overlay dialog-overlay"
+    modalClassName="confirm-modal dialog-modal"
+    isOpen={isOpen}
+    onClose={onNotNow}
+    className="settings-trust-dialog"
+  >
     <Heading slot="title">Let this Mac trust Visor's certificates</Heading>
     <p>
       Visor makes its own certificates so phones and browsers reach this Mac over HTTPS without
@@ -54,5 +59,5 @@ export const TrustMacDialog: FC<TrustMacDialogProps> = ({ isOpen, onNotNow, onCo
         Continue
       </Button>
     </div>
-  </InstancesDialog>
+  </ModalDialog>
 );

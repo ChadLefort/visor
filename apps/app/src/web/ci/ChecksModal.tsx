@@ -5,20 +5,15 @@ import type { GithubCheck, GithubCheckState, GithubPullDetail } from '@visor/sha
 import { pullLabel } from '@visor/shared/github/pull-label';
 import type { ticketPulls } from '@visor/shared/home/dashboard';
 import { errorText } from '@visor/ui/api';
-import { IconButton, Modal, RefreshButton } from '@visor/ui/controls/controls';
+import { IconButton, RefreshButton } from '@visor/ui/controls/controls';
+import { ModalDialog } from '@visor/ui/dialogs/ModalDialog';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { GithubIcon } from '@visor/ui/marks/BrandIcons';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { ExternalLink as ExternalLinkIcon, X } from 'lucide-react';
 import type * as React from 'react';
 import { useRef, useState } from 'react';
-import {
-  Dialog,
-  Heading,
-  ModalOverlay,
-  ToggleButton,
-  ToggleButtonGroup,
-} from 'react-aria-components';
+import { Heading, ToggleButton, ToggleButtonGroup } from 'react-aria-components';
 import { useStore } from 'zustand';
 
 import { checkKey, pickCheck } from '~/web/github/checked-job';
@@ -125,60 +120,48 @@ export const ChecksModal: React.FC<ChecksModalProps> = ({
   onPick,
   onRefresh,
 }) => (
-  <ModalOverlay
-    className="checks-overlay dialog-overlay"
+  <ModalDialog
+    overlayClassName="checks-overlay dialog-overlay"
+    modalClassName="checks-modal dialog-modal"
     isOpen={isOpen}
-    onOpenChange={onOpenChange}
-    isDismissable
+    onClose={() => onOpenChange(false)}
+    className="checks-dialog"
   >
-    <Modal className="checks-modal dialog-modal">
-      <Dialog className="checks-dialog">
-        <header className="checks-heading">
-          <div>
-            <Heading slot="title">Checks</Heading>
-            {detail.data && (
-              <span className="checks-identity">
-                <span className="mono">PR #{detail.data.pull.number}</span>
-                <code>{shortCommit(detail.data.merge.head)}</code>
-              </span>
-            )}
-          </div>
-          <div className="checks-heading-actions">
-            <a
-              className="button button-quiet"
-              href={shown}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <GithubIcon size={16} />
-              Pull request
-              <ExternalLinkIcon size={14} aria-hidden="true" />
-            </a>
-            <RefreshButton
-              label="Refresh checks"
-              fetching={detail.isFetching}
-              onRefresh={onRefresh}
-            />
-            <IconButton label="Close checks" slot="close">
-              <X size={18} />
-            </IconButton>
-          </div>
-        </header>
-        {pulls.length > 1 && (
-          <PullPicker pulls={pulls} states={states} selected={shown} onSelect={onPick} />
-        )}
-        {detail.isError && <ErrorNotice>{errorText(detail.error)}</ErrorNotice>}
-        {detail.isPending && <ChecksSkeleton label="Reading checks" />}
+    <header className="checks-heading">
+      <div>
+        <Heading slot="title">Checks</Heading>
         {detail.data && (
-          <ChecksBody
-            key={shown}
-            repository={detail.data.pull.repository}
-            checks={detail.data.checks}
-          />
+          <span className="checks-identity">
+            <span className="mono">PR #{detail.data.pull.number}</span>
+            <code>{shortCommit(detail.data.merge.head)}</code>
+          </span>
         )}
-      </Dialog>
-    </Modal>
-  </ModalOverlay>
+      </div>
+      <div className="checks-heading-actions">
+        <a className="button button-quiet" href={shown} target="_blank" rel="noopener noreferrer">
+          <GithubIcon size={16} />
+          Pull request
+          <ExternalLinkIcon size={14} aria-hidden="true" />
+        </a>
+        <RefreshButton label="Refresh checks" fetching={detail.isFetching} onRefresh={onRefresh} />
+        <IconButton label="Close checks" slot="close">
+          <X size={18} />
+        </IconButton>
+      </div>
+    </header>
+    {pulls.length > 1 && (
+      <PullPicker pulls={pulls} states={states} selected={shown} onSelect={onPick} />
+    )}
+    {detail.isError && <ErrorNotice>{errorText(detail.error)}</ErrorNotice>}
+    {detail.isPending && <ChecksSkeleton label="Reading checks" />}
+    {detail.data && (
+      <ChecksBody
+        key={shown}
+        repository={detail.data.pull.repository}
+        checks={detail.data.checks}
+      />
+    )}
+  </ModalDialog>
 );
 
 type ChecksBodyProps = { repository: string; checks: GithubCheck[] };

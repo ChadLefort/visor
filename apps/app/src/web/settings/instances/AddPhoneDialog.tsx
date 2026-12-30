@@ -1,12 +1,12 @@
 import { shortFingerprint } from '@visor/shared/sharing/certificates';
 import { errorText } from '@visor/ui/api';
 import { Segmented } from '@visor/ui/controls/Segmented';
+import { ModalDialog } from '@visor/ui/dialogs/ModalDialog';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { useState } from 'react';
 import type { FC } from 'react';
 import { Button, Heading } from 'react-aria-components';
 
-import { InstancesDialog } from './InstancesDialog';
 import { useAddPhone } from './sharing-hooks';
 
 const HINTS = {
@@ -26,7 +26,12 @@ export const AddPhoneDialog: FC<AddPhoneDialogProps> = ({ onClose }) => {
   const [kind, setKind] = useState<keyof typeof HINTS>('ios');
 
   return (
-    <InstancesDialog onClose={onClose} className="settings-phone">
+    <ModalDialog
+      overlayClassName="confirm-overlay dialog-overlay"
+      modalClassName="confirm-modal dialog-modal"
+      onClose={onClose}
+      className="settings-phone"
+    >
       <Heading slot="title">Add a phone</Heading>
       <Segmented aria-label="Phone" options={PHONES} value={kind} onChange={setKind} />
       {phone.error && <ErrorNotice>{errorText(phone.error)}</ErrorNotice>}
@@ -61,6 +66,6 @@ export const AddPhoneDialog: FC<AddPhoneDialogProps> = ({ onClose }) => {
           Done
         </Button>
       </div>
-    </InstancesDialog>
+    </ModalDialog>
   );
 };

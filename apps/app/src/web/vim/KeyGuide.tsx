@@ -12,11 +12,12 @@ import {
   keyLabelOf,
 } from '@visor/shared/navigation/keybindings';
 import { objectKeys } from '@visor/shared/object-keys';
-import { IconButton, Modal } from '@visor/ui/controls/controls';
+import { IconButton } from '@visor/ui/controls/controls';
+import { ModalDialog } from '@visor/ui/dialogs/ModalDialog';
 import { isMac, keysFor, useKeybindings } from '@visor/ui/keys/keymap';
 import { CodeXml, X } from 'lucide-react';
 import type { FC } from 'react';
-import { Dialog, Heading, ModalOverlay } from 'react-aria-components';
+import { Heading } from 'react-aria-components';
 
 import '@visor/ui/vim/assets/vim.css';
 import { KeyGroupIcon } from '@visor/ui/vim/KeyGroupIcon';
@@ -91,37 +92,34 @@ export const KeyGuide: FC<KeyGuideProps> = ({ isOpen, onOpenChange }) => {
   const groups = keyGroups(isMac());
 
   return (
-    <ModalOverlay
-      className="key-guide-overlay dialog-overlay"
+    <ModalDialog
+      overlayClassName="key-guide-overlay dialog-overlay"
+      modalClassName="key-guide-modal dialog-modal"
       isOpen={isOpen}
-      onOpenChange={onOpenChange}
-      isDismissable
+      onClose={() => onOpenChange(false)}
+      className="key-guide"
     >
-      <Modal className="key-guide-modal dialog-modal">
-        <Dialog className="key-guide">
-          <header className="key-guide-heading">
-            <Heading slot="title">Keys</Heading>
-            <Link
-              to="/settings/$section"
-              params={{ section: 'keyboard' }}
-              onClick={() => onOpenChange(false)}
-            >
-              Change them in Settings
-            </Link>
-            <IconButton label="Close" slot="close">
-              <X size={18} />
-            </IconButton>
-          </header>
-          <div className="key-guide-groups">
-            {EDITOR_GROUPS.map((group) => (
-              <EditorKeys key={group.title} {...group} />
-            ))}
-            {groups.map((group) => (
-              <GroupKeys key={group.group} {...group} />
-            ))}
-          </div>
-        </Dialog>
-      </Modal>
-    </ModalOverlay>
+      <header className="key-guide-heading">
+        <Heading slot="title">Keys</Heading>
+        <Link
+          to="/settings/$section"
+          params={{ section: 'keyboard' }}
+          onClick={() => onOpenChange(false)}
+        >
+          Change them in Settings
+        </Link>
+        <IconButton label="Close" slot="close">
+          <X size={18} />
+        </IconButton>
+      </header>
+      <div className="key-guide-groups">
+        {EDITOR_GROUPS.map((group) => (
+          <EditorKeys key={group.title} {...group} />
+        ))}
+        {groups.map((group) => (
+          <GroupKeys key={group.group} {...group} />
+        ))}
+      </div>
+    </ModalDialog>
   );
 };

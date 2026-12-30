@@ -1,11 +1,11 @@
 import { useBlocker } from '@tanstack/react-router';
 import type { Session } from '@visor/shared/auth/auth';
 import type { SettingId, SettingsSnapshot } from '@visor/shared/settings/settings';
-import { Modal } from '@visor/ui/controls/controls';
+import { ModalDialog } from '@visor/ui/dialogs/ModalDialog';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { useState } from 'react';
 import type { FC, ReactNode } from 'react';
-import { Button, Dialog, Heading, ModalOverlay } from 'react-aria-components';
+import { Button, Heading } from 'react-aria-components';
 
 import { useBackendOutlivesApp, useDesktopBridge } from '~/web/shared/desktop-bridge';
 import { PINNED_BAR } from '~/web/shared/layout/pinned-bar';
@@ -279,36 +279,30 @@ const LeaveDialog: FC<LeaveDialogProps> = ({ navigation, saving, dirty, onLeave 
   const leaving = !navigation.next?.pathname.startsWith('/settings');
 
   return (
-    <ModalOverlay
-      className="settings-leave-overlay dialog-overlay"
+    <ModalDialog
+      overlayClassName="settings-leave-overlay dialog-overlay"
+      modalClassName="settings-leave-modal dialog-modal"
       isOpen={navigation.status === 'blocked'}
-      isDismissable
-      onOpenChange={(open) => {
-        if (!open && navigation.status === 'blocked') navigation.reset();
-      }}
+      onClose={() => navigation.reset?.()}
     >
-      <Modal className="settings-leave-modal dialog-modal">
-        <Dialog>
-          <Heading slot="title">{leaving ? 'Leave Settings?' : 'Leave this page?'}</Heading>
-          <p>{LEAVE_TEXT[state]}</p>
-          <div className="settings-actions">
-            <Button className="button button-quiet" autoFocus onPress={() => navigation.reset?.()}>
-              Keep editing
-            </Button>
-            <Button
-              className="button button-primary"
-              isDisabled={saving}
-              onPress={() => {
-                onLeave();
-                navigation.proceed?.();
-              }}
-            >
-              {dirty && 'Discard and leave'}
-              {!dirty && (leaving ? 'Leave Settings' : 'Leave')}
-            </Button>
-          </div>
-        </Dialog>
-      </Modal>
-    </ModalOverlay>
+      <Heading slot="title">{leaving ? 'Leave Settings?' : 'Leave this page?'}</Heading>
+      <p>{LEAVE_TEXT[state]}</p>
+      <div className="settings-actions">
+        <Button className="button button-quiet" autoFocus onPress={() => navigation.reset?.()}>
+          Keep editing
+        </Button>
+        <Button
+          className="button button-primary"
+          isDisabled={saving}
+          onPress={() => {
+            onLeave();
+            navigation.proceed?.();
+          }}
+        >
+          {dirty && 'Discard and leave'}
+          {!dirty && (leaving ? 'Leave Settings' : 'Leave')}
+        </Button>
+      </div>
+    </ModalDialog>
   );
 };

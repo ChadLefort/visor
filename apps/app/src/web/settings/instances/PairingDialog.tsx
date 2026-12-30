@@ -6,12 +6,12 @@ import {
   pairingWords,
 } from '@visor/shared/link/pairing';
 import { errorText } from '@visor/ui/api';
+import { ModalDialog } from '@visor/ui/dialogs/ModalDialog';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
 import type { FC, ReactNode } from 'react';
 import { Button, Heading } from 'react-aria-components';
 
-import { InstancesDialog } from './InstancesDialog';
 import {
   useApprovePairing,
   useCancelPairing,
@@ -114,7 +114,13 @@ export const PairingDialog: FC<PairingDialogProps> = ({ side, asked, pending, on
   };
 
   return (
-    <InstancesDialog onClose={close} className="settings-pairing" aria-label={title}>
+    <ModalDialog
+      overlayClassName="confirm-overlay dialog-overlay"
+      modalClassName="confirm-modal dialog-modal"
+      onClose={close}
+      className="settings-pairing"
+      aria-label={title}
+    >
       {side && (
         <div className="settings-pairing-badge">
           <InstanceBadge {...side} />
@@ -129,6 +135,6 @@ export const PairingDialog: FC<PairingDialogProps> = ({ side, asked, pending, on
           <Actions done={false} onClose={close} />
         </>
       )}
-    </InstancesDialog>
+    </ModalDialog>
   );
 };

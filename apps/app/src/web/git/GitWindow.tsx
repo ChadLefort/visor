@@ -7,8 +7,9 @@ import type { GitStatus } from '@visor/shared/git/git';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import { definition } from '@visor/shared/navigation/keybindings';
 import { useCommands } from '@visor/ui/commands/registry';
-import { IconButton, Modal, ToggleIconButton } from '@visor/ui/controls/controls';
+import { IconButton, ToggleIconButton } from '@visor/ui/controls/controls';
 import { morph } from '@visor/ui/controls/disclosure-motion';
+import { ModalDialog } from '@visor/ui/dialogs/ModalDialog';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { persistedStore } from '@visor/ui/state/persisted';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
@@ -25,7 +26,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import { Button, Dialog, Heading, ModalOverlay, ToggleButton } from 'react-aria-components';
+import { Button, Heading, ToggleButton } from 'react-aria-components';
 import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
@@ -266,67 +267,58 @@ export const GitWindow: FC<GitWindowProps> = ({
   const sideWidth = useSidebarWidth('details');
   const panelShown = usePanelCommands(tab, setTab);
 
-  const setOpen = (open: boolean) => {
+  const close = () => {
     setExpanded(true);
-    onOpenChange(open);
+    onOpenChange(false);
   };
 
   return (
-    <ModalOverlay
+    <ModalDialog
+      overlayClassName={`diff-overlay dialog-overlay${expanded ? ' diff-overlay-expanded' : ''}`}
+      modalClassName="diff-modal dialog-modal"
       isOpen={isOpen}
-      onOpenChange={setOpen}
-      className={`diff-overlay dialog-overlay${expanded ? ' diff-overlay-expanded' : ''}`}
-      isDismissable
+      onClose={close}
+      className="diff-dialog diff-window"
+      data-diff-window
+      {...{ [VIM.window]: true }}
     >
-      <Modal className="diff-modal dialog-modal">
-        <Dialog className="diff-dialog diff-window" data-diff-window {...{ [VIM.window]: true }}>
-          <ExpandedRail active={expanded} onNavigate={() => setOpen(false)} />
-          <div className="expanded-view-content">
-            <WindowHeading
-              ticketKey={ticketKey}
-              expanded={expanded}
-              onExpanded={isMobile ? undefined : setExpanded}
-            />
-            <CompareWithWorkingTree
-              value={(id) => {
-                onView({ kind: 'diff', scope: commitScope(id) });
-                setTab('changes');
-              }}
-            >
-              <div className="git-window-body">
-                <div className="git-window-center">
-                  <ToolbarEnd value={!isMobile && <PanelToggle shown={panelShown} />}>
-                    <Center
-                      ticketKey={ticketKey}
-                      view={view}
-                      onView={onView}
-                      fullScreen={expanded}
-                    />
-                  </ToolbarEnd>
-                </div>
-                {!isMobile && panelShown && (
-                  <div
-                    className="git-side"
-                    style={cssVars({ '--git-side-width': `${sideWidth}px` })}
-                  >
-                    <SidebarResize side="details" />
-                    <ChatGitPanel
-                      ticketKey={ticketKey}
-                      scope={scope}
-                      onScope={(next) => onView({ kind: 'diff', scope: next })}
-                      tab={tab}
-                      onTab={setTab}
-                      onOpen={onView}
-                      showing={view}
-                    />
-                  </div>
-                )}
+      <ExpandedRail active={expanded} onNavigate={close} />
+      <div className="expanded-view-content">
+        <WindowHeading
+          ticketKey={ticketKey}
+          expanded={expanded}
+          onExpanded={isMobile ? undefined : setExpanded}
+        />
+        <CompareWithWorkingTree
+          value={(id) => {
+            onView({ kind: 'diff', scope: commitScope(id) });
+            setTab('changes');
+          }}
+        >
+          <div className="git-window-body">
+            <div className="git-window-center">
+              <ToolbarEnd value={!isMobile && <PanelToggle shown={panelShown} />}>
+                <Center ticketKey={ticketKey} view={view} onView={onView} fullScreen={expanded} />
+              </ToolbarEnd>
+            </div>
+            {!isMobile && panelShown && (
+              <div className="git-side" style={cssVars({ '--git-side-width': `${sideWidth}px` })}>
+                <SidebarResize side="details" />
+                <ChatGitPanel
+                  ticketKey={ticketKey}
+                  scope={scope}
+                  onScope={(next) => onView({ kind: 'diff', scope: next })}
+                  tab={tab}
+                  onTab={setTab}
+                  onOpen={onView}
+                  showing={view}
+                />
               </div>
-            </CompareWithWorkingTree>
+            )}
           </div>
-        </Dialog>
-      </Modal>
-    </ModalOverlay>
+        </CompareWithWorkingTree>
+      </div>
+    </ModalDialog>
   );
 };
 

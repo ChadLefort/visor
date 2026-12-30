@@ -4,21 +4,12 @@ import { commentEndLine } from '@visor/shared/code/comments';
 import { GITHUB_REVIEW_LABELS, MAX_GITHUB_BODY, reviewAccepts } from '@visor/shared/github/github';
 import type { GithubReviewInput } from '@visor/shared/github/github';
 import { call, errorText } from '@visor/ui/api';
-import { Modal } from '@visor/ui/controls/controls';
+import { ModalDialog } from '@visor/ui/dialogs/ModalDialog';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { submitDraft } from '@visor/ui/forms/form';
 import { MessageSquareText } from 'lucide-react';
 import type { FC } from 'react';
-import {
-  Button,
-  Dialog,
-  Heading,
-  ModalOverlay,
-  RadioButton,
-  RadioField,
-  RadioGroup,
-  Text,
-} from 'react-aria-components';
+import { Button, Heading, RadioButton, RadioField, RadioGroup, Text } from 'react-aria-components';
 
 import { LazyMarkdownEditor } from '~/web/shared/markdown-editor/LazyMarkdownEditor';
 import type { ReviewDraftState } from '~/web/shared/review/draft';
@@ -122,49 +113,47 @@ export const ReviewDialog: FC<ReviewDialogProps> = ({
   });
 
   return (
-    <ModalOverlay
-      className="confirm-overlay dialog-overlay"
+    <ModalDialog
+      overlayClassName="confirm-overlay dialog-overlay"
+      modalClassName="confirm-modal dialog-modal review-modal"
       isOpen={isOpen}
       isDismissable={!pending}
-      onOpenChange={onOpenChange}
+      onClose={() => onOpenChange(false)}
+      className="review-dialog"
     >
-      <Modal className="confirm-modal dialog-modal review-modal">
-        <Dialog className="review-dialog">
-          <Heading slot="title">Finish your review</Heading>
-          {comments.length > 0 && <PendingComments count={comments.length} />}
-          <form.Field name="body">
-            {(field) => (
-              <LazyMarkdownEditor
-                label="Summary"
-                value={field.state.value}
-                onChange={field.handleChange}
-                isDisabled={pending}
-                maxLength={MAX_GITHUB_BODY}
-                placeholder="Leave a comment"
-                autoFocus
-              />
-            )}
-          </form.Field>
-          <form.Field name="event">
-            {(field) => (
-              <VerdictChoice
-                event={field.state.value}
-                onEvent={field.handleChange}
-                ownPull={ownPull}
-                disabled={pending}
-              />
-            )}
-          </form.Field>
-          {error && <ErrorNotice>{errorText(error)}</ErrorNotice>}
-          <ReviewActions
-            pending={pending}
-            empty={empty}
-            onCancel={() => onOpenChange(false)}
-            onSubmit={() => submitDraft(form)}
+      <Heading slot="title">Finish your review</Heading>
+      {comments.length > 0 && <PendingComments count={comments.length} />}
+      <form.Field name="body">
+        {(field) => (
+          <LazyMarkdownEditor
+            label="Summary"
+            value={field.state.value}
+            onChange={field.handleChange}
+            isDisabled={pending}
+            maxLength={MAX_GITHUB_BODY}
+            placeholder="Leave a comment"
+            autoFocus
           />
-        </Dialog>
-      </Modal>
-    </ModalOverlay>
+        )}
+      </form.Field>
+      <form.Field name="event">
+        {(field) => (
+          <VerdictChoice
+            event={field.state.value}
+            onEvent={field.handleChange}
+            ownPull={ownPull}
+            disabled={pending}
+          />
+        )}
+      </form.Field>
+      {error && <ErrorNotice>{errorText(error)}</ErrorNotice>}
+      <ReviewActions
+        pending={pending}
+        empty={empty}
+        onCancel={() => onOpenChange(false)}
+        onSubmit={() => submitDraft(form)}
+      />
+    </ModalDialog>
   );
 };
 

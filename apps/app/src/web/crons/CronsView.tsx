@@ -3,6 +3,7 @@ import { describeSchedule } from '@visor/shared/crons/cron-schedule';
 import { CRON_TEMPLATES } from '@visor/shared/crons/cron-templates';
 import type { Cron } from '@visor/shared/crons/crons';
 import { localTimeZone } from '@visor/shared/time/time-zone';
+import { Switch } from '@visor/ui/controls/Switch';
 import { Bone, lineWidth, range, skeleton, wave } from '@visor/ui/feedback/Skeleton';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { listOf, listValue } from '@visor/ui/search-params';
@@ -27,7 +28,6 @@ import { CronDetails } from './CronDetails';
 import { CronEditor } from './CronEditor';
 import type { CronTemplate } from './CronEditor';
 import { CronRow, CronRowShell, CronRunsLegend } from './CronRow';
-import { CronSwitch } from './CronSwitch';
 import { CRON_FILTERS } from './filters';
 import { useCronAction } from './hooks';
 import './assets/crons.css';
@@ -62,8 +62,8 @@ const SuggestedCron: FC<SuggestedCronProps> = ({ template, onCustomize }) => {
       when={describeSchedule(template.schedule)}
       next="Suggested"
       toggle={
-        <CronSwitch
-          name={template.name}
+        <Switch
+          aria-label={`Run ${template.name} on schedule`}
           isSelected={actions.pending}
           isDisabled={actions.pending}
           onChange={(enabled) => {

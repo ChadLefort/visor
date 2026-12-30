@@ -9,21 +9,20 @@ import type {
 } from '@visor/frame-shared/wire/frame';
 import { displayTime } from '@visor/shared/time/display-time';
 import { errorText } from '@visor/ui/api';
-import { Input, Modal } from '@visor/ui/controls/controls';
+import { Input } from '@visor/ui/controls/controls';
 import { useCopy } from '@visor/ui/controls/useCopy';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
+import { ModalDialog } from '@visor/ui/dialogs/ModalDialog';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { ChevronRight, Copy, Ellipsis, Globe, Mic, Monitor, Pencil } from 'lucide-react';
 import { Fragment, useState } from 'react';
 import type { FC } from 'react';
 import {
   Button,
-  Dialog,
   Heading,
   Menu,
   MenuItem,
   MenuTrigger,
-  ModalOverlay,
   Popover,
   TextField,
 } from 'react-aria-components';
@@ -270,27 +269,23 @@ export const PairFrame: FC<{ lan: boolean }> = ({ lan }) => {
       >
         Pair a frame
       </Button>
-      <ModalOverlay
-        className="confirm-overlay dialog-overlay"
+      <ModalDialog
+        overlayClassName="confirm-overlay dialog-overlay"
+        modalClassName="confirm-modal dialog-modal frame-pair-modal"
         isOpen={open}
-        onOpenChange={setOpen}
-        isDismissable
+        onClose={() => setOpen(false)}
       >
-        <Modal className="confirm-modal dialog-modal frame-pair-modal">
-          <Dialog>
-            <Heading slot="title">Pair a frame</Heading>
-            {!lan && <p>Turn on Share on this network to pair a frame.</p>}
-            {setup.isPending && <p role="status">Making a setup code…</p>}
-            {setup.error && <ErrorNotice>{errorText(setup.error)}</ErrorNotice>}
-            {setup.data && <SetupCode key={setup.data.setup} {...setup.data} />}
-            <div className="confirm-actions">
-              <Button className="button" autoFocus onPress={() => setOpen(false)}>
-                Done
-              </Button>
-            </div>
-          </Dialog>
-        </Modal>
-      </ModalOverlay>
+        <Heading slot="title">Pair a frame</Heading>
+        {!lan && <p>Turn on Share on this network to pair a frame.</p>}
+        {setup.isPending && <p role="status">Making a setup code…</p>}
+        {setup.error && <ErrorNotice>{errorText(setup.error)}</ErrorNotice>}
+        {setup.data && <SetupCode key={setup.data.setup} {...setup.data} />}
+        <div className="confirm-actions">
+          <Button className="button" autoFocus onPress={() => setOpen(false)}>
+            Done
+          </Button>
+        </div>
+      </ModalDialog>
     </>
   );
 };

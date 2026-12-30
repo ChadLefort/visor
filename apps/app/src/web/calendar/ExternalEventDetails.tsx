@@ -6,11 +6,12 @@ import type {
 } from '@visor/shared/calendar/calendar-sources';
 import { eventPrompt } from '@visor/shared/calendar/event-prompt';
 import { descriptionFormat, richTextPlain } from '@visor/shared/calendar/rich-text';
-import { IconButton, Modal } from '@visor/ui/controls/controls';
+import { IconButton } from '@visor/ui/controls/controls';
 import { PropertyChips } from '@visor/ui/controls/PropertyChip';
+import { ModalDialog } from '@visor/ui/dialogs/ModalDialog';
 import { CalendarDays, ExternalLink, MapPin, X } from 'lucide-react';
 import type { FC } from 'react';
-import { Dialog, Heading, Link, ModalOverlay } from 'react-aria-components';
+import { Heading, Link } from 'react-aria-components';
 
 import { useStartNewChat } from '~/web/chats/hooks';
 import { useDashboardPart } from '~/web/data/dashboard';
@@ -148,36 +149,30 @@ export const ExternalEventDetails: FC<ExternalEventDetailsProps> = ({
   const when = homeWhen(event, timeZone);
 
   return (
-    <ModalOverlay
-      className="form-modal-overlay dialog-overlay"
-      isOpen
-      isDismissable
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
+    <ModalDialog
+      overlayClassName="form-modal-overlay dialog-overlay"
+      modalClassName="form-modal dialog-modal item-modal home-event-modal"
+      onClose={onClose}
+      className="form-modal-dialog"
     >
-      <Modal className="form-modal dialog-modal item-modal home-event-modal">
-        <Dialog className="form-modal-dialog">
-          <header className="form-modal-header">
-            <Heading slot="title">{event.title}</Heading>
-            <IconButton label="Close" slot="close">
-              <X size={18} />
-            </IconButton>
-          </header>
-          <div className="form-modal-body">
-            <ExternalReminderChip event={event} fallback={reminder} />
-            <HomeEventFacts event={event} when={when} source={source} look={look} />
-            {event.description && (
-              <SafeRichText
-                className="home-event-description"
-                text={event.description}
-                format={descriptionFormat(source)}
-              />
-            )}
-            <HomeEventAgent event={event} when={when} source={source} />
-          </div>
-        </Dialog>
-      </Modal>
-    </ModalOverlay>
+      <header className="form-modal-header">
+        <Heading slot="title">{event.title}</Heading>
+        <IconButton label="Close" slot="close">
+          <X size={18} />
+        </IconButton>
+      </header>
+      <div className="form-modal-body">
+        <ExternalReminderChip event={event} fallback={reminder} />
+        <HomeEventFacts event={event} when={when} source={source} look={look} />
+        {event.description && (
+          <SafeRichText
+            className="home-event-description"
+            text={event.description}
+            format={descriptionFormat(source)}
+          />
+        )}
+        <HomeEventAgent event={event} when={when} source={source} />
+      </div>
+    </ModalDialog>
   );
 };

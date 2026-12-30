@@ -1,9 +1,10 @@
 import type { EditorSelection } from '@visor/shared/code/editor';
 import { isInVm } from '@visor/shared/vms/in-vm';
-import { IconButton, Modal } from '@visor/ui/controls/controls';
+import { IconButton } from '@visor/ui/controls/controls';
+import { ModalDialog } from '@visor/ui/dialogs/ModalDialog';
 import { X } from 'lucide-react';
 import type { FC } from 'react';
-import { Button, Dialog, Heading, ModalOverlay } from 'react-aria-components';
+import { Button, Heading } from 'react-aria-components';
 import { useStore } from 'zustand';
 
 import { useEditorHost } from '../host';
@@ -28,46 +29,41 @@ export const EditorLaunchError: FC<EditorErrorProps> = ({ selection, launch }) =
   const { native, error, pending, dismiss, open } = launch;
 
   return (
-    <ModalOverlay
-      className="editor-overlay dialog-overlay"
+    <ModalDialog
+      overlayClassName="editor-overlay dialog-overlay"
+      modalClassName="editor-modal dialog-modal"
       isOpen={Boolean(error)}
-      onOpenChange={(value) => {
-        if (!value) dismiss();
-      }}
-      isDismissable
+      onClose={dismiss}
+      className="editor-dialog"
     >
-      <Modal className="editor-modal dialog-modal">
-        <Dialog className="editor-dialog">
-          <div className="editor-dialog-heading">
-            <Heading slot="title">{launch.label}</Heading>
-            <IconButton label="Close" onPress={dismiss}>
-              <X size={18} />
-            </IconButton>
-          </div>
-          <p role="alert">{error}</p>
-          <p>
-            <code>
-              {selection.folder}
-              {selection.path ? `/${selection.path}` : ''}
-            </code>
-          </p>
-          <div className="editor-dialog-actions">
-            <a className="button button-quiet" href="/settings/editor">
-              Editor settings
-            </a>
-            {native && selection.path && (
-              <Button
-                className="button button-quiet"
-                isDisabled={pending}
-                onPress={() => open({ folder: selection.folder })}
-              >
-                Open whole project instead
-              </Button>
-            )}
-          </div>
-        </Dialog>
-      </Modal>
-    </ModalOverlay>
+      <div className="editor-dialog-heading">
+        <Heading slot="title">{launch.label}</Heading>
+        <IconButton label="Close" onPress={dismiss}>
+          <X size={18} />
+        </IconButton>
+      </div>
+      <p role="alert">{error}</p>
+      <p>
+        <code>
+          {selection.folder}
+          {selection.path ? `/${selection.path}` : ''}
+        </code>
+      </p>
+      <div className="editor-dialog-actions">
+        <a className="button button-quiet" href="/settings/editor">
+          Editor settings
+        </a>
+        {native && selection.path && (
+          <Button
+            className="button button-quiet"
+            isDisabled={pending}
+            onPress={() => open({ folder: selection.folder })}
+          >
+            Open whole project instead
+          </Button>
+        )}
+      </div>
+    </ModalDialog>
   );
 };
 

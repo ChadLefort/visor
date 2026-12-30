@@ -1,13 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { CONNECTOR_WORDS } from '@visor/shared/integrations/connector-words';
 import type { ConnectorId } from '@visor/shared/integrations/connector-words';
-import { IconButton, Modal } from '@visor/ui/controls/controls';
+import { IconButton } from '@visor/ui/controls/controls';
+import { ModalDialog } from '@visor/ui/dialogs/ModalDialog';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { LoadingRing } from '@visor/ui/feedback/LoadingRing';
 import { X } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import { Dialog, Heading, ModalOverlay } from 'react-aria-components';
+import { Heading } from 'react-aria-components';
 
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
@@ -113,23 +114,17 @@ const ConnectorHeader: FC<{ connector: ConnectorId }> = ({ connector }) => {
 };
 
 export const ConnectorDialog: FC<ConnectorDialogProps> = ({ connector, onClose }) => (
-  <ModalOverlay
-    className="form-modal-overlay dialog-overlay"
-    isOpen
-    isDismissable
-    onOpenChange={(open) => {
-      if (!open) onClose();
-    }}
+  <ModalDialog
+    overlayClassName="form-modal-overlay dialog-overlay"
+    modalClassName="form-modal dialog-modal connector-modal"
+    onClose={onClose}
+    className="form-modal-dialog"
   >
-    <Modal className="form-modal dialog-modal connector-modal">
-      <Dialog className="form-modal-dialog">
-        <ConnectorHeader connector={connector} />
-        {connector === 'homepage' ? (
-          <HomepageKey />
-        ) : (
-          <ConnectorContent connector={connector} onClose={onClose} />
-        )}
-      </Dialog>
-    </Modal>
-  </ModalOverlay>
+    <ConnectorHeader connector={connector} />
+    {connector === 'homepage' ? (
+      <HomepageKey />
+    ) : (
+      <ConnectorContent connector={connector} onClose={onClose} />
+    )}
+  </ModalDialog>
 );
