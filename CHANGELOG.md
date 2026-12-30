@@ -2,6 +2,55 @@
 
 Each version's section becomes its GitHub release notes, so write it for the people installing it.
 
+## 0.5.0
+
+This release is about doing less, better. Visor is about 65,000 lines smaller, a few things almost nobody used are gone, and the time went into the Mac app's keyboard and comments, faster lists and pages, and errors that say what happened.
+
+**Update every computer, your iPhone, the wall frame and the Chrome extension together.** From this release on, Visor's apps and servers only talk to their own version. Reload any Visor tab you left open in a browser.
+
+### Comments on code
+
+- **Comments open under their line on the Mac,** in the editor, a chat's changes, a commit, a review and a pull request, as they already did on the web. The drawer is now a list that jumps to the line.
+- **A half-written comment stays put** when you switch files, commits or pages, and one that failed to send says so and stays ready to send again.
+- **Reviews on the Mac take comments under a line,** like a pull request does.
+
+### The Mac app
+
+- **The keyboard goes where you're looking.** A page you leave gives up the keyboard and gets it back when you return, the code editor takes it when you open a file, and Ctrl+H, J, K and L get out of every search field.
+- **VoiceOver names every button in the toolbar** and opens the change or commit you picked.
+- **Settings follow the instance.** Switching instances keeps Settings open and shows that instance's settings.
+- **Resizing Home's message box keeps up with your hand,** and lists no longer flash macOS's gray bar when you come back to them.
+
+### Everywhere
+
+- **Settings, Storage** shows what fills Visor's database and removes archived chats. Removing a chat now really deletes it.
+- **Pages ask for less.** Commits, file search, pull request images, the model picker and long lists load or scroll with fewer requests and less work.
+- **What failed says so.** Pages that couldn't load, saves that didn't go through and a browser pane that never opened now tell you why and offer to try again.
+- **Nothing you typed disappears quietly.** The iPhone asks before it drops an edited todo, event, cron, persona or memory, and removing a memory asks first.
+- **Read-only stages run fewer commands.** They refuse every `curl` and `rg` option that could write a file or start a program.
+- **The wall frame reads its controls aloud properly** and names cameras in words.
+
+### Gone
+
+- **Let VMs use your instances.** A VM can no longer start work on your other computers.
+- **Lending the Linux app's browser pane** to a linked instance.
+- **The VM desktop viewer in the Mac app.** Run `devvm desktop` in the project to open it.
+- **The web's drag-and-drop stage canvas.** The web lists a workflow's stages, and the Mac app keeps its canvas.
+- **Turning device sign-in back on for a copied profile.** Set a password on the first computer before you copy its profile to another.
+- **Timings of agent runs and tools in error reports.** Errors are still sent if you allow it.
+
+If a Mac ever ran the old Visor Web app, you can delete its leftover `dev.visor.desktop` items in Keychain Access.
+
+### Install or upgrade
+
+| For                             | New install                                                                                              | Upgrade                                                                                |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Mac, Apple silicon and macOS 27 | `brew install --cask chadlefort/visor/visor`                                                             | `brew upgrade --cask visor`                                                            |
+| Windows (WSL), x64              | [`Visor-Setup.exe`](https://visor.chadlefort.com/docs/install/windows/) in `Visor-0.5.0-windows-x64.zip` | Choose **Stop Visor and its agents** from the tray, then run the new `Visor-Setup.exe` |
+| The terminal, on a Mac or Linux | `brew install --cask chadlefort/visor/visor-cli`                                                         | `brew upgrade --cask visor-cli && visor durable start`                                 |
+
+Without Homebrew, use the files below: `Visor-0.5.0.dmg` for the Mac app, the `.deb`, `.rpm` or Arch package for Linux on x86-64, a `Visor-Terminal` file for the terminal, and `Visor-Frame-0.5.0.apk` for a photo frame. The [install docs](https://visor.chadlefort.com/docs/install/macos/) have the steps for each. Apple has notarized the Mac files, and every file has a `.sha256` beside it.
+
 ## 0.4.0
 
 Work in a VM is safer and takes less setup. A VM uses the models you already set up in Visor without getting your logins, tickets get their own branch in the project's VM, and their commits come back by themselves. `visor chat` can print a reply for your scripts, and locks and garage doors wait for a yes when you ask by voice. Jira connects with an API token now, with no command-line tool.
