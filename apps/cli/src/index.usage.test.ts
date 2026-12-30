@@ -131,7 +131,6 @@ it("returns the Codex sign-in's account through pi-usage without exposing or cha
     ok: true,
     account: {
       label: 'Codex',
-      credentialSource: 'pi',
       limits: [{ label: '5-hour limit', percentage: 25 }],
     },
   });
@@ -170,7 +169,7 @@ it("reads Pi's Anthropic sign-in with the token Pi renews and saves, invoking no
   expect(result.stderr).toBe('');
   expect(JSON.parse(result.stdout)).toMatchObject({
     ok: true,
-    account: { label: 'Anthropic', credentialSource: 'pi-oauth', limits: [{ percentage: 42 }] },
+    account: { label: 'Anthropic', limits: [{ percentage: 42 }] },
   });
   expect(result.stdout).not.toMatch(/fake-/);
   expect(JSON.parse(readFileSync(authPath, 'utf8')).anthropic).toMatchObject({

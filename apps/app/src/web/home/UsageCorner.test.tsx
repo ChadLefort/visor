@@ -23,16 +23,12 @@ const reading = (family: Family, label: ProviderUsageAccount['label'], weekly: n
     state: 'ready',
     providerId: family,
     family,
-    label: 'Provider account limits',
     observedAt: OBSERVED,
-    cacheAgeMs: 0,
     stale: false,
     account: {
       label,
-      credentialSource: 'pi-oauth',
       status: 'success',
       observedAt: OBSERVED,
-      cacheAgeMs: 0,
       stale: false,
       limits: [
         {
@@ -40,9 +36,7 @@ const reading = (family: Family, label: ProviderUsageAccount['label'], weekly: n
           kind: 'window',
           windowMinutes: 10_080,
           percentage: weekly,
-          percentageMeaning: 'used',
-          resetLabel: '10-20 9:00 AM',
-          resetAt: null,
+          resetAt: new Date('2026-10-20T09:00').toISOString(),
         },
       ],
     },
@@ -53,10 +47,8 @@ const signedOut = providerUsageSnapshot({
   reason: 'account-not-configured',
   providerId: 'anthropic',
   family: 'anthropic',
-  label: 'Provider account limits',
   account: null,
   observedAt: null,
-  cacheAgeMs: null,
   stale: false,
 });
 

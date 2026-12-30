@@ -27,19 +27,15 @@ const isAgentStatus = (value: unknown) => z.validate(AgentStatusSchema, value);
 
 const account = (): ProviderUsageAccount => ({
   label: 'Codex',
-  credentialSource: 'pi',
   status: 'success',
   observedAt: '2026-01-01T00:00:00.000Z',
-  cacheAgeMs: 0,
   stale: false,
   limits: [
     {
       label: '5-hour limit',
       kind: 'window',
       percentage: 45,
-      percentageMeaning: 'used',
-      resetLabel: '01-02 3:00 PM',
-      resetAt: null,
+      resetAt: new Date('2026-01-02T15:00').toISOString(),
     },
   ],
 });
@@ -81,11 +77,9 @@ const codexProtocolTests = () => {
         state: 'ready',
         providerId: provider,
         family: provider,
-        label: 'Provider account limits',
       });
       expect(snapshot.account).toMatchObject({
         label: PROVIDER_USAGE_LABELS[provider],
-        credentialSource: 'pi',
       });
       expect(calls).toBe(1);
       await usage.close();
@@ -143,7 +137,6 @@ const singleflightTests = () => {
     expect(usage.readSnapshot(selection)).toMatchObject({
       state: 'loading',
       account: null,
-      label: 'Provider account limits',
     });
 
     for (let i = 0; i < 100; i++) {
@@ -225,7 +218,6 @@ const restartTests = () => {
     expect(restarted.readSnapshot(selection)).toMatchObject({
       state: 'ready',
       stale: true,
-      cacheAgeMs: 60_000,
       account: { stale: true, limits: [{ percentage: 45 }] },
     });
     await restarted.close();
@@ -243,7 +235,6 @@ const restartTests = () => {
             state: 'ready',
             providerId: 'openai-codex',
             family: 'openai-codex',
-            label: 'Provider account limits',
             accounts: [
               {
                 ...account(),
@@ -254,7 +245,6 @@ const restartTests = () => {
               },
             ],
             observedAt: '2026-01-01T00:00:00.000Z',
-            cacheAgeMs: 0,
             stale: false,
           },
           receivedAt: 1000,
@@ -304,8 +294,8 @@ const staleFailureTests = () => {
 
     const stale = usage.readSnapshot(selection);
 
-    expect(stale).toMatchObject({ state: 'ready', stale: true, cacheAgeMs: 60_000 });
-    expect(stale.account).toMatchObject({ stale: true, cacheAgeMs: 60_000 });
+    expect(stale).toMatchObject({ state: 'ready', stale: true });
+    expect(stale.account).toMatchObject({ stale: true });
     expect(stale.account?.limits[0]?.percentage).toBe(45);
     expect(JSON.stringify(stale)).not.toMatch(/secret|private|example.com/);
     expect(calls).toBe(2);
@@ -546,7 +536,6 @@ const expectCodexOnlyForOpenAi = (codex: ProviderUsageSnapshot) => {
   expect(isAgentStatus(agentRoundtrip('anthropic', codex))).toBe(false);
   expect(isAgentStatus(agentRoundtrip('openai', codex))).toBe(false);
   expect(validSnapshot({ ...codex, providerId: 'openai' })).toBe(false);
-  expect(validSnapshot({ ...codex, label: 'Account limits' })).toBe(false);
 
   for (const invalid of [
     { ...codex, providerId: 'anthropic' },
@@ -595,10 +584,8 @@ const outdatedCliTests = () => {
             state: 'ready',
             providerId: 'openai-codex',
             family: 'openai-codex',
-            label: 'Provider account limits',
             account: old,
             observedAt: old.observedAt,
-            cacheAgeMs: 0,
             stale: false,
           },
         },
@@ -652,7 +639,6 @@ const familyPinTests = () => {
     const usage = createProviderUsage({
       transport: async (request) => ({
         ...account(),
-        credentialSource: 'unknown',
         label: FAMILY_LABELS[request.family],
       }),
     });
@@ -813,8 +799,8 @@ test('Claude Code asks for its own family, apart from Pi’s Anthropic login', a
       families.push(request.family);
 
       return request.family === 'claude-code'
-        ? { ...account(), label: 'Claude Code', credentialSource: 'claude-code' }
-        : { ...account(), label: 'Anthropic', credentialSource: 'pi-oauth' };
+        ? { ...account(), label: 'Claude Code' }
+        : { ...account(), label: 'Anthropic' };
     },
   });
 
@@ -827,9 +813,9 @@ test('Claude Code asks for its own family, apart from Pi’s Anthropic login', a
 
   expect(families).toEqual(['anthropic', 'claude-code']);
   expect(snapshot('anthropic')).toMatchObject({ family: 'anthropic', state: 'ready' });
-  expect(snapshot('anthropic').account?.credentialSource).toBe('pi-oauth');
+  expect(snapshot('anthropic').account?.label).toBe('Anthropic');
   expect(snapshot('claude-code')).toMatchObject({ family: 'claude-code', state: 'ready' });
-  expect(snapshot('claude-code').account?.credentialSource).toBe('claude-code');
+  expect(snapshot('claude-code').account?.label).toBe('Claude Code');
 });
 
 test('a refresh asks the provider again, but not for every press', async () => {

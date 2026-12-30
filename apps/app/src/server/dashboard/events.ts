@@ -76,7 +76,7 @@ const snapshotReader = (
     // Usage is read again every few minutes while a conversation is open, and its age advances
     // between reads. A new read of the same limits waits for another change to carry its time.
     const data = JSON.stringify(next, (key, entry: unknown) =>
-      key === 'cacheAgeMs' || key === 'observedAt' ? undefined : entry,
+      key === 'observedAt' ? undefined : entry,
     );
 
     if (agent && data === previous) return { ...value, agent };

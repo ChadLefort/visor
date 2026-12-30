@@ -18,8 +18,6 @@ const limit = (
   label,
   kind,
   percentage,
-  percentageMeaning: 'used' as const,
-  resetLabel: null,
   resetAt: null,
 });
 
@@ -28,18 +26,14 @@ const snapshot = (limits: ProviderUsageAccount['limits']) =>
     state: 'ready',
     providerId: 'claude-code',
     family: 'claude-code',
-    label: 'Provider account limits',
     account: {
       label: 'Claude Code',
-      credentialSource: 'claude-code',
       status: 'success',
       observedAt: '2026-11-22T12:00:00.000Z',
-      cacheAgeMs: 0,
       stale: false,
       limits,
     },
     observedAt: '2026-11-22T12:00:00.000Z',
-    cacheAgeMs: 0,
     stale: false,
   });
 
@@ -106,7 +100,7 @@ it('carries a window length from its limit to its meter', () => {
 
 it('words a reset once, for every client to show as it is', () => {
   const { account } = snapshot([
-    { ...limit('Weekly limit', 40), resetLabel: '11-07 5:00 AM' },
+    { ...limit('Weekly limit', 40), resetAt: new Date('2026-11-07T05:00').toISOString() },
     limit('5-hour limit', 10),
   ]);
 
@@ -138,10 +132,8 @@ it('words a reading in its own unit, or as the provider wrote it', () => {
     ...snapshot([]),
     account: {
       label: 'Claude Code',
-      credentialSource: 'claude-code',
       status: 'success',
       observedAt: '2026-11-22T12:00:00.000Z',
-      cacheAgeMs: 0,
       stale: false,
       limits: [],
       readings: [
@@ -201,18 +193,14 @@ const antigravityRead = (limits: ProviderUsageAccount['limits']) => ({
   state: 'ready' as const,
   providerId: 'antigravity',
   family: 'antigravity' as const,
-  label: 'Provider account limits' as const,
   account: {
     label: 'Antigravity' as const,
-    credentialSource: 'unknown' as const,
     status: 'success' as const,
     observedAt: '2026-11-22T12:00:00.000Z',
-    cacheAgeMs: 0,
     stale: false,
     limits,
   },
   observedAt: '2026-11-22T12:00:00.000Z',
-  cacheAgeMs: 0,
   stale: false,
 });
 

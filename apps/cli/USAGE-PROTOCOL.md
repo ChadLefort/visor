@@ -1,22 +1,22 @@
-# Read-only usage JSON API v4
+# Read-only usage JSON API v5
 
 `visor --ai-usage-json` queries account usage without launching a TUI. Pass the flag alone. It skips the managed workspace protocol, scheduler, and config wizard, and is separate from `visor usage`.
 
 The app and CLI share the contract in [`packages/shared/src/models/provider-usage.ts`](../../packages/shared/src/models/provider-usage.ts). Each family maps to one reader in `USAGE_READERS` (`packages/cli-shared/src/features/ai-usage/providers.ts`).
 
-Version 4 added `kind` and per-model `model`. Version 3 replaced v2's `codex` and `github-copilot` families with per-Pi-provider families and added `amount`, `readings`, and `resetAt`. Older versions return `INVALID_REQUEST`, so rebuild the CLI with the app.
+Version 5 removed `credentialSource`, `cacheAgeMs`, `percentageMeaning`, `resetLabel` and the banked resets' `expiresLabel`. Version 4 added `kind` and per-model `model`. Version 3 replaced v2's `codex` and `github-copilot` families with per-Pi-provider families and added `amount`, `readings`, and `resetAt`. Older versions return `INVALID_REQUEST`, so rebuild the CLI with the app.
 
 ## Send a request
 
 Write one JSON object to stdin and close it:
 
 ```sh
-printf '%s\n' '{"protocolVersion":4,"family":"openai-codex"}' | visor --ai-usage-json
+printf '%s\n' '{"protocolVersion":5,"family":"openai-codex"}' | visor --ai-usage-json
 ```
 
 | Field             | Values                                                |
 | ----------------- | ----------------------------------------------------- |
-| `protocolVersion` | `4`                                                   |
+| `protocolVersion` | `5`                                                   |
 | `family`          | `anthropic`, `claude-code`, or a Pi provider id below |
 
 `visor` reads `anthropic` (Pi's Anthropic sign-in) and `claude-code` directly. Other families go through [pi-usage](https://github.com/narumiruna/pi-extensions/tree/main/packages/pi-usage), limited to `openai-codex`, `openai`, `github-copilot`, `openrouter`, `fireworks`, `vercel-ai-gateway`, `opencode-go`, and `xai`.
@@ -55,7 +55,7 @@ Without a valid `github-copilot` entry, `visor` falls back to the personal seat 
 - `/organizations/{org}/settings/billing/usage/summary?product=Copilot` returns monthly `copilot_ai_unit` credits (`grossQuantity` used, `netAmount` USD beyond the pool).
 - `/orgs/{org}/copilot/billing` returns the plan and seat count (1,900 credits per Business seat, 3,900 per Enterprise seat; other plans or zero seats omit `limit` and set `percentage` to `null`).
 
-The account sets `accountName` to the org and `credentialSource` to `github-cli`, with limit `Included credits` (`amount: {used, limit, unit: "count"}`, `resetAt` midnight UTC on the 1st of next month) and readings `Your credits` (`count`, the `gh` login's own this month, left out when GitHub doesn't answer) and `Additional usage` (`usd`). Missing/rejected `gh` logins return `SIGN_IN_REQUIRED`; permission or `gh` errors return `USAGE_UNAVAILABLE` with `errorReason: "provider-error"`.
+The account sets `accountName` to the org, with limit `Included credits` (`amount: {used, limit, unit: "count"}`, `resetAt` midnight UTC on the 1st of next month) and readings `Your credits` (`count`, the `gh` login's own this month, left out when GitHub doesn't answer) and `Additional usage` (`usd`). Missing/rejected `gh` logins return `SIGN_IN_REQUIRED`; permission or `gh` errors return `USAGE_UNAVAILABLE` with `errorReason: "provider-error"`.
 
 ### Refresh Claude Code's credentials file
 
@@ -72,23 +72,19 @@ Stdout emits one UTF-8 JSON object and a newline. Completed observations exit 0 
 
 ```json
 {
-  "protocolVersion": 4,
+  "protocolVersion": 5,
   "ok": true,
   "family": "openrouter",
   "account": {
     "label": "OpenRouter",
-    "credentialSource": "pi",
     "status": "success",
     "observedAt": "2026-01-01T00:00:00.000Z",
-    "cacheAgeMs": 0,
     "stale": false,
     "limits": [
       {
         "label": "Key limit",
         "kind": "credits",
         "percentage": 60,
-        "percentageMeaning": "used",
-        "resetLabel": null,
         "resetAt": null,
         "amount": { "used": 6, "remaining": 4, "limit": 10, "unit": "usd" }
       }
@@ -104,27 +100,26 @@ Each family returns one account at most, or `null` if unconfigured or disabled.
 
 - `label` is the fixed family name (`Anthropic`, `Claude Code`, `Codex`) without metadata, tokens, IDs, or paths.
 - `accountName` (optional) holds the email or org from Anthropic's OAuth profile, `.claude.json`, or the Copilot org pool.
-- `credentialSource` is `pi-oauth`, `claude-code`, `pi`, `github-cli`, or `unknown`.
 - `status` is `success`, `error`, or `not-configured`. Errors set `limits: []`, omit raw text, and set `errorCode` to `SIGN_IN_REQUIRED` or `USAGE_UNAVAILABLE`.
 - Definite auth refusals (`invalid_grant`, token refresh 400/401/403, or Anthropic rejecting a freshly refreshed token) return `SIGN_IN_REQUIRED`, clearing caller caches. Transient errors return `USAGE_UNAVAILABLE` with `errorReason` (`network`, `timeout`, `rate-limited`, `provider-error`), letting callers keep stale data.
 
 ### Limits, amounts and readings
 
-`limits` describe allowances (`windowMinutes` picks client icons). `percentage` is always used share (`percentageMeaning: "used"`), `null` without a limit, and preserved above 100.
+`limits` describe allowances (`windowMinutes` picks client icons). `percentage` is always the used share, `null` without a limit, and preserved above 100.
 
 `amount` carries optional `used`, `remaining`, `limit`, and `unit` (`usd`, `currency`, `count`, plus ISO `currency` when known), used by monetary/unit limits including Anthropic's `Extra usage`. `readings` report extra metrics (balances, monthly spend, plan status) without combining across providers or currencies.
 
-`kind` is `window`, `model` (sets `model`), `extra` (Anthropic extra usage), or `credits`. Optional `covers` lists, in lower case, the model families and tiers that share a limit (such as `["gemini", "flash"]`) when a provider splits its limits by family; readers scope a model's limits by it and never by a label's wording. Window labels follow patterns like `5-hour limit`, `Weekly limit`, `Fable Weekly limit`, or `GPT-Codex-Spark Weekly limit`; provider labels strip control chars and cap at 80 chars. `resetLabel` is formatted in the process timezone or `null`, `resetAt` is ISO when known, and optional `banked: {count, expiresLabel}` reports banked Codex resets.
+`kind` is `window`, `model` (sets `model`), `extra` (Anthropic extra usage), or `credits`. Optional `covers` lists, in lower case, the model families and tiers that share a limit (such as `["gemini", "flash"]`) when a provider splits its limits by family; readers scope a model's limits by it and never by a label's wording. Window labels follow patterns like `5-hour limit`, `Weekly limit`, `Fable Weekly limit`, or `GPT-Codex-Spark Weekly limit`; provider labels strip control chars and cap at 80 chars. `resetAt` is ISO when known or `null`, and optional `banked: {count}` reports banked Codex resets.
 
 ### Freshness
 
-Queries always fetch fresh data and never touch the human Anthropic cache. `observedAt` records completion; `cacheAgeMs: 0` and `stale: false` describe the exchange, including errors. Caller caches track age and mark retained entries stale after failures.
+Queries always fetch fresh data and never touch the human Anthropic cache. `observedAt` records completion; `stale` is always `false`, including on errors. Caller caches track age and mark retained entries stale after failures.
 
 ### Errors
 
 ```json
 {
-  "protocolVersion": 4,
+  "protocolVersion": 5,
   "ok": false,
   "error": { "code": "USAGE_UNAVAILABLE", "message": "Usage is unavailable." }
 }

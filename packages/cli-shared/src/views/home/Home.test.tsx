@@ -67,8 +67,8 @@ const claude: ProviderResult = {
   name: 'Claude Code',
   status: 'success',
   limits: [
-    { label: '5-hour limit', kind: 'window', percentage: 34, resetLabel: null, resetAt: null },
-    { label: 'Weekly limit', kind: 'window', percentage: 62, resetLabel: null, resetAt: null },
+    { label: '5-hour limit', kind: 'window', percentage: 34, resetAt: null },
+    { label: 'Weekly limit', kind: 'window', percentage: 62, resetAt: null },
   ],
 };
 

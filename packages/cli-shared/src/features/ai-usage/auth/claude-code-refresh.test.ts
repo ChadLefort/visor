@@ -216,7 +216,7 @@ describe("Claude Code's file login refresh", () => {
 
     expect(json).toMatchObject({
       ok: true,
-      account: { status: 'error', errorCode: 'SIGN_IN_REQUIRED', credentialSource: 'claude-code' },
+      account: { status: 'error', errorCode: 'SIGN_IN_REQUIRED' },
     });
     expect(JSON.stringify(json)).not.toMatch(/old-access|old-refresh|fixture-tier/);
   });

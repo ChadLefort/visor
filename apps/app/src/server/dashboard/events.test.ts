@@ -145,18 +145,14 @@ const openUsageStream = async (ttlMs: number, transport: () => Promise<ProviderU
 
 const usageAccount = (observedAt: number, percentage: number): ProviderUsageAccount => ({
   label: 'Codex',
-  credentialSource: 'pi',
   status: 'success',
   observedAt: new Date(observedAt).toISOString(),
-  cacheAgeMs: 0,
   stale: false,
   limits: [
     {
       label: 'Weekly limit',
       kind: 'window',
       percentage,
-      percentageMeaning: 'used',
-      resetLabel: null,
       resetAt: null,
     },
   ],

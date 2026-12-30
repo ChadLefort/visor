@@ -12,7 +12,7 @@ import {
 } from '../auth/anthropic-cache';
 import type { AnthropicUsageSlot } from '../auth/anthropic-cache';
 import { claudeCodeLoginExpiresSoon, refreshClaudeCodeLogin } from '../auth/claude-code-refresh';
-import { resetOf } from '../formatting';
+import { resetAtOf } from '../formatting';
 import { usageHost } from '../pi-usage/host';
 import type { UsageRequestOptions } from '../request';
 import {
@@ -131,7 +131,7 @@ const bucketLimits = (
       kind: extra ? 'extra' : 'window',
       ...(windowMinutes ? { windowMinutes } : {}),
       percentage: percentage === null ? null : usageShare(percentage),
-      ...resetOf(bucket.resets_at),
+      resetAt: resetAtOf(bucket.resets_at),
       ...(amount ? { amount } : {}),
     },
   ];
@@ -158,7 +158,7 @@ const modelLimits = (limits: unknown[]) =>
       model,
       windowMinutes: 10_080,
       percentage: usageShare(percent),
-      ...resetOf(resets_at),
+      resetAt: resetAtOf(resets_at),
     }));
 
 type AnthropicUsage = ProviderResult & { unauthorized?: true };
@@ -279,8 +279,6 @@ const fetchPiUsage = async (options: UsageRequestOptions = {}): Promise<Provider
 
   if (!pi) return null;
 
-  options.onSource?.('pi-oauth');
-
   const [result, accountName] = await Promise.all([
     fetchAnthropicUsage(pi.token, options),
     anthropicAccountName(pi.token, options),
@@ -366,11 +364,7 @@ export const fetchReadOnlyClaudeCodeUsage = async (
 
   const result = await claudeCodeLoginUsage(options);
 
-  if (!result) return null;
-
-  options.onSource?.('claude-code');
-
-  return named(result);
+  return result && named(result);
 };
 
 const fetchClaudeCodeUsage = async (): Promise<ProviderResult> => {

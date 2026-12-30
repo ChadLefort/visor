@@ -17,10 +17,8 @@ const ON = { anthropic: true, 'claude-code': true };
 
 const account = (label: ProviderUsageAccount['label']): ProviderUsageAccount => ({
   label,
-  credentialSource: 'unknown',
   status: 'success',
   observedAt: '2026-11-24T12:00:00.000Z',
-  cacheAgeMs: 0,
   stale: false,
   limits: [
     {
@@ -28,8 +26,6 @@ const account = (label: ProviderUsageAccount['label']): ProviderUsageAccount => 
       kind: 'window',
       windowMinutes: 10_080,
       percentage: 40,
-      percentageMeaning: 'used',
-      resetLabel: '11-30 9:00 AM',
       resetAt: '2026-11-30T15:00:00.000Z',
     },
   ],
@@ -40,9 +36,7 @@ const snapshot = (family: ProviderUsageFamily, label: ProviderUsageAccount['labe
     state: 'ready',
     providerId: family,
     family,
-    label: 'Provider account limits',
     observedAt: '2026-11-24T12:00:00.000Z',
-    cacheAgeMs: 0,
     stale: false,
     account: account(label),
   });
@@ -71,7 +65,6 @@ test("the running Visor's accounts are the TUI's, Claude Code's under Anthropic"
       kind: 'window',
       windowMinutes: 10_080,
       percentage: 40,
-      resetLabel: '11-30 9:00 AM',
       resetAt: '2026-11-30T15:00:00.000Z',
     },
   ]);

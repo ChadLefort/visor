@@ -14,10 +14,10 @@ extension StubbedNetworkTests {
     StubProtocol.answer = (
       200, [:],
       #"""
-      [{"state":"loading","providerId":"anthropic","family":"anthropic","label":"Provider account limits",
-      "account":{"label":"Anthropic","credentialSource":"pi-oauth","status":"success",
-      "observedAt":"2026-05-01T12:00:00.000Z","cacheAgeMs":0,"stale":false,"limits":[]},
-      "observedAt":"2026-05-01T12:00:00.000Z","cacheAgeMs":0,"stale":false}]
+      [{"state":"loading","providerId":"anthropic","family":"anthropic",
+      "account":{"label":"Anthropic","status":"success",
+      "observedAt":"2026-05-01T12:00:00.000Z","stale":false,"limits":[]},
+      "observedAt":"2026-05-01T12:00:00.000Z","stale":false}]
       """#
     )
 

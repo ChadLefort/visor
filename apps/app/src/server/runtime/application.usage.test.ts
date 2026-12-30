@@ -29,18 +29,14 @@ const until = (read: () => Promise<boolean>) =>
 
 const account = (family: string, percentage: number): ProviderUsageAccount => ({
   label: family === 'openai' ? 'OpenAI' : 'Codex',
-  credentialSource: 'pi',
   status: 'success',
   observedAt: '2026-01-01T00:00:00.000Z',
-  cacheAgeMs: 0,
   stale: false,
   limits: [
     {
       label: '5-hour limit',
       kind: 'window',
       percentage,
-      percentageMeaning: 'used',
-      resetLabel: null,
       resetAt: null,
     },
   ],
@@ -159,7 +155,6 @@ test.each(['openai', 'openai-codex'])(
       state: 'ready',
       providerId: provider,
       family: provider,
-      label: 'Provider account limits',
     });
     expect(result.agent.providerUsage?.account?.limits[0]?.percentage).toBe(15);
     expect(result.ticket.status).toBe('waiting');

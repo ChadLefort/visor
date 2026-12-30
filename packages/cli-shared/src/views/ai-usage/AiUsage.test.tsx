@@ -12,8 +12,7 @@ const limit = (label: string, percentage: number, changes: Partial<UsageLimit> =
   label,
   kind: 'window' as const,
   percentage,
-  resetLabel: '11-07 3:00 PM',
-  resetAt: null,
+  resetAt: new Date('2026-11-07T15:00').toISOString(),
   ...changes,
 });
 

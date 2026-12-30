@@ -4,7 +4,7 @@ import type {
   FauxModelDefinition,
   FauxResponseFactory,
 } from '@earendil-works/pi-ai/providers/faux';
-import { usageAccountsPath, usageResetLabel } from '@visor/shared/models/provider-usage';
+import { usageAccountsPath } from '@visor/shared/models/provider-usage';
 import type { ProviderUsageAccount } from '@visor/shared/models/provider-usage';
 
 import type { ApplicationModelsOptions } from '~/server/models/model-runtime';
@@ -69,28 +69,20 @@ export const GPT_SOL: ProviderModels = {
   models: [{ id: 'gpt-6.2-sol', name: 'GPT-6.2 Sol', reasoning: true, contextWindow: 272_000 }],
 };
 
-const resetIn = (startedAt: number, minutes: number) =>
-  usageResetLabel(new Date(startedAt + minutes * 60_000));
-
 const account = (
   label: ProviderUsageAccount['label'],
   limits: [string, number, number, number][],
-  credentialSource: ProviderUsageAccount['credentialSource'],
   startedAt: number,
 ): ProviderUsageAccount => ({
   label,
-  credentialSource,
   status: 'success',
   observedAt: new Date().toISOString(),
-  cacheAgeMs: 0,
   stale: false,
   limits: limits.map(([limitLabel, windowMinutes, percentage, resetMinutes]) => ({
     label: limitLabel,
     kind: 'window',
     windowMinutes,
     percentage,
-    percentageMeaning: 'used',
-    resetLabel: resetIn(startedAt, resetMinutes),
     resetAt: new Date(startedAt + resetMinutes * 60_000).toISOString(),
   })),
 });
@@ -102,10 +94,9 @@ const demoCodex = (startedAt: number) => ({
       ['5-hour limit', 300, 12, 241],
       ['Weekly limit', 10_080, 23, 5 * 24 * 60],
     ],
-    'pi',
     startedAt,
   ),
-  banked: { count: 2, expiresLabel: resetIn(startedAt, 14 * 24 * 60) },
+  banked: { count: 2 },
 });
 
 const demoUsage = (): NonNullable<ApplicationModelsOptions['providerUsage']>['transport'] => {
@@ -119,7 +110,6 @@ const demoUsage = (): NonNullable<ApplicationModelsOptions['providerUsage']>['tr
           ['5-hour limit', 300, 38, 137],
           ['Weekly limit', 10_080, 41, 3 * 24 * 60],
         ],
-        'pi-oauth',
         startedAt,
       );
 
@@ -132,8 +122,6 @@ const demoUsage = (): NonNullable<ApplicationModelsOptions['providerUsage']>['tr
             label: 'Extra usage',
             kind: 'extra',
             percentage: 24,
-            percentageMeaning: 'used',
-            resetLabel: null,
             resetAt: null,
           },
         ],
@@ -147,7 +135,6 @@ const demoUsage = (): NonNullable<ApplicationModelsOptions['providerUsage']>['tr
           ['5-hour limit', 300, 42, 165],
           ['Weekly limit', 10_080, 64, 4 * 24 * 60],
         ],
-        'claude-code',
         startedAt,
       );
     }

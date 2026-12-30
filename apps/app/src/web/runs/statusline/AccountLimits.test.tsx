@@ -11,10 +11,8 @@ import { AccountLimits, AccountLimitsContent } from './AccountLimits';
 
 const account: ProviderUsageAccount = {
   label: 'Codex',
-  credentialSource: 'pi-oauth',
   status: 'success',
   observedAt: '2026-10-16T12:00:00.000Z',
-  cacheAgeMs: 12_000,
   stale: true,
   limits: [
     {
@@ -22,18 +20,14 @@ const account: ProviderUsageAccount = {
       kind: 'window',
       windowMinutes: 300,
       percentage: 0,
-      percentageMeaning: 'used',
-      resetLabel: '10-24 9:47 AM',
-      resetAt: null,
+      resetAt: new Date('2026-10-24T09:47').toISOString(),
     },
     {
       label: 'Weekly window',
       kind: 'window',
       windowMinutes: 10_080,
       percentage: 42.5,
-      percentageMeaning: 'used',
-      resetLabel: '10-25 1:00 PM',
-      resetAt: null,
+      resetAt: new Date('2026-10-25T13:00').toISOString(),
     },
   ],
 };
@@ -42,9 +36,7 @@ const usage: ProviderUsageRead = {
   state: 'ready',
   providerId: 'openai-codex',
   family: 'openai-codex',
-  label: 'Provider account limits',
   observedAt: '2026-10-16T12:00:00.000Z',
-  cacheAgeMs: 12_000,
   stale: true,
   account,
 };
@@ -56,8 +48,6 @@ const unreported: ProviderUsageAccount = {
       label: 'Usage window',
       kind: 'window',
       percentage: null,
-      percentageMeaning: 'used',
-      resetLabel: null,
       resetAt: null,
     },
   ],
@@ -121,7 +111,7 @@ it('retains usage meters during background refresh without loading text or a lay
 });
 
 it('names the account by its provider alone', () => {
-  const codex = renderContent({ ...usage, account: { ...account, credentialSource: 'pi' } });
+  const codex = renderContent({ ...usage, account: { ...account } });
 
   expect(codex.getByRole('heading', { name: 'Codex' }).textContent).toBe('Codex');
   codex.unmount();
@@ -214,9 +204,7 @@ const singleWeekly = (): ProviderUsageRead => ({
         label: 'Weekly',
         kind: 'window',
         percentage: 25,
-        percentageMeaning: 'used',
-        resetLabel: '10-24 9:47 AM',
-        resetAt: null,
+        resetAt: new Date('2026-10-24T09:47').toISOString(),
       },
     ],
   },
@@ -312,7 +300,6 @@ it('shows unavailable, loading and failed states without implying zero quota', (
       state,
       account: null,
       observedAt: null,
-      cacheAgeMs: null,
       stale: false,
     };
 
@@ -358,8 +345,6 @@ it('shows the 5-hour and weekly windows with extra usage in the status line', ()
           label: 'Extra usage',
           kind: 'extra',
           percentage: 49.4,
-          percentageMeaning: 'used',
-          resetLabel: null,
           resetAt: null,
         },
       ],
@@ -381,22 +366,20 @@ const claudeCode = (limits: ProviderUsageAccount['limits']): ProviderUsageRead =
 const usageWindow = (
   label: string,
   percentage: number,
-  resetLabel: string,
+  reset: string,
   kind: 'window' | 'model' = 'window',
 ) => ({
   label,
   kind,
   percentage,
-  percentageMeaning: 'used' as const,
-  resetLabel,
-  resetAt: null,
+  resetAt: new Date(reset).toISOString(),
 });
 
 it("shows a Claude Code account's Fable window beside its weekly one, and no resets it lacks", () => {
-  const weekly = usageWindow('Weekly limit', 40, '10-27 12:00 AM');
+  const weekly = usageWindow('Weekly limit', 40, '2026-10-27T00:00');
 
   const { text, meters } = content(
-    claudeCode([weekly, usageWindow('Fable Weekly limit', 63, '10-28 9:00 AM', 'model')]),
+    claudeCode([weekly, usageWindow('Fable Weekly limit', 63, '2026-10-28T09:00', 'model')]),
   );
 
   expect(text).toContain('Fable Weekly');
@@ -421,8 +404,6 @@ const work: ProviderUsageRead = {
         label: 'Extra usage',
         kind: 'extra',
         percentage: 24,
-        percentageMeaning: 'used',
-        resetLabel: null,
         resetAt: null,
         amount: { used: 120, remaining: 380, limit: 500, unit: 'currency', currency: 'USD' },
       },
@@ -529,7 +510,6 @@ it('shows an organization’s Copilot pool as credits used of its limit, with th
     account: {
       ...account,
       label: 'GitHub Copilot',
-      credentialSource: 'github-cli',
       stale: false,
       accountName: 'acme',
       limits: [
@@ -537,9 +517,7 @@ it('shows an organization’s Copilot pool as credits used of its limit, with th
           label: 'Included credits',
           kind: 'credits',
           percentage: 86,
-          percentageMeaning: 'used',
-          resetLabel: '11-30 6:00 PM',
-          resetAt: '2026-12-01T00:00:00.000Z',
+          resetAt: new Date('2026-11-30T18:00').toISOString(),
           amount: { used: 6533, limit: 7600, unit: 'count' },
         },
       ],

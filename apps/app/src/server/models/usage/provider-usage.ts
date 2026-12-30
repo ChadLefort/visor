@@ -62,10 +62,8 @@ const empty = (
   ...(reason ? { reason } : {}),
   providerId: selection?.provider ?? null,
   family,
-  label: 'Provider account limits',
   account: null,
   observedAt: null,
-  cacheAgeMs: null,
   stale: false,
 });
 
@@ -101,7 +99,7 @@ const restoreCache = ({ options, cache }: UsageContext) => {
       const { snapshot, receivedAt } = parsed.data;
 
       cache.set(key, {
-        snapshot: { ...snapshot, cacheAgeMs: 0, stale: true },
+        snapshot: { ...snapshot, stale: true },
         attemptedAt: Number.NEGATIVE_INFINITY,
         receivedAt,
         pending: false,
@@ -180,7 +178,7 @@ const cachedEntry = (
 const hasReadings = (account: ProviderUsageAccount | null | undefined) =>
   Boolean(account?.limits.length || account?.readings?.length);
 
-const keepLastGood = (current: Entry, account: ProviderUsageAccount | null, elapsed: number) => {
+const keepLastGood = (current: Entry, account: ProviderUsageAccount | null) => {
   const previous = current.snapshot.account;
 
   return account?.status === 'error' &&
@@ -189,7 +187,6 @@ const keepLastGood = (current: Entry, account: ProviderUsageAccount | null, elap
     hasReadings(previous)
     ? {
         ...previous,
-        cacheAgeMs: previous.cacheAgeMs + elapsed,
         stale: true,
         ...(account.errorReason ? { errorReason: account.errorReason } : {}),
       }
@@ -233,9 +230,7 @@ const applyAccount = (
     return;
   }
 
-  const elapsed = current.receivedAt === null ? 0 : Math.max(0, context.now() - current.receivedAt);
-
-  const observed = keepLastGood(current, account, elapsed);
+  const observed = keepLastGood(current, account);
 
   current.failures = account?.status === 'error' ? current.failures + 1 : 0;
   current.receivedAt = context.now();
@@ -246,7 +241,6 @@ const applyAccount = (
     cliPath: undefined,
     account: observed,
     observedAt: observed?.observedAt ?? null,
-    cacheAgeMs: observed?.cacheAgeMs ?? 0,
     stale: observed?.stale ?? false,
   };
   void persistCache(context);
@@ -261,7 +255,6 @@ const applyOutdated = (current: Entry, executable: string) => {
     cliPath: executable,
     account: null,
     observedAt: null,
-    cacheAgeMs: null,
     stale: false,
   };
 };
@@ -330,21 +323,14 @@ const startRead = (context: UsageContext, current: Entry, read: Read, deadlineMs
     });
 };
 
-// oxlint-disable-next-line visor/comments -- clients revalidate by ETag, which a rolling age defeats
-// Ages count to the latest attempt to read again rather than to now, so a reading answers the
-// same until the next attempt and a client's copy of it stands; `observedAt` says when it was taken.
 const snapshotView = (entry: Entry): ProviderUsageRead => {
-  const elapsed = entry.receivedAt === null ? 0 : Math.max(0, entry.attemptedAt - entry.receivedAt);
-
   const { account } = entry.snapshot;
 
   return {
     ...entry.snapshot,
-    cacheAgeMs: entry.receivedAt === null ? null : (entry.snapshot.cacheAgeMs ?? 0) + elapsed,
     account: account && {
       ...account,
       limits: account.limits.map((limit) => ({ ...limit })),
-      cacheAgeMs: account.cacheAgeMs + elapsed,
       stale: account.stale || entry.snapshot.state === 'loading',
     },
   };

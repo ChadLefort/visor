@@ -7,8 +7,7 @@ const limit = (label: string, percentage: number, kind: UsageLimit['kind'] = 'wi
   label,
   kind,
   percentage,
-  resetLabel: '11-07 3:00 PM',
-  resetAt: null,
+  resetAt: new Date('2026-11-07T15:00').toISOString(),
 });
 
 export const USAGE: ProviderResult[] = [

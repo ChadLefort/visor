@@ -68,9 +68,9 @@ private struct PaceCase: Decodable {
 
 @Test func saysHowManyResetsAreBanked() throws {
   let banked = try JSONDecoder().decode(
-    ProviderUsage.Banked.self, from: Data(#"{"count":2,"expiresLabel":"01-02 2:10 AM"}"#.utf8))
+    ProviderUsage.Banked.self, from: Data(#"{"count":2}"#.utf8))
 
-  #expect(banked.label == "↻ 2 banked resets · expires Jan 2, 2:10 AM")
+  #expect(banked.label == "↻ 2 banked resets")
 }
 
 @Test func formatsStaleUsageAgeAndDecodesErrorReasons() throws {

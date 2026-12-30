@@ -16,9 +16,9 @@ const createResult = (family: ProviderResult['family']): ProviderResult => ({
   name: family,
   status: 'success',
   limits: [
-    { label: '5-hour limit', kind: 'window', percentage: 20, resetLabel: null, resetAt: null },
-    { label: 'Weekly limit', kind: 'window', percentage: 30, resetLabel: null, resetAt: null },
-    { label: 'Monthly limit', kind: 'window', percentage: 40, resetLabel: null, resetAt: null },
+    { label: '5-hour limit', kind: 'window', percentage: 20, resetAt: null },
+    { label: 'Weekly limit', kind: 'window', percentage: 30, resetAt: null },
+    { label: 'Monthly limit', kind: 'window', percentage: 40, resetAt: null },
   ],
 });
 
@@ -27,7 +27,6 @@ const spark = (label: string) => ({
   kind: 'model' as const,
   model: 'GPT-5.3-Codex-Spark',
   percentage: 0,
-  resetLabel: null,
   resetAt: null,
 });
 
@@ -36,7 +35,7 @@ describe('AI usage limit visibility', () => {
     const result = createResult('openai-codex');
 
     result.limits = [
-      { label: '5-hour limit', kind: 'window', percentage: 20, resetLabel: null, resetAt: null },
+      { label: '5-hour limit', kind: 'window', percentage: 20, resetAt: null },
       spark('5-hour limit'),
       spark('Weekly limit'),
     ];
@@ -65,7 +64,6 @@ describe('AI usage limit visibility', () => {
         kind: 'model',
         model: 'Fable',
         percentage: 63,
-        resetLabel: null,
         resetAt: null,
       },
     ];
@@ -85,17 +83,15 @@ describe('AI usage labels', () => {
 
     const banked = {
       ...createResult('openai-codex'),
-      banked: { count: 1, expiresLabel: '12-01 4:48 PM' },
+      banked: { count: 1 },
     };
 
     const now = Date.parse('2026-11-24T12:05:00.000Z');
 
-    expect(usageNotes(banked)).toEqual([
-      { stale: false, text: '↻ 1 banked reset · expires Dec 1, 4:48 PM' },
-    ]);
+    expect(usageNotes(banked)).toEqual([{ stale: false, text: '↻ 1 banked reset' }]);
     expect(usageNotes({ ...banked, staleObservedAt: '2026-11-24T12:00:00.000Z' }, now)).toEqual([
       { stale: true, text: 'Couldn’t refresh, showing limits from 5 min ago' },
-      { stale: false, text: '↻ 1 banked reset · expires Dec 1, 4:48 PM' },
+      { stale: false, text: '↻ 1 banked reset' },
     ]);
     expect(
       usageNotes(
@@ -123,7 +119,10 @@ describe('usageColumns', () => {
 
     return {
       ...result,
-      limits: result.limits.map((item) => ({ ...item, resetLabel: '11-13 12:00 PM' })),
+      limits: result.limits.map((item) => ({
+        ...item,
+        resetAt: new Date('2026-11-13T12:00').toISOString(),
+      })),
     };
   };
 

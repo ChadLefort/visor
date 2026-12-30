@@ -52,7 +52,6 @@ const cachedSuccess = {
       label: '5-hour limit',
       kind: 'window' as const,
       percentage: 12,
-      resetLabel: null,
       resetAt: null,
     },
   ],

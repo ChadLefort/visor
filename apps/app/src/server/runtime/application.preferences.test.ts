@@ -83,18 +83,14 @@ const conversationFor = async (app: Application, key = 'PROJ-1') => {
 
 const observedAccount = (): ProviderUsageAccount => ({
   label: 'Anthropic',
-  credentialSource: 'pi-oauth',
   status: 'success',
   observedAt: '2026-01-01T00:00:00.000Z',
-  cacheAgeMs: 0,
   stale: false,
   limits: [
     {
       label: '5-hour limit',
       kind: 'window',
       percentage: 32,
-      percentageMeaning: 'used',
-      resetLabel: null,
       resetAt: null,
     },
   ],
@@ -429,7 +425,6 @@ test('usage is automatic for supported task providers, stays separate from quota
 
   expect(snapshot.agent.providerUsage).toMatchObject({
     state: 'ready',
-    label: 'Provider account limits',
     account: { label: 'Anthropic' },
   });
   now = 59_999;

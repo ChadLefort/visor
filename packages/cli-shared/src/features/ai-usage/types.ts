@@ -8,7 +8,7 @@ import type {
 
 export type ProviderFamily = Exclude<ProviderUsageFamily, 'claude-code'>;
 
-export type UsageLimit = Omit<ProviderUsageAccount['limits'][number], 'percentageMeaning'>;
+export type UsageLimit = ProviderUsageAccount['limits'][number];
 
 export type ProviderResult = {
   id: string;

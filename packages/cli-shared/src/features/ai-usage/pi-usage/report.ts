@@ -11,7 +11,7 @@ import type {
 } from '@visor/shared/models/provider-usage';
 import { z } from 'zod';
 
-import { resetOf, usageWindowLabel } from '../formatting';
+import { resetAtOf, usageWindowLabel } from '../formatting';
 import { createNotConfiguredResult, createProviderErrorResult, piUsageProvider } from '../results';
 import type { ProviderResult, UsageLimit } from '../types';
 
@@ -95,7 +95,7 @@ const toLimit = (bucket: Bucket, mainGroup: string | undefined): UsageLimit => {
     ...(model ? { kind: 'model', model } : { kind: unit === 'percent' ? 'window' : 'credits' }),
     ...(bucket.windowMinutes ? { windowMinutes: bucket.windowMinutes } : {}),
     percentage: percentage(bucket),
-    ...resetOf(resetsAt),
+    resetAt: resetAtOf(resetsAt),
     ...(unit === 'percent' ? {} : { amount: { used, remaining, limit, unit } }),
   };
 };
@@ -121,7 +121,7 @@ const bankedResets = (metrics: Metric[]) => {
   const count = metrics.find((metric) => metric.id === 'reset-credits')?.value;
 
   return typeof count === 'number' && Number.isInteger(count) && count > 0
-    ? { banked: { count, expiresLabel: null } }
+    ? { banked: { count } }
     : {};
 };
 

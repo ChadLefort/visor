@@ -1,7 +1,6 @@
 import {
   PROVIDER_USAGE_LABELS,
   PROVIDER_USAGE_MAX_LIMITS,
-  usageResetLabel,
   usageShare,
   usageText,
 } from '@visor/shared/models/provider-usage';
@@ -64,8 +63,6 @@ const limitsOf = (groups: readonly AgyGroup[]) =>
             covers: coveredBy(group),
             ...(known ? { windowMinutes: known.minutes } : {}),
             percentage: usageShare(used),
-            percentageMeaning: 'used' as const,
-            resetLabel: resetsAt ? usageResetLabel(resetsAt) : null,
             resetAt: resetsAt ? resetsAt.toISOString() : null,
           },
         ];
@@ -75,10 +72,8 @@ const limitsOf = (groups: readonly AgyGroup[]) =>
 
 const account = (now: Date): ProviderUsageAccount => ({
   label: PROVIDER_USAGE_LABELS.antigravity,
-  credentialSource: 'unknown',
   status: 'success',
   observedAt: now.toISOString(),
-  cacheAgeMs: 0,
   stale: false,
   limits: [],
 });

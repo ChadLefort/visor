@@ -130,7 +130,6 @@ describe('readCopilotOrganizationUsage', () => {
           label: 'Included credits',
           kind: 'credits',
           percentage: 86,
-          resetLabel: expect.stringMatching(/^\d{2}-\d{2} \d{1,2}:\d{2} [AP]M$/),
           resetAt: new Date(Date.UTC(2026, 11, 1)).toISOString(),
           amount: { used: 6533, limit: 7600, unit: 'count' },
         },
@@ -340,7 +339,6 @@ describe('the chosen Copilot pool', () => {
       account: {
         label: 'GitHub Copilot',
         accountName: 'acme',
-        credentialSource: 'github-cli',
         status: 'success',
         limits: [
           {

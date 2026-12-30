@@ -27,8 +27,6 @@ test("agy's usage groups become windows by their share used, leaving out ones th
       covers: ['gemini'],
       windowMinutes: 10_080,
       percentage: 1,
-      percentageMeaning: 'used',
-      resetLabel: expect.any(String),
       resetAt: '2026-12-08T17:45:14.000Z',
     },
     {
@@ -37,8 +35,6 @@ test("agy's usage groups become windows by their share used, leaving out ones th
       covers: ['gemini'],
       windowMinutes: 300,
       percentage: 0,
-      percentageMeaning: 'used',
-      resetLabel: null,
       resetAt: null,
     },
     {
@@ -47,8 +43,6 @@ test("agy's usage groups become windows by their share used, leaving out ones th
       covers: ['claude', 'gpt'],
       windowMinutes: 10_080,
       percentage: 100,
-      percentageMeaning: 'used',
-      resetLabel: expect.any(String),
       resetAt: '2026-12-03T05:46:19.000Z',
     },
   ]);

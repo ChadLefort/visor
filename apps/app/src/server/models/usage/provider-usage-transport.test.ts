@@ -35,19 +35,15 @@ const request = {
 
 const account = {
   label: 'Codex',
-  credentialSource: 'pi',
   status: 'success',
   observedAt: '2026-01-01T00:00:00.000Z',
-  cacheAgeMs: 0,
   stale: false,
   limits: [
     {
       label: '5-hour limit',
       kind: 'window',
       percentage: 15,
-      percentageMeaning: 'used',
-      resetLabel: '01-02 3:00 PM',
-      resetAt: null,
+      resetAt: new Date('2026-01-02T15:00').toISOString(),
     },
   ],
 } satisfies ProviderUsageAccount;
@@ -103,7 +99,6 @@ const invalidResponses = [
   { ...response, protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION - 1 },
   { protocolVersion: 1, ok: true, family: 'openai-codex', accounts: [account] },
   { ...response, account: { ...account, label: 'person@example.com' } },
-  { ...response, account: { ...account, cacheAgeMs: -1 } },
   {
     ...response,
     account: {
@@ -113,8 +108,6 @@ const invalidResponses = [
           label: 'foo',
           kind: 'window',
           percentage: '0',
-          percentageMeaning: 'used',
-          resetLabel: null,
           resetAt: null,
         },
       ],
@@ -123,34 +116,19 @@ const invalidResponses = [
 ];
 
 const dtoTests = () => {
-  test('accepts the gh login that reads Copilot billing', () => {
-    const value = {
-      ...response,
-      family: 'github-copilot',
-      account: { ...account, label: 'GitHub Copilot', credentialSource: 'pi' },
-    };
-
-    expect(
-      parseProviderUsageResponse(JSON.stringify(value), {
-        protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION,
-        family: 'github-copilot',
-      })?.credentialSource,
-    ).toBe('pi');
-  });
-
   test("accepts Claude Code's login as its own family", () => {
     const value = {
       ...response,
       family: 'claude-code',
-      account: { ...account, label: 'Claude Code', credentialSource: 'claude-code' },
+      account: { ...account, label: 'Claude Code' },
     };
 
     expect(
       parseProviderUsageResponse(JSON.stringify(value), {
         protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION,
         family: 'claude-code',
-      })?.credentialSource,
-    ).toBe('claude-code');
+      })?.label,
+    ).toBe('Claude Code');
   });
 
   test('accepts a family without an account', () => {
@@ -260,20 +238,18 @@ describe('read-only pid process transport', () => {
 });
 
 describe('usage response boundary', () => {
-  test('preserves null percentages, human resets and values above 100 without aggregation', () => {
+  test('preserves null percentages, null resets and values above 100 without aggregation', () => {
     const value = {
       ...response,
       account: {
         ...account,
         limits: [
-          { ...account.limits[0], percentage: null },
+          { ...account.limits[0], percentage: null, resetAt: null },
           {
             label: 'Weekly limit',
             kind: 'window',
             percentage: 132,
-            percentageMeaning: 'used',
-            resetLabel: '01-03 3:00 PM',
-            resetAt: null,
+            resetAt: new Date('2026-01-03T15:00').toISOString(),
           },
         ],
       },
@@ -296,8 +272,6 @@ describe('usage response boundary', () => {
             label: 'Extra usage',
             kind: 'extra',
             percentage: 49.4,
-            percentageMeaning: 'used',
-            resetLabel: null,
             resetAt: null,
           },
         ],
@@ -318,13 +292,6 @@ test('carries banked resets and rejects malformed ones', () => {
   const value = (banked: unknown) =>
     JSON.stringify({ ...response, account: { ...account, banked } });
 
-  expect(
-    parseProviderUsageResponse(value({ count: 2, expiresLabel: '11-14 3:05 PM' }), request)?.banked,
-  ).toEqual({ count: 2, expiresLabel: '11-14 3:05 PM' });
-  expect(() =>
-    parseProviderUsageResponse(value({ count: 0, expiresLabel: null }), request),
-  ).toThrow();
-  expect(() =>
-    parseProviderUsageResponse(value({ count: 1, expiresLabel: 'soon' }), request),
-  ).toThrow();
+  expect(parseProviderUsageResponse(value({ count: 2 }), request)?.banked).toEqual({ count: 2 });
+  expect(() => parseProviderUsageResponse(value({ count: 0 }), request)).toThrow();
 });

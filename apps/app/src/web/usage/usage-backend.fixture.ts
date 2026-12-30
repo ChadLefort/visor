@@ -21,19 +21,15 @@ const account = (
   banked?: ProviderUsageAccount['banked'],
 ): ProviderUsageAccount => ({
   label,
-  credentialSource: 'pi-oauth',
   status: 'success',
   observedAt: OBSERVED,
-  cacheAgeMs: 0,
   stale: false,
-  limits: limits.map(([limit, percentage, resetLabel, kind = 'window']) => ({
+  limits: limits.map(([limit, percentage, reset, kind = 'window']) => ({
     label: limit,
     kind,
     ...(kind === 'model' ? { model: limit.split(' ')[0] } : {}),
     percentage,
-    percentageMeaning: 'used',
-    resetLabel,
-    resetAt: null,
+    resetAt: reset && new Date(reset).toISOString(),
   })),
   ...(banked ? { banked } : {}),
 });
@@ -47,9 +43,7 @@ const snapshot = (
     state: 'ready',
     providerId,
     family,
-    label: 'Provider account limits',
     observedAt: OBSERVED,
-    cacheAgeMs: 0,
     stale: false,
     account: usage,
   });
@@ -58,8 +52,8 @@ const DAY_MS = 86_400_000;
 
 const anthropic = (() => {
   const plan = account('Anthropic', [
-    ['5-hour limit', 58, '10-16 5:42 PM'],
-    ['Weekly limit', 89.5, '10-19 3:25 PM'],
+    ['5-hour limit', 58, '2026-10-16T17:42'],
+    ['Weekly limit', 89.5, '2026-10-19T15:25'],
     ['Extra usage', 49.4, null, 'extra'],
   ]);
 
@@ -78,9 +72,9 @@ const anthropic = (() => {
 })();
 
 const claudeCode = account('Claude Code', [
-  ['5-hour limit', 58, '10-16 5:42 PM'],
-  ['Weekly limit', 89.5, '10-19 3:25 PM'],
-  ['Fable Weekly limit', 63, '10-20 9:00 AM', 'model'],
+  ['5-hour limit', 58, '2026-10-16T17:42'],
+  ['Weekly limit', 89.5, '2026-10-19T15:25'],
+  ['Fable Weekly limit', 63, '2026-10-20T09:00', 'model'],
   ['Extra usage', 49.4, null, 'extra'],
 ]);
 
@@ -92,14 +86,12 @@ const crowdedAccounts = (): ProviderUsageSnapshot[] => {
   ): ProviderUsageAccount => ({
     ...account(label, []),
     ...(accountName ? { accountName } : {}),
-    limits: limits.map(([limit, percentage, resetLabel, windowMinutes, kind]) => ({
+    limits: limits.map(([limit, percentage, reset, windowMinutes, kind]) => ({
       label: limit,
       kind,
       ...(windowMinutes ? { windowMinutes } : {}),
       percentage,
-      percentageMeaning: 'used',
-      resetLabel,
-      resetAt: null,
+      resetAt: reset && new Date(reset).toISOString(),
       ...(kind === 'extra' ? { amount: { used: 142.08, limit: 750, unit: 'usd' as const } } : {}),
     })),
   });
@@ -109,25 +101,25 @@ const crowdedAccounts = (): ProviderUsageSnapshot[] => {
       'claude-code',
       'claude-code',
       windows('Claude Code', 'someone.with.a.long.name@example.com', [
-        ['Weekly limit', 87, '11-27 6:59 PM', 10_080, 'window'],
-        ['Fable Weekly limit', 5, '11-27 6:59 PM', 10_080, 'window'],
+        ['Weekly limit', 87, '2026-11-27T18:59', 10_080, 'window'],
+        ['Fable Weekly limit', 5, '2026-11-27T18:59', 10_080, 'window'],
       ]),
     ),
     snapshot(
       'anthropic',
       'anthropic',
       windows('Anthropic', 'someone@a-company-with-a-long-name.example.com', [
-        ['Extra usage', 18.9, '12-01 12:00 AM', undefined, 'extra'],
+        ['Extra usage', 18.9, '2026-12-01T00:00', undefined, 'extra'],
       ]),
     ),
     snapshot(
       'antigravity',
       'antigravity',
       windows('Antigravity', undefined, [
-        ['Gemini Weekly limit', 0, '12-01 7:54 PM', 10_080, 'window'],
-        ['Gemini 5-hour limit', 0, '11-25 12:54 AM', 300, 'window'],
-        ['Claude and GPT Weekly limit', 0, '12-01 7:54 PM', 10_080, 'window'],
-        ['Claude and GPT 5-hour limit', 0, '11-25 12:54 AM', 300, 'window'],
+        ['Gemini Weekly limit', 0, '2026-12-01T19:54', 10_080, 'window'],
+        ['Gemini 5-hour limit', 0, '2026-11-25T00:54', 300, 'window'],
+        ['Claude and GPT Weekly limit', 0, '2026-12-01T19:54', 10_080, 'window'],
+        ['Claude and GPT 5-hour limit', 0, '2026-11-25T00:54', 300, 'window'],
       ]),
     ),
   ];
@@ -280,10 +272,8 @@ export const usageBackend = ({
             reason: 'account-not-configured',
             providerId: 'anthropic',
             family: 'anthropic',
-            label: 'Provider account limits',
             account: null,
             observedAt: null,
-            cacheAgeMs: null,
             stale: false,
           }),
         ]
@@ -297,10 +287,10 @@ export const usageBackend = ({
             account(
               'Codex',
               [
-                ['5-hour limit', 32, '10-16 7:26 PM'],
-                ['Weekly limit', 23, '10-21 3:25 PM'],
+                ['5-hour limit', 32, '2026-10-16T19:26'],
+                ['Weekly limit', 23, '2026-10-21T15:25'],
               ],
-              banked ? { count: 2, expiresLabel: '10-30 3:25 PM' } : undefined,
+              banked ? { count: 2 } : undefined,
             ),
           ),
         ];
@@ -309,10 +299,8 @@ export const usageBackend = ({
     state: 'loading',
     providerId: 'openai-codex',
     family: 'openai-codex',
-    label: 'Provider account limits',
     account: null,
     observedAt: null,
-    cacheAgeMs: null,
     stale: false,
   });
 

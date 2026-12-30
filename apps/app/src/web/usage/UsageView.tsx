@@ -193,7 +193,7 @@ const CardSkeleton: FC<CardSkeletonProps> = ({ index, windows, banked, spend, da
             )}
             {banked && (
               <p className="limits-banked" style={wave(base + windows + 1)}>
-                <TextBone text="↻ 2 banked resets · expires Oct 30, 3:25 PM" />
+                <TextBone text="↻ 2 banked resets" />
               </p>
             )}
           </section>

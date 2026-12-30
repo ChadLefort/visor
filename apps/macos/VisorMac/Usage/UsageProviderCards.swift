@@ -106,7 +106,7 @@ private struct UsageCardBone: View {
             }
           }
 
-          if shape.banked { Text("↻ 2 banked resets · expires Oct 30, 3:25 PM").font(.mono(.body)) }
+          if shape.banked { Text("↻ 2 banked resets").font(.mono(.body)) }
         }
       }
       .padding(.horizontal, Space.lg)

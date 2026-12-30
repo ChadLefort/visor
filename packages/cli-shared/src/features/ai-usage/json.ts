@@ -1,7 +1,6 @@
 import type { AiUsageConfig } from '@visor/cli-shared/features/ai-usage/config';
 import { readBounded } from '@visor/shared/bounded-body';
 import {
-  isOwnUsageFamily,
   PROVIDER_USAGE_LABELS,
   PROVIDER_USAGE_MAX_LIMITS,
   PROVIDER_USAGE_MAX_READINGS,
@@ -10,7 +9,6 @@ import {
 import type {
   CliUsageFamily,
   ProviderUsageAccount,
-  ProviderUsageCredentialSource,
   ProviderUsageRequest,
   ProviderUsageResponse,
 } from '@visor/shared/models/provider-usage';
@@ -25,14 +23,9 @@ const toLimit = ({ percentage, ...limit }: UsageLimit) => ({
     typeof percentage === 'number' && Number.isFinite(percentage) && percentage >= 0
       ? percentage
       : null,
-  percentageMeaning: 'used' as const,
 });
 
-const toAccount = (
-  family: CliUsageFamily,
-  source: ProviderUsageCredentialSource,
-  result: ProviderResult,
-): ProviderUsageAccount => {
+const toAccount = (family: CliUsageFamily, result: ProviderResult): ProviderUsageAccount => {
   if (result.limits.length > PROVIDER_USAGE_MAX_LIMITS) throw new Error('Limit count exceeded');
 
   const readings = result.status === 'success' ? (result.readings ?? []) : [];
@@ -41,7 +34,6 @@ const toAccount = (
 
   return {
     label: PROVIDER_USAGE_LABELS[family],
-    credentialSource: source,
     status: result.status,
     ...(result.status === 'error'
       ? { errorCode: result.signInRequired ? 'SIGN_IN_REQUIRED' : 'USAGE_UNAVAILABLE' }
@@ -51,7 +43,6 @@ const toAccount = (
       : {}),
     ...(result.accountName ? { accountName: result.accountName } : {}),
     observedAt: new Date().toISOString(),
-    cacheAgeMs: 0,
     stale: false,
     ...(result.status === 'success' && result.banked ? { banked: result.banked } : {}),
     limits: result.status === 'success' ? result.limits.map(toLimit) : [],
@@ -72,20 +63,13 @@ export const queryUsageJson = async (
     return { protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION, ok: true, family, account: null };
   }
 
-  let source: ProviderUsageCredentialSource = isOwnUsageFamily(family) ? 'unknown' : 'pi';
-
-  const result = await USAGE_READERS[family].read({
-    ...rest,
-    onSource: (value) => {
-      source = value;
-    },
-  });
+  const result = await USAGE_READERS[family].read(rest);
 
   return {
     protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION,
     ok: true,
     family,
-    account: result && toAccount(family, source, result),
+    account: result && toAccount(family, result),
   };
 };
 

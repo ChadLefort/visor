@@ -16,7 +16,7 @@ import type { ProviderUsageErrorReason } from '@visor/shared/models/provider-usa
 import { readOwnedJson } from '@visor/shared/profile/owned-json.node';
 import { z } from 'zod';
 
-import { resetOf } from '../formatting';
+import { resetAtOf } from '../formatting';
 import type { UsageFetch, UsageRequestOptions } from '../request';
 import { createProviderErrorResult, piUsageProvider } from '../results';
 import type { ProviderResult } from '../types';
@@ -132,7 +132,7 @@ const copilotOrganizationResult = (
         label: 'Included credits',
         kind: 'credits',
         percentage: limit ? usageShare((used / limit) * 100) : null,
-        ...resetOf(reset),
+        resetAt: resetAtOf(reset),
         amount: { used: Math.round(used), ...(limit ? { limit } : {}), unit: 'count' },
       },
     ],

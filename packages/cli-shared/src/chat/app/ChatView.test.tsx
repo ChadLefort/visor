@@ -125,7 +125,7 @@ test('a limit in the status line opens the account limits, without the context',
   const observedAt = new Date().toISOString();
   const { agent } = conversationFixture();
 
-  const seen = { observedAt, cacheAgeMs: 0, stale: false };
+  const seen = { observedAt, stale: false };
 
   const { click, sees, frame } = await openConversation({
     agent: {
@@ -135,19 +135,15 @@ test('a limit in the status line opens the account limits, without the context',
         state: 'ready',
         providerId: 'anthropic',
         family: 'anthropic',
-        label: 'Provider account limits',
         account: {
           ...seen,
           label: 'Anthropic',
-          credentialSource: 'pi-oauth',
           status: 'success',
           limits: [
             {
               label: 'Weekly limit',
               kind: 'window',
               percentage: 62,
-              percentageMeaning: 'used',
-              resetLabel: null,
               resetAt: null,
               amount: { used: 31, limit: 50, unit: 'usd' },
             },

@@ -6,50 +6,35 @@ import type {
   ProviderUsageRead,
 } from './provider-usage';
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const MONTH_DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-
 export const windowLabel = (label: string) => label.replace(/ (limit|window)$/i, '');
 
-const usageResetDate = (value: string | null) => {
-  const match = /^(\d{2})-(\d{2}) (\d{1,2}):(\d{2}) ([AP]M)$/.exec(value ?? '');
+const dayText = (date: Date) =>
+  date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
-  if (!match) return undefined;
-
-  const monthIndex = Number(match[1]) - 1;
-  const month = MONTHS[monthIndex];
-  const maximumDay = MONTH_DAYS[monthIndex] ?? 0;
-  const day = Number(match[2]);
-  const hour = Number(match[3]);
-  const minute = Number(match[4]);
-
-  if (!month || day < 1 || day > maximumDay || hour < 1 || hour > 12 || minute > 59) {
-    return undefined;
-  }
-
-  return `${month} ${day}, ${hour}:${match[4]} ${match[5]}`;
-};
+const timeText = (date: Date) =>
+  date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 
 /**
  * When a limit resets, like `↻ Nov 7, 5:00 AM`. Extra usage is monthly paid credits that providers
  * give no reset for, but it renews on the 1st. Nothing when it isn't known.
  */
 export const limitResetText = (
-  limit: { kind: ProviderUsageLimitKind; resetLabel: string | null },
+  limit: { kind: ProviderUsageLimitKind; resetAt: string | null },
   now = new Date(),
 ) => {
-  const date = usageResetDate(limit.resetLabel);
+  if (limit.resetAt) {
+    const reset = new Date(limit.resetAt);
 
-  if (date) return `↻ ${date}`;
+    return `↻ ${dayText(reset)}, ${timeText(reset)}`;
+  }
 
-  return limit.kind === 'extra' ? `↻ ${MONTHS[(now.getMonth() + 1) % 12]} 1` : undefined;
+  return limit.kind === 'extra'
+    ? `↻ ${dayText(new Date(now.getFullYear(), now.getMonth() + 1, 1))}`
+    : undefined;
 };
 
-export const bankedLabel = ({ count, expiresLabel }: ProviderUsageBanked) => {
-  const expires = usageResetDate(expiresLabel);
-
-  return `↻ ${count} banked ${count === 1 ? 'reset' : 'resets'}${expires ? ` · expires ${expires}` : ''}`;
-};
+export const bankedLabel = ({ count }: ProviderUsageBanked) =>
+  `↻ ${count} banked ${count === 1 ? 'reset' : 'resets'}`;
 
 const ageText = (minutes: number) => {
   if (minutes < 60) return `${minutes} min ago`;

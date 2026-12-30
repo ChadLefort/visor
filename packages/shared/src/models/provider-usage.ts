@@ -75,15 +75,6 @@ export const usageWindowKind = ({
 
 const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 
-export const PROVIDER_USAGE_RESET_LABEL = /^\d{2}-\d{2} \d{1,2}:\d{2} [AP]M$/;
-
-export const usageResetLabel = (date: Date) => {
-  const pad = (value: number) => String(value).padStart(2, '0');
-  const hours = date.getHours();
-
-  return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${hours % 12 || 12}:${pad(date.getMinutes())} ${hours >= 12 ? 'PM' : 'AM'}`;
-};
-
 export const PROVIDER_USAGE_LABELS = {
   anthropic: 'Anthropic',
   'claude-code': 'Claude Code',
@@ -100,23 +91,10 @@ export const PROVIDER_USAGE_LABELS = {
 
 export const PROVIDER_USAGE_MAX_LIMITS = 32;
 
-export const PROVIDER_USAGE_CREDENTIAL_SOURCES = [
-  'pi-oauth',
-  'claude-code',
-  'pi',
-  'github-cli',
-  'unknown',
-] as const;
-
-export type ProviderUsageCredentialSource = (typeof PROVIDER_USAGE_CREDENTIAL_SOURCES)[number];
-
 const TimestampSchema = z.string().check(z.regex(TIMESTAMP), z.refine(isDateString));
-
-const AgeSchema = z.int().check(z.gte(0));
 
 export const ProviderUsageBankedSchema = z.object({
   count: z.int().check(z.gt(0)),
-  expiresLabel: z.nullable(z.string().check(z.regex(PROVIDER_USAGE_RESET_LABEL))),
 });
 
 export type ProviderUsageBanked = z.infer<typeof ProviderUsageBankedSchema>;
@@ -168,8 +146,6 @@ const LimitSchema = z.object({
   covers: z.optional(z.array(TextSchema).check(z.maxLength(8))),
   windowMinutes: z.optional(WindowMinutesSchema),
   percentage: z.nullable(z.number().check(z.gte(0))),
-  percentageMeaning: z.literal('used'),
-  resetLabel: z.nullable(z.string().check(z.regex(PROVIDER_USAGE_RESET_LABEL))),
   resetAt: z.nullable(TimestampSchema),
   amount: z.optional(LimitAmountSchema),
 });
@@ -230,13 +206,11 @@ export const PROVIDER_USAGE_MAX_READINGS = 16;
 
 export const ProviderUsageAccountSchema = z.object({
   label: z.enum(Object.values(PROVIDER_USAGE_LABELS)),
-  credentialSource: z.enum(PROVIDER_USAGE_CREDENTIAL_SOURCES),
   status: z.enum(['success', 'error', 'not-configured']),
   errorCode: z.optional(z.enum(['USAGE_UNAVAILABLE', 'SIGN_IN_REQUIRED'])),
   errorReason: z.optional(z.enum(PROVIDER_USAGE_ERROR_REASONS)),
   accountName: z.optional(TextSchema),
   observedAt: TimestampSchema,
-  cacheAgeMs: AgeSchema,
   stale: z.boolean(),
   limits: z.array(LimitSchema).check(z.maxLength(PROVIDER_USAGE_MAX_LIMITS)),
   readings: z.optional(z.array(ReadingSchema).check(z.maxLength(PROVIDER_USAGE_MAX_READINGS))),
@@ -280,7 +254,7 @@ export const CopilotUsageChoiceSchema = z.strictObject({
   organization: z.nullable(GithubLoginSchema),
 });
 
-export const PROVIDER_USAGE_PROTOCOL_VERSION = 4;
+export const PROVIDER_USAGE_PROTOCOL_VERSION = 5;
 
 export const ProviderUsageRequestSchema = z.strictObject({
   protocolVersion: z.literal(PROVIDER_USAGE_PROTOCOL_VERSION),
@@ -355,10 +329,8 @@ const ProviderUsageStateSchema = z.object({
   cliPath: z.optional(z.string().check(z.maxLength(4096))),
   providerId: z.nullable(ProviderIdSchema),
   family: z.nullable(z.enum(PROVIDER_USAGE_FAMILIES)),
-  label: z.literal('Provider account limits'),
   account: z.nullable(ProviderUsageAccountSchema),
   observedAt: z.nullable(TimestampSchema),
-  cacheAgeMs: z.nullable(AgeSchema),
   stale: z.boolean(),
 });
 

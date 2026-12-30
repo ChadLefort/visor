@@ -588,7 +588,6 @@ public struct ProviderUsage: Decodable, Sendable, Hashable {
 
   public struct Banked: Decodable, Sendable, Hashable {
     public let count: Int
-    public let expiresLabel: String?
   }
 
   public struct Reading: Decodable, Sendable, Hashable {

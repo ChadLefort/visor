@@ -115,7 +115,6 @@ describe('read-only usage JSON', () => {
       expect(auth.runCapture).not.toHaveBeenCalled();
 
       if (result.account) {
-        expect(result.account.cacheAgeMs).toBe(0);
         expect(result.account.stale).toBe(false);
         expect(result.account.status).toBe(scenario === 'signed-in' ? 'success' : 'error');
       }
@@ -153,7 +152,6 @@ describe('read-only usage JSON', () => {
                 label: 'Key limit',
                 kind: 'credits',
                 percentage: 60,
-                resetLabel: null,
                 resetAt: null,
                 amount: { used: 6, remaining: 4, limit: 10, unit: 'usd' },
               },
@@ -161,7 +159,6 @@ describe('read-only usage JSON', () => {
                 label: '5-hour limit',
                 kind: 'window',
                 percentage: 25,
-                resetLabel: '01-02 3:00 PM',
                 resetAt: new Date(1_900_000_000_000).toISOString(),
               },
             ],
@@ -181,7 +178,6 @@ describe('read-only usage JSON', () => {
     });
     expect(result.account).toMatchObject({
       label: 'OpenRouter',
-      credentialSource: 'pi',
       status: 'success',
       readings: [{ label: 'Usage this month', value: 6, unit: 'usd' }],
     });
@@ -190,8 +186,6 @@ describe('read-only usage JSON', () => {
         label: 'Key limit',
         kind: 'credits',
         percentage: 60,
-        percentageMeaning: 'used',
-        resetLabel: null,
         resetAt: null,
         amount: { used: 6, remaining: 4, limit: 10, unit: 'usd' },
       },
@@ -199,8 +193,6 @@ describe('read-only usage JSON', () => {
         label: '5-hour limit',
         kind: 'window',
         percentage: 25,
-        percentageMeaning: 'used',
-        resetLabel: '01-02 3:00 PM',
         resetAt: new Date(1_900_000_000_000).toISOString(),
       },
     ]);
@@ -240,17 +232,15 @@ describe('read-only usage JSON', () => {
       family: 'openai-codex',
       name: 'Codex',
       status: 'success',
-      limits: [
-        { label: 'Weekly limit', kind: 'window', percentage: 10, resetLabel: null, resetAt: null },
-      ],
-      banked: { count: 2, expiresLabel: null },
+      limits: [{ label: 'Weekly limit', kind: 'window', percentage: 10, resetAt: null }],
+      banked: { count: 2 },
     });
 
     const result = await queryUsageJson(request('openai-codex'), { signal: signal() });
 
     if (!result.ok) throw new Error('Expected result');
 
-    expect(result.account?.banked).toEqual({ count: 2, expiresLabel: null });
+    expect(result.account?.banked).toEqual({ count: 2 });
   });
 
   it("puts extra usage's spend beside the plan windows", async () => {
@@ -337,10 +327,9 @@ describe('read-only usage JSON', () => {
 
     if (!anthropic.ok || !claudeCode.ok) throw new Error('Expected result');
 
-    expect(anthropic.account).toMatchObject({ label: 'Anthropic', credentialSource: 'pi-oauth' });
+    expect(anthropic.account).toMatchObject({ label: 'Anthropic' });
     expect(claudeCode.account).toMatchObject({
       label: 'Claude Code',
-      credentialSource: 'claude-code',
     });
     expect(
       fetch.mock.calls
@@ -377,7 +366,7 @@ describe('read-only usage JSON', () => {
       ['Opus Weekly limit', 'model', 7],
     ]);
     expect(result.account?.limits[1]?.model).toBe('Fable');
-    expect(result.account?.limits[1]?.resetLabel).toEqual(expect.any(String));
+    expect(result.account?.limits[1]?.resetAt).toBe('2026-10-28T00:00:00.000Z');
     expect(result.account).not.toHaveProperty('banked');
   });
 
@@ -399,7 +388,7 @@ describe('read-only usage JSON', () => {
 
       if (!result.ok) throw new Error('Expected result');
 
-      expect(result.account).toMatchObject({ credentialSource: 'claude-code', status: 'success' });
+      expect(result.account).toMatchObject({ label: 'Claude Code', status: 'success' });
       expect(
         fetch.mock.calls.map(([, init]) => new Headers(init?.headers).get('Authorization')),
       ).toEqual(['Bearer secret-access']);
@@ -424,7 +413,7 @@ describe('read-only usage JSON', () => {
 
     if (!anthropic.ok) throw new Error('Expected result');
 
-    expect(anthropic.account?.credentialSource).toBe('pi-oauth');
+    expect(anthropic.account?.label).toBe('Anthropic');
 
     const claudeCode = await queryUsageJson(request('claude-code'), {
       signal: signal(),
@@ -447,7 +436,7 @@ describe('read-only usage JSON', () => {
 
     if (!switchedOn.ok) throw new Error('Expected result');
 
-    expect(switchedOn.account?.credentialSource).toBe('claude-code');
+    expect(switchedOn.account?.label).toBe('Claude Code');
   });
 
   it('does not synthesize an Anthropic reset date for missing data', async () => {
@@ -464,7 +453,6 @@ describe('read-only usage JSON', () => {
 
     expect(anthropic.account?.limits[0]).toMatchObject({
       label: 'Extra usage',
-      resetLabel: null,
       resetAt: null,
     });
   });

@@ -148,7 +148,6 @@ it("shows a model's own weekly window, such as Fable's, right after the weekly o
     ['Fable Weekly limit', 63.3],
     ['Extra usage', 5],
   ]);
-  expect(result?.limits[2]?.resetLabel).toMatch(/^\d{2}-\d{2} \d{1,2}:\d{2} [AP]M$/);
   expect(result?.limits[2]?.resetAt).toBe(new Date(scoped('Fable', 0).resets_at).toISOString());
 });
 

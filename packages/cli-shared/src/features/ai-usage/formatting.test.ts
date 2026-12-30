@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 
 import { currentColors } from '@visor/cli-shared/theme/colors';
 
-import { getUsageColor, resetOf } from './formatting';
+import { getUsageColor, resetAtOf } from './formatting';
 
 describe('getUsageColor', () => {
   const hex = currentColors();
@@ -18,24 +18,17 @@ describe('getUsageColor', () => {
   });
 });
 
-describe('resetOf', () => {
-  const evening = new Date(2024, 0, 15, 21, 30);
+describe('resetAtOf', () => {
+  it('reads Unix milliseconds and ISO strings alike', () => {
+    const at = '2024-01-15T21:30:00.000Z';
 
-  it('reads Unix milliseconds and ISO strings alike, as a label and a timestamp', () => {
-    const reset = { resetLabel: '01-15 9:30 PM', resetAt: evening.toISOString() };
-
-    expect(resetOf(evening.getTime())).toEqual(reset);
-    expect(resetOf(evening.toISOString())).toEqual(reset);
+    expect(resetAtOf(Date.parse(at))).toBe(at);
+    expect(resetAtOf('2024-01-15T21:30:00Z')).toBe(at);
   });
 
-  it('prints midnight and noon as 12', () => {
-    expect(resetOf(new Date(2024, 5, 3, 0, 15).getTime()).resetLabel).toBe('06-03 12:15 AM');
-    expect(resetOf(new Date(2024, 11, 25, 12, 5).getTime()).resetLabel).toBe('12-25 12:05 PM');
-  });
-
-  it('gives neither for no date or one it cannot read', () => {
+  it('gives nothing for no date or one it cannot read', () => {
     for (const raw of [null, undefined, 'null', 'N/A', '', 'not-a-date']) {
-      expect(resetOf(raw)).toEqual({ resetLabel: null, resetAt: null });
+      expect(resetAtOf(raw)).toBeNull();
     }
   });
 });

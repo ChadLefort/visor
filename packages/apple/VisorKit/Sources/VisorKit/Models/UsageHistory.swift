@@ -203,24 +203,5 @@ extension ProviderUsage.Limit {
 }
 
 extension ProviderUsage.Banked {
-  public var label: String {
-    let resets = count == 1 ? "reset" : "resets"
-    let expires = expiresLabel.flatMap(Self.date).map { " · expires \($0)" } ?? ""
-
-    return "↻ \(count) banked \(resets)\(expires)"
-  }
-
-  private static func date(_ label: String) -> String? {
-    guard let match = label.wholeMatch(of: /(\d{2})-(\d{2}) (\d{1,2}):(\d{2}) ([AP]M)/),
-      let month = Int(match.1), (1...12).contains(month)
-    else { return nil }
-
-    var calendar = Calendar(identifier: .gregorian)
-
-    calendar.locale = Locale(identifier: "en_US")
-
-    let name = calendar.shortMonthSymbols[month - 1]
-
-    return "\(name) \(Int(match.2) ?? 0), \(match.3):\(match.4) \(match.5)"
-  }
+  public var label: String { "↻ \(count) banked \(count == 1 ? "reset" : "resets")" }
 }

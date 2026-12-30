@@ -5,7 +5,7 @@ import { measureServer, recordEvents, settle } from './server';
 afterEach(() => mock.restore());
 
 it('counts text tails beside agent metadata as reply traffic', async () => {
-  const refresh = { revision: 1, set: { agent: { cacheAgeMs: 1 } } };
+  const refresh = { revision: 1, set: { agent: { fast: true } } };
   const tail = { ...refresh, revision: 2, text: [['partial', 0, 'Hello']] };
   const block = (value: unknown) => `event: patch\ndata: ${JSON.stringify(value)}\n\n`;
 
