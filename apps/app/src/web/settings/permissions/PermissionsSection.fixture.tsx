@@ -43,7 +43,6 @@ window.visorDesktop = fakeDesktopBridge({
   notify: () => true,
   dismissNotification: () => {},
   onNavigate: () => () => {},
-  onMenu: () => () => {},
   notificationPermission: async () => {
     count('statusReads');
 

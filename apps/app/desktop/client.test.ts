@@ -155,14 +155,10 @@ test('failed backend drain stays visible, attached, and does not quit', async ()
 
   const host: DesktopHost = {
     createWindow: () => ({
-      setFullScreen: () => {},
-      isFullScreen: () => false,
       setInstances: () => {},
     }),
     onBeforeQuit: () => {},
     onQuit: () => {},
-    onEscape: () => {},
-    onToggleFullScreen: () => {},
     onStopBackend: (callback) => {
       stop = callback;
     },

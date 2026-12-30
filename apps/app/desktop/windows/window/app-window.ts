@@ -99,8 +99,6 @@ const pageInteractions = (
       windowLook: () => DEFAULT_WINDOW_LOOK,
       setWindowLook: nothing,
       placeButtons: nothing,
-      setMenuKeys: nothing,
-      setMenuViews: nothing,
       clearBrowser: nothing,
       chooseFolder: async () => undefined,
       paneHost: async () => undefined,
@@ -200,7 +198,7 @@ export const openAppWindow = async (options: AppWindowOptions) => {
   const tokens = { home: token(), switching: token() };
   const controlsToken = token();
   const page = await appPage(connection, tokens);
-  const preferences = await readEditorPreferences(userData, 'vscode');
+  const preferences = await readEditorPreferences(userData);
 
   const window = openWindow({
     ...page,

@@ -2,10 +2,12 @@ import { expect } from 'bun:test';
 
 import { waitFor } from '@testing-library/react';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { VIEWS } from '@visor/shared/navigation/views';
 import type { RenderOptions } from '@visor/testing/render.fixture';
 
 import type { DesktopBrowserBridge } from '~/desktop/interactions';
 import { renderWebComponent } from '~/web/testing/render.fixture';
+import { useViews } from '~/web/views/useViews';
 
 import {
   settingsDashboard,
@@ -15,20 +17,34 @@ import {
   settingsRoutes,
 } from './Settings.fixture';
 
+const SettingsWithViews = () => {
+  const { shown } = useViews();
+
+  return (
+    <>
+      <SettingsRoot />
+      <output
+        hidden
+        data-shown-views={VIEWS.filter(shown)
+          .map(({ id }) => id)
+          .join(' ')}
+      />
+    </>
+  );
+};
+
 export const renderSettings = async (
   at: string,
   handleRequest: RenderOptions['handleRequest'],
   dashboard: Dashboard = settingsDashboard,
   desktop: Partial<DesktopBrowserBridge> = {},
 ) => {
-  const { menu, bridge } = settingsDesktop();
-
-  const view = await renderWebComponent(<SettingsRoot />, {
+  const view = await renderWebComponent(<SettingsWithViews />, {
     route: at,
     routes: settingsRoutes,
     queryClient: settingsQueryClient(),
     dashboard,
-    desktop: { ...bridge, ...desktop },
+    desktop: { ...settingsDesktop(), ...desktop },
     handleRequest,
   });
 
@@ -41,6 +57,8 @@ export const renderSettings = async (
 
     return found;
   };
+
+  const shownViews = () => element('[data-shown-views]').dataset.shownViews?.split(' ') ?? [];
 
   const byText = (selector: string, text: string) => {
     const found = [...document.querySelectorAll<HTMLElement>(selector)].find((each) =>
@@ -58,5 +76,5 @@ export const renderSettings = async (
   const atPath = (pathname: string) =>
     waitFor(() => expect(view.router.state.location.pathname).toBe(pathname));
 
-  return { ...view, menu, path, element, byText, clickText, atPath };
+  return { ...view, shownViews, path, element, byText, clickText, atPath };
 };

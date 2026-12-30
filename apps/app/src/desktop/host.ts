@@ -55,8 +55,6 @@ export type DesktopLaunch = {
 };
 
 export type DesktopWindow = {
-  setFullScreen: (enabled: boolean) => void;
-  isFullScreen: () => boolean;
   setInstances: (instances: readonly DesktopInstance[]) => void;
 };
 
@@ -86,8 +84,6 @@ export type DesktopHost = {
   onQuit: (callback: () => void) => void;
   onStopBackend?: (callback: (restart?: boolean) => Promise<void>) => void;
   relaunch?: () => void;
-  onEscape: (callback: () => void) => void;
-  onToggleFullScreen: (callback: () => void) => void;
   quit: () => void;
   reportShutdownFailure: () => void;
 };
@@ -234,9 +230,6 @@ export const attachDesktopHost = (launch: DesktopLaunch, host: DesktopHost) => {
       ),
     () => {},
   );
-
-  host.onEscape(() => window.setFullScreen(false));
-  host.onToggleFullScreen(() => window.setFullScreen(!window.isFullScreen()));
 
   return { lifecycle };
 };

@@ -9,7 +9,6 @@ import {
   keyActions,
   keyLabelOf,
   keysOf,
-  menuAccelerator,
   parseKeybindings,
   parseSequence,
 } from './keybindings';
@@ -108,12 +107,6 @@ test('the defaults clash nowhere, and are keys their actions can take', () => {
       expect([action, key, bindingProblem(action, key)]).toEqual([action, key, undefined]);
     }
   }
-});
-
-test('menu keys become native accelerators', () => {
-  expect(menuAccelerator('Mod+1')).toBe('Command+1');
-  expect(menuAccelerator('Mod+Shift+n')).toBe('Shift+Command+n');
-  expect(menuAccelerator('Ctrl+Alt+,')).toBe('Option+Control+,');
 });
 
 test('LazyVim’s leader keys each run a real app shortcut, and every default is a key it can take', () => {

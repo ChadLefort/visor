@@ -1,12 +1,10 @@
 import type { WindowLook } from '@visor/shared/appearance/window-look';
 import type { Instance } from '@visor/shared/link/instances';
-import type { ViewId } from '@visor/shared/navigation/views';
 import { isNoticePath } from '@visor/shared/notifications/notices';
 import * as z from 'zod/mini';
 
 import type { LaunchColors } from './launch-colors-schema';
 import type { MacPermissionAction } from './mac-permissions';
-import type { DesktopMenuAction, MenuKeys } from './menu';
 
 const text = (max: number) => z.string().check(z.minLength(1), z.maxLength(max));
 
@@ -81,10 +79,7 @@ export type DesktopBrowserBridge = {
   macPermission?: (action: MacPermissionAction) => Promise<void>;
   onNavigate: (listener: (target: DesktopNavigationTarget) => void) => () => void;
   onNoticesDone?: (listener: (ids: string[]) => void) => () => void;
-  onMenu: (listener: (action: DesktopMenuAction) => void) => () => void;
   placeButtons: (spot: DesktopFrameButtons) => void;
-  setMenuKeys: (keys: MenuKeys) => void;
-  setMenuViews: (views: ViewId[]) => void;
   requestWindowLook: () => void;
   onWindowLook: (listener: (look: WindowLook) => void) => () => void;
   setWindowLook?: (look: WindowLook) => void;

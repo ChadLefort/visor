@@ -79,9 +79,9 @@ export const APP_ICON = pwaIconPath(192);
 export const NOTIFICATION_ICON = '/pwa/notification-icon.png';
 
 export const SHELL_COMMANDS = {
-  palette: { id: 'palette', menuLabel: 'Command Menu' },
-  sidebar: { id: 'sidebar', menuLabel: 'Toggle Sidebar' },
-  terminal: { id: 'terminal', menuLabel: 'Toggle Terminal' },
-  details: { id: 'details', menuLabel: 'Toggle Run Details' },
-  focus: { id: 'focus', menuLabel: 'Focus Conversation' },
+  palette: { id: 'palette' },
+  sidebar: { id: 'sidebar' },
+  terminal: { id: 'terminal' },
+  details: { id: 'details' },
+  focus: { id: 'focus' },
 } as const;

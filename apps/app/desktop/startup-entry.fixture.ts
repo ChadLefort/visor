@@ -41,14 +41,10 @@ export const startDesktopClient = async (
 
 export const createElectrobunHost = (): DesktopHost => ({
   createWindow: () => ({
-    setFullScreen: () => {},
-    isFullScreen: () => true,
     setInstances: () => {},
   }),
   onBeforeQuit: () => {},
   onQuit: () => {},
-  onEscape: () => {},
-  onToggleFullScreen: () => {},
   quit: () => {
     throw new Error('Fixture must not quit a native process.');
   },

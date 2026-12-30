@@ -6,15 +6,7 @@ import { dirname, join } from 'node:path';
 
 import { DEFAULT_WINDOW_LOOK } from '@visor/shared/appearance/window-look';
 import { APP_NAME } from '@visor/shared/build/desktop-runtime';
-import type { ViewId } from '@visor/shared/navigation/views';
-import Electrobun, {
-  ApplicationMenu,
-  BrowserView,
-  BrowserWindow,
-  Screen,
-  Session,
-  Utils,
-} from 'electrobun/main';
+import Electrobun, { BrowserView, BrowserWindow, Screen, Session, Utils } from 'electrobun/main';
 
 import { createEditorHost } from '../src/desktop/editor-host';
 import { installedEditors, launchEditor } from '../src/desktop/editor-launch';
@@ -22,9 +14,7 @@ import { desktopEditorPreload } from '../src/desktop/editor-preload';
 import type { DesktopHost } from '../src/desktop/host';
 import type { DesktopBridgeTokens } from '../src/desktop/host-bridge';
 import { createDesktopInteractions } from '../src/desktop/interaction-host';
-import { desktopInteractionPreload, desktopMenuDelivery } from '../src/desktop/interaction-preload';
-import { desktopMenu, HOST_ACTIONS, menuAction, menuHelp, menuInstance } from '../src/desktop/menu';
-import type { DesktopMenuAction, MenuKeys } from '../src/desktop/menu';
+import { desktopInteractionPreload } from '../src/desktop/interaction-preload';
 import { eventData, newWindowUrl } from '../src/desktop/native-event';
 import {
   launchNavigationRules,
@@ -62,33 +52,13 @@ export const reportDesktopStartupFailure = async (failure: StartupFailure) => {
 
 type HostState = {
   quit: () => void;
-  menu: (action: DesktopMenuAction) => void;
-  switchTo: (url: string) => void;
   instances: WindowOptions['instances'];
-  escape: () => void;
-  toggle: () => void;
-  travel: (direction: 'back' | 'forward') => void;
   stopBackend: (restart: boolean) => Promise<void>;
   confirmingStop: boolean;
   allowNativeClose: boolean;
-  hide: () => void;
 };
 
 type WindowOptions = Parameters<DesktopHost['createWindow']>[0];
-
-let menuKeys: MenuKeys = {};
-let menuViews: ViewId[] | undefined;
-let lastMenuSignature: string | undefined;
-
-const setVisorMenu = (instances?: WindowOptions['instances']) => {
-  const menu = desktopMenu(instances, menuKeys, menuViews);
-  const signature = JSON.stringify(menu);
-
-  if (signature === lastMenuSignature) return;
-
-  lastMenuSignature = signature;
-  ApplicationMenu.setApplicationMenu(menu);
-};
 
 const STOP_PROMPTS = {
   stop: {
@@ -134,44 +104,6 @@ const confirmStopBackend = (state: HostState, restart = false) => {
     .finally(() => {
       state.confirmingStop = false;
     });
-};
-
-const handleMenuAction = (state: HostState, action: unknown) => {
-  if (action === HOST_ACTIONS.quit) {
-    state.quit();
-  }
-
-  if (action === HOST_ACTIONS.close) {
-    state.hide();
-  }
-
-  if (action === HOST_ACTIONS.stopBackend || action === HOST_ACTIONS.restartBackend) {
-    confirmStopBackend(state, action === HOST_ACTIONS.restartBackend);
-  }
-
-  if (action === HOST_ACTIONS.fullscreen) {
-    state.toggle();
-  }
-
-  if (action === HOST_ACTIONS.exitFullscreen) {
-    state.escape();
-  }
-
-  if (action === HOST_ACTIONS.back || action === HOST_ACTIONS.forward) {
-    state.travel(action === HOST_ACTIONS.back ? 'back' : 'forward');
-  }
-
-  const forPage = menuAction(action);
-
-  if (forPage) state.menu(forPage);
-
-  const instance = menuInstance(action, state.instances);
-
-  if (instance) state.switchTo(instance.url);
-
-  const help = menuHelp(action);
-
-  if (help) Utils.openExternal(help);
 };
 
 const openVisorWindow = ({ origin, instances, launchPage }: WindowOptions, preload: string) =>
@@ -242,14 +174,6 @@ const interactionAdapter = (state: HostState, window: HostWindow) => ({
   },
   stopBackend: () => confirmStopBackend(state),
   quit: () => state.quit(),
-  setMenuKeys: (keys: MenuKeys) => {
-    menuKeys = keys;
-    setVisorMenu(state.instances);
-  },
-  setMenuViews: (views: ViewId[]) => {
-    menuViews = views;
-    setVisorMenu(state.instances);
-  },
   clearBrowser: (partition: string) => Session.fromPartition(partition).clearStorageData('all'),
 });
 
@@ -326,8 +250,7 @@ const loadWithSession = (
     } else launchShown();
   };
 
-  // oxlint-disable-next-line visor/comments -- WebKitGTK runs preloads in an isolated world without __electrobunSendToHost
-  // WebKitGTK's preload runs without __electrobunSendToHost, so the host injects it on commit.
+  // oxlint-disable-next-line visor/comments -- WebKitGTK runs preloads in an isolated world without __electrobunSendToHost, so the host injects it on commit
   view.on('did-commit-navigation', (event) => {
     if (!current()) return;
 
@@ -425,7 +348,6 @@ const followInstances =
   ) =>
   (instances: WindowOptions['instances']) => {
     state.instances = instances;
-    setVisorMenu(instances);
     void opened.then(
       () => setRules(appRules(origin, listed)),
       () => {},
@@ -518,12 +440,6 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
     },
   });
 
-  state.hide = () => window.hide();
-  state.menu = (action) => run(desktopMenuDelivery(action));
-  state.switchTo = interactions.switchTo;
-  setVisorMenu(state.instances);
-  state.travel = (direction) => run(`history.${direction}()`);
-
   const hostMessageEvent = `host-message-${view.id}`;
   let editorPreferences = options.editorPreferences;
 
@@ -579,8 +495,6 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
   guardNativeClose(state, window);
 
   return {
-    setFullScreen: (enabled: boolean) => window.setFullScreen(enabled),
-    isFullScreen: () => window.isFullScreen(),
     setInstances: followInstances(
       state,
       options,
@@ -648,22 +562,11 @@ const reportShutdownFailure = () => {
 export const createElectrobunHost = (): DesktopHost => {
   const state: HostState = {
     quit: () => {},
-    menu: (_action) => {},
-    switchTo: (_url) => {},
     instances: [],
-    escape: () => {},
-    toggle: () => {},
-    travel: (_direction) => {},
     stopBackend: async (_restart) => {},
     confirmingStop: false,
     allowNativeClose: false,
-    hide: () => {},
   };
-
-  setVisorMenu();
-  ApplicationMenu.on('application-menu-clicked', (event) => {
-    handleMenuAction(state, eventData(event)?.action);
-  });
 
   return {
     createWindow: (options) => createHostWindow(state, options),
@@ -675,12 +578,6 @@ export const createElectrobunHost = (): DesktopHost => {
     },
     onStopBackend: (callback) => {
       state.stopBackend = callback;
-    },
-    onEscape: (callback) => {
-      state.escape = callback;
-    },
-    onToggleFullScreen: (callback) => {
-      state.toggle = callback;
     },
     quit: () => quitNatively(state),
     relaunch,

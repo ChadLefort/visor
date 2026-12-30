@@ -210,30 +210,16 @@ test('claim is private, consumed before awaiting, and rejected during shutdown',
 
 type FakeHostState = {
   beforeQuit: (event: { response?: { allow: boolean } }) => void;
-  escape: () => void;
-  toggle: () => void;
-  fullscreen: boolean;
 };
 
 const fakeHost = (calls: string[], state: FakeHostState): DesktopHost => ({
   createWindow: () => ({
-    setFullScreen: (enabled) => {
-      state.fullscreen = enabled;
-      calls.push(`fullscreen:${enabled}`);
-    },
-    isFullScreen: () => state.fullscreen,
     setInstances: () => {},
   }),
   onBeforeQuit: (handler) => {
     state.beforeQuit = handler;
   },
   onQuit: () => {},
-  onEscape: (handler) => {
-    state.escape = handler;
-  },
-  onToggleFullScreen: (handler) => {
-    state.toggle = handler;
-  },
   quit: () => {
     const event = {};
 
@@ -263,26 +249,17 @@ const fakeApplication = (calls: string[]) =>
     },
   });
 
-test('fake host supports native Escape, fullscreen menu and cancelled quit', async () => {
+test('a native quit is held until the app has closed', async () => {
   const calls: string[] = [];
 
-  const state: FakeHostState = {
-    beforeQuit: () => {},
-    escape: () => {},
-    toggle: () => {},
-    fullscreen: false,
-  };
+  const state: FakeHostState = { beforeQuit: () => {} };
 
   const application = Promise.resolve(fakeApplication(calls));
   const desktop = attachDesktopHost({ setup: fakeSetup, application }, fakeHost(calls, state));
 
   await application;
 
-  expect(state.fullscreen).toBe(false);
   expect(calls).toEqual([]);
-  state.escape();
-  state.toggle();
-  expect(calls).toEqual(['fullscreen:false', 'fullscreen:true']);
 
   const event = {};
 
@@ -298,12 +275,7 @@ test('Restart Backend stops it, then opens Visor again as the window quits; a fa
     const calls: string[] = [];
     let stop: (restart?: boolean) => Promise<void> = async () => {};
 
-    const state: FakeHostState = {
-      beforeQuit: () => {},
-      escape: () => {},
-      toggle: () => {},
-      fullscreen: false,
-    };
+    const state: FakeHostState = { beforeQuit: () => {} };
 
     const application = Promise.resolve({
       ...fakeApplication(calls),
@@ -343,12 +315,7 @@ test('the window opens on its launch page at once and loads the app only once th
   const opened: Promise<unknown>[] = [];
   let pending: (application: ReturnType<typeof fakeApplication>) => void = () => {};
 
-  const state: FakeHostState = {
-    beforeQuit: () => {},
-    escape: () => {},
-    toggle: () => {},
-    fullscreen: false,
-  };
+  const state: FakeHostState = { beforeQuit: () => {} };
 
   const application = new Promise<ReturnType<typeof fakeApplication>>((resolve) => {
     pending = resolve;
@@ -366,7 +333,7 @@ test('the window opens on its launch page at once and loads the app only once th
         expect(options.launchShown).toBeDefined();
         expect(Math.abs((options.launchShown ?? 0) - Date.now())).toBeLessThan(1000);
 
-        return { setFullScreen: () => {}, isFullScreen: () => false, setInstances: () => {} };
+        return { setInstances: () => {} };
       },
     },
   );
@@ -381,12 +348,7 @@ test('the window opens on its launch page at once and loads the app only once th
 test('the window skips the separate launch page but still shows the quick intro when the backend is already running', async () => {
   const calls: string[] = [];
 
-  const state: FakeHostState = {
-    beforeQuit: () => {},
-    escape: () => {},
-    toggle: () => {},
-    fullscreen: false,
-  };
+  const state: FakeHostState = { beforeQuit: () => {} };
 
   let captured: Parameters<DesktopHost['createWindow']>[0] | undefined;
 
@@ -399,7 +361,7 @@ test('the window skips the separate launch page but still shows the quick intro 
       createWindow: (options) => {
         captured = options;
 
-        return { setFullScreen: () => {}, isFullScreen: () => false, setInstances: () => {} };
+        return { setInstances: () => {} };
       },
     },
   );
@@ -414,12 +376,7 @@ test('a quit before the backend answers detaches the application once it does', 
   const calls: string[] = [];
   let pending: (application: ReturnType<typeof fakeApplication>) => void = () => {};
 
-  const state: FakeHostState = {
-    beforeQuit: () => {},
-    escape: () => {},
-    toggle: () => {},
-    fullscreen: false,
-  };
+  const state: FakeHostState = { beforeQuit: () => {} };
 
   const application = new Promise<ReturnType<typeof fakeApplication>>((resolve) => {
     pending = resolve;
@@ -441,19 +398,14 @@ test("the window's pane calls wait for the backend", async () => {
   const windows: Parameters<DesktopHost['createWindow']>[0][] = [];
   let pending: (application: DesktopApplication) => void = () => {};
 
-  const state: FakeHostState = {
-    beforeQuit: () => {},
-    escape: () => {},
-    toggle: () => {},
-    fullscreen: false,
-  };
+  const state: FakeHostState = { beforeQuit: () => {} };
 
   const host: DesktopHost = {
     ...fakeHost([], state),
     createWindow: (options) => {
       windows.push(options);
 
-      return { setFullScreen: () => {}, isFullScreen: () => false, setInstances: () => {} };
+      return { setInstances: () => {} };
     },
   };
 

@@ -204,8 +204,6 @@ export const viewOn = (id: ViewId, off: readonly ViewId[] = []) => isOn(viewById
 export const offActions = (off: readonly ViewId[]): ReadonlySet<string> =>
   new Set(VIEWS.flatMap(({ id, action }) => (viewOn(id, off) ? [] : [action])));
 
-export const offeredViews = (): ViewId[] => VIEWS.map(({ id }) => id);
-
 export type ViewAvailability = { off?: readonly ViewId[]; gh: boolean; jira: boolean };
 
 export const viewShown = (view: Place, { off = [], gh, jira }: ViewAvailability) =>

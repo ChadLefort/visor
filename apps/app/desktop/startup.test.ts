@@ -22,12 +22,10 @@ const fixtureHost = (calls: string[]): DesktopHost => ({
   createWindow: () => {
     calls.push('window');
 
-    return { setFullScreen: () => {}, isFullScreen: () => true, setInstances: () => {} };
+    return { setInstances: () => {} };
   },
   onBeforeQuit: () => {},
   onQuit: () => {},
-  onEscape: () => {},
-  onToggleFullScreen: () => {},
   quit: () => {
     calls.push('quit');
   },

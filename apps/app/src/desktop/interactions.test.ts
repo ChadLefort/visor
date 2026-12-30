@@ -30,8 +30,6 @@ const interactions = ({
       open: () => {},
       openExternal: () => {},
       placeButtons: () => {},
-      setMenuKeys: () => {},
-      setMenuViews: () => {},
       restartBackend: () => {},
       stopBackend: () => {},
       quit: () => {},
@@ -330,6 +328,12 @@ test('another instance gets the bridge to switch back, but no notifications', as
   expect(bridge?.stopBackend).toBeUndefined();
   expect(bridge?.setWindowLook).toBeUndefined();
   expect(bridge?.setLaunchColors).toBeUndefined();
+
+  // oxlint-disable-next-line visor/comments -- the page of an older linked Visor calls these without checking for them
+  for (const name of ['onMenu', 'setMenuKeys', 'setMenuViews']) {
+    expect(typeof Reflect.get(bridge ?? {}, name)).toBe('function');
+  }
+
   expect(bridge?.notify(notification)).toBe(false);
   expect(await bridge?.requestNotificationPermission()).toBe('unavailable');
 
@@ -625,35 +629,6 @@ test("any listed instance's page can clear its browser panes, and only their par
   host.receive({ token, kind: 'clear-browser', payload: 'visor-proj-123' });
   host.receive({ token: 'forged', kind: 'clear-browser', payload: 'persist:visor-proj-124' });
   expect(cleared).toEqual(['persist:visor-proj-123', 'persist:visor-chat-1']);
-});
-
-test("any listed instance's page can set the menus' keys, only to keys menus can take", () => {
-  const set: unknown[] = [];
-
-  const host = interactions({
-    adapter: { setMenuKeys: (keys) => set.push(keys) },
-  });
-
-  host.receive({ token, kind: 'menu-keys', payload: { 'mac.new-chat': 'Mod+Shift+n' } });
-  host.receive({ token: tokens.switching, kind: 'menu-keys', payload: { 'mac.back': '' } });
-  host.receive({ token, kind: 'menu-keys', payload: { 'mac.new-chat': 'n' } });
-  host.receive({ token, kind: 'menu-keys', payload: { 'visor-quit': 'Mod+q' } });
-  host.receive({ token: 'forged', kind: 'menu-keys', payload: { 'mac.back': '' } });
-  expect(set).toEqual([{ 'mac.new-chat': 'Mod+Shift+n' }, { 'mac.back': '' }]);
-});
-
-test("any listed instance's page sets the Go menu's views, only to views Visor has", () => {
-  const set: unknown[] = [];
-
-  const host = interactions({
-    adapter: { setMenuViews: (views) => set.push(views) },
-  });
-
-  host.receive({ token, kind: 'menu-views', payload: ['chat', 'work'] });
-  host.receive({ token: tokens.switching, kind: 'menu-views', payload: ['chat'] });
-  host.receive({ token, kind: 'menu-views', payload: ['chat', 'elsewhere'] });
-  host.receive({ token: 'forged', kind: 'menu-views', payload: ['chat'] });
-  expect(set).toEqual([['chat', 'work'], ['chat']]);
 });
 
 test("any listed instance's page learns the window's look, and only this Mac's page changes it", () => {
@@ -1307,7 +1282,7 @@ test('remembers the last visited page per instance and ignores stale pre-commit 
   expect(opened.at(-1)).toBe(`${tower.url}/api/auth/linked?claim=${claim}&next=%2Fchat%2Fexplicit`);
 });
 
-test('Go menu and remote notification switches sign in through the backend, cancel stale switches, and stay put when offline', async () => {
+test('direct and remote notification switches sign in through the backend, cancel stale switches, and stay put when offline', async () => {
   const tower = { name: 'Tower', url: 'https://tower.example.com:3443' };
   const opened: string[] = [];
   const scripts: string[] = [];

@@ -25,11 +25,10 @@ import { Toasts } from '@visor/ui/toasts/Toasts';
 import { createRoot } from 'react-dom/client';
 
 import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
-import type { DesktopMenuAction } from '~/desktop/menu';
 import { CommandPalette, openPaletteForTouch } from '~/web/commands/CommandPalette';
-import { useDesktopMenu } from '~/web/commands/useDesktopMenu';
 import { ViewGate } from '~/web/dashboard/ViewGate';
 import { KeymapSync } from '~/web/keys/KeymapSync';
+import { useDesktopKeys } from '~/web/keys/useDesktopKeys';
 import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { useDashboardView } from '~/web/router/workspace-state';
@@ -84,25 +83,8 @@ export const settingsQueryClient = () => {
   return client;
 };
 
-export const settingsDesktop = (frame = false) => {
-  const menu: { keys: unknown[]; views: unknown[]; pick?: (action: DesktopMenuAction) => void } = {
-    keys: [],
-    views: [],
-  };
-
-  const bridge = fakeDesktopBridge({
-    capabilities: { notifications: false, windowLook: false, frame },
-    setMenuKeys: (keys) => menu.keys.push(keys),
-    setMenuViews: (views) => menu.views.push(views),
-    onMenu: (listener) => {
-      menu.pick = listener;
-
-      return () => {};
-    },
-  });
-
-  return { menu, bridge };
-};
+export const settingsDesktop = (frame = false) =>
+  fakeDesktopBridge({ capabilities: { notifications: false, windowLook: false, frame } });
 
 const Workspace = () => {
   const [view] = useDashboardView();
@@ -123,7 +105,7 @@ const Workspace = () => {
 };
 
 export const SettingsRoot = () => {
-  useDesktopMenu();
+  useDesktopKeys();
   useThemeSync();
   useVimNavigation();
 
@@ -216,8 +198,6 @@ if (element) {
     );
   }
 
-  const { menu, bridge } = settingsDesktop(frame);
-
   const root = createRootRoute({ component: SettingsRoot });
 
   const router = createRouter({
@@ -232,9 +212,8 @@ if (element) {
     setVimMode,
     changeWindowLook,
     queryClient: client,
-    menu,
     keysFor,
-    visorDesktop: bridge,
+    visorDesktop: settingsDesktop(frame),
     router,
     openPaletteForTouch,
   });

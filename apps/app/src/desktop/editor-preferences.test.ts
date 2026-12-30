@@ -15,10 +15,10 @@ test('editor preferences persist in a desktop-owned file, not linked settings', 
   const root = await mkdtemp(join(tmpdir(), 'pi-editor-preferences-'));
 
   roots.push(root);
-  expect(await readEditorPreferences(root)).toEqual({ editor: 'system', hosts: [] });
+  expect(await readEditorPreferences(root)).toEqual({ editor: 'vscode', hosts: [] });
 
   const preferences = {
-    editor: 'vscode',
+    editor: 'zed',
     hosts: [{ origin: 'https://other.example', ssh: 'my-alias' }],
   } as const;
 
@@ -30,12 +30,12 @@ test('editor preferences persist in a desktop-owned file, not linked settings', 
   expect((await stat(join(root, 'desktop-editor.json'))).mode & 0o777).toBe(0o600);
   await expect(readFile(join(root, 'settings.json'))).rejects.toThrow();
   await writeFile(join(root, 'desktop-editor.json'), JSON.stringify({ ...value, editor: 'shell' }));
-  expect(await readEditorPreferences(root)).toEqual({ ...value, editor: 'system' });
+  expect(await readEditorPreferences(root)).toEqual({ ...value, editor: 'vscode' });
   await writeFile(
     join(root, 'desktop-editor.json'),
     JSON.stringify({ ...value, hosts: [{ ...value.hosts[0], machine: 'old' }], retired: true }),
   );
   expect(await readEditorPreferences(root)).toEqual(value);
   await writeFile(join(root, 'desktop-editor.json'), '{broken');
-  expect(await readEditorPreferences(root)).toEqual({ editor: 'system', hosts: [] });
+  expect(await readEditorPreferences(root)).toEqual({ editor: 'vscode', hosts: [] });
 });

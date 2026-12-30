@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Dashboard } from '@visor/shared/home/dashboard';
-import { definition, keyActions, parseKeybindings } from '@visor/shared/navigation/keybindings';
+import { parseKeybindings } from '@visor/shared/navigation/keybindings';
 import type { Keybindings } from '@visor/shared/navigation/keybindings';
 import { call } from '@visor/ui/api';
-import { keysFor, setKeybindings } from '@visor/ui/keys/keymap';
+import { setKeybindings } from '@visor/ui/keys/keymap';
 import { toast } from '@visor/ui/toasts/toast';
 import { hc } from 'hono/client';
 import { useEffect } from 'react';
@@ -13,19 +13,10 @@ import { useDashboard } from '~/web/data/dashboard';
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { updateDashboard } from '~/web/data/update-dashboard';
 import { followVimPreference } from '~/web/keys/vim-preference';
-import { desktopBridge } from '~/web/shared/desktop-bridge';
-import { useMenuViews } from '~/web/views/useViews';
 
 const api = hc<KeybindingsApp>('/api');
 
-const MENU_ACTIONS = keyActions().filter((action) => definition(action).group === 'mac');
-
-const menuKeys = () =>
-  Object.fromEntries(MENU_ACTIONS.map((action) => [action, keysFor(action)[0] ?? '']));
-
 export const useKeymapSync = () => {
-  useMenuViews();
-
   const dashboard = useDashboard().data;
   const saved = dashboard?.keybindings;
   const signature = JSON.stringify(saved ?? {});
@@ -38,7 +29,6 @@ export const useKeymapSync = () => {
 
   useEffect(() => {
     setKeybindings(parseKeybindings(JSON.parse(signature)) ?? {});
-    desktopBridge()?.setMenuKeys(menuKeys());
   }, [signature]);
 };
 

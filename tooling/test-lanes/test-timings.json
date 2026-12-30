@@ -278,7 +278,6 @@
     "packages/ui/src/themes/cache.test.ts": 1,
     "packages/ui/src/vim/motions.test.ts": 1,
     "apps/app/src/desktop/desktop.test.ts": 1,
-    "apps/app/src/desktop/menu.test.ts": 1,
     "apps/app/src/server/deploy/route.test.ts": 1,
     "apps/app/src/lib/http/response.test.ts": 1,
     "apps/app/src/server/setup/route.test.ts": 1,

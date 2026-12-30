@@ -113,10 +113,7 @@ test('translucent Settings keeps the workspace document backgrounds', async ({
   expect(await documentBackgrounds(page)).toEqual(workspace);
 });
 
-test('Settings sidebar toggles with Mod+E, Vim Space e and the Mac menu', async ({
-  page,
-  openFixture,
-}) => {
+test('Settings sidebar toggles with Mod+E and Vim Space e', async ({ page, openFixture }) => {
   await openSettingsLayout(page, openFixture, 'editor');
   await sidebarToggle(page).click();
   await expect(page.locator(COLLAPSED)).toBeAttached();
@@ -129,8 +126,6 @@ test('Settings sidebar toggles with Mod+E, Vim Space e and the Mac menu', async 
   await sidebarToggle(page).focus();
   await typeSequence(page, ' e');
   await expect(page.locator(COLLAPSED)).toHaveCount(0);
-  await page.evaluate(`menu.pick({ command: 'sidebar' })`);
-  await expect(page.locator(COLLAPSED)).toBeAttached();
   await navigate(page, '/chat');
   await expect(page.locator('.fixture-workspace')).toBeAttached();
   await page.keyboard.press('ControlOrMeta+e');

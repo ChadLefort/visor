@@ -1,13 +1,11 @@
 import { settingsDashboardParts } from '@visor/shared/home/dashboard';
-import { sidebarLayout, viewOn, VIEWS, viewShown } from '@visor/shared/navigation/views';
+import { sidebarLayout, viewOn, viewShown } from '@visor/shared/navigation/views';
 import type { View, ViewId } from '@visor/shared/navigation/views';
-import { useEffect } from 'react';
 
 import { useDashboardPart } from '~/web/data/dashboard';
 import { useInstalledTools } from '~/web/data/installed-tools';
 import { showList, usePendingSettings } from '~/web/settings/setting-changes';
 import { useSettings } from '~/web/settings/useSettings';
-import { desktopBridge } from '~/web/shared/desktop-bridge';
 
 type Sidebar = { order?: readonly string[]; off?: readonly string[] };
 
@@ -36,17 +34,3 @@ export const useViewsOff = () =>
   useSidebar(useSavedSidebar(useDashboardPart(({ sidebar }) => sidebar).data)).off;
 
 export const useViewOn = (id: ViewId) => viewOn(id, useViewsOff());
-
-export const useMenuViews = () => {
-  const { shown } = useViews();
-
-  const signature = VIEWS.filter(shown)
-    .map(({ id }) => id)
-    .join(',');
-
-  useEffect(() => {
-    const ids = signature.split(',');
-
-    desktopBridge()?.setMenuViews(VIEWS.flatMap(({ id }) => (ids.includes(id) ? [id] : [])));
-  }, [signature]);
-};

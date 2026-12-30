@@ -59,13 +59,10 @@ export const findCommand = async (
     path = process.env.PATH ?? '',
     executable = isExecutable,
   }: CommandLookup = {},
-  fallbacks: readonly string[] = [],
 ) => {
-  const candidates = [...installDirectories(home), ...absoluteDirectories(path)].map((directory) =>
-    join(directory, name),
-  );
+  for (const directory of [...installDirectories(home), ...absoluteDirectories(path)]) {
+    const candidate = join(directory, name);
 
-  for (const candidate of [...candidates, ...fallbacks]) {
     if (await executable(candidate)) return candidate;
   }
 

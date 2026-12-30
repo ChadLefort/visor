@@ -105,16 +105,16 @@ it('unsaved changes move between sections but ask before leaving Settings', asyn
   expect(settings.path()).toBe('/settings/workflow');
 });
 
-it('a section opened directly keeps the owner’s keys, and the Mac menus follow a Sidebar switch', async () => {
+it('a section opened directly keeps the owner’s keys, and the views follow a Sidebar switch', async () => {
   const settings = await open('/settings/account');
 
   await waitFor(() => expect(keysFor('app.palette')[0]).toBe('Mod+Shift+k'));
-  await waitFor(() => expect(settings.menu.views.at(-1)).toContain('bot'));
+  await waitFor(() => expect(settings.shownViews()).toContain('bot'));
 
   await settings.clickText('.settings-nav a', 'Sidebar');
   await turnOff(settings, 'Bot');
-  await waitFor(() => expect(settings.menu.views.at(-1)).not.toContain('bot'));
-  expect(settings.menu.views.at(-1)).toContain('code');
+  await waitFor(() => expect(settings.shownViews()).not.toContain('bot'));
+  expect(settings.shownViews()).toContain('code');
 });
 
 it('a theme edit left with Discard and leave drops its preview and no longer holds Settings back', async () => {

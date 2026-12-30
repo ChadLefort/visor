@@ -1199,19 +1199,3 @@ export const clashes = (
     });
   });
 };
-
-export const menuAccelerator = (text: string) => {
-  const chord = parseChord(text);
-
-  if (!chord) return undefined;
-
-  return [
-    chord.shift && 'Shift',
-    chord.alt && 'Option',
-    chord.ctrl && 'Control',
-    chord.mod && 'Command',
-    chord.key,
-  ]
-    .filter(Boolean)
-    .join('+');
-};

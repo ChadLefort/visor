@@ -66,7 +66,7 @@ export const EditorPreferencesSchema = z.object({
 
 export type EditorPreferences = z.infer<typeof EditorPreferencesSchema>;
 
-export const DEFAULT_EDITOR_PREFERENCES: EditorPreferences = { editor: 'system', hosts: [] };
+export const DEFAULT_EDITOR_PREFERENCES: EditorPreferences = { editor: 'vscode', hosts: [] };
 
 export type EditorSelection = { folder: string; path?: string; line?: number };
 

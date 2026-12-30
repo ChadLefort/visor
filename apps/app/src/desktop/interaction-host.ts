@@ -8,7 +8,6 @@ import {
   rememberablePage,
   signInNext,
 } from '@visor/shared/link/link';
-import type { ViewId } from '@visor/shared/navigation/views';
 import { isItemPage, settingsPage } from '@visor/shared/navigation/web-shell';
 import * as z from 'zod';
 
@@ -35,12 +34,9 @@ import { LaunchColorsSchema } from './launch-colors-schema';
 import type { LaunchColors } from './launch-colors-schema';
 import { MacPermissionRequestSchema } from './mac-permissions';
 import type { MacPermissionAction } from './mac-permissions';
-import { MenuKeysSchema, MenuViewsSchema } from './menu';
-import type { MenuKeys } from './menu';
 import { classifyNavigation } from './navigation';
 
-// oxlint-disable-next-line visor/comments -- platform: no system notifications, macPermission macOS only
-// Notifications are missing when the system has none to give, and macPermission off macOS.
+// oxlint-disable-next-line visor/comments -- notifications are missing when the system has none to give, and macPermission off macOS
 type NativeInteractionAdapter = {
   notify?: (notification: { id: string; title: string; body: string }) => void;
   requestPermission?: () => Promise<DesktopNotificationPermission>;
@@ -52,8 +48,6 @@ type NativeInteractionAdapter = {
   openExternal: (url: string) => void;
   signInInstance?: DesktopHostSignIn;
   placeButtons: (spot: DesktopFrameButtons) => void;
-  setMenuKeys: (keys: MenuKeys) => void;
-  setMenuViews: (views: ViewId[]) => void;
   restartBackend: (now: boolean) => void;
   stopBackend: () => void;
   quit: () => void;
@@ -403,14 +397,6 @@ const handleInteraction = (
       if (z.validate(FrameButtonsSchema, payload)) adapter.placeButtons(payload);
 
       return;
-    case 'menu-keys':
-      if (z.validate(MenuKeysSchema, payload)) adapter.setMenuKeys(payload);
-
-      return;
-    case 'menu-views':
-      if (z.validate(MenuViewsSchema, payload)) adapter.setMenuViews(payload);
-
-      return;
     case 'clear-browser':
       if (z.validate(BrowserPartitionSchema, payload)) adapter.clearBrowser(payload);
 
@@ -466,8 +452,6 @@ const SWITCHING_KINDS = new Set<unknown>([
   'page',
   'instances-request',
   'buttons',
-  'menu-keys',
-  'menu-views',
   'look-request',
   'external',
   'new-window',

@@ -18,7 +18,6 @@ type FakeView = {
 
 const events = new Map<string, ((event: unknown) => void)[]>();
 const external: string[] = [];
-const menus: unknown[] = [];
 const messageBoxes: unknown[] = [];
 
 const windows: {
@@ -33,7 +32,7 @@ beforeEach(() => {
   events.clear();
   createdHandlers.clear();
 
-  for (const list of [external, menus, messageBoxes, windows]) list.length = 0;
+  for (const list of [external, messageBoxes, windows]) list.length = 0;
 });
 
 const emit = (
@@ -87,13 +86,10 @@ class BrowserWindow {
   unminimize() {}
   show() {}
   activate() {}
-  hide() {}
-  setFullScreen() {}
 }
 
 await mock.module('electrobun/main', () => ({
   default: { events: { on: listen(events), off: () => {} } },
-  ApplicationMenu: { setApplicationMenu: (menu: unknown) => menus.push(menu), on: () => {} },
   BrowserWindow,
   BrowserView: {
     on: (_name: 'created', handler: (view: unknown) => void) => {
@@ -315,10 +311,13 @@ test('a view that tries a check address reaches the backend with the partition i
   expect(seen).toHaveLength(2);
 });
 
-const menuInstances = () =>
-  [...JSON.stringify(menus.at(-1)).matchAll(/"label":"([^"]+)","action":"instance:/g)].map(
-    ([, label]) => label,
+const listedInstances = (view: FakeView) => {
+  const lists = view.scripts.flatMap(
+    (script) => /"kind":"instances","instances":(\[.*?\])\}/.exec(script)?.[1] ?? [],
   );
+
+  return [...(lists.at(-1) ?? '').matchAll(/"name":"([^"]+)"/g)].map(([, name]) => name);
+};
 
 type Follow = (list: { name?: string; instances: (typeof tower)[] }) => void;
 
@@ -364,7 +363,7 @@ test('an instance that joins is listed, loads in the window and receives the bri
 
   await follow({ name: 'Studio', instances: [tower, joined] });
 
-  expect(menuInstances()).toEqual(['Studio', 'Tower', 'Mac M1']);
+  expect(listedInstances(webview)).toEqual(['Studio', 'Tower', 'Mac M1']);
   expect(webview.rules.at(-1)).toEqual(['^*', `${origin}/*`, `${tower.url}/*`, `${joined.url}/*`]);
 
   const before = webview.loads.length;
@@ -394,7 +393,7 @@ test('the window comes home from an instance that leaves, though a link opened i
   await follow({ instances: [server] });
 
   expect(webview.loads.slice(before)).toEqual([`${tower.url}/chat/abc`, `${origin}/`]);
-  expect(menuInstances()).toEqual(['This computer', 'Server']);
+  expect(listedInstances(webview)).toEqual(['This computer', 'Server']);
   expect(webview.rules.at(-1)).toEqual(['^*', `${origin}/*`, `${server.url}/*`]);
 
   const after = webview.loads.length;

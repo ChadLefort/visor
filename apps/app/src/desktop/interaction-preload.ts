@@ -5,7 +5,6 @@ import { QUIET_START } from '~/web/pwa/launch-protocol';
 import { bridgeCalls, bridgePrologue } from './host-bridge';
 import type { DesktopBridgePreloadTokens } from './host-bridge';
 import type { DesktopInstance, HostCapabilities } from './interactions';
-import type { DesktopMenuAction } from './menu';
 import { ownedOrigin } from './navigation';
 
 // The token keeps frames that can reach the Electrobun host bridge from forging requests. Other
@@ -45,7 +44,6 @@ export const desktopInteractionPreload = (
     // Every page in the window sits under its buttons, an instance's as much as this computer's.
     const frame = ${JSON.stringify(capabilities.frame)};
     const listeners = new Set();
-    const menuListeners = new Set();
     const doneListeners = new Set();
     const lookListeners = new Set();
     const instanceListeners = new Set();
@@ -122,12 +120,13 @@ export const desktopInteractionPreload = (
       notify: notification => notifications && send('notify', notification),
       onNavigate: listener => { listeners.add(listener); return () => listeners.delete(listener); },
       onNoticesDone: listener => { doneListeners.add(listener); return () => doneListeners.delete(listener); },
-      onMenu: listener => { menuListeners.add(listener); return () => menuListeners.delete(listener); },
+      // The page of a linked Visor older than this app calls these without checking for them.
+      onMenu: () => () => {},
+      setMenuKeys: () => {},
+      setMenuViews: () => {},
       placeButtons: spot => { if (spot === 'heading' || spot === 'rail') send('buttons', spot); },
       requestWindowLook: () => { send('look-request'); },
       onWindowLook: listener => { lookListeners.add(listener); return () => lookListeners.delete(listener); },
-      setMenuKeys: keys => { send('menu-keys', keys); },
-      setMenuViews: views => { send('menu-views', views); },
       clearBrowser: partition => { send('clear-browser', partition); },
       ...(${JSON.stringify(capabilities.windowControls)} ? { quit: () => { send('quit'); } } : {}),
       ...(isHome ? {
@@ -162,7 +161,6 @@ export const desktopInteractionPreload = (
         const ids = message.ids.filter(id => typeof id === 'string');
         for (const listener of doneListeners) listener(ids);
       }
-      if (message.kind === 'menu') for (const listener of menuListeners) listener(message.action);
       if (message.kind === 'look') for (const listener of lookListeners) listener(message.look);
       if (message.kind === 'instances' && Array.isArray(message.instances)) {
         instances = listOf(message.instances);
@@ -181,9 +179,6 @@ export const desktopInteractionPreload = (
 
 const shownPageDelivery = (message: unknown) =>
   `(() => { if (window === window.top) window.__durableDesktopReceive?.(${JSON.stringify(message)}); })();`;
-
-export const desktopMenuDelivery = (action: DesktopMenuAction) =>
-  shownPageDelivery({ kind: 'menu', action });
 
 export const desktopLookDelivery = (look: WindowLook) => shownPageDelivery({ kind: 'look', look });
 

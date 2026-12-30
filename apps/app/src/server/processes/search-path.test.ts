@@ -48,7 +48,7 @@ test('a Mac never looks in the Linuxbrew directory', () => {
   ]);
 });
 
-test('a command is looked for in the install directories, then absolute PATH entries, then the fallbacks', async () => {
+test('a command is looked for in the install directories, then absolute PATH entries', async () => {
   const checked: string[] = [];
 
   const lookup = {
@@ -57,19 +57,16 @@ test('a command is looked for in the install directories, then absolute PATH ent
     executable: async (path: string) => {
       checked.push(path);
 
-      return path === '/fixture-fallback/tool';
+      return path === '/fixture-bin/tool';
     },
   };
 
-  expect(await findCommand('tool', lookup, ['/fixture-fallback/tool'])).toBe(
-    '/fixture-fallback/tool',
-  );
+  expect(await findCommand('tool', lookup)).toBe('/fixture-bin/tool');
   expect(checked).toEqual([
     ...installDirectories('/fixture-home').map((directory) => join(directory, 'tool')),
     '/fixture-bin/tool',
-    '/fixture-fallback/tool',
   ]);
-  expect(await findCommand('tool', lookup)).toBeUndefined();
+  expect(await findCommand('other', lookup)).toBeUndefined();
 });
 
 test('finds a command in a directory added to PATH after Visor started, which Bun.which alone misses', async () => {

@@ -23,13 +23,13 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 
 import { ExtensionReceiver } from '~/web/browser/extension/ExtensionReceiver';
 import { CommandPalette } from '~/web/commands/CommandPalette';
-import { useDesktopMenu } from '~/web/commands/useDesktopMenu';
 import { ErrorReportsGate } from '~/web/error-reports/ErrorReportsGate';
 import { InstanceFrame } from '~/web/instances/InstanceFrame';
 import { InstanceLinks } from '~/web/instances/InstanceLinks';
 import { useFrameInsets } from '~/web/instances/useFrameInsets';
 import { useResume } from '~/web/instances/useResume';
 import { KeymapSync } from '~/web/keys/KeymapSync';
+import { useDesktopKeys } from '~/web/keys/useDesktopKeys';
 import { NotificationListener } from '~/web/notifications/useNotificationNavigation';
 import { WindowRouter } from '~/web/panes/window/WindowRouter';
 import {
@@ -87,7 +87,7 @@ const markHydrated = () => {
 
 const PageEffects = () => {
   useResume();
-  useDesktopMenu();
+  useDesktopKeys();
 
   return null;
 };
