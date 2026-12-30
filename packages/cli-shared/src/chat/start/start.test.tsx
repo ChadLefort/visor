@@ -273,43 +273,45 @@ const runsInSite = (mode: 'folder' | 'worktree') => ({
 
 const SITE_RUNS_IN = { ...runsInSite('folder'), ...runsInSite('worktree') };
 
-test("runs in the project's VM, unless this computer is picked", async () => {
-  const opened = await newChat([site], SITE_RUNS_IN);
-  const { click, sees, gone } = opened;
+const inSite = async (answers: Record<string, unknown>) => {
+  const opened = await newChat([site], answers);
+  const { click, sees, type } = opened;
 
   await click(' ▾');
   await click('site');
   await sees('PROJ-1-portal');
   await click('In the directory');
+  await sees('site, In the directory');
+  await type('Look into it');
+  await sees('Look into it');
+
+  return opened;
+};
+
+test("runs in the project's VM, unless this computer is picked", async () => {
+  const { click, enter, gone, posted, sees } = await inSite(SITE_RUNS_IN);
+
   await click('site, In the directory, site VM ▾');
   await sees('Runs in');
   await click('This computer');
   await gone('site VM');
+  await enter();
 
-  expect(await send(opened)).toMatchObject({ folder: site.path, vm: null });
+  expect(await posted('/api/chats')).toMatchObject({ folder: site.path, vm: null });
 });
 
 test('leaves where it runs to the server until one is picked', async () => {
-  const opened = await newChat([site], SITE_RUNS_IN);
-  const { click, sees } = opened;
+  const { enter, posted, sees } = await inSite(SITE_RUNS_IN);
 
-  await click(' ▾');
-  await click('site');
-  await sees('PROJ-1-portal');
-  await click('In the directory');
   await sees('site, In the directory, site VM ▾');
+  await enter();
 
-  expect(await send(opened)).not.toHaveProperty('vm');
+  expect(await posted('/api/chats')).not.toHaveProperty('vm');
 });
 
 test('keeps this computer picked when the chat moves to a new worktree', async () => {
-  const opened = await newChat([site], SITE_RUNS_IN);
-  const { click, sees, gone } = opened;
+  const { click, enter, gone, posted, sees } = await inSite(SITE_RUNS_IN);
 
-  await click(' ▾');
-  await click('site');
-  await sees('PROJ-1-portal');
-  await click('In the directory');
   await click('site, In the directory, site VM ▾');
   await click('This computer');
   await gone('site VM');
@@ -318,8 +320,9 @@ test('keeps this computer picked when the chat moves to a new worktree', async (
   await sees('PROJ-1-portal');
   await click('New worktree');
   await sees('site, New worktree ▾');
+  await enter();
 
-  expect(await send(opened)).toMatchObject({ mode: 'worktree', vm: null });
+  expect(await posted('/api/chats')).toMatchObject({ mode: 'worktree', vm: null });
 });
 
 const setupOf = (asks: { where: boolean; files: boolean }) => {
@@ -342,21 +345,6 @@ const setupOf = (asks: { where: boolean; files: boolean }) => {
 const filesOf = (files: ProjectFileList['files'], more?: true) => ({
   [API_PATHS.projectFiles]: { files, more },
 });
-
-const inSite = async (answers: Record<string, unknown>) => {
-  const opened = await newChat([site], answers);
-  const { click, sees, type } = opened;
-
-  await click(' ▾');
-  await click('site');
-  await sees('PROJ-1-portal');
-  await click('In the directory');
-  await sees('site, In the directory');
-  await type('Look into it');
-  await sees('Look into it');
-
-  return opened;
-};
 
 test('the first start asks where to run and which files to copy, then starts there', async () => {
   const opened = await inSite({

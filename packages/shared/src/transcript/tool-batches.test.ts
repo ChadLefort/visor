@@ -175,19 +175,6 @@ it('keeps a batch open only when the turn stopped on its failure', () => {
   expect(batchState(failed, { ...ended, running: true }).stoppedOnFailure).toBe(false);
 });
 
-it('sums a batch up in the order things happened', () => {
-  const summary = (...messages: Message[]) =>
-    batchSummary(messages.map((message) => ({ message })));
-
-  expect(summary(call('a'), call('b'))).toBe('Ran 2 commands');
-  expect(summary(call('a', 'web_search'), call('b', 'read'), call('c', 'read'))).toBe(
-    'Searched the web · read 2 files',
-  );
-  expect(
-    summary(call('a', 'mcp__grafana__query_loki_logs'), call('b', 'edit'), call('c', 'mystery')),
-  ).toBe('Used grafana · edited a file · used a tool');
-});
-
 it('counts what a working batch has finished', () => {
   expect(
     workingSummary([

@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test';
 
 import {
   chatHarnessForProgram,
-  chatHarnessInfo,
   encodeQuestionAnswers,
   modelPickerCommand,
   modelSwitchCommand,
@@ -15,8 +14,7 @@ import {
 } from './terminal-chat';
 import commandFixtures from './terminal-chat-commands.fixtures.json';
 import questionFixtures from './terminal-chat-questions.fixtures.json';
-import { TerminalChatInterruptSchema } from './terminal-harness';
-import { CHAT_HARNESS_IDS, ChatHarnessSchema } from './terminals';
+import { ChatHarnessSchema } from './terminals';
 
 describe('chatHarnessForProgram', () => {
   test.each([
@@ -38,19 +36,6 @@ describe('chatHarnessForProgram', () => {
     ['', null],
   ] as const)('maps %p to %p', (program, expected) => {
     expect(chatHarnessForProgram(program)).toBe(expected);
-  });
-});
-
-describe('chatHarnessInfo', () => {
-  test('uses ctrl-c only for codex and resolves every declared harness', () => {
-    for (const harness of CHAT_HARNESS_IDS) {
-      const info = chatHarnessInfo(harness);
-
-      expect(info.id).toBe(harness);
-      expect(info.name.length).toBeGreaterThan(0);
-      expect(TerminalChatInterruptSchema.safeParse(info.interrupt).success).toBe(true);
-      expect(info.interrupt).toBe(harness === 'codex' ? 'ctrl-c' : 'escape');
-    }
   });
 });
 

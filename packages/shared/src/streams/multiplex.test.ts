@@ -1,5 +1,4 @@
 import { expect, test } from 'bun:test';
-import { createConnection } from 'node:net';
 
 import { createParser } from 'eventsource-parser';
 
@@ -259,12 +258,38 @@ test('multiplex hub enforces the channel cap and distinguishes refused from ende
   hub.closeAll();
 });
 
-test('overflowing channel is evicted alone and frees its queued bytes while sibling channels keep receiving', async () => {
-  const hub = createMultiplexHub();
+const FLOODED = '/api/terminals/home/events';
+
+const pipedDispatch = () => {
   const writers = new Map<string, WritableStreamDefaultWriter<string>>();
   const aborted = new Set<string>();
   const ready = Promise.withResolvers<void>();
   const evicted = Promise.withResolvers<void>();
+
+  const dispatch = async (request: Request) => {
+    const path = new URL(request.url).pathname;
+    const pipe = new TransformStream<string, string>();
+
+    writers.set(path, pipe.writable.getWriter());
+    request.signal.addEventListener('abort', () => {
+      aborted.add(path);
+
+      if (path === FLOODED) evicted.resolve();
+    });
+
+    if (writers.size === 2) ready.resolve();
+
+    return new Response(pipe.readable.pipeThrough(new TextEncoderStream()), {
+      headers: { 'content-type': 'text/event-stream' },
+    });
+  };
+
+  return { dispatch, writers, aborted, ready: ready.promise, evicted: evicted.promise };
+};
+
+test('overflowing channel is evicted alone and frees its queued bytes while sibling channels keep receiving', async () => {
+  const hub = createMultiplexHub();
+  const { dispatch, writers, aborted, ready, evicted } = pipedDispatch();
   let sessionId = '';
 
   const stream = createMultiplexStream({ backlog: 4096, channelBacklog: 1024 }, (sink) => {
@@ -284,47 +309,29 @@ test('overflowing channel is evicted alone and frees its queued bytes while sibl
     id: sessionId,
     owner: 'owner-a',
     channels: [
-      { id: 'flood', path: '/api/terminals/home/events' },
+      { id: 'flood', path: FLOODED },
       { id: 'quiet', path: '/api/events' },
     ],
     baseUrl: 'http://127.0.0.1:3141',
     headers: new Headers(),
-    dispatch: async (request) => {
-      const path = new URL(request.url).pathname;
-      const pipe = new TransformStream<string, string>();
-
-      writers.set(path, pipe.writable.getWriter());
-      request.signal.addEventListener('abort', () => {
-        aborted.add(path);
-
-        if (path === '/api/terminals/home/events') evicted.resolve();
-      });
-
-      if (writers.size === 2) {
-        ready.resolve();
-      }
-
-      return new Response(pipe.readable.pipeThrough(new TextEncoderStream()), {
-        headers: { 'content-type': 'text/event-stream' },
-      });
-    },
+    dispatch,
   });
 
-  await ready.promise;
+  await ready;
 
-  const floodWriter = writers.get('/api/terminals/home/events')!;
+  const floodWriter = writers.get(FLOODED)!;
   const quietWriter = writers.get('/api/events')!;
   const chunk = `event: data\ndata: "${'y'.repeat(400)}"\n\n`;
 
-  for (let count = 0; count < 8 && !aborted.has('/api/terminals/home/events'); count += 1) {
+  for (let count = 0; count < 8 && !aborted.has(FLOODED); count += 1) {
     await floodWriter.write(chunk).catch(() => {});
     await Promise.resolve();
   }
 
   await quietWriter.write('event: dashboard\ndata: {"seq":1}\n\n');
-  await evicted.promise;
+  await evicted;
 
-  expect(aborted.has('/api/terminals/home/events')).toBe(true);
+  expect(aborted.has(FLOODED)).toBe(true);
   expect(aborted.has('/api/events')).toBe(false);
 
   const resumed = await readParsedEvents(reader, (events) =>
@@ -362,10 +369,7 @@ test('overflowing channel is evicted alone and frees its queued bytes while sibl
 
 test('single oversized channel event evicts only that channel and keeps the parent open', async () => {
   const hub = createMultiplexHub();
-  const writers = new Map<string, WritableStreamDefaultWriter<string>>();
-  const aborted = new Set<string>();
-  const ready = Promise.withResolvers<void>();
-  const evicted = Promise.withResolvers<void>();
+  const { dispatch, writers, aborted, ready, evicted } = pipedDispatch();
   let sessionId = '';
 
   const stream = createMultiplexStream({ backlog: 1024 }, (sink) => {
@@ -384,41 +388,23 @@ test('single oversized channel event evicts only that channel and keeps the pare
     id: sessionId,
     owner: 'owner-a',
     channels: [
-      { id: 'huge', path: '/api/terminals/home/events' },
+      { id: 'huge', path: FLOODED },
       { id: 'quiet', path: '/api/events' },
     ],
     baseUrl: 'http://127.0.0.1:3141',
     headers: new Headers(),
-    dispatch: async (request) => {
-      const path = new URL(request.url).pathname;
-      const pipe = new TransformStream<string, string>();
-
-      writers.set(path, pipe.writable.getWriter());
-      request.signal.addEventListener('abort', () => {
-        aborted.add(path);
-
-        if (path === '/api/terminals/home/events') evicted.resolve();
-      });
-
-      if (writers.size === 2) {
-        ready.resolve();
-      }
-
-      return new Response(pipe.readable.pipeThrough(new TextEncoderStream()), {
-        headers: { 'content-type': 'text/event-stream' },
-      });
-    },
+    dispatch,
   });
 
-  await ready.promise;
+  await ready;
   await writers
-    .get('/api/terminals/home/events')!
+    .get(FLOODED)!
     .write(`event: data\ndata: "${'x'.repeat(2048)}"\n\n`)
     .catch(() => {});
   await writers.get('/api/events')!.write('event: dashboard\ndata: {"ok":true}\n\n');
-  await evicted.promise;
+  await evicted;
 
-  expect(aborted.has('/api/terminals/home/events')).toBe(true);
+  expect(aborted.has(FLOODED)).toBe(true);
   expect(aborted.has('/api/events')).toBe(false);
 
   const drained = await readParsedEvents(reader, (events) =>
@@ -495,79 +481,9 @@ test('releases sessions and channels cleanly across repeated connect and close c
   hub.closeAll();
 });
 
-const createChunkedSseClient = (port: number) => {
-  const socket = createConnection({ host: '127.0.0.1', port });
-  const events: { event: string; data: string }[] = [];
-  const waiters: (() => void)[] = [];
-  const decoder = new TextDecoder();
-
-  const parser = createParser({
-    onEvent: ({ event = 'message', data }) => {
-      events.push({ event, data });
-
-      for (const wake of waiters.splice(0)) wake();
-    },
-  });
-
-  let raw: Buffer = Buffer.alloc(0);
-  let headersDone = false;
-
-  const consumeChunks = () => {
-    while (raw.length > 0) {
-      const lineEnd = raw.indexOf('\r\n');
-
-      if (lineEnd === -1) return;
-
-      const size = Number.parseInt(raw.subarray(0, lineEnd).toString('ascii'), 16);
-
-      if (size === 0) {
-        raw = Buffer.alloc(0);
-
-        return;
-      }
-
-      const bodyStart = lineEnd + 2;
-      const bodyEnd = bodyStart + size;
-
-      if (raw.length < bodyEnd + 2) return;
-
-      parser.feed(decoder.decode(raw.subarray(bodyStart, bodyEnd), { stream: true }));
-      raw = raw.subarray(bodyEnd + 2);
-    }
-  };
-
-  socket.on('data', (chunk: Buffer) => {
-    raw = raw.length === 0 ? chunk : Buffer.concat([raw, chunk]);
-
-    if (!headersDone) {
-      const headerEnd = raw.indexOf('\r\n\r\n');
-
-      if (headerEnd === -1) return;
-
-      headersDone = true;
-      raw = raw.subarray(headerEnd + 4);
-    }
-
-    consumeChunks();
-  });
-
-  const waitUntil = async (predicate: () => boolean) => {
-    while (!predicate()) {
-      await new Promise<void>((resolve) => {
-        waiters.push(resolve);
-      });
-    }
-  };
-
-  return { socket, events, waitUntil };
-};
-
 test('evicts a flooding channel under real TCP backpressure while a sibling still delivers and memory stays bounded', async () => {
   const hub = createMultiplexHub();
-  const writers = new Map<string, WritableStreamDefaultWriter<string>>();
-  const aborted = new Set<string>();
-  const ready = Promise.withResolvers<void>();
-  const evicted = Promise.withResolvers<void>();
+  const { dispatch, writers, aborted, ready, evicted } = pipedDispatch();
 
   const server = Bun.serve({
     hostname: '127.0.0.1',
@@ -583,99 +499,75 @@ test('evicts a flooding channel under real TCP backpressure while a sibling stil
       ),
   });
 
-  const client = createChunkedSseClient(server.port!);
+  const response = await fetch(server.url);
+  const reader = response.body!.getReader();
 
   try {
-    await new Promise<void>((resolve) => {
-      client.socket.once('connect', resolve);
-    });
-    client.socket.write(
-      'GET /streams HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: keep-alive\r\n\r\n',
-    );
-    await client.waitUntil(() => client.events.length >= 1);
-
-    const sessionId: string = JSON.parse(client.events[0].data);
-
-    client.socket.pause();
+    const [session] = await readParsedEvents(reader, (events) => events.length >= 1);
+    const sessionId: string = JSON.parse(session.data);
 
     const rejected = hub.openChannels({
       id: sessionId,
       owner: 'owner-a',
       channels: [
-        { id: 'flood', path: '/api/terminals/home/events' },
+        { id: 'flood', path: FLOODED },
         { id: 'quiet', path: '/api/events' },
       ],
       baseUrl: 'http://127.0.0.1:3141',
       headers: new Headers(),
-      dispatch: async (request) => {
-        const path = new URL(request.url).pathname;
-        const pipe = new TransformStream<string, string>();
-
-        writers.set(path, pipe.writable.getWriter());
-        request.signal.addEventListener('abort', () => {
-          aborted.add(path);
-
-          if (path === '/api/terminals/home/events') evicted.resolve();
-        });
-
-        if (writers.size === 2) ready.resolve();
-
-        return new Response(pipe.readable.pipeThrough(new TextEncoderStream()), {
-          headers: { 'content-type': 'text/event-stream' },
-        });
-      },
+      dispatch,
     });
 
     expect(rejected).toEqual([]);
-    await ready.promise;
+    await ready;
 
     const baselineBuffers = process.memoryUsage().arrayBuffers;
-    const floodWriter = writers.get('/api/terminals/home/events')!;
+    const floodWriter = writers.get(FLOODED)!;
     const quietWriter = writers.get('/api/events')!;
     const payload = `event: data\ndata: "${'y'.repeat(64 * 1024)}"\n\n`;
     const maxBytes = 32 * 1024 * 1024;
     let written = 0;
 
-    while (!aborted.has('/api/terminals/home/events') && written < maxBytes) {
+    while (!aborted.has(FLOODED) && written < maxBytes) {
       written += payload.length;
-      await Promise.race([floodWriter.write(payload).catch(() => {}), evicted.promise]);
+      await Promise.race([floodWriter.write(payload).catch(() => {}), evicted]);
       // oxlint-disable-next-line visor/test-sleeps -- a turn of the event loop lets the socket flush so real TCP backpressure builds, which no event marks
       await Bun.sleep(1);
     }
 
-    expect(aborted.has('/api/terminals/home/events')).toBe(true);
+    expect(aborted.has(FLOODED)).toBe(true);
     expect(aborted.has('/api/events')).toBe(false);
     expect(written).toBeLessThan(maxBytes);
     expect(process.memoryUsage().arrayBuffers - baselineBuffers).toBeLessThan(16 * 1024 * 1024);
 
     await quietWriter.write('event: dashboard\ndata: {"alive":true}\n\n');
-    client.socket.resume();
 
-    await client.waitUntil(
-      () =>
-        client.events.some(
-          (item) =>
-            item.event === MULTIPLEX_EVENTS.channelEnd &&
-            item.data === JSON.stringify({ id: 'flood', reason: 'evicted' }),
-        ) &&
-        client.events.some(
-          (item) =>
-            item.event === MULTIPLEX_EVENTS.channelEvent &&
-            item.data ===
-              JSON.stringify({ id: 'quiet', event: 'dashboard', data: '{"alive":true}' }),
-        ),
+    const resumed = await readParsedEvents(
+      reader,
+      (events) =>
+        events.some(({ event }) => event === MULTIPLEX_EVENTS.channelEnd) &&
+        events.some(({ data }) => JSON.parse(data).id === 'quiet' && JSON.parse(data).event),
     );
+
+    expect(resumed).toContainEqual({
+      event: MULTIPLEX_EVENTS.channelEnd,
+      data: JSON.stringify({ id: 'flood', reason: 'evicted' }),
+    });
+    expect(resumed).toContainEqual({
+      event: MULTIPLEX_EVENTS.channelEvent,
+      data: JSON.stringify({ id: 'quiet', event: 'dashboard', data: '{"alive":true}' }),
+    });
 
     await quietWriter.write('event: dashboard\ndata: {"seq":2}\n\n');
-    await client.waitUntil(() =>
-      client.events.some(
-        (item) =>
-          item.event === MULTIPLEX_EVENTS.channelEvent &&
-          item.data === JSON.stringify({ id: 'quiet', event: 'dashboard', data: '{"seq":2}' }),
-      ),
-    );
+
+    expect(await readParsedEvents(reader, (events) => events.length >= 1)).toEqual([
+      {
+        event: MULTIPLEX_EVENTS.channelEvent,
+        data: JSON.stringify({ id: 'quiet', event: 'dashboard', data: '{"seq":2}' }),
+      },
+    ]);
   } finally {
-    client.socket.destroy();
+    await reader.cancel();
     hub.closeAll();
     await server.stop(true);
   }

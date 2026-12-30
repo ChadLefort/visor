@@ -1,6 +1,7 @@
 import { isChat, stageNameOf } from '../chats/ticket';
 import type { Ticket } from '../chats/ticket';
 import { vmAt } from '../link/vm-address';
+import { repositoryName } from '../projects/project-groups';
 import type { Project } from '../projects/projects';
 import type { InstanceVerdict } from '../workflow/orchestration';
 import type { WorkflowChoice } from '../workflow/workflow-config';
@@ -12,9 +13,7 @@ type Choice = InstanceVerdict & { url: string; online: boolean; todo: InstanceVe
 type Named = Pick<Project, 'path' | 'name'>;
 
 export const projectName = (path: string, projects: readonly Named[]) =>
-  projects.find((project) => project.path === path)?.name ??
-  path.split('/').findLast(Boolean) ??
-  path;
+  projects.find((project) => project.path === path)?.name ?? repositoryName(path);
 
 const opens = (todo: Pick<Todo, 'workflow' | 'ticket'>, kind: string, finished: string) =>
   kind === 'ticket' ? finished === todo.ticket : Boolean(todo.workflow);

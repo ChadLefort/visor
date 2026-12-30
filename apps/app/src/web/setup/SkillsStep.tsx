@@ -4,8 +4,8 @@ import {
   installedSkills,
   SKILLS_FOLDER,
   skillsToInstall,
-  skillSummary,
 } from '@visor/shared/setup/skill-choice';
+import { summary } from '@visor/shared/tools/capabilities';
 import { SegmentedMeter } from '@visor/ui/feedback/SegmentedBar';
 import { Loading } from '@visor/ui/feedback/ui';
 import { Check, CircleCheck } from 'lucide-react';
@@ -23,7 +23,7 @@ const SkillText: FC<{ skill: SkillCheck }> = ({ skill }) => (
   <span className="setup-row-text">
     <strong className="mono">{skill.name}</strong>
     <span className="setup-muted setup-skill-summary">
-      {skill.error ?? skillSummary(skill.description)}
+      {skill.error ?? summary(skill.description)}
     </span>
   </span>
 );

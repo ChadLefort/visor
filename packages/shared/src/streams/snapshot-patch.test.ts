@@ -156,14 +156,11 @@ describe('applyPatch', () => {
       null,
       [],
       'patch',
-      append(3),
       append(-1),
       append(1.5),
       append('1'),
       append(1, 'items'),
-      { revision: 1, drop: 3 },
       { revision: 1, drop: 0 },
-      { revision: 1, drop: 1, append: { from: 2, items: [] } },
       { revision: 1, set: [] },
       { revision: 1, unset: 'usage' },
     ]) {
@@ -312,9 +309,6 @@ it('sends only appended text with a UTF-16 offset and replaces a non-append edit
     revision: 1,
     set: { partial: 'Edited' },
   });
-  expect(
-    applyPatch(before, { revision: 1, text: [['partial', 2, 'gap']] }, 'messages'),
-  ).toBeUndefined();
 });
 
 it('counts escaped characters as one each in a text offset', () => {

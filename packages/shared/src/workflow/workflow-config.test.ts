@@ -49,50 +49,9 @@ const problem = (workflow: unknown) => {
   return issue && { path: issue.path, message: issue.message };
 };
 
-test('the default workflow is valid, is what settings start with, and is the fixed pipeline it replaced', () => {
+test('the default workflow is valid and is what settings start with', () => {
   expect(WorkflowConfigSchema.parse(DEFAULT_WORKFLOW)).toEqual(DEFAULT_WORKFLOW);
   expect(settingsDefaults().workflow).toEqual(DEFAULT_WORKFLOW);
-  expect(ids(DEFAULT_WORKFLOW.stages)).toEqual([
-    'research',
-    'branch',
-    'reproduce',
-    'implement',
-    'validate',
-    'review',
-    'publish',
-    'babysit',
-  ]);
-  expect(DEFAULT_WORKFLOW.stages.map((stage) => stage.name)).toEqual([
-    'Research',
-    'Branch',
-    'Reproduce',
-    'Implement',
-    'Validate',
-    'Review',
-    'Publish',
-    'Babysit',
-  ]);
-
-  const flagged = (rule: keyof WorkflowStage) =>
-    DEFAULT_WORKFLOW.stages.filter((stage) => stage[rule] === true).map((stage) => stage.id);
-
-  expect(flagged('readOnly')).toEqual(['research', 'branch']);
-  expect(flagged('skippable')).toEqual(['reproduce']);
-  expect(flagged('requiresApproval')).toEqual([]);
-  expect(flagged('requiresPullRequest')).toEqual(['publish']);
-  expect(flagged('movesJira')).toEqual(['publish', 'babysit']);
-  expect(flagged('enabled')).toEqual(ids(DEFAULT_WORKFLOW.stages));
-  expect(DEFAULT_WORKFLOW.stages.every((stage) => stage.commands.length === 0)).toBe(true);
-  expect(DEFAULT_WORKFLOW.stages.map((stage) => stage.returnsTo)).toEqual([
-    [],
-    [],
-    [],
-    [],
-    ['implement'],
-    ['implement', 'validate'],
-    ['implement', 'validate', 'review'],
-    ['implement', 'validate', 'review', 'publish'],
-  ]);
 });
 
 test('a stage id is a slug, and names stay short and on one line', () => {

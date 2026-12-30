@@ -12,9 +12,9 @@ import {
   installedSkills,
   SKILLS_FOLDER,
   skillsToInstall,
-  skillSummary,
 } from '@visor/shared/setup/skill-choice';
 import { skillsOnward } from '@visor/shared/setup/steps';
+import { summary } from '@visor/shared/tools/capabilities';
 import * as z from 'zod/mini';
 
 import { useReadAgain, useSaveSettings } from '../flow/settings';
@@ -36,7 +36,7 @@ const SkillName = ({ skill, checked }: SkillNameProps) => {
       icon={checked ? icons.checkmark : icons.circle}
       color={checked ? hex.success : hex.muted}
       label={name}
-      rest={skillSummary(description)}
+      rest={summary(description)}
     />
   );
 };

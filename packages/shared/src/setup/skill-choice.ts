@@ -1,8 +1,5 @@
 import type { SkillCheck } from './setup';
 
-export const skillSummary = (description: string) =>
-  /^.+?[.!?](?=\s|$)/s.exec(description)?.[0] ?? description;
-
 export const declinedSkills = (
   declined: readonly string[] | undefined,
   name: string,

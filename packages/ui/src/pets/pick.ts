@@ -1,3 +1,4 @@
+import { fnv1a } from '@visor/shared/hashing/fnv1a';
 import { objectKeys } from '@visor/shared/object-keys';
 
 import { providerMarkName } from '../marks/provider-marks';
@@ -74,11 +75,5 @@ const petOf = <F extends PetFamily>(family: F, hash: number): PetOf<F> | undefin
 export const petFor = (provider: string | undefined, key: string): Pet | undefined => {
   const family = familyOf(provider);
 
-  if (!family) return undefined;
-
-  let hash = 2_166_136_261;
-
-  for (const char of key) hash = Math.imul(hash ^ char.charCodeAt(0), 16_777_619);
-
-  return petOf(family, hash >>> 0);
+  return family && petOf(family, fnv1a(key));
 };

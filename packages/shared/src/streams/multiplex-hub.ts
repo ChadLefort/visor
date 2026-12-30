@@ -88,16 +88,14 @@ type QueuedFrame = {
 type FrameQueue = {
   backlog: number;
   channelBacklog: number;
-  frames: (QueuedFrame | undefined)[];
+  frames: QueuedFrame[];
   queuedByChannel: Map<string, number>;
-  head: number;
   dataQueued: number;
   controlQueued: number;
 };
 
 const clearFrameQueue = (queue: FrameQueue) => {
   queue.frames.length = 0;
-  queue.head = 0;
   queue.dataQueued = 0;
   queue.controlQueued = 0;
   queue.queuedByChannel.clear();
@@ -113,39 +111,11 @@ const dropChannelFrames = (queue: FrameQueue, channelId: string) => {
   queue.queuedByChannel.delete(channelId);
   queue.dataQueued -= queued;
 
-  let write = 0;
-
-  for (let read = queue.head; read < queue.frames.length; read += 1) {
-    const frame = queue.frames[read];
-
-    if (frame && frame.channelId !== channelId) {
-      queue.frames[write] = frame;
-      write += 1;
-    }
-  }
-
-  queue.frames.length = write;
-  queue.head = 0;
+  queue.frames = queue.frames.filter((frame) => frame.channelId !== channelId);
 };
 
 const dequeueFrame = (queue: FrameQueue) => {
-  if (queue.head >= queue.frames.length) {
-    return undefined;
-  }
-
-  const frame = queue.frames[queue.head];
-
-  queue.frames[queue.head] = undefined;
-  queue.head += 1;
-
-  if (queue.head >= queue.frames.length) {
-    queue.frames.length = 0;
-    queue.head = 0;
-  } else if (queue.head > 64 && queue.head * 2 >= queue.frames.length) {
-    queue.frames.copyWithin(0, queue.head);
-    queue.frames.length -= queue.head;
-    queue.head = 0;
-  }
+  const frame = queue.frames.shift();
 
   if (!frame) {
     return undefined;
@@ -210,7 +180,6 @@ const createFrameQueue = (options: MultiplexStreamOptions): FrameQueue => {
     channelBacklog: Math.min(options.channelBacklog ?? defaultChannelBacklog, backlog),
     frames: [],
     queuedByChannel: new Map(),
-    head: 0,
     dataQueued: 0,
     controlQueued: 0,
   };

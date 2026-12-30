@@ -3,8 +3,8 @@ import * as z from 'zod/mini';
 import { pullId, pullTicket } from '../github/github';
 import type { GithubPull, GithubPulls } from '../github/github';
 import { pullStanding } from '../github/github-stage';
-import { boardLanes } from '../jira/jira-panel';
-import type { JiraBoard, JiraIssue, JiraStage } from '../jira/jira-panel';
+import { boardStage, boardStatuses } from '../jira/jira-panel';
+import type { JiraBoard, JiraIssue } from '../jira/jira-panel';
 import { LinkMemberSchema } from '../link/link';
 import { fallbackPath, ModelFallbackSchema } from '../models/model-availability';
 import { compareAscii } from '../order/order';
@@ -136,10 +136,8 @@ export type NeedsYouInput = {
   calendar?: CalendarNeedsInput;
 };
 
-const STATE_RANK = new Map<NeedsYouState, number>(STATES.map((state, index) => [state, index]));
-
 export const byUrgency = (a: Pick<NeedsYouItem, 'state'>, b: Pick<NeedsYouItem, 'state'>) =>
-  (STATE_RANK.get(a.state) ?? STATES.length) - (STATE_RANK.get(b.state) ?? STATES.length);
+  STATES.indexOf(a.state) - STATES.indexOf(b.state);
 
 type Handoff = { state: NeedsYouState; action: string; reason: string };
 
@@ -159,95 +157,19 @@ const sentence = (parts: string[]) => {
 
 const stackOf = (pull: GithubPull) => (pull.stack ? `${pull.repository}#${pull.stack.number}` : '');
 
-type IndexedPull = { index: number; pull: GithubPull; ticket?: string; stack: string };
+type OpenPull = { pull: GithubPull; ticket?: string; stack: string };
 
-type AuthoredIndex = {
-  open: IndexedPull[];
-  byTicket: Map<string, IndexedPull[]>;
-  stacksByTicket: Map<string, Set<string>>;
-  untaggedByStack: Map<string, IndexedPull[]>;
-};
+const openPulls = (pulls: GithubPull[], projectKeys: readonly string[]): OpenPull[] =>
+  pulls
+    .filter((pull) => pull.state === 'open')
+    .map((pull) => ({ pull, ticket: pullTicket(pull, projectKeys), stack: stackOf(pull) }));
 
-const indexAuthored = (pulls: GithubPull[], projectKeys: readonly string[]): AuthoredIndex => {
-  const open: IndexedPull[] = [];
-  const byTicket = new Map<string, IndexedPull[]>();
-  const stacksByTicket = new Map<string, Set<string>>();
-  const untaggedByStack = new Map<string, IndexedPull[]>();
+const linkedPulls = (key: string, open: OpenPull[]) => {
+  const stacks = new Set(open.flatMap(({ ticket, stack }) => (ticket === key ? [stack] : [])));
 
-  for (const pull of pulls) {
-    if (pull.state !== 'open') continue;
-
-    const ticket = pullTicket(pull, projectKeys);
-    const stack = stackOf(pull);
-    const entry: IndexedPull = { index: open.length, pull, ticket, stack };
-
-    open.push(entry);
-
-    if (ticket) {
-      const list = byTicket.get(ticket);
-
-      if (list) list.push(entry);
-      else byTicket.set(ticket, [entry]);
-
-      if (stack) {
-        const stacks = stacksByTicket.get(ticket);
-
-        if (stacks) stacks.add(stack);
-        else stacksByTicket.set(ticket, new Set([stack]));
-      }
-    } else if (stack) {
-      const list = untaggedByStack.get(stack);
-
-      if (list) list.push(entry);
-      else untaggedByStack.set(stack, [entry]);
-    }
-  }
-
-  return { open, byTicket, stacksByTicket, untaggedByStack };
-};
-
-const linkedFromIndex = (key: string, index: AuthoredIndex): GithubPull[] => {
-  const direct = index.byTicket.get(key) ?? [];
-  const stacks = index.stacksByTicket.get(key);
-
-  if (!stacks) return direct.map(({ pull }) => pull);
-
-  const extras: IndexedPull[] = [];
-
-  for (const stack of stacks) {
-    const stacked = index.untaggedByStack.get(stack);
-
-    if (stacked) extras.push(...stacked);
-  }
-
-  if (!extras.length) return direct.map(({ pull }) => pull);
-
-  return [...direct, ...extras].sort((a, b) => a.index - b.index).map(({ pull }) => pull);
-};
-
-type BoardLookup = {
-  stageOf: (issue: Pick<JiraIssue, 'status' | 'statusId'>) => JiraStage | undefined;
-  testingStatus: string;
-};
-
-const boardLookup = (board: JiraBoard): BoardLookup => {
-  const lanes = boardLanes(board);
-  const byId = new Map<string, JiraStage | undefined>();
-  const byName = new Map<string, JiraStage | undefined>();
-
-  for (const lane of lanes) {
-    if (!byId.has(lane.id)) byId.set(lane.id, lane.stage);
-
-    if (!byName.has(lane.name)) byName.set(lane.name, lane.stage);
-  }
-
-  const useId = board.id !== undefined;
-
-  return {
-    stageOf: ({ status, statusId }) =>
-      useId && statusId ? byId.get(statusId) : byName.get(status),
-    testingStatus: lanes.find((lane) => lane.stage === 'testing')?.name ?? 'QA',
-  };
+  return open
+    .filter(({ ticket, stack }) => (ticket ? ticket === key : stack && stacks.has(stack)))
+    .map(({ pull }) => pull);
 };
 
 type Rule = { test: (pull: GithubPull) => boolean; says: (prs: string) => string };
@@ -320,9 +242,9 @@ const qaHandoff = (pulls: GithubPull[] | undefined): Handoff => {
 const jiraHandoff = (
   issue: JiraIssue,
   pulls: GithubPull[] | undefined,
-  lookup: BoardLookup,
+  board: JiraBoard,
 ): Handoff | undefined => {
-  const stage = lookup.stageOf(issue);
+  const stage = boardStage(board, issue);
 
   if (stage === 'approved') return qaHandoff(pulls);
 
@@ -347,7 +269,7 @@ const jiraHandoff = (
   ) {
     return {
       state: 'ready-for-qa',
-      action: `Move to ${lookup.testingStatus}`,
+      action: `Move to ${boardStatuses(board, 'testing')[0] ?? 'QA'}`,
       reason: `${issue.status} · ${which(pulls)} approved`,
     };
   }
@@ -399,15 +321,15 @@ type Entry = { item: NeedsYouItem; since: string };
 
 const jiraEntries = (
   issues: JiraIssue[],
-  authored: AuthoredIndex | undefined,
+  authored: OpenPull[] | undefined,
   shown: ReadonlySet<string>,
-  lookup: BoardLookup,
+  board: JiraBoard,
 ) =>
   issues.flatMap((issue): [string, Entry][] => {
     if (!issue.mine || issue.statusCategory === 'done' || shown.has(issue.key)) return [];
 
-    const linked = authored && linkedFromIndex(issue.key, authored);
-    const handoff = jiraHandoff(issue, linked, lookup);
+    const linked = authored && linkedPulls(issue.key, authored);
+    const handoff = jiraHandoff(issue, linked, board);
 
     if (!handoff) return [];
 
@@ -429,25 +351,15 @@ const jiraEntries = (
 
 type Group = { id: string; key?: string; pulls: GithubPull[] };
 
-const authoredGroups = (authored: AuthoredIndex): Group[] => {
-  const tickets: Group[] = [];
-  const grouped = new Set<string>();
+const authoredGroups = (open: OpenPull[]): Group[] => {
+  const keys = new Set(open.flatMap(({ ticket }) => ticket ?? []));
+  const tickets = [...keys].map((key) => ({ id: key, key, pulls: linkedPulls(key, open) }));
+  const grouped = new Set(tickets.flatMap(({ pulls }) => pulls));
 
-  for (const key of authored.byTicket.keys()) {
-    const pulls = linkedFromIndex(key, authored);
-
-    tickets.push({ id: key, key, pulls });
-
-    for (const pull of pulls) grouped.add(pullId(pull));
-  }
-
-  for (const { pull } of authored.open) {
-    const id = pullId(pull);
-
-    if (!grouped.has(id)) tickets.push({ id, pulls: [pull] });
-  }
-
-  return tickets;
+  return [
+    ...tickets,
+    ...open.flatMap(({ pull }) => (grouped.has(pull) ? [] : [{ id: pullId(pull), pulls: [pull] }])),
+  ];
 };
 
 const reviewGroups = (reviewing: GithubPull[], board: JiraBoard) => {
@@ -589,12 +501,8 @@ export const versionPulls = (
 };
 
 export const needsYouItems = ({ pulls, issues, board, shown, calendar }: NeedsYouInput) => {
-  const authored = pulls?.authored ? indexAuthored(pulls.authored, board.projectKeys) : undefined;
-  const lookup = issues?.length ? boardLookup(board) : undefined;
-
-  const rows = new Map(
-    issues?.length && lookup ? jiraEntries(issues, authored, shown, lookup) : [],
-  );
+  const authored = pulls?.authored && openPulls(pulls.authored, board.projectKeys);
+  const rows = new Map(jiraEntries(issues ?? [], authored, shown, board));
 
   for (const { at, notify: _notify, ...need } of calendar ? calendarNeeds(calendar) : []) {
     rows.set(need.id, { item: { ...need, pulls: [] }, since: at });
@@ -613,11 +521,9 @@ export const needsYouItems = ({ pulls, issues, board, shown, calendar }: NeedsYo
     if (!group.key || !shown.has(group.key)) addReviewRow(rows, group);
   }
 
-  const byId = new Map<string, GithubPull>();
-
-  for (const pull of pulls?.authored ?? []) byId.set(pullId(pull), pull);
-
-  for (const pull of pulls?.reviewing ?? []) byId.set(pullId(pull), pull);
+  const byId = new Map(
+    [...(pulls?.authored ?? []), ...(pulls?.reviewing ?? [])].map((pull) => [pullId(pull), pull]),
+  );
 
   return [...rows.values()]
     .sort((a, b) => byUrgency(a.item, b.item) || compareAscii(a.since, b.since))

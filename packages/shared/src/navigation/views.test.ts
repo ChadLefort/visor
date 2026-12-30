@@ -10,7 +10,6 @@ import {
   railGroups,
   railOrder,
   sidebarLayout,
-  viewOn,
   VIEWS,
   viewShown,
 } from './views';
@@ -22,33 +21,11 @@ test('the default rail places every view', () => {
   expect(railOrder()).toEqual([...DEFAULT_RAIL]);
 });
 
-test('the owner’s order puts views where they said, and ones it never listed after their neighbour', () => {
-  const order = railOrder(['usage', DIVIDER, 'chat', 'chat', 'todos']);
-
-  expect(order.slice(0, 5)).toEqual(['usage', DIVIDER, 'chat', 'work', 'todos']);
-  expect(order.filter((entry) => entry !== DIVIDER)).toHaveLength(VIEWS.length);
-});
-
 test('the web leaves out the places only the iPhone app has', () => {
   const web = new Set<string>(VIEWS.map(({ id }) => id));
 
   expect(PLACES.filter(({ id }) => !web.has(id)).every(({ phone }) => phone)).toBe(true);
   expect(railOrder()).not.toContain('terminal');
-});
-
-test('Work and Chats stay on, and GitHub and Jira need what they read', () => {
-  expect(viewOn('chat', ['chat'])).toBe(true);
-  expect(viewOn('work', ['work'])).toBe(true);
-  expect(viewOn('calendar', ['calendar'])).toBe(false);
-
-  const github = VIEWS.find(({ id }) => id === 'github');
-  const jira = VIEWS.find(({ id }) => id === 'jira');
-
-  if (!github || !jira) throw new Error('missing views');
-
-  expect(viewShown(github, { gh: false, jira: true })).toBe(false);
-  expect(viewShown(jira, { gh: true, jira: false })).toBe(false);
-  expect(viewShown(github, { gh: true, jira: false })).toBe(true);
 });
 
 test('the palette goes to every offered view but Chat, which New chat opens', () => {

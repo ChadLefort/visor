@@ -1,9 +1,5 @@
 import * as z from 'zod/mini';
 
-export const DictationModelIdSchema = z.enum(['tiny.en', 'base.en', 'small.en']);
-
-export type DictationModelId = z.infer<typeof DictationModelIdSchema>;
-
 export const DICTATION = {
   revision: '5359861c739e955e79d9a303bcbc70fb988958b1',
   defaultModel: 'base.en',
@@ -38,16 +34,11 @@ export const DICTATION = {
   levelFloor: 0.08,
   turn: { pauseSeconds: 1.3, maxSeconds: 25 },
   reveal: { ms: 350, stagger: 0.4 },
-} as const satisfies {
-  revision: string;
-  defaultModel: DictationModelId;
-  models: readonly { id: DictationModelId; [field: string]: string }[];
-  installPollMs: number;
-  bars: number;
-  levelFloor: number;
-  turn: { pauseSeconds: number; maxSeconds: number };
-  reveal: { ms: number; stagger: number };
-};
+} as const;
+
+export const DictationModelIdSchema = z.enum(DICTATION.models.map(({ id }) => id));
+
+export type DictationModelId = z.infer<typeof DictationModelIdSchema>;
 
 export type DictationModel = (typeof DICTATION.models)[number];
 
