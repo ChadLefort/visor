@@ -148,11 +148,7 @@ struct ModelsView: View {
       get: { store.gitCommitModel },
       set: { model in
         Task {
-          if let model {
-            await store.save(app.queries, now: [.gitCommitModel: .string(model.rawValue)])
-          } else {
-            await store.save(app.queries, remove: [.gitCommitModel])
-          }
+          await store.save(app.queries, now: [.gitCommitModel: model.map { .string($0.rawValue) } ?? .null])
         }
       }
     )

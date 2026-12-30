@@ -112,7 +112,7 @@ struct GitCommitBox: View {
           }
         },
         unset: ModelUnset(name: "Same as new chats", chosen: model == nil) {
-          Task { await git.commitSettings.save(app.queries, remove: [.gitCommitModel]) }
+          Task { await git.commitSettings.save(app.queries, now: [.gitCommitModel: .null]) }
         }
       )
     }

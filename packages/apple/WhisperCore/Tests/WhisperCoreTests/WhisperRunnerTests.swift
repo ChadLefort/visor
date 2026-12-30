@@ -21,13 +21,6 @@ private struct CleanFixtures: Decodable {
   }
 }
 
-@Test func resolvesNilLanguageToAutoDetect() {
-  #expect(WhisperRunner.resolvedLanguage(nil) == "auto")
-  #expect(WhisperRunner.resolvedLanguage("") == "auto")
-  #expect(WhisperRunner.resolvedLanguage("en") == "en")
-  #expect(WhisperRunner.resolvedLanguage("fr") == "fr")
-}
-
 @Test func returnsEmptyStringForEmptySamples() async throws {
   let runner = WhisperRunner()
 

@@ -78,9 +78,7 @@ struct MenuBarContent: View {
 
         let paused = settings.value(.automaticRunsPaused)?.bool == true
 
-        await settings.save(
-          app.queries, now: paused ? [:] : [.automaticRunsPaused: .bool(true)],
-          remove: paused ? [.automaticRunsPaused] : [])
+        await settings.save(app.queries, now: [.automaticRunsPaused: paused ? .null : .bool(true)])
       }
     } label: {
       Text(paused ? "Resume automatic runs" : "Pause automatic runs")

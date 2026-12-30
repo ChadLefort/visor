@@ -66,7 +66,7 @@ struct ModelsView: View {
     .sheet(isPresented: $pickingCommitModel) {
       ModelPickerSheet(
         title: "Commit model", selected: store.gitCommitModel,
-        useDefault: { Task { await store.save(app.queries, remove: [.gitCommitModel]) } }
+        useDefault: { Task { await store.save(app.queries, now: [.gitCommitModel: .null]) } }
       ) { option in
         Task { await store.save(app.queries, now: [.gitCommitModel: .string(ModelReference(option).rawValue)]) }
       }

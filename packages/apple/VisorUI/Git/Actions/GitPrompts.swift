@@ -356,7 +356,7 @@ private struct GitPreviewSheet: View {
     private var modelPicker: some View {
       ModelPickerSheet(
         title: "Commit model", selected: chosenModel,
-        useDefault: { Task { await git.commitSettings.save(app.queries, remove: [.gitCommitModel]) } },
+        useDefault: { Task { await git.commitSettings.save(app.queries, now: [.gitCommitModel: .null]) } },
         pickModel: { option in
           Task {
             await git.commitSettings.save(app.queries, now: [.gitCommitModel: .string(ModelReference(option).rawValue)])

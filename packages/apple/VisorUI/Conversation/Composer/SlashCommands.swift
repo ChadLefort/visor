@@ -308,8 +308,7 @@ enum SlashCommands {
 
         let next = on ?? !(store.value(.showThinking)?.bool ?? false)
 
-        try await store.write(
-          app.queries, now: next ? [.showThinking: .bool(true)] : [:], remove: next ? [] : [.showThinking])
+        try await store.write(app.queries, now: [.showThinking: next ? .bool(true) : .null])
       } catch {
         app.failure = "Couldn't change whether chats show thinking: \(error.localizedDescription)"
       }

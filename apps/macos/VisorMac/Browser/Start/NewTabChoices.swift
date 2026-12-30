@@ -39,26 +39,26 @@ final class NewTabChoices {
     }
 
     favorites = next
-    save(.browserFavorites, next.isEmpty ? nil : .array(next.map(\.json)), app: app) {
+    save(.browserFavorites, next.isEmpty ? .null : .array(next.map(\.json)), app: app) {
       if self.favorites == next { self.favorites = nil }
     }
   }
 
   private func save(_ next: [NewTab.Section], app: AppModel) {
     sections = next
-    save(.newTabSections, next == NewTab.standard ? nil : .array(next.map(\.json)), app: app) {
+    save(.newTabSections, next == NewTab.standard ? .null : .array(next.map(\.json)), app: app) {
       if self.sections == next { self.sections = nil }
     }
   }
 
-  private func save(_ key: SettingKey, _ value: JSONValue?, app: AppModel, settled: @escaping () -> Void) {
+  private func save(_ key: SettingKey, _ value: JSONValue, app: AppModel, settled: @escaping () -> Void) {
     let before = saving
 
     saving = Task {
       await before?.value
 
       do {
-        try await store.write(app.queries, now: value.map { [key: $0] } ?? [:], remove: value == nil ? [key] : [])
+        try await store.write(app.queries, now: [key: value])
       } catch {
         app.failure = "Couldn't save the new tab page: \(error.localizedDescription)"
       }

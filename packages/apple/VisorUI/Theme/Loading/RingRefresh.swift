@@ -180,7 +180,6 @@ struct PullRing: View {
   }
 
   // oxlint-disable-next-line visor/comments -- AppKit defaults verticalScrollElasticity to .automatic which blocks overscroll on short lists
-  // Short macOS lists won't elastic-overscroll unless their backing NSScrollView allows it.
   private struct MacElasticScroll: NSViewRepresentable {
     func makeNSView(context: Context) -> Probe { Probe() }
 
@@ -197,33 +196,7 @@ struct PullRing: View {
         allowElastic()
       }
 
-      func allowElastic() {
-        guard let root = window?.contentView else { return }
-
-        let mine = convert(bounds, to: nil)
-
-        guard !mine.isEmpty else { return }
-
-        var best: (view: NSScrollView, area: CGFloat)?
-
-        Self.collect(in: root, inside: mine, best: &best)
-        best?.view.verticalScrollElasticity = .allowed
-      }
-
-      private static func collect(
-        in view: NSView, inside mine: CGRect, best: inout (view: NSScrollView, area: CGFloat)?
-      ) {
-        if let scroll = view as? NSScrollView, !scroll.isHiddenOrHasHiddenAncestor {
-          let box = scroll.convert(scroll.bounds, to: nil)
-          let area = box.width * box.height
-
-          if !box.isEmpty, mine.contains(CGPoint(x: box.midX, y: box.midY)), best.map({ area > $0.area }) ?? true {
-            best = (scroll, area)
-          }
-        }
-
-        for child in view.subviews { Self.collect(in: child, inside: mine, best: &best) }
-      }
+      func allowElastic() { scrollViewBehind()?.verticalScrollElasticity = .allowed }
     }
   }
 #endif

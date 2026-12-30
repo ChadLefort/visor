@@ -46,21 +46,21 @@ final class SettingsStore {
   }
 
   func flag(_ key: SettingKey, or standard: Bool = false) -> Binding<Bool> {
-    saving(key, get: { self.value(key)?.bool ?? standard }, set: { $0 == standard ? nil : .bool($0) })
+    saving(key, get: { self.value(key)?.bool ?? standard }, set: { $0 == standard ? .null : .bool($0) })
   }
 
   func choice(_ key: SettingKey, or standard: String = "") -> Binding<String> {
-    saving(key, get: { self.value(key)?.string ?? standard }, set: { $0 == standard ? nil : .string($0) })
+    saving(key, get: { self.value(key)?.string ?? standard }, set: { $0 == standard ? .null : .string($0) })
   }
 
   var repositoryFilter: Binding<GithubRepositoryFilter> {
     saving(
       .githubRepositories, get: { .from(setting: self.value(.githubRepositories)?.string) },
-      set: { $0.settingValue.map(JSONValue.string) })
+      set: { $0.settingValue.map(JSONValue.string) ?? .null })
   }
 
   private func saving<Value>(
-    _ key: SettingKey, get: @escaping @MainActor @Sendable () -> Value, set: @escaping (Value) -> JSONValue?
+    _ key: SettingKey, get: @escaping @MainActor @Sendable () -> Value, set: @escaping (Value) -> JSONValue
   ) -> Binding<Value> {
     Binding(
       get: get,
@@ -69,7 +69,7 @@ final class SettingsStore {
 
         let value = set(chosen)
 
-        Task { await self.save(queries, now: value.map { [key: $0] } ?? [:], remove: value == nil ? [key] : []) }
+        Task { await self.save(queries, now: [key: value]) }
       }
     )
   }
@@ -78,8 +78,8 @@ final class SettingsStore {
 
   func names(_ key: SettingKey) -> [String] { value(key)?.array?.compactMap(\.string) ?? [] }
 
-  func save(_ queries: QueryStore, now: [SettingKey: JSONValue] = [:], remove: Set<SettingKey> = []) async {
-    await attempt(queries) { try await write(queries, now: now, remove: remove) }
+  func save(_ queries: QueryStore, now: [SettingKey: JSONValue] = [:]) async {
+    await attempt(queries) { try await write(queries, now: now) }
   }
 
   func save(_ queries: QueryStore, _ item: String, in key: SettingKey, included: Bool) async {
@@ -108,19 +108,15 @@ final class SettingsStore {
     }
   }
 
-  func write(_ queries: QueryStore, now: [SettingKey: JSONValue] = [:], remove: Set<SettingKey> = []) async throws {
+  func write(_ queries: QueryStore, now: [SettingKey: JSONValue] = [:]) async throws {
     let origin = queries.client?.server.origin
-    let all = now.isEmpty && remove.isEmpty
+    let all = now.isEmpty
     let chosen = all ? staged[origin] ?? [:] : now
     var changes: [String: JSONValue?] = [:]
 
     for (key, value) in chosen { changes.updateValue(value == .null ? nil : value, forKey: key.rawValue) }
 
-    for key in remove { changes.updateValue(nil, forKey: key.rawValue) }
-
     _ = try await queries.mutate(SettingsService.change(changes))
-    staged[origin] = staged[origin]?.filter { key, value in
-      all ? chosen[key] != value : now[key] == nil && !remove.contains(key)
-    }
+    staged[origin] = staged[origin]?.filter { key, value in all ? chosen[key] != value : now[key] == nil }
   }
 }

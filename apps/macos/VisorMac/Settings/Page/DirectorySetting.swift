@@ -31,7 +31,7 @@ struct DirectorySetting: View {
       return
     }
 
-    await store.save(app.queries, now: path.isEmpty ? [:] : [key: .string(path)], remove: path.isEmpty ? [key] : [])
+    await store.save(app.queries, now: [key: path.isEmpty ? .null : .string(path)])
     await onSaved()
   }
 }

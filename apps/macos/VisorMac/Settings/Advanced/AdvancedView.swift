@@ -32,7 +32,7 @@ struct AdvancedView: View {
             }
 
             if store.value(.managedPortRange) != nil {
-              Button("Use default") { Task { await store.save(app.queries, remove: [.managedPortRange]) } }
+              Button("Use default") { Task { await store.save(app.queries, now: [.managedPortRange: .null]) } }
                 .buttonStyle(BoardButtonStyle())
             }
           }

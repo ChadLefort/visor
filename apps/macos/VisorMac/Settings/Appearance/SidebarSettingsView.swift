@@ -53,7 +53,7 @@ struct SidebarSettingsView: View {
 
           Button("Add divider", systemImage: "plus") { save(order: order + [Rail.divider]) }
           Button("Reset to default") {
-            Task { await store.save(app.queries, remove: [.sidebarOrder, .sidebarOff]) }
+            Task { await store.save(app.queries, now: [.sidebarOrder: .null, .sidebarOff: .null]) }
           }
         }
         .buttonStyle(BoardButtonStyle())

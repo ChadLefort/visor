@@ -30,9 +30,7 @@ struct CalendarChoices {
   func setStyle(_ key: String, style: CalendarInfo.Style) async {
     let next = CalendarList.styles(styles, key: key, style: style)
 
-    await store.save(
-      queries, now: next.map { [.calendarStyles: .object($0)] } ?? [:],
-      remove: next == nil ? [.calendarStyles] : [])
+    await store.save(queries, now: [.calendarStyles: next.map(JSONValue.object) ?? .null])
     queries.invalidate(CalendarService.root)
   }
 
@@ -42,9 +40,7 @@ struct CalendarChoices {
   }
 
   private func choose(_ key: String) async {
-    await store.save(
-      queries, now: key == "pi" ? [:] : [.newEventCalendar: .string(key)],
-      remove: key == "pi" ? [.newEventCalendar] : [])
+    await store.save(queries, now: [.newEventCalendar: key == "pi" ? .null : .string(key)])
     queries.invalidate(CalendarService.root)
   }
 }

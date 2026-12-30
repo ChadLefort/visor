@@ -38,9 +38,8 @@ public actor WhisperRunner {
   }
 
   /// Transcribes 16 kHz mono Float32 PCM `samples` using the ggml model file at `modelPath`.
-  /// Pass `"en"` for English-only models or `nil` for multilingual auto-detection.
   /// iOS refuses GPU work from an app in the background, so a transcription there passes `onGPU` false.
-  public func transcribe(samples: [Float], modelPath: String, language: String?, onGPU: Bool) throws -> String {
+  public func transcribe(samples: [Float], modelPath: String, language: String, onGPU: Bool) throws -> String {
     guard !samples.isEmpty else { return "" }
 
     let ctx = try load(path: modelPath, onGPU: onGPU)
@@ -48,16 +47,11 @@ public actor WhisperRunner {
     let threads = max(1, min(8, ProcessInfo.processInfo.processorCount - 2))
 
     params.n_threads = Int32(threads)
-    params.print_realtime = false
     params.print_progress = false
     params.print_timestamps = false
-    params.print_special = false
     params.no_timestamps = true
-    params.single_segment = false
-    params.translate = false
 
-    let resolved = Self.resolvedLanguage(language)
-    let status: Int32 = resolved.withCString { lang in
+    let status: Int32 = language.withCString { lang in
       params.language = lang
 
       return samples.withUnsafeBufferPointer { buffer in
@@ -67,15 +61,8 @@ public actor WhisperRunner {
 
     guard status == 0 else { throw Failure.transcribeFailed(status) }
 
-    let count = whisper_full_n_segments(ctx)
-    var parts: [String] = []
-
-    parts.reserveCapacity(Int(count))
-
-    for index in 0..<count {
-      if let raw = whisper_full_get_segment_text(ctx, index) {
-        parts.append(String(cString: raw))
-      }
+    let parts = (0..<whisper_full_n_segments(ctx)).compactMap { index in
+      whisper_full_get_segment_text(ctx, index).map { String(cString: $0) }
     }
 
     return Self.clean(parts.joined())
@@ -103,12 +90,6 @@ public actor WhisperRunner {
     loadedOnGPU = gpu
 
     return created
-  }
-
-  public static func resolvedLanguage(_ language: String?) -> String {
-    guard let language, !language.isEmpty else { return "auto" }
-
-    return language
   }
 
   public static func clean(_ raw: String) -> String {

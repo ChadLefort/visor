@@ -46,7 +46,7 @@ struct DefaultModelRows: View {
           if let model {
             await store.save(app.queries, now: [.provider: .string(model.provider), .model: .string(model.modelId)])
           } else {
-            await store.save(app.queries, remove: [.provider, .model, .thinkingLevel])
+            await store.save(app.queries, now: [.provider: .null, .model: .null, .thinkingLevel: .null])
           }
         }
       }

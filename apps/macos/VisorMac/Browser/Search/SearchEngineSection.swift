@@ -34,9 +34,7 @@ struct SearchEnginePicker: View {
     picked = engine
 
     Task {
-      await store.save(
-        app.queries, now: engine.isStandard ? [:] : [.searchEngine: .string(engine.id)],
-        remove: engine.isStandard ? [.searchEngine] : [])
+      await store.save(app.queries, now: [.searchEngine: engine.isStandard ? .null : .string(engine.id)])
       await app.live.refresh()
       if picked == engine { picked = nil }
     }
