@@ -5,6 +5,7 @@ import { EditorView } from '@codemirror/view';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { toastViews } from '@visor/ui/toasts/toast';
 
+import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import {
@@ -350,6 +351,7 @@ test('opens Claude artifact cards in the conversation desktop browser pane and e
         onClose={() => {}}
       />,
       {
+        desktop: fakeDesktopBridge({ restartBackend: async () => {} }),
         queryClient: shellRuns(claudeHarness),
         handleRequest: async (request) => {
           const url = new URL(request.url);
