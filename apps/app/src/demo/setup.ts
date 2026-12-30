@@ -120,7 +120,7 @@ const providersWith = (configured: ReadonlySet<string>): ModelProvider[] =>
     ...(configured.has(provider.id) ? { defaultModel: DEMO_MODEL } : {}),
   }));
 
-const createDemoModelLogin = (siteOrigin: string, fresh: boolean): ModelLogin => {
+const createDemoModelLogin = (siteOrigin: string, fresh?: boolean): ModelLogin => {
   const configured = new Set<string>(fresh ? [] : SEEDED);
   let state: ModelLoginState | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -198,7 +198,7 @@ const DEMO_PERMISSIONS: PermissionCheck[] = [
  * profile, so a refresh reads nothing. Its permissions are fixed, since checking them asks macOS and
  * knocks on the router.
  */
-export const createDemoSetup = (siteOrigin: string, fresh: boolean): SetupOptions => ({
+export const createDemoSetup = (siteOrigin: string, fresh?: boolean): SetupOptions => ({
   modelLogin: createDemoModelLogin(siteOrigin, fresh),
   toolRunner: demoToolRunner,
   refreshEnvironment: async () => 0,

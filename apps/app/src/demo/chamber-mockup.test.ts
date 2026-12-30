@@ -1,51 +1,15 @@
-import { afterEach, expect, it } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { expect, it } from 'bun:test';
 
-import { MemoryStorage } from '@earendil-works/pi-durable';
+import { settleChat } from '~/server/runtime/application.fixture';
 
-import { setGitIdentity } from '~/server/git/repo.fixture';
-import type { Application } from '~/server/runtime/application';
-import { openFixtureApplication, settleChat } from '~/server/runtime/application.fixture';
-import { loadConfig } from '~/server/runtime/config.fixture';
-
-import { createDemoModels } from './models';
+import { openDemoApp } from './heavy-chat/demo-app.fixture';
 import { seedPlanning } from './planning';
-import { createDemoResponder, demoScenarios } from './script';
-import { createDemoRepository, shareChamberMockup } from './workspace';
+import { demoScenarios } from './script';
+import { shareChamberMockup } from './workspace';
 
-setGitIdentity();
-
-const cleanup: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const close of cleanup.splice(0).reverse()) await close();
-});
-
-const openDemo = async (): Promise<{ app: Application; repository: string }> => {
-  const root = await mkdtemp(join(tmpdir(), 'demo-chamber-mockup-'));
-  const repository = join(root, 'test-chambers');
-
-  await createDemoRepository(repository);
-
+const openDemo = async () => {
   const scenarios = demoScenarios('http://127.0.0.1:9');
-
-  const app = await openFixtureApplication({
-    config: {
-      ...loadConfig({}),
-      jiraProjects: { TEST: [repository] },
-      database: join(root, 'state.sqlite'),
-    },
-    storage: new MemoryStorage(),
-    modelOptions: createDemoModels(createDemoResponder(scenarios, repository), Infinity),
-  });
-
-  cleanup.push(async () => {
-    await app.close();
-    await rm(root, { recursive: true, force: true });
-  });
-
+  const { app, repository } = await openDemoApp({ scenarios });
   const chambers = scenarios.find(({ key }) => key === 'TEST-436');
 
   if (!chambers) throw new Error('The demo has no TEST-436.');

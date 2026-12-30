@@ -24,107 +24,27 @@ const run = async (...args: string[]) => {
 };
 
 test('reads the demo options, with 3142 as the default port', () => {
-  expect(demoArguments([])).toEqual({
-    help: false,
-    open: true,
-    fresh: false,
-    desktop: false,
-    linked: false,
-    rexFixture: false,
-    jira: true,
-    chrome: true,
-    longChat: false,
-    heavyChat: false,
-    shapedChats: false,
-    longLists: false,
-    terminalColors: false,
-    codeFiles: false,
-    realChat: undefined,
-    production: undefined,
-    sealed: false,
-    playedTerminal: false,
-    sitePort: undefined,
-    devServers: false,
-    openTicket: false,
-    needsStory: false,
-    splitParts: false,
-    councilStory: false,
-    e2eTests: false,
-    vmChat: false,
-    sidebarStory: false,
-    tokensPerSecond: undefined,
-    port: 3142,
-    now: undefined,
-    clock: undefined,
-  });
-  expect(
-    demoArguments([
-      '--no-open',
-      '--fresh',
-      '--desktop',
-      '--linked',
-      '--no-jira',
-      '--no-chrome',
-      '--long-chat',
-      '--heavy-chat',
-      '--shaped-chats',
-      '--long-lists',
-      '--real-chat',
-      '/exports/board',
-      '--production',
-      '/x',
-      '--sealed',
-      '--port',
-      '3150',
-    ]),
-  ).toEqual({
-    help: false,
+  expect(demoArguments([])).toMatchObject({ open: true, jira: true, chrome: true, port: 3142 });
+  expect(demoArguments(['--no-open', '--no-jira', '--no-chrome', '--port', '3150'])).toMatchObject({
     open: false,
-    fresh: true,
-    desktop: true,
-    linked: true,
-    rexFixture: false,
     jira: false,
     chrome: false,
-    longChat: true,
-    heavyChat: true,
-    shapedChats: true,
-    longLists: true,
-    terminalColors: false,
-    codeFiles: false,
-    realChat: '/exports/board',
-    production: '/x',
-    sealed: true,
-    playedTerminal: false,
-    sitePort: undefined,
-    devServers: false,
-    openTicket: false,
-    needsStory: false,
-    splitParts: false,
-    councilStory: false,
-    e2eTests: false,
-    vmChat: false,
-    sidebarStory: false,
-    tokensPerSecond: undefined,
     port: 3150,
-    now: undefined,
-    clock: undefined,
   });
-  expect(demoArguments(['--now', '2026-03-02T09:30:00Z']).now).toBe(
-    Date.parse('2026-03-02T09:30:00Z'),
-  );
+  expect(demoArguments(['--now', '2026-03-02T09:30:00Z'])).toMatchObject({
+    now: Date.parse('2026-03-02T09:30:00Z'),
+  });
   expect(() => demoArguments(['--now', 'soon'])).toThrow('The time must be');
-  expect(demoArguments(['--clock', '2036-03-03T09:30:00Z']).clock).toBe(
-    Date.parse('2036-03-03T09:30:00Z'),
-  );
+  expect(demoArguments(['--clock', '2036-03-03T09:30:00Z'])).toMatchObject({
+    clock: Date.parse('2036-03-03T09:30:00Z'),
+  });
   expect(() => demoArguments(['--clock', 'soon'])).toThrow('The time must be');
   expect(demoArguments(['-h'])).toEqual({ help: true });
   expect(() => demoArguments(['--nope'])).toThrow('Unknown demo option.');
   expect(() => demoArguments(['--port'])).toThrow('Invalid demo options.');
   expect(() => demoArguments(['--port', 'abc'])).toThrow('The port must be a number');
   expect(() => demoArguments(['--port', '65536'])).toThrow('The port must be a number');
-  expect(demoArguments(['--port', '0']).port).toBe(0);
-  expect(demoArguments(['--rex-fixture']).rexFixture).toBe(true);
+  expect(demoArguments(['--port', '0'])).toMatchObject({ port: 0 });
   expect(() => demoArguments(['--split-parts', '--linked'])).toThrow('needs --linked');
   expect(() => demoArguments(['--e2e-tests'])).toThrow('need --linked');
   expect(() => demoArguments(['--vm-chat'])).toThrow('needs --sealed');

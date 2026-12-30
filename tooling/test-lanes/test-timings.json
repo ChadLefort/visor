@@ -221,7 +221,6 @@
     "packages/editor/src/vim/vim-text-objects.test.ts": 2,
     "apps/app/src/build/auth-boundary.test.ts": 2,
     "apps/app/src/build/setup.test.ts": 2,
-    "apps/app/src/demo/desktop-home.test.ts": 2,
     "apps/app/src/demo/script.test.ts": 2,
     "apps/app/src/desktop/editor-binary.test.ts": 2,
     "apps/app/src/desktop/editor-preferences.test.ts": 2,

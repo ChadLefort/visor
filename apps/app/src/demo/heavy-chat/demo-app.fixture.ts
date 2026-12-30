@@ -11,6 +11,7 @@ import { loadConfig } from '~/server/runtime/config.fixture';
 
 import { createDemoModels } from '../models';
 import { createDemoResponder } from '../script';
+import type { demoScenarios } from '../script';
 import { sealedOverrides } from '../sealed';
 import { createDemoRepository } from '../workspace';
 
@@ -22,7 +23,10 @@ afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
 });
 
-export const openDemoApp = async (sealed = false) => {
+export const openDemoApp = async ({
+  sealed = false,
+  scenarios = [],
+}: { sealed?: boolean; scenarios?: ReturnType<typeof demoScenarios> } = {}) => {
   const root = await mkdtemp(join(tmpdir(), 'demo-chat-'));
 
   cleanup.push(() => rm(root, { recursive: true, force: true }));
@@ -38,7 +42,7 @@ export const openDemoApp = async (sealed = false) => {
     config: { ...loadConfig({}), jiraProjects: { TEST: [repository] }, database },
     ...(sealed ? { chatShell, confineTo } : {}),
     storage: new MemoryStorage(),
-    modelOptions: createDemoModels(createDemoResponder([], repository), Infinity),
+    modelOptions: createDemoModels(createDemoResponder(scenarios, repository), Infinity),
   });
 
   cleanup.push(() => app.close());

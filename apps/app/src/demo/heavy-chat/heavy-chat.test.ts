@@ -6,7 +6,7 @@ import { openDemoApp } from './demo-app.fixture';
 import { HEAVY_CHAT_ROUNDS, heavyChatReply, seedHeavyChat } from './history';
 
 const openHeavyChat = async (sealed = false) => {
-  const { app, repository } = await openDemoApp(sealed);
+  const { app, repository } = await openDemoApp({ sealed });
 
   return { app, key: await seedHeavyChat(app, repository) };
 };

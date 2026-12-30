@@ -13,7 +13,6 @@ Options:
   --fresh        Show first-run setup with no seeded data.
   --port PORT    Use another port to run beside an existing demo (default ${DEMO_PORT}),
                  or 0 for one the system picks, printed on the line it serves at.
-  --desktop      Wait for the desktop app instead of starting the demo Chrome.
   --no-chrome    Start no Chrome for the browser tools.
   --now TIME     Seed the calendar and todos around this ISO time instead of now.
   --clock TIME   Run the demo's clock from this ISO time, and seed around it.
@@ -134,7 +133,6 @@ export const demoArguments = (args: string[]) => {
       'no-open': { type: 'boolean' },
       fresh: { type: 'boolean' },
       port: { type: 'string' },
-      desktop: { type: 'boolean' },
       now: { type: 'string' },
       clock: { type: 'string' },
       linked: { type: 'boolean' },
@@ -172,32 +170,11 @@ export const demoArguments = (args: string[]) => {
   checkTogether(values);
 
   return {
+    ...values,
     help: false,
     open: !values['no-open'],
-    fresh: Boolean(values.fresh),
-    desktop: Boolean(values.desktop),
-    linked: Boolean(values.linked),
-    rexFixture: Boolean(values['rex-fixture']),
     jira: !values['no-jira'],
     chrome: !values['no-chrome'],
-    longChat: Boolean(values['long-chat']),
-    heavyChat: Boolean(values['heavy-chat']),
-    shapedChats: Boolean(values['shaped-chats']),
-    longLists: Boolean(values['long-lists']),
-    terminalColors: Boolean(values['terminal-colors']),
-    codeFiles: Boolean(values['code-files']),
-    realChat: values['real-chat'],
-    production: values.production,
-    sealed: Boolean(values.sealed),
-    playedTerminal: Boolean(values['played-terminal']),
-    devServers: Boolean(values['dev-servers']),
-    openTicket: Boolean(values['open-ticket']),
-    needsStory: Boolean(values['needs-story']),
-    splitParts: Boolean(values['split-parts']),
-    councilStory: Boolean(values['council-story']),
-    e2eTests: Boolean(values['e2e-tests']),
-    vmChat: Boolean(values['vm-chat']),
-    sidebarStory: Boolean(values['sidebar-story']),
     tokensPerSecond: paceOf(values['tokens-per-second']),
     sitePort: portOf(values['site-port'], 'site port', 1),
     port: portOf(values.port, 'port', 0) ?? DEMO_PORT,

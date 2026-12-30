@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, realpath, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rename, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 
@@ -71,25 +71,24 @@ try {
   const {
     open,
     fresh,
-    desktop,
     linked,
     jira,
-    longChat,
-    heavyChat,
-    shapedChats,
-    longLists,
-    terminalColors,
-    codeFiles,
-    realChat,
+    'long-chat': longChat,
+    'heavy-chat': heavyChat,
+    'shaped-chats': shapedChats,
+    'long-lists': longLists,
+    'terminal-colors': terminalColors,
+    'code-files': codeFiles,
+    'real-chat': realChat,
     sealed,
-    playedTerminal,
+    'played-terminal': playedTerminal,
     sitePort,
     tokensPerSecond,
-    openTicket,
-    needsStory,
-    splitParts,
-    vmChat,
-    sidebarStory,
+    'open-ticket': openTicket,
+    'needs-story': needsStory,
+    'split-parts': splitParts,
+    'vm-chat': vmChat,
+    'sidebar-story': sidebarStory,
   } = options;
 
   // `--port 0` takes a free port from the system, held until the server binds it, so nothing else
@@ -113,7 +112,7 @@ try {
   // REX_SERVER for his real one.
   const own = Object.entries(process.env).filter(([name]) => name.startsWith('VISOR_SENTRY_DSN_'));
 
-  const fixtureRex = options.rexFixture
+  const fixtureRex = options['rex-fixture']
     ? await (await import('./demo/rex')).startDemoRex(home)
     : undefined;
 
@@ -156,8 +155,6 @@ try {
     { defaultSettings },
     { createSecretRows },
     { parseNewChat },
-    { DEMO_MARKER },
-    { DEMO_CI_JOBS },
     { demoCliCapabilities, demoCliInUse, demoDeploy },
     { createDemoGithub },
     { demoGitAvatars },
@@ -209,8 +206,6 @@ try {
     import('./server/settings/settings'),
     import('./server/database/secret-rows'),
     import('./server/chats/actions'),
-    import('./demo/desktop-home'),
-    import('./demo/ci'),
     import('./demo/deploy'),
     import('./demo/github'),
     import('./demo/avatars'),
@@ -306,7 +301,7 @@ try {
   const stories = demoStories(options, repository);
 
   // A sealed demo's Chrome would open any page, a file on this Mac included, for whoever reaches it.
-  const chrome = desktop || !options.chrome || sealed ? undefined : await startChrome();
+  const chrome = !options.chrome || sealed ? undefined : await startChrome();
 
   await mkdir(repository, { recursive: true });
   await createDemoRepository(repository, {
@@ -353,8 +348,6 @@ try {
   const database = sharedProfilePaths(home).database;
 
   await mkdir(dirname(database), { recursive: true, mode: 0o700 });
-
-  if (desktop) await writeFile(join(home, DEMO_MARKER), '');
 
   const defaults = defaultSettings();
 
@@ -411,7 +404,7 @@ try {
 
   if (sealed) profile.settings = sealedSettings(profile.settings);
 
-  if (options.devServers) {
+  if (options['dev-servers']) {
     const { startDemoDevServers } = await import('./demo/dev-servers');
 
     const machine = await startDemoDevServers(home, profile.settings.appearance, () =>
@@ -480,7 +473,7 @@ try {
           openedPulls,
         }),
         jiraRest: () => demoJira.rest,
-        github: createDemoGithub({ ...DEMO_CI_JOBS, ...DEMO_GITHUB_JOBS }),
+        github: createDemoGithub(DEMO_GITHUB_JOBS),
         deploy: demoDeploy,
       },
       gitAvatars: demoGitAvatars(),
@@ -570,12 +563,6 @@ try {
       settings: { ...current.settings, workflowDefaultMode: mode },
     });
   };
-
-  if (desktop) {
-    console.log(`Waiting for the desktop app. Start it with HOME=${home} in its environment.`);
-
-    while (!(await app.dashboard()).capabilities.chrome) await Bun.sleep(500);
-  }
 
   const seedCrons = async () => {
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -771,7 +758,7 @@ try {
       },
     );
 
-  if (open && !desktop) {
+  if (open) {
     Bun.spawn(['/usr/bin/open', origin], { stdout: 'ignore', stderr: 'ignore' });
   }
 } catch (error) {

@@ -2,7 +2,6 @@ import { resolve } from 'node:path';
 
 import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 
-import { demoHome } from '../src/demo/desktop-home';
 import { sharedProfilePaths } from '../src/server/database/profile-paths';
 import {
   bundledKeeper,
@@ -21,8 +20,7 @@ const clock = createLaunchClock();
 
 clock.mark('app code');
 
-const root = (async () =>
-  sharedProfilePaths((await demoHome()) ?? (await resolveOwnerHome())).root)();
+const root = resolveOwnerHome().then((home) => sharedProfilePaths(home).root);
 
 void root.catch(() => {});
 

@@ -35,12 +35,12 @@ export const openStory = async (...flags: string[]) => {
     repository = join(paths.home, 'development', 'test-chambers');
 
     const { options, stories } = storiesOf(flags, repository);
-    const { needsStory, openTicket } = options;
+    const { 'needs-story': needsStory, 'open-ticket': openTicket } = options;
 
     await mkdir(repository, { recursive: true });
     await createDemoRepository(repository, { files: stories.files });
 
-    const work = options.splitParts
+    const work = options['split-parts']
       ? await createPartMachines(
           repository,
           paths.root,

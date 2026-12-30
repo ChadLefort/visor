@@ -2,7 +2,6 @@ import type { Page } from '@playwright/test';
 import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 import { Hono } from 'hono';
 
-import { DEMO_CI_JOBS } from '~/demo/ci';
 import { createDemoGithub } from '~/demo/github';
 import { DEMO_JIRA_BOARD } from '~/demo/jira-boards';
 import { createDemoJira } from '~/demo/jira/jira';
@@ -16,10 +15,7 @@ import { memoryJira } from '~/server/jira/boards.fixture';
 import { createJiraRoutes } from '~/server/jira/route';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
-const github = createGithubPanel(
-  createDemoGh(),
-  createDemoGithub({ ...DEMO_CI_JOBS, ...DEMO_GITHUB_JOBS }),
-);
+const github = createGithubPanel(createDemoGh(), createDemoGithub(DEMO_GITHUB_JOBS));
 
 const { view: jira, boards: jiraBoards } = memoryJira(createDemoJira().rest, {
   ...settingsFixture.settings,

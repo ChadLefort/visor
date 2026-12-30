@@ -72,28 +72,9 @@ const container = (
   memory: number,
   recv: number,
   sent: number,
-  meta: {
-    image: string;
-    status: string;
-    health?: 0 | 1 | 2 | 3;
-    ports?: string;
-    updatable?: boolean;
-    composeProject: string;
-  },
-): DemoContainer => ({
-  id,
-  name,
-  image: meta.image,
-  status: meta.status,
-  health: meta.health ?? 0,
-  ports: meta.ports ?? '',
-  ...(meta.updatable ? { updatable: true } : {}),
-  composeProject: meta.composeProject,
-  cpu,
-  memory,
-  recv,
-  sent,
-});
+  meta: Pick<DemoContainer, 'image' | 'status' | 'composeProject'> &
+    Partial<Pick<DemoContainer, 'health' | 'ports' | 'updatable'>>,
+): DemoContainer => ({ id, name, cpu, memory, recv, sent, health: 0, ports: '', ...meta });
 
 const DEMO_SYSTEMS: readonly DemoSystem[] = [
   {

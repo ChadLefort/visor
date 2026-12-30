@@ -29,26 +29,26 @@ const OPEN_TICKET_STORY: Story = {
 
 type Flags = Pick<
   Extract<ReturnType<typeof demoArguments>, { help: false }>,
-  | 'devServers'
-  | 'openTicket'
-  | 'needsStory'
-  | 'splitParts'
-  | 'councilStory'
-  | 'e2eTests'
-  | 'vmChat'
-  | 'sidebarStory'
+  | 'dev-servers'
+  | 'open-ticket'
+  | 'needs-story'
+  | 'split-parts'
+  | 'council-story'
+  | 'e2e-tests'
+  | 'vm-chat'
+  | 'sidebar-story'
 >;
 
 export const demoStories = (flags: Flags, repository: string) => {
   const told: Story[] = [
-    ...(flags.devServers ? [{ machines: [MAC_MINI] }] : []),
-    ...(flags.openTicket ? [OPEN_TICKET_STORY] : []),
-    ...(flags.needsStory ? [NEEDS_STORY] : []),
-    ...(flags.splitParts ? [splitPartsStory(repository)] : []),
-    ...(flags.councilStory ? [COUNCIL_STORY] : []),
-    ...(flags.e2eTests ? [E2E_STORY] : []),
-    ...(flags.vmChat ? [VM_STORY] : []),
-    ...(flags.sidebarStory ? [SIDEBAR_STORY] : []),
+    ...(flags['dev-servers'] ? [{ machines: [MAC_MINI] }] : []),
+    ...(flags['open-ticket'] ? [OPEN_TICKET_STORY] : []),
+    ...(flags['needs-story'] ? [NEEDS_STORY] : []),
+    ...(flags['split-parts'] ? [splitPartsStory(repository)] : []),
+    ...(flags['council-story'] ? [COUNCIL_STORY] : []),
+    ...(flags['e2e-tests'] ? [E2E_STORY] : []),
+    ...(flags['vm-chat'] ? [VM_STORY] : []),
+    ...(flags['sidebar-story'] ? [SIDEBAR_STORY] : []),
   ];
 
   const machines = [PEER, ...told.flatMap((story) => story.machines ?? [])];
