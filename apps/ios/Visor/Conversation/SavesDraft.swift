@@ -20,10 +20,10 @@ private struct SavedDraft: ViewModifier {
         DraftStore.shared.set(next, for: key)
       }
       .onChange(of: images) { _, next in
-        DraftStore.shared.setImages(next, for: key)
+        DraftStore.shared.images[key] = next.isEmpty ? nil : next
       }
       .onChange(of: quote) { _, next in
-        DraftStore.shared.setQuote(next, for: key)
+        DraftStore.shared.quotes[key] = next
       }
       .onAppear(perform: takeSaved)
       .onChange(of: paneCue?.focused) { takeSaved() }
@@ -33,7 +33,7 @@ private struct SavedDraft: ViewModifier {
   /// The chat may have been written to or sent in another pane since this page last had the keys.
   private func takeSaved() {
     let saved = DraftStore.shared.draft(for: key)
-    let savedImages = DraftStore.shared.images(for: key)
+    let savedImages = DraftStore.shared.images[key] ?? []
 
     if text != saved { text = saved }
     if images != savedImages { images = savedImages }

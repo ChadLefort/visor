@@ -74,8 +74,6 @@ final class EditorBridge {
   }
 
   func receive(_ message: EditorMessage) {
-    CodeLog.bridgeIn(message)
-
     switch message {
     case .ready:
       ready = true
@@ -110,6 +108,7 @@ final class EditorBridge {
     case .history(let history): if history.folder == directory { self.history = history }
     case .key(let action): appKey(action)
     case .log(let text):
+      CodeLog.pageLog(text)
       #if DEBUG
         logs.append(text)
       #endif

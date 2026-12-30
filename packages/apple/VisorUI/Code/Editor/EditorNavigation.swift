@@ -110,10 +110,11 @@ extension EditorWebView {
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
       guard message.frameInfo.securityOrigin.matches(server.origin),
-        let message = try? EditorMessage(body: message.body)
+        let received = try? EditorMessage(body: message.body)
       else { return }
 
-      editor.receive(message)
+      CodeLog.info("bridge<- \((message.body as? [String: Any])?["type"] as? String ?? "unknown")")
+      editor.receive(received)
     }
 
     func configuration() -> WKWebViewConfiguration {
@@ -141,21 +142,6 @@ extension EditorWebView {
               console.warn = (...args) => { post('console.warn', args); origWarn.apply(console, args); };
             })();
             """, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-
-      #if DEBUG
-        configuration.userContentController.addUserScript(
-          WKUserScript(
-            source: """
-              setTimeout(() => {
-                try {
-                  window.webkit.messageHandlers.visorEditor.postMessage({
-                    type: 'log',
-                    text: 'host ' + document.documentElement.hasAttribute('data-phone-host') + ' run ' + typeof window.visorPhone + ' hydrated ' + document.documentElement.hasAttribute('data-hydrated')
-                  });
-                } catch {}
-              }, 8000);
-              """, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-      #endif
 
       return configuration
     }

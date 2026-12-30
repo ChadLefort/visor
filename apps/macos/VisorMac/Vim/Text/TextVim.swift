@@ -130,7 +130,7 @@ final class TextVim {
     let editorID = ObjectIdentifier(textView)
 
     guard ownerID != activeOwnerID || editorID != activeEditorID else {
-      if activeWindowID != window?.windowNumber { activeWindowID = window?.windowNumber }
+      activeWindowID = window?.windowNumber
 
       return
     }

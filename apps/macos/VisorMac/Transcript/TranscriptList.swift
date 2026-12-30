@@ -89,7 +89,9 @@ where Entry.ID == String {
 
       kinds.reserveCapacity(result.ids.count)
 
-      for (id, entry) in tracker.entries { kinds[id] = reuseKind(entry) }
+      for (id, entry) in tracker.entries {
+        kinds[id] = result.changed.contains(id) ? reuseKind(entry) : lastKinds[id] ?? reuseKind(entry)
+      }
 
       lastEntries = next
       lastIDs = result.ids

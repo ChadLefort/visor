@@ -78,21 +78,12 @@ final class ComposerTextBuffer {
   }
 
   private func sync() {
-    let nextEmpty = text.isEmpty
-    if isEmpty != nextEmpty { isEmpty = nextEmpty }
-
-    let nextContent = text.contains { !$0.isWhitespace && !$0.isNewline }
-    if hasContent != nextContent { hasContent = nextContent }
-
-    let nextSlash = SlashMatching.isQuery(text)
-    if isSlashQuery != nextSlash { isSlashQuery = nextSlash }
-
-    let nextMention = MentionQuery.find(
+    isEmpty = text.isEmpty
+    hasContent = text.contains { !$0.isWhitespace && !$0.isNewline }
+    isSlashQuery = SlashMatching.isQuery(text)
+    activeMention = MentionQuery.find(
       in: text, selectionStart: selectionRange.location, selectionEnd: NSMaxRange(selectionRange))
-    if activeMention != nextMention { activeMention = nextMention }
-
-    let nextQuery = nextMention?.query
-    if mentionQuery != nextQuery { mentionQuery = nextQuery }
+    mentionQuery = activeMention?.query
   }
 }
 

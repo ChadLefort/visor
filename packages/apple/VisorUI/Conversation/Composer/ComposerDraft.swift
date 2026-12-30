@@ -8,15 +8,15 @@ final class ComposerDraft {
   let buffer: ComposerTextBuffer
   @ObservationIgnored let dictation = Dictation()
   var images: [ImageAttachment] {
-    didSet { if let key { DraftStore.shared.setImages(images, for: key) } }
+    didSet { if let key { DraftStore.shared.images[key] = images.isEmpty ? nil : images } }
   }
 
   var files: [UploadedFile] {
-    didSet { if let key { DraftStore.shared.setFiles(files, for: key) } }
+    didSet { if let key { DraftStore.shared.files[key] = files.isEmpty ? nil : files } }
   }
 
   var fileMentions: [FileMention] {
-    didSet { if let key { DraftStore.shared.setFileMentions(fileMentions, for: key) } }
+    didSet { if let key { DraftStore.shared.fileMentions[key] = fileMentions.isEmpty ? nil : fileMentions } }
   }
 
   private(set) var stashed: Bool
@@ -32,9 +32,9 @@ final class ComposerDraft {
     buffer.onChange = { _, next in DraftStore.shared.set(next, for: key) }
     self.key = key
     self.buffer = buffer
-    images = DraftStore.shared.images(for: key)
-    files = DraftStore.shared.files(for: key)
-    fileMentions = DraftStore.shared.fileMentions(for: key)
+    images = DraftStore.shared.images[key] ?? []
+    files = DraftStore.shared.files[key] ?? []
+    fileMentions = DraftStore.shared.fileMentions[key] ?? []
     stashed = DraftStore.shared.hasStash(for: key)
   }
 

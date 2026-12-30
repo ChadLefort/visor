@@ -81,11 +81,9 @@ final class SiteBrowser {
     self.web = web
     self.client = client
     anchoredHosts = linkedHosts.union([client.server.origin.host()?.lowercased()].compactMap(\.self))
-    // oxlint-disable-next-line visor/comments -- Observation notifies on equal writes and WebKit re-fires KVO
-    // Guard unchanged KVO fires so an open toolbar menu doesn't rebuild mid-load.
     watching = [
       web.observe(\.title) { [weak self] web, _ in
-        MainActor.assumeIsolated { if let self, self.title != web.title { self.title = web.title } }
+        MainActor.assumeIsolated { self?.title = web.title }
       },
       web.observe(\.url) { [weak self] web, _ in
         MainActor.assumeIsolated {
@@ -96,20 +94,16 @@ final class SiteBrowser {
         }
       },
       web.observe(\.canGoBack) { [weak self] web, _ in
-        MainActor.assumeIsolated { if let self, self.canGoBack != web.canGoBack { self.canGoBack = web.canGoBack } }
+        MainActor.assumeIsolated { self?.canGoBack = web.canGoBack }
       },
       web.observe(\.canGoForward) { [weak self] web, _ in
-        MainActor.assumeIsolated {
-          if let self, self.canGoForward != web.canGoForward { self.canGoForward = web.canGoForward }
-        }
+        MainActor.assumeIsolated { self?.canGoForward = web.canGoForward }
       },
       web.observe(\.isLoading) { [weak self] web, _ in
-        MainActor.assumeIsolated { if let self, self.loading != web.isLoading { self.loading = web.isLoading } }
+        MainActor.assumeIsolated { self?.loading = web.isLoading }
       },
       web.observe(\.estimatedProgress) { [weak self] web, _ in
-        MainActor.assumeIsolated {
-          if let self, self.progress != web.estimatedProgress { self.progress = web.estimatedProgress }
-        }
+        MainActor.assumeIsolated { self?.progress = web.estimatedProgress }
       },
     ]
     lay(web)

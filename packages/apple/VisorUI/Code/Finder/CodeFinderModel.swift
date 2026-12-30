@@ -102,15 +102,9 @@ final class CodeFinderModel {
   ) {
     searchTask?.cancel()
 
-    guard let client, let directory else {
-      apply(rows: [], total: nil, error: nil, stoppedEarly: false)
-      searching = false
-      return
-    }
-
     let trimmed = query.trimmingCharacters(in: .whitespaces)
 
-    if picker == .grep, trimmed.isEmpty {
+    guard let client, let directory, picker == .files || !trimmed.isEmpty else {
       apply(rows: [], total: nil, error: nil, stoppedEarly: false)
       searching = false
       return
@@ -173,10 +167,10 @@ final class CodeFinderModel {
     let targetLine = row.line
 
     if previewKey == cacheKey, let existing = preview, !existing.loading {
-      preview = Preview(
-        path: existing.path, line: targetLine, lines: existing.lines, unavailable: existing.unavailable, loading: false)
-      scrollLine = targetLine ?? 1
-      scrollTick += 1
+      show(
+        Preview(
+          path: existing.path, line: targetLine, lines: existing.lines, unavailable: existing.unavailable,
+          loading: false))
       return
     }
 
@@ -206,14 +200,18 @@ final class CodeFinderModel {
     }
   }
 
+  private func show(_ next: Preview) {
+    preview = next
+    scrollLine = next.line ?? 1
+    scrollTick += 1
+  }
+
   private func showCachedFile(_ file: CodeFile, path: String, line: Int?, client: VisorClient) {
     if let text = file.text {
       let request = CodeHighlight.Request(text: text, path: path)
 
       if let colored = Highlighter.cachedColored(request, client: client, fontSize: Self.previewFontSize) {
-        preview = Preview(path: path, line: line, lines: colored.lines, unavailable: nil, loading: false)
-        scrollLine = line ?? 1
-        scrollTick += 1
+        show(Preview(path: path, line: line, lines: colored.lines, unavailable: nil, loading: false))
         return
       }
     }
@@ -235,17 +233,13 @@ final class CodeFinderModel {
     let request = CodeHighlight.Request(text: text, path: path)
 
     if let cached = Highlighter.cachedColored(request, client: client, fontSize: Self.previewFontSize) {
-      preview = Preview(path: path, line: line, lines: cached.lines, unavailable: nil, loading: false)
-      scrollLine = line ?? 1
-      scrollTick += 1
+      show(Preview(path: path, line: line, lines: cached.lines, unavailable: nil, loading: false))
       return
     }
 
     let plainLines = text.textLines.map { AttributedString($0) }
 
-    preview = Preview(path: path, line: line, lines: plainLines, unavailable: nil, loading: false)
-    scrollLine = line ?? 1
-    scrollTick += 1
+    show(Preview(path: path, line: line, lines: plainLines, unavailable: nil, loading: false))
 
     if let colored = await Highlighter.colored(request, client: client, fontSize: Self.previewFontSize),
       !Task.isCancelled

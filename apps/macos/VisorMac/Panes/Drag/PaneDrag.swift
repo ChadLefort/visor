@@ -102,7 +102,7 @@ final class PaneDrag {
   func track(_ item: PaneDragItem, at pointer: CGPoint, from start: CGPoint? = nil) {
     guard !isCancelled else { return }
 
-    if settling != nil { settling = nil }
+    settling = nil
 
     if origin == nil { origin = start ?? pointer }
 
@@ -147,7 +147,7 @@ final class PaneDrag {
   }
 
   func lift(_ next: PaneDragItem?) {
-    if lifted != next { lifted = next }
+    lifted = next
 
     if lifted == nil, pointer == nil { clear() }
   }
@@ -365,25 +365,18 @@ final class PaneDrag {
 
     if next?.target != drop?.target { Haptics.alignment() }
 
-    if self.item != item { self.item = item }
-
-    if drop != next { drop = next }
+    self.item = item
+    drop = next
   }
 
   private func setPointer(_ next: CGPoint?) {
     pointer = next
-
-    let present = next != nil
-
-    if hasPointer != present { hasPointer = present }
-
+    hasPointer = next != nil
     onPointerMove?(next)
   }
 
   private func updateDropTab(at point: CGPoint) {
-    let hovered = tabFrames.first { $0.value.contains(point) }?.key
-
-    if store.dropTab != hovered { store.dropTab = hovered }
+    store.dropTab = tabFrames.first { $0.value.contains(point) }?.key
   }
 
   private func beginSettle(item: PaneDragItem, from: CGPoint, to: CGPoint, dropped: Bool) {
@@ -393,7 +386,7 @@ final class PaneDrag {
   }
 
   func settled(_ id: UUID?) {
-    if settling?.id == id, settling != nil { settling = nil }
+    if settling?.id == id { settling = nil }
   }
 
   private func clear() {
@@ -410,15 +403,12 @@ final class PaneDrag {
     escapeHandler = nil
     resign = nil
     dropCache = nil
-
-    if item != nil { item = nil }
-
-    if drop != nil { drop = nil }
+    item = nil
+    drop = nil
 
     if pointer != nil || hasPointer { setPointer(nil) }
 
-    if store.dropTab != nil { store.dropTab = nil }
-
+    store.dropTab = nil
     origin = nil
     outside = false
     store.canvas?.releaseDragged()

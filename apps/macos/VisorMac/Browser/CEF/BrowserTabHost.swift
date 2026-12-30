@@ -88,9 +88,7 @@ private final class BrowserTabPlace {
     DispatchQueue.main.async { [weak self] in
       guard let self else { return }
 
-      let next = host.map { $0.showing && $0.hosts.page.superview !== $0 } ?? false
-
-      if elsewhere != next { elsewhere = next }
+      elsewhere = host.map { $0.showing && $0.hosts.page.superview !== $0 } ?? false
     }
   }
 }

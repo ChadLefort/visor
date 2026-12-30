@@ -40,8 +40,8 @@ final class SidebarGoing {
 
     trip = Trip(routes: routes, navigation: navigation, shows: navigation.shows)
     departures += 1
-    if place != target.place { place = target.place }
-    if page != target.path.last { page = target.path.last }
+    place = target.place
+    page = target.path.last
   }
 
   func arrive() {
@@ -54,8 +54,8 @@ final class SidebarGoing {
 
   private func end() {
     trip = nil
-    if place != nil { place = nil }
-    if page != nil { page = nil }
+    place = nil
+    page = nil
   }
 }
 

@@ -98,12 +98,12 @@ final class ConversationModel {
     if client == nil { client = app.client }
 
     if !loaded {
-      show(known, in: \.ticket)
-      show(known.status == .running, in: \.working)
+      ticket = known
+      working = known.status == .running
     }
 
     if let starting {
-      show(starting, in: \.lastStarting)
+      lastStarting = starting
       stop()
       status = .connecting
     }
@@ -138,7 +138,7 @@ final class ConversationModel {
     drafted = nil
     newVoiceReply = nil
     readingEarlier?.cancel()
-    show(left.before != nil, in: \.hasEarlier)
+    hasEarlier = left.before != nil
     #if os(macOS)
       earlierFailed = false
     #endif
@@ -304,26 +304,20 @@ final class ConversationModel {
       }
     }
 
-    if let next = update.tools { show(next, in: \.tools) }
+    if let next = update.tools { tools = next }
 
-    if let next = update.shells { show(next, in: \.shells) }
+    if let next = update.shells { shells = next }
 
-    if partial != update.partial { partial = update.partial }
-
-    show(update.hasEarlier, in: \.hasEarlier)
-
-    let nextHasPartial = !update.partial.isEmpty
-
-    if hasPartial != nextHasPartial { hasPartial = nextHasPartial }
+    partial = update.partial
+    hasEarlier = update.hasEarlier
+    hasPartial = !update.partial.isEmpty
 
     if let next = update.replies {
       replies = next
 
       for (key, typing) in typings where key != next.newest { typing.finish() }
 
-      let nextStored = Set(next.stored.keys)
-
-      if liveStoredReplyIDs != nextStored { liveStoredReplyIDs = nextStored }
+      liveStoredReplyIDs = Set(next.stored.keys)
     }
 
     if let next = update.items {
@@ -336,9 +330,7 @@ final class ConversationModel {
 
     if let next = update.voiceRoles {
       voiceRoles = next
-      let nextVoice = Set(next.roles.keys)
-
-      if voiceRoleIDs != nextVoice { voiceRoleIDs = nextVoice }
+      voiceRoleIDs = Set(next.roles.keys)
     }
 
     if let reply = update.newVoiceReply { newVoiceReply = reply }
@@ -349,43 +341,36 @@ final class ConversationModel {
   private func read(_ next: ConversationSnapshot) {
     if messages != next.messages {
       messages = next.messages
-      show(Message.openQuestion(next.messages), in: \.question)
-      show(next.messages.last { $0.shell?.running == true }?.shell, in: \.runningShell)
+      question = Message.openQuestion(next.messages)
+      runningShell = next.messages.last { $0.shell?.running == true }?.shell
     }
 
     let working = next.responding || next.ticket.status == .running
 
-    show(
+    suggestedReplies =
       working || question != nil
-        ? nil : Message.suggestedReplies(next.messages, dismissed: next.ticket.dismissedReplies),
-      in: \.suggestedReplies)
-    show(working, in: \.working)
-    show(next.pending, in: \.pending)
-    show(next.permission, in: \.permission)
-    show(next.ticket, in: \.ticket)
-    show(next.agent, in: \.agent)
-    show(next.agents ?? [], in: \.agents)
-    show(next.todos ?? [], in: \.todos)
-    show(next.split, in: \.split)
-    show(next.council, in: \.council)
-    show(next.usage, in: \.usage)
-    show(next.artifacts ?? [], in: \.artifacts)
-    show(next.claudeArtifacts ?? [], in: \.claudeArtifacts)
-    show(next.latestClaudeArtifacts, in: \.latestClaudeArtifacts)
-    show(next.handOffs ?? [], in: \.handOffs)
-    show(next.partialThinking, in: \.partialThinking)
-    show(next.tools, in: \.tools)
-    show(next.shells ?? [:], in: \.shells)
-    show(next.partialThinking != nil, in: \.isThinking)
-    show(next.responseActivity, in: \.activity)
-    show(next.responseActivity != nil && next.tools.isEmpty, in: \.awaitsReply)
-    show(true, in: \.loaded)
-  }
-
-  private func show<Value: Equatable>(
-    _ next: Value, in shown: ReferenceWritableKeyPath<ConversationModel, Value>
-  ) {
-    if self[keyPath: shown] != next { self[keyPath: shown] = next }
+      ? nil : Message.suggestedReplies(next.messages, dismissed: next.ticket.dismissedReplies)
+    self.working = working
+    pending = next.pending
+    permission = next.permission
+    ticket = next.ticket
+    agent = next.agent
+    agents = next.agents ?? []
+    todos = next.todos ?? []
+    split = next.split
+    council = next.council
+    usage = next.usage
+    artifacts = next.artifacts ?? []
+    claudeArtifacts = next.claudeArtifacts ?? []
+    latestClaudeArtifacts = next.latestClaudeArtifacts
+    handOffs = next.handOffs ?? []
+    partialThinking = next.partialThinking
+    tools = next.tools
+    shells = next.shells ?? [:]
+    isThinking = next.partialThinking != nil
+    activity = next.responseActivity
+    awaitsReply = next.responseActivity != nil && next.tools.isEmpty
+    loaded = true
   }
 
   #if os(macOS)

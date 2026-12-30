@@ -156,14 +156,6 @@ struct FinderRow: Identifiable, Hashable {
     let withoutLine = raw.split(separator: ":", maxSplits: 1).first.map(String.init) ?? raw
     let needle = withoutLine.split(separator: "/").last.map(String.init) ?? withoutLine
 
-    guard !needle.isEmpty else {
-      var plain = AttributedString(name)
-
-      plain.foregroundColor = baseColor
-
-      return plain
-    }
-
     let lowerName = Array(name.lowercased())
     let lowerNeedle = Array(needle.lowercased())
     var matched = Set<Int>()

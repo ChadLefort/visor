@@ -161,7 +161,7 @@ private struct DraftedReply: View {
       .environment(model)
     }
     .composerControls()
-    .onChange(of: model.quote) { _, next in if let key = draft.key { DraftStore.shared.setQuote(next, for: key) } }
+    .onChange(of: model.quote) { _, next in if let key = draft.key { DraftStore.shared.quotes[key] = next } }
     .onChange(of: model.drafted) { _, next in
       guard let next else { return }
 

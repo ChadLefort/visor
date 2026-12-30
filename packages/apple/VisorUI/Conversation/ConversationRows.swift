@@ -15,7 +15,6 @@ struct ConversationRows: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(MentionLists.self) private var mentions: MentionLists?
     @State private var prewarmer = TranscriptPrewarmer()
-    @State private var reuseKinds = ReuseKindCache()
   #endif
   let model: ConversationModel
   let scroll: TranscriptScroll
@@ -23,10 +22,6 @@ struct ConversationRows: View {
   let restore: (WithdrawnMessage) -> Void
 
   var body: some View {
-    #if os(macOS)
-      let prepared = preparedEntries
-    #endif
-
     GeometryReader { safe in
       GeometryReader { full in
         let shown = safe.frame(in: .global)
@@ -36,7 +31,7 @@ struct ConversationRows: View {
 
         #if os(macOS)
           TranscriptList(
-            entries: prepared,
+            entries: entries,
             scroll: scroll,
             heights: rows.heights,
             placed: rows.inlinePages.openSeen,
@@ -49,8 +44,8 @@ struct ConversationRows: View {
             loadEarlier: { model.loadEarlier() },
             prewarm: { prewarm(ids: $0) },
             tapped: tapped
-          ) { prepared in
-            rowContent(prepared.entry)
+          ) { entry in
+            rowContent(entry)
           }
           .onDisappear { prewarmer.cancel() }
           .task(id: model.itemsRevision) {
@@ -149,61 +144,7 @@ struct ConversationRows: View {
     return entries
   }
 
-  #if os(macOS)
-    private var preparedEntries: [PreparedTranscriptEntry] {
-      let current = entries
-      var seen: Set<String> = []
-      seen.reserveCapacity(current.count)
-
-      let prepared = current.map { entry in
-        seen.insert(entry.id)
-        return PreparedTranscriptEntry(entry: entry, reuseKind: reuseKinds.kind(for: entry))
-      }
-
-      reuseKinds.prune(keeping: seen)
-
-      return prepared
-    }
-  #endif
 }
-
-#if os(macOS)
-  private struct PreparedTranscriptEntry: Identifiable, Equatable {
-    let entry: TranscriptEntry
-    let reuseKind: String
-
-    var id: String { entry.id }
-
-    static func == (lhs: Self, rhs: Self) -> Bool { lhs.entry == rhs.entry }
-  }
-
-  @MainActor
-  private final class ReuseKindCache {
-    private struct Cached {
-      let entry: TranscriptEntry
-      let kind: String
-    }
-
-    private var storage: [String: Cached] = [:]
-
-    func kind(for entry: TranscriptEntry) -> String {
-      let id = entry.id
-
-      if let hit = storage[id], hit.entry == entry { return hit.kind }
-
-      let kind = entry.reuseKind
-      storage[id] = Cached(entry: entry, kind: kind)
-
-      return kind
-    }
-
-    func prune(keeping ids: Set<String>) {
-      if storage.count > ids.count {
-        storage = storage.filter { ids.contains($0.key) }
-      }
-    }
-  }
-#endif
 
 private enum TranscriptEntry: Identifiable, Equatable {
   case earlier(loading: Bool, failed: Bool)

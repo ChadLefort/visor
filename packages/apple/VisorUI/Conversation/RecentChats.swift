@@ -19,7 +19,7 @@ final class OpenChat {
     model = ConversationModel(key: key, instance: instance)
     commitLinks = CommitLinks(key: key)
     voice = ReplyVoice(chat: key)
-    model.quote = DraftStore.shared.quote(for: self.key)
+    model.quote = DraftStore.shared.quotes[self.key]
   }
 
   func appear(anew: Bool) {

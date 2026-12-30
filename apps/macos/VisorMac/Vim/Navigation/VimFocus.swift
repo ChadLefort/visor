@@ -231,9 +231,9 @@ final class VimFocus {
   }
 
   func keyboardActed(in window: NSWindow?, lift: Bool = true) {
-    if !keyboardFocused { keyboardFocused = true }
+    keyboardFocused = true
 
-    if lift, landed != nil { landed = nil }
+    if lift { landed = nil }
 
     attachOverlay(to: window)
     syncResponder(in: window)
@@ -251,13 +251,12 @@ final class VimFocus {
     let window = given ?? NSApp.keyWindow ?? PaneWindows.main
     let responder = window?.firstResponder
 
-    if focusedWindowID != window?.windowNumber { focusedWindowID = window?.windowNumber }
-
+    focusedWindowID = window?.windowNumber
     TextVim.shared.syncFocus(responder, in: window)
 
-    if let window, let resolved = area(of: responder, in: window), resolved != focusedArea { focusedArea = resolved }
+    if let window, let resolved = area(of: responder, in: window) { focusedArea = resolved }
 
-    if !Keyboard.shared.preferences.vim, landed != nil { landed = nil }
+    if !Keyboard.shared.preferences.vim { landed = nil }
 
     let now = Synced(
       window: window?.windowNumber, responder: responder.map(ObjectIdentifier.init),

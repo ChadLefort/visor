@@ -38,7 +38,7 @@ final class ReplyVoice {
   }
 
   func speaks(_ on: Bool) {
-    if speaking != on { speaking = on }
+    speaking = on
   }
 
   func state(of reply: String) -> State {

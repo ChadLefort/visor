@@ -44,7 +44,10 @@ struct DraftCache<Value> {
     self.limit = limit
   }
 
-  subscript(key: String) -> Value? { storage[key] }
+  subscript(key: String) -> Value? {
+    get { storage[key] }
+    set { if let newValue { set(newValue, for: key) } else { remove(key) } }
+  }
 
   @discardableResult
   mutating func set(_ value: Value, for key: String) -> [Value] {
@@ -90,11 +93,11 @@ final class DraftStore {
 
   private var drafts: DraftCache<String>
   private var stashes: DraftCache<ComposerStash>
-  private var chatImages = DraftCache<[ImageAttachment]>(limit: 16)
-  private var chatFiles = DraftCache<[UploadedFile]>(limit: 16)
-  private var chatFileMentions = DraftCache<[FileMention]>(limit: 32)
-  private var quotes = DraftCache<String>(limit: 16)
-  private var fileDrafts = DraftCache<FileDraft>(limit: 16)
+  var images = DraftCache<[ImageAttachment]>(limit: 16)
+  var files = DraftCache<[UploadedFile]>(limit: 16)
+  var fileMentions = DraftCache<[FileMention]>(limit: 32)
+  var quotes = DraftCache<String>(limit: 16)
+  var fileDrafts = DraftCache<FileDraft>(limit: 16)
   private var newChats: [String: ComposerDraft] = [:]
   private var writing: Task<Void, Never>?
 
@@ -146,62 +149,8 @@ final class DraftStore {
     persistSoon()
   }
 
-  func images(for key: String) -> [ImageAttachment] {
-    chatImages[key] ?? []
-  }
-
-  func setImages(_ images: [ImageAttachment], for key: String) {
-    if images.isEmpty {
-      chatImages.remove(key)
-    } else {
-      chatImages.set(images, for: key)
-    }
-  }
-
-  func files(for key: String) -> [UploadedFile] {
-    chatFiles[key] ?? []
-  }
-
-  func setFiles(_ files: [UploadedFile], for key: String) {
-    if files.isEmpty {
-      chatFiles.remove(key)
-    } else {
-      chatFiles.set(files, for: key)
-    }
-  }
-
-  func fileMentions(for key: String) -> [FileMention] {
-    chatFileMentions[key] ?? []
-  }
-
-  func setFileMentions(_ mentions: [FileMention], for key: String) {
-    if mentions.isEmpty {
-      chatFileMentions.remove(key)
-    } else {
-      chatFileMentions.set(mentions, for: key)
-    }
-  }
-
-  func quote(for key: String) -> String? {
-    quotes[key]
-  }
-
-  func setQuote(_ quote: String?, for key: String) {
-    if let quote {
-      quotes.set(quote, for: key)
-    } else {
-      quotes.remove(key)
-    }
-  }
-
   static func fileKey(_ path: String, in directory: CodeDirectory, on server: URL?) -> String {
     "file:\(server?.absoluteString ?? ""):\(directory.path):\(path)"
-  }
-
-  func fileDraft(for key: String) -> FileDraft? { fileDrafts[key] }
-
-  func setFileDraft(_ draft: FileDraft?, for key: String) {
-    if let draft { fileDrafts.set(draft, for: key) } else { fileDrafts.remove(key) }
   }
 
   func hasStash(for key: String) -> Bool {
@@ -231,9 +180,9 @@ final class DraftStore {
   func forget() {
     drafts = DraftCache(limit: 64)
     stashes = DraftCache(limit: 32)
-    chatImages = DraftCache(limit: 16)
-    chatFiles = DraftCache(limit: 16)
-    chatFileMentions = DraftCache(limit: 32)
+    images = DraftCache(limit: 16)
+    files = DraftCache(limit: 16)
+    fileMentions = DraftCache(limit: 32)
     quotes = DraftCache(limit: 16)
     fileDrafts = DraftCache(limit: 16)
     newChats = [:]

@@ -203,9 +203,7 @@ final class LiveDashboard {
   }
 
   private func shape(for dashboard: Dashboard?) {
-    let shape = RailShape(dashboard)
-
-    if rail != shape { rail = shape }
+    rail = RailShape(dashboard)
   }
 
   private func shown(_ dashboard: Dashboard?, _ needs: Needs?, kept: Dashboard?) {

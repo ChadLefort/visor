@@ -40,7 +40,7 @@ private struct ConversationPage: View {
 
   init(chat: OpenChat) {
     let saved = DraftStore.shared.draft(for: chat.key)
-    let savedImages = DraftStore.shared.images(for: chat.key)
+    let savedImages = DraftStore.shared.images[chat.key] ?? []
 
     _chat = State(initialValue: chat)
     _draft = State(initialValue: saved)

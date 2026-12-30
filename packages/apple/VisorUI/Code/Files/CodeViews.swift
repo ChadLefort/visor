@@ -40,7 +40,7 @@ struct FileView: View {
     .task {
       await load()
 
-      if let kept = DraftStore.shared.fileDraft(for: draftKey), text != nil {
+      if let kept = DraftStore.shared.fileDrafts[draftKey], text != nil {
         edit(kept.text, over: kept.revision)
       }
     }
@@ -57,14 +57,14 @@ struct FileView: View {
 
   private func stopEditing() {
     editing = false
-    DraftStore.shared.setFileDraft(nil, for: draftKey)
+    DraftStore.shared.fileDrafts[draftKey] = nil
   }
 
   private func keepDraft() {
     guard editing else { return }
 
-    DraftStore.shared.setFileDraft(
-      draft == text ? nil : FileDraft(text: draft, revision: draftRevision), for: draftKey)
+    DraftStore.shared.fileDrafts[draftKey] =
+      draft == text ? nil : FileDraft(text: draft, revision: draftRevision)
   }
 
   private struct Contents {
