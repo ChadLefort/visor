@@ -4,9 +4,9 @@
 
   // oxlint-disable-next-line visor/comments -- the bench's launch arguments
   /// What `bun run bench --only mac` has the app do (`tooling/ios/mac-bench.ts`). Launched with `-VisorBench` and a
-  /// script (`launch`, `navigation`, `busy-launch`, `busy-navigation`, `idle`, `browse`, `leave`, `relaunch`, `editor`, or a suite `BenchSuites` names) against the demo
-  /// `-VisorServer` names, it sizes its window to `-captureFrame`, runs that script with no input from outside, writes
-  /// what it measured as JSON to the file `-VisorBenchOut` names, and quits. `-VisorBenchChat` and `-VisorBenchHeavyChat` are the titles of the demo's long
+  /// script or a suite `BenchSuites` names against the demo `-VisorServer` names, it sizes its window to
+  /// `-captureFrame`, runs that script with no input from outside, writes what it measured as JSON to the file
+  /// `-VisorBenchOut` names, and quits. `-VisorBenchChat` and `-VisorBenchHeavyChat` are the titles of the demo's long
   /// and heavy chats.
   enum MacBench {
     private static let defaults = UserDefaults.standard
@@ -77,24 +77,6 @@
         report["browser"] = try await script.browser(page: try page(), blocks: scenario == "browser")
       case "browser-media":
         report["media"] = try await script.browserMedia(page: try page())
-      case "mention-check":
-        let checked = try await MentionCheck(script, in: try chat("VisorBenchChat")).run()
-
-        report["mentions"] = checked
-
-        if let failed = checked["failed"] as? Int, failed > 0 {
-          report["failure"] = "\(failed) of the mention check's steps failed."
-        }
-      case "mention-look":
-        report["mentions"] = try await script.mentionLook(in: try chat("VisorBenchHeavyChat"))
-      case "new-chat-look":
-        let looked = try await script.newChatLook()
-
-        report["newChat"] = looked
-
-        if let failed = looked["failed"] as? Int, failed > 0 {
-          report["failure"] = "\(failed) of the new chats opened without the caret in their message box."
-        }
       case "editor":
         let checked = try await EditorCheck.run(window, frames)
 

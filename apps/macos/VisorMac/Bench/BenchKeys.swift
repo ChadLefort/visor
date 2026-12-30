@@ -5,10 +5,10 @@
   /// Key presses posted to the bench's window as the keyboard would send them, with the ANSI key code each key
   /// handler reads beside the characters.
   extension BenchScript {
-    private static let keyCodes: [Character: UInt16] = [
+    static let keyCodes: [Character: UInt16] = [
       "a": 0, "s": 1, "d": 2, "f": 3, "h": 4, "g": 5, "z": 6, "x": 7, "c": 8, "v": 9, "b": 11, "q": 12, "w": 13,
-      "e": 14, "r": 15, "y": 16, "t": 17, "o": 31, "u": 32, "i": 34, "p": 35, "l": 37, "j": 38, "k": 40, "n": 45,
-      "m": 46, " ": 49,
+      "e": 14, "r": 15, "y": 16, "t": 17, "1": 18, "2": 19, "o": 31, "u": 32, "i": 34, "p": 35, "l": 37, "j": 38,
+      "k": 40, "/": 44, "n": 45, "m": 46, " ": 49, "\u{1b}": 53,
     ]
 
     func press(_ text: some StringProtocol) async throws -> BenchSample {

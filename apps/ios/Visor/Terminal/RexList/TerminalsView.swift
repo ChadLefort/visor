@@ -454,9 +454,6 @@ private struct RexPaneLabel: View {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- SwiftUI's clip would cut a swiped row at the card's edge
-/// Each row draws its own share of the card, without clipping, so a swiped row can slide out of it as a pill
-/// and the rows beside it round the corners that face it.
 private struct TerminalRow<Label: View>: View {
   private let route: Route
   private let label: Label

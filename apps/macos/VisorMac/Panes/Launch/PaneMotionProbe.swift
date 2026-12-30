@@ -11,16 +11,8 @@
 
     func runCommand(_ cmd: String) async {
       switch cmd {
-      case "header-drag": await driveHeaderDrag(drop: true)
-      case "header-pose": await driveHeaderDrag(drop: false)
-      case "header-cancel": PaneDrag.shared.abort()
+      case "header-drag": await driveHeaderDrag()
       case "maximize-restore": await driveMaximizeRestore()
-      case "split-close": await driveSplitClose()
-      case "pane-map": await drivePaneMap()
-      case "pane-map-open": PaneMap.shared.show()
-      case "pane-map-close": PaneMap.shared.close()
-      case "float-dock": await driveFloatDock()
-      case "float-drag-dock": await driveFloatDragDock()
       default: break
       }
     }
@@ -29,7 +21,7 @@
   extension PaneMotionProbe {
     // MARK: Real-event motion drivers (synchronized to display link)
 
-    private func driveHeaderDrag(drop: Bool) async {
+    private func driveHeaderDrag() async {
       let store = PaneStore.shared
       let panes = store.shown.panes
 
@@ -49,34 +41,22 @@
       let toGlobal: (CGPoint) -> CGPoint = { CGPoint(x: origin.x + $0.x, y: origin.y + $0.y) }
       let start = toGlobal(CGPoint(x: fromFrame.midX, y: fromFrame.minY + PaneHeader.height / 2))
 
-      let waypoints: [CGPoint] =
-        drop
-        ? [
-          start,
-          toGlobal(CGPoint(x: toFrame.maxX - 36, y: toFrame.midY)),
-          toGlobal(CGPoint(x: toFrame.midX, y: toFrame.midY)),
-          toGlobal(CGPoint(x: toFrame.minX + 36, y: toFrame.midY)),
-          toGlobal(CGPoint(x: toFrame.midX, y: toFrame.maxY - 36)),
-          toGlobal(CGPoint(x: store.bounds.maxX - 10, y: store.bounds.midY)),
-          toGlobal(CGPoint(x: toFrame.minX + 42, y: toFrame.midY)),
-        ]
-        : [
-          start,
-          toGlobal(CGPoint(x: toFrame.midX, y: toFrame.maxY - 40)),
-        ]
+      let waypoints = [
+        start,
+        toGlobal(CGPoint(x: toFrame.maxX - 36, y: toFrame.midY)),
+        toGlobal(CGPoint(x: toFrame.midX, y: toFrame.midY)),
+        toGlobal(CGPoint(x: toFrame.minX + 36, y: toFrame.midY)),
+        toGlobal(CGPoint(x: toFrame.midX, y: toFrame.maxY - 36)),
+        toGlobal(CGPoint(x: store.bounds.maxX - 10, y: store.bounds.midY)),
+        toGlobal(CGPoint(x: toFrame.minX + 42, y: toFrame.midY)),
+      ]
 
-      let duration = drop ? 2.1 : 0.35
-
-      await driveFrames(duration: duration) { part in
-        let p = Self.polyline(waypoints, at: part)
-
-        PaneDrag.shared.track(item, at: p, from: start)
+      await driveFrames(duration: 2.1) { part in
+        PaneDrag.shared.track(item, at: BenchScript.along(waypoints, part), from: start)
       }
 
-      if drop {
-        PaneDrag.shared.release()
-        try? await Task.sleep(for: .milliseconds(350))
-      }
+      PaneDrag.shared.release()
+      try? await Task.sleep(for: .milliseconds(350))
     }
 
     private func driveMaximizeRestore() async {
@@ -86,94 +66,6 @@
       try? await Task.sleep(for: .milliseconds(420))
       store.toggleMaximized()
       try? await Task.sleep(for: .milliseconds(420))
-    }
-
-    private func driveSplitClose() async {
-      let store = PaneStore.shared
-
-      if let right = openAny(.right, in: store) {
-        try? await Task.sleep(for: .milliseconds(420))
-        store.close(right)
-        try? await Task.sleep(for: .milliseconds(420))
-      }
-
-      if let down = openAny(.down, in: store) {
-        try? await Task.sleep(for: .milliseconds(420))
-        store.close(down)
-        try? await Task.sleep(for: .milliseconds(420))
-      }
-    }
-
-    private func openAny(_ side: PaneSide, in store: PaneStore) -> PaneID? {
-      if let opened = store.open(side, beside: store.shown.focused) { return opened }
-
-      for pane in store.shown.panes where pane != store.shown.focused {
-        if let opened = store.open(side, beside: pane) { return opened }
-      }
-
-      return nil
-    }
-
-    private func drivePaneMap() async {
-      let map = PaneMap.shared
-
-      map.show()
-      try? await Task.sleep(for: .milliseconds(400))
-      map.move(.right)
-      try? await Task.sleep(for: .milliseconds(120))
-      map.move(.down)
-      try? await Task.sleep(for: .milliseconds(120))
-      map.move(.left)
-      try? await Task.sleep(for: .milliseconds(120))
-      map.close()
-      try? await Task.sleep(for: .milliseconds(350))
-    }
-
-    private func driveFloatDock() async {
-      let store = PaneStore.shared
-
-      guard let target = store.shown.panes.last else { return }
-
-      PaneWindows.shared.float(target, keys: false)
-      try? await Task.sleep(for: .milliseconds(450))
-      _ = await PaneWindows.shared.dock(target, to: nil, keys: false)
-      try? await Task.sleep(for: .milliseconds(450))
-    }
-
-    private func driveFloatDragDock() async {
-      let store = PaneStore.shared
-
-      guard let target = store.shown.panes.last, let main = PaneWindows.main, let canvas = store.canvas else { return }
-
-      PaneWindows.shared.float(target, keys: false)
-      try? await Task.sleep(for: .milliseconds(400))
-
-      guard let floating = PaneWindows.shared.floatingWindow(for: target) else { return }
-
-      let bounds = store.bounds
-      let toScreen: (CGPoint) -> CGPoint = { local in
-        main.convertPoint(toScreen: canvas.convert(local, to: nil))
-      }
-      let waypoints: [CGPoint] = [
-        toScreen(CGPoint(x: bounds.maxX - 40, y: bounds.midY)),
-        toScreen(CGPoint(x: bounds.midX, y: bounds.midY)),
-        toScreen(CGPoint(x: bounds.minX + 45, y: bounds.midY)),
-        toScreen(CGPoint(x: bounds.midX, y: bounds.maxY - 45)),
-        toScreen(CGPoint(x: bounds.maxX - 45, y: bounds.midY)),
-      ]
-
-      await driveFrames(duration: 1.5) { part in
-        let p = Self.polyline(waypoints, at: part)
-
-        let origin = CGPoint(
-          x: (p.x - floating.frame.width / 2).rounded(), y: (p.y - floating.frame.height + 24).rounded())
-
-        floating.setFrameOrigin(origin)
-        PaneWindows.shared.dragMoved(floating, at: p, manual: true)
-      }
-
-      PaneWindows.shared.finishDrag()
-      try? await Task.sleep(for: .milliseconds(450))
     }
 
     private func driveFrames(duration: Double, step: @escaping (Double) -> Void) async {
@@ -194,18 +86,6 @@
         }
         link?.isPaused = false
       }
-    }
-
-    private static func polyline(_ points: [CGPoint], at part: Double) -> CGPoint {
-      guard points.count >= 2 else { return points.first ?? .zero }
-
-      let scaled = min(max(part, 0), 1) * Double(points.count - 1)
-      let index = min(Int(scaled), points.count - 2)
-      let local = scaled - Double(index)
-      let a = points[index]
-      let b = points[index + 1]
-
-      return CGPoint(x: a.x + (b.x - a.x) * local, y: a.y + (b.y - a.y) * local)
     }
 
     // MARK: Display link & logging
