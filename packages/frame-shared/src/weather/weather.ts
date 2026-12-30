@@ -42,6 +42,24 @@ export type FrameBackdropArt = { sky: string; shapes: readonly FrameIconElement[
 
 const CLOUD = 'M150 96 a28 28 0 0 1 26 -36 a38 38 0 0 1 72 8 a24 24 0 0 1 10 28 Z';
 const RAIN_CLOUD = 'M156 92 a28 28 0 0 1 26 -36 a38 38 0 0 1 72 8 a24 24 0 0 1 10 28 Z';
+
+const PARTLY_CLOUDS: FrameIconElement[] = [
+  [
+    'path',
+    {
+      d: 'M166 118 a26 26 0 0 1 24 -34 a34 34 0 0 1 64 8 a22 22 0 0 1 8 26 Z',
+      fill: '#c9ced6',
+    },
+  ],
+  [
+    'path',
+    {
+      d: 'M98 76 a14 14 0 0 1 14 -18 a20 20 0 0 1 36 6 a12 12 0 0 1 4 12 Z',
+      fill: 'rgba(201, 206, 214, 0.55)',
+    },
+  ],
+];
+
 const DROP = { stroke: '#569cd6', 'stroke-width': '3', 'stroke-linecap': 'round' };
 
 const drops = (points: [number, number][]): FrameIconElement[] =>
@@ -76,43 +94,14 @@ export const FRAME_BACKDROP_ART: Readonly<Record<FrameBackdrop, FrameBackdropArt
   },
   'partly-cloudy': {
     sky: '#33507a',
-    shapes: [
-      ['circle', { cx: '214', cy: '62', r: '34', fill: '#e5c07b' }],
-      [
-        'path',
-        {
-          d: 'M166 118 a26 26 0 0 1 24 -34 a34 34 0 0 1 64 8 a22 22 0 0 1 8 26 Z',
-          fill: '#c9ced6',
-        },
-      ],
-      [
-        'path',
-        {
-          d: 'M98 76 a14 14 0 0 1 14 -18 a20 20 0 0 1 36 6 a12 12 0 0 1 4 12 Z',
-          fill: 'rgba(201, 206, 214, 0.55)',
-        },
-      ],
-    ],
+    shapes: [['circle', { cx: '214', cy: '62', r: '34', fill: '#e5c07b' }], ...PARTLY_CLOUDS],
   },
   'partly-cloudy-night': {
     sky: '#1a2238',
     shapes: [
       ['circle', { cx: '214', cy: '62', r: '30', fill: '#d7dae0' }],
       ['circle', { cx: '228', cy: '52', r: '26', fill: '#1a2238' }],
-      [
-        'path',
-        {
-          d: 'M166 118 a26 26 0 0 1 24 -34 a34 34 0 0 1 64 8 a22 22 0 0 1 8 26 Z',
-          fill: '#c9ced6',
-        },
-      ],
-      [
-        'path',
-        {
-          d: 'M98 76 a14 14 0 0 1 14 -18 a20 20 0 0 1 36 6 a12 12 0 0 1 4 12 Z',
-          fill: 'rgba(201, 206, 214, 0.55)',
-        },
-      ],
+      ...PARTLY_CLOUDS,
     ],
   },
   cloudy: {

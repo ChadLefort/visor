@@ -125,33 +125,19 @@ export const hitTimelineBlock = (
 ): string | undefined => {
   if (width <= 0 || y < 0 || y > maxY) return undefined;
 
-  let direct: { id: string; span: number } | undefined;
+  let best: { id: string; distance: number; span: number } | undefined;
 
   for (const block of blocks) {
     const left = block.from * width;
     const right = block.to * width;
+    const span = right - left;
+    const distance = Math.max(left - x, x - right, 0);
 
-    if (x >= left && x <= right) {
-      const span = right - left;
+    if (distance > Math.max(0, (touchWidth - span) / 2)) continue;
 
-      if (!direct || span <= direct.span) direct = { id: block.id, span };
+    if (!best || distance < best.distance || (distance === best.distance && span <= best.span)) {
+      best = { id: block.id, distance, span };
     }
-  }
-
-  if (direct) return direct.id;
-
-  let best: { id: string; distance: number } | undefined;
-
-  for (const block of blocks) {
-    const left = block.from * width;
-    const right = block.to * width;
-    const pad = Math.max(0, (touchWidth - (right - left)) / 2);
-
-    if (x < left - pad || x > right + pad) continue;
-
-    const distance = x < left ? left - x : x - right;
-
-    if (!best || distance < best.distance) best = { id: block.id, distance };
   }
 
   return best?.id;
