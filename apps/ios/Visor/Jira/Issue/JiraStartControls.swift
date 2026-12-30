@@ -25,11 +25,7 @@ struct JiraStartControls: View {
           await app.startWork(on: key, in: pick)
         }
       } label: {
-        HStack(spacing: 6) {
-          Image(systemName: "play.fill")
-          Text(starting ? "Starting…" : title)
-        }
-        .fontWeight(.semibold)
+        Label(starting ? "Starting…" : title, systemImage: "play.fill").fontWeight(.semibold)
       }
       .glassButton(prominent: true)
       .foregroundStyle(Palette.onAccent)
