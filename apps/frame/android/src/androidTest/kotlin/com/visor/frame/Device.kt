@@ -6,6 +6,7 @@ import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.TextView
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
@@ -131,6 +132,11 @@ object Device {
     instrumentation.runOnMainSync { result = runCatching(block) }
     return (result ?: error("main thread didn't run")).getOrThrow()
   }
+
+  fun pressElsewhere(label: String) = instrumentation.uiAutomation.rootInActiveWindow
+    ?.findAccessibilityNodeInfosByText(label)
+    ?.firstOrNull { it.isClickable }
+    ?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
 
   val activity: MainActivity?
     get() = onMain {
