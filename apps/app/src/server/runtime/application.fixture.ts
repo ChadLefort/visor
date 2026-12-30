@@ -109,3 +109,17 @@ export const settleChat = async (app: Application, key: string) => {
 
   await conversation.waitForIdle(BACKGROUND_CONTEXT);
 };
+
+export const said = (message: { content?: unknown } | undefined) => {
+  const content = message?.content;
+
+  if (typeof content === 'string') return content;
+
+  return Array.isArray(content)
+    ? content
+        .flatMap((block: { type?: string; text?: string }) =>
+          block.type === 'text' && block.text ? [block.text] : [],
+        )
+        .join('\n')
+    : '';
+};

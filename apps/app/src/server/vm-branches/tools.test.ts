@@ -3,6 +3,7 @@ import { afterEach, expect, it } from 'bun:test';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
 import { getCurrentSystemPrompt, getCurrentTools } from '@earendil-works/pi-ai/utils/transcript';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
+import { keepEnvironment } from '@visor/testing/environment/environment.fixture';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { gitAt } from '~/server/git/repo.fixture';
@@ -13,21 +14,19 @@ import {
   holdCheckouts,
   itemOf,
   MAC_FLOW,
-  said,
 } from '~/server/orchestration/peer-runs.fixture';
 import type { Transcript } from '~/server/orchestration/peer-runs.fixture';
+import { said } from '~/server/runtime/application.fixture';
 import { fakeManagedCli, openVmVisor } from '~/server/vm-runs/vm-visor.fixture';
 
 const KEY = 'PROJ-7';
 const BRANCH = 'PROJ-7-cart';
 const PULL = 'https://github.com/acme/site/pull/7';
 const checkouts = holdCheckouts();
-const { GH_TOKEN } = process.env;
+
+keepEnvironment('GH_TOKEN');
 
 afterEach(async () => {
-  if (GH_TOKEN === undefined) delete process.env.GH_TOKEN;
-  else process.env.GH_TOKEN = GH_TOKEN;
-
   delete process.env.VISOR_VM_COPY;
   await closePeers();
 });

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { RequestError } from '@visor/shared/responses';
-import type { Vm } from '@visor/shared/vms/vm-protocol';
+import { fixtureVm } from '@visor/shared/vms/vm.fixture';
 
 import { createUploads } from '~/server/uploads/uploads';
 import { unreadableVm } from '~/server/vms/unreadable-vm.fixture';
@@ -116,14 +116,7 @@ it('removes a chat whose VM is really gone, although devvm can’t read another 
 });
 
 it('leaves a copy that Visor never used to devvm’s own check, and refuses one with chats it can’t ask', async () => {
-  const copy: Vm = {
-    name: 'devvm-proj-1',
-    folder: VM,
-    running: true,
-    clone: true,
-    network: 'allowlist',
-    image: 'base',
-  };
+  const copy = fixtureVm({ folder: VM });
 
   const never = await setup(async () => [copy], []);
   const used = await setup(async () => [copy]);

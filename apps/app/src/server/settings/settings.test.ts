@@ -9,22 +9,16 @@ import {
   workflowChoices,
   workflowLookup,
 } from '@visor/shared/workflow/workflow-config';
+import { keepEnvironment } from '@visor/testing/environment/environment.fixture';
 
 import { defaultSettings, parseSettings, readStoredSettings } from './settings';
 
-it('resolves relative agent environments before loading defaults or saved profiles', () => {
-  const previous = process.env.PI_CODING_AGENT_DIR;
+keepEnvironment('PI_CODING_AGENT_DIR');
 
-  try {
-    process.env.PI_CODING_AGENT_DIR = 'relative/agent';
-    expect(defaultSettings().agentsRoot).toBe(resolve('relative/agent/agents'));
-    expect(readStoredSettings({ agentsRoot: '/fixture/agents' }).agentsRoot).toBe(
-      '/fixture/agents',
-    );
-  } finally {
-    if (previous === undefined) delete process.env.PI_CODING_AGENT_DIR;
-    else process.env.PI_CODING_AGENT_DIR = previous;
-  }
+it('resolves relative agent environments before loading defaults or saved profiles', () => {
+  process.env.PI_CODING_AGENT_DIR = 'relative/agent';
+  expect(defaultSettings().agentsRoot).toBe(resolve('relative/agent/agents'));
+  expect(readStoredSettings({ agentsRoot: '/fixture/agents' }).agentsRoot).toBe('/fixture/agents');
 });
 
 it('loads equivalent loopback Chrome endpoints as canonical, saveable URLs', () => {

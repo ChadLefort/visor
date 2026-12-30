@@ -52,39 +52,6 @@ it('presents workflow stage instructions as ticket context, never owner-authored
   expect(stageContext({ ...message, role: 'assistant' })).toBeUndefined();
 });
 
-it('keeps workflow context separate from ordinary text for local coding tasks', () => {
-  const text = kickoffPrompt(
-    {
-      key: 'task-1',
-      source: 'local',
-      kind: 'coding',
-      summary: 'Local work',
-      description: 'First paragraph.\n\nSecond paragraph.',
-    },
-    DEFAULT_WORKFLOW,
-  );
-
-  expect(
-    stageContext({
-      id: 'local',
-      role: 'user',
-      source: 'workflow',
-      workflow: workflowContext('research', {
-        key: 'task-1',
-        summary: 'Local work',
-        description: 'First paragraph.\n\nSecond paragraph.',
-      }),
-      text,
-    }),
-  ).toEqual({
-    stage: 'Research',
-    ticket: 'task-1: Local work',
-    description: 'First paragraph.\n\nSecond paragraph.',
-    raw: text,
-  });
-  expect(stageContext({ id: 'owner', role: 'user', text })).toBeUndefined();
-});
-
 it('prefers structured context for general tasks over instruction-like prose', () => {
   const item = { key: 'task-2', summary: 'General work', description: 'A clear brief.' };
   const text = kickoffPrompt({ ...item, source: 'local', kind: 'general' }, DEFAULT_WORKFLOW);

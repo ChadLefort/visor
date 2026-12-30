@@ -6,6 +6,7 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { EditProjectSchema } from '@visor/shared/projects/projects';
 import type { EditProjectDto, Project } from '@visor/shared/projects/projects';
+import { fixtureVm } from '@visor/shared/vms/vm.fixture';
 import { DEFAULT_WORKFLOW, RESEARCH_ONLY_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 import type { NamedWorkflow } from '@visor/shared/workflow/workflow-config';
 
@@ -25,15 +26,7 @@ const settings = {
   settings: { ...settingsFixture.settings, workflows: [RESEARCH_ONLY_WORKFLOW, hotfix] },
 };
 
-const vmFor = (folder: string) => ({
-  name: 'devvm-fixture',
-  folder,
-  running: true,
-  clone: false,
-  network: 'allowlist',
-  image: 'base',
-  desktop: false,
-});
+const vmFor = (folder: string) => fixtureVm({ name: 'devvm-fixture', folder, clone: false });
 
 type Opened = {
   others?: Project[];

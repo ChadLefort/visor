@@ -15,9 +15,9 @@ import {
   MAC,
   MAC_FLOW,
   openMac,
-  said,
 } from '~/server/orchestration/peer-runs.fixture';
 import type { Transcript } from '~/server/orchestration/peer-runs.fixture';
+import { said } from '~/server/runtime/application.fixture';
 import { fakeManagedCli, openVmVisor } from '~/server/vm-runs/vm-visor.fixture';
 
 import { createTicketGrants } from './grants';

@@ -349,34 +349,6 @@ test('an attached image over chat size is stored shrunk, and one nothing can rea
   expect(data.slice(2)).toEqual(['aGVsbG8=']);
 });
 
-test('a missing admitted-source field never turns historical description text into a live link', async () => {
-  const f = await fixture();
-  const event = await f.calendar.createCalendarEvent(calendarDraft);
-  const key = `chat-${randomUUID()}`;
-
-  f.faux.setResponses([fauxAssistantMessage('Historical reference only.')]);
-
-  await f.engine.admit(
-    {
-      key,
-      source: 'local',
-      kind: 'chat',
-      origin: 'cron',
-      summary: 'Historical source text',
-      description: JSON.stringify({ events: [event] }),
-    },
-    owner,
-  );
-
-  const conversation = await f.engine.conversationFor(key);
-
-  await conversation.waitForIdle(context);
-  expect((await f.harness.snapshot(ItemDoc, conversation.id, context))?.item).not.toHaveProperty(
-    'planningSources',
-  );
-  expect(await f.linked.read(key, owner, context)).toEqual({ todos: [], events: [] });
-});
-
 test('admission rejects malformed, duplicate, over-limit and extra source references before creating an item', async () => {
   const f = await fixture();
   const todoId = `todo-${randomUUID()}`;

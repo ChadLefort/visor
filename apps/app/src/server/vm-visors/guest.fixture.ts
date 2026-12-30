@@ -3,6 +3,7 @@ import type { Message } from '@visor/shared/chats/transcript';
 import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { RequestError } from '@visor/shared/responses';
 import { SSE_EVENTS } from '@visor/shared/streams/transport';
+import { fixtureVm } from '@visor/shared/vms/vm.fixture';
 import * as z from 'zod/mini';
 
 import type { ApplicationOptions } from '~/server/runtime/options';
@@ -121,20 +122,7 @@ export const createFakeVm = (folder: string) => {
   };
 
   const outside: NonNullable<ApplicationOptions['vmVisors']> = {
-    vms: async () =>
-      state.gone
-        ? []
-        : [
-            {
-              name: 'devvm-fixture',
-              folder,
-              running: state.running,
-              clone: true,
-              network: 'internet',
-              image: 'base',
-              desktop: false,
-            },
-          ],
+    vms: async () => (state.gone ? [] : [fixtureVm({ folder, running: state.running })]),
     publish: async () => undefined,
     watch: (changed) => ({
       start: () => void watchers.add(changed),

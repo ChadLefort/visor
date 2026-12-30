@@ -3,22 +3,16 @@ import { chmod } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { singleQuote } from '@visor/shared/terminal/shell-quote';
+import { fixtureVm } from '@visor/shared/vms/vm.fixture';
+import { keepEnvironment } from '@visor/testing/environment/environment.fixture';
 
 import { commitIn, gitAt, makeRepo, removeRepos, writeIn } from '~/server/git/repo.fixture';
 import { putDevvmOnPath } from '~/server/vms/devvm.fixture';
 
 import { bringBack } from './bring-back';
 
-const { PATH, VISOR_CLI_PATH } = process.env;
-
-afterEach(async () => {
-  process.env.PATH = PATH;
-
-  if (VISOR_CLI_PATH === undefined) delete process.env.VISOR_CLI_PATH;
-  else process.env.VISOR_CLI_PATH = VISOR_CLI_PATH;
-
-  await removeRepos();
-});
+keepEnvironment('PATH', 'VISOR_CLI_PATH');
+afterEach(removeRepos);
 
 // oxlint-disable-next-line visor/comments -- stands in for what devvm does over SSH
 /** A repository with a VM's copy of it, and a stand-in `visor` that fetches from that copy. */
@@ -37,15 +31,7 @@ const setup = async ({ worktree = false, clone = true, fetched = {} } = {}) => {
 
   const reply = (result: unknown) => singleQuote(JSON.stringify({ ok: true, result }));
 
-  const vm = {
-    name: 'devvm-shop',
-    folder,
-    running: true,
-    clone,
-    network: 'allowlist',
-    image: 'base',
-    desktop: false,
-  };
+  const vm = fixtureVm({ folder, clone });
 
   const answer = {
     repos: [{ path: '.', remote: 'devvm', branches: ['main', 'PROJ-1'], ...fetched }],

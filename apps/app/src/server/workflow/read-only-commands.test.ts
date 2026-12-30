@@ -82,6 +82,7 @@ const READ_ONLY = [
   'git ls-tree HEAD',
   'git rev-list --count HEAD..origin/main',
   'git symbolic-ref -q HEAD',
+  'git symbolic-ref --short refs/remotes/origin/HEAD',
   'git show-ref --heads',
   'git describe --tags --always',
   'git cat-file -p HEAD:package.json',
@@ -103,6 +104,7 @@ const READ_ONLY = [
   'git config --file .gitmodules --get-regexp path',
   'git diff --text a b',
   'test -d src',
+  'test -f package.json && cat package.json',
   '[ -f a ] || echo missing',
   '[ ! -f a ]',
   '[ -n "$x" ]',
@@ -447,20 +449,6 @@ describe('read-only commands', () => {
   test.each(WRITES)('rejects %s', (command) => {
     expect(readOnlyRefusal(command)).toBeString();
   });
-});
-
-test('git plumbing reads and plain file checks count as read-only', () => {
-  for (const command of [
-    'git merge-base HEAD origin/main',
-    'git ls-tree -r --name-only HEAD src',
-    'git rev-list --count HEAD',
-    'git symbolic-ref --short refs/remotes/origin/HEAD',
-    'nl -ba src/a.ts',
-    'readlink node_modules/x',
-    'test -f package.json && cat package.json',
-  ]) {
-    expect(readOnlyRefusal(command)).toBeUndefined();
-  }
 });
 
 describe('why a command was refused', () => {

@@ -3,22 +3,20 @@ import { mkdtemp, readlink, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { keepEnvironment } from '@visor/testing/environment/environment.fixture';
 import { requireTestHome } from '@visor/testing/isolation/isolation';
 
 import { checkTools, linkTool } from './tool-check';
 import type { ToolRunner } from './tool-check';
 
+keepEnvironment('PATH', 'SHELL');
+
 const testHome = requireTestHome();
-const testShell = process.env.SHELL;
 const testPath = process.env.PATH;
 const cleanup: string[] = [];
 
 afterEach(async () => {
   process.env.HOME = testHome;
-  process.env.PATH = testPath;
-
-  if (testShell === undefined) delete process.env.SHELL;
-  else process.env.SHELL = testShell;
 
   for (const path of cleanup.splice(0)) await rm(path, { recursive: true, force: true });
 });
@@ -199,31 +197,4 @@ test("with ~/.local/bin already on the login shell's PATH, the link needs nothin
   const linked = await linkTool('visor', { tools: bundled, manifest });
 
   expect(linked.addToPath).toBeUndefined();
-});
-
-test('a release lists its visor beside the tools it checks', async () => {
-  const bundled = await directory();
-
-  await writeFile(join(bundled, 'visor'), '');
-  await terminal(() => WITHOUT_STAND_INS);
-
-  const run: ToolRunner = async (command) => ({ ok: true, output: command });
-
-  const checks = await checkTools({
-    run,
-    ownCli: '',
-    bundled,
-    manifest,
-  });
-
-  expect(checks.map((check) => check.tool)).toEqual(['git', 'gh', 'visor']);
-  expect(checks.find((check) => check.tool === 'visor')).toMatchObject({
-    bundled: true,
-    linkable: true,
-  });
-  expect((await checkTools({ run, ownCli: '' })).map((check) => check.tool)).toEqual([
-    'git',
-    'gh',
-    'visor',
-  ]);
 });

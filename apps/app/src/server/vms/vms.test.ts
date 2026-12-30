@@ -3,12 +3,16 @@ import { chmod, mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { keepEnvironment } from '@visor/testing/environment/environment.fixture';
+
 import { noProjectFiles } from '~/server/project-files/project-files.fixture';
 
 import { putDevvmOnPath } from './devvm.fixture';
 import { createVms } from './vms';
 
 const cleanup: (() => Promise<void>)[] = [];
+
+keepEnvironment('PATH', 'VISOR_CLI_PATH');
 
 afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
@@ -21,18 +25,9 @@ const vmsWithSilentCli = async () => {
   await Bun.write(binary, '#!/bin/sh\n');
   await chmod(binary, 0o755);
 
-  const { PATH, VISOR_CLI_PATH: named } = process.env;
-
   process.env.VISOR_CLI_PATH = binary;
   await putDevvmOnPath(root);
-  cleanup.push(async () => {
-    process.env.PATH = PATH;
-
-    if (named === undefined) delete process.env.VISOR_CLI_PATH;
-    else process.env.VISOR_CLI_PATH = named;
-
-    await rm(root, { recursive: true, force: true });
-  });
+  cleanup.push(() => rm(root, { recursive: true, force: true }));
 
   return createVms({
     projectFiles: noProjectFiles,

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { claudeCodeEnv } from '@earendil-works/pi-claude-code/src/provider.ts';
+import { keepEnvironment } from '@visor/testing/environment/environment.fixture';
 
 import { publishClaudeArtifact } from './cli';
 
@@ -25,15 +26,7 @@ afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
 });
 
-const setEnv = (name: string, value: string) => {
-  const previous = process.env[name];
-
-  process.env[name] = value;
-  cleanup.push(async () => {
-    if (previous === undefined) delete process.env[name];
-    else process.env[name] = previous;
-  });
-};
+keepEnvironment('PI_CLAUDE_CODE_COMMAND', 'PI_CLAUDE_CODE_CONFIG_DIR', 'ANTHROPIC_API_KEY');
 
 const FAKE_CLAUDE = [
   `#!${process.execPath}`,
@@ -67,7 +60,7 @@ const fakeClaude = async () => {
   await writeFile(command, FAKE_CLAUDE);
   await chmod(command, 0o700);
   await writeFile(join(dir, 'status'), '{"loggedIn":true}');
-  setEnv('PI_CLAUDE_CODE_COMMAND', command);
+  process.env.PI_CLAUDE_CODE_COMMAND = command;
   // oxlint-disable-next-line visor/comments -- pi-claude-code keeps the provider env at module level
   // A provider auth check earlier in this process can pin another Claude Code over process.env.
   expect(claudeCodeEnv().PI_CLAUDE_CODE_COMMAND).toBe(command);
@@ -142,8 +135,8 @@ describe('publishClaudeArtifact', () => {
   test('stages content inside a private temp directory, strips API keys, maps the config dir, and cleans up after running', async () => {
     const claude = await fakeClaude();
 
-    setEnv('ANTHROPIC_API_KEY', 'sk-ant-secret');
-    setEnv('PI_CLAUDE_CODE_CONFIG_DIR', '/custom/claude');
+    process.env.ANTHROPIC_API_KEY = 'sk-ant-secret';
+    process.env.PI_CLAUDE_CODE_CONFIG_DIR = '/custom/claude';
     await claude.reply(published('Status board', 'https://claude.ai/code/artifact/board_1'));
 
     const artifact = await publishClaudeArtifact({
@@ -365,10 +358,10 @@ describe('publishClaudeArtifact', () => {
   test('reports install, login, missing tool and CLI failures cleanly', async () => {
     const claude = await fakeClaude();
 
-    setEnv('PI_CLAUDE_CODE_COMMAND', join(claude.dir, 'missing'));
+    process.env.PI_CLAUDE_CODE_COMMAND = join(claude.dir, 'missing');
     await expect(publishClaudeArtifact(upload)).rejects.toThrow('not installed');
 
-    setEnv('PI_CLAUDE_CODE_COMMAND', join(claude.dir, 'claude'));
+    process.env.PI_CLAUDE_CODE_COMMAND = join(claude.dir, 'claude');
     await claude.status('{"loggedIn":false}');
     await expect(publishClaudeArtifact(upload)).rejects.toThrow('claude auth login');
     expect(claude.ran()).toBe(false);

@@ -1,5 +1,7 @@
 import { afterEach, expect, mock, setSystemTime, test } from 'bun:test';
 
+import { fixtureVm } from '@visor/shared/vms/vm.fixture';
+
 import { createListedVms } from './listed-vms';
 import { cronsVmPath } from './paths';
 
@@ -7,14 +9,7 @@ afterEach(() => {
   setSystemTime();
 });
 
-const vm = (folder: string) => ({
-  name: 'devvm-fixture',
-  folder,
-  running: false,
-  clone: true,
-  network: 'internet' as const,
-  image: 'base' as const,
-});
+const vm = (folder: string) => fixtureVm({ folder, running: false });
 
 const fixture = () => {
   const folders = ['/work/shop', '/work/api', cronsVmPath('/profile')];

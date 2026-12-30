@@ -3,6 +3,8 @@ import { chmod, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { keepEnvironment } from '@visor/testing/environment/environment.fixture';
+
 import { managedCli, ManagedError, managedProvider } from './managed-cli';
 
 let directory: string;
@@ -183,10 +185,12 @@ test('rejects malformed catalogs and lifecycle results', async () => {
   await expect(cli.remove('/w')).rejects.toThrow(ManagedError);
 });
 
+const BACKEND_ONLY = ['VISOR_CLI_PATH', 'VISOR_CLI_ENTRY', 'VISOR_CLI_OUT'];
+
+keepEnvironment(...BACKEND_ONLY);
+
 test('visor managed runs without what only the backend reads, like which visor it runs', async () => {
   const path = join(directory, 'cli');
-  const names = ['VISOR_CLI_PATH', 'VISOR_CLI_ENTRY', 'VISOR_CLI_OUT'] as const;
-  const before = names.map((name) => process.env[name]);
 
   await writeFile(
     path,
@@ -194,18 +198,9 @@ test('visor managed runs without what only the backend reads, like which visor i
   );
   await chmod(path, 0o755);
 
-  try {
-    for (const name of names) process.env[name] = `/owner/${name}`;
+  for (const name of BACKEND_ONLY) process.env[name] = `/owner/${name}`;
 
-    await managedCli(path).services('/repo');
-  } finally {
-    names.forEach((name, index) => {
-      const value = before[index];
-
-      if (value === undefined) delete process.env[name];
-      else process.env[name] = value;
-    });
-  }
+  await managedCli(path).services('/repo');
 
   expect(await Bun.file(join(directory, 'env')).text()).toBe('unset|unset|unset|path');
 });

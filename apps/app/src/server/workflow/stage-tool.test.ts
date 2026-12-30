@@ -7,27 +7,17 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 
 import type { Application } from '~/server/runtime/application';
-import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
+import {
+  createFixtureModels,
+  openFixtureApplication,
+  said,
+} from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 
 import { BoardDoc, requireItem, WorkspaceDoc } from './documents';
 import type { StoredItem } from './documents';
 
 type Transcript = { messages: { role: string; content: unknown; toolName?: string }[] };
-
-const said = (message: Transcript['messages'][number] | undefined) => {
-  const content = message?.content;
-
-  if (typeof content === 'string') return content;
-
-  return Array.isArray(content)
-    ? content
-        .flatMap((block: { type?: string; text?: string }) =>
-          block.type === 'text' && block.text ? [block.text] : [],
-        )
-        .join('\n')
-    : '';
-};
 
 const PR = { number: 12, url: 'https://github.com/example/site/pull/12' };
 

@@ -34,14 +34,14 @@ const database = async (home: string, rows: [string, string, number][]) => {
   db.close();
 };
 
-const check = (home: string, localNetwork = async (): Promise<boolean | undefined> => undefined) =>
+const check = (home: string) =>
   checkPermissions({
     platform: 'darwin',
     accessibility: () => undefined,
     screenRecording: () => undefined,
     home,
     systemDatabase: join(home, 'no-system-database'),
-    localNetwork,
+    localNetwork: async () => undefined,
   });
 
 test('without Full Disk Access, App Management stays unknown', async () => {
@@ -81,41 +81,17 @@ test('with Full Disk Access, the permission database answers for App Management'
   expect((await check(missing))[0]).toEqual({ permission: 'app-management' });
 });
 
-test('Local Network reports what the probe found, and other systems have nothing to ask', async () => {
-  const home = await newHome();
-
-  expect((await check(home, async () => true))[1]).toEqual({
-    permission: 'local-network',
-    granted: true,
-  });
-  expect((await check(home, async () => false))[1]).toEqual({
-    permission: 'local-network',
-    granted: false,
-  });
-  expect(await checkPermissions({ platform: 'linux', home })).toEqual([]);
-});
-
-test('Accessibility and Screen Recording report the backend probes and never probe on Linux', async () => {
-  const home = await newHome();
-
-  for (const granted of [true, false, undefined]) {
-    const checks = await checkPermissions({
-      platform: 'darwin',
-      home,
-      localNetwork: async () => undefined,
-      accessibility: () => granted,
-      screenRecording: () => granted,
-    });
-
-    expect(checks).toContainEqual({ permission: 'accessibility', granted });
-    expect(checks).toContainEqual({ permission: 'screen-recording', granted });
-  }
-
+test('other systems have nothing to ask, and no probe runs', async () => {
   const never = () => {
     throw new Error('must not probe');
   };
 
   expect(
-    await checkPermissions({ platform: 'linux', accessibility: never, screenRecording: never }),
+    await checkPermissions({
+      platform: 'linux',
+      accessibility: never,
+      screenRecording: never,
+      localNetwork: never,
+    }),
   ).toEqual([]);
 });

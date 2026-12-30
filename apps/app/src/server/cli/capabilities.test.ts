@@ -5,17 +5,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { CLI_CAPABILITIES_VERSION } from '@visor/shared/cli/cli-capabilities';
+import { keepEnvironment } from '@visor/testing/environment/environment.fixture';
 
 import { createCliCapabilities } from './capabilities';
 
 const directories: string[] = [];
-const named = process.env.VISOR_CLI_PATH;
+
+keepEnvironment('VISOR_CLI_PATH');
 
 afterEach(async () => {
   vi.useRealTimers();
-
-  if (named === undefined) delete process.env.VISOR_CLI_PATH;
-  else process.env.VISOR_CLI_PATH = named;
 
   for (const directory of directories.splice(0)) {
     await rm(directory, { recursive: true, force: true });

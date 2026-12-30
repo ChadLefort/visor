@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 
 import { GIT_ROUTES } from '@visor/shared/git/git';
 import fixtures from '@visor/shared/git/git.fixtures.json';
+import { fixtureVm } from '@visor/shared/vms/vm.fixture';
 
 import { conversationFixture } from '../backend/conversation.fixture';
 import { openGitChat } from './git-chat.fixture';
@@ -598,20 +599,10 @@ test('a commit that finishes while you are away names its chat, and can be undon
 });
 
 test('a chat in a VM brings its commits back, and says which branch they are on', async () => {
-  const vm = {
-    name: 'devvm-app',
-    folder: '/work/app',
-    clone: true,
-    running: true,
-    network: 'allowlist',
-    image: 'base',
-    desktop: false,
-  };
-
   const { press, click, sees, posted } = await openGitChat(
     {
       '/api/tools': { vm: true },
-      '/api/vms': [vm],
+      '/api/vms': [fixtureVm({ folder: '/work/app' })],
       '/api/vms/bring-back': { message: 'Brought back devvm/main (1 commit)' },
     },
     {},

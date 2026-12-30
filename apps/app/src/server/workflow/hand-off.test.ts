@@ -13,6 +13,7 @@ import {
   createFixtureModels,
   FIXTURE_OWNER,
   openFixtureApplication,
+  said,
   settleChat,
 } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
@@ -24,20 +25,6 @@ import { AgentsDoc } from './subagents/documents';
 const BRIEF = 'Find why the checkout test is flaky.';
 
 type Transcript = { messages: { role: string; content: unknown }[] };
-
-const said = (message: Transcript['messages'][number] | undefined) => {
-  const content = message?.content;
-
-  if (typeof content === 'string') return content;
-
-  return Array.isArray(content)
-    ? content
-        .flatMap((block: { type?: string; text?: string }) =>
-          block.type === 'text' && block.text ? [block.text] : [],
-        )
-        .join('\n')
-    : '';
-};
 
 const openApp = async (calls: Record<string, Parameters<typeof fauxToolCall>[1]>) => {
   const root = await mkdtemp(join(tmpdir(), 'visor-hand-off-'));

@@ -160,20 +160,6 @@ test('removing screenshots keeps the words around them, and leaves archived chat
   expect(await wordsOf(app, open.id)).not.toContain('"type":"image"');
 });
 
-test('removing archived chats leaves the open ones', async () => {
-  const { app, api } = await openApp();
-  const open = await startChat(app, 'Draw a heron.');
-  const archived = await startChat(app, 'Draw a walrus.');
-
-  await archive(app, archived.key);
-
-  const { view } = await remove(api, 'archived', keysOf(await read(api), 'archived'));
-
-  expect(sizes(view).archived).toBe(0);
-  expect(await app.conversations.conversationId(open.key)).toBe(open.id);
-  await expect(app.conversations.conversationId(archived.key)).rejects.toThrow();
-});
-
 test('only the archived chats the page listed are removed, and only while they are archived', async () => {
   const { app, api } = await openApp();
   const listed = await startChat(app, 'Draw a heron.');

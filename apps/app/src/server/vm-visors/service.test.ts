@@ -12,6 +12,7 @@ import type { AgentSettings } from '@visor/shared/models/model-options';
 import { RequestError } from '@visor/shared/responses';
 import { SSE_EVENTS } from '@visor/shared/streams/transport';
 import { NEW_VM } from '@visor/shared/vms/vm-protocol';
+import { fixtureVm } from '@visor/shared/vms/vm.fixture';
 import { eventually } from '@visor/testing/eventually.fixture';
 import { Hono } from 'hono';
 import * as z from 'zod/mini';
@@ -298,16 +299,9 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
       },
       vms: () =>
         Promise.resolve(
-          (vm.gone ? [] : [PROJECT, worktree]).map((folder) => ({
-            name: 'devvm-shop',
-            folder,
-            running: vm.running,
-            clone: true,
-            network: 'internet',
-            image: 'base',
-            desktop: false,
-            ...(vm.missing ? { missing: true } : {}),
-          })),
+          (vm.gone ? [] : [PROJECT, worktree]).map((folder) =>
+            fixtureVm({ folder, running: vm.running, ...(vm.missing ? { missing: true } : {}) }),
+          ),
         ),
       ports: () => Promise.resolve(undefined),
       watch: (changed) => ({

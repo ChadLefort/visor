@@ -3,6 +3,8 @@ import { mkdir, mkdtemp, readFile, realpath, rm, symlink } from 'node:fs/promise
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { keepEnvironment } from '@visor/testing/environment/environment.fixture';
+
 import * as profilePaths from '~/server/database/profile-paths';
 import { fakeBackendClient } from '~/server/local-backend/backend-client.fixture';
 import * as control from '~/server/local-backend/control';
@@ -82,30 +84,26 @@ it('delivers a joined owner claim through the private browser file, never a URL'
   }
 });
 
+keepEnvironment('VISOR_DATABASE');
+
 it('honors an explicit database even when a backend connector is injected', async () => {
-  const previous = process.env.VISOR_DATABASE;
   let connected = false;
 
   process.env.VISOR_DATABASE = '/fixture/explicit.sqlite';
 
-  try {
-    expect(
-      await reuseWebBackend(
-        { open: false },
-        {
-          connect: async () => {
-            connected = true;
+  expect(
+    await reuseWebBackend(
+      { open: false },
+      {
+        connect: async () => {
+          connected = true;
 
-            return undefined;
-          },
+          return undefined;
         },
-      ),
-    ).toBe(false);
-    expect(connected).toBe(false);
-  } finally {
-    if (previous === undefined) delete process.env.VISOR_DATABASE;
-    else process.env.VISOR_DATABASE = previous;
-  }
+      },
+    ),
+  ).toBe(false);
+  expect(connected).toBe(false);
 });
 
 it('finds the backend of a profile whose .config is a symlink', async () => {

@@ -11,6 +11,7 @@
     "./demo/demo-clock": "./src/demo/demo-clock.ts",
     "./demo/demo-output": "./src/demo/demo-output.ts",
     "./frame/frame-shots": "./src/frame/frame-shots.ts",
+    "./environment/environment.fixture": "./src/environment/environment.fixture.ts",
     "./eventually.fixture": "./src/eventually.fixture.ts",
     "./isolation/isolation": "./src/isolation/isolation.ts",
     "./isolation/test-preload.fixture": "./src/isolation/test-preload.fixture.ts",

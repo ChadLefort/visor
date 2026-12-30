@@ -3,7 +3,7 @@ import { mkdtemp, readdir, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { Vm } from '@visor/shared/vms/vm-protocol';
+import { fixtureVm } from '@visor/shared/vms/vm.fixture';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { givenSkillsRoots } from '~/server/runtime/vm-folder';
@@ -13,14 +13,7 @@ import { skillsToGive } from '~/server/skills/given-skills';
 import { installSkills, installVisor } from './put';
 import type { RunIn } from './put';
 
-const VM: Vm = {
-  name: 'devvm-shop',
-  folder: '/work/shop',
-  running: true,
-  clone: false,
-  network: 'allowlist',
-  image: 'base',
-};
+const VM = fixtureVm({ clone: false });
 
 let root: string;
 

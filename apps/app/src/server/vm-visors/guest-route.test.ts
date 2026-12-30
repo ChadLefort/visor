@@ -5,10 +5,8 @@ import { Hono } from 'hono';
 
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { makeRepo, removeRepos, writeIn } from '~/server/git/repo.fixture';
-import { createAsks } from '~/server/vm-runs/asks';
 
 import {
-  createGuestRoutes,
   GUEST_CHATS_PATH,
   GUEST_MESSAGES_PATH,
   GUEST_PROJECT_FILES_PATH,
@@ -17,6 +15,7 @@ import {
   GUEST_UNSAVED_PATH,
 } from './guest-route';
 import type { ForHost } from './guest-route';
+import { guestRoutes } from './guest-route.fixture';
 
 const KEY = 'chat-00000000-0000-4000-8000-000000000001';
 const OWNER = { id: 'owner', username: 'owner', name: 'Owner' };
@@ -39,30 +38,8 @@ const fixture = () => {
       await next();
     })
     .route(
-      '/api',
-      createGuestRoutes({
-        peerRuns: {
-          runFor: () => Promise.reject(new Error('No run starts here.')),
-          execFor: () => Promise.reject(new Error('No command runs here.')),
-          bundleFor: () => Promise.reject(new Error('No run is here.')),
-        },
-        asks: createAsks(),
-        startChat,
-        admitTicket,
-        takeProjectFiles,
-        carryOn,
-        runs: { start, send },
-        modelCalls: {
-          waiting: () => [],
-          read: () => '{}',
-          answer: async () => undefined,
-          watch: () => () => undefined,
-        },
-        keepModels: async () => undefined,
-        keepSubagents: async () => undefined,
-        keepCouncils: async () => undefined,
-        memory: { keep: async () => undefined, watch: () => () => undefined },
-      }),
+      '/',
+      guestRoutes({ startChat, admitTicket, takeProjectFiles, carryOn, runs: { start, send } }),
     );
 
   const post = (path: string, body: unknown, method = 'POST') =>

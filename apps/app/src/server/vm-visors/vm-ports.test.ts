@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { PortRange } from '@visor/shared/network';
+import { fixtureVm } from '@visor/shared/vms/vm.fixture';
 
 import { vmPortsPath } from './paths';
 import { createVmPorts } from './vm-ports';
@@ -23,14 +24,9 @@ const open = (names: string[], owners: PortRange, unread: string[] = []) =>
     profile,
     owners: async () => owners,
     vms: async (_signal, { whole = false } = {}) =>
-      [...names, ...(whole ? unread : [])].map((name) => ({
-        name,
-        folder: unread.includes(name) ? '' : `/work/${name}`,
-        running: true,
-        clone: true,
-        network: 'internet',
-        image: 'base',
-      })),
+      [...names, ...(whole ? unread : [])].map((name) =>
+        fixtureVm({ name, folder: unread.includes(name) ? '' : `/work/${name}` }),
+      ),
   });
 
 const savedPorts = async () => Object.keys(await Bun.file(vmPortsPath(profile)).json());

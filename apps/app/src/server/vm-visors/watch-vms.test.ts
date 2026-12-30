@@ -3,11 +3,12 @@ import { mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { keepEnvironment } from '@visor/testing/environment/environment.fixture';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createVmWatch } from './watch-vms';
 
-const { XDG_DATA_HOME } = process.env;
+keepEnvironment('XDG_DATA_HOME');
 
 let root: string;
 
@@ -17,9 +18,6 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  if (XDG_DATA_HOME === undefined) delete process.env.XDG_DATA_HOME;
-  else process.env.XDG_DATA_HOME = XDG_DATA_HOME;
-
   await rm(root, { recursive: true, force: true });
 });
 

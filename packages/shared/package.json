@@ -380,6 +380,7 @@
     "./vms/vm-remote": "./src/vms/vm-remote.ts",
     "./vms/vm-setup": "./src/vms/vm-setup.ts",
     "./vms/vm-words": "./src/vms/vm-words.ts",
+    "./vms/vm.fixture": "./src/vms/vm.fixture.ts",
     "./wire": "./src/wire.ts",
     "./workflow/held-start": "./src/workflow/held-start.ts",
     "./workflow/orchestration": "./src/workflow/orchestration.ts",

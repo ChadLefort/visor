@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { DEVVM_MISSING } from '@visor/shared/vms/vm-protocol';
+import { keepEnvironment } from '@visor/testing/environment/environment.fixture';
 import { Hono } from 'hono';
 
 import type { ApiEnv } from '~/lib/http/middleware.server';
@@ -26,12 +27,9 @@ test('nothing runs to list the VMs while devvm isn’t installed', async () => {
 
 let root = '';
 
-const { VISOR_CLI_PATH } = process.env;
+keepEnvironment('VISOR_CLI_PATH');
 
 afterEach(async () => {
-  if (VISOR_CLI_PATH === undefined) delete process.env.VISOR_CLI_PATH;
-  else process.env.VISOR_CLI_PATH = VISOR_CLI_PATH;
-
   if (root) await rm(root, { recursive: true });
 
   root = '';

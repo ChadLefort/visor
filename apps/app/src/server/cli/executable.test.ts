@@ -3,10 +3,13 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { keepEnvironment } from '@visor/testing/environment/environment.fixture';
+
 import { cliBuild, cliExecutable, cliInUse } from './executable';
 
 const directories: string[] = [];
-const original = { named: process.env.VISOR_CLI_PATH, bundled: process.env.VISOR_BUNDLED_TOOLS };
+
+keepEnvironment('VISOR_CLI_PATH', 'VISOR_BUNDLED_TOOLS');
 
 const setEnv = (name: string, value: string | undefined) => {
   if (value === undefined) delete process.env[name];
@@ -19,8 +22,6 @@ const setCli = ({ named, bundled }: { named?: string; bundled?: string }) => {
 };
 
 afterEach(async () => {
-  setCli(original);
-
   for (const directory of directories.splice(0)) {
     await rm(directory, { recursive: true, force: true });
   }

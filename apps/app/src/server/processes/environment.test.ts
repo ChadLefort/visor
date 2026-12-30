@@ -4,21 +4,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import { keepEnvironment } from '@visor/testing/environment/environment.fixture';
 
 import { chatShell, safeEnvironment } from './environment';
 
 const directories: string[] = [];
 const BACKEND_ONLY = ['VISOR_CLI_PATH', 'VISOR_CLI_ENTRY', 'VISOR_CLI_OUT'] as const;
-const before = BACKEND_ONLY.map((name) => process.env[name]);
+
+keepEnvironment(...BACKEND_ONLY);
 
 afterEach(async () => {
-  BACKEND_ONLY.forEach((name, index) => {
-    const value = before[index];
-
-    if (value === undefined) delete process.env[name];
-    else process.env[name] = value;
-  });
-
   for (const directory of directories.splice(0)) {
     await rm(directory, { recursive: true, force: true });
   }

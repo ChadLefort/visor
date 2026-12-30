@@ -15,12 +15,11 @@ import { createSettingsRoutes } from '~/server/settings/route';
 import { createSettingsFeature } from '~/server/settings/runtime';
 import { defaultSettings } from '~/server/settings/settings';
 import { createMemorySettings } from '~/server/settings/settings.fixture';
-import { createAsks } from '~/server/vm-runs/asks';
 
 import type { GuestRequest } from './guest';
 import { giveChanged, giveInstructions, giveSettings } from './guest-profile';
-import { createGuestRoutes, GUEST_COUNCILS_PATH, GUEST_SUBAGENTS_PATH } from './guest-route';
-import type { ForHost } from './guest-route';
+import { GUEST_COUNCILS_PATH, GUEST_SUBAGENTS_PATH } from './guest-route';
+import { guestRoutes } from './guest-route.fixture';
 
 let owners: string;
 let inVm: string;
@@ -62,38 +61,6 @@ it('keeps the VM’s AGENTS.md the same as the owner’s, and writes it only whe
   await giveInstructions(request, owners);
   expect(await held.text()).toBe('');
 });
-
-const guestRoutes = (host: Partial<ForHost>) =>
-  new Hono<ApiEnv>().route(
-    '/api',
-    createGuestRoutes({
-      peerRuns: {
-        runFor: () => Promise.reject(new Error('No run starts here.')),
-        execFor: () => Promise.reject(new Error('No command runs here.')),
-        bundleFor: () => Promise.reject(new Error('No run is here.')),
-      },
-      asks: createAsks(),
-      startChat: () => Promise.reject(new Error('No chat starts here.')),
-      admitTicket: () => Promise.reject(new Error('No ticket starts here.')),
-      takeProjectFiles: () => Promise.reject(new Error('No project file comes here.')),
-      carryOn: () => Promise.reject(new Error('No chat goes on here.')),
-      runs: {
-        start: () => Promise.reject(new Error('No cron runs here.')),
-        send: () => Promise.reject(new Error('No cron runs here.')),
-      },
-      modelCalls: {
-        waiting: () => [],
-        read: () => '{}',
-        answer: async () => undefined,
-        watch: () => () => undefined,
-      },
-      keepModels: async () => undefined,
-      keepSubagents: async () => undefined,
-      keepCouncils: async () => undefined,
-      memory: { keep: async () => undefined, watch: () => () => undefined },
-      ...host,
-    }),
-  );
 
 const subagent = (description: string) => `---\ndescription: ${description}\n---\nHelp.`;
 

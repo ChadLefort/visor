@@ -16,7 +16,6 @@ import {
   holdCheckouts,
   openInstance,
   peers,
-  said,
   settle,
   TOWER,
 } from '~/server/orchestration/peer-runs.fixture';
@@ -25,6 +24,7 @@ import type { Application } from '~/server/runtime/application';
 import {
   createFixtureModels,
   FIXTURE_OWNER,
+  said,
   seedProjects,
 } from '~/server/runtime/application.fixture';
 import { createMemoryKeptUsageRows } from '~/server/usage-history/kept-rows';

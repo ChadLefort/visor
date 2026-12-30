@@ -5,6 +5,7 @@ import { inVm } from '@visor/shared/vms/in-vm';
 import { pickedRunsIn, runsInLabel } from '@visor/shared/vms/runs-in';
 import { NEW_VM } from '@visor/shared/vms/vm-protocol';
 import type { Vm } from '@visor/shared/vms/vm-protocol';
+import { fixtureVm } from '@visor/shared/vms/vm.fixture';
 
 import { makeRepo, removeRepos } from '~/server/git/repo.fixture';
 import { unreadableVm } from '~/server/vms/unreadable-vm.fixture';
@@ -17,18 +18,9 @@ const SITE = '/work/site';
 const PORTAL = '/work/site.worktrees/portal';
 const NESTED = '/work/site/.worktrees/portal';
 
-const vmAt = (folder: string, clone: boolean): Vm => ({
-  name: 'devvm-fixture',
-  folder,
-  running: true,
-  clone,
-  network: 'allowlist',
-  image: 'base',
-});
-
-const mounted = vmAt(SITE, false);
-const copy = vmAt(SITE, true);
-const ownVm = vmAt(PORTAL, true);
+const mounted = fixtureVm({ folder: SITE, clone: false });
+const copy = fixtureVm({ folder: SITE });
+const ownVm = fixtureVm({ folder: PORTAL });
 
 const runsIn = (
   vms: Vm[] | undefined,
@@ -139,11 +131,13 @@ it('starts nothing on this computer when the project’s VM is gone, and makes t
     choices: [{}, { label: 'site VM' }],
   });
   expect(await unmade.usual(inNewWorktree)).toBe(SITE);
-  expect(await runsIn([vmAt('/work', false)], saved).usual(inNewWorktree)).toBe('/work');
+  expect(
+    await runsIn([fixtureVm({ folder: '/work', clone: false })], saved).usual(inNewWorktree),
+  ).toBe('/work');
 });
 
 it('runs a project’s crons in a VM that holds it, and otherwise in one of its own', async () => {
-  const workspace = vmAt('/work', false);
+  const workspace = fixtureVm({ folder: '/work', clone: false });
 
   const vmFor = (vms: Vm[] | undefined, vm?: string) =>
     runsIn(vms, { path: SITE, vm }).ofProject(SITE);

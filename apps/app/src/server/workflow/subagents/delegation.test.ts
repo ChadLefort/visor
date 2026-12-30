@@ -19,6 +19,7 @@ import type { Application } from '~/server/runtime/application';
 import {
   createFixtureModels,
   openFixtureApplication,
+  said,
   seedProjects,
   settleChat,
 } from '~/server/runtime/application.fixture';
@@ -40,21 +41,6 @@ type Transcript = {
     toolsRemoved?: { name: string }[];
   }[];
 };
-
-const textOf = (message: Transcript['messages'][number] | undefined) => {
-  const content = message?.content;
-
-  if (typeof content === 'string') return content;
-
-  return Array.isArray(content)
-    ? content.flatMap((block: { type?: string; text?: string }) =>
-        block.type === 'text' && block.text ? [block.text] : [],
-      )
-    : [];
-};
-
-const said = (message: Transcript['messages'][number] | undefined) =>
-  [textOf(message)].flat().join('\n');
 
 const ASSIGNMENT = 'Review the change.';
 

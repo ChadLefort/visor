@@ -3,23 +3,17 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
 
-import type { Application } from '~/server/runtime/application';
-import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
+import {
+  createFixtureModels,
+  openFixtureApplication,
+  settleChat,
+} from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
-import { BoardDoc } from '~/server/workflow/documents';
 
 const OWNER = { id: 'owner', username: 'owner', name: 'Owner' };
-
-const settle = async (app: Application, key: string) => {
-  const id = (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets[key];
-  const conversation = id && (await app.harness.conversation(id, BACKGROUND_CONTEXT));
-
-  await conversation?.waitForIdle(BACKGROUND_CONTEXT);
-};
 
 test('every chat, with a project or without, gets AGENTS.md first', async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-instructions-'));
@@ -73,7 +67,7 @@ test('every chat, with a project or without, gets AGENTS.md first', async () => 
     OWNER,
   );
 
-  await Promise.all([settle(app, general.key), settle(app, project.key)]);
+  await Promise.all([settleChat(app, general.key), settleChat(app, project.key)]);
 
   const systemFor = (content: string) =>
     [...prompts].find(([user]) => user.includes(content))?.[1] ?? [];
@@ -148,7 +142,7 @@ test("a project's AGENTS.md is in every conversation there, and a directory's jo
     OWNER,
   );
 
-  await settle(app, chat.key);
+  await settleChat(app, chat.key);
   expect(requests).toHaveLength(2);
   expect(requests[0]?.all).toContain('ROOT-RULES');
   expect(requests[0]?.all).not.toContain('UI-RULES');
@@ -218,7 +212,7 @@ test("a subagent gets the project's instructions too, working in the same direct
     OWNER,
   );
 
-  await settle(app, chat.key);
+  await settleChat(app, chat.key);
 
   const subagent = requests.find((request) => request.includes('You are a subagent'));
 

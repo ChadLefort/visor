@@ -22,6 +22,7 @@ import type { Application } from '~/server/runtime/application';
 import {
   createFixtureModels,
   openFixtureApplication,
+  said,
   seedProjects,
 } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
@@ -55,20 +56,6 @@ export const closePeers = async () => {
 type Message = { role: string; content: unknown; toolName?: string };
 
 export type Transcript = { messages: Message[] };
-
-export const said = (message: Message | undefined) => {
-  const content = message?.content;
-
-  if (typeof content === 'string') return content;
-
-  return Array.isArray(content)
-    ? content
-        .flatMap((block: { type?: string; text?: string }) =>
-          block.type === 'text' && block.text ? [block.text] : [],
-        )
-        .join('\n')
-    : '';
-};
 
 const lastOf = ({ messages }: Transcript) => messages.findLast(({ role }) => role !== 'system');
 

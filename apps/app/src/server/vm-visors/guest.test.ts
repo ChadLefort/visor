@@ -5,6 +5,8 @@ import { join } from 'node:path';
 
 import { RequestError } from '@visor/shared/responses';
 import { UNREADABLE_VM } from '@visor/shared/vms/vm-protocol';
+import { fixtureVm } from '@visor/shared/vms/vm.fixture';
+import { keepEnvironment } from '@visor/testing/environment/environment.fixture';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { gitAt, makeRepo, removeRepos } from '~/server/git/repo.fixture';
@@ -15,7 +17,9 @@ import { passwordOf } from './passwords';
 import { cronsVmPath } from './paths';
 
 const FOLDER = '/work/shop';
-const { PATH, VISOR_CLI_PATH } = process.env;
+const { PATH } = process.env;
+
+keepEnvironment('PATH', 'VISOR_CLI_PATH');
 
 let root: string;
 
@@ -47,11 +51,6 @@ if (forwarded) {
 });
 
 afterEach(async () => {
-  process.env.PATH = PATH;
-
-  if (VISOR_CLI_PATH === undefined) delete process.env.VISOR_CLI_PATH;
-  else process.env.VISOR_CLI_PATH = VISOR_CLI_PATH;
-
   await rm(root, { recursive: true, force: true });
   await removeRepos();
 });
@@ -80,15 +79,7 @@ const options = (): OpenOptions => ({
   signal: new AbortController().signal,
 });
 
-const shopVm = {
-  name: 'devvm-shop',
-  folder: FOLDER,
-  running: true,
-  clone: false,
-  network: 'internet',
-  image: 'base',
-  desktop: false,
-};
+const shopVm = fixtureVm({ folder: FOLDER, clone: false });
 
 const canCopy = {
   status: 'ready' as const,

@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
 import { RequestError } from '@visor/shared/responses';
+import { fixtureVm } from '@visor/shared/vms/vm.fixture';
 
 import { gitAt } from '~/server/git/repo.fixture';
 import { asOwner, MAC_FLOW, openInstance, peers } from '~/server/orchestration/peer-runs.fixture';
@@ -141,18 +142,7 @@ export const openVmVisor = async (
     vms: async () => {
       if (state.unlisted) throw new RequestError('invalid-request', state.unlisted);
 
-      return state.gone
-        ? []
-        : [
-            {
-              name: 'devvm-vm',
-              folder,
-              running: state.running,
-              clone: true,
-              network: 'internet',
-              image: 'base',
-            },
-          ];
+      return state.gone ? [] : [fixtureVm({ name: 'devvm-vm', folder, running: state.running })];
     },
     publish: async () => undefined,
     watch: (changed) => ({

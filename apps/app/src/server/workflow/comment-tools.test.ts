@@ -3,7 +3,6 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable';
@@ -14,10 +13,9 @@ import {
   createFixtureModels,
   openFixtureApplication,
   seedProjects,
+  settleChat,
 } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
-
-import { BoardDoc } from './documents';
 
 const OWNER = { id: 'owner', username: 'owner', name: 'Owner' };
 
@@ -85,10 +83,7 @@ const script = (calls: Call[]) => {
 };
 
 const settle = async (app: Application, key: string) => {
-  const id = (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets[key];
-  const conversation = id && (await app.harness.conversation(id, BACKGROUND_CONTEXT));
-
-  await conversation?.waitForIdle(BACKGROUND_CONTEXT);
+  await settleChat(app, key);
 
   return (await app.conversations.snapshot(key)).ticket;
 };

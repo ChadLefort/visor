@@ -10,6 +10,7 @@ import { MemoryStorage } from '@earendil-works/pi-durable';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { DEFAULT_WORKFLOW, workflowLookup } from '@visor/shared/workflow/workflow-config';
 import type { NamedWorkflow } from '@visor/shared/workflow/workflow-config';
+import { keepEnvironment } from '@visor/testing/environment/environment.fixture';
 
 import {
   createFixtureModels,
@@ -23,6 +24,8 @@ import type { ManagedCli } from '~/server/workspaces/managed-cli';
 
 import { ItemDoc, requireItem } from './documents';
 import { createWorkspaceTools } from './tools';
+
+keepEnvironment('VISOR_CLI_PATH');
 
 const noVm = async () => undefined;
 const noCouncil = async () => undefined;
@@ -487,7 +490,6 @@ test.each([
   await Bun.write(join(root, 'package.json'), JSON.stringify({ name: 'site' }));
 
   const executable = join(root, 'bin', 'visor');
-  const named = process.env.VISOR_CLI_PATH;
 
   await Bun.write(executable, '#!/bin/sh\n');
   await chmod(executable, 0o755);
@@ -573,9 +575,6 @@ test.each([
     await app.close();
     await rm(root, { recursive: true, force: true });
     await rm(`${root}.worktrees`, { recursive: true, force: true });
-
-    if (named === undefined) delete process.env.VISOR_CLI_PATH;
-    else process.env.VISOR_CLI_PATH = named;
   });
   await seedProjects(app, [root]);
 

@@ -15,6 +15,7 @@ import { basename, dirname, join, relative } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { EditProjectSchema } from '@visor/shared/projects/projects';
 import type { SettingsValues } from '@visor/shared/settings/settings';
+import { keepEnvironment } from '@visor/testing/environment/environment.fixture';
 
 import { ProjectsDoc, projectsInVm, worktreeDirectoryOf } from '~/server/chats/projects';
 import { storeLocalTask } from '~/server/local-tasks/local-tasks.fixture';
@@ -26,6 +27,8 @@ import {
   seedProjects,
 } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
+
+keepEnvironment('VISOR_CLI_PATH');
 
 it('persists display metadata without changing the repository, conversation or pin identity', async () => {
   const directory = await realpath(await mkdtemp(join(tmpdir(), 'pi-project-metadata-')));
@@ -453,7 +456,6 @@ it('puts the projects of a deleted VM back on this computer, and no others', asy
   const directory = await realpath(await mkdtemp(join(tmpdir(), 'pi-project-vm-')));
   const [site, docs] = [join(directory, 'site'), join(directory, 'docs')];
   const cli = join(directory, 'visor');
-  const { VISOR_CLI_PATH } = process.env;
 
   for (const path of [site, docs]) await Bun.spawn(['git', 'init', '--quiet', path]).exited;
 
@@ -497,9 +499,6 @@ esac
       ]),
     );
   } finally {
-    if (VISOR_CLI_PATH === undefined) delete process.env.VISOR_CLI_PATH;
-    else process.env.VISOR_CLI_PATH = VISOR_CLI_PATH;
-
     await app.close();
     await rm(directory, { recursive: true, force: true });
   }

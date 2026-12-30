@@ -11,6 +11,7 @@ import type { Council, CouncilLineup } from '@visor/shared/agents/council';
 import type { PassedWord } from '@visor/shared/link/link';
 import { ticketNoticeId } from '@visor/shared/notifications/notices';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
+import { keepEnvironment } from '@visor/testing/environment/environment.fixture';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { mountRoutes } from '~/lib/http/routes.fixture';
@@ -22,6 +23,7 @@ import {
   createFixtureModels,
   FIXTURE_OWNER,
   openFixtureApplication,
+  said,
   settleChat,
 } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
@@ -36,6 +38,8 @@ import { councilWait } from './coordinator';
 import { COUNCIL_REPORT_ENTRY, CouncilDoc } from './documents';
 import { createCouncilListRoutes, createCouncilRoutes } from './route';
 
+keepEnvironment('VISOR_CLI_PATH');
+
 Object.assign(process.env, {
   GIT_AUTHOR_NAME: 'Owner',
   GIT_AUTHOR_EMAIL: 'owner@example.com',
@@ -47,11 +51,6 @@ const context = BACKGROUND_CONTEXT;
 
 const REVIEW = '### Findings\n- [ ] **Critical** `src/a.ts:1` It breaks. (Source: Worker 1)';
 const SLOW = 'Never quite finishing.';
-
-const textOf = (message: TranscriptContext['messages'][number]) =>
-  typeof message.content === 'string'
-    ? message.content
-    : message.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('\n');
 
 const writeOnce = (
   last: TranscriptContext['messages'][number] | undefined,
@@ -106,7 +105,7 @@ const agentCall = (
   messages: TranscriptContext['messages'],
   latest: TranscriptContext['messages'][number],
 ) => {
-  const calls = textOf(latest)
+  const calls = said(latest)
     .split('\n\n')
     .map((paragraph) => AGENT_CALLS[paragraph])
     .findLast(Boolean);
@@ -123,20 +122,20 @@ const agentCall = (
 
   const answered = results.at(-1);
 
-  if (answered) seen.push(textOf(answered));
+  if (answered) seen.push(said(answered));
 
   return fauxAssistantMessage('Done.');
 };
 
 const respond = (seen: string[]) => (transcript: TranscriptContext) => {
   const first = transcript.messages.find((message) => message.role === 'user');
-  const asked = first ? textOf(first) : '';
+  const asked = first ? said(first) : '';
 
   seen.push(asked);
 
   const latest = transcript.messages.findLast((message) => message.role === 'user');
 
-  if (latest && latest !== first) seen.push(textOf(latest));
+  if (latest && latest !== first) seen.push(said(latest));
 
   const called = latest && agentCall(seen, transcript.messages, latest);
 
@@ -159,7 +158,7 @@ const respond = (seen: string[]) => (transcript: TranscriptContext) => {
 
     if (asked.includes('Change the checkout')) {
       return last?.role === 'toolResult'
-        ? fauxAssistantMessage(`Tried: ${textOf(last)}`)
+        ? fauxAssistantMessage(`Tried: ${said(last)}`)
         : fauxAssistantMessage(fauxToolCall('bash', { command: 'git stash' }), {
             stopReason: 'toolUse',
           });
@@ -169,7 +168,7 @@ const respond = (seen: string[]) => (transcript: TranscriptContext) => {
 
     if (asked.includes('Push the default branch')) {
       return last?.role === 'toolResult'
-        ? fauxAssistantMessage(`Tried: ${textOf(last)}`)
+        ? fauxAssistantMessage(`Tried: ${said(last)}`)
         : fauxAssistantMessage(fauxToolCall('bash', { command: 'git push origin main' }), {
             stopReason: 'toolUse',
           });
@@ -188,7 +187,7 @@ const respond = (seen: string[]) => (transcript: TranscriptContext) => {
 
     if (asked.includes('Say where you are')) {
       return last?.role === 'toolResult'
-        ? fauxAssistantMessage(`At: ${textOf(last)}`)
+        ? fauxAssistantMessage(`At: ${said(last)}`)
         : fauxAssistantMessage(fauxToolCall('bash', { command: 'pwd' }), { stopReason: 'toolUse' });
     }
 
@@ -201,7 +200,7 @@ const respond = (seen: string[]) => (transcript: TranscriptContext) => {
     const answered = transcript.messages.find((message) => message.role === 'toolResult');
 
     if (answered) {
-      seen.push(textOf(answered));
+      seen.push(said(answered));
 
       return fauxAssistantMessage('Noted.');
     }
@@ -1679,12 +1678,7 @@ test("a stage whose council can't run says so and puts no card up", async () => 
 
 test("a stage's council that makes changes starts once the stage has made its worktree", async () => {
   const { app, seen } = await openStageCouncil();
-  const named = process.env.VISOR_CLI_PATH;
 
-  onTestFinished(async () => {
-    if (named === undefined) delete process.env.VISOR_CLI_PATH;
-    else process.env.VISOR_CLI_PATH = named;
-  });
   process.env.VISOR_CLI_PATH = process.execPath;
 
   await startTicket(app, 'PROJ-1');
@@ -1715,12 +1709,7 @@ test("a stage's council that makes changes starts once the stage has made its wo
 
 test("a stage's council still starts when Visor restarted between its worktree and its card", async () => {
   const { app } = await openStageCouncil();
-  const named = process.env.VISOR_CLI_PATH;
 
-  onTestFinished(async () => {
-    if (named === undefined) delete process.env.VISOR_CLI_PATH;
-    else process.env.VISOR_CLI_PATH = named;
-  });
   process.env.VISOR_CLI_PATH = process.execPath;
 
   await startTicket(app, 'PROJ-1');

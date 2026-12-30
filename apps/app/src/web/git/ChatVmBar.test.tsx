@@ -4,17 +4,11 @@ import { expect, it } from 'bun:test';
 import { screen, waitFor } from '@testing-library/react';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
+import { fixtureVm } from '@visor/shared/vms/vm.fixture';
 
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { ChatVmBar } from './ChatVmBar';
-
-const vm = {
-  name: 'devvm-shop',
-  running: true,
-  network: 'allowlist',
-  image: 'base',
-};
 
 const open = (folder: string, kind: Ticket['kind'] = 'chat') => {
   const asked: unknown[] = [];
@@ -30,8 +24,8 @@ const open = (folder: string, kind: Ticket['kind'] = 'chat') => {
         asked.push('list');
 
         return Response.json([
-          { ...vm, folder: '/work/copy', clone: true },
-          { ...vm, folder: '/work', clone: false },
+          fixtureVm({ folder: '/work/copy' }),
+          fixtureVm({ folder: '/work', clone: false }),
         ]);
       }
 

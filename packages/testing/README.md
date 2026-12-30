@@ -1,6 +1,6 @@
 # @visor/testing
 
-Shared test utilities for Visor: the isolation guard, `renderComponent` for in-process component tests, the Playwright fixture and fixture server for browser tests, touch gestures, memory storage, `eventually`, temporary folders removed after each test, Chrome launch helpers, and the demo's output contract.
+Shared test utilities for Visor: the isolation guard, `renderComponent` for in-process component tests, the Playwright fixture and fixture server for browser tests, touch gestures, memory storage, `eventually`, temporary folders removed and environment variables put back after each test, Chrome launch helpers, and the demo's output contract.
 
 ## Isolation and the demo
 

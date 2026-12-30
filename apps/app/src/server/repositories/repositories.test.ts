@@ -3,6 +3,8 @@ import { chmod, mkdir, mkdtemp, realpath, rm, utimes, writeFile } from 'node:fs/
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { keepEnvironment } from '@visor/testing/environment/environment.fixture';
+
 import {
   createRepositoryProvider,
   directoryRepositories,
@@ -11,13 +13,11 @@ import {
 } from './repositories';
 
 const roots: string[] = [];
-const ownerCli = process.env.VISOR_CLI_PATH;
+
+keepEnvironment('VISOR_CLI_PATH');
 
 afterEach(async () => {
   mock.restore();
-
-  if (ownerCli === undefined) delete process.env.VISOR_CLI_PATH;
-  else process.env.VISOR_CLI_PATH = ownerCli;
 
   for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true });
 });

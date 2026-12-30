@@ -13,6 +13,7 @@ import { eventually } from '@visor/testing/eventually.fixture';
 import { encodeClaudeDirectory } from './adapters/claude-files';
 import { encodePathSegment } from './normalize';
 import { createTerminalChatService } from './service';
+import type { FollowPaneTarget } from './service';
 
 const ENTER: TerminalChatKeyStep = { kind: 'key', key: 'enter' };
 
@@ -43,45 +44,24 @@ const approval = (command: string) =>
   ].join('\n');
 
 test('a screen read still running when the pane stops working leaves no screen reply behind', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
+  const { home } = claudePane();
   const summary = 'Two commits are in, and the bench work is still uncommitted.';
   const reads: ((screen: string) => void)[] = [];
   let status: RexStatus = 'working';
   let onStatus: ((next: RexStatus) => void) | undefined;
 
-  mkdirSync(claudeDirectory(home), { recursive: true });
-  writeFileSync(
-    join(claudeDirectory(home), 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl'),
-    harnesses[0]?.started ?? '',
-  );
+  const { snapshots, stop } = follow(home, 'claude', {
+    status: () => status,
+    subscribeStatus: (next) => {
+      onStatus = next;
 
-  const service = createTerminalChatService({
-    env: { HOME: home },
-    openFiles: async () => [],
-    debounceMs: 5,
-    pollMs: 20,
-  });
-
-  const snapshots: TerminalChatSnapshot[] = [];
-
-  const stop = service.followPane(
-    {
-      paneKey: 'rex:session:block',
-      program: 'claude',
-      cwd,
-      status: () => status,
-      subscribeStatus: (next) => {
-        onStatus = next;
-
-        return () => {};
-      },
-      readScreen: () =>
-        new Promise<string>((resolve) => {
-          reads.push(resolve);
-        }),
+      return () => {};
     },
-    (snapshot) => snapshots.push(snapshot),
-  );
+    readScreen: () =>
+      new Promise<string>((resolve) => {
+        reads.push(resolve);
+      }),
+  });
 
   try {
     await eventually(() => reads.length > 0 && snapshots.length > 0);
@@ -107,25 +87,12 @@ test("shows a Claude Code question only its screen holds, and follows it as it's
   const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
   let screen = menu('Lower the threshold?', ['Lower', 'Keep']);
 
-  const service = createTerminalChatService({
-    env: { HOME: home },
-    openFiles: async () => [],
-    debounceMs: 5,
-    pollMs: 20,
+  const { snapshots, stop } = follow(home, 'claude', {
+    status: 'blocked',
+    readScreen: () => screen,
   });
 
-  const snapshots: TerminalChatSnapshot[] = [];
   const asked = () => snapshots.at(-1)?.question?.questions[0]?.question;
-
-  const stop = service.followPane(
-    {
-      paneKey: 'rex:session:block',
-      program: 'claude',
-      status: () => 'blocked',
-      readScreen: () => screen,
-    },
-    (snapshot) => snapshots.push(snapshot),
-  );
 
   try {
     await eventually(() => asked() === 'Lower the threshold?');
@@ -148,25 +115,12 @@ test("shows each command Claude Code's screen asks to approve as its own prompt"
   const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
   let screen = approval('touch a1');
 
-  const service = createTerminalChatService({
-    env: { HOME: home },
-    openFiles: async () => [],
-    debounceMs: 5,
-    pollMs: 20,
+  const { snapshots, stop } = follow(home, 'claude', {
+    status: 'blocked',
+    readScreen: () => screen,
   });
 
-  const snapshots: TerminalChatSnapshot[] = [];
   const shown = () => snapshots.at(-1);
-
-  const stop = service.followPane(
-    {
-      paneKey: 'rex:session:block',
-      program: 'claude',
-      status: () => 'blocked',
-      readScreen: () => screen,
-    },
-    (snapshot) => snapshots.push(snapshot),
-  );
 
   try {
     await eventually(() => shown()?.approval?.detail === 'touch a1');
@@ -217,19 +171,34 @@ const line = (entry: object) => `${JSON.stringify(entry)}\n`;
 
 const cwd = '/work/visor';
 
-const follow = (home: string, program: string, status: RexStatus = 'working') => {
+type FollowOptions = Partial<Pick<FollowPaneTarget, 'readScreen' | 'subscribeStatus'>> & {
+  status?: RexStatus | (() => RexStatus);
+  pollMs?: number;
+};
+
+const follow = (
+  home: string,
+  program: string,
+  { status = 'working', pollMs = 20, ...pane }: FollowOptions = {},
+) => {
   const service = createTerminalChatService({
     env: { HOME: home },
     openFiles: async () => [],
     debounceMs: 5,
-    pollMs: 20,
+    pollMs,
     pause: async () => {},
   });
 
   const snapshots: TerminalChatSnapshot[] = [];
 
   const stop = service.followPane(
-    { paneKey: 'rex:session:block', program, cwd, status: () => status },
+    {
+      ...pane,
+      paneKey: 'rex:session:block',
+      program,
+      cwd,
+      status: typeof status === 'function' ? status : () => status,
+    },
     (snapshot) => snapshots.push(snapshot),
   );
 
@@ -297,6 +266,16 @@ const harnesses = [
       }),
   },
 ];
+
+const claudePane = (text = harnesses[0]?.started ?? '') => {
+  const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
+  const transcript = join(claudeDirectory(home), 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl');
+
+  mkdirSync(claudeDirectory(home), { recursive: true });
+  writeFileSync(transcript, text);
+
+  return { home, transcript };
+};
 
 test.each(harnesses)(
   'shows a message sent from the $program chat as queued until the agent takes it',
@@ -437,15 +416,11 @@ test.each(sendNowHarnesses)(
 );
 
 test("offers no send now while the agent isn't working, where Esc would answer its prompt", async () => {
-  const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
-
-  mkdirSync(claudeDirectory(home), { recursive: true });
-  writeFileSync(
-    join(claudeDirectory(home), 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl'),
+  const { home } = claudePane(
     `${harnesses[0]?.started}${claudeLog('enqueue', 'Also deploy afterwards')}`,
   );
 
-  const { snapshots, stop, queued } = follow(home, 'claude', 'blocked');
+  const { snapshots, stop, queued } = follow(home, 'claude', { status: 'blocked' });
 
   try {
     await eventually(() => queued()?.join('|') === 'Also deploy afterwards');
@@ -458,15 +433,8 @@ test("offers no send now while the agent isn't working, where Esc would answer i
 });
 
 test("clears a queued message when Claude Code's input box never takes it", async () => {
-  const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
+  const { home } = claudePane();
   let box = '';
-
-  mkdirSync(claudeDirectory(home), { recursive: true });
-
-  writeFileSync(
-    join(claudeDirectory(home), 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl'),
-    harnesses[0]?.started ?? '',
-  );
 
   const { service, snapshots, stop, queued, send } = follow(home, 'claude');
 
@@ -527,12 +495,8 @@ test("keeps the first message to a new session queued until that session's trans
 });
 
 test('shows nothing queued when the chat reopens after Claude Code took it and moved on', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
-  const transcript = join(claudeDirectory(home), 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl');
+  const { home, transcript } = claudePane();
   const replies = Array.from({ length: 300 }, (_, index) => ({ uuid: `r${index}`, index }));
-
-  mkdirSync(claudeDirectory(home), { recursive: true });
-  writeFileSync(transcript, harnesses[0]?.started ?? '');
 
   const { service, snapshots, stop, queued, send } = follow(home, 'claude');
   const reopened: TerminalChatSnapshot[] = [];
@@ -575,50 +539,30 @@ test('shows nothing queued when the chat reopens after Claude Code took it and m
 });
 
 test('shows the replies and summaries a working Claude Code pane has on screen once, until its transcript writes them', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
-  const transcript = join(claudeDirectory(home), 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl');
+  const { home, transcript } = claudePane();
 
-  mkdirSync(claudeDirectory(home), { recursive: true });
-  writeFileSync(transcript, harnesses[0]?.started ?? '');
-
-  const service = createTerminalChatService({
-    env: { HOME: home },
-    openFiles: async () => [],
-    debounceMs: 5,
-    pollMs: 20,
+  const { snapshots, stop } = follow(home, 'claude', {
+    readScreen: () =>
+      [
+        '⏺ Checking which steps are left. · summary',
+        '',
+        '⏺ The build is green:',
+        '',
+        '  1. Lint passes',
+        '     - no new warnings',
+        '',
+        '⏺ REPL(Wait for the deploy)',
+        '  ⎿  Running…',
+        '',
+        '✻ Stewing…',
+      ].join('\n'),
   });
-
-  const snapshots: TerminalChatSnapshot[] = [];
 
   const shown = () =>
     snapshots
       .at(-1)
       ?.messages.filter(({ role }) => role === 'assistant')
       .map(({ text }) => text);
-
-  const stop = service.followPane(
-    {
-      paneKey: 'rex:session:block',
-      program: 'claude',
-      cwd,
-      status: () => 'working',
-      readScreen: () =>
-        [
-          '⏺ Checking which steps are left. · summary',
-          '',
-          '⏺ The build is green:',
-          '',
-          '  1. Lint passes',
-          '     - no new warnings',
-          '',
-          '⏺ REPL(Wait for the deploy)',
-          '  ⎿  Running…',
-          '',
-          '✻ Stewing…',
-        ].join('\n'),
-    },
-    (snapshot) => snapshots.push(snapshot),
-  );
 
   try {
     await eventually(
@@ -670,33 +614,12 @@ test('shows the replies and summaries a working Claude Code pane has on screen o
 });
 
 test("shows a working Claude Code pane's on-screen reply in the first snapshot, not a poll later", async () => {
-  const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
+  const { home } = claudePane();
 
-  mkdirSync(claudeDirectory(home), { recursive: true });
-  writeFileSync(
-    join(claudeDirectory(home), 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl'),
-    harnesses[0]?.started ?? '',
-  );
-
-  const service = createTerminalChatService({
-    env: { HOME: home },
-    openFiles: async () => [],
-    debounceMs: 5,
+  const { snapshots, stop } = follow(home, 'claude', {
+    readScreen: () => ['⏺ The build is green.', '', '✻ Stewing…'].join('\n'),
     pollMs: 60_000,
   });
-
-  const snapshots: TerminalChatSnapshot[] = [];
-
-  const stop = service.followPane(
-    {
-      paneKey: 'rex:session:block',
-      program: 'claude',
-      cwd,
-      status: () => 'working',
-      readScreen: () => ['⏺ The build is green.', '', '✻ Stewing…'].join('\n'),
-    },
-    (snapshot) => snapshots.push(snapshot),
-  );
 
   try {
     await eventually(() => snapshots.length > 0);
@@ -709,13 +632,9 @@ test("shows a working Claude Code pane's on-screen reply in the first snapshot, 
 });
 
 test("shows a background task's notice once, as the transcript's note, and the reply before it", async () => {
-  const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
-  const transcript = join(claudeDirectory(home), 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl');
   const summary = 'Agent "Consolidate run tool and exec" finished';
 
-  mkdirSync(claudeDirectory(home), { recursive: true });
-  writeFileSync(
-    transcript,
+  const { home } = claudePane(
     (harnesses[0]?.started ?? '') +
       line({
         uuid: 't1',
@@ -728,34 +647,18 @@ test("shows a background task's notice once, as the transcript's note, and the r
       }),
   );
 
-  const service = createTerminalChatService({
-    env: { HOME: home },
-    openFiles: async () => [],
-    debounceMs: 5,
-    pollMs: 20,
+  const { snapshots, stop } = follow(home, 'claude', {
+    readScreen: () =>
+      [
+        '⏺ The run tool needs one more pass.',
+        '',
+        `⏺ ${summary} · 22m 11s`,
+        " [bash] git -C '/repo' merge-base --is-ancestor main run-tool",
+        String.raw` [bash] grep -nE "^\(fail\)|^ *[1-9][0-9]* fail|error:" '/tmp/test.log'`,
+        '',
+        '✻ Waiting for 1 background agent to finish',
+      ].join('\n'),
   });
-
-  const snapshots: TerminalChatSnapshot[] = [];
-
-  const stop = service.followPane(
-    {
-      paneKey: 'rex:session:block',
-      program: 'claude',
-      cwd,
-      status: () => 'working',
-      readScreen: () =>
-        [
-          '⏺ The run tool needs one more pass.',
-          '',
-          `⏺ ${summary} · 22m 11s`,
-          " [bash] git -C '/repo' merge-base --is-ancestor main run-tool",
-          String.raw` [bash] grep -nE "^\(fail\)|^ *[1-9][0-9]* fail|error:" '/tmp/test.log'`,
-          '',
-          '✻ Waiting for 1 background agent to finish',
-        ].join('\n'),
-    },
-    (snapshot) => snapshots.push(snapshot),
-  );
 
   try {
     await eventually(
@@ -818,11 +721,7 @@ test('presses nothing more when no confirmation shows, or for other commands and
 });
 
 test('keeps a letter whole when the agent has written only half of it', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
-  const transcript = join(claudeDirectory(home), 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl');
-
-  mkdirSync(claudeDirectory(home), { recursive: true });
-  writeFileSync(transcript, harnesses[0]?.started ?? '');
+  const { home, transcript } = claudePane();
 
   const { snapshots, stop } = follow(home, 'claude');
   const texts = () => snapshots.at(-1)?.messages.map(({ text }) => text);

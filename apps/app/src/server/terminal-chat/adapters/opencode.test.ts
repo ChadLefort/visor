@@ -43,7 +43,49 @@ const createOpenCodeDb = async (home: string) => {
     data text NOT NULL
   )`);
 
-  return { db, dbPath };
+  type Session = {
+    title: string;
+    created: number;
+    updated?: number;
+    directory?: string;
+    parent?: string;
+    archived?: number;
+  };
+
+  const session = (
+    id: string,
+    {
+      title,
+      created,
+      updated = created + 100,
+      directory = '/work/visor',
+      parent,
+      archived,
+    }: Session,
+  ) =>
+    db.run('INSERT INTO session VALUES (?, ?, ?, ?, ?, ?, ?)', [
+      id,
+      parent ?? null,
+      directory,
+      title,
+      created,
+      updated,
+      archived ?? null,
+    ]);
+
+  const message = (id: string, sessionId: string, at: number, data: object) =>
+    db.run('INSERT INTO message VALUES (?, ?, ?, ?)', [id, sessionId, at, JSON.stringify(data)]);
+
+  const part = (id: string, messageId: string, sessionId: string, at: number, data: object) =>
+    db.run('INSERT INTO part VALUES (?, ?, ?, ?, ?)', [
+      id,
+      messageId,
+      sessionId,
+      at,
+      JSON.stringify(data),
+    ]);
+
+  return { db, dbPath, session, message, part };
 };
 
 describe('opencodeAdapter', () => {
@@ -51,137 +93,78 @@ describe('opencodeAdapter', () => {
     const home = await mkdtemp(join(tmpdir(), 'visor-opencode-'));
 
     try {
-      const { db } = await createOpenCodeDb(home);
+      const { db, session, message, part } = await createOpenCodeDb(home);
 
       try {
-        db.run(
-          'INSERT INTO session (id, parent_id, directory, title, time_created, time_updated, time_archived) VALUES (?, ?, ?, ?, ?, ?, ?)',
-          ['ses_main', null, '/work/visor', 'Fix chat errors', 1000, 5000, null],
-        );
-        db.run(
-          'INSERT INTO session (id, parent_id, directory, title, time_created, time_updated, time_archived) VALUES (?, ?, ?, ?, ?, ?, ?)',
-          ['ses_child', 'ses_main', '/work/visor', 'Subagent task', 1100, 6000, null],
-        );
-        db.run(
-          'INSERT INTO session (id, parent_id, directory, title, time_created, time_updated, time_archived) VALUES (?, ?, ?, ?, ?, ?, ?)',
-          ['ses_archived', null, '/work/visor', 'Archived', 1200, 7000, 7000],
-        );
-        db.run(
-          'INSERT INTO session (id, parent_id, directory, title, time_created, time_updated, time_archived) VALUES (?, ?, ?, ?, ?, ?, ?)',
-          ['ses_other', null, '/work/other', 'Other repo', 1300, 8000, null],
-        );
+        session('ses_main', { title: 'Fix chat errors', created: 1000, updated: 5000 });
+        session('ses_child', {
+          parent: 'ses_main',
+          title: 'Subagent task',
+          created: 1100,
+          updated: 6000,
+        });
+        session('ses_archived', {
+          title: 'Archived',
+          created: 1200,
+          updated: 7000,
+          archived: 7000,
+        });
+        session('ses_other', {
+          directory: '/work/other',
+          title: 'Other repo',
+          created: 1300,
+          updated: 8000,
+        });
 
-        db.run('INSERT INTO message (id, session_id, time_created, data) VALUES (?, ?, ?, ?)', [
-          'msg_1',
-          'ses_main',
-          2000,
-          JSON.stringify({
-            role: 'user',
-            model: { providerID: 'openai', modelID: 'gpt-5.4' },
-          }),
-        ]);
-        db.run(
-          'INSERT INTO part (id, message_id, session_id, time_created, data) VALUES (?, ?, ?, ?, ?)',
-          [
-            'prt_1',
-            'msg_1',
-            'ses_main',
-            2001,
-            JSON.stringify({ type: 'text', text: 'Inspect package.json' }),
-          ],
-        );
+        message('msg_1', 'ses_main', 2000, {
+          role: 'user',
+          model: { providerID: 'openai', modelID: 'gpt-5.4' },
+        });
+        part('prt_1', 'msg_1', 'ses_main', 2001, { type: 'text', text: 'Inspect package.json' });
 
-        db.run('INSERT INTO message (id, session_id, time_created, data) VALUES (?, ?, ?, ?)', [
-          'msg_2',
-          'ses_main',
-          3000,
-          JSON.stringify({
-            role: 'assistant',
-            providerID: 'openai',
-            modelID: 'gpt-5.4',
-            tokens: { input: 1200, cache: { read: 800, write: 0 } },
-          }),
-        ]);
-        db.run(
-          'INSERT INTO part (id, message_id, session_id, time_created, data) VALUES (?, ?, ?, ?, ?)',
-          [
-            'prt_2',
-            'msg_2',
-            'ses_main',
-            3001,
-            JSON.stringify({ type: 'reasoning', text: 'Checking package.json' }),
-          ],
-        );
-        db.run(
-          'INSERT INTO part (id, message_id, session_id, time_created, data) VALUES (?, ?, ?, ?, ?)',
-          [
-            'prt_3',
-            'msg_2',
-            'ses_main',
-            3002,
-            JSON.stringify({
-              type: 'tool',
-              callID: 'call_1',
-              tool: 'read',
-              state: {
-                status: 'completed',
-                input: { filePath: 'package.json' },
-                output: '{"name":"visor"}',
-              },
-            }),
-          ],
-        );
-        db.run(
-          'INSERT INTO part (id, message_id, session_id, time_created, data) VALUES (?, ?, ?, ?, ?)',
-          [
-            'prt_4',
-            'msg_2',
-            'ses_main',
-            3003,
-            JSON.stringify({
-              type: 'tool',
-              callID: 'call_2',
-              tool: 'glob',
-              state: { status: 'running', input: { pattern: '*.ts' } },
-            }),
-          ],
-        );
-        db.run(
-          'INSERT INTO part (id, message_id, session_id, time_created, data) VALUES (?, ?, ?, ?, ?)',
-          [
-            'prt_5',
-            'msg_2',
-            'ses_main',
-            3004,
-            JSON.stringify({ type: 'text', text: 'Checked it.' }),
-          ],
-        );
+        message('msg_2', 'ses_main', 3000, {
+          role: 'assistant',
+          providerID: 'openai',
+          modelID: 'gpt-5.4',
+          tokens: { input: 1200, cache: { read: 800, write: 0 } },
+        });
+        part('prt_2', 'msg_2', 'ses_main', 3001, {
+          type: 'reasoning',
+          text: 'Checking package.json',
+        });
+        part('prt_3', 'msg_2', 'ses_main', 3002, {
+          type: 'tool',
+          callID: 'call_1',
+          tool: 'read',
+          state: {
+            status: 'completed',
+            input: { filePath: 'package.json' },
+            output: '{"name":"visor"}',
+          },
+        });
+        part('prt_4', 'msg_2', 'ses_main', 3003, {
+          type: 'tool',
+          callID: 'call_2',
+          tool: 'glob',
+          state: { status: 'running', input: { pattern: '*.ts' } },
+        });
+        part('prt_5', 'msg_2', 'ses_main', 3004, { type: 'text', text: 'Checked it.' });
 
-        db.run('INSERT INTO message (id, session_id, time_created, data) VALUES (?, ?, ?, ?)', [
-          'msg_3',
-          'ses_main',
-          4000,
-          JSON.stringify({
-            role: 'assistant',
-            providerID: 'openai',
-            modelID: 'gpt-5.4',
-            error: {
-              name: 'APIError',
-              data: { message: 'Quota exceeded for this model.' },
-            },
-          }),
-        ]);
-        db.run('INSERT INTO message (id, session_id, time_created, data) VALUES (?, ?, ?, ?)', [
-          'msg_4',
-          'ses_main',
-          4500,
-          JSON.stringify({
-            role: 'assistant',
-            providerID: 'openai',
-            modelID: 'gpt-5.4',
-            error: { name: 'MessageAbortedError', data: { message: 'The operation was aborted.' } },
-          }),
-        ]);
+        message('msg_3', 'ses_main', 4000, {
+          role: 'assistant',
+          providerID: 'openai',
+          modelID: 'gpt-5.4',
+          error: {
+            name: 'APIError',
+            data: { message: 'Quota exceeded for this model.' },
+          },
+        });
+        message('msg_4', 'ses_main', 4500, {
+          role: 'assistant',
+          providerID: 'openai',
+          modelID: 'gpt-5.4',
+          error: { name: 'MessageAbortedError', data: { message: 'The operation was aborted.' } },
+        });
 
         const discovered = await opencodeAdapter.discover('/work/visor', { HOME: home });
 
@@ -250,46 +233,33 @@ describe('opencodeAdapter', () => {
     const home = await mkdtemp(join(tmpdir(), 'visor-opencode-ask-'));
 
     try {
-      const { db } = await createOpenCodeDb(home);
+      const { db, session, message, part } = await createOpenCodeDb(home);
 
       try {
-        db.run(
-          'INSERT INTO session (id, parent_id, directory, title, time_created, time_updated, time_archived) VALUES (?, ?, ?, ?, ?, ?, ?)',
-          ['ses_ask', null, '/work/visor', 'Pick agents', 1000, 2000, null],
-        );
-        db.run('INSERT INTO message (id, session_id, time_created, data) VALUES (?, ?, ?, ?)', [
-          'msg_ask',
-          'ses_ask',
-          2000,
-          JSON.stringify({ role: 'assistant', providerID: 'openai', modelID: 'gpt-5.4' }),
-        ]);
-        db.run(
-          'INSERT INTO part (id, message_id, session_id, time_created, data) VALUES (?, ?, ?, ?, ?)',
-          [
-            'prt_ask',
-            'msg_ask',
-            'ses_ask',
-            2001,
-            JSON.stringify({
-              type: 'tool',
-              callID: 'call_ask',
-              tool: 'question',
-              state: {
-                status: 'running',
-                input: {
-                  questions: [
-                    {
-                      header: 'Agents',
-                      question: 'Which agents should run?',
-                      multiple: true,
-                      options: [{ label: 'Build' }, { label: 'Plan' }],
-                    },
-                  ],
+        session('ses_ask', { title: 'Pick agents', created: 1000, updated: 2000 });
+        message('msg_ask', 'ses_ask', 2000, {
+          role: 'assistant',
+          providerID: 'openai',
+          modelID: 'gpt-5.4',
+        });
+        part('prt_ask', 'msg_ask', 'ses_ask', 2001, {
+          type: 'tool',
+          callID: 'call_ask',
+          tool: 'question',
+          state: {
+            status: 'running',
+            input: {
+              questions: [
+                {
+                  header: 'Agents',
+                  question: 'Which agents should run?',
+                  multiple: true,
+                  options: [{ label: 'Build' }, { label: 'Plan' }],
                 },
-              },
-            }),
-          ],
-        );
+              ],
+            },
+          },
+        });
 
         const parsed = await opencodeAdapter.readSession('ses_ask', { HOME: home }, 60);
 
@@ -317,7 +287,7 @@ describe('opencodeAdapter', () => {
     const home = await mkdtemp(join(tmpdir(), 'visor-opencode-live-'));
 
     try {
-      const { db, dbPath } = await createOpenCodeDb(home);
+      const { db, dbPath, session, message, part } = await createOpenCodeDb(home);
       const stateDir = join(home, '.local', 'state', 'opencode');
       const modelStatePath = join(stateDir, 'model.json');
 
@@ -352,29 +322,20 @@ describe('opencodeAdapter', () => {
         { id: 'github-copilot/claude-opus-5.5', label: 'claude-opus-5.5' },
       ]);
 
-      db.run(
-        'INSERT INTO session (id, parent_id, directory, title, time_created, time_updated, time_archived) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        ['ses_old', null, '/work/visor', 'Old session', messageTime - 20_000, messageTime, null],
-      );
-      db.run('INSERT INTO message (id, session_id, time_created, data) VALUES (?, ?, ?, ?)', [
-        'm1',
-        'ses_old',
-        messageTime,
-        JSON.stringify({ role: 'assistant', providerID: 'openai', modelID: 'gpt-5.4' }),
-      ]);
-      db.run(
-        'INSERT INTO part (id, message_id, session_id, time_created, data) VALUES (?, ?, ?, ?, ?)',
-        [
-          'p1',
-          'm1',
-          'ses_old',
-          messageTime,
-          JSON.stringify({
-            type: 'text',
-            text: 'Completed OpenCode migration across every terminal adapter cleanly.',
-          }),
-        ],
-      );
+      session('ses_old', {
+        title: 'Old session',
+        created: messageTime - 20_000,
+        updated: messageTime,
+      });
+      message('m1', 'ses_old', messageTime, {
+        role: 'assistant',
+        providerID: 'openai',
+        modelID: 'gpt-5.4',
+      });
+      part('p1', 'm1', 'ses_old', messageTime, {
+        type: 'text',
+        text: 'Completed OpenCode migration across every terminal adapter cleanly.',
+      });
 
       const launchedAfterEverySession = 'Thu Jan  1 00:00:00 2099 opencode';
 
@@ -430,20 +391,15 @@ describe('opencodeAdapter', () => {
       try {
         await eventually(() => snapshots.at(-1)?.model === 'openai/gpt-5.4');
 
-        db.run('INSERT INTO message (id, session_id, time_created, data) VALUES (?, ?, ?, ?)', [
-          'm2',
-          'ses_old',
-          messageTime + 1000,
-          JSON.stringify({
-            role: 'assistant',
-            providerID: 'openai',
-            modelID: 'gpt-5.4',
-            error: {
-              name: 'ContextOverflowError',
-              data: { message: 'Input exceeds context window' },
-            },
-          }),
-        ]);
+        message('m2', 'ses_old', messageTime + 1000, {
+          role: 'assistant',
+          providerID: 'openai',
+          modelID: 'gpt-5.4',
+          error: {
+            name: 'ContextOverflowError',
+            data: { message: 'Input exceeds context window' },
+          },
+        });
 
         await eventually(() =>
           Boolean(
@@ -482,27 +438,25 @@ describe('OpenCode subagents', () => {
     const home = await mkdtemp(join(tmpdir(), 'visor-opencode-agents-'));
 
     try {
-      const { db } = await createOpenCodeDb(home);
-
-      const session = (id: string, parent: string | null, title: string, created: number) =>
-        db.run(
-          'INSERT INTO session (id, parent_id, directory, title, time_created, time_updated, time_archived) VALUES (?, ?, ?, ?, ?, ?, ?)',
-          [id, parent, '/work/visor', title, created, created + 100, null],
-        );
-
-      const message = (id: string, sessionId: string, created: number, data: object) =>
-        db.run('INSERT INTO message (id, session_id, time_created, data) VALUES (?, ?, ?, ?)', [
-          id,
-          sessionId,
-          created,
-          JSON.stringify(data),
-        ]);
+      const { db, session, message } = await createOpenCodeDb(home);
 
       try {
-        session('ses_main', null, 'Fix the build', 1000);
-        session('ses_explore', 'ses_main', 'Find the failing test (@explore subagent)', 1100);
-        session('ses_review', 'ses_main', 'Review the fix (@reviewer subagent)', 1200);
-        session('ses_other', 'ses_elsewhere', 'Not this one (@explore subagent)', 1300);
+        session('ses_main', { title: 'Fix the build', created: 1000 });
+        session('ses_explore', {
+          parent: 'ses_main',
+          title: 'Find the failing test (@explore subagent)',
+          created: 1100,
+        });
+        session('ses_review', {
+          parent: 'ses_main',
+          title: 'Review the fix (@reviewer subagent)',
+          created: 1200,
+        });
+        session('ses_other', {
+          parent: 'ses_elsewhere',
+          title: 'Not this one (@explore subagent)',
+          created: 1300,
+        });
         message('m1', 'ses_explore', 1110, { role: 'user', agent: 'explore' });
         message('m2', 'ses_explore', 1120, {
           role: 'assistant',

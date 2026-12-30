@@ -11,7 +11,11 @@ import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 import type { NamedWorkflow } from '@visor/shared/workflow/workflow-config';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
+import {
+  createFixtureModels,
+  openFixtureApplication,
+  said,
+} from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 
 const [research, , , implement] = DEFAULT_WORKFLOW.stages;
@@ -27,11 +31,6 @@ const spike: NamedWorkflow = {
   ],
 };
 
-const textOf = (message: TranscriptContext['messages'][number]) =>
-  typeof message.content === 'string'
-    ? message.content
-    : message.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('\n');
-
 const call = (name: string, args: JsonObject) =>
   fauxAssistantMessage(fauxToolCall(name, args), { stopReason: 'toolUse' });
 
@@ -39,7 +38,7 @@ const choosingAgent = (heard: string[], results: string[]) => (transcript: Trans
   const last = transcript.messages.findLast((message) => message.role !== 'system');
 
   if (last?.role !== 'toolResult') {
-    if (last) heard.push(textOf(last));
+    if (last) heard.push(said(last));
 
     return heard.length === 1
       ? call('tool_search', { query: 'choose workflow' })
@@ -48,7 +47,7 @@ const choosingAgent = (heard: string[], results: string[]) => (transcript: Trans
 
   if (last.toolName === 'tool_search') return call('choose_workflow', { workflow: 'SPIKE' });
 
-  results.push(textOf(last));
+  results.push(said(last));
 
   if (results.length === 1) return fauxAssistantMessage('Which workflow should I use?');
 

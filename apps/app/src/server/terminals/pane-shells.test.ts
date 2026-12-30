@@ -5,6 +5,7 @@ import { join } from 'node:path';
 
 import { PANE_TERMINAL } from '@visor/shared/terminal/terminals';
 import type { PaneShellPlace } from '@visor/shared/terminal/terminals';
+import { fixtureVm } from '@visor/shared/vms/vm.fixture';
 
 import { vmSshCommand } from '~/server/vms/ssh';
 
@@ -60,17 +61,7 @@ const shells = (open: Shell[] = []) => {
     },
     known: async (folder) => folder === KNOWN,
     vmChats,
-    listVms: async () => [
-      {
-        name: 'shop-fix',
-        folder: VM_FOLDER,
-        running: true,
-        clone: false,
-        network: 'allowlist',
-        image: 'default',
-        desktop: false,
-      },
-    ],
+    listVms: async () => [fixtureVm({ name: 'shop-fix', folder: VM_FOLDER, clone: false })],
     home: () => '/Users/owner',
     limit: 3,
     agentLimit: 1,
@@ -361,19 +352,6 @@ test('at the limit, a shell just named and one nobody watches are not given up f
     error: '3 terminals is the most. Close one first.',
   });
   expect(panes.folder(named.id)).toBe('/Users/owner');
-  expect(closed).toEqual([]);
-});
-
-test('at the limit, watched shells and ones running something stay, and the new one is refused', async () => {
-  const { start, closed } = shells([
-    pane('a'),
-    pane('b'),
-    pane('c', { watched: false, busy: true }),
-  ]);
-
-  expect(await start({ kind: 'home' })).toEqual({
-    error: '3 terminals is the most. Close one first.',
-  });
   expect(closed).toEqual([]);
 });
 

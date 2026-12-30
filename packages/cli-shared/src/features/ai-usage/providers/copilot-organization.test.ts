@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import type { ExecResult } from '@visor/cli-shared/process/shell';
 import { copilotCreditsPath } from '@visor/shared/models/copilot-credits';
 import { PROVIDER_USAGE_PROTOCOL_VERSION } from '@visor/shared/models/provider-usage';
+import { keepEnvironment } from '@visor/testing/environment/environment.fixture';
 
 import type { UsageFetch } from '../request';
 
@@ -271,7 +272,8 @@ describe('readCopilotOrganizationUsage', () => {
 });
 
 describe('the chosen Copilot pool', () => {
-  const originalConfigHome = process.env.XDG_CONFIG_HOME;
+  keepEnvironment('XDG_CONFIG_HOME');
+
   let home: string;
   let file: string;
 
@@ -283,9 +285,6 @@ describe('the chosen Copilot pool', () => {
   });
 
   afterEach(() => {
-    if (originalConfigHome === undefined) delete process.env.XDG_CONFIG_HOME;
-    else process.env.XDG_CONFIG_HOME = originalConfigHome;
-
     rmSync(home, { recursive: true, force: true });
   });
 

@@ -3,6 +3,7 @@ import { dashboard } from '@visor/shared/home/dashboard.fixture';
 import { EditProjectSchema } from '@visor/shared/projects/projects';
 import type { EditProjectDto } from '@visor/shared/projects/projects';
 import type { Vm } from '@visor/shared/vms/vm-protocol';
+import { fixtureVm } from '@visor/shared/vms/vm.fixture';
 import { expect, fakeBackend, keepScreen, test } from '@visor/testing/browser/browser.fixture';
 
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
@@ -236,16 +237,7 @@ test('a project in a VM picks its files, and allows a blocked host, on a phone t
 }) => {
   const path = '/repos/site';
 
-  const vm: Vm = {
-    name: 'devvm-site',
-    folder: path,
-    running: true,
-    clone: true,
-    network: 'allowlist',
-    image: 'base',
-  };
-
-  const state = await open(page, openFixture, path, [vm]);
+  const state = await open(page, openFixture, path, [fixtureVm({ folder: path })]);
 
   Object.assign(state.project, { vm: path, filesPicked: true });
   state.fail = false;

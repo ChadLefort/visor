@@ -799,6 +799,9 @@ describe('a held push', () => {
     'cd repo && git push --force-with-lease',
     'git -C repo push',
     'gh stack submit',
+    'gh stack sync',
+    'source $f',
+    'git $verb',
   ])('sees %s', (command) => {
     expect(pushesCode(command)).toBe(true);
   });

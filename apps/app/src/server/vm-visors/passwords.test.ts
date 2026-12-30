@@ -3,17 +3,11 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { fixtureVm } from '@visor/shared/vms/vm.fixture';
+
 import { forgetGonePasswords, hasPassword, passwordOf } from './passwords';
 
-const vm = (name: string) => ({
-  name,
-  folder: `/work/${name}`,
-  running: true,
-  clone: true,
-  network: 'internet',
-  image: 'base',
-  desktop: false,
-});
+const vm = (name: string) => fixtureVm({ name, folder: `/work/${name}` });
 
 it('forgets a gone VM’s password when two VMs are made at once', async () => {
   const profile = await mkdtemp(join(tmpdir(), 'visor-vm-passwords-'));

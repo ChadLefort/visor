@@ -50,6 +50,7 @@ import { PeerRefusedError } from '~/server/link/peer-call';
 import {
   createFixtureModels,
   openFixtureApplication,
+  said,
   settleChat,
 } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
@@ -89,20 +90,6 @@ type Transcript = {
 };
 
 const lastOf = ({ messages }: Transcript) => messages.findLast(({ role }) => role !== 'system');
-
-const said = (message: Transcript['messages'][number] | undefined) => {
-  const content = message?.content;
-
-  if (typeof content === 'string') return content;
-
-  return Array.isArray(content)
-    ? content
-        .flatMap((block: { type?: string; text?: string }) =>
-          block.type === 'text' && block.text ? [block.text] : [],
-        )
-        .join('\n')
-    : '';
-};
 
 const linkedGroup = () => {
   const links = savedLinks([

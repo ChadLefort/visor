@@ -1,7 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
 import type { GithubPullPage } from '@visor/cli-shared/features/github/api';
 import { singleQuote } from '@visor/shared/terminal/shell-quote';
+import { keepEnvironment } from '@visor/testing/environment/environment.fixture';
 
 await mock.module('@visor/cli-shared/process/shell', () => ({
   runCapture: mock(),
@@ -469,15 +470,10 @@ describe('openPRDiff', () => {
     };
   };
 
-  const original = process.env.REX_BLOCK;
+  keepEnvironment('REX_BLOCK');
 
   beforeEach(() => {
     process.env.REX_BLOCK = block;
-  });
-
-  afterEach(() => {
-    if (original === undefined) delete process.env.REX_BLOCK;
-    else process.env.REX_BLOCK = original;
   });
 
   it('says so outside Rex and asks Rex for nothing', async () => {

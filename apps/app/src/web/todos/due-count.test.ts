@@ -1,15 +1,11 @@
-import { afterEach, expect, it } from 'bun:test';
+import { expect, it } from 'bun:test';
 
 import { groupTodos } from '@visor/shared/todos/todo-groups';
+import { keepEnvironment } from '@visor/testing/environment/environment.fixture';
 
 import { dueTodayCount } from './due-count';
 
-const zone = process.env.TZ;
-
-afterEach(() => {
-  if (zone === undefined) delete process.env.TZ;
-  else process.env.TZ = zone;
-});
+keepEnvironment('TZ');
 
 // Noon on April 15th in New York, already the 16th in Tokyo.
 const NOW = new Date('2030-04-15T16:00:00.000Z');

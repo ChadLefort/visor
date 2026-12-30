@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
 import { singleQuote } from '@visor/shared/terminal/shell-quote';
+import { fixtureVm } from '@visor/shared/vms/vm.fixture';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 import type { WorkflowConfig } from '@visor/shared/workflow/workflow-config';
 
@@ -193,17 +194,7 @@ esac`,
       options: {
         integrationCommands: { gh: onGithub.gh },
         vmVisors: {
-          vms: async () => [
-            {
-              name: 'devvm-shop',
-              folder: project,
-              running: true,
-              clone: vm.clone,
-              network: 'allowlist',
-              image: 'base',
-              desktop: false,
-            },
-          ],
+          vms: async () => [fixtureVm({ folder: project, clone: vm.clone })],
         },
       },
       integrations: {

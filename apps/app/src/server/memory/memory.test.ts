@@ -10,23 +10,16 @@ import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createChatFinder, createChatSearch } from '~/server/conversations/search';
 import { MemoryDoc } from '~/server/memory/documents';
-import type { Application } from '~/server/runtime/application';
 import {
   createFixtureModels,
   openFixtureApplication,
   seedProjects,
+  settleChat,
 } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
 
 const OWNER = { id: 'owner', username: 'owner', name: 'Owner' };
-
-const settle = async (app: Application, key: string) => {
-  const id = (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets[key];
-  const conversation = id && (await app.harness.conversation(id, BACKGROUND_CONTEXT));
-
-  await conversation?.waitForIdle(BACKGROUND_CONTEXT);
-};
 
 type Reply = ReturnType<typeof fauxAssistantMessage>;
 
@@ -94,7 +87,7 @@ test("chats without a project get the persona and the bot's memory, and project 
 
   const first = await app.chats.createChat({ content: 'My dog is Fig.', mode: 'folder' }, OWNER);
 
-  await settle(app, first.key);
+  await settleChat(app, first.key);
 
   expect((await app.memory.read()).user).toBe('Their dog is named Fig.');
   expect(prompts[0]?.system).toContain('PotatOS');
@@ -106,14 +99,14 @@ test("chats without a project get the persona and the bot's memory, and project 
 
   const second = await app.chats.createChat({ content: 'Hello again.', mode: 'folder' }, OWNER);
 
-  await settle(app, second.key);
+  await settleChat(app, second.key);
 
   const project = await app.chats.createChat(
     { content: 'Fix the build.', folder: root, mode: 'folder' },
     OWNER,
   );
 
-  await settle(app, project.key);
+  await settleChat(app, project.key);
 
   const promptFor = (content: string) =>
     prompts.find((prompt) => prompt.chat.includes(content))?.system ?? '';
@@ -163,7 +156,7 @@ test('a project keeps its own memory, which a switch turns off and a review flag
       OWNER,
     );
 
-    await settle(app, chat.key);
+    await settleChat(app, chat.key);
 
     return prompts.find((prompt) => prompt.chat.includes(content))?.system ?? '';
   };

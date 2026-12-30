@@ -19,12 +19,13 @@ import { normalizedLinks } from '~/server/chats/links';
 import { JiraDoc } from '~/server/jira/jira';
 import { LocalTasksDoc } from '~/server/local-tasks/documents';
 import { storeLocalTask } from '~/server/local-tasks/local-tasks.fixture';
-import { BoardDoc, requireItem } from '~/server/workflow/documents';
+import { requireItem } from '~/server/workflow/documents';
 
 import type { Application } from './application';
 import {
   createFixtureModels,
   openFixtureApplication,
+  said,
   seedProjects,
   settleChat,
 } from './application.fixture';
@@ -46,14 +47,9 @@ const openApp = async (options: Parameters<typeof openTemporaryApplication>[0]) 
   return opened;
 };
 
-const textOf = (message: TranscriptContext['messages'][number]) =>
-  typeof message.content === 'string'
-    ? message.content
-    : message.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('\n');
-
 const currentStage = (transcript: TranscriptContext) => {
   for (const message of [...transcript.messages].reverse()) {
-    const stage = textOf(message)
+    const stage = said(message)
       .match(/## Stage: ([a-z][a-z0-9-]*)/g)
       ?.at(-1);
 
@@ -78,7 +74,7 @@ const scriptedFirst = (transcript: TranscriptContext, block: ScriptedBlock) => {
   const last = transcript.messages.at(-1);
   const result = last?.role === 'toolResult' ? last : undefined;
 
-  if (result?.toolName === 'stage' && !textOf(result).includes('## Stage:')) {
+  if (result?.toolName === 'stage' && !said(result).includes('## Stage:')) {
     return fauxAssistantMessage('Waiting for the owner.');
   }
 
@@ -161,10 +157,7 @@ const openScriptedApp = async (
 };
 
 const settle = async (app: Application, key: string): Promise<Ticket> => {
-  const id = (await app.harness.snapshot(BoardDoc, app.root.id, context))?.tickets[key];
-  const conversation = id && (await app.harness.conversation(id, context));
-
-  await conversation?.waitForIdle(context);
+  await settleChat(app, key);
 
   return (await app.conversations.snapshot(key)).ticket;
 };
@@ -688,7 +681,7 @@ describe('todos', () => {
     const report = (transcript: TranscriptContext) => {
       const last = transcript.messages.at(-1);
 
-      if (last?.role === 'toolResult') replies.push(textOf(last));
+      if (last?.role === 'toolResult') replies.push(said(last));
 
       return fauxAssistantMessage(
         fauxToolCall('stage', {
@@ -758,7 +751,7 @@ describe('todos', () => {
       (transcript: TranscriptContext) => {
         const last = transcript.messages.at(-1);
 
-        if (last) replies.push(textOf(last));
+        if (last) replies.push(said(last));
 
         return fauxAssistantMessage('Saved.');
       },
@@ -798,7 +791,7 @@ describe('todos', () => {
       (transcript: TranscriptContext) => {
         const last = transcript.messages.at(-1);
 
-        if (last) replies.push(textOf(last));
+        if (last) replies.push(said(last));
 
         return fauxAssistantMessage('Too many.');
       },
@@ -887,14 +880,14 @@ describe('messages sent while the agent works', () => {
     await settle(app, chat.key);
 
     expect(seen.messages.map((message) => message.role)).toEqual(['toolResult', 'user']);
-    expect(textOf(seen.messages[1])).toContain('Look at this too.');
+    expect(said(seen.messages[1])).toContain('Look at this too.');
     expect((await app.conversations.snapshot(chat.key)).pending).toEqual([]);
     expect(
       (await app.conversations.snapshot(chat.key)).messages.find(
         (message) => message.text === 'Look at this too.',
       )?.sendOutcome,
     ).toEqual({ ids: [], switched });
-    expect(textOf(seen.messages[1])).toContain('Switched this conversation');
+    expect(said(seen.messages[1])).toContain('Switched this conversation');
   });
 
   test("a reply that doesn't go in keeps the push hold", async () => {
@@ -1076,7 +1069,7 @@ describe('messages sent now', () => {
     );
 
     expect(combined?.sendOutcome).toEqual({ ids: ['handoff-1', 'handoff-2'] });
-    expect(textOf(seen.messages.at(-1)!)).toContain('First line.\nSecond line.');
+    expect(said(seen.messages.at(-1))).toContain('First line.\nSecond line.');
     expect(seen.messages.at(-1)?.content).toContainEqual({ type: 'image', ...image });
     expect(seen.messages.at(-1)?.role).toBe('user');
     await expect(
@@ -1260,7 +1253,7 @@ describe('messages taken back', () => {
     await settle(app, chat.key);
 
     expect(seen.messages.at(-1)?.role).toBe('toolResult');
-    expect(seen.messages.some((message) => textOf(message).includes('Never mind.'))).toBe(false);
+    expect(seen.messages.some((message) => said(message).includes('Never mind.'))).toBe(false);
     await expect(app.conversations.withdraw(chat.key, pending.id)).rejects.toThrow('already read');
   });
 });
@@ -1273,9 +1266,7 @@ describe('links', () => {
 
     faux.setResponses([
       (transcript: TranscriptContext) => {
-        requests.push(
-          transcript.messages.filter(({ role }) => role === 'user').map(textOf)[0] ?? '',
-        );
+        requests.push(transcript.messages.filter(({ role }) => role === 'user').map(said)[0] ?? '');
 
         return fauxAssistantMessage('Reading it.');
       },

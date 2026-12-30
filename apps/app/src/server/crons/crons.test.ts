@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, onTestFinished, test } from 'bun:test';
+import { beforeEach, describe, expect, onTestFinished, test } from 'bun:test';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -11,6 +11,7 @@ import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Cron, CronInput } from '@visor/shared/crons/crons';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { keepEnvironment } from '@visor/testing/environment/environment.fixture';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { setArchived } from '~/server/archive/archive';
@@ -410,15 +411,10 @@ const dueLaterToday = (clock: { offset: number }, input: Partial<CronInput> = {}
 
 describe('automatic run limits', () => {
   // After midnight UTC and before midnight here, when a UTC day and the local one differ.
-  const timeZone = process.env.TZ;
+  keepEnvironment('TZ');
 
-  beforeAll(() => {
+  beforeEach(() => {
     process.env.TZ = 'America/Chicago';
-  });
-
-  afterAll(() => {
-    if (timeZone === undefined) delete process.env.TZ;
-    else process.env.TZ = timeZone;
   });
 
   test('paused, scheduled runs skip with the reason and Run now still runs', async () => {

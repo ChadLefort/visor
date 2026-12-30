@@ -3,6 +3,7 @@ import { chmod, mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { PI_AGENT } from '@visor/shared/profile/profile-layout';
+import { keepEnvironment } from '@visor/testing/environment/environment.fixture';
 import { requireTestHome } from '@visor/testing/isolation/isolation';
 
 import { lockProfile, profileHeld } from '~/server/database/profile-lock';
@@ -14,7 +15,8 @@ import { OfflineBackupCliError, runOfflineBackupCli } from './offline-cli';
 import { readState, writeState } from './state';
 
 const testHome = requireTestHome();
-const testAgent = process.env.PI_CODING_AGENT_DIR;
+
+keepEnvironment('PI_CODING_AGENT_DIR');
 
 const homeAt = async () => {
   const home = await temporaryHome();
@@ -28,9 +30,6 @@ const homeAt = async () => {
 afterEach(() => {
   setSystemTime();
   process.env.HOME = testHome;
-
-  if (testAgent === undefined) delete process.env.PI_CODING_AGENT_DIR;
-  else process.env.PI_CODING_AGENT_DIR = testAgent;
 });
 
 test('lists backups offline including pre-upgrade labels', async () => {

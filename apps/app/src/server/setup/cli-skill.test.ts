@@ -3,21 +3,20 @@ import { mkdir, mkdtemp, readFile, readlink, rm, writeFile } from 'node:fs/promi
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { keepEnvironment } from '@visor/testing/environment/environment.fixture';
 import { requireTestHome } from '@visor/testing/isolation/isolation';
 
 import { createSetup } from './setup';
 import { createCliSkills } from './skills';
 
+keepEnvironment('SHELL');
+
 const testHome = requireTestHome();
-const testShell = process.env.SHELL;
 const BUNDLED = join(import.meta.dir, '../../../desktop/skills');
 const roots: string[] = [];
 
 afterEach(async () => {
   process.env.HOME = testHome;
-
-  if (testShell === undefined) delete process.env.SHELL;
-  else process.env.SHELL = testShell;
 
   delete process.env.VISOR_BUNDLED_TOOLS;
   delete process.env.VISOR_BUNDLED_SKILLS;

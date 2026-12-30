@@ -12,6 +12,7 @@ import {
   createFixtureModels,
   FIXTURE_OWNER,
   openFixtureApplication,
+  said,
 } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 import { offeredIn, parametersOf } from '~/server/runtime/model-request.fixture';
@@ -21,20 +22,6 @@ import type { StoredItem } from '~/server/workflow/documents';
 import { inheritedBy, limitsOf } from './start-chat-tool';
 
 type Transcript = { messages: { role: string; content: unknown }[] };
-
-const said = (message: Transcript['messages'][number] | undefined) => {
-  const content = message?.content;
-
-  if (typeof content === 'string') return content;
-
-  return Array.isArray(content)
-    ? content
-        .flatMap((block: { type?: string; text?: string }) =>
-          block.type === 'text' && block.text ? [block.text] : [],
-        )
-        .join('\n')
-    : '';
-};
 
 const BRIEF = 'Find why the checkout test is flaky.';
 

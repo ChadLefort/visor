@@ -34,7 +34,7 @@ describe('replay', () => {
     const left = opening(START, `${ESC}[<u${ESC}[?1049l${ESC}[?25h`, ...frames);
 
     expect(left).toStartWith(`${ESC}[?2004h${ESC}[?1002h${ESC}[?1049l${ESC}[?25h${ESC}[`);
-    expect(left).not.toContain('u${ESC}');
+    expect(left).not.toContain(`u${ESC}`);
     expect(opening(START, `${ESC}c`, ...frames)).toStartWith(`${ESC}[`);
     expect(opening(START, `${ESC}c`, ...frames)).not.toContain('?');
   });

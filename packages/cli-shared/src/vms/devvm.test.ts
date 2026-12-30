@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { UNREADABLE_VM } from '@visor/shared/vms/vm-protocol';
+import { keepEnvironment } from '@visor/testing/environment/environment.fixture';
 import { execa } from 'execa';
 
 import {
@@ -29,7 +30,7 @@ import {
 import type { DevvmRun } from './devvm';
 import { runInShell } from './vm-shell.fixture';
 
-const { XDG_CONFIG_HOME, XDG_DATA_HOME } = process.env;
+keepEnvironment('XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'GIT_CONFIG_GLOBAL');
 
 let folder = '';
 
@@ -42,11 +43,6 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  for (const [name, value] of Object.entries({ XDG_CONFIG_HOME, XDG_DATA_HOME })) {
-    if (value === undefined) delete process.env[name];
-    else process.env[name] = value;
-  }
-
   await rm(folder, { recursive: true, force: true });
 });
 
@@ -496,18 +492,12 @@ it('gives a repo the settings file its worktree setting names, and keeps one it 
 });
 
 it('makes a VM of a folder that is no repository, whatever the owner’s own Git config says', async () => {
-  const before = process.env.GIT_CONFIG_GLOBAL;
   const config = join(folder, 'gitconfig');
 
   await writeFile(config, '[extensions]\n\tworktreeConfig = true\n');
   process.env.GIT_CONFIG_GLOBAL = config;
 
-  try {
-    expect((await createVm({ folder, clone: true }, {}, fakeVm())).folder).toBe(folder);
-  } finally {
-    if (before === undefined) delete process.env.GIT_CONFIG_GLOBAL;
-    else process.env.GIT_CONFIG_GLOBAL = before;
-  }
+  expect((await createVm({ folder, clone: true }, {}, fakeVm())).folder).toBe(folder);
 });
 
 it('gives the reason devvm failed without its progress', async () => {

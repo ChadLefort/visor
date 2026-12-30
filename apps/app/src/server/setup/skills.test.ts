@@ -4,15 +4,16 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { keepEnvironment } from '@visor/testing/environment/environment.fixture';
+
 import { createCliSkills, createSkillManager } from './skills';
 import { bundledSkillManager } from './skills.fixture';
 
+keepEnvironment('HOME', 'VISOR_CLI_PATH');
+
 const roots: string[] = [];
-const cleanups: (() => void)[] = [];
 
 afterEach(async () => {
-  for (const cleanup of cleanups.splice(0)) cleanup();
-
   for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true });
 });
 
@@ -116,12 +117,7 @@ test('a leftover directory that is not a skill is named instead of silently skip
 test('a checkout carries no skills, so there is nothing to install', async () => {
   const owner = await directory([]);
   const skills = bundledSkillManager(undefined);
-  // oxlint-disable-next-line no-restricted-syntax -- Kept only to put HOME back after the test points it at its own directory.
-  const previous = process.env.HOME;
 
-  cleanups.push(() => {
-    process.env.HOME = previous;
-  });
   process.env.HOME = '/nowhere';
   expect(await skills.check(owner)).toEqual({ folder: owner, skills: [] });
   process.env.HOME = owner;
@@ -153,13 +149,7 @@ const standInCli = async (owner: string) => {
     path: `${owner}/visor-private-cli`,
   };
 
-  const previous = process.env.VISOR_CLI_PATH;
-
   roots.push(folder);
-  cleanups.push(() => {
-    if (previous === undefined) delete process.env.VISOR_CLI_PATH;
-    else process.env.VISOR_CLI_PATH = previous;
-  });
 
   await writeFile(
     join(folder, 'status.json'),

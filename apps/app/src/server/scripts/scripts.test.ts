@@ -9,10 +9,13 @@ import type { PromptInput } from '@earendil-works/pi-durable';
 import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
-import type { Application } from '~/server/runtime/application';
-import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
+import {
+  createFixtureModels,
+  openFixtureApplication,
+  settleChat,
+} from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
-import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
+import { ItemDoc } from '~/server/workflow/documents';
 
 import { createScripts } from './scripts';
 import { createScriptsExtension } from './tool';
@@ -158,13 +161,6 @@ test('a script that ignores SIGTERM is killed, and an aborted call never starts 
   await expect(loading.run('stubborn.sh', { signal: controller.signal })).rejects.toThrow();
 });
 
-const settle = async (app: Application, key: string) => {
-  const id = (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets[key];
-  const conversation = id && (await app.harness.conversation(id, BACKGROUND_CONTEXT));
-
-  await conversation?.waitForIdle(BACKGROUND_CONTEXT);
-};
-
 test('a chat without a project can run the scripts, and a project chat never sees them', async () => {
   const { root } = await scriptsDirectory();
   const { options, faux } = createFixtureModels();
@@ -219,7 +215,7 @@ test('a chat without a project can run the scripts, and a project chat never see
 
   const general = await app.chats.createChat({ content: 'Say hi.', mode: 'folder' }, OWNER);
 
-  await settle(app, general.key);
+  await settleChat(app, general.key);
 
   expect(systems[0]).toContain('greet.ts, slow.sh');
   expect(results[0]).toContain('hi Visor from the cottage');
@@ -229,7 +225,7 @@ test('a chat without a project can run the scripts, and a project chat never see
     OWNER,
   );
 
-  await settle(app, project.key);
+  await settleChat(app, project.key);
 
   expect(systems.at(-1)).not.toContain('greet.ts');
   expect(results.at(-1)).toContain('Tool run_script is not available');
@@ -304,7 +300,7 @@ test.each([
       OWNER,
     );
 
-    await settle(app, chat.key);
+    await settleChat(app, chat.key);
     expect(JSON.stringify((await app.conversations.snapshot(chat.key)).messages)).toContain(
       expected,
     );

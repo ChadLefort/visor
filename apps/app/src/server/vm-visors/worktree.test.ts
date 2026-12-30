@@ -2,30 +2,16 @@ import { afterEach, expect, it } from 'bun:test';
 import { chmod } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { fixtureVm } from '@visor/shared/vms/vm.fixture';
+import { keepEnvironment } from '@visor/testing/environment/environment.fixture';
+
 import { commitIn, gitAt, makeRepo, removeRepos, writeIn } from '~/server/git/repo.fixture';
 import { putDevvmOnPath } from '~/server/vms/devvm.fixture';
 
 import { discardVmWorktree, retireVmWorktree } from './worktree';
 
-const { PATH, VISOR_CLI_PATH } = process.env;
-
-afterEach(async () => {
-  process.env.PATH = PATH;
-
-  if (VISOR_CLI_PATH === undefined) delete process.env.VISOR_CLI_PATH;
-  else process.env.VISOR_CLI_PATH = VISOR_CLI_PATH;
-
-  await removeRepos();
-});
-
-const VM = {
-  name: 'devvm-1',
-  running: true,
-  clone: true,
-  network: '',
-  image: '',
-  desktop: false,
-};
+keepEnvironment('PATH', 'VISOR_CLI_PATH');
+afterEach(removeRepos);
 
 const setup = async ({ hasVm = false } = {}) => {
   const { root, path: project } = await makeRepo({ '.gitignore': 'dist\n', 'a.ts': '1\n' });
@@ -39,7 +25,7 @@ const setup = async ({ hasVm = false } = {}) => {
 cat > /dev/null
 echo "$2" >> '${asked}'
 case "$2" in
-  list) echo '${JSON.stringify({ ok: true, result: hasVm ? [{ ...VM, folder: path }] : [] })}' ;;
+  list) echo '${JSON.stringify({ ok: true, result: hasVm ? [fixtureVm({ folder: path })] : [] })}' ;;
   fetch) echo '{"ok":true,"result":{"repos":[],"branches":[]}}' ;;
   remove) echo '{"ok":true,"result":{"removed":true}}' ;;
 esac
@@ -94,7 +80,7 @@ it('never deletes changes on this computer, nor the VM before them', async () =>
 it('keeps the VM while its commits can’t join the branch on this computer', async () => {
   const { path, made, asked, there } = await setup({ hasVm: true });
 
-  gitAt(made.project, 'remote', 'add', 'devvm', `devvm-1:${path}`);
+  gitAt(made.project, 'remote', 'add', 'devvm', `devvm-shop:${path}`);
   await commitIn(path, 'In the VM', { 'vm.ts': '1\n' });
   gitAt(path, 'update-ref', 'refs/remotes/devvm/PROJ-1', 'HEAD');
   gitAt(path, 'reset', '-q', '--hard', 'main');

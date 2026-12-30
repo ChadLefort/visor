@@ -19,6 +19,7 @@ import {
   createFixtureModels,
   FIXTURE_OWNER,
   openFixtureApplication,
+  said,
   seedProjects,
 } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
@@ -27,21 +28,17 @@ import { BoardDoc, ItemDoc, requireItem } from '~/server/workflow/documents';
 import { readWords } from '~/server/workflow/owners-word';
 
 import { runKey, SplitDoc } from './documents';
+import { settle } from './peer-runs.fixture';
 import { createSplitRoutes } from './route';
 
 const context = BACKGROUND_CONTEXT;
-
-const textOf = (message: TranscriptContext['messages'][number]) =>
-  typeof message.content === 'string'
-    ? message.content
-    : message.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('\n');
 
 const call = (name: string, args: JsonObject) =>
   fauxAssistantMessage(fauxToolCall(name, args), { stopReason: 'toolUse' });
 
 const currentStage = (transcript: TranscriptContext) => {
   for (const message of [...transcript.messages].reverse()) {
-    const stage = textOf(message)
+    const stage = said(message)
       .match(/## Stage: ([a-z][a-z0-9-]*)/g)
       ?.at(-1);
 
@@ -58,12 +55,12 @@ const LINES = [
 
 const runAgent = (transcript: TranscriptContext, asks?: string) => {
   const last = transcript.messages.findLast((message) => message.role !== 'system');
-  const kickoff = textOf(transcript.messages.find((message) => message.role === 'user') ?? last!);
+  const kickoff = said(transcript.messages.find((message) => message.role === 'user') ?? last!);
 
   if (
     last?.role === 'toolResult' &&
     last.toolName === 'stage' &&
-    !textOf(last).includes('## Stage:')
+    !said(last).includes('## Stage:')
   ) {
     return fauxAssistantMessage('Handed back.');
   }
@@ -96,9 +93,7 @@ const runAgent = (transcript: TranscriptContext, asks?: string) => {
 };
 
 const loopAgent = (transcript: TranscriptContext, stage: string | undefined, loaded: boolean) => {
-  const lastText = textOf(
-    transcript.messages.at(-1) ?? { role: 'user', content: '', timestamp: 0 },
-  );
+  const lastText = said(transcript.messages.at(-1));
 
   if (stage === 'run' && lastText.includes('You came back to this stage')) {
     return loaded
@@ -144,13 +139,13 @@ const orchestratorAgent = (
 ) => {
   const last = transcript.messages.findLast((message) => message.role !== 'system');
   const stage = currentStage(transcript);
-  const lastText = last ? textOf(last) : '';
+  const lastText = last ? said(last) : '';
 
   const owner = transcript.messages.findLast(
-    (message) => message.role === 'user' && textOf(message).startsWith('Tell '),
+    (message) => message.role === 'user' && said(message).startsWith('Tell '),
   );
 
-  const told = owner && /^Tell (.+?): (.+)$/s.exec(textOf(owner));
+  const told = owner && /^Tell (.+?): (.+)$/s.exec(said(owner));
 
   if (last?.role === 'toolResult' && last.toolName === 'tool_search') {
     if (told) {
@@ -193,7 +188,7 @@ const orchestratorAgent = (
     (message) =>
       message.role === 'toolResult' &&
       message.toolName === 'tool_search' &&
-      textOf(message).includes('- run:'),
+      said(message).includes('- run:'),
   );
 
   if (lastText.startsWith('Tell ') && told && loaded) {
@@ -224,7 +219,7 @@ const orchestratorAgent = (
 
 const isRun = (transcript: TranscriptContext) =>
   transcript.messages.some(
-    (message) => message.role === 'user' && textOf(message).includes('one part of'),
+    (message) => message.role === 'user' && said(message).includes('one part of'),
   );
 
 const openSplitApp = async (
@@ -265,17 +260,6 @@ const openSplitApp = async (
   });
 
   return { app, root };
-};
-
-const settle = async (app: Application, key: string) => {
-  const conversation = await app.harness.conversation(
-    await app.conversations.conversationId(key),
-    context,
-  );
-
-  await conversation?.waitForIdle(context);
-
-  return app.conversations.snapshot(key);
 };
 
 const item = async (app: Application, key: string) => {
