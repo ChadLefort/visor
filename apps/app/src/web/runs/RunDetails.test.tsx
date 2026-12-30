@@ -7,6 +7,7 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
+import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { ClaudeArtifactsProvider } from '~/web/artifacts/ClaudeArtifactCard';
@@ -14,6 +15,21 @@ import { activitySnapshot } from '~/web/conversation/activity-data.fixture';
 
 import { EvidencePanel } from './RunDetails';
 import { RunHeader } from './RunHeader';
+
+const markup = async (ui: ReactNode) => {
+  const router = createRouter({
+    routeTree: createRootRoute({ component: () => ui }),
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  });
+
+  await router.load();
+
+  return renderToStaticMarkup(
+    <QueryClientProvider client={new QueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+};
 
 test.each([
   ['host', true],
@@ -29,26 +45,11 @@ test.each([
     services: [{ service: 'App', kind: 'client', origin: 'http://change.app.localhost' }],
   });
 
-  const root = createRootRoute({
-    component: () => (
-      <>
-        <RunHeader ticket={snapshot.ticket} />
-        <EvidencePanel snapshot={snapshot} />
-      </>
-    ),
-  });
-
-  const router = createRouter({
-    routeTree: root,
-    history: createMemoryHistory({ initialEntries: ['/'] }),
-  });
-
-  await router.load();
-
-  const html = renderToStaticMarkup(
-    <QueryClientProvider client={new QueryClient()}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
+  const html = await markup(
+    <>
+      <RunHeader ticket={snapshot.ticket} />
+      <EvidencePanel snapshot={snapshot} />
+    </>,
   );
 
   expect(html.includes('Open on phone')).toBe(offered);
@@ -59,20 +60,7 @@ const renderPanel = async (ticket: object) => {
 
   Object.assign(snapshot.ticket, ticket);
 
-  const root = createRootRoute({ component: () => <EvidencePanel snapshot={snapshot} /> });
-
-  const router = createRouter({
-    routeTree: root,
-    history: createMemoryHistory({ initialEntries: ['/'] }),
-  });
-
-  await router.load();
-
-  return renderToStaticMarkup(
-    <QueryClientProvider client={new QueryClient()}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  );
+  return markup(<EvidencePanel snapshot={snapshot} />);
 };
 
 test('stage results name their stages, and where the work went back to', async () => {
@@ -156,25 +144,10 @@ test('lists claude.ai artifacts alongside Visor artifacts with a combined count'
     },
   ];
 
-  const root = createRootRoute({
-    component: () => (
-      <ClaudeArtifactsProvider artifacts={snapshot.claudeArtifacts ?? []}>
-        <EvidencePanel snapshot={snapshot} />
-      </ClaudeArtifactsProvider>
-    ),
-  });
-
-  const router = createRouter({
-    routeTree: root,
-    history: createMemoryHistory({ initialEntries: ['/'] }),
-  });
-
-  await router.load();
-
-  const html = renderToStaticMarkup(
-    <QueryClientProvider client={new QueryClient()}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
+  const html = await markup(
+    <ClaudeArtifactsProvider artifacts={snapshot.claudeArtifacts}>
+      <EvidencePanel snapshot={snapshot} />
+    </ClaudeArtifactsProvider>,
   );
 
   expect(html).toContain('<span class="subtle-count">2</span>');

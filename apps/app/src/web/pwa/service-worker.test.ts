@@ -11,7 +11,10 @@ type FetchEventFixture = {
   respondWith: (result: Promise<Response>) => void;
 };
 
-const worker = (fetch: (request: unknown, options?: RequestInit) => Promise<Response>) => {
+const worker = (
+  fetch: (request: unknown, options?: RequestInit) => Promise<Response>,
+  timers: object = { setTimeout, clearTimeout },
+) => {
   let listener: ((event: FetchEventFixture) => void) | undefined;
 
   runInNewContext(serviceWorker, {
@@ -25,8 +28,7 @@ const worker = (fetch: (request: unknown, options?: RequestInit) => Promise<Resp
     URL,
     Response,
     AbortController,
-    setTimeout,
-    clearTimeout,
+    ...timers,
   });
 
   return (path: string, mode = 'navigate', method = 'GET') => {
@@ -93,43 +95,27 @@ it('uses network-only navigation, preserves server failures, and falls back with
 });
 
 it('shows recovery when a navigation connects but never answers', async () => {
-  let listener: ((event: FetchEventFixture) => void) | undefined;
   let expire = () => {};
-  let cleared = false;
+  const clearTimeout = mock();
 
-  runInNewContext(serviceWorker, {
-    self: {
-      location: { origin },
-      addEventListener: (name: string, callback: typeof listener) => {
-        if (name === 'fetch') listener = callback;
-      },
-    },
-    URL,
-    Response,
-    AbortController,
-    fetch: (_request: unknown, options: RequestInit) =>
+  const setTimeout = mock((callback: () => void, _ms: number) => {
+    expire = callback;
+
+    return 1;
+  });
+
+  const dispatch = worker(
+    (_request, options) =>
       new Promise((_resolve, reject) => {
-        options.signal?.addEventListener('abort', () => reject(new Error('Timed out')));
+        options?.signal?.addEventListener('abort', () => reject(new Error('Timed out')));
       }),
-    setTimeout: (callback: () => void, ms: number) => {
-      expect(ms).toBe(8000);
-      expire = callback;
+    { setTimeout, clearTimeout },
+  );
 
-      return 1;
-    },
-    clearTimeout: () => {
-      cleared = true;
-    },
-  });
-  let result: Promise<Response> | undefined;
+  const result = dispatch('/chat/a');
 
-  listener?.({
-    request: { url: origin + '/chat/a', method: 'GET', mode: 'navigate' },
-    respondWith: (response) => {
-      result = response;
-    },
-  });
+  expect(setTimeout.mock.calls[0]?.[1]).toBe(8000);
   expire();
   expect(await (await result)?.text()).toBe(offlineHtml);
-  expect(cleared).toBe(true);
+  expect(clearTimeout).toHaveBeenCalled();
 });

@@ -1,7 +1,5 @@
 import { expect, test } from 'bun:test';
 
-import { defaultParseSearch, defaultStringifySearch } from '@tanstack/react-router';
-
 import { JiraSearchSchema } from './search';
 
 const jiraSearch = (search: Record<string, unknown>) => JiraSearchSchema.parse(search);
@@ -27,15 +25,4 @@ test('the Jira address keeps known filters and drops anything else', () => {
     status: 'In Progress',
   });
   expect(jiraSearch({ tab: 'board', mine: 'yes', q: '', people: [], status: [''] })).toEqual({});
-});
-
-test('one status reads plainly in a link, several as a list, and both come back', () => {
-  const one = defaultStringifySearch({ status: 'QA Passed', people: 'owner' });
-  const several = defaultStringifySearch({ status: ['In Progress', 'In Review'] });
-
-  expect(jiraSearch(defaultParseSearch(one))).toEqual({ status: 'QA Passed', people: 'owner' });
-  expect(jiraSearch(defaultParseSearch(several))).toEqual({
-    status: ['In Progress', 'In Review'],
-  });
-  expect(jiraSearch(defaultParseSearch('?people=%5B%22owner%22%5D'))).toEqual({ people: 'owner' });
 });

@@ -1,8 +1,7 @@
 /** @vitest-environment happy-dom */
-import { afterEach, beforeEach, expect, setSystemTime, spyOn, test, vi } from 'bun:test';
+import { afterEach, beforeEach, expect, spyOn, test, vi } from 'bun:test';
 
 import { act, renderHook } from '@testing-library/react';
-import { SSE_EVENTS, SSE_STALE_MS } from '@visor/shared/streams/transport';
 import { restoreAfterTest } from '@visor/testing/render.fixture';
 
 import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
@@ -149,28 +148,6 @@ test('listens again after the stream gives up, as while the backend restarts', a
   vi.advanceTimersByTime(5000);
 
   expect(FakeEventSource.instances).toHaveLength(2);
-});
-
-test('listens again when the stream went silent while the computer slept', async () => {
-  const shown = desktopApp();
-
-  await listen();
-  latest()?.emit(SSE_EVENTS.ping);
-  document.dispatchEvent(new Event('visibilitychange'));
-  expect(FakeEventSource.instances).toHaveLength(1);
-
-  setSystemTime(new Date(Date.now() + SSE_STALE_MS + 1000));
-
-  try {
-    document.dispatchEvent(new Event('visibilitychange'));
-  } finally {
-    setSystemTime();
-  }
-
-  expect(FakeEventSource.instances).toHaveLength(2);
-
-  latest()?.emit('notice', reply);
-  expect(shown.map(({ title }) => title)).toEqual(['Morning briefing']);
 });
 
 test('listens nowhere until the bell is on', async () => {

@@ -25,6 +25,7 @@ import { layout, setFold } from '~/web/preferences/layout';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { SETTINGS_KEY } from '~/web/settings/data';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
+import { mountHook } from '~/web/testing/mount-hook.fixture';
 import { sidebarItems } from '~/web/tickets/filters';
 import { cachedNeedsSources, seedNeeds } from '~/web/tickets/needs-backend.fixture';
 
@@ -259,23 +260,11 @@ it('opens an assigned Jira item independently of its explicit Start button and s
 });
 
 it('remembers the sidebar fold in layout preferences', async () => {
-  const state: { current?: ReturnType<typeof useSidebarLayout> } = {};
-
-  const keep = (current: typeof state.current) => (state.current = current);
-
-  const Probe = () => {
-    keep(useSidebarLayout());
-
-    return null;
-  };
-
-  renderToStaticMarkup(<Probe />);
-
-  if (!state.current) throw new Error('Sidebar layout hook did not render');
+  const sidebar = mountHook(new QueryClient(), useSidebarLayout);
 
   try {
-    expect(state.current.collapsed).toBe(false);
-    state.current.toggle();
+    expect(sidebar.collapsed).toBe(false);
+    sidebar.toggle();
     expect(layout.getState().sidebarCollapsed).toBe(true);
   } finally {
     setFold('sidebarCollapsed', false);

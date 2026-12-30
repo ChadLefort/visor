@@ -1,53 +1,17 @@
 import { afterEach, expect, it, mock, spyOn } from 'bun:test';
 
-import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { QueryClient, useQuery } from '@tanstack/react-query';
 
 import { useCalendarEvents } from '~/web/calendar/hooks';
 import { agentDefinitionsOptions } from '~/web/conversation/mentions/agent-definitions';
 import { SESSION_KEY } from '~/web/data/query-keys';
+import { mountHook } from '~/web/testing/mount-hook.fixture';
 
 import { SETTINGS_KEY } from './data';
 import { settingsFixture } from './fixtures.test-utils';
 import { useSaveSettings } from './useSettings';
 
 afterEach(() => mock.restore());
-
-const observe = (client: QueryClient, read: () => unknown) => {
-  const Probe = () => {
-    read();
-
-    return null;
-  };
-
-  renderToStaticMarkup(
-    <QueryClientProvider client={client}>
-      <Probe />
-    </QueryClientProvider>,
-  );
-};
-
-const mount = (client: QueryClient) => {
-  const state: { current?: ReturnType<typeof useSaveSettings> } = {};
-
-  const keep = (current: typeof state.current) => (state.current = current);
-
-  const Probe = () => {
-    keep(useSaveSettings());
-
-    return null;
-  };
-
-  renderToStaticMarkup(
-    <QueryClientProvider client={client}>
-      <Probe />
-    </QueryClientProvider>,
-  );
-
-  if (!state.current) throw new Error('Settings mutation did not render');
-
-  return state.current;
-};
 
 it('saves the new-admission default without restart or any existing-ticket, model, or execution mutation', async () => {
   const client = new QueryClient();
@@ -68,7 +32,7 @@ it('saves the new-admission default without restart or any existing-ticket, mode
   const fetch = spyOn(globalThis, 'fetch').mockResolvedValueOnce(Response.json(saved));
 
   try {
-    await mount(client).mutateAsync({ revision: 4, settings });
+    await mountHook(client, useSaveSettings).mutateAsync({ revision: 4, settings });
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(fetch).toHaveBeenCalledWith(
       '/api/settings',
@@ -114,7 +78,10 @@ it('does not restore a settings cache after logout while a save receipt is in fl
   spyOn(globalThis, 'fetch').mockImplementationOnce(fetch);
 
   try {
-    const saving = mount(client).mutateAsync({ revision: 4, settings: settingsFixture.settings });
+    const saving = mountHook(client, useSaveSettings).mutateAsync({
+      revision: 4,
+      settings: settingsFixture.settings,
+    });
 
     await requestStarted;
     client.clear();
@@ -142,7 +109,7 @@ it('never retries or replaces cached values on revision conflict, and refreshes 
 
   try {
     await expect(
-      mount(client).mutateAsync({
+      mountHook(client, useSaveSettings).mutateAsync({
         revision: 4,
         settings: { ...settingsFixture.settings, port: 5401 },
       }),
@@ -168,13 +135,13 @@ it('refreshes every cached agent catalog when the global directory changes', asy
   };
 
   client.setQueryData(SETTINGS_KEY, settingsFixture);
-  observe(client, () => useQuery(agentDefinitionsOptions()));
-  observe(client, () => useQuery(agentDefinitionsOptions('PROJ-1')));
+  mountHook(client, () => useQuery(agentDefinitionsOptions()));
+  mountHook(client, () => useQuery(agentDefinitionsOptions('PROJ-1')));
   client.setQueryData(plain, []);
   client.setQueryData(project, []);
   spyOn(globalThis, 'fetch').mockResolvedValueOnce(Response.json(saved));
 
-  await mount(client)
+  await mountHook(client, useSaveSettings)
     .mutateAsync({ revision: 4, settings: saved.settings })
     .finally(() => {
       expect(client.getQueryState(plain)?.isInvalidated).toBe(true);
@@ -196,11 +163,14 @@ for (const patch of [{ eventReminder: '30m' as const }, { newEventCalendar: 'goo
     const range = { start: '2026-11-01', end: '2026-11-08', timeZone: 'UTC' };
 
     client.setQueryData(SETTINGS_KEY, settingsFixture);
-    observe(client, () => useCalendarEvents(range));
+    mountHook(client, () => useCalendarEvents(range));
     spyOn(globalThis, 'fetch').mockResolvedValueOnce(Response.json(saved));
 
     try {
-      await mount(client).mutateAsync({ revision: 4, settings: saved.settings });
+      await mountHook(client, useSaveSettings).mutateAsync({
+        revision: 4,
+        settings: saved.settings,
+      });
       expect(client.getQueryState(['calendar', range])?.isInvalidated).toBe(true);
     } finally {
       client.clear();

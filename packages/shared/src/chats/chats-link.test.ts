@@ -27,7 +27,10 @@ it.each([
   'task-12345678-1234-4234-8234-123456789abc',
   'event-invalid',
   'chat-12345678-1234-4234-8234-123456789abc',
+  'todo-12345678-1234-1234-8234-123456789abc',
+  'event-12345678-1234-4234-1234-123456789abc',
   'proj-42',
+  'javascript:alert(1)',
 ])('does not turn unsupported links into Jira keys: %s', (link) => {
   expect(parseChatLink(link)?.links).toBeUndefined();
   expect(parseChatLink(link)?.planningSource).toBeUndefined();

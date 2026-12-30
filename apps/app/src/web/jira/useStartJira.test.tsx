@@ -1,9 +1,10 @@
 import { afterEach, expect, it, mock, spyOn } from 'bun:test';
 
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
 import { eventually } from '@visor/testing/eventually.fixture';
 import { toastQueue, toastViews } from '@visor/ui/toasts/toast';
-import { renderToStaticMarkup } from 'react-dom/server';
+
+import { mountHook } from '~/web/testing/mount-hook.fixture';
 
 import { useStartJira } from './useStartJira';
 
@@ -12,27 +13,8 @@ afterEach(() => {
   toastQueue.clear();
 });
 
-const mount = (client: QueryClient, key: string) => {
-  const state: { current?: ReturnType<typeof useStartJira> } = {};
-
-  const keep = (current: typeof state.current) => (state.current = current);
-
-  const Probe = () => {
-    keep(useStartJira(key, () => {}));
-
-    return null;
-  };
-
-  renderToStaticMarkup(
-    <QueryClientProvider client={client}>
-      <Probe />
-    </QueryClientProvider>,
-  );
-
-  if (!state.current) throw new Error('Jira start hook did not render');
-
-  return state.current;
-};
+const mount = (client: QueryClient, key: string) =>
+  mountHook(client, () => useStartJira(key, () => {}));
 
 it('waits on a start already running elsewhere instead of starting the issue twice', async () => {
   const client = new QueryClient();

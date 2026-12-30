@@ -1,13 +1,13 @@
 import { afterEach, expect, it, mock, spyOn } from 'bun:test';
 
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
 import { memoryStorage } from '@visor/testing/memory-storage.fixture';
 import { toastQueue, toastViews } from '@visor/ui/toasts/toast';
-import { renderToStaticMarkup } from 'react-dom/server';
 
 import { recentDirectories, rememberDirectory } from '~/web/chats/links/directories';
 import { SESSION_KEY } from '~/web/data/query-keys';
 import { preferences } from '~/web/preferences/store';
+import { mountHook } from '~/web/testing/mount-hook.fixture';
 
 import { useSignOut } from './useSignOut';
 
@@ -17,28 +17,6 @@ afterEach(() => {
   mock.restore();
   toastQueue.clear();
 });
-
-const mountSignOut = (client: QueryClient) => {
-  const state: { current?: ReturnType<typeof useSignOut> } = {};
-
-  const keep = (current: typeof state.current) => (state.current = current);
-
-  const Probe = () => {
-    keep(useSignOut());
-
-    return null;
-  };
-
-  renderToStaticMarkup(
-    <QueryClientProvider client={client}>
-      <Probe />
-    </QueryClientProvider>,
-  );
-
-  if (!state.current) throw new Error('Sign out hook did not render');
-
-  return state.current;
-};
 
 it('uses the normalized auth endpoint and clears owner-scoped client caches without stopping workflows', async () => {
   const client = new QueryClient();
@@ -61,7 +39,7 @@ it('uses the normalized auth endpoint and clears owner-scoped client caches with
 
   const fetch = spyOn(globalThis, 'fetch').mockResolvedValueOnce(Response.json({ ok: true }));
 
-  const signOut = mountSignOut(client);
+  const signOut = mountHook(client, useSignOut);
 
   try {
     await signOut.mutateAsync();
@@ -97,7 +75,7 @@ it('says in a toast when signing out fails, and keeps the session', async () => 
   );
 
   try {
-    await expect(mountSignOut(client).mutateAsync()).rejects.toThrow();
+    await expect(mountHook(client, useSignOut).mutateAsync()).rejects.toThrow();
     expect(Object.values(toastViews.getState())).toEqual([
       expect.objectContaining({
         kind: 'error',

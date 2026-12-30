@@ -1,34 +1,15 @@
 import { afterEach, expect, it, mock, spyOn } from 'bun:test';
 
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { QueryClient } from '@tanstack/react-query';
+
+import { mountHook } from '~/web/testing/mount-hook.fixture';
 
 import { profileSaved, useRemovePhoto, useRenameOwner } from './api';
 
 afterEach(() => mock.restore());
 
-const mount = (client: QueryClient) => {
-  const state: {
-    rename?: ReturnType<typeof useRenameOwner>;
-    remove?: ReturnType<typeof useRemovePhoto>;
-  } = {};
-
-  const keep = (hooks: typeof state) => Object.assign(state, hooks);
-
-  const Probe = () => {
-    keep({ rename: useRenameOwner(), remove: useRemovePhoto() });
-
-    return null;
-  };
-
-  renderToStaticMarkup(
-    <QueryClientProvider client={client}>
-      <Probe />
-    </QueryClientProvider>,
-  );
-
-  return state;
-};
+const mount = (client: QueryClient) =>
+  mountHook(client, () => ({ rename: useRenameOwner(), remove: useRemovePhoto() }));
 
 const owner = { owner: { id: 'fixture-owner', username: 'fixture.owner', name: 'Fixture Owner' } };
 
@@ -47,7 +28,7 @@ it('waits for a pending name save and says whether it went through', async () =>
     }),
   );
 
-  rename?.mutate('Fixture Owner');
+  rename.mutate('Fixture Owner');
 
   let settled = false;
 
@@ -69,7 +50,7 @@ it('a failed photo removal keeps the profile unsaved', async () => {
   const { remove } = mount(client);
 
   spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response('nope', { status: 500 }));
-  remove?.mutate();
+  remove.mutate();
 
   expect(await profileSaved(client)).toBe(false);
 });

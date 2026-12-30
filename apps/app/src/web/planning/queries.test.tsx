@@ -1,35 +1,15 @@
 import { afterEach, expect, mock, spyOn, test } from 'bun:test';
 
-import { QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react-query';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { QueryClient, QueryObserver } from '@tanstack/react-query';
 
 import { fixtureEvent } from '~/web/calendar/event.fixture';
 import { useCalendarAction } from '~/web/calendar/hooks';
 import { useCreateChat } from '~/web/chats/hooks';
 import { useCronAction } from '~/web/crons/hooks';
+import { mountHook } from '~/web/testing/mount-hook.fixture';
 import { useDeleteTodo, useTodoActions } from '~/web/todos/hooks';
 
 import { planningKey } from './queries';
-
-const mount = <T,>(client: QueryClient, hook: () => T): T => {
-  let value: T | undefined;
-
-  const Probe = () => {
-    value = hook();
-
-    return null;
-  };
-
-  renderToStaticMarkup(
-    <QueryClientProvider client={client}>
-      <Probe />
-    </QueryClientProvider>,
-  );
-
-  if (!value) throw new Error('Hook did not render.');
-
-  return value;
-};
 
 afterEach(() => mock.restore());
 
@@ -57,7 +37,7 @@ test('a calendar mutation waits for active planning data to refresh', async () =
 
   const stop = observer.subscribe(() => {});
 
-  const mutation = mount(client, useCalendarAction)
+  const mutation = mountHook(client, useCalendarAction)
     .mutateAsync({
       action: 'edit',
       id: fixtureEvent.id,
@@ -95,20 +75,20 @@ test('planning mutations invalidate every cached conversation without discarding
 
   const mutate = [
     () =>
-      mount(client, useCalendarAction).mutateAsync({
+      mountHook(client, useCalendarAction).mutateAsync({
         action: 'delete',
         id: fixtureEvent.id,
         revision: 0,
       }),
-    () => mount(client, useCronAction).mutateAsync({ action: 'delete', id: 'cron-one' }),
+    () => mountHook(client, useCronAction).mutateAsync({ action: 'delete', id: 'cron-one' }),
     () =>
-      mount(client, () => useTodoActions('todo-one')).mutateAsync({
+      mountHook(client, () => useTodoActions('todo-one')).mutateAsync({
         action: 'complete',
         input: { revision: 0 },
       }),
-    () => mount(client, () => useDeleteTodo('todo-one')).mutateAsync({ revision: 0 }),
+    () => mountHook(client, () => useDeleteTodo('todo-one')).mutateAsync({ revision: 0 }),
     () =>
-      mount(client, () => useCreateChat(() => {})).mutateAsync({
+      mountHook(client, () => useCreateChat(() => {})).mutateAsync({
         input: {
           content: 'Hello',
           images: [],

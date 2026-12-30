@@ -14,26 +14,9 @@ it('drops a focus value that is not a boolean', () => {
   expect(dashboardSearch({ zen: 'true' })).toEqual({});
 });
 
-it.each([
-  'PROJ-123',
-  'https://github.com/example/repository/pull/42',
-  'todo-12345678-1234-4234-8234-123456789abc',
-  'event-12345678-1234-4234-8234-123456789abc',
-])('keeps a valid new-chat source link: %s', (link) => {
-  expect(dashboardSearch({ link })).toEqual({ link });
-});
-
-it.each([
-  'todo-invalid',
-  'task-12345678-1234-4234-8234-123456789abc',
-  'event-invalid',
-  'chat-12345678-1234-4234-8234-123456789abc',
-  'todo-12345678-1234-1234-8234-123456789abc',
-  'event-12345678-1234-4234-1234-123456789abc',
-  'proj-123',
-  'javascript:alert(1)',
-])('drops invalid new-chat links: %s', (link) => {
-  expect(dashboardSearch({ link })).toEqual({});
+it('keeps a new-chat link it can open and drops any other', () => {
+  expect(dashboardSearch({ link: 'PROJ-123' })).toEqual({ link: 'PROJ-123' });
+  expect(dashboardSearch({ link: 'todo-invalid' })).toEqual({});
 });
 
 it('reads the view from the first path segment', () => {
