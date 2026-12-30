@@ -1,3 +1,4 @@
+import { tryParse } from '@visor/shared/try-parse';
 import * as z from 'zod/mini';
 
 import { fallow, HEALTH_SCORE, NEAR_FLOOR } from '../check/check-output';
@@ -70,18 +71,10 @@ const describeFinding = (finding: Report['findings'][number], defaults: Report['
   return `${finding.path}:${finding.line} ${finding.name}: ${broken.join('; ')}`;
 };
 
-const parseJson = (text: string): unknown => {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-};
-
 // Fallow's JSON is the only form that names each function's limit, and it runs to megabytes, so it
 // never reaches the terminal: a report it can't read says so instead.
 const reportFindings = (stdout: string, exitCode: number) => {
-  const json = parseJson(stdout);
+  const json = tryParse((): unknown => JSON.parse(stdout));
   const report = ReportSchema.safeParse(json);
 
   if (json === undefined) console.error(stdout.trim());
@@ -103,8 +96,8 @@ const reportFindings = (stdout: string, exitCode: number) => {
   for (const finding of findings) console.error(`  ${describeFinding(finding, summary)}`);
 };
 
-export const checkComplexity = (args: string[] = []) => {
-  const complexity = fallow(['health', '--format', 'json', '--quiet', '--explain', ...args]);
+const checkComplexity = () => {
+  const complexity = fallow(['health', '--format', 'json', '--quiet', '--explain']);
 
   if (complexity.exitCode !== 0) reportFindings(complexity.stdout, complexity.exitCode);
 
@@ -122,7 +115,7 @@ const checkScore = () => {
     '--quiet',
   ]);
 
-  const score = ScoreSchema.safeParse(parseJson(scored.stdout));
+  const score = ScoreSchema.safeParse(tryParse((): unknown => JSON.parse(scored.stdout)));
 
   if (!score.success) {
     console.error('Fallow gave no health score.');

@@ -84,7 +84,6 @@
     "fallow:affected": "bun tooling/health/fallow-check.ts fallow:affected",
     "fallow:gate": "bun tooling/health/fallow-check.ts fallow:gate",
     "dead-code": "bun tooling/health/dead-code.ts",
-    "health:coverage": "bun tooling/health/health-coverage.ts",
     "desktop:stage": "bun run --cwd apps/app desktop:stage",
     "desktop:release": "bun run --cwd apps/app desktop:release",
     "desktop:windows": "bun apps/app/desktop/windows/package/release.ts",
