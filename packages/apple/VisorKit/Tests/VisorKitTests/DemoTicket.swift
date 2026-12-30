@@ -12,3 +12,12 @@ func demoTicket(_ changes: [String: Any] = [:]) throws -> Ticket {
 
   return try JSONDecoder().decode(Ticket.self, from: JSONSerialization.data(withJSONObject: first))
 }
+
+func demoDashboard(tickets: [Ticket] = [], chats: [Ticket]? = nil) throws -> Dashboard {
+  var dashboard = try JSONDecoder().decode(Dashboard.self, from: Data(#"{"tickets":[],"archivedCount":0}"#.utf8))
+
+  dashboard.tickets = tickets
+  dashboard.chats = chats
+
+  return dashboard
+}

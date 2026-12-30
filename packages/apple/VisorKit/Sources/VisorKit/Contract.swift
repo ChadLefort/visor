@@ -102,7 +102,7 @@ struct Contract: Decodable, Sendable {
   let sections: SectionIds
   let council: CouncilWords
   let definitions: DefinitionRules
-  let memory: MemoryWords.Words
+  let memory: MemoryWords
   let connectors: [String: Connector.Words]
   let bot: BotRules
   let sentences: Sentences

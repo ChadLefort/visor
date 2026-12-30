@@ -68,38 +68,31 @@ extension VisorEvent {
 }
 
 struct ReminderChoices: Decodable, Sendable {
-  struct Choice: Decodable, Sendable {
-    let id: String
-    let label: String
-    let short: String
-  }
-
-  let choices: [Choice]
-  let `default`: Choice
+  let choices: [EventReminder]
+  let `default`: EventReminder
 }
 
-public struct EventReminder: Sendable, Hashable {
+public struct EventReminder: Decodable, Sendable, Hashable {
+  private enum CodingKeys: String, CodingKey {
+    case rawValue = "id"
+    case label, short
+  }
+
   public let rawValue: String
   public let label: String
   public let short: String
 
   public var silent: Bool { rawValue == "none" }
 
-  private init(_ choice: ReminderChoices.Choice) {
-    rawValue = choice.id
-    label = choice.label
-    short = choice.short
-  }
-
   public init?(rawValue: String) {
-    guard let choice = Contract.shared.reminders.choices.first(where: { $0.id == rawValue }) else { return nil }
+    guard let choice = Self.allCases.first(where: { $0.rawValue == rawValue }) else { return nil }
 
-    self.init(choice)
+    self = choice
   }
 
-  public static var allCases: [EventReminder] { Contract.shared.reminders.choices.map(EventReminder.init) }
+  public static var allCases: [EventReminder] { Contract.shared.reminders.choices }
 
-  public static var standard: EventReminder { EventReminder(Contract.shared.reminders.default) }
+  public static var standard: EventReminder { Contract.shared.reminders.default }
 
   public static func defaultLabel(allDay: Bool, fallback: String?) -> String {
     allDay ? "Morning of" : (fallback.flatMap(EventReminder.init) ?? standard).label

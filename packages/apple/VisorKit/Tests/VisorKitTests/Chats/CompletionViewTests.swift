@@ -42,7 +42,7 @@ private func needs(for items: [Ticket]) throws -> Needs {
       "runsWaiting": item.runsWaiting ?? NSNull(),
     ])
   }
-  let dashboard = Dashboard(tickets: conversations.filter { !$0.isChat }, chats: conversations.filter(\.isChat))
+  let dashboard = try demoDashboard(tickets: conversations.filter { !$0.isChat }, chats: conversations.filter(\.isChat))
   let listed = try needs(for: conversations)
 
   for item in fixtures.cases {
@@ -69,7 +69,7 @@ private func needs(for items: [Ticket]) throws -> Needs {
     configuration: stubConfiguration())
   let store = QueryStore(client: client, disk: nil)
 
-  store.set(ChatsService.dashboard, Dashboard(tickets: [], chats: [chat]))
+  store.set(ChatsService.dashboard, try demoDashboard(chats: [chat]))
   store.set(NeedsService.needs, try needs(for: [chat]))
 
   return store

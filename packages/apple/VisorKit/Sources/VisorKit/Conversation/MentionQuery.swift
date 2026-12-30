@@ -25,12 +25,6 @@ public struct MentionQuery: Equatable, Sendable {
   public let to: Int
   public let query: String
 
-  public init(from: Int, to: Int, query: String) {
-    self.from = from
-    self.to = to
-    self.query = query
-  }
-
   public static func find(in text: String, selectionStart: Int, selectionEnd: Int? = nil) -> MentionQuery? {
     let end = selectionEnd ?? selectionStart
     let source = text as NSString

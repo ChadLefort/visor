@@ -37,12 +37,6 @@ public struct ClaudeArtifact: Identifiable, Decodable, Sendable, Hashable {
   public let title: String
   public let url: String
 
-  public init(id: String, title: String, url: String) {
-    self.id = id
-    self.title = title
-    self.url = url
-  }
-
   public var destination: URL? {
     guard let parsed = URL(string: url), parsed.scheme?.lowercased() == "https",
       parsed.host()?.lowercased() == "claude.ai"

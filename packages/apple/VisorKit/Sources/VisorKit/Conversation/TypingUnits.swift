@@ -7,11 +7,6 @@ import Foundation
 public struct TypingUnit: Hashable, Sendable {
   public let from: Int
   public let end: Int
-
-  public init(from: Int, end: Int) {
-    self.from = from
-    self.end = end
-  }
 }
 
 public enum TypingProgress: String, Sendable, Decodable {

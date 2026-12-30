@@ -29,9 +29,9 @@ struct MemoryReviewSheet: View {
     NavigationStack {
       Form {
         Section {
-          Toggle(MemoryWords.reviewTitle, isOn: $enabled)
+          Toggle(MemoryWords.shared.reviewTitle, isOn: $enabled)
         } footer: {
-          Text(MemoryWords.reviewAbout)
+          Text(MemoryWords.shared.reviewAbout)
         }
         .listRowBackground(Palette.panel)
 

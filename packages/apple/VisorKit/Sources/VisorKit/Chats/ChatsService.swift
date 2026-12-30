@@ -122,12 +122,6 @@ public struct ArchivedPage: Decodable, Sendable, Equatable {
   public var items: [Ticket]
   public var total: Int
   public var next: String?
-
-  public init(items: [Ticket], total: Int, next: String? = nil) {
-    self.items = items
-    self.total = total
-    self.next = next
-  }
 }
 
 extension Pages where Page == ArchivedPage {

@@ -63,7 +63,7 @@ private func ticket(_ key: String, _ change: [String: Any?] = [:]) throws -> Tic
         ])
     }
 
-    #expect(Dashboard(tickets: [], chats: chats).runsFolded(under: item.shown) == item.folded, "\(item.name)")
+    #expect(try demoDashboard(chats: chats).runsFolded(under: item.shown) == item.folded, "\(item.name)")
   }
 
   for item in cases.unfolds {
@@ -93,7 +93,7 @@ private func ticket(_ key: String, _ change: [String: Any?] = [:]) throws -> Tic
   let tests = try ticket("tests", ["runOf": run, "createdAt": "2026-11-12T09:00:00.000Z"])
   let done = try ticket("done", ["runOf": run, "archivedAt": "2026-11-12T11:00:00.000Z"])
   let other = try ticket("other", ["runOf": ["key": "gone"]])
-  var dashboard = Dashboard(tickets: [try ticket("loader")], chats: [docs, done, other, tests])
+  var dashboard = try demoDashboard(tickets: [try ticket("loader")], chats: [docs, done, other, tests])
 
   #expect(dashboard.runs(of: "loader").map(\.key) == ["tests", "docs"])
 
@@ -107,7 +107,7 @@ private func ticket(_ key: String, _ change: [String: Any?] = [:]) throws -> Tic
   let tests = try ticket("tests", ["runOf": ["key": "loader"]])
   let docs = try ticket("docs", ["runOf": ["key": "loader"]])
   let lost = try ticket("lost", ["runOf": ["key": "gone"]])
-  let dashboard = Dashboard(tickets: [], chats: [loader, tests, docs, lost])
+  let dashboard = try demoDashboard(chats: [loader, tests, docs, lost])
 
   #expect(dashboard.withOrchestrators([tests, docs, loader, lost]).map(\.key) == ["loader", "lost"])
 }

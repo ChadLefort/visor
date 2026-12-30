@@ -21,7 +21,7 @@ struct MemoryEntriesView: View {
             VStack(alignment: .leading, spacing: 3) {
               Text("On").font(.desk(.row)).foregroundStyle(Palette.text)
               Text(
-                MemoryWords.readers(memory)
+                MemoryWords.shared.readers(memory)
                   + (overview.value?.enabled == false ? " Memory is off, so nothing reads or saves this." : "")
               )
               .font(.desk(.caption)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
@@ -83,7 +83,7 @@ struct MemoryEntriesView: View {
     .cardHeader(open: true)
 
     if memory.entries.isEmpty {
-      Text(MemoryWords.empty).foregroundStyle(Palette.muted)
+      Text(MemoryWords.shared.empty).foregroundStyle(Palette.muted)
         .frame(minHeight: Space.rowHeight)
         .selectionDisabled()
         .cardRow(last: false)
@@ -228,16 +228,18 @@ private struct EntryRow: View {
 
   private var status: Text? {
     if entry.flagged {
-      let verdict = MemoryWords.verdict(entry.verdict == .outdated ? .outdated : .repeated)
+      let verdict = MemoryWords.shared.verdict(entry.verdict == .outdated ? .outdated : .repeated)
 
       return Text("\(Text(verdict).bold()) \(entry.reason ?? "")")
     }
 
-    if entry.kept == true { return Text(MemoryWords.kept) }
+    if entry.kept == true { return Text(MemoryWords.shared.kept) }
 
-    if entry.verdict == .current { return Text("\(Image(systemName: "checkmark")) \(MemoryWords.verdict(.current))") }
+    if entry.verdict == .current {
+      return Text("\(Image(systemName: "checkmark")) \(MemoryWords.shared.verdict(.current))")
+    }
 
-    if entry.verdict == .unknown { return Text(MemoryWords.verdict(.unknown)) }
+    if entry.verdict == .unknown { return Text(MemoryWords.shared.verdict(.unknown)) }
 
     return nil
   }

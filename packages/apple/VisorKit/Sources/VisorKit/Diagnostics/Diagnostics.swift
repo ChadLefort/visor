@@ -8,14 +8,6 @@ public struct DiagnosticFailure: Sendable, Equatable {
   public let kind: String
   public let code: Int
   public let message: String
-
-  public init(category: Log.Category, area: String, kind: String, code: Int = 0, message: String) {
-    self.category = category
-    self.area = area
-    self.kind = kind
-    self.code = code
-    self.message = message
-  }
 }
 
 public enum Diagnostics {

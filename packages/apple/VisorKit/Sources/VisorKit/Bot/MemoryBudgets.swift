@@ -30,11 +30,11 @@ extension MemoryBudget {
       guard let key = rules.settings[file], let fallback = rules.defaults[file] else { return nil }
 
       return MemoryBudget(
-        key: key, label: MemoryWords.budget(file), bounds: rules.range.min...rules.range.max,
+        key: key, label: MemoryWords.shared.budget(file), bounds: rules.range.min...rules.range.max,
         step: rules.range.step, fallback: fallback)
     }
     let entry = MemoryBudget(
-      key: rules.entrySetting, label: MemoryWords.entryLength, bounds: rules.entry.min...rules.entry.max,
+      key: rules.entrySetting, label: MemoryWords.shared.entryLength, bounds: rules.entry.min...rules.entry.max,
       step: rules.entry.step, fallback: rules.entry.default ?? rules.entry.min)
 
     return files + [entry]
@@ -43,7 +43,7 @@ extension MemoryBudget {
   public static func project(in settings: [String: JSONValue]) -> MemoryBudget? {
     all.first { $0.key == rules.settings["project"] }.map { global in
       MemoryBudget(
-        key: global.key, label: MemoryWords.projectBudget, bounds: global.bounds, step: global.step,
+        key: global.key, label: MemoryWords.shared.projectBudget, bounds: global.bounds, step: global.step,
         fallback: global.value(in: settings))
     }
   }

@@ -19,7 +19,7 @@ import Testing
   let open = try demoTicket(["key": "TEST-1"])
   let archived = try demoTicket(["key": "TEST-2", "archivedAt": "2026-11-20T10:00:00.000Z"])
 
-  #expect(SearchItems.conversations(Dashboard(tickets: [open, archived])).map(\.id) == ["TEST-1"])
+  #expect(SearchItems.conversations(try demoDashboard(tickets: [open, archived])).map(\.id) == ["TEST-1"])
 }
 
 @Test func pullRequestsOpenOnGitHubsScreenOncePerPull() throws {
@@ -32,7 +32,7 @@ import Testing
 
   let shared = ["number": 7, "url": "https://github.com/aperture/test-chambers/pull/7"] as [String: Any]
   let elsewhere = ["number": 8, "url": "https://example.invalid/pull/8"] as [String: Any]
-  let dashboard = Dashboard(tickets: [
+  let dashboard = try demoDashboard(tickets: [
     try demoTicket(["key": "TEST-1", "pullRequests": [shared]]),
     try demoTicket(["key": "TEST-2", "pullRequests": [shared, elsewhere]]),
   ])

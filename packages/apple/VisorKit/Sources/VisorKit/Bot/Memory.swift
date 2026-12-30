@@ -63,28 +63,11 @@ public struct MemoryEntry: Decodable, Sendable, Hashable, Identifiable {
 
 // oxlint-disable-next-line visor/comments -- mirrors MEMORY_WORDS from the shared package
 /// What Settings, Memory says, as `MEMORY_WORDS` in `@visor/shared/agents/memory` has it.
-public enum MemoryWords {
+public struct MemoryWords: Decodable, Sendable {
   public struct Group: Decodable, Sendable {
     public let id: String
     public let title: String
     public let kinds: [MemorySummary.Kind]
-  }
-
-  struct Words: Decodable, Sendable {
-    let intro: String
-    let about: String
-    let reviewTitle: String
-    let reviewAbout: String
-    let empty: String
-    let groups: [Group]
-    let readers: Readers
-    let verdicts: [String: String]
-    let kept: String
-    let budgetTitle: String
-    let budgetAbout: String
-    let budgets: [String: String]
-    let entryLength: String
-    let projectBudget: String
   }
 
   struct Readers: Decodable, Sendable {
@@ -93,31 +76,34 @@ public enum MemoryWords {
     let project: [String]
   }
 
-  private static var words: Words { Contract.shared.memory }
+  public let intro: String
+  public let about: String
+  public let reviewTitle: String
+  public let reviewAbout: String
+  public let empty: String
+  public let groups: [Group]
+  let readers: Readers
+  let verdicts: [String: String]
+  public let kept: String
+  public let budgetTitle: String
+  public let budgetAbout: String
+  let budgets: [String: String]
+  public let entryLength: String
+  public let projectBudget: String
 
-  public static var intro: String { words.intro }
-  public static var about: String { words.about }
-  public static var reviewTitle: String { words.reviewTitle }
-  public static var reviewAbout: String { words.reviewAbout }
-  public static var empty: String { words.empty }
-  public static var groups: [Group] { words.groups }
-  public static var kept: String { words.kept }
-  public static var budgetTitle: String { words.budgetTitle }
-  public static var budgetAbout: String { words.budgetAbout }
-  public static var entryLength: String { words.entryLength }
-  public static var projectBudget: String { words.projectBudget }
+  public static var shared: MemoryWords { Contract.shared.memory }
 
-  public static func budget(_ file: String) -> String { words.budgets[file] ?? file }
+  public func budget(_ file: String) -> String { budgets[file] ?? file }
 
-  public static func readers(_ memory: MemorySummary) -> String {
+  public func readers(_ memory: MemorySummary) -> String {
     switch memory.kind {
-    case .project: words.readers.project.joined(separator: memory.id)
-    case .projects: words.readers.projects
-    case .bot, .other: words.readers.bot
+    case .project: readers.project.joined(separator: memory.id)
+    case .projects: readers.projects
+    case .bot, .other: readers.bot
     }
   }
 
-  public static func verdict(_ verdict: MemoryEntry.Verdict) -> String { words.verdicts[verdict.rawValue] ?? "" }
+  public func verdict(_ verdict: MemoryEntry.Verdict) -> String { verdicts[verdict.rawValue] ?? "" }
 
   public static func entries(_ count: Int) -> String {
     count == 0 ? "No entries" : "\(count.formatted()) \(count == 1 ? "entry" : "entries")"

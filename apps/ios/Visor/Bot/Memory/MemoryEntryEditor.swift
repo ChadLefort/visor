@@ -30,14 +30,14 @@ struct MemoryEntryRow: View {
     Group {
       if entry.flagged {
         Text(
-          "\(Text(MemoryWords.verdict(entry.verdict == .outdated ? .outdated : .repeated)).bold()) \(entry.reason ?? "")"
+          "\(Text(MemoryWords.shared.verdict(entry.verdict == .outdated ? .outdated : .repeated)).bold()) \(entry.reason ?? "")"
         )
       } else if entry.kept == true {
-        Text(MemoryWords.kept)
+        Text(MemoryWords.shared.kept)
       } else if entry.verdict == .current {
-        Text("\(Image(systemName: "checkmark")) \(MemoryWords.verdict(.current))")
+        Text("\(Image(systemName: "checkmark")) \(MemoryWords.shared.verdict(.current))")
       } else if entry.verdict == .unknown {
-        Text(MemoryWords.verdict(.unknown))
+        Text(MemoryWords.shared.verdict(.unknown))
       }
     }
     .font(.footnote)

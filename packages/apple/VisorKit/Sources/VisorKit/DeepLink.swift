@@ -89,23 +89,9 @@ public enum DeepLink: Codable, Sendable, Hashable {
     let base = "\(Self.scheme)://"
     let text: String =
       switch self {
-      case .home: "\(base)home"
-      case .needs: "\(base)needs"
-      case .chats: "\(base)chats"
-      case .terminals: "\(base)terminals"
-      case .settings: "\(base)settings"
-      case .todos: "\(base)todos"
-      case .calendar: "\(base)calendar"
-      case .code: "\(base)code"
-      case .work: "\(base)work"
-      case .github: "\(base)github"
-      case .servers: "\(base)servers"
-      case .browser: "\(base)browser"
-      case .bot: "\(base)bot"
-      case .usage: "\(base)usage"
-      case .search: "\(base)search"
-      case .mascot: "\(base)mascot"
-      case .newChat: "\(base)new-chat"
+      case .home, .needs, .chats, .terminals, .settings, .todos, .calendar, .code, .work, .github, .servers, .browser,
+        .search, .mascot, .bot, .usage, .newChat:
+        base + (Self.plain.first { $0.value == self }?.key ?? "home")
       case .chat(let key): "\(base)chat/\(VisorClient.escape(key))"
       case .reply(let key): "\(base)reply/\(VisorClient.escape(key))"
       case .linked(let key, let instance):

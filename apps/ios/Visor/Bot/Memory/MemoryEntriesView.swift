@@ -19,7 +19,7 @@ struct MemoryEntriesView: View {
         }
 
         Text(
-          MemoryWords.readers(memory)
+          MemoryWords.shared.readers(memory)
             + (overview.value?.enabled == false ? " Memory is off, so nothing reads or saves this." : "")
         )
         .cardFooter()
@@ -49,7 +49,7 @@ struct MemoryEntriesView: View {
 
     RowGroup(inset: 52) {
       if memory.entries.isEmpty {
-        Text(MemoryWords.empty)
+        Text(MemoryWords.shared.empty)
           .foregroundStyle(Palette.muted)
           .listRowSurface()
       }

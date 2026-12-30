@@ -132,7 +132,7 @@ func makeNeeds(_ rows: [[String: Any]]) throws -> Needs {
       "key": "TEST-3", "status": "running", "stage": "review", "updatedAt": "2026-11-21T02:57:00.000Z",
     ]),
   ]
-  let dashboard = Dashboard(tickets: running)
+  let dashboard = try demoDashboard(tickets: running)
   let t0 = Date(timeIntervalSince1970: 1_700_000_000)
   let t1 = Date(timeIntervalSince1970: 1_700_000_120)
 
@@ -153,7 +153,7 @@ func makeNeeds(_ rows: [[String: Any]]) throws -> Needs {
     "key": "TEST-4", "status": "running", "stage": "branch", "updatedAt": "2026-11-21T03:05:00.000Z",
   ])
   let second = WidgetSnapshot.from(
-    needs: needs, dashboard: Dashboard(tickets: [added] + running), previous: first, now: t1)
+    needs: needs, dashboard: try demoDashboard(tickets: [added] + running), previous: first, now: t1)
 
   #expect(second.running[0].key == "TEST-4")
   #expect(second.running[0].run.startedAt == t1.timeIntervalSince1970)
@@ -172,14 +172,14 @@ func makeNeeds(_ rows: [[String: Any]]) throws -> Needs {
   let t0 = Date(timeIntervalSince1970: 1_700_000_000)
   let t1 = Date(timeIntervalSince1970: 1_700_000_060)
   let previous = WidgetSnapshot.from(
-    needs: initialNeeds, dashboard: Dashboard(tickets: initialRunning), now: t0)
+    needs: initialNeeds, dashboard: try demoDashboard(tickets: initialRunning), now: t0)
 
   let nextRunning = try [
     demoTicket(["key": "TEST-2", "status": "running", "stage": "validate", "updatedAt": "2026-11-21T03:05:00.000Z"]),
     initialRunning[0],
   ]
   let onlyDashboard = WidgetSnapshot.from(
-    needs: nil, dashboard: Dashboard(tickets: nextRunning), previous: previous, now: t1)
+    needs: nil, dashboard: try demoDashboard(tickets: nextRunning), previous: previous, now: t1)
 
   #expect(onlyDashboard.needs == previous.needs)
   #expect(onlyDashboard.needCount == 2)

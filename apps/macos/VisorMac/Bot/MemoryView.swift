@@ -41,14 +41,14 @@ struct MemoryView: View {
         Section {
           Toggle(isOn: Binding(get: { read.enabled }, set: { overview.turn($0, in: app) })) {
             Text("Use memory")
-            Text(read.enabled ? MemoryWords.intro : MemoryWords.about)
+            Text(read.enabled ? MemoryWords.shared.intro : MemoryWords.shared.about)
           }
         }
 
         MemoryReviewSection(overview: overview)
 
-        ForEach(MemoryWords.groups.indices, id: \.self) { index in
-          let group = MemoryWords.groups[index]
+        ForEach(MemoryWords.shared.groups.indices, id: \.self) { index in
+          let group = MemoryWords.shared.groups[index]
           let listed = group.kinds.flatMap { kind in read.memories.filter { $0.kind == kind } }
 
           if !listed.isEmpty {
@@ -152,8 +152,8 @@ private struct MemoryReviewSection: View {
 
       Section {
         Toggle(isOn: binding(\.enabled, review)) {
-          Text(MemoryWords.reviewTitle)
-          Text(MemoryWords.reviewAbout)
+          Text(MemoryWords.shared.reviewTitle)
+          Text(MemoryWords.shared.reviewAbout)
         }
 
         if shown.enabled {
@@ -276,9 +276,9 @@ private struct MemoryBudgetSection: View {
           }
         }
       } header: {
-        Text(MemoryWords.budgetTitle)
+        Text(MemoryWords.shared.budgetTitle)
       } footer: {
-        Text(MemoryWords.budgetAbout)
+        Text(MemoryWords.shared.budgetAbout)
       }
       .settingsSpan()
     }

@@ -103,11 +103,6 @@ public enum BrowserSuggestionRanker {
   public struct RankedLocal: Hashable, Sendable {
     public let topHit: LocalCandidate?
     public let others: [LocalCandidate]
-
-    public init(topHit: LocalCandidate?, others: [LocalCandidate]) {
-      self.topHit = topHit
-      self.others = others
-    }
   }
 
   public static func rank(

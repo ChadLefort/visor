@@ -15,18 +15,18 @@ struct MemoryView: View {
           Toggle(isOn: Binding(get: { read.enabled }, set: { overview.turn($0, in: app) })) {
             VStack(alignment: .leading, spacing: 2) {
               Text("Memory")
-              Text(MemoryWords.about).font(.footnote).foregroundStyle(Palette.muted)
+              Text(MemoryWords.shared.about).font(.footnote).foregroundStyle(Palette.muted)
             }
           }
         } header: {
-          Text(MemoryWords.intro).textCase(nil).font(.subheadline).foregroundStyle(Palette.muted)
+          Text(MemoryWords.shared.intro).textCase(nil).font(.subheadline).foregroundStyle(Palette.muted)
         }
         .listRowBackground(Palette.panel)
 
         MemoryReviewSection(overview: overview)
 
-        ForEach(MemoryWords.groups.indices, id: \.self) { index in
-          let group = MemoryWords.groups[index]
+        ForEach(MemoryWords.shared.groups.indices, id: \.self) { index in
+          let group = MemoryWords.shared.groups[index]
           let listed = group.kinds.flatMap { kind in read.memories.filter { $0.kind == kind } }
 
           if !listed.isEmpty {
@@ -118,7 +118,7 @@ private struct MemoryReviewSection: View {
 
       Section {
         VStack(alignment: .leading, spacing: 4) {
-          Text(MemoryWords.reviewTitle)
+          Text(MemoryWords.shared.reviewTitle)
           Text(status(review)).font(.footnote).foregroundStyle(Palette.muted)
         }
         .sheet(isPresented: $editing) { MemoryReviewSheet(review: review, overview: overview) }
@@ -174,9 +174,9 @@ private struct PhoneMemoryBudgetsSection: View {
         }
       }
     } header: {
-      Text(MemoryWords.budgetTitle)
+      Text(MemoryWords.shared.budgetTitle)
     } footer: {
-      Text(MemoryWords.budgetAbout)
+      Text(MemoryWords.shared.budgetAbout)
     }
     .listRowBackground(Palette.panel)
   }

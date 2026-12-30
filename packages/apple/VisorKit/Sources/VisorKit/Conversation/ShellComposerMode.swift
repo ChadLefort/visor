@@ -36,12 +36,6 @@ public struct ShellCommandRetry: Equatable, Sendable {
   public let shared: Bool
   public let requestId: String
 
-  public init(command: String, shared: Bool, requestId: String) {
-    self.command = command
-    self.shared = shared
-    self.requestId = requestId
-  }
-
   public static func requestId(
     for command: String, shared: Bool, previous: ShellCommandRetry?,
     makeId: () -> String = { UUID().uuidString.lowercased() }

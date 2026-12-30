@@ -46,12 +46,6 @@ public struct BotDay: Decodable, Sendable, Hashable {
   public let end: String
   public let rows: [Row]
 
-  public init(start: String, end: String, rows: [Row]) {
-    self.start = start
-    self.end = end
-    self.rows = rows
-  }
-
   public var states: [BotMark.State] {
     let shown = Set(rows.flatMap { $0.marks.map(\.state) })
 

@@ -233,35 +233,6 @@ public struct Dashboard: Decodable, Sendable, Hashable {
 
   public var compactSidebar: Bool { appearance?.sidebarDensity != "comfortable" }
 
-  public init(tickets: [Ticket], chats: [Ticket]? = nil, archivedCount: Int = 0) {
-    self.tickets = tickets
-    self.chats = chats
-    self.archivedCount = archivedCount
-    projects = nil
-    speech = nil
-    appearance = nil
-    homeAssistant = nil
-    discord = nil
-    crons = nil
-    todos = nil
-    home = nil
-    upcoming = nil
-    jira = nil
-    refusedProjects = []
-    modelMarks = []
-    newRelease = nil
-    sidebar = nil
-    browser = nil
-    pins = nil
-    sections = nil
-    localTasks = nil
-    scripts = nil
-    keybindings = nil
-    vim = nil
-    clearedNotices = nil
-    conversationIndex = ConversationIndex(tickets: tickets, chats: chats)
-  }
-
   public var conversations: [Ticket] { conversationIndex.all }
 
   public func conversation(_ key: String) -> Ticket? {
