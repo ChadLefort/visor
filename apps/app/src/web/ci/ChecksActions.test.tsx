@@ -139,6 +139,10 @@ for (const view of ['conversation', 'pr'] as const) {
           .filter((link) => link.getAttribute('target') === '_blank')
           .map((link) => link.textContent.trim()),
       ).toEqual(['Pull request', 'GitHub']);
+    } else {
+      expect(screen.getByRole('link', { name: 'GitHub' }).getAttribute('href')).toBe(
+        'https://github.com/example/fixture/actions/runs/7/job/9',
+      );
     }
 
     await f.user.click(run);

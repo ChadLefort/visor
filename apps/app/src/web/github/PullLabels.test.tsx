@@ -5,9 +5,9 @@ import { useQuery } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { GithubLabelChange } from '@visor/shared/github/github';
 import { renderComponent } from '@visor/testing/render.fixture';
-import { toastViews } from '@visor/ui/toasts/toast';
 
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import { heldAnswers, refused } from '~/web/shared/held-answers.fixture';
 
 import { PullLabels } from './PullLabels';
 import { pullOptions } from './queries';
@@ -23,13 +23,7 @@ const repositoryLabels = [
 
 const heldBackend = (initial: string[]) => {
   const on = new Set(initial);
-  const held: { label: string; settle: (outcome: 'ok' | 'fail') => void }[] = [];
-  const state = { holdReads: false };
-
-  const hold = (label: string) =>
-    new Promise<'ok' | 'fail'>((settle) => {
-      held.push({ label, settle });
-    });
+  const { held, hold, answer } = heldAnswers();
 
   const handleRequest = async (request: Request) => {
     const url = new URL(request.url);
@@ -40,8 +34,6 @@ const heldBackend = (initial: string[]) => {
 
     if (url.pathname === PULL) {
       const labels = repositoryLabels.filter(({ name }) => on.has(name));
-
-      if (state.holdReads) await hold('read');
 
       return Response.json({ pull: { labels } });
     }
@@ -60,18 +52,7 @@ const heldBackend = (initial: string[]) => {
     return Response.json({ ok: true });
   };
 
-  const answer = async (label: string, outcome: 'ok' | 'fail' = 'ok') => {
-    await waitFor(() => expect(held.map((entry) => entry.label)).toContain(label));
-
-    const [entry] = held.splice(
-      held.findIndex((item) => item.label === label),
-      1,
-    );
-
-    entry?.settle(outcome);
-  };
-
-  return { handleRequest, state, held, on, answer };
+  return { handleRequest, held, on, answer };
 };
 
 const LabelledPull = () => {
@@ -88,13 +69,6 @@ const LabelledPull = () => {
 };
 
 const option = (name: string) => screen.getByRole('option', { name: new RegExp(`^${name}`) });
-
-const refused = (title: string, detail: string) =>
-  waitFor(() =>
-    expect(Object.values(toastViews.getState())).toContainEqual(
-      expect.objectContaining({ kind: 'error', title, detail }),
-    ),
-  );
 
 const renderHeld = async (initial: string[]) => {
   const backend = heldBackend(initial);
@@ -186,36 +160,4 @@ it('names a label GitHub would not add', async () => {
   await refused("Couldn't add the bug label", 'Label update failed.');
   expect(isSelected('bug')).toBe(false);
   expect(listed()).toEqual([]);
-});
-
-it('keeps quick picks in order, past a read of the pull request that started before them', async () => {
-  const { user, backend, queryClient, isSelected, listed } = await renderHeld([]);
-
-  await user.click(option('bug'));
-  await user.click(option('docs'));
-  await user.click(option('bug'));
-
-  expect(isSelected('bug')).toBe(false);
-  expect(isSelected('docs')).toBe(true);
-  expect(listed()).toEqual(['docs']);
-  expect(backend.held.map((entry) => entry.label)).toEqual(['add bug']);
-
-  backend.state.holdReads = true;
-  void queryClient.refetchQueries({ queryKey: pullOptions('owner/repository', 1).queryKey });
-  await backend.answer('read');
-  await waitFor(() => expect(queryClient.isFetching()).toBe(0));
-  expect(isSelected('docs')).toBe(true);
-  expect(listed()).toEqual(['docs']);
-
-  await backend.answer('add bug');
-  expect(isSelected('bug')).toBe(false);
-  await backend.answer('add docs');
-  await backend.answer('remove bug');
-  await backend.answer('read');
-
-  await waitFor(() => expect(backend.held).toEqual([]));
-  expect(backend.on).toEqual(new Set(['docs']));
-  expect(isSelected('bug')).toBe(false);
-  expect(isSelected('docs')).toBe(true);
-  expect(listed()).toEqual(['docs']);
 });

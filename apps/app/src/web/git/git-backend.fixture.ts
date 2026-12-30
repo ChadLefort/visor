@@ -13,10 +13,11 @@ import fixtures from '@visor/shared/git/git.fixtures.json';
 import { SettingsUpdateSchema } from '@visor/shared/settings/settings';
 import type { SettingsSnapshot } from '@visor/shared/settings/settings';
 
+import { emptyLanes, layOut } from '~/server/git/layout';
+import type { LaneState } from '~/server/git/layout';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
 import {
-  graphLayout,
   graphPage,
   HUGE_COMMITS,
   HUGE_REFS,
@@ -77,8 +78,7 @@ const smallGraph = (url: URL) => {
 const PAGE = 200;
 
 const hugeGraph = () => {
-  let built:
-    { cap: number; layout: ReturnType<typeof graphLayout>; pages: GitGraphRow[][] } | undefined;
+  let built: { cap: number; lanes: LaneState; pages: GitGraphRow[][] } | undefined;
 
   return (url: URL) => {
     const cap = GIT_ROUTES.graph.query.shape.lanes.parse(
@@ -87,17 +87,20 @@ const hugeGraph = () => {
 
     const at = Number(url.searchParams.get('cursor') ?? 0);
 
-    if (built?.cap !== cap) built = { cap, layout: graphLayout(cap), pages: [] };
+    if (built?.cap !== cap) built = { cap, lanes: emptyLanes(), pages: [] };
 
-    const { layout, pages } = built;
+    const { lanes, pages } = built;
 
     while (pages.length <= at) {
       const start = pages.length * PAGE;
 
       pages.push(
-        Array.from({ length: Math.min(PAGE, HUGE_COMMITS - start) }, (_, index) =>
-          layout(hugeCommit(start + index)),
-        ),
+        Array.from({ length: Math.min(PAGE, HUGE_COMMITS - start) }, (_, index) => {
+          const commit = hugeCommit(start + index);
+          const { focused: _focused, ...laidOut } = layOut(lanes, commit, cap);
+
+          return { ...commit, ...laidOut, own: false, dim: false };
+        }),
       );
     }
 

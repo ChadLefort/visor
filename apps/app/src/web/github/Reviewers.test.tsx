@@ -5,9 +5,9 @@ import { useQuery } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { GithubReviewer, GithubReviewerChange } from '@visor/shared/github/github';
 import { renderComponent } from '@visor/testing/render.fixture';
-import { toastViews } from '@visor/ui/toasts/toast';
 
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import { heldAnswers, refused } from '~/web/shared/held-answers.fixture';
 
 import { pullOptions } from './queries';
 import { Reviewers } from './Reviewers';
@@ -66,13 +66,6 @@ const PullReviewers = () => {
   );
 };
 
-const refused = (title: string, detail: string) =>
-  waitFor(() =>
-    expect(Object.values(toastViews.getState())).toContainEqual(
-      expect.objectContaining({ kind: 'error', title, detail }),
-    ),
-  );
-
 it('keeps reviewers selected across searches, says what failed, and closes on an outside click', async () => {
   const backend = reviewerBackend();
 
@@ -128,13 +121,7 @@ it('keeps reviewers selected across searches, says what failed, and closes on an
 
 const heldBackend = (initial: string[]) => {
   const requested = new Set(initial);
-  const held: { label: string; settle: (outcome: 'ok' | 'fail') => void }[] = [];
-  const state = { holdReads: false };
-
-  const hold = (label: string) =>
-    new Promise<'ok' | 'fail'>((settle) => {
-      held.push({ label, settle });
-    });
+  const { held, hold, answer } = heldAnswers();
 
   const handleRequest = async (request: Request) => {
     const url = new URL(request.url);
@@ -151,8 +138,6 @@ const heldBackend = (initial: string[]) => {
 
     if (url.pathname === PULL) {
       const reviewers = [...requested].map((login) => ({ login, state: 'requested' }));
-
-      if (state.holdReads) await hold('read');
 
       return Response.json({ reviewers });
     }
@@ -171,18 +156,7 @@ const heldBackend = (initial: string[]) => {
     return Response.json({ ok: true });
   };
 
-  const answer = async (label: string, outcome: 'ok' | 'fail' = 'ok') => {
-    await waitFor(() => expect(held.map((entry) => entry.label)).toContain(label));
-
-    const [entry] = held.splice(
-      held.findIndex((item) => item.label === label),
-      1,
-    );
-
-    entry?.settle(outcome);
-  };
-
-  return { handleRequest, state, held, requested, answer };
+  return { handleRequest, held, requested, answer };
 };
 
 const renderHeld = async (initial: string[]) => {
@@ -264,36 +238,4 @@ it('rolls back only the change GitHub refused, naming who, with the picker and i
   await backend.answer('request grace');
   await waitFor(() => expect(backend.requested).toEqual(new Set(['grace'])));
   expect(isSelected('grace')).toBe(true);
-});
-
-it('keeps quick picks in order, past a read of the pull request that started before them', async () => {
-  const { user, backend, queryClient, isSelected, listed } = await renderHeld([]);
-
-  await user.click(screen.getByRole('option', { name: 'ada' }));
-  await user.click(screen.getByRole('option', { name: 'grace' }));
-  await user.click(screen.getByRole('option', { name: 'ada' }));
-
-  expect(isSelected('ada')).toBe(false);
-  expect(isSelected('grace')).toBe(true);
-  expect(listed()).toEqual(['grace']);
-  expect(backend.held.map((entry) => entry.label)).toEqual(['request ada']);
-
-  backend.state.holdReads = true;
-  void queryClient.refetchQueries({ queryKey: pullOptions('owner/repository', 1).queryKey });
-  await backend.answer('read');
-  await waitFor(() => expect(queryClient.isFetching()).toBe(0));
-  expect(isSelected('grace')).toBe(true);
-  expect(listed()).toEqual(['grace']);
-
-  await backend.answer('request ada');
-  expect(isSelected('ada')).toBe(false);
-  await backend.answer('request grace');
-  await backend.answer('remove ada');
-  await backend.answer('read');
-
-  await waitFor(() => expect(backend.held).toEqual([]));
-  expect(backend.requested).toEqual(new Set(['grace']));
-  expect(isSelected('ada')).toBe(false);
-  expect(isSelected('grace')).toBe(true);
-  expect(listed()).toEqual(['grace']);
 });

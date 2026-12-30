@@ -5,39 +5,8 @@ import { useState } from 'react';
 import { ArtifactViewer } from '~/web/artifacts/ArtifactViewer';
 import { ProjectList } from '~/web/chats/projects/ProjectList';
 import { DeployView } from '~/web/deploy/DeployView';
-import { JiraStack } from '~/web/jira/JiraStack';
 import '~/web/chats/assets/chat.css';
 import '~/web/runs/assets/toolbar.css';
-
-const JiraFixture = () => {
-  const [action, setAction] = useState('');
-
-  return (
-    <>
-      <output>{action}</output>
-      <JiraStack
-        column={{
-          title: 'In Progress',
-          lanes: [{ id: '2', name: 'In Progress', column: 'In Progress' }],
-        }}
-        issues={[
-          {
-            key: 'PROJ-1',
-            summary: 'Fix the menu',
-            status: 'In Progress',
-            type: 'Task',
-            priority: 'Medium',
-            updated: '2026-01-01T00:00:00Z',
-          },
-        ]}
-        linked={() => false}
-        pending={false}
-        onMove={(key, status) => setAction(`${key}:${status}`)}
-        onDrag={() => {}}
-      />
-    </>
-  );
-};
 
 const DirectoryFixture = () => {
   const [directory, setDirectory] = useState('/repos/site');
@@ -102,8 +71,6 @@ export const NavigationMenuExamples = ({ mode }: NavigationMenuExamplesProps) =>
       />
     );
   }
-
-  if (mode === 'jira') return <JiraFixture />;
 
   if (mode === 'folders') return <DirectoryFixture />;
 

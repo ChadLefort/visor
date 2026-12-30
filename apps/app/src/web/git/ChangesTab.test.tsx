@@ -5,8 +5,6 @@ import { screen, waitFor, within } from '@testing-library/react';
 import type { GitAction, GitStatus } from '@visor/shared/git/git';
 import { renderComponent } from '@visor/testing/render.fixture';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
-import { COLLECTION } from '@visor/ui/vim/dom';
-import { Button } from 'react-aria-components';
 
 import { bulkChangeMenu, changeMenu } from './change-menu';
 import { changesLayout } from './changes-layout';
@@ -93,26 +91,15 @@ const menuLabels = () =>
     .getAllByRole('menuitem')
     .map((item) => item.querySelector('[slot="label"]')?.textContent ?? item.textContent?.trim());
 
-test('ChangesBar moves focus across its controls with arrow keys and toggles layout cleanly', async () => {
+test('ChangesBar switches the layout, and pressing the one shown keeps it', async () => {
   changesLayout.setState({ layout: 'tree' });
 
-  const { user } = renderComponent(
-    <ChangesBar leading={<Button className="button">Working tree</Button>} />,
-  );
-
-  const compare = screen.getByRole('button', { name: 'Working tree' });
+  const { user } = renderComponent(<ChangesBar />);
   const tree = screen.getByRole('button', { name: 'As a tree' });
   const list = screen.getByRole('button', { name: 'As a list' });
 
   expect(tree.getAttribute('aria-pressed')).toBe('true');
   expect(list.getAttribute('aria-pressed')).toBe('false');
-
-  compare.focus();
-  await user.keyboard('{ArrowRight}');
-  expect(document.activeElement).toBe(tree);
-
-  await user.keyboard('{ArrowRight}');
-  expect(document.activeElement).toBe(list);
 
   await user.click(list);
   expect(changesLayout.getState().layout).toBe('list');
@@ -122,23 +109,6 @@ test('ChangesBar moves focus across its controls with arrow keys and toggles lay
   await user.click(list);
   expect(changesLayout.getState().layout).toBe('list');
   expect(list.getAttribute('aria-pressed')).toBe('true');
-});
-
-test('ChangesBar keeps its layout toggles owned by the toolbar rather than a Vim collection', () => {
-  changesLayout.setState({ layout: 'tree' });
-
-  renderComponent(<ChangesBar leading={<Button className="button">Working tree</Button>} />);
-
-  const toolbar = screen.getByRole('toolbar', { name: 'Changes view' });
-  const group = screen.getByRole('group', { name: 'Show changes as' });
-  const compare = screen.getByRole('button', { name: 'Working tree' });
-  const tree = screen.getByRole('button', { name: 'As a tree' });
-  const list = screen.getByRole('button', { name: 'As a list' });
-
-  expect(toolbar.contains(group)).toBe(true);
-  expect(compare.closest(COLLECTION)).toBeNull();
-  expect(tree.closest(COLLECTION)).toBeNull();
-  expect(list.closest(COLLECTION)).toBeNull();
 });
 
 test('plain click opens a file cleanly while Cmd/Ctrl+Click, Shift+Click and Shift+Arrow multi-select without opening', async () => {

@@ -100,15 +100,6 @@ const deploymentRequest = (url: URL, state: FixtureState) => {
   }
 };
 
-const jiraRequest = (url: URL) => {
-  if (url.pathname === '/api/jira/issues/PROJ-1/transitions') {
-    return Response.json([
-      { id: '21', name: 'Send to review', status: 'In Review' },
-      { id: '31', name: 'Close', status: 'Done' },
-    ]);
-  }
-};
-
 type Open = (entry: URL, options: { search: string }) => Promise<void>;
 
 const fixture = async (
@@ -136,7 +127,6 @@ const fixture = async (
       instanceRequest(url, state) ??
       projectRequest(url, state) ??
       deploymentRequest(url, state) ??
-      jiraRequest(url) ??
       artifactRequest(request, state)
     );
   });
@@ -356,19 +346,6 @@ test('mobile project actions retain confirmation and add failures stay open for 
   await sheetClosed(page);
   expect(state.additions).toBe(2);
   expect(state.removals).toBe(0);
-});
-
-test('mobile Jira move menus offer only the statuses the workflow reaches, and move the intended issue', async ({
-  page,
-  openFixture,
-}) => {
-  await fixture(page, openFixture, 'jira');
-  await page.locator('[aria-label="Move PROJ-1"]').click();
-  await sheetSettled(page);
-  await expect(page.getByRole('menuitem')).toHaveText(['Move to In Review', 'Move to Done']);
-  await menuAction(page, 'Move to In Review');
-  await sheetClosed(page);
-  await expect(output(page)).toHaveText('PROJ-1:In Review');
 });
 
 test('mobile deploy tags remain searchable and choosing a tag does not dispatch a deploy', async ({

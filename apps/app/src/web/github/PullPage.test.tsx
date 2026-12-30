@@ -160,16 +160,19 @@ const githubPanel = () => {
   };
 };
 
-it('the header copies the pull request number and link', async () => {
-  const github = githubPanel();
-
-  const { user } = await renderWebComponent(<Outlet />, {
+const openPull = (github: ReturnType<typeof githubPanel>, queryClient = pullReadyClient()) =>
+  renderWebComponent(<Outlet />, {
     dashboard: null,
-    queryClient: pullReadyClient(),
+    queryClient,
     route: PULL_READY_PATH,
     routes: pullReadyRoutes,
     handleRequest: github.handleRequest,
   });
+
+it('the header copies the pull request number and link', async () => {
+  const github = githubPanel();
+
+  const { user } = await openPull(github);
 
   await user.click(await screen.findByRole('button', { name: 'Copy pull request number' }));
   await screen.findByRole('button', { name: 'Copied' });
@@ -185,13 +188,7 @@ it('the GitHub link opens a new page and refreshes local PR data', async () => {
   const github = githubPanel();
   const queryClient = pullReadyClient();
 
-  await renderWebComponent(<Outlet />, {
-    dashboard: null,
-    queryClient,
-    route: PULL_READY_PATH,
-    routes: pullReadyRoutes,
-    handleRequest: github.handleRequest,
-  });
+  await openPull(github, queryClient);
 
   await screen.findByRole('heading', { name: /Original pull title/ });
 
@@ -225,13 +222,7 @@ it('the GitHub link opens a new page and refreshes local PR data', async () => {
 it('an outdated review thread resolves from the conversation', async () => {
   const github = githubPanel();
 
-  const { user } = await renderWebComponent(<Outlet />, {
-    dashboard: null,
-    queryClient: pullReadyClient(),
-    route: PULL_READY_PATH,
-    routes: pullReadyRoutes,
-    handleRequest: github.handleRequest,
-  });
+  const { user } = await openPull(github);
 
   const thread = (await screen.findByText('src/table.tsx:93')).closest('article');
 
@@ -257,13 +248,7 @@ it('asks for the pull request, its diff and the viewed files at once', async () 
 
   github.hold(answers.promise);
 
-  const opened = renderWebComponent(<Outlet />, {
-    dashboard: null,
-    queryClient: pullReadyClient(),
-    route: PULL_READY_PATH,
-    routes: pullReadyRoutes,
-    handleRequest: github.handleRequest,
-  });
+  const opened = openPull(github);
 
   await waitFor(() => expect(github.asked.toSorted()).toEqual(['', '/diff', '/viewed']));
   answers.resolve();
@@ -276,13 +261,7 @@ it('reads the diff again for a push or a refresh, not for a comment', async () =
   const queryClient = pullReadyClient();
   const diffs = () => github.asked.filter((path) => path === '/diff').length;
 
-  const { user } = await renderWebComponent(<Outlet />, {
-    dashboard: null,
-    queryClient,
-    route: PULL_READY_PATH,
-    routes: pullReadyRoutes,
-    handleRequest: github.handleRequest,
-  });
+  const { user } = await openPull(github, queryClient);
 
   const again = async () => {
     await github.comment();
