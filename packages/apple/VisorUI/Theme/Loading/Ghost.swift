@@ -222,9 +222,9 @@ private struct Ghost: ViewModifier {
         guard !still, window.visible else { return }
 
         // oxlint-disable-next-line visor/comments -- SwiftUI never ends a repeatForever whose view left a lazy stack, so each breath is an animation of its own
-        var next = ContinuousClock.now + Self.wait * wave
+        var next = SuspendingClock.now + Self.wait * wave
 
-        while (try? await Task.sleep(until: next)) != nil {
+        while (try? await Task.sleep(until: next, clock: .suspending)) != nil {
           withAnimation(.easeInOut(duration: Self.breath)) { bright.toggle() }
           next += .seconds(Self.breath)
         }
