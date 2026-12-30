@@ -13,31 +13,10 @@ public struct ReportingTarget: Codable, Sendable, Equatable {
 public enum ReportingApp: Sendable { case ios, mac }
 
 public struct ErrorReportsStatus: Decodable, Sendable, Equatable {
-  public enum State: OpenEnum, Sendable, Hashable {
-    case unavailable, blocked, off, on
-    case unknown(String)
+  public enum State: String, OpenEnum, Sendable {
+    case unavailable, blocked, off, on, unknown
 
-    public init?(rawValue: String) {
-      switch rawValue {
-      case "unavailable": self = .unavailable
-      case "blocked": self = .blocked
-      case "off": self = .off
-      case "on": self = .on
-      default: return nil
-      }
-    }
-
-    public init(unknown: String) { self = .unknown(unknown) }
-
-    public var rawValue: String {
-      switch self {
-      case .unavailable: "unavailable"
-      case .blocked: "blocked"
-      case .off: "off"
-      case .on: "on"
-      case .unknown(let raw): raw
-      }
-    }
+    public init(unknown _: String) { self = .unknown }
   }
 
   public static var offVariables: [String] { Contract.shared.errorReportingOffVariables }

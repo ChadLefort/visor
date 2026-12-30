@@ -49,7 +49,6 @@ struct TerminalContract: Decodable, Sendable {
 
   let limits: [String: Limit]
   let rexActions: [String]
-  let rexStatuses: [String]
   let rexShellPrograms: [String]
   let agentMarks: [AgentMark]
   let chatHarnesses: [String]
@@ -60,11 +59,6 @@ struct TerminalContract: Decodable, Sendable {
   let chatCompactCommand: String
   let chatLimits: TerminalChatLimits
   let chatEvents: TerminalChatEventNames
-  let chatAgentStates: [String]
-  let chatInterrupts: [String]
-  let chatKeys: [String]
-  let chatStates: [String]
-  let chatSubmitModes: [String]
 
   struct AgentMark: Decodable, Sendable {
     let command: String

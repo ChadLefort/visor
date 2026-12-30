@@ -158,8 +158,8 @@ private func raw() throws -> JSONValue { try sharedFixture(fixturePath) }
   let refused = try JSONDecoder().decode(
     GitActionResult.self, from: Data(#"{"outcome":"refused","reason":"policy","message":"Blocked."}"#.utf8))
 
-  #expect(pill.kind == .unknown("stash"))
-  #expect(refused == .refused(reason: .unknown("policy"), message: "Blocked."))
+  #expect(pill.kind == .unknown)
+  #expect(refused == .refused(reason: .unknown, message: "Blocked."))
 }
 
 @Test func encodesAndDecodesCommitMessageWireTypes() throws {

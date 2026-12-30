@@ -336,10 +336,7 @@ func frameLongDay(_ date: Date) -> String {
 }
 
 func frameRowTime(_ iso: String) -> String {
-  let withFraction = ISO8601DateFormatter()
-  withFraction.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-  let date = withFraction.date(from: iso) ?? ISO8601DateFormatter().date(from: iso)
-  guard let date else { return "" }
+  guard let date = ISO8601.date(iso) else { return "" }
 
   let formatter = DateFormatter()
   formatter.locale = Locale(identifier: "en_US")

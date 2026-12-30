@@ -743,6 +743,23 @@ const wireValues = () => ({
   botMarks: BOT_MARK_STATES,
   botKinds: BOT_KINDS,
   pairingStates: PAIRING_STATES,
+  needKinds: NEED_ROW_KINDS,
+  needMarks: NEED_MARKS,
+  calendarIcons: CALENDAR_ICONS,
+  serverStatuses: ServerStatusSchema.options,
+  containerHealths: CONTAINER_HEALTHS,
+  vmNetworks: VmNetworkSchema.options,
+  vmActions: VM_ACTIONS,
+  workflowModes: SETTINGS.workflowDefaultMode.schema.options,
+  reviewerStates: GithubReviewerSchema.shape.state.options,
+  twoFactorMethods: TWO_FACTOR_METHODS,
+  oidcPresetIds: OIDC_PRESET_IDS,
+  rexStatuses: REX_STATUSES,
+  chatAgentStates: TerminalChatAgentStateSchema.options,
+  chatInterrupts: TerminalChatInterruptSchema.options,
+  chatKeys: TerminalChatKeySchema.options,
+  chatStates: TerminalChatStateSchema.options,
+  chatSubmitModes: TerminalChatQuestionSubmitModeSchema.options,
 });
 
 // oxlint-disable-next-line visor/comments -- Swift's Regex takes case-insensitive and multiline flags inline
@@ -943,8 +960,6 @@ const railPlaces = () =>
 const serversContract = () => ({
   serverRanges: SERVER_RANGES,
   serverOverviewRanges: OVERVIEW_RANGES,
-  serverStatuses: ServerStatusSchema.options,
-  containerHealths: CONTAINER_HEALTHS,
   beszel: {
     warnPercent: DISK_WARN_PERCENT,
     fullPercent: DISK_FULL_PERCENT,
@@ -1016,7 +1031,6 @@ const tools = () =>
 const terminalContract = () => ({
   limits: TERMINAL_LIMITS,
   rexActions: rexActions(),
-  rexStatuses: REX_STATUSES,
   rexShellPrograms: REX_SHELL_PROGRAMS,
   agentMarks: AGENT_CLIS.map(({ command, mark }) => ({ command, mark })),
   chatHarnesses: CHAT_HARNESS_IDS,
@@ -1032,11 +1046,6 @@ const terminalContract = () => ({
   chatCompactCommand: COMPACT_COMMAND,
   chatLimits: TERMINAL_CHAT_LIMITS,
   chatEvents: TERMINAL_CHAT_EVENTS,
-  chatAgentStates: TerminalChatAgentStateSchema.options,
-  chatInterrupts: TerminalChatInterruptSchema.options,
-  chatKeys: TerminalChatKeySchema.options,
-  chatStates: TerminalChatStateSchema.options,
-  chatSubmitModes: TerminalChatQuestionSubmitModeSchema.options,
   fromPalette: terminalFromPalette(),
 });
 
@@ -1061,8 +1070,6 @@ const authContract = () => ({
   totpCodeLength: TOTP_CODE_LENGTH,
   backupCodeMinLength: BACKUP_CODE_MIN_LENGTH,
   trustDeviceDays: TRUST_DEVICE_DAYS,
-  twoFactorMethods: TWO_FACTOR_METHODS,
-  oidcPresetIds: OIDC_PRESET_IDS,
   mobileSignInErrorCodes: MOBILE_SIGN_IN_ERROR_CODES,
   authEndpoints: AUTH_ENDPOINTS,
   serverApiLevel: SERVER_API_LEVEL,
@@ -1186,7 +1193,6 @@ const chatsContract = () => ({
 });
 
 const githubContract = () => ({
-  reviewerStates: GithubReviewerSchema.shape.state.options,
   pullReviews: PULL_REVIEWS,
   github: GITHUB,
   githubRepositories: GITHUB_REPOSITORIES,
@@ -1681,10 +1687,7 @@ const sentences = () => ({
 const memoryContract = () => ({ memory: MEMORY_WORDS, memoryBudgets: memoryBudgets() });
 
 const needsContract = () => ({
-  needKinds: NEED_ROW_KINDS,
-  needMarks: NEED_MARKS,
   needTones: NEEDS_YOU_TONES,
-  calendarIcons: CALENDAR_ICONS,
   calendarSources: calendarSources(),
   eventPrompt: EVENT_PROMPT,
   needActions: { ids: NEED_ACTIONS, snoozeSeconds: NEED_SNOOZE_SECONDS },
@@ -1756,8 +1759,6 @@ const promptToolsContract = () => ({
 });
 
 const vmsContract = () => ({
-  vmNetworks: VmNetworkSchema.options,
-  vmActions: [...VM_ACTIONS],
   startRuntimes: RUNTIME_LABELS,
   vms: {
     words: VM_WORDS,
@@ -1832,7 +1833,6 @@ export const iosContract = () =>
       ...chatsContract(),
       ...serversContract(),
       ...vmsContract(),
-      workflowModes: SETTINGS.workflowDefaultMode.schema.options,
       shippedWorkflows: shippedWorkflows(),
       ...planningContract(),
       jiraInterval: jiraInterval(),

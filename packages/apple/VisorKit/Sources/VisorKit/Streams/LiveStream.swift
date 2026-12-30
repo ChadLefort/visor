@@ -193,7 +193,7 @@ public final class LiveStream: Sendable {
           let delay = tries.pause()
 
           Log.stream.debug(
-            "reconnect \(path, privacy: .public) in \(Int(delay.timeInterval * 1000))ms")
+            "reconnect \(path, privacy: .public) in \(Int(delay.seconds * 1000))ms")
           await handlers.status(tries.status(retryIn: delay))
 
           let pause = Task { await wait(delay) }
@@ -301,15 +301,7 @@ private struct Tries {
   func status(retryIn delay: Duration? = nil) -> StreamStatus {
     guard let problem else { return .connecting }
 
-    return .failing(StreamTrouble(problem: problem, retry: delay.map { .now + $0.timeInterval }, heard: heard))
-  }
-}
-
-extension Duration {
-  var timeInterval: TimeInterval {
-    let (seconds, attoseconds) = components
-
-    return Double(seconds) + Double(attoseconds) / 1e18
+    return .failing(StreamTrouble(problem: problem, retry: delay.map { .now + $0.seconds }, heard: heard))
   }
 }
 

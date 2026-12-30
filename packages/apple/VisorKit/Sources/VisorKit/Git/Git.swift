@@ -63,31 +63,10 @@ public struct GitPerson: Decodable, Sendable, Hashable, Identifiable {
 }
 
 public struct GitPill: Decodable, Sendable, Hashable {
-  public enum Kind: OpenEnum, Sendable, Hashable {
-    case head, branch, remote, tag
-    case unknown(String)
+  public enum Kind: String, OpenEnum, Sendable {
+    case head, branch, remote, tag, unknown
 
-    public init?(rawValue: String) {
-      switch rawValue {
-      case "head": self = .head
-      case "branch": self = .branch
-      case "remote": self = .remote
-      case "tag": self = .tag
-      default: return nil
-      }
-    }
-
-    public init(unknown: String) { self = .unknown(unknown) }
-
-    public var rawValue: String {
-      switch self {
-      case .head: "head"
-      case .branch: "branch"
-      case .remote: "remote"
-      case .tag: "tag"
-      case .unknown(let raw): raw
-      }
-    }
+    public init(unknown _: String) { self = .unknown }
   }
 
   public let kind: Kind
@@ -343,31 +322,12 @@ public struct GitActionRequest: Encodable, Sendable {
 }
 
 public enum GitActionResult: Decodable, Sendable, Hashable {
-  public enum Refusal: OpenEnum, Sendable, Hashable {
-    case agentRunning, confirm, changed, notAllowed
-    case unknown(String)
+  public enum Refusal: String, OpenEnum, Sendable {
+    case confirm, changed, unknown
+    case agentRunning = "agent-running"
+    case notAllowed = "not-allowed"
 
-    public init?(rawValue: String) {
-      switch rawValue {
-      case "agent-running": self = .agentRunning
-      case "confirm": self = .confirm
-      case "changed": self = .changed
-      case "not-allowed": self = .notAllowed
-      default: return nil
-      }
-    }
-
-    public init(unknown: String) { self = .unknown(unknown) }
-
-    public var rawValue: String {
-      switch self {
-      case .agentRunning: "agent-running"
-      case .confirm: "confirm"
-      case .changed: "changed"
-      case .notAllowed: "not-allowed"
-      case .unknown(let raw): raw
-      }
-    }
+    public init(unknown _: String) { self = .unknown }
   }
 
   case done(message: String, undo: String?)

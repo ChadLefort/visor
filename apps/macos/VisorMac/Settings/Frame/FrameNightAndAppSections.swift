@@ -406,7 +406,7 @@ private struct FrameUpdateRow: View {
       case "failed":
         return "Couldn't install \(update.versionName): \(update.reason ?? "the frame didn't say why")."
       case "installed":
-        let when = parseFrameISO(update.at).map { " \($0.formatted(date: .abbreviated, time: .shortened))" } ?? ""
+        let when = ISO8601.date(update.at).map { " \($0.formatted(date: .abbreviated, time: .shortened))" } ?? ""
         return "Updated to \(update.versionName)\(when)."
       default: break
       }

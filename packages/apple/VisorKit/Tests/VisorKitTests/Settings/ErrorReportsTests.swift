@@ -35,6 +35,6 @@ private func staysOffWhenVisorDoesNotSayOn(_ json: String) throws {
 @Test func keepsUnknownErrorReportStatesForwardCompatible() throws {
   let future = try status(#"{"state":"something new"}"#)
 
-  #expect(future.state == .unknown("something new"))
+  #expect(future.state == .unknown)
   #expect(future.target(for: .ios) == nil)
 }

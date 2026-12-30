@@ -213,7 +213,7 @@ public final class VisorClient: Sendable {
     do {
       (data, response) = try await reaching { try await activeSession.data(for: request) }
     } catch {
-      let ms = Int(started.duration(to: .now).timeInterval * 1000)
+      let ms = Int(started.duration(to: .now).seconds * 1000)
 
       Diagnostics.recordError(
         error, category: .network, area: Log.area(forPath: path), context: "\(method) \(path) \(ms)ms")
@@ -222,7 +222,7 @@ public final class VisorClient: Sendable {
     }
 
     let (body, http) = try checked(data, response, method: method, path: path, started: started)
-    let ms = Int(started.duration(to: .now).timeInterval * 1000)
+    let ms = Int(started.duration(to: .now).seconds * 1000)
 
     Log.network.debug(
       "\(method, privacy: .public) \(path, privacy: .public) \(http.statusCode) \(ms)ms \(body.count)B")
@@ -240,7 +240,7 @@ public final class VisorClient: Sendable {
 
     guard (200..<300).contains(http.statusCode) else {
       let area = Log.area(forPath: route)
-      let ms = started.map { Int($0.duration(to: .now).timeInterval * 1000) } ?? 0
+      let ms = started.map { Int($0.duration(to: .now).seconds * 1000) } ?? 0
 
       if http.statusCode >= 500 {
         Log.network.error(

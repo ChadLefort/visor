@@ -336,7 +336,7 @@ private struct PairedFrameRow: View {
       return "Online, showing \(FrameFormatting.showingText(layout, device.showing))"
     }
 
-    if let seenAt = device.seenAt, let date = parseFrameISO(seenAt) {
+    if let seenAt = device.seenAt, let date = ISO8601.date(seenAt) {
       return "Offline, last seen \(date.formatted(date: .abbreviated, time: .shortened))"
     }
 
@@ -512,12 +512,6 @@ func frameDashboardURL(_ app: AppModel) -> URL? {
   return URL(string: FrameRules.server.pagePath, relativeTo: origin)?.absoluteURL
 }
 
-func parseFrameISO(_ iso: String) -> Date? {
-  let withFraction = ISO8601DateFormatter()
-  withFraction.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-  return withFraction.date(from: iso) ?? ISO8601DateFormatter().date(from: iso)
-}
-
 func formatShortDay(_ iso: String) -> String? {
-  parseFrameISO(iso)?.formatted(.dateTime.month(.abbreviated).day())
+  ISO8601.date(iso)?.formatted(.dateTime.month(.abbreviated).day())
 }

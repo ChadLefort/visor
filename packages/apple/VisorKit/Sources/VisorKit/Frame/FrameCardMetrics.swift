@@ -333,16 +333,7 @@ public enum FrameCardMetrics {
   }
 
   public static func sunDown(sunrise: String?, sunset: String?, now: Date = .now) -> Bool {
-    let parser = ISO8601DateFormatter()
-    parser.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-    let fallback = ISO8601DateFormatter()
-
-    func parse(_ text: String?) -> Date? {
-      guard let text else { return nil }
-      return parser.date(from: text) ?? fallback.date(from: text)
-    }
-
-    guard let rise = parse(sunrise), let set = parse(sunset) else { return false }
+    guard let rise = sunrise.flatMap(ISO8601.date), let set = sunset.flatMap(ISO8601.date) else { return false }
 
     let coming = [rise, set].filter { $0 > now }
     if coming.count == 2 { return rise < set }
@@ -359,15 +350,7 @@ public enum FrameCardMetrics {
   public static func dueLabel(due: String?, overdue: Bool, now: Date = .now) -> String? {
     if overdue { return "Overdue" }
     guard let due else { return nil }
-
-    let parts = due.split(separator: "-").compactMap { Int($0) }
-    guard parts.count == 3 else { return due }
-
-    var components = DateComponents()
-    components.year = parts[0]
-    components.month = parts[1]
-    components.day = parts[2]
-    guard let target = Calendar.current.date(from: components) else { return due }
+    guard let target = ISO8601.day(due) else { return due }
 
     let today = Calendar.current.startOfDay(for: now)
     let days = Calendar.current.dateComponents([.day], from: today, to: target).day ?? 0

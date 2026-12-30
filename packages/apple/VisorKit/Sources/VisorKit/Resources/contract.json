@@ -4364,13 +4364,6 @@
       "move-window",
       "new-agent"
     ],
-    "rexStatuses": [
-      "blocked",
-      "working",
-      "error",
-      "done",
-      "idle"
-    ],
     "rexShellPrograms": [
       "sh",
       "bash",
@@ -5073,35 +5066,6 @@
     "chatEvents": {
       "snapshot": "chat_snapshot"
     },
-    "chatAgentStates": [
-      "running",
-      "done",
-      "failed",
-      "stopped"
-    ],
-    "chatInterrupts": [
-      "escape",
-      "ctrl-c"
-    ],
-    "chatKeys": [
-      "enter",
-      "escape",
-      "ctrl-c",
-      "down",
-      "space",
-      "tab"
-    ],
-    "chatStates": [
-      "ready",
-      "waiting",
-      "unsupported",
-      "ambiguous"
-    ],
-    "chatSubmitModes": [
-      "tui-menu",
-      "tui-form",
-      "prompt"
-    ],
     "fromPalette": {
       "background": "panel",
       "foreground": "text",
@@ -5127,26 +5091,6 @@
       "brightWhite": "text"
     }
   },
-  "needKinds": [
-    "approval",
-    "question",
-    "review",
-    "event",
-    "todo",
-    "blocked",
-    "completed",
-    "other"
-  ],
-  "needMarks": [
-    "github",
-    "jira",
-    "google",
-    "home",
-    "calendar",
-    "todo",
-    "model",
-    "server"
-  ],
   "needTones": {
     "upcoming": "info",
     "due": "attention",
@@ -5160,23 +5104,6 @@
     "ready-for-qa": "accent",
     "review": "attention"
   },
-  "calendarIcons": [
-    "calendar",
-    "cake",
-    "trash",
-    "recycle",
-    "party",
-    "users",
-    "user",
-    "briefcase",
-    "school",
-    "trophy",
-    "plane",
-    "health",
-    "pet",
-    "receipt",
-    "church"
-  ],
   "calendarSources": [
     {
       "id": "pi",
@@ -5960,22 +5887,6 @@
   "totpCodeLength": 6,
   "backupCodeMinLength": 6,
   "trustDeviceDays": 30,
-  "twoFactorMethods": [
-    "totp",
-    "backup-code"
-  ],
-  "oidcPresetIds": [
-    "authentik",
-    "authelia",
-    "pocket-id",
-    "keycloak",
-    "zitadel",
-    "okta",
-    "google",
-    "github",
-    "microsoft",
-    "custom"
-  ],
   "mobileSignInErrorCodes": {
     "oidcUnavailable": "oidc_unavailable",
     "passkeyUnavailable": "passkey_unavailable",
@@ -11065,18 +10976,6 @@
     "24h",
     "1w"
   ],
-  "serverStatuses": [
-    "up",
-    "down",
-    "paused",
-    "pending"
-  ],
-  "containerHealths": [
-    "none",
-    "starting",
-    "healthy",
-    "unhealthy"
-  ],
   "beszel": {
     "warnPercent": 80,
     "fullPercent": 90,
@@ -11147,19 +11046,6 @@
     },
     "pollMs": 60000
   },
-  "vmNetworks": [
-    "internet",
-    "allowlist",
-    "none"
-  ],
-  "vmActions": [
-    "start",
-    "stop",
-    "restart",
-    "rebuild",
-    "remove",
-    "fetch"
-  ],
   "startRuntimes": {
     "host": "This computer",
     "vm": "VM"
@@ -11284,10 +11170,6 @@
     "capability": "vm-copies",
     "stoppedCode": "vm-stopped"
   },
-  "workflowModes": [
-    "manual",
-    "auto"
-  ],
   "shippedWorkflows": [
     {
       "id": "research-only",
@@ -11836,6 +11718,130 @@
       "waiting",
       "linked",
       "failed"
+    ],
+    "needKinds": [
+      "approval",
+      "question",
+      "review",
+      "event",
+      "todo",
+      "blocked",
+      "completed",
+      "other"
+    ],
+    "needMarks": [
+      "github",
+      "jira",
+      "google",
+      "home",
+      "calendar",
+      "todo",
+      "model",
+      "server"
+    ],
+    "calendarIcons": [
+      "calendar",
+      "cake",
+      "trash",
+      "recycle",
+      "party",
+      "users",
+      "user",
+      "briefcase",
+      "school",
+      "trophy",
+      "plane",
+      "health",
+      "pet",
+      "receipt",
+      "church"
+    ],
+    "serverStatuses": [
+      "up",
+      "down",
+      "paused",
+      "pending"
+    ],
+    "containerHealths": [
+      "none",
+      "starting",
+      "healthy",
+      "unhealthy"
+    ],
+    "vmNetworks": [
+      "internet",
+      "allowlist",
+      "none"
+    ],
+    "vmActions": [
+      "start",
+      "stop",
+      "restart",
+      "rebuild",
+      "remove",
+      "fetch"
+    ],
+    "workflowModes": [
+      "manual",
+      "auto"
+    ],
+    "reviewerStates": [
+      "requested",
+      "approved",
+      "changes",
+      "commented"
+    ],
+    "twoFactorMethods": [
+      "totp",
+      "backup-code"
+    ],
+    "oidcPresetIds": [
+      "authentik",
+      "authelia",
+      "pocket-id",
+      "keycloak",
+      "zitadel",
+      "okta",
+      "google",
+      "github",
+      "microsoft",
+      "custom"
+    ],
+    "rexStatuses": [
+      "blocked",
+      "working",
+      "error",
+      "done",
+      "idle"
+    ],
+    "chatAgentStates": [
+      "running",
+      "done",
+      "failed",
+      "stopped"
+    ],
+    "chatInterrupts": [
+      "escape",
+      "ctrl-c"
+    ],
+    "chatKeys": [
+      "enter",
+      "escape",
+      "ctrl-c",
+      "down",
+      "space",
+      "tab"
+    ],
+    "chatStates": [
+      "ready",
+      "waiting",
+      "unsupported",
+      "ambiguous"
+    ],
+    "chatSubmitModes": [
+      "tui-menu",
+      "tui-form",
+      "prompt"
     ]
   },
   "slashCommands": {
@@ -11925,12 +11931,6 @@
       "<!-- Each comment below has its id under its heading. Once you have dealt with one, call `resolve_comment` with that id and a short reason. -->"
     ]
   },
-  "reviewerStates": [
-    "requested",
-    "approved",
-    "changes",
-    "commented"
-  ],
   "pullReviews": {
     "required": {
       "label": "Review required",

@@ -86,57 +86,18 @@ public struct ClaudePlan: Decodable, Sendable {
   public static var shared: ClaudePlan { ModelLoginRules.server.claudeCode }
 }
 
-public enum LoginMethod: OpenEnum, Sendable, Hashable, CaseIterable {
-  case oauth, apiKey
-  case unknown(String)
+public enum LoginMethod: String, OpenEnum, Sendable, CaseIterable {
+  case oauth, unknown
+  case apiKey = "api_key"
 
-  public static let allCases: [LoginMethod] = [.oauth, .apiKey]
-
-  public init?(rawValue: String) {
-    switch rawValue {
-    case "oauth": self = .oauth
-    case "api_key": self = .apiKey
-    default: return nil
-    }
-  }
-
-  public init(unknown: String) { self = .unknown(unknown) }
-
-  public var rawValue: String {
-    switch self {
-    case .oauth: "oauth"
-    case .apiKey: "api_key"
-    case .unknown(let raw): raw
-    }
-  }
+  public init(unknown _: String) { self = .unknown }
 }
 
 public struct ModelLoginState: Decodable, Sendable, Equatable {
-  public enum Status: OpenEnum, Sendable, Hashable, CaseIterable {
-    case waiting, done, failed
-    case unknown(String)
+  public enum Status: String, OpenEnum, Sendable, CaseIterable {
+    case waiting, done, failed, unknown
 
-    public static let allCases: [Status] = [.waiting, .done, .failed]
-
-    public init?(rawValue: String) {
-      switch rawValue {
-      case "waiting": self = .waiting
-      case "done": self = .done
-      case "failed": self = .failed
-      default: return nil
-      }
-    }
-
-    public init(unknown: String) { self = .unknown(unknown) }
-
-    public var rawValue: String {
-      switch self {
-      case .waiting: "waiting"
-      case .done: "done"
-      case .failed: "failed"
-      case .unknown(let raw): raw
-      }
-    }
+    public init(unknown _: String) { self = .unknown }
   }
 
   public struct DeviceCode: Decodable, Sendable, Equatable {
@@ -183,33 +144,11 @@ public struct ModelLoginState: Decodable, Sendable, Equatable {
 }
 
 public struct LoginPrompt: Decodable, Sendable, Equatable {
-  public enum Kind: OpenEnum, Sendable, Hashable, CaseIterable {
-    case text, secret, manualCode, select
-    case unknown(String)
+  public enum Kind: String, OpenEnum, Sendable, CaseIterable {
+    case text, secret, select, unknown
+    case manualCode = "manual_code"
 
-    public static let allCases: [Kind] = [.text, .secret, .manualCode, .select]
-
-    public init?(rawValue: String) {
-      switch rawValue {
-      case "text": self = .text
-      case "secret": self = .secret
-      case "manual_code": self = .manualCode
-      case "select": self = .select
-      default: return nil
-      }
-    }
-
-    public init(unknown: String) { self = .unknown(unknown) }
-
-    public var rawValue: String {
-      switch self {
-      case .text: "text"
-      case .secret: "secret"
-      case .manualCode: "manual_code"
-      case .select: "select"
-      case .unknown(let raw): raw
-      }
-    }
+    public init(unknown _: String) { self = .unknown }
   }
 
   public struct Option: Decodable, Sendable, Hashable, Identifiable {

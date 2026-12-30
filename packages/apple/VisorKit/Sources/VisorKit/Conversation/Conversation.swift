@@ -557,60 +557,21 @@ public struct ProviderUsage: Decodable, Sendable, Hashable {
     public var needsSignIn: Bool { errorCode == .signInRequired }
   }
 
-  public enum ErrorCode: OpenEnum, Sendable, Hashable, CaseIterable {
-    case usageUnavailable, signInRequired
-    case unknown(String)
+  public enum ErrorCode: String, OpenEnum, Sendable, CaseIterable {
+    case usageUnavailable = "USAGE_UNAVAILABLE"
+    case signInRequired = "SIGN_IN_REQUIRED"
+    case unknown
 
-    public static let allCases: [ErrorCode] = [.usageUnavailable, .signInRequired]
-
-    public init?(rawValue: String) {
-      switch rawValue {
-      case "USAGE_UNAVAILABLE": self = .usageUnavailable
-      case "SIGN_IN_REQUIRED": self = .signInRequired
-      default: return nil
-      }
-    }
-
-    public init(unknown: String) { self = .unknown(unknown) }
-
-    public var rawValue: String {
-      switch self {
-      case .usageUnavailable: "USAGE_UNAVAILABLE"
-      case .signInRequired: "SIGN_IN_REQUIRED"
-      case .unknown(let raw): raw
-      }
-    }
+    public init(unknown _: String) { self = .unknown }
   }
 
-  public enum ErrorReason: OpenEnum, Sendable, Hashable, CaseIterable {
-    case network, timeout, rateLimited, providerError, needsCli
-    case unknown(String)
+  public enum ErrorReason: String, OpenEnum, Sendable, CaseIterable {
+    case network, timeout, unknown
+    case rateLimited = "rate-limited"
+    case providerError = "provider-error"
+    case needsCli = "needs-cli"
 
-    public static let allCases: [ErrorReason] = [.network, .timeout, .rateLimited, .providerError, .needsCli]
-
-    public init?(rawValue: String) {
-      switch rawValue {
-      case "network": self = .network
-      case "timeout": self = .timeout
-      case "rate-limited": self = .rateLimited
-      case "provider-error": self = .providerError
-      case "needs-cli": self = .needsCli
-      default: return nil
-      }
-    }
-
-    public init(unknown: String) { self = .unknown(unknown) }
-
-    public var rawValue: String {
-      switch self {
-      case .network: "network"
-      case .timeout: "timeout"
-      case .rateLimited: "rate-limited"
-      case .providerError: "provider-error"
-      case .needsCli: "needs-cli"
-      case .unknown(let raw): raw
-      }
-    }
+    public init(unknown _: String) { self = .unknown }
   }
 
   public struct Limit: Decodable, Sendable, Hashable, Identifiable {

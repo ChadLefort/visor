@@ -14,10 +14,7 @@ struct Contract: Decodable, Sendable {
   let media: [String: [String]]
   let events: [String]
   let terminal: TerminalContract
-  let needKinds: [String]
-  let needMarks: [String]
   let needTones: [String: String]
-  let calendarIcons: [String]
   let calendarSources: [CalendarSourceRule]
   let eventPrompt: EventPrompt
   let needActions: NeedActions
@@ -60,8 +57,6 @@ struct Contract: Decodable, Sendable {
   let totpCodeLength: Int
   let backupCodeMinLength: Int
   let trustDeviceDays: Int
-  let twoFactorMethods: [String]
-  let oidcPresetIds: [String]
   let mobileSignInErrorCodes: MobileSignInErrorCodes
   let authEndpoints: AuthEndpoints
   let serverApiLevel: Int
@@ -98,11 +93,7 @@ struct Contract: Decodable, Sendable {
   let stageColors: [String: String]
   let runs: RunWords
   let removal: RemovalWords.Words
-  let serverStatuses: [String]
-  let containerHealths: [String]
   let beszel: ServerText.Rules
-  let vmNetworks: [String]
-  let vmActions: [String]
   let startRuntimes: [String: String]
   let vms: VmRules
   let ticketKinds: [String: TicketKindRules]
@@ -115,7 +106,6 @@ struct Contract: Decodable, Sendable {
   let connectors: [String: Connector.Words]
   let bot: BotRules
   let sentences: Sentences
-  let workflowModes: [String]
   let shippedWorkflows: [JSONValue]
   let crons: CronLimits
   let reminders: ReminderChoices
@@ -131,7 +121,6 @@ struct Contract: Decodable, Sendable {
   let wireValues: [String: [String]]
   let slashCommands: [String: SlashCommandWords]
   let skillCommand: String
-  let reviewerStates: [String]
   let pullReviews: [String: PullReview.Badge]
   let github: GithubContract
   let githubRepositories: [String]

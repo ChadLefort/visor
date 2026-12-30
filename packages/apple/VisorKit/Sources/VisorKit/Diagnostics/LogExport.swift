@@ -50,10 +50,6 @@ public enum LogExport {
     metadata: [String: String] = [:]
   ) -> String {
     let kept = filter(entries, subsystem: subsystem)
-    let iso = ISO8601DateFormatter()
-
-    iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-
     var lines: [String] = [
       "Visor Diagnostics",
       "Subsystem: \(subsystem)",
@@ -68,7 +64,7 @@ public enum LogExport {
     lines.append("")
 
     for entry in kept {
-      let time = iso.string(from: entry.date)
+      let time = ISO8601.string(entry.date)
 
       lines.append("[\(time)] [\(entry.level.rawValue)] [\(entry.category)] \(entry.message)")
     }

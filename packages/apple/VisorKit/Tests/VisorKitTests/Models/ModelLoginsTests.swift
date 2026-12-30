@@ -111,9 +111,9 @@ private struct ImplicitCase: Decodable {
   let newer = try state(
     #"{"provider":"anthropic","method":"passkey","status":"verifying","prompt":{"type":"qr","message":"Scan this"}}"#)
 
-  #expect(newer.method == .unknown("passkey"))
-  #expect(newer.status == .unknown("verifying"))
-  #expect(newer.prompt?.kind == .unknown("qr"))
+  #expect(newer.method == .unknown)
+  #expect(newer.status == .unknown)
+  #expect(newer.prompt?.kind == .unknown)
 }
 
 @Test func opensSafariOnlyForARedirectToTheMac() throws {

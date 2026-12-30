@@ -9,7 +9,6 @@ import Testing
   #expect(Contract.shared.media["video"]?.contains("mp4") == true)
   #expect(!Contract.shared.siteTicketParam.isEmpty)
   #expect(!Contract.shared.sessionCookieSuffix.isEmpty)
-  #expect(!Contract.shared.oidcPresetIds.isEmpty)
   #expect(Contract.shared.eventStream.staleMs > 0)
   #expect(Contract.shared.eventStream.backoffFirstMs > 0)
   #expect(Contract.shared.eventStream.backoffMaxMs >= Contract.shared.eventStream.backoffFirstMs)
@@ -50,15 +49,7 @@ import Testing
   #expect(Set(PageBackground.allCases.map(\.rawValue)) == Set(Contract.shared.backgrounds.keys))
 }
 
-@Test func theNeedKindsAreTheServers() {
-  #expect(NeedKind.allCases.map(\.rawValue) == Contract.shared.needKinds)
-  #expect(NeedMark.allCases.map(\.rawValue) == Contract.shared.needMarks)
-  #expect(CalendarIcon.allCases.map(\.rawValue) == Contract.shared.calendarIcons)
-}
-
 @Test func theVocabulariesTheAppBranchesOnAreTheServers() {
-  #expect(ServerStatus.allCases.map(\.rawValue) == Contract.shared.serverStatuses)
-  #expect(ContainerHealth.allCases.map(\.rawValue) == Contract.shared.containerHealths)
   for health in ContainerHealth.allCases {
     #expect(Contract.shared.beszel.containerHealthText[health.rawValue] != nil, "\(health)")
   }
@@ -66,22 +57,10 @@ import Testing
   #expect(Set(ServerRanges.overview).isSubset(of: Set(ServerRanges.all)))
   for range in ServerRanges.all { #expect(Contract.shared.beszel.rangeSpans[range] != nil, "\(range)") }
   #expect(Set(WorkspaceRuntime.allCases.map(\.rawValue)) == Set(Contract.shared.startRuntimes.keys))
-  #expect(VmNetwork.allCases.map(\.rawValue) == Contract.shared.vmNetworks)
-  #expect(VmAction.allCases.map(\.rawValue) == Contract.shared.vmActions)
-  #expect(Set(WorkflowMode.allCases.map(\.rawValue)) == Set(Contract.shared.workflowModes))
   #expect(Set(GithubCheckState.allCases.map(\.rawValue)) == Set(Contract.shared.checkStates.keys))
-  #expect(ReviewerState.allCases.map(\.rawValue) == Contract.shared.reviewerStates)
-  #expect(TwoFactorMethod.allCases.map(\.rawValue) == Contract.shared.twoFactorMethods)
-  #expect(OidcPreset.allCases.map(\.rawValue) == Contract.shared.oidcPresetIds)
-  #expect(TerminalChatAgentState.allCases.map(\.rawValue) == Contract.shared.terminal.chatAgentStates)
-  #expect(TerminalChatInterrupt.allCases.map(\.rawValue) == Contract.shared.terminal.chatInterrupts)
-  #expect(Set(TerminalChatKey.allCases.map(\.rawValue)) == Set(Contract.shared.terminal.chatKeys))
-  #expect(TerminalChatState.allCases.map(\.rawValue) == Contract.shared.terminal.chatStates)
-  #expect(TerminalChatQuestionSubmitMode.allCases.map(\.rawValue) == Contract.shared.terminal.chatSubmitModes)
   #expect(Set(TicketKind.allCases.map(\.rawValue)) == Set(Contract.shared.ticketKinds.keys))
   #expect(rawValues(of: CouncilMember.Role.self, but: .other) == Set(Contract.shared.council.headings.keys))
   #expect(rawValues(of: CouncilMember.State.self, but: .other) == Set(Contract.shared.council.states.keys))
-  #expect(Set(RexStatus.allCases.map(\.rawValue)) == Set(Contract.shared.terminal.rexStatuses))
 }
 
 func rawValues<Value>(of _: Value.Type, but fallback: Value? = nil) -> Set<String>
@@ -99,11 +78,11 @@ where Value: CaseIterable & RawRepresentable & Equatable, Value.RawValue == Stri
     "memoryKinds": rawValues(of: MemorySummary.Kind.self, but: .other),
     "memoryVerdicts": rawValues(of: MemoryEntry.Verdict.self, but: .other),
     "gitSegmentHalves": rawValues(of: GitSegment.Half.self, but: .unknown),
-    "loginMethods": rawValues(of: LoginMethod.self),
-    "loginStatuses": rawValues(of: ModelLoginState.Status.self),
-    "loginPrompts": rawValues(of: LoginPrompt.Kind.self),
-    "usageErrorCodes": rawValues(of: ProviderUsage.ErrorCode.self),
-    "usageErrorReasons": rawValues(of: ProviderUsage.ErrorReason.self),
+    "loginMethods": rawValues(of: LoginMethod.self, but: .unknown),
+    "loginStatuses": rawValues(of: ModelLoginState.Status.self, but: .unknown),
+    "loginPrompts": rawValues(of: LoginPrompt.Kind.self, but: .unknown),
+    "usageErrorCodes": rawValues(of: ProviderUsage.ErrorCode.self, but: .unknown),
+    "usageErrorReasons": rawValues(of: ProviderUsage.ErrorReason.self, but: .unknown),
     "mcpServerStatuses": rawValues(of: McpServer.Status.self, but: .unknown),
     "skillStatuses": rawValues(of: SkillCheck.Status.self, but: .unknown),
     "workspaceModes": rawValues(of: WorkspaceMode.self),
@@ -112,6 +91,23 @@ where Value: CaseIterable & RawRepresentable & Equatable, Value.RawValue == Stri
     "botMarks": rawValues(of: BotMark.State.self, but: .unknown),
     "botKinds": rawValues(of: BotOverview.Kind.self, but: .unknown),
     "pairingStates": rawValues(of: PairingSide.State.self),
+    "needKinds": rawValues(of: NeedKind.self),
+    "needMarks": rawValues(of: NeedMark.self),
+    "calendarIcons": rawValues(of: CalendarIcon.self),
+    "serverStatuses": rawValues(of: ServerStatus.self),
+    "containerHealths": rawValues(of: ContainerHealth.self),
+    "vmNetworks": rawValues(of: VmNetwork.self),
+    "vmActions": rawValues(of: VmAction.self),
+    "workflowModes": rawValues(of: WorkflowMode.self),
+    "reviewerStates": rawValues(of: ReviewerState.self),
+    "twoFactorMethods": rawValues(of: TwoFactorMethod.self),
+    "oidcPresetIds": rawValues(of: OidcPreset.self),
+    "rexStatuses": rawValues(of: RexStatus.self),
+    "chatAgentStates": rawValues(of: TerminalChatAgentState.self),
+    "chatInterrupts": rawValues(of: TerminalChatInterrupt.self),
+    "chatKeys": rawValues(of: TerminalChatKey.self),
+    "chatStates": rawValues(of: TerminalChatState.self),
+    "chatSubmitModes": rawValues(of: TerminalChatQuestionSubmitMode.self),
   ]
 
   for (name, values) in read {

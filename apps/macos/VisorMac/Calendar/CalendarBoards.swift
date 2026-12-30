@@ -257,17 +257,13 @@ struct WeekBoard: View {
 
 extension GhostSamples {
   fileprivate static func week(_ days: [Date]) -> CalendarDays {
-    let stamp = ISO8601DateFormatter()
-
-    stamp.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-
     let events = days.enumerated().filter { !Calendar.current.isDateInWeekend($0.element) }.flatMap { index, day in
       [9 + index % 3, 13 + index % 4].prefix(index.isMultiple(of: 2) ? 2 : 1).map { hour in
         let start = Calendar.current.date(byAdding: .hour, value: hour, to: day) ?? day
         let end = start.addingTimeInterval(3600)
 
         return
-          #"{"id":"ghost-\#(index)-\#(hour)","title":"\#(line(index + hour))","body":"","location":"Office","time":{"kind":"timed","start":"\#(stamp.string(from: start))","end":"\#(stamp.string(from: end))"},"revision":1}"#
+          #"{"id":"ghost-\#(index)-\#(hour)","title":"\#(line(index + hour))","body":"","location":"Office","time":{"kind":"timed","start":"\#(ISO8601.string(start))","end":"\#(ISO8601.string(end))"},"revision":1}"#
       }
     }
 
