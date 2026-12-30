@@ -337,44 +337,21 @@ private struct LiveParser {
   }
 
   private mutating func parseInlineCode(from start: Int, end: Int) -> Int? {
-    var tickCount = 0
+    let (ticks, close) = closingTicks(from: start, end: end)
 
-    while start + tickCount < end, source.character(at: start + tickCount) == 0x60 {
-      tickCount += 1
+    guard let close else { return nil }
+
+    let content = NSRange(location: start + ticks, length: close - (start + ticks))
+
+    if content.length > 0 {
+      inlineSpans.append(
+        MarkdownLiveDocument.InlineSpan(
+          kind: .code, fullRange: NSRange(location: start, length: (close + ticks) - start),
+          openMark: NSRange(location: start, length: ticks), contentRange: content,
+          closeMark: NSRange(location: close, length: ticks)))
     }
 
-    var search = start + tickCount
-
-    while search < end {
-      if source.character(at: search) == 0x60 {
-        var run = 0
-
-        while search + run < end, source.character(at: search + run) == 0x60 {
-          run += 1
-        }
-
-        if run == tickCount {
-          let openMark = NSRange(location: start, length: tickCount)
-          let content = NSRange(location: start + tickCount, length: search - (start + tickCount))
-          let closeMark = NSRange(location: search, length: tickCount)
-          let full = NSRange(location: start, length: (search + tickCount) - start)
-
-          if content.length > 0 {
-            inlineSpans.append(
-              MarkdownLiveDocument.InlineSpan(
-                kind: .code, fullRange: full, openMark: openMark, contentRange: content, closeMark: closeMark))
-          }
-
-          return search + tickCount
-        }
-
-        search += run
-      } else {
-        search += 1
-      }
-    }
-
-    return nil
+    return close + ticks
   }
 
   private mutating func parseLink(from start: Int, end: Int) -> Int? {
@@ -560,27 +537,32 @@ private struct LiveParser {
   }
 
   private func skipInlineCode(from start: Int, end: Int) -> Int {
-    var ticks = 0
+    let (ticks, close) = closingTicks(from: start, end: end)
 
-    while start + ticks < end, source.character(at: start + ticks) == 0x60 { ticks += 1 }
+    return (close ?? start) + ticks
+  }
 
+  private func closingTicks(from start: Int, end: Int) -> (ticks: Int, close: Int?) {
+    func run(at index: Int) -> Int {
+      var count = 0
+
+      while index + count < end, source.character(at: index + count) == 0x60 { count += 1 }
+
+      return count
+    }
+
+    let ticks = run(at: start)
     var search = start + ticks
 
     while search < end {
-      if source.character(at: search) == 0x60 {
-        var run = 0
+      let found = run(at: search)
 
-        while search + run < end, source.character(at: search + run) == 0x60 { run += 1 }
+      if found == ticks { return (ticks, search) }
 
-        if run == ticks { return search + run }
-
-        search += run
-      } else {
-        search += 1
-      }
+      search += max(found, 1)
     }
 
-    return start + ticks
+    return (ticks, nil)
   }
 
   private func isSpaceUnit(_ unit: unichar) -> Bool {

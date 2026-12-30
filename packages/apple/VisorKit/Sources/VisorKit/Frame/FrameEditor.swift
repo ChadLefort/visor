@@ -15,18 +15,6 @@ public struct FrameOffset: Sendable, Equatable {
   }
 }
 
-public struct FrameRoomChip: Sendable, Equatable, Identifiable {
-  public let id: String
-  public let name: String
-  public let icon: String?
-
-  public init(id: String, name: String, icon: String? = nil) {
-    self.id = id
-    self.name = name
-    self.icon = icon
-  }
-}
-
 public enum FrameEditor {
   public static let idleScreen = "idle"
   public static let nightScreen = "night"
@@ -144,23 +132,16 @@ public enum FrameEditor {
 
     for card in cards {
       let size = FrameCardSize(w: min(card.w, columns), h: min(card.h, rows))
-      let lastIndex = pages.count - 1
+      let spot = findSpot(pages[pages.count - 1], size: size, top: top, columns: columns, rows: top + rows)
 
-      if let spot = findSpot(pages[lastIndex], size: size, top: top, columns: columns, rows: top + rows) {
-        var placed = card
-        placed.x = spot.x
-        placed.y = spot.y
-        placed.w = size.w
-        placed.h = size.h
-        pages[lastIndex].append(placed)
-      } else {
-        var placed = card
-        placed.x = 0
-        placed.y = top
-        placed.w = size.w
-        placed.h = size.h
-        pages.append([placed])
-      }
+      if spot == nil { pages.append([]) }
+
+      var placed = card
+      placed.x = spot?.x ?? 0
+      placed.y = spot?.y ?? top
+      placed.w = size.w
+      placed.h = size.h
+      pages[pages.count - 1].append(placed)
     }
 
     return pages
@@ -185,18 +166,25 @@ public enum FrameEditor {
   public static func withCards(
     _ layout: FrameLayout, screen: String, cards: [FrameCard], page: Int = 0
   ) -> FrameLayout {
-    var next = layout
-
     if screen == idleScreen {
+      var next = layout
+
       next.idle = cards
+
       return next
     }
 
-    for index in next.tabs.indices where next.tabs[index].id == screen {
-      if next.tabs[index].pages.indices.contains(page) {
-        next.tabs[index].pages[page].cards = cards
-      }
+    return editing(layout, tab: screen) { tab in
+      if tab.pages.indices.contains(page) { tab.pages[page].cards = cards }
     }
+  }
+
+  private static func editing(
+    _ layout: FrameLayout, tab id: String, _ change: (inout FrameScreen) -> Void
+  ) -> FrameLayout {
+    var next = layout
+
+    for index in next.tabs.indices where next.tabs[index].id == id { change(&next.tabs[index]) }
 
     return next
   }
@@ -210,38 +198,21 @@ public enum FrameEditor {
   }
 
   public static func addPage(_ layout: FrameLayout, screen: String) -> FrameLayout {
-    var next = layout
-
-    for index in next.tabs.indices where next.tabs[index].id == screen {
-      if next.tabs[index].pages.count < FrameRules.server.limits.pages {
-        next.tabs[index].pages.append(FramePage())
-      }
+    editing(layout, tab: screen) { tab in
+      if tab.pages.count < FrameRules.server.limits.pages { tab.pages.append(FramePage()) }
     }
-
-    return next
   }
 
   public static func removePage(_ layout: FrameLayout, screen: String, page: Int) -> FrameLayout {
-    var next = layout
-
-    for index in next.tabs.indices where next.tabs[index].id == screen {
-      if next.tabs[index].pages.count > 1, next.tabs[index].pages.indices.contains(page) {
-        next.tabs[index].pages.remove(at: page)
-      }
+    editing(layout, tab: screen) { tab in
+      if tab.pages.count > 1, tab.pages.indices.contains(page) { tab.pages.remove(at: page) }
     }
-
-    return next
   }
 
   public static func orderPages(_ layout: FrameLayout, screen: String, order: [Int]) -> FrameLayout {
-    var next = layout
-
-    for index in next.tabs.indices where next.tabs[index].id == screen {
-      let current = next.tabs[index].pages
-      next.tabs[index].pages = order.compactMap { current.indices.contains($0) ? current[$0] : nil }
+    editing(layout, tab: screen) { tab in
+      tab.pages = order.compactMap { tab.pages.indices.contains($0) ? tab.pages[$0] : nil }
     }
-
-    return next
   }
 
   public static func moveToPage(
@@ -393,7 +364,7 @@ public enum FrameEditor {
 
   public static func tabAreas(
     _ cards: [FrameCard], catalog: FrameEntityCatalog?, icons: [String: String]? = nil
-  ) -> [FrameRoomChip] {
+  ) -> [FrameArea] {
     let rooms = Set(
       cards.compactMap { card -> String? in
         guard hasRoom(card) else { return nil }
@@ -404,7 +375,7 @@ public enum FrameEditor {
     return (catalog?.areas ?? [])
       .filter { rooms.contains($0.id) }
       .map { area in
-        FrameRoomChip(id: area.id, name: area.name, icon: icons?[area.id] ?? area.icon)
+        FrameArea(id: area.id, name: area.name, icon: icons?[area.id] ?? area.icon)
       }
   }
 

@@ -11,8 +11,6 @@ public struct PaneDropIndex: Sendable {
   public let workspace: PaneWorkspace
   public let bounds: CGRect
   public let panes: [PaneID: CGRect]
-  private var alongCache: [PaneSide: PaneDrop?] = [:]
-  private var targetCache: [PaneDropTarget: PaneDrop?] = [:]
 
   public init(workspace: PaneWorkspace, bounds: CGRect) {
     self.workspace = workspace
@@ -20,7 +18,7 @@ public struct PaneDropIndex: Sendable {
     panes = workspace.maximized == nil ? workspace.frames(in: bounds).panes : [:]
   }
 
-  public mutating func find(at point: CGPoint) -> PaneDrop? {
+  public func find(at point: CGPoint) -> PaneDrop? {
     guard bounds.contains(point) else { return nil }
 
     if let maximized = workspace.maximized {
@@ -48,37 +46,21 @@ public struct PaneDropIndex: Sendable {
     return resolveBeside(pane, side, frame: frame)
   }
 
-  private mutating func resolveAlong(_ side: PaneSide) -> PaneDrop? {
-    if let cached = alongCache[side] { return cached }
-
+  private func resolveAlong(_ side: PaneSide) -> PaneDrop? {
     let probe = PaneID()
-    let resolved: PaneDrop? =
-      workspace.splittingRoot(side, new: probe, in: bounds)?.frames(in: bounds).panes[probe]
+
+    return workspace.splittingRoot(side, new: probe, in: bounds)?.frames(in: bounds).panes[probe]
       .map { PaneDrop(target: .along(side), lit: $0, full: false) }
-
-    alongCache[side] = resolved
-
-    return resolved
   }
 
-  private mutating func resolveBeside(_ pane: PaneID, _ side: PaneSide, frame: CGRect) -> PaneDrop? {
-    let key = PaneDropTarget.beside(pane, side)
-
-    if let cached = targetCache[key] { return cached }
-
+  private func resolveBeside(_ pane: PaneID, _ side: PaneSide, frame: CGRect) -> PaneDrop {
     let probe = PaneID()
-    let resolved: PaneDrop =
-      if let split = workspace.splitting(pane, side, new: probe, in: bounds)?.frames(in: bounds).panes,
-        let lit = split[probe]
-      {
-        PaneDrop(target: key, lit: lit, full: false)
-      } else {
-        PaneDrop(target: .onto(pane), lit: frame, full: workspace.panes.count >= PaneLimits.shared.panes)
-      }
 
-    targetCache[key] = resolved
+    guard let lit = workspace.splitting(pane, side, new: probe, in: bounds)?.frames(in: bounds).panes[probe] else {
+      return PaneDrop(target: .onto(pane), lit: frame, full: workspace.panes.count >= PaneLimits.shared.panes)
+    }
 
-    return resolved
+    return PaneDrop(target: .beside(pane, side), lit: lit, full: false)
   }
 }
 
@@ -91,9 +73,7 @@ public struct PaneDrop: Equatable, Sendable {
   public let full: Bool
 
   public static func find(at point: CGPoint, in workspace: PaneWorkspace, bounds: CGRect) -> PaneDrop? {
-    var index = PaneDropIndex(workspace: workspace, bounds: bounds)
-
-    return index.find(at: point)
+    PaneDropIndex(workspace: workspace, bounds: bounds).find(at: point)
   }
 
   fileprivate static func nearest(to point: CGPoint, in frame: CGRect, within reach: (Double) -> Double) -> PaneSide? {

@@ -155,44 +155,15 @@ public enum SvgPath {
     let cx = cosPhi * cxp - sinPhi * cyp + (start.x + end.x) / 2
     let cy = sinPhi * cxp + cosPhi * cyp + (start.y + end.y) / 2
 
-    func angle(_ ux: Double, _ uy: Double, _ vx: Double, _ vy: Double) -> Double {
-      let dot = ux * vx + uy * vy
-      let len = sqrt(ux * ux + uy * uy) * sqrt(vx * vx + vy * vy)
-      let clamped = min(max(len > 0 ? dot / len : 1, -1), 1)
-      let base = acos(clamped)
-      return (ux * vy - uy * vx) < 0 ? -base : base
-    }
-
-    let ux = (x1p - cxp) / rx
-    let uy = (y1p - cyp) / ry
-    let vx = (-x1p - cxp) / rx
-    let vy = (-y1p - cyp) / ry
-    let startAngle = angle(1, 0, ux, uy)
-    var delta = angle(ux, uy, vx, vy)
+    let startAngle = atan2((y1p - cyp) / ry, (x1p - cxp) / rx)
+    var delta = atan2((-y1p - cyp) / ry, (-x1p - cxp) / rx) - startAngle
 
     if !sweep && delta > 0 { delta -= 2 * .pi }
     if sweep && delta < 0 { delta += 2 * .pi }
 
-    let segments = max(1, Int(ceil(abs(delta) / (.pi / 2))))
-    let step = delta / Double(segments)
-    let alpha = (4.0 / 3.0) * tan(step / 4.0)
-
-    for index in 0..<segments {
-      let a1 = startAngle + Double(index) * step
-      let a2 = a1 + step
-      let p1 = CGPoint(x: cos(a1), y: sin(a1))
-      let p2 = CGPoint(x: cos(a2), y: sin(a2))
-      let c1Unit = CGPoint(x: p1.x - alpha * p1.y, y: p1.y + alpha * p1.x)
-      let c2Unit = CGPoint(x: p2.x + alpha * p2.y, y: p2.y - alpha * p2.x)
-
-      func mapPoint(_ unit: CGPoint) -> CGPoint {
-        let sx = unit.x * rx
-        let sy = unit.y * ry
-        return CGPoint(x: cosPhi * sx - sinPhi * sy + cx, y: sinPhi * sx + cosPhi * sy + cy)
-      }
-
-      path.addCurve(to: mapPoint(p2), control1: mapPoint(c1Unit), control2: mapPoint(c2Unit))
-    }
+    path.addRelativeArc(
+      center: .zero, radius: 1, startAngle: startAngle, delta: delta,
+      transform: CGAffineTransform(translationX: cx, y: cy).rotated(by: phi).scaledBy(x: rx, y: ry))
   }
 }
 

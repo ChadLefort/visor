@@ -42,7 +42,7 @@ struct FrameStageView<Content: View>: View {
   var tabs: [FrameStageTab]?
   var weather: FrameWeatherNow?
   var night = false
-  var chips: [FrameRoomChip] = []
+  var chips: [FrameArea] = []
   var selectedArea: String?
   var onArea: ((String?) -> Void)?
   @ViewBuilder var content: () -> Content
@@ -191,7 +191,7 @@ private struct FrameStageHeader: View {
 }
 
 private struct FrameAreaChipsBar: View {
-  let rooms: [FrameRoomChip]
+  let rooms: [FrameArea]
   let selected: String?
   let onSelect: ((String?) -> Void)?
 

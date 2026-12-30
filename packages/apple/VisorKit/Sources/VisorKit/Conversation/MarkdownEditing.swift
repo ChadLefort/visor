@@ -10,6 +10,13 @@ public struct MarkdownEdit: Equatable, Sendable {
     self.start = start
     self.end = end
   }
+
+  fileprivate var clamped: (source: NSString, start: Int, end: Int) {
+    let source = text as NSString
+    let start = min(max(start, 0), source.length)
+
+    return (source, start, min(max(end, start), source.length))
+  }
 }
 
 public enum MarkdownFormatAction: String, CaseIterable, Sendable {
@@ -67,15 +74,12 @@ public enum MarkdownEditing {
     _ edit: MarkdownEdit, before: String, after: String? = nil, placeholder: String = "text"
   ) -> MarkdownEdit {
     let close = after ?? before
-    let source = edit.text as NSString
-    let length = source.length
-    let start = min(max(edit.start, 0), length)
-    let end = min(max(edit.end, start), length)
+    let (source, start, end) = edit.clamped
     let beforeLength = (before as NSString).length
     let closeLength = (close as NSString).length
     let selected = source.substring(with: NSRange(location: start, length: end - start))
 
-    if !selected.isEmpty, start >= beforeLength, end + closeLength <= length,
+    if !selected.isEmpty, start >= beforeLength, end + closeLength <= source.length,
       source.substring(with: NSRange(location: start - beforeLength, length: beforeLength)) == before,
       source.substring(with: NSRange(location: end, length: closeLength)) == close
     {
@@ -100,10 +104,7 @@ public enum MarkdownEditing {
   }
 
   public static func prefixLines(_ edit: MarkdownEdit, prefix: (Int) -> String) -> MarkdownEdit {
-    let source = edit.text as NSString
-    let length = source.length
-    let start = min(max(edit.start, 0), length)
-    let end = min(max(edit.end, start), length)
+    let (source, start, end) = edit.clamped
     let first = lineStart(in: source, at: start)
     let last = lineEnd(in: source, at: end)
     let slice = source.substring(with: NSRange(location: first, length: last - first))
@@ -123,10 +124,7 @@ public enum MarkdownEditing {
   }
 
   public static func wrapBacktick(_ edit: MarkdownEdit) -> MarkdownEdit? {
-    let source = edit.text as NSString
-    let length = source.length
-    let start = min(max(edit.start, 0), length)
-    let end = min(max(edit.end, start), length)
+    let (source, start, end) = edit.clamped
 
     guard start < end else { return nil }
 
@@ -138,10 +136,7 @@ public enum MarkdownEditing {
   }
 
   public static func continueMarkupOnNewline(_ edit: MarkdownEdit) -> MarkdownEdit? {
-    let source = edit.text as NSString
-    let length = source.length
-    let start = min(max(edit.start, 0), length)
-    let end = min(max(edit.end, start), length)
+    let (source, start, end) = edit.clamped
 
     guard start == end, !isInsideCodeFence(edit.text, offset: start) else { return nil }
 
@@ -164,10 +159,7 @@ public enum MarkdownEditing {
   }
 
   public static func deleteMarkupBackward(_ edit: MarkdownEdit) -> MarkdownEdit? {
-    let source = edit.text as NSString
-    let length = source.length
-    let start = min(max(edit.start, 0), length)
-    let end = min(max(edit.end, start), length)
+    let (source, start, end) = edit.clamped
 
     guard start == end, !isInsideCodeFence(edit.text, offset: start) else { return nil }
 

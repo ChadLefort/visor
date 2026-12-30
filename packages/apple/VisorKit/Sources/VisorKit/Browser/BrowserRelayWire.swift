@@ -102,39 +102,28 @@ public enum BrowserRelayWire {
   }
 
   public static func encodeRawResultReply(host: UUID, requestId: String, resultJSON: Data) throws -> Data {
-    let hostJSON = try encoder.encode(host.uuidString.lowercased())
-    let idJSON = try encoder.encode(requestId)
-    let rawResult = resultJSON.isEmpty ? Data("{}".utf8) : resultJSON
-
-    var out = Data(capacity: 36 + hostJSON.count + idJSON.count + rawResult.count)
-    out.append(contentsOf: #"{"host":"#.utf8)
-    out.append(hostJSON)
-    out.append(contentsOf: #","requestId":"#.utf8)
-    out.append(idJSON)
-    out.append(contentsOf: #","result":"#.utf8)
-    out.append(rawResult)
-    out.append(contentsOf: "}".utf8)
-
-    return out
+    try raw(["host": host.uuidString.lowercased(), "requestId": requestId], "result", resultJSON)
   }
 
   public static func encodeRawEvent(
     host: UUID, sessionId: String, method: String, paramsJSON: Data
   ) throws -> Data {
-    let hostJSON = try encoder.encode(host.uuidString.lowercased())
-    let sessionJSON = try encoder.encode(sessionId)
-    let methodJSON = try encoder.encode(method)
-    let rawParams = paramsJSON.isEmpty ? Data("{}".utf8) : paramsJSON
+    try raw(["host": host.uuidString.lowercased(), "sessionId": sessionId, "method": method], "params", paramsJSON)
+  }
 
-    var out = Data(capacity: 48 + hostJSON.count + sessionJSON.count + methodJSON.count + rawParams.count)
-    out.append(contentsOf: #"{"host":"#.utf8)
-    out.append(hostJSON)
-    out.append(contentsOf: #","sessionId":"#.utf8)
-    out.append(sessionJSON)
-    out.append(contentsOf: #","method":"#.utf8)
-    out.append(methodJSON)
-    out.append(contentsOf: #","params":"#.utf8)
-    out.append(rawParams)
+  private static func raw(_ fields: KeyValuePairs<String, String>, _ name: String, _ json: Data) throws -> Data {
+    var out = Data("{".utf8)
+
+    out.reserveCapacity(json.count + 256)
+
+    for (field, value) in fields {
+      out.append(contentsOf: "\"\(field)\":".utf8)
+      out.append(try encoder.encode(value))
+      out.append(contentsOf: ",".utf8)
+    }
+
+    out.append(contentsOf: "\"\(name)\":".utf8)
+    out.append(json.isEmpty ? Data("{}".utf8) : json)
     out.append(contentsOf: "}".utf8)
 
     return out

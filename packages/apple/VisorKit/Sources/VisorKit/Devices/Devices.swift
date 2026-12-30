@@ -216,7 +216,7 @@ nonisolated public struct DeviceVideo {
 
       lengthSize = Int(payload[payload.startIndex + 4] & 3) + 1
 
-      return describe(Self.parameterFormat(sps, pps, lengthSize: lengthSize))
+      return describe(sps, pps)
     case 2, 3: return frame(payload, key: tag == 2)
     case 4:
       return CGImageSourceCreateWithData(payload as CFData, nil)
@@ -256,7 +256,7 @@ nonisolated public struct DeviceVideo {
       }
     }
 
-    if let sps, let pps { outputs += describe(Self.parameterFormat(sps, pps, lengthSize: 4)) }
+    if let sps, let pps { outputs += describe(sps, pps) }
 
     let isKey = key ?? units.contains { $0.first.map { $0 & 0x1f } == 5 }
 
@@ -265,8 +265,10 @@ nonisolated public struct DeviceVideo {
     return outputs
   }
 
-  private mutating func describe(_ next: CMVideoFormatDescription?) -> [Output] {
-    guard let next else { return [] }
+  private mutating func describe(_ sps: Data, _ pps: Data) -> [Output] {
+    guard let next = try? CMFormatDescription(h264ParameterSets: [sps, pps], nalUnitHeaderLength: lengthSize) else {
+      return []
+    }
 
     let changed = format.map { !CMFormatDescriptionEqual($0, otherFormatDescription: next) } ?? true
 
@@ -286,34 +288,19 @@ nonisolated public struct DeviceVideo {
 
     waitingForKey = false
 
-    var block: CMBlockBuffer?
-    let length = avcc.count
+    do {
+      let block = try CMBlockBuffer(length: avcc.count, flags: .assureMemoryNow)
 
-    guard
-      CMBlockBufferCreateWithMemoryBlock(
-        allocator: kCFAllocatorDefault, memoryBlock: nil, blockLength: length, blockAllocator: kCFAllocatorDefault,
-        customBlockSource: nil, offsetToData: 0, dataLength: length, flags: kCMBlockBufferAssureMemoryNowFlag,
-        blockBufferOut: &block) == noErr,
-      let block,
-      avcc.withUnsafeBytes({ bytes in
-        bytes.baseAddress.map {
-          CMBlockBufferReplaceDataBytes(with: $0, blockBuffer: block, offsetIntoDestination: 0, dataLength: length)
-        }
-      }) == noErr
-    else { return [] }
+      try avcc.withUnsafeBytes { try block.replaceDataBytes(with: $0) }
 
-    var sample: CMSampleBuffer?
-    var size = length
-
-    guard
-      CMSampleBufferCreateReady(
-        allocator: kCFAllocatorDefault, dataBuffer: block, formatDescription: format, sampleCount: 1,
-        sampleTimingEntryCount: 0, sampleTimingArray: nil, sampleSizeEntryCount: 1, sampleSizeArray: &size,
-        sampleBufferOut: &sample) == noErr,
-      let sample
-    else { return [] }
-
-    return [.frame(sample)]
+      return [
+        .frame(
+          try CMSampleBuffer(
+            dataBuffer: block, formatDescription: format, numSamples: 1, sampleTimings: [], sampleSizes: [avcc.count]))
+      ]
+    } catch {
+      return []
+    }
   }
 
   static func nalUnits(_ data: Data) -> [Data] {
@@ -367,26 +354,5 @@ nonisolated public struct DeviceVideo {
     guard index + ppsLength <= bytes.count else { return nil }
 
     return (sps, Data(bytes[index..<index + ppsLength]))
-  }
-
-  private static func parameterFormat(_ sps: Data, _ pps: Data, lengthSize: Int) -> CMVideoFormatDescription? {
-    var format: CMVideoFormatDescription?
-
-    let status = sps.withUnsafeBytes { spsBytes in
-      pps.withUnsafeBytes { ppsBytes in
-        guard let spsBase = spsBytes.bindMemory(to: UInt8.self).baseAddress,
-          let ppsBase = ppsBytes.bindMemory(to: UInt8.self).baseAddress
-        else { return OSStatus(-1) }
-
-        let pointers = [spsBase, ppsBase]
-        let sizes = [sps.count, pps.count]
-
-        return CMVideoFormatDescriptionCreateFromH264ParameterSets(
-          allocator: kCFAllocatorDefault, parameterSetCount: 2, parameterSetPointers: pointers,
-          parameterSetSizes: sizes, nalUnitHeaderLength: Int32(lengthSize), formatDescriptionOut: &format)
-      }
-    }
-
-    return status == noErr ? format : nil
   }
 }

@@ -53,23 +53,22 @@ public enum CodeTokenizer {
     var tokens: [CodeToken] = []
     var index = 0
 
+    func take(to end: Int, as role: CodeToken.Role) {
+      tokens.append(CodeToken(range: NSRange(location: index, length: end - index), role: role))
+      index = end
+    }
+
     while index < length {
       let unit = source.character(at: index)
 
       if unit == 0x23, index == 0 || isWhitespace(source.character(at: index - 1)) {
-        let end = lineEnd(in: source, from: index)
-
-        tokens.append(CodeToken(range: NSRange(location: index, length: end - index), role: .comment))
-        index = end
+        take(to: lineEnd(in: source, from: index), as: .comment)
 
         continue
       }
 
       if unit == 0x27 {
-        let end = scanQuoted(in: source, from: index, quote: 0x27, allowsEscape: false)
-
-        tokens.append(CodeToken(range: NSRange(location: index, length: end - index), role: .string))
-        index = end
+        take(to: scanQuoted(in: source, from: index, quote: 0x27, allowsEscape: false), as: .string)
 
         continue
       }
@@ -84,18 +83,14 @@ public enum CodeTokenizer {
         let end = scanBashVariable(in: source, from: index)
 
         if end > index + 1 {
-          tokens.append(CodeToken(range: NSRange(location: index, length: end - index), role: .variable))
-          index = end
+          take(to: end, as: .variable)
 
           continue
         }
       }
 
       if isDigit(unit), index == 0 || !isIdentifierPart(source.character(at: index - 1)) {
-        let end = scanNumber(in: source, from: index)
-
-        tokens.append(CodeToken(range: NSRange(location: index, length: end - index), role: .number))
-        index = end
+        take(to: scanNumber(in: source, from: index), as: .number)
 
         continue
       }
@@ -105,13 +100,13 @@ public enum CodeTokenizer {
         let word = source.substring(with: NSRange(location: index, length: end - index))
 
         if end < length, source.character(at: end) == 0x3D {
-          tokens.append(CodeToken(range: NSRange(location: index, length: end - index), role: .variable))
+          take(to: end, as: .variable)
         } else if bashControl.contains(word) {
-          tokens.append(CodeToken(range: NSRange(location: index, length: end - index), role: .controlKeyword))
+          take(to: end, as: .controlKeyword)
         } else if bashKeywords.contains(word) {
-          tokens.append(CodeToken(range: NSRange(location: index, length: end - index), role: .keyword))
+          take(to: end, as: .keyword)
         } else if bashBuiltins.contains(word) {
-          tokens.append(CodeToken(range: NSRange(location: index, length: end - index), role: .function))
+          take(to: end, as: .function)
         }
 
         index = end
@@ -218,23 +213,22 @@ public enum CodeTokenizer {
     var tokens: [CodeToken] = []
     var index = 0
 
+    func take(to end: Int, as role: CodeToken.Role) {
+      tokens.append(CodeToken(range: NSRange(location: index, length: end - index), role: role))
+      index = end
+    }
+
     while index < length {
       let unit = source.character(at: index)
 
       if unit == 0x2F, index + 1 < length, source.character(at: index + 1) == 0x2F {
-        let end = lineEnd(in: source, from: index)
-
-        tokens.append(CodeToken(range: NSRange(location: index, length: end - index), role: .comment))
-        index = end
+        take(to: lineEnd(in: source, from: index), as: .comment)
 
         continue
       }
 
       if unit == 0x2F, index + 1 < length, source.character(at: index + 1) == 0x2A {
-        let end = scanBlockComment(in: source, from: index)
-
-        tokens.append(CodeToken(range: NSRange(location: index, length: end - index), role: .comment))
-        index = end
+        take(to: scanBlockComment(in: source, from: index), as: .comment)
 
         continue
       }
@@ -242,28 +236,19 @@ public enum CodeTokenizer {
       if (hashComments && unit == 0x23)
         || (dashComments && unit == 0x2D && index + 1 < length && source.character(at: index + 1) == 0x2D)
       {
-        let end = lineEnd(in: source, from: index)
-
-        tokens.append(CodeToken(range: NSRange(location: index, length: end - index), role: .comment))
-        index = end
+        take(to: lineEnd(in: source, from: index), as: .comment)
 
         continue
       }
 
       if unit == 0x22 || unit == 0x27 || unit == 0x60 {
-        let end = scanQuoted(in: source, from: index, quote: unit, allowsEscape: true)
-
-        tokens.append(CodeToken(range: NSRange(location: index, length: end - index), role: .string))
-        index = end
+        take(to: scanQuoted(in: source, from: index, quote: unit, allowsEscape: true), as: .string)
 
         continue
       }
 
       if isDigit(unit), index == 0 || !isIdentifierPart(source.character(at: index - 1)) {
-        let end = scanNumber(in: source, from: index)
-
-        tokens.append(CodeToken(range: NSRange(location: index, length: end - index), role: .number))
-        index = end
+        take(to: scanNumber(in: source, from: index), as: .number)
 
         continue
       }
@@ -273,13 +258,13 @@ public enum CodeTokenizer {
         let word = source.substring(with: NSRange(location: index, length: end - index))
 
         if controlKeywords.contains(word) {
-          tokens.append(CodeToken(range: NSRange(location: index, length: end - index), role: .controlKeyword))
+          take(to: end, as: .controlKeyword)
         } else if definitionKeywords.contains(word) {
-          tokens.append(CodeToken(range: NSRange(location: index, length: end - index), role: .keyword))
+          take(to: end, as: .keyword)
         } else if end < length, source.character(at: end) == 0x28 {
-          tokens.append(CodeToken(range: NSRange(location: index, length: end - index), role: .function))
+          take(to: end, as: .function)
         } else if let first = word.first, first.isUppercase, word.contains(where: \.isLowercase) {
-          tokens.append(CodeToken(range: NSRange(location: index, length: end - index), role: .type))
+          take(to: end, as: .type)
         }
 
         index = end

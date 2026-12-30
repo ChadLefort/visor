@@ -14,7 +14,7 @@ struct FrameWallNow: View {
       : FrameEditor.idleScreen
     let idle = screen == FrameEditor.idleScreen
     let tab = view.layout.tabs.first { $0.id == screen }
-    let chips: [FrameRoomChip] =
+    let chips: [FrameArea] =
       if let tab, tab.areaChips {
         FrameEditor.tabAreas(FrameEditor.tabCards(tab), catalog: model.catalog, icons: view.layout.areaIcons)
       } else {

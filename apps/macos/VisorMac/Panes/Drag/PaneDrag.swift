@@ -62,7 +62,7 @@ final class PaneDrag {
     let maximized: PaneID?
     let bounds: CGRect
     let draggedPane: PaneID?
-    var index: PaneDropIndex
+    let index: PaneDropIndex
     var allowed: [PaneDropTarget: Bool] = [:]
   }
 
