@@ -33,77 +33,55 @@ const looseDots = () => {
   return json({ ...LOOSE, paths });
 };
 
+type Look = Pick<Shot, 'scale' | 'type' | 'quality'>;
+
+const JPEG: Look = { scale: 1, type: 'jpeg', quality: 92 };
+
+const shot = (html: string, size: typeof BANNER, look: Look, files = {}): Shot => ({
+  html,
+  files: { ...TEMPLATE_FONTS, ...files },
+  ...size,
+  ...look,
+});
+
 export const ASSETS: Asset[] = [
   { path: 'packages/brand/src/dither/loose-dots.json', contents: looseDots },
   { path: 'packages/brand/src/dither/still-eye.json', contents: () => json(stillEye()) },
   {
     path: 'packages/brand/media/app-store-header.png',
-    shot: () => ({
-      html: appStoreHeaderHtml(),
-      files: TEMPLATE_FONTS,
-      ...APP_STORE_HEADER,
-      scale: 2,
-      type: 'png',
-    }),
+    shot: () => shot(appStoreHeaderHtml(), APP_STORE_HEADER, { scale: 2, type: 'png' }),
   },
   {
     path: 'apps/site/src/assets/images/banner@2x.png',
-    shot: () => ({ html: bannerHtml(), files: TEMPLATE_FONTS, ...BANNER, scale: 2, type: 'png' }),
+    shot: () => shot(bannerHtml(), BANNER, { scale: 2, type: 'png' }),
   },
   {
     path: 'apps/site/public/share-card.png',
-    shot: () => ({
-      html: shareCardHtml(),
-      files: TEMPLATE_FONTS,
-      ...SHARE_CARD,
-      scale: 1,
-      type: 'png',
-    }),
+    shot: () => shot(shareCardHtml(), SHARE_CARD, { scale: 1, type: 'png' }),
   },
   {
     path: 'packages/brand/media/tour-thumbnail.jpg',
-    shot: () => ({
-      html: tourThumbnailHtml(),
-      files: TEMPLATE_FONTS,
-      ...THUMBNAIL,
-      scale: 1,
-      type: 'jpeg',
-      quality: 92,
-    }),
+    shot: () => shot(tourThumbnailHtml(), THUMBNAIL, JPEG),
   },
   {
     path: 'packages/brand/media/intro-thumbnail.jpg',
-    shot: () => ({
-      html: introThumbnailHtml(),
-      files: { ...TEMPLATE_FONTS, ...INTRO_FILES },
-      ...THUMBNAIL,
-      scale: 1,
-      type: 'jpeg',
-      quality: 92,
-    }),
+    shot: () => shot(introThumbnailHtml(), THUMBNAIL, JPEG, INTRO_FILES),
   },
   ...BUILT_IN_THEMES.flatMap((theme) =>
     Object.entries({ tour: tourThumbnailHtml, intro: introThumbnailHtml }).map(([video, html]) => ({
       path: `apps/site/src/media/thumbs/${video}-${theme.id}.webp`,
-      shot: () => ({
-        html: html(readablePalette(theme)),
-        files: { ...TEMPLATE_FONTS, ...INTRO_FILES },
-        ...THUMBNAIL,
-        scale: 1,
-        type: 'webp' as const,
-        quality: 82,
-      }),
+      shot: () =>
+        shot(
+          html(readablePalette(theme)),
+          THUMBNAIL,
+          { scale: 1, type: 'webp', quality: 82 },
+          INTRO_FILES,
+        ),
     })),
   ),
   ...[1, 2].map((scale) => ({
     path: `apps/app/desktop/dmg-background${scale === 2 ? '@2x' : ''}.png`,
-    shot: () => ({
-      html: dmgBackgroundHtml(),
-      files: TEMPLATE_FONTS,
-      ...DMG_BACKGROUND,
-      scale,
-      type: 'png' as const,
-    }),
+    shot: () => shot(dmgBackgroundHtml(), DMG_BACKGROUND, { scale, type: 'png' }),
   })),
   { path: 'apps/site/public/favicon.svg', contents: mascotIconSvg },
   { path: 'apps/site/public/apple-touch-icon.png', contents: () => iconPng(180) },

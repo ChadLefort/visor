@@ -1,3 +1,6 @@
+import { channels } from '@visor/shared/appearance/themes';
+import type { Palette } from '@visor/shared/appearance/themes';
+
 export type Color = readonly [number, number, number];
 
 const brightness = ([red, green, blue]: Color) => red + green + blue;
@@ -18,6 +21,14 @@ export const sentinelInks = ({
 
   return { accent, dim, shell, shade, hollow: shell === text ? page : dim };
 };
+
+export const paletteInks = ({ bg, text, dim, accent }: Palette) =>
+  sentinelInks({
+    page: channels(bg),
+    text: channels(text),
+    dim: channels(dim),
+    accent: channels(accent),
+  });
 
 export const EYE_INK_CSS = {
   shell: 'light-dark(var(--bg-solid), var(--text))',

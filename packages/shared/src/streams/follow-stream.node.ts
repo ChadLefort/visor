@@ -5,7 +5,7 @@ import { backoffDelay, SSE_EVENTS, SSE_STALE_MS } from './transport';
 
 export type StreamHandlers = {
   headers?: Record<string, string>;
-  onOpen: () => void;
+  onOpen?: () => void;
   onEvent: (event: string, value: unknown) => boolean;
   onDrop: (error?: unknown, first?: boolean) => void;
 };
@@ -21,7 +21,7 @@ const readConnection = async (
 
   let usable = true;
 
-  onOpen();
+  onOpen?.();
 
   await readEventStream(response.body, {
     signal,

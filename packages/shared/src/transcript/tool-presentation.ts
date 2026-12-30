@@ -99,8 +99,6 @@ const toolNote = (name: string, fields: Fields, text: string, error: boolean) =>
 
 const SUBJECT_FIELDS = ['path', 'skill', 'url', 'command', 'stage', 'question', 'query', 'prompt'];
 
-const STAGE_TOOLS: ReadonlySet<string> = new Set([TOOL_NAMES.stage]);
-
 const toolSubject = (name: string, fields: Fields, stages: readonly TicketStage[]) => {
   const subject = SUBJECT_FIELDS.map((field) => fields[field]).find(
     (item) => typeof item === 'string',
@@ -110,7 +108,7 @@ const toolSubject = (name: string, fields: Fields, stages: readonly TicketStage[
     return '';
   }
 
-  return STAGE_TOOLS.has(name) && subject === fields.stage
+  return name === TOOL_NAMES.stage && subject === fields.stage
     ? stageNameOf({ stages }, subject)
     : subject;
 };

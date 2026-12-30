@@ -4,10 +4,10 @@ import type { Palette } from '@visor/shared/appearance/themes';
 import { rgbaPng } from '../image.node';
 import { eyeAt, LENS } from './eye';
 import { litInk } from './grid';
-import { sentinelInks } from './inks';
+import { paletteInks } from './inks';
 import { STILL_EYE_CELLS } from './still-eye';
 
-type Cell = { ink: Exclude<keyof ReturnType<typeof sentinelInks>, 'dim'>; lens: boolean };
+type Cell = { ink: Exclude<keyof ReturnType<typeof paletteInks>, 'dim'>; lens: boolean };
 
 const AHEAD = { x: 0, y: 0 };
 
@@ -81,12 +81,7 @@ export const stillEyePng = ({
   radius,
   filled = false,
 }: StillEye) => {
-  const inks = sentinelInks({
-    page: channels(palette.bg),
-    text: channels(palette.text),
-    dim: channels(palette.dim),
-    accent: channels(palette.accent),
-  });
+  const inks = paletteInks(palette);
 
   const at = stillEyeAt(cells, radius);
   const left = Math.round((width - cells * dot) / 2);

@@ -27,7 +27,6 @@ const events = (path: string, { chats }: ReturnType<typeof backend>) => {
   let told = () => {};
 
   const close = chats.follow(path, {
-    onOpen: () => {},
     onEvent: (event, value) => {
       seen.push([event, value]);
       told();
@@ -120,7 +119,6 @@ test('opens a stream again after something it cannot use', async () => {
 
   cleanups.push(
     started.chats.follow(path, {
-      onOpen: () => {},
       onEvent: (event) => {
         seen.push(event);
 
@@ -150,7 +148,6 @@ test('says a dropped stream was working, and that a retry which fails is not', a
 
   cleanups.push(
     started.chats.follow(path, {
-      onOpen: () => {},
       onEvent: () => {
         open.resolve();
 

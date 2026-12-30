@@ -1,7 +1,7 @@
-import { channels, ONE_DARK } from '@visor/shared/appearance/themes';
+import { ONE_DARK } from '@visor/shared/appearance/themes';
 import type { Palette } from '@visor/shared/appearance/themes';
 
-import { sentinelInks } from '../dither/inks';
+import { paletteInks } from '../dither/inks';
 import { canvasCss, pageHtml } from './page';
 import { NAME, NAME_AND_TAGLINE, sentinelPage, tinted, wordsCss } from './sentinel-page';
 
@@ -11,12 +11,7 @@ export const INTRO_FILES = { 'portrait.png': 'packages/brand/src/templates/intro
 export const PORTRAIT_DOTS = 240;
 
 const inked = (palette: Palette) => {
-  const { shell, accent, shade } = sentinelInks({
-    page: channels(palette.bg),
-    text: channels(palette.text),
-    dim: channels(palette.dim),
-    accent: channels(palette.accent),
-  });
+  const { shell, accent, shade } = paletteInks(palette);
 
   return [0, 1, 2]
     .map((channel) => [shell, accent, shade].map((ink) => (ink[channel] ?? 0) / 255).join(' '))

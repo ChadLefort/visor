@@ -90,7 +90,6 @@ const followView = <T>(
   { publish, connection }: LiveOptions<T>,
 ) =>
   backend.follow(path, {
-    onOpen: () => {},
     onEvent: (name, value) => {
       if (name !== event) return true;
 
@@ -121,6 +120,14 @@ export const useDashboardPart = <T>(select: (dashboard: Dashboard) => T) =>
     select,
   }).data;
 
+export const useConversationPart = <T>(key = '', select: (snapshot: ConversationSnapshot) => T) =>
+  useQuery<ConversationSnapshot, Error, T>({
+    queryKey: conversationKey(key),
+    queryFn: skipToken,
+    structuralSharing: false,
+    select,
+  }).data;
+
 export const useLiveConversation = (key: string) => {
   const { chats } = useApp();
 
@@ -132,11 +139,7 @@ export const useLiveConversation = (key: string) => {
   const [connection, setConnection] = useState<Connection>({ status: 'connecting' });
   const [attempt, setAttempt] = useState(0);
 
-  const { data } = useQuery<ConversationSnapshot>({
-    queryKey: conversationKey(key),
-    queryFn: skipToken,
-    structuralSharing: false,
-  });
+  const conversation = useConversationPart(key, (snapshot) => snapshot);
 
   useEffect(
     () =>
@@ -148,19 +151,11 @@ export const useLiveConversation = (key: string) => {
   );
 
   return {
-    conversation: data,
+    conversation,
     connection,
     reconnect: () => setAttempt((attempts) => attempts + 1),
   };
 };
-
-export const useConversationPart = <T>(key = '', select: (snapshot: ConversationSnapshot) => T) =>
-  useQuery<ConversationSnapshot, Error, T>({
-    queryKey: conversationKey(key),
-    queryFn: skipToken,
-    structuralSharing: false,
-    select,
-  }).data;
 
 const NO_PROJECTS: Project[] = [];
 
@@ -191,11 +186,7 @@ export const useLiveDashboard = () => {
   const client = useQueryClient();
   const [connection, setConnection] = useState<Connection>({ status: 'connecting' });
 
-  const { data } = useQuery<Dashboard>({
-    queryKey: DASHBOARD_KEY,
-    queryFn: skipToken,
-    structuralSharing: false,
-  });
+  const dashboard = useDashboardPart((whole) => whole);
 
   useEffect(
     () =>
@@ -206,7 +197,7 @@ export const useLiveDashboard = () => {
     [chats, client],
   );
 
-  return { dashboard: data, connection };
+  return { dashboard, connection };
 };
 
 export const useLiveNeeds = () => {

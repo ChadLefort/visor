@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 
 import { clamp, gridAt } from '../src/dither/grid';
-import { rgbaPng } from '../src/image.node';
+import { drawPng } from '../src/image.node';
 import { INTRO_FILES, PORTRAIT_DOTS } from '../src/templates/thumbnails';
 
 const ROOT = join(import.meta.dir, '../../..');
@@ -70,16 +70,7 @@ const inkAt = (x: number, y: number) => {
   return Math.max(rim, light * 0.62) > gridAt(x, y) ? INK.accent : INK.shade;
 };
 
-const stride = PORTRAIT_DOTS * 4 + 1;
-const rows = Buffer.alloc(stride * PORTRAIT_DOTS);
-
-for (let y = 0; y < PORTRAIT_DOTS; y++) {
-  for (let x = 0; x < PORTRAIT_DOTS; x++) {
-    if (!outside(x, y)) rows.set(inkAt(x, y), y * stride + 1 + x * 4);
-  }
-}
-
 await Bun.write(
   join(ROOT, INTRO_FILES['portrait.png']),
-  rgbaPng(PORTRAIT_DOTS, PORTRAIT_DOTS, rows),
+  drawPng(PORTRAIT_DOTS, PORTRAIT_DOTS, (x, y) => (outside(x, y) ? undefined : inkAt(x, y))),
 );

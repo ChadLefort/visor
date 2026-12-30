@@ -1,7 +1,7 @@
 import { channels } from '@visor/shared/appearance/themes';
 
 import { clamp, gridAt } from '../dither/grid';
-import { rgbaPng } from '../image.node';
+import { drawPng } from '../image.node';
 import { MASCOT_INKS } from '../mascot-mark';
 
 type Rgb = readonly number[];
@@ -91,25 +91,16 @@ const dotFor = (size: number) => {
 export const eyeIconPng = (size: number, accent: string, dot = dotFor(size)) => {
   const inks = eyeInks(accent);
   const radius = size / 2;
-  const stride = size * 4 + 1;
-  const rows = Buffer.alloc(stride * size);
   const place = (cell: number) => ((cell + 0.5) * dot) / radius - 1;
 
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const shown = clamp(radius + 0.5 - Math.hypot(x + 0.5 - radius, y + 0.5 - radius));
+  return drawPng(size, size, (x, y) => {
+    const shown = clamp(radius + 0.5 - Math.hypot(x + 0.5 - radius, y + 0.5 - radius));
 
-      if (!shown) continue;
+    if (!shown) return;
 
-      const [column, row] = [Math.floor(x / dot), Math.floor(y / dot)];
-      const cell = { x: column, y: row, u: place(column), v: place(row), dot: dot / radius };
+    const [column, row] = [Math.floor(x / dot), Math.floor(y / dot)];
+    const cell = { x: column, y: row, u: place(column), v: place(row), dot: dot / radius };
 
-      rows.set(
-        [...inkAt(cell, inks).map(Math.round), Math.round(shown * 255)],
-        y * stride + 1 + x * 4,
-      );
-    }
-  }
-
-  return rgbaPng(size, size, rows);
+    return [...inkAt(cell, inks).map(Math.round), Math.round(shown * 255)];
+  });
 };

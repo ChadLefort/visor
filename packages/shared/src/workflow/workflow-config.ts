@@ -34,19 +34,24 @@ const InstructionsSchema = z.string().check(
 
 export const WORKFLOW_NAME_LIMIT = 40;
 
-const StageNameSchema = z.string().check(
-  z.trim(),
-  z.minLength(1, 'Name the stage.'),
-  z.maxLength(WORKFLOW_NAME_LIMIT, `Write up to ${WORKFLOW_NAME_LIMIT} characters.`),
-  z.refine((value) => !/\p{Cc}/u.test(value), 'Write the name on one line.'),
-);
+const oneLine = ({ empty, limit, broken }: { empty: string; limit: number; broken: string }) =>
+  z.string().check(
+    z.trim(),
+    z.minLength(1, empty),
+    z.maxLength(limit, `Write up to ${limit} characters.`),
+    z.refine((value) => !/\p{Cc}/u.test(value), broken),
+  );
 
-const CommandSchema = z.string().check(
-  z.trim(),
-  z.minLength(1, 'Write a command.'),
-  z.maxLength(STAGE_COMMAND_LIMIT, `Write up to ${STAGE_COMMAND_LIMIT} characters.`),
-  z.refine((value) => !/\p{Cc}/u.test(value), 'Write the command on one line.'),
-);
+const nameSchema = (empty: string) =>
+  oneLine({ empty, limit: WORKFLOW_NAME_LIMIT, broken: 'Write the name on one line.' });
+
+const StageNameSchema = nameSchema('Name the stage.');
+
+const CommandSchema = oneLine({
+  empty: 'Write a command.',
+  limit: STAGE_COMMAND_LIMIT,
+  broken: 'Write the command on one line.',
+});
 
 const CanvasSchema = z.int().check(z.gte(-STAGE_CANVAS_LIMIT), z.lte(STAGE_CANVAS_LIMIT));
 
@@ -325,12 +330,7 @@ export const DEFAULT_WORKFLOW_NAME = 'Default';
 
 export const WorkflowIdSchema = StageIdSchema;
 
-const WorkflowNameSchema = z.string().check(
-  z.trim(),
-  z.minLength(1, 'Name the workflow.'),
-  z.maxLength(WORKFLOW_NAME_LIMIT, `Write up to ${WORKFLOW_NAME_LIMIT} characters.`),
-  z.refine((value) => !/\p{Cc}/u.test(value), 'Write the name on one line.'),
-);
+const WorkflowNameSchema = nameSchema('Name the workflow.');
 
 const NamedWorkflowSchema = z
   .strictObject({ id: WorkflowIdSchema, name: WorkflowNameSchema, stages: StagesSchema })
