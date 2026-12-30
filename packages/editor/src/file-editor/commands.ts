@@ -1,6 +1,5 @@
 import type { EditorView } from '@codemirror/view';
 import { pathAndLines } from '@visor/shared/code/review';
-import { definition } from '@visor/shared/navigation/keybindings';
 import type { Command } from '@visor/ui/commands/registry';
 import type { ContextMenuItem, ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
 import { clipboardItems } from '@visor/ui/context-menu/fallback';
@@ -35,6 +34,7 @@ import {
   commentOnSelection,
 } from '../comments/file-comments';
 import { gitMenuCommands } from '../git/commands';
+import { leaderCommand } from '../keys/leader-command';
 import {
   codeActionsHere,
   findReferencesHere,
@@ -87,45 +87,25 @@ import { leaveVisual, selectingLines } from '../vim/file-editor-vim';
 import type { FileSession } from './session';
 
 export const commentCommands = (session: FileSession): Command[] => [
-  {
-    id: COMMENT_LINES,
-    leader: 'leader.comment' as const,
-    label: definition('leader.comment').label,
-    icon: MessageSquarePlus,
-    run: () => commentOnSelection(session),
-  },
-  {
-    id: COMMENT_FILE,
-    leader: 'leader.comment-file' as const,
-    label: definition('leader.comment-file').label,
-    icon: MessageSquarePlus,
-    run: () => commentOnFile(session),
-  },
-
-  {
-    id: EXPLAIN_THIS,
-    leader: 'leader.explain' as const,
-    label: definition('leader.explain').label,
-    icon: MessageCircleQuestion,
-    run: () => askAboutHere(session, 'explain'),
-  },
-  {
-    id: FIX_THIS,
-    leader: 'leader.fix' as const,
-    label: definition('leader.fix').label,
-    icon: Wrench,
-    run: () => askAboutHere(session, 'fix'),
-  },
+  leaderCommand(COMMENT_LINES, 'leader.comment', MessageSquarePlus, () =>
+    commentOnSelection(session),
+  ),
+  leaderCommand(COMMENT_FILE, 'leader.comment-file', MessageSquarePlus, () =>
+    commentOnFile(session),
+  ),
+  leaderCommand(EXPLAIN_THIS, 'leader.explain', MessageCircleQuestion, () =>
+    askAboutHere(session, 'explain'),
+  ),
+  leaderCommand(FIX_THIS, 'leader.fix', Wrench, () => askAboutHere(session, 'fix')),
 ];
 
 const symbolCommands = (session: FileSession): Command[] => [
-  {
-    id: GO_TO_DEFINITION,
-    leader: 'leader.definition' as const,
-    label: definition('leader.definition').label,
-    icon: SquareArrowOutUpRight,
-    run: () => void goToLocationHere(session, 'definition'),
-  },
+  leaderCommand(
+    GO_TO_DEFINITION,
+    'leader.definition',
+    SquareArrowOutUpRight,
+    () => void goToLocationHere(session, 'definition'),
+  ),
   {
     id: GO_TO_TYPE,
     label: 'Go to type definition',
@@ -138,36 +118,18 @@ const symbolCommands = (session: FileSession): Command[] => [
     icon: SquareArrowOutUpRight,
     run: () => void goToLocationHere(session, 'implementation'),
   },
-  {
-    id: FIND_REFERENCES,
-    leader: 'leader.references' as const,
-    label: definition('leader.references').label,
-    icon: ListTree,
-    run: () => void findReferencesHere(session),
-  },
-  {
-    id: RENAME_SYMBOL,
-    leader: 'leader.rename' as const,
-    label: definition('leader.rename').label,
-    icon: PencilLine,
-    run: () => void renameHere(session),
-  },
-  {
-    id: CODE_ACTIONS,
-    leader: 'leader.code-action' as const,
-    label: definition('leader.code-action').label,
-    icon: Lightbulb,
-    run: () => void codeActionsHere(session),
-  },
+  leaderCommand(
+    FIND_REFERENCES,
+    'leader.references',
+    ListTree,
+    () => void findReferencesHere(session),
+  ),
+  leaderCommand(RENAME_SYMBOL, 'leader.rename', PencilLine, () => void renameHere(session)),
+  leaderCommand(CODE_ACTIONS, 'leader.code-action', Lightbulb, () => void codeActionsHere(session)),
 ];
 
-const sendErrorCommand = (session: FileSession): Command => ({
-  id: SEND_ERROR,
-  leader: 'leader.send-error' as const,
-  label: definition('leader.send-error').label,
-  icon: Send,
-  run: () => void sendErrorHere(session),
-});
+const sendErrorCommand = (session: FileSession): Command =>
+  leaderCommand(SEND_ERROR, 'leader.send-error', Send, () => void sendErrorHere(session));
 
 const inspectCommands = (session: FileSession): Command[] => [
   {
@@ -176,27 +138,19 @@ const inspectCommands = (session: FileSession): Command[] => [
     icon: Info,
     run: () => void showSignatureHere(session),
   },
-  {
-    id: SHOW_HOVER,
-    leader: 'leader.hover' as const,
-    label: definition('leader.hover').label,
-    icon: Info,
-    run: () => void showHoverHere(session),
-  },
-  {
-    id: NEXT_ERROR,
-    leader: 'leader.next-error' as const,
-    label: definition('leader.next-error').label,
-    icon: ArrowDown,
-    run: () => void jumpToErrorHere(session, 'next'),
-  },
-  {
-    id: PREVIOUS_ERROR,
-    leader: 'leader.previous-error' as const,
-    label: definition('leader.previous-error').label,
-    icon: ArrowUp,
-    run: () => void jumpToErrorHere(session, 'previous'),
-  },
+  leaderCommand(SHOW_HOVER, 'leader.hover', Info, () => void showHoverHere(session)),
+  leaderCommand(
+    NEXT_ERROR,
+    'leader.next-error',
+    ArrowDown,
+    () => void jumpToErrorHere(session, 'next'),
+  ),
+  leaderCommand(
+    PREVIOUS_ERROR,
+    'leader.previous-error',
+    ArrowUp,
+    () => void jumpToErrorHere(session, 'previous'),
+  ),
   sendErrorCommand(session),
 ];
 
@@ -208,34 +162,20 @@ const onOffer = (session: FileSession, commands: Command[]) =>
   session.readOnly ? commands.filter(({ id }) => !CHANGES_THE_FILE.has(id)) : commands;
 
 const listCommands = (session: FileSession): Command[] => [
-  {
-    id: FILE_SYMBOLS,
-    leader: 'leader.file-symbols' as const,
-    label: definition('leader.file-symbols').label,
-    icon: Shapes,
-    run: () => void fileSymbolsHere(session),
-  },
-  {
-    id: PROJECT_SYMBOLS,
-    leader: 'leader.project-symbols' as const,
-    label: definition('leader.project-symbols').label,
-    icon: Shapes,
-    run: () => void projectSymbolsHere(session),
-  },
-  {
-    id: CALL_HIERARCHY,
-    leader: 'leader.call-hierarchy' as const,
-    label: definition('leader.call-hierarchy').label,
-    icon: Network,
-    run: () => void callHierarchyHere(session),
-  },
-  {
-    id: SHOW_PROBLEMS,
-    leader: 'leader.problems' as const,
-    label: definition('leader.problems').label,
-    icon: TriangleAlert,
-    run: () => void problemsHere(session),
-  },
+  leaderCommand(FILE_SYMBOLS, 'leader.file-symbols', Shapes, () => void fileSymbolsHere(session)),
+  leaderCommand(
+    PROJECT_SYMBOLS,
+    'leader.project-symbols',
+    Shapes,
+    () => void projectSymbolsHere(session),
+  ),
+  leaderCommand(
+    CALL_HIERARCHY,
+    'leader.call-hierarchy',
+    Network,
+    () => void callHierarchyHere(session),
+  ),
+  leaderCommand(SHOW_PROBLEMS, 'leader.problems', TriangleAlert, () => void problemsHere(session)),
   {
     id: SERVER_STATUS,
     label: 'Language server status',
@@ -245,27 +185,24 @@ const listCommands = (session: FileSession): Command[] => [
 ];
 
 const fileCommands = (session: FileSession): Command[] => [
-  {
-    id: ORGANIZE_IMPORTS,
-    leader: 'leader.organize-imports' as const,
-    label: definition('leader.organize-imports').label,
-    icon: ArrowUpDown,
-    run: () => void organizeImportsHere(session),
-  },
-  {
-    id: TOGGLE_INLAY_HINTS,
-    leader: 'leader.inlay-hints' as const,
-    label: definition('leader.inlay-hints').label,
-    icon: TextCursorInput,
-    run: () => void toggleInlayHintsHere(session),
-  },
-  {
-    id: RESTART_LANGUAGE_SERVER,
-    leader: 'leader.restart-language-server' as const,
-    label: definition('leader.restart-language-server').label,
-    icon: RefreshCw,
-    run: () => void restartServerHere(session),
-  },
+  leaderCommand(
+    ORGANIZE_IMPORTS,
+    'leader.organize-imports',
+    ArrowUpDown,
+    () => void organizeImportsHere(session),
+  ),
+  leaderCommand(
+    TOGGLE_INLAY_HINTS,
+    'leader.inlay-hints',
+    TextCursorInput,
+    () => void toggleInlayHintsHere(session),
+  ),
+  leaderCommand(
+    RESTART_LANGUAGE_SERVER,
+    'leader.restart-language-server',
+    RefreshCw,
+    () => void restartServerHere(session),
+  ),
 ];
 
 export const languageCommands = (session: FileSession): Command[] =>

@@ -1,11 +1,11 @@
 import type { CodeTree } from '@visor/shared/code/code';
-import { definition } from '@visor/shared/navigation/keybindings';
 import { useCommands } from '@visor/ui/commands/registry';
 import { History } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
 
 import type { Row } from '../finder/FinderResults';
+import { leaderCommand } from '../keys/leader-command';
 import { LocationPicker } from '../symbols/LocationPicker';
 import { RECENT_FILES } from '../tab-commands';
 import { recentFiles } from './file-history';
@@ -25,13 +25,9 @@ export const RecentFiles: FC<RecentFilesProps> = ({ directory, tree, onOpen }) =
   const close = () => setRows(undefined);
 
   useCommands([
-    {
-      id: RECENT_FILES,
-      leader: 'leader.recent-files' as const,
-      label: definition('leader.recent-files').label,
-      icon: History,
-      run: () => setRows(recentRows(directory, tree)),
-    },
+    leaderCommand(RECENT_FILES, 'leader.recent-files', History, () =>
+      setRows(recentRows(directory, tree)),
+    ),
   ]);
 
   if (!rows) return null;

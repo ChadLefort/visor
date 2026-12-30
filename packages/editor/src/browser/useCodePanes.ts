@@ -1,9 +1,9 @@
-import { definition } from '@visor/shared/navigation/keybindings';
 import { useCommands } from '@visor/ui/commands/registry';
 import type { Command } from '@visor/ui/commands/registry';
 import { Columns2, ListChecks, Rows2, SquareTerminal, SwitchCamera, X } from 'lucide-react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
+import { leaderCommand } from '../keys/leader-command';
 import { createTerminalTyping } from '../run/terminal-typing';
 import { useRunTask } from '../run/useRunTask';
 import {
@@ -67,36 +67,14 @@ const paneCommands = (
 ): Command[] =>
   split
     ? [
-        {
-          id: CLOSE_PANE,
-          leader: 'leader.close-pane' as const,
-          label: definition('leader.close-pane').label,
-          icon: X,
-          run: closePane,
-        },
-        {
-          id: OTHER_PANE,
-          leader: 'leader.other-pane' as const,
-          label: definition('leader.other-pane').label,
-          icon: SwitchCamera,
-          run: () => moveTo(split.focus === 'first' ? 'second' : 'first'),
-        },
+        leaderCommand(CLOSE_PANE, 'leader.close-pane', X, closePane),
+        leaderCommand(OTHER_PANE, 'leader.other-pane', SwitchCamera, () =>
+          moveTo(split.focus === 'first' ? 'second' : 'first'),
+        ),
       ]
     : [
-        {
-          id: SPLIT_RIGHT,
-          leader: 'leader.split-right' as const,
-          label: definition('leader.split-right').label,
-          icon: Columns2,
-          run: () => openSplit('right'),
-        },
-        {
-          id: SPLIT_BELOW,
-          leader: 'leader.split-below' as const,
-          label: definition('leader.split-below').label,
-          icon: Rows2,
-          run: () => openSplit('below'),
-        },
+        leaderCommand(SPLIT_RIGHT, 'leader.split-right', Columns2, () => openSplit('right')),
+        leaderCommand(SPLIT_BELOW, 'leader.split-below', Rows2, () => openSplit('below')),
       ];
 
 const terminalCommands = (
@@ -112,13 +90,7 @@ const terminalCommands = (
     keys: 'app.code-terminal',
     run: toggle,
   },
-  {
-    id: RUN_TASK,
-    leader: 'leader.run-task' as const,
-    label: definition('leader.run-task').label,
-    icon: ListChecks,
-    run: runTask,
-  },
+  leaderCommand(RUN_TASK, 'leader.run-task', ListChecks, runTask),
   ...(split?.terminal
     ? [
         {

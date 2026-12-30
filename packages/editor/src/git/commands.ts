@@ -1,6 +1,5 @@
 import { isolateHistory } from '@codemirror/commands';
 import type { EditorView } from '@codemirror/view';
-import { definition } from '@visor/shared/navigation/keybindings';
 import { errorText } from '@visor/ui/api';
 import type { Command } from '@visor/ui/commands/registry';
 import { ArrowDown, ArrowUp, Eye, FileDiff, History, Undo2 } from 'lucide-react';
@@ -9,6 +8,7 @@ import { recordJump } from '../file-editor/jumps';
 import { cursorJump, goToLine } from '../file-editor/session';
 import type { FileSession } from '../file-editor/session';
 import { cursorPlace } from '../file-editor/status';
+import { leaderCommand } from '../keys/leader-command';
 import { readCodeBlame } from '../queries';
 import {
   BLAME_LINE,
@@ -149,34 +149,15 @@ export const gitCommands = (session: FileSession): Command[] => [
 ];
 
 const lineCommands = (session: FileSession): Command[] => [
-  {
-    id: SHOW_CHANGE,
-    leader: 'leader.show-change' as const,
-    label: definition('leader.show-change').label,
-    icon: Eye,
-    run: () => void showChange(session),
-  },
-  {
-    id: REVERT_CHANGE,
-    leader: 'leader.revert-change' as const,
-    label: definition('leader.revert-change').label,
-    icon: Undo2,
-    run: () => void revertChangeAtCursor(session),
-  },
-  {
-    id: BLAME_LINE,
-    leader: 'leader.blame' as const,
-    label: definition('leader.blame').label,
-    icon: History,
-    run: () => void blameAtCursor(session),
-  },
-  {
-    id: OPEN_FILE_DIFF,
-    leader: 'leader.file-diff' as const,
-    label: definition('leader.file-diff').label,
-    icon: FileDiff,
-    run: () => openFileDiff(session),
-  },
+  leaderCommand(SHOW_CHANGE, 'leader.show-change', Eye, () => void showChange(session)),
+  leaderCommand(
+    REVERT_CHANGE,
+    'leader.revert-change',
+    Undo2,
+    () => void revertChangeAtCursor(session),
+  ),
+  leaderCommand(BLAME_LINE, 'leader.blame', History, () => void blameAtCursor(session)),
+  leaderCommand(OPEN_FILE_DIFF, 'leader.file-diff', FileDiff, () => openFileDiff(session)),
 ];
 
 export const gitMenuCommands = (session: FileSession, view: EditorView) => {

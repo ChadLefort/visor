@@ -1,9 +1,9 @@
-import { definition } from '@visor/shared/navigation/keybindings';
 import type { Command } from '@visor/ui/commands/registry';
 import { FlaskConical, TestTubeDiagonal } from 'lucide-react';
 
 import type { FileSession } from '../file-editor/session';
 import { cursorPlace } from '../file-editor/status';
+import { leaderCommand } from '../keys/leader-command';
 import { RUN_TEST, RUN_TEST_FILE } from '../tab-commands';
 import type { TerminalTyping } from './terminal-typing';
 import { testCommand } from './test-commands';
@@ -61,18 +61,8 @@ const runFileTests = (session: FileSession, type: TerminalTyping['type']) => {
 };
 
 export const runCommands = (session: FileSession, type: TerminalTyping['type']): Command[] => [
-  {
-    id: RUN_TEST,
-    leader: 'leader.run-test' as const,
-    label: definition('leader.run-test').label,
-    icon: FlaskConical,
-    run: () => runTestHere(session, type),
-  },
-  {
-    id: RUN_TEST_FILE,
-    leader: 'leader.run-test-file' as const,
-    label: definition('leader.run-test-file').label,
-    icon: TestTubeDiagonal,
-    run: () => runFileTests(session, type),
-  },
+  leaderCommand(RUN_TEST, 'leader.run-test', FlaskConical, () => runTestHere(session, type)),
+  leaderCommand(RUN_TEST_FILE, 'leader.run-test-file', TestTubeDiagonal, () =>
+    runFileTests(session, type),
+  ),
 ];

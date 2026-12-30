@@ -1,8 +1,8 @@
-import { definition } from '@visor/shared/navigation/keybindings';
 import { FilePlus2, Redo2, Save, Undo2 } from 'lucide-react';
 
 import type { EditorPane } from '../browser/editor-pane';
 import { gitCommands } from '../git/commands';
+import { leaderCommand } from '../keys/leader-command';
 import { reviewCommands } from '../review/commands';
 import { runCommands } from '../run/commands';
 import { JUMP_BACK, JUMP_FORWARD, SAVE_AS, SAVE_FILE, UNDO_FILE_EDITS } from '../tab-commands';
@@ -23,24 +23,17 @@ const savingCommands = (
   ...(session.readOnly
     ? []
     : [
-        {
-          id: SAVE_FILE,
-          leader: 'leader.save' as const,
-          label: definition('leader.save').label,
-          icon: Save,
-          run: save,
-        },
+        leaderCommand(SAVE_FILE, 'leader.save', Save, save),
         { id: SAVE_AS, label: 'Save as…', icon: FilePlus2, run: saveAs },
       ]),
   ...(status.fileUndo && !session.readOnly
     ? [
-        {
-          id: UNDO_FILE_EDITS,
-          leader: 'leader.undo-files' as const,
-          label: definition('leader.undo-files').label,
-          icon: Undo2,
-          run: () => void undoFileEdits(session),
-        },
+        leaderCommand(
+          UNDO_FILE_EDITS,
+          'leader.undo-files',
+          Undo2,
+          () => void undoFileEdits(session),
+        ),
       ]
     : []),
 ];

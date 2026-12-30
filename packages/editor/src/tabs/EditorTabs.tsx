@@ -1,6 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
-import { definition } from '@visor/shared/navigation/keybindings';
 import { ApiError } from '@visor/ui/api';
 import { useCommands } from '@visor/ui/commands/registry';
 import type { Command } from '@visor/ui/commands/registry';
@@ -24,6 +23,7 @@ import { draftKey, isDraftDirty, isDraftReviewing, useDirtyDrafts } from '../fil
 import type { HeldEdits } from '../file-editor/hand-over';
 import { useEditorHost } from '../host';
 import type { NativeTabs } from '../host';
+import { leaderCommand } from '../keys/leader-command';
 import { codeFileOptions, codeKeys, codeTabsTreeOptions, codeTreeOptions } from '../queries';
 import { LocationPicker } from '../symbols/LocationPicker';
 import {
@@ -208,27 +208,9 @@ const navigationCommands = (
   };
 
   return [
-    {
-      id: NEXT_TAB,
-      leader: 'leader.next-tab' as const,
-      label: definition('leader.next-tab').label,
-      icon: ChevronRight,
-      run: () => step(1),
-    },
-    {
-      id: PREVIOUS_TAB,
-      leader: 'leader.previous-tab' as const,
-      label: definition('leader.previous-tab').label,
-      icon: ChevronLeft,
-      run: () => step(-1),
-    },
-    {
-      id: OTHER_TAB,
-      leader: 'leader.other-tab' as const,
-      label: definition('leader.other-tab').label,
-      icon: ArrowLeftRight,
-      run: other,
-    },
+    leaderCommand(NEXT_TAB, 'leader.next-tab', ChevronRight, () => step(1)),
+    leaderCommand(PREVIOUS_TAB, 'leader.previous-tab', ChevronLeft, () => step(-1)),
+    leaderCommand(OTHER_TAB, 'leader.other-tab', ArrowLeftRight, other),
   ];
 };
 
@@ -241,13 +223,7 @@ const activeTabCommands = (
   if (!file || !paths.includes(file)) return [];
 
   return [
-    {
-      id: CLOSE_TAB,
-      leader: 'leader.close-tab' as const,
-      label: definition('leader.close-tab').label,
-      icon: X,
-      run: () => close(file),
-    },
+    leaderCommand(CLOSE_TAB, 'leader.close-tab', X, () => close(file)),
     {
       id: MOVE_TAB_LEFT,
       label: 'Move tab left',
@@ -274,17 +250,7 @@ const useTabCommands = ({
 }: TabCommandOptions) => {
   useCommands([
     ...navigationCommands(directory, paths, file, onOpen),
-    ...(paths.length
-      ? [
-          {
-            id: LIST_TABS,
-            leader: 'leader.list-tabs' as const,
-            label: definition('leader.list-tabs').label,
-            icon: Files,
-            run: list,
-          },
-        ]
-      : []),
+    ...(paths.length ? [leaderCommand(LIST_TABS, 'leader.list-tabs', Files, list)] : []),
     ...activeTabCommands(directory, paths, file, close),
     ...closingCommands(paths, file, closeSaved),
   ]);

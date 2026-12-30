@@ -1,7 +1,7 @@
-import { definition } from '@visor/shared/navigation/keybindings';
 import type { Command } from '@visor/ui/commands/registry';
 import { AlignLeft, ChevronsRight, ListOrdered, Sparkles, WrapText } from 'lucide-react';
 
+import { leaderCommand } from '../keys/leader-command';
 import { editorSettings } from '../settings/store';
 import {
   TOGGLE_BREADCRUMBS,
@@ -23,32 +23,24 @@ const toggle = (session: FileSession, preference: ViewPreference, name: string) 
 };
 
 export const viewToggleCommands = (session: FileSession): Command[] => [
-  {
-    id: TOGGLE_WORD_WRAP,
-    leader: 'leader.word-wrap' as const,
-    label: definition('leader.word-wrap').label,
-    icon: WrapText,
-    run: () => {
-      const on = !wrapsIn(session.path);
+  leaderCommand(TOGGLE_WORD_WRAP, 'leader.word-wrap', WrapText, () => {
+    const on = !wrapsIn(session.path);
 
-      setWrapIn(session.path, on);
-      session.announce(`Word wrap ${on ? 'on' : 'off'}`);
-    },
-  },
-  {
-    id: TOGGLE_RELATIVE_NUMBERS,
-    leader: 'leader.relative-numbers' as const,
-    label: definition('leader.relative-numbers').label,
-    icon: ListOrdered,
-    run: toggle(session, 'relativeNumbers', 'Relative line numbers'),
-  },
-  {
-    id: TOGGLE_INDENT_GUIDES,
-    leader: 'leader.indent-guides' as const,
-    label: definition('leader.indent-guides').label,
-    icon: AlignLeft,
-    run: toggle(session, 'indentGuides', 'Indent guides'),
-  },
+    setWrapIn(session.path, on);
+    session.announce(`Word wrap ${on ? 'on' : 'off'}`);
+  }),
+  leaderCommand(
+    TOGGLE_RELATIVE_NUMBERS,
+    'leader.relative-numbers',
+    ListOrdered,
+    toggle(session, 'relativeNumbers', 'Relative line numbers'),
+  ),
+  leaderCommand(
+    TOGGLE_INDENT_GUIDES,
+    'leader.indent-guides',
+    AlignLeft,
+    toggle(session, 'indentGuides', 'Indent guides'),
+  ),
   {
     id: TOGGLE_BREADCRUMBS,
     label: 'Toggle breadcrumbs',

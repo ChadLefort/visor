@@ -1,8 +1,8 @@
-import { definition } from '@visor/shared/navigation/keybindings';
 import { useCommands } from '@visor/ui/commands/registry';
 import { Eye } from 'lucide-react';
 import { useState } from 'react';
 
+import { leaderCommand } from '../keys/leader-command';
 import { TOGGLE_PREVIEW } from '../tab-commands';
 
 export type PreviewKind = 'markdown' | 'image';
@@ -18,19 +18,7 @@ export const useFilePreview = (path: string, commenting: unknown, active = true)
   const [previewing, setPreviewing] = useState(kind === 'image');
   const toggle = () => setPreviewing(!previewing);
 
-  useCommands(
-    kind && active
-      ? [
-          {
-            id: TOGGLE_PREVIEW,
-            leader: 'leader.preview' as const,
-            label: definition('leader.preview').label,
-            icon: Eye,
-            run: toggle,
-          },
-        ]
-      : [],
-  );
+  useCommands(kind && active ? [leaderCommand(TOGGLE_PREVIEW, 'leader.preview', Eye, toggle)] : []);
 
   return { kind, covered: previewing && !commenting, toggle, close: () => setPreviewing(false) };
 };
