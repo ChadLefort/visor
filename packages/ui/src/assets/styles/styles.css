@@ -90,7 +90,7 @@ details[open] > summary > svg:last-child {
 }
 
 .empty-state {
-  padding: 75px 30px;
+  padding: 48px 30px;
   text-align: center;
   border: 1px dashed var(--border);
   border-radius: var(--radius-md);
@@ -106,25 +106,26 @@ details[open] > summary > svg:last-child {
   color: var(--accent);
   border: 1px solid color-mix(in srgb, var(--accent) 15%, transparent);
   border-radius: var(--radius-lg);
-  transform: rotate(-6deg);
-}
-
-.empty-glyph svg {
-  transform: rotate(6deg);
 }
 
 .empty-state h2 {
-  font-size: 24px;
+  font-size: 32px;
   font-weight: 450;
   letter-spacing: -0.6px;
 }
 
 .empty-state > p {
-  font-size: 12px;
+  font-size: var(--body-size);
   color: var(--dim);
-  max-width: 420px;
+  max-width: 520px;
   line-height: 1.9;
   margin: 14px auto 25px;
+}
+
+@media (--phone) {
+  .empty-state h2 {
+    font-size: 29px;
+  }
 }
 
 .field input::placeholder,
