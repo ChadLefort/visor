@@ -5,7 +5,6 @@ import VisorKit
 @Observable
 final class GroupUpdates {
   private(set) var read: GroupUpdate?
-  private(set) var unsupported = false
   private(set) var outcome: GroupUpdate.Summary?
   @ObservationIgnored private var startedHere = false
   @ObservationIgnored private var client: VisorClient?
@@ -21,13 +20,12 @@ final class GroupUpdates {
   func forget() {
     client = nil
     read = nil
-    unsupported = false
     outcome = nil
     startedHere = false
   }
 
   func watch(seen: () async -> Void = {}) async {
-    while !unsupported {
+    while true {
       await load()
 
       do { try await Task.sleep(for: GroupUpdate.every(running: running)) } catch { return }
@@ -45,8 +43,6 @@ final class GroupUpdates {
       let found = try await client.updates()
 
       if client.server == self.client?.server { take(found) }
-    } catch let error as VisorError where error.status == 404 {
-      unsupported = true
     } catch {}
   }
 

@@ -1,4 +1,3 @@
-/// Whether a terminal's open stream still speaks. A Visor too old to ping its terminals never counts as quiet.
 public struct TerminalHearing {
   private var heard: ContinuousClock.Instant?
 

@@ -31,7 +31,7 @@ struct LinkedGroupSection: View {
 
     Section {
       ForEach(link.members) { member in
-        row(member, note: notes?[member.url], canRestart: notes != nil && restartable.contains(member.url))
+        row(member, note: notes[member.url], canRestart: restartable.contains(member.url))
       }
 
       if let problem = backends.read.problem {
@@ -42,16 +42,12 @@ struct LinkedGroupSection: View {
 
       LinkInviteRow(title: words.invite, address: link.selfURL ?? "")
 
-      if !updates.unsupported {
-        SettingsAction(title: GroupUpdate.words.all, detail: GroupUpdate.words.about) {
-          UpdateButton(offer: .all)
-        }
+      SettingsAction(title: GroupUpdate.words.all, detail: GroupUpdate.words.about) {
+        UpdateButton(offer: .all)
       }
 
-      if notes != nil {
-        SettingsAction(title: backends.pending ? restarting.restartingAll : restarting.restartAll) {
-          Button("Restart…") { asking = .all }.disabled(busy || !backends.anyAvailable)
-        }
+      SettingsAction(title: backends.pending ? restarting.restartingAll : restarting.restartAll) {
+        Button("Restart…") { asking = .all }.disabled(busy || !backends.anyAvailable)
       }
     } header: {
       LinkingHeader()
@@ -132,11 +128,9 @@ struct LinkedGroupSection: View {
         }
 
         HStack(spacing: Space.xs) {
-          if note != nil {
-            Button(restarting.restartOne) { asking = .one(member) }
-              .disabled(!canRestart)
-              .accessibilityLabel("\(restarting.restartOne) on \(member.name)")
-          }
+          Button(restarting.restartOne) { asking = .one(member) }
+            .disabled(!canRestart)
+            .accessibilityLabel("\(restarting.restartOne) on \(member.name)")
 
           if !leads {
             Button(words.lead) { change(words.leadFailed(member.name)) { try await $0.leadLink(member) } }

@@ -12,7 +12,7 @@ struct LinkedInstancesSection: View {
   let group: [LinkMember]
   let rows: [LinkMember]
   let shown: String?
-  let notes: [String: String]?
+  let notes: [String: String]
   let restartable: Set<String>
   let pending: Bool
   let anyAvailable: Bool
@@ -37,19 +37,17 @@ struct LinkedInstancesSection: View {
           }
       }
 
-      if notes != nil {
-        Button(pending ? words.restartingAll : words.restartAll) { asking = .all }
-          .disabled(pending || !anyAvailable)
-          .confirmationDialog(
-            group.count > 1 ? words.confirmAll : words.confirm(group.first?.name ?? ""),
-            isPresented: $asking.presents(.all),
-            titleVisibility: .visible
-          ) {
-            Button(words.restartAll) { restart(group.map(\.url)) }.accessibilityIdentifier("confirm-restart")
-          } message: {
-            Text(group.count > 1 ? "\(words.confirmBody)\n\n\(words.confirmAllNote)" : words.confirmBody)
-          }
-      }
+      Button(pending ? words.restartingAll : words.restartAll) { asking = .all }
+        .disabled(pending || !anyAvailable)
+        .confirmationDialog(
+          group.count > 1 ? words.confirmAll : words.confirm(group.first?.name ?? ""),
+          isPresented: $asking.presents(.all),
+          titleVisibility: .visible
+        ) {
+          Button(words.restartAll) { restart(group.map(\.url)) }.accessibilityIdentifier("confirm-restart")
+        } message: {
+          Text(group.count > 1 ? "\(words.confirmBody)\n\n\(words.confirmAllNote)" : words.confirmBody)
+        }
     }
     .listRowBackground(Palette.panel)
   }
@@ -57,7 +55,7 @@ struct LinkedInstancesSection: View {
   private func row(_ instance: LinkMember) -> some View {
     let here = instance.url == shown
     let host = URL(string: instance.url)?.host() ?? instance.url
-    let note = notes?[instance.url]
+    let note = notes[instance.url]
 
     return Button {
       if !here { open(instance) }
@@ -79,12 +77,9 @@ struct LinkedInstancesSection: View {
     .accessibilityValue(note ?? "")
   }
 
-  @ViewBuilder
   private func restartButton(_ instance: LinkMember) -> some View {
-    if notes != nil {
-      Button(words.restartOne, systemImage: "arrow.clockwise") { asking = .one(instance.url) }
-        .accessibilityLabel("\(words.restartOne) on \(instance.name)")
-        .disabled(pending || !restartable.contains(instance.url))
-    }
+    Button(words.restartOne, systemImage: "arrow.clockwise") { asking = .one(instance.url) }
+      .accessibilityLabel("\(words.restartOne) on \(instance.name)")
+      .disabled(pending || !restartable.contains(instance.url))
   }
 }

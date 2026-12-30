@@ -56,8 +56,8 @@ public struct RunsActivity: Codable, Sendable, Hashable {
     /// Seconds since 1970, as the server's pushes send it. A `Date` would decode a pushed number as
     /// seconds since 2001.
     public var startedAt: TimeInterval
-    /// True only for a chat, which has no stages: its stage is its status line, as "Working". Absent
-    /// from a ticket's run and from an older server's pushes.
+    // oxlint-disable-next-line visor/comments -- the server's pushes leave it out of a ticket's run
+    /// True only for a chat, which has no stages: its stage is its status line, as "Working".
     public var chat: Bool?
     public var instance: Instance?
     public var mac: String?

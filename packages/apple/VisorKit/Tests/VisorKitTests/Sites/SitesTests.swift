@@ -38,13 +38,6 @@ import Testing
   #expect(!list.mirrorHosts.contains("localhost"))
 }
 
-@Test func readsAnAnswerWithoutOriginsOrAPIsAsNone() throws {
-  let list = try JSONDecoder().decode(SiteList.self, from: Data(#"{"sites":[]}"#.utf8))
-
-  #expect(list.origins.isEmpty)
-  #expect(list.apis.isEmpty)
-}
-
 private let listed = [
   Site(
     id: "localhost-5173", title: "Bookshop", address: URL(string: "https://visor-mac.local:5173/?ticket=fresh"),
@@ -89,7 +82,7 @@ extension StubbedNetworkTests {
 
     StubProtocol.answer = (
       200, [:],
-      #"{"sites":[{"id":"localhost-5173","title":"Bookshop","address":"\#(address)","localUrl":"http://localhost:5173/","running":true}]}"#
+      #"{"sites":[{"id":"localhost-5173","title":"Bookshop","address":"\#(address)","localUrl":"http://localhost:5173/","running":true}],"apis":[],"origins":{}}"#
     )
 
     let client = try stubbed(visor)
@@ -245,7 +238,7 @@ private let savedBeforeKinds = #"""
 @Test func anAPIOrAnotherVisorStaysHiddenOnceKnownEvenWhenVisorForgetsIt() throws {
   try withFreshRecents { recents, _ in
     let list = try sharedFixture("packages/shared/src/sites/sites.fixtures.json", as: SiteList.self)
-    let forgotten = try JSONDecoder().decode(SiteList.self, from: Data(#"{"sites":[]}"#.utf8))
+    let forgotten = try JSONDecoder().decode(SiteList.self, from: Data(#"{"sites":[],"apis":[],"origins":{}}"#.utf8))
     let api = try #require(Site.typed("http://api.proj-9.shop.localhost/orders"))
     let demo = try #require(Site.typed("localhost:3332")).titled("Visor")
 

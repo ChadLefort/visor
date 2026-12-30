@@ -23,7 +23,9 @@ public struct WebProviderChoices: Decodable, Sendable {
   }
 }
 
-public struct WebKeys: Sendable, Equatable {
+public struct WebKeys: Decodable, Sendable, Equatable {
+  private enum CodingKeys: String, CodingKey { case found = "webKeys" }
+
   let found: [String: Bool]
 
   public var status: String {
@@ -34,14 +36,6 @@ public struct WebKeys: Sendable, Equatable {
   }
 }
 
-struct WebKeysAnswer: Decodable {
-  let webKeys: [String: Bool]?
-
-  var keys: WebKeys { WebKeys(found: webKeys ?? [:]) }
-}
-
 extension VisorClient {
-  public func webKeys() async throws -> WebKeys {
-    try await get("/api/capabilities", as: WebKeysAnswer.self).keys
-  }
+  public func webKeys() async throws -> WebKeys { try await get("/api/capabilities") }
 }

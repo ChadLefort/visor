@@ -43,8 +43,6 @@ private func shortSummary(_ summary: String?) -> String? {
   summary.flatMap { $0.isEmpty ? nil : String($0.prefix(ServerLimits.server.ticketSummary)) }
 }
 
-/// The Jira tickets and pull requests a new chat starts with, as `ItemLinksSchema` takes them: the
-/// first of each in the single field older Visors read too, the rest beside it.
 public struct NewChatLinks: Encodable, Sendable, Hashable {
   struct Ticket: Encodable, Sendable, Hashable {
     let key: String
@@ -57,12 +55,7 @@ public struct NewChatLinks: Encodable, Sendable, Hashable {
   var pullRequests: [String]?
   var guidedReview: String?
 
-  // oxlint-disable-next-line visor/comments -- older Visors drop the guidedReview field
-  /// A guided review of `pull`, linked as a plain pull request too for Visors without the field.
-  public init(guidedReview pull: String) {
-    guidedReview = pull
-    pullRequest = pull
-  }
+  public init(guidedReview pull: String) { guidedReview = pull }
 
   public init?(tickets: [(key: String, summary: String?)], pulls: [String]) {
     let linked = tickets.map { ticket in

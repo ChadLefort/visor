@@ -150,7 +150,7 @@ private let dropped = URLError(.networkConnectionLost)
     ])
 }
 
-@Test func leavesAQuietTerminalOfAnOlderVisorOpen() async throws {
+@Test func leavesAQuietTerminalThatNeverPingedOpen() async throws {
   let transport = ScriptedTransport([.silentAfter([.replay(Data("$ ".utf8))]), .outputs([.exit])])
   let (events, heard) = AsyncStream.makeStream(of: TerminalLinkEvent.self)
 

@@ -7,17 +7,13 @@ final class BackendRestarts {
   private(set) var read = Resource<[LinkedBackend]>()
   private(set) var progress: [String: String] = [:]
   private(set) var pending = false
-  private(set) var unsupported = false
   @ObservationIgnored private var client: VisorClient?
   @ObservationIgnored private var run: Task<Void, Never>?
 
   private var words: BackendRestart.Words { BackendRestart.words }
 
   func follow(_ client: VisorClient) {
-    if client.server != self.client?.server {
-      read = Resource()
-      unsupported = false
-    }
+    if client.server != self.client?.server { read = Resource() }
 
     self.client = client
   }
@@ -28,11 +24,10 @@ final class BackendRestarts {
     read = Resource()
     progress = [:]
     pending = false
-    unsupported = false
   }
 
   func watch(seen: () async -> Void = {}) async {
-    while !unsupported {
+    while true {
       await load()
 
       do { try await Task.sleep(for: BackendRestart.statusEvery) } catch { return }
@@ -41,23 +36,11 @@ final class BackendRestarts {
     }
   }
 
-  func load() async {
-    await read.load(client) { client in
-      do {
-        return try await client.linkedBackends()
-      } catch let error as VisorError where error.status == 404 {
-        unsupported = true
-
-        return []
-      }
-    }
-  }
+  func load() async { await read.load(client) { try await $0.linkedBackends() } }
 
   func backend(_ url: String) -> BackendStatus? { read.value?.first { $0.url == url }?.backend }
 
-  func notes(for members: [LinkMember], updates: GroupUpdate? = nil) -> [String: String]? {
-    guard !unsupported else { return nil }
-
+  func notes(for members: [LinkMember], updates: GroupUpdate? = nil) -> [String: String] {
     let state: BackendRestart.Read = read.problem != nil ? .failed : read.value != nil ? .read : .loading
 
     return Dictionary(

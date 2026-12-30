@@ -22,7 +22,6 @@ enum Highlighter {
   private static var documents: [DocumentKey: ColoredCode] = [:]
   private static var inFlight: [Int: Task<CodeHighlight?, Never>] = [:]
   private static var order: [Int] = []
-  private static var unsupported: Set<URL> = []
 
   private static func key(for request: CodeHighlight.Request, client: VisorClient) -> Int {
     var hasher = Hasher()
@@ -41,10 +40,7 @@ enum Highlighter {
   }
 
   private static func served(_ request: CodeHighlight.Request, by client: VisorClient?) -> VisorClient? {
-    guard let client, request.text.utf16.count <= CodeHighlight.maxLength, !unsupported.contains(client.server.origin)
-    else { return nil }
-
-    return client
+    request.text.utf16.count <= CodeHighlight.maxLength ? client : nil
   }
 
   static func cachedColored(
@@ -72,17 +68,7 @@ enum Highlighter {
 
     themed.theme = ThemeStore.shared.theme.syntax
 
-    let task = Task { [themed] () -> CodeHighlight? in
-      do {
-        return try await client.highlight(themed)
-      } catch let error as VisorError where error.status == 404 {
-        unsupported.insert(client.server.origin)
-
-        return nil
-      } catch {
-        return nil
-      }
-    }
+    let task = Task { [themed] in try? await client.highlight(themed) }
 
     inFlight[key] = task
 

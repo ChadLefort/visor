@@ -74,7 +74,7 @@ extension SiteBrowserTests {
     let client = try StubVisor.client("https://sites.example.test") { _ in
       (
         200,
-        #"{"sites":[{"id":"shop","title":"Shop","address":"https://shop.example.test/","localUrl":"http://localhost:5173","running":true}]}"#
+        #"{"sites":[{"id":"shop","title":"Shop","address":"https://shop.example.test/","localUrl":"http://localhost:5173","running":true}],"apis":[],"origins":{}}"#
       )
     }
     let page = try #require(Site.typed("https://shop.example.test/orders?page=2"))

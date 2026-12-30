@@ -172,20 +172,8 @@ extension URL {
 
 public struct SiteList: Decodable, Sendable {
   public let sites: [Site]
-  /// Empty from a Visor too old to send `apis`.
   public let apis: Set<String>
-  /// Empty from a Visor too old to send `origins`.
   public let origins: [String: String]
-
-  enum CodingKeys: String, CodingKey { case sites, apis, origins }
-
-  public init(from decoder: any Decoder) throws {
-    let container = try decoder.container(keyedBy: CodingKeys.self)
-
-    sites = try container.decode([Site].self, forKey: .sites)
-    apis = try container.decodeIfPresent(Set<String>.self, forKey: .apis) ?? []
-    origins = try container.decodeIfPresent([String: String].self, forKey: .origins) ?? [:]
-  }
 
   public var mirrorHosts: Set<String> {
     Set(
