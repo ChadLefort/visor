@@ -213,6 +213,29 @@ test('queued command expiry is enforced even before its timer callback runs', as
   }
 });
 
+test("a command's deadline runs from when it was sent, and a result after it is refused", async () => {
+  const f = await fixture();
+
+  try {
+    const result = f.broker.execute(origin, key, f.grant.grantId, click);
+
+    await queued();
+    advance(CONTROL_COMMAND_MS - 1);
+
+    const command = await dispatch(f);
+
+    expect(command.expiresAt).toBe(start + CONTROL_COMMAND_MS);
+    advance(1);
+    await expect(
+      f.broker.result(pairingId, { grantId: f.grant.grantId, id: command.id, output }),
+    ).rejects.toThrow();
+    f.broker.close();
+    expect(await result).toEqual({ type: 'error', code: 'uncertain' });
+  } finally {
+    f.broker.close();
+  }
+});
+
 test('commands dispatch once and results cannot be replayed or cross grants/pairings', async () => {
   const f = await fixture();
 
