@@ -1,6 +1,6 @@
 // Swift format, lint, and test runner (`bun tooling/ios/swift.ts format [--check | --staged] | lint | test | fetch`).
 // Skips on machines without Xcode so `bun run check` still passes there.
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, relative } from 'node:path';
 
@@ -82,6 +82,32 @@ const formatStaged = () => {
   return code || (blocked.length ? 2 : 0);
 };
 
+const unformattedFiles = (files: string[]) => {
+  const copy = mkdtempSync(join(tmpdir(), 'visor-swift-format-'));
+
+  try {
+    for (const file of ['.swift-format', ...files]) cpSync(join(ROOT, file), join(copy, file));
+
+    const copies = files.map((file) => join(copy, file));
+
+    const { exitCode, stderr } = xcrun([
+      'swift-format',
+      'format',
+      '--in-place',
+      '--parallel',
+      ...copies,
+    ]);
+
+    if (exitCode !== 0) throw new Error(`swift-format failed: ${stderr.toString()}`);
+
+    return files.filter(
+      (file) => readFileSync(join(ROOT, file), 'utf8') !== readFileSync(join(copy, file), 'utf8'),
+    );
+  } finally {
+    rmSync(copy, { recursive: true, force: true });
+  }
+};
+
 const format = async (mode: string | undefined) => {
   if (mode === '--staged') return formatStaged();
 
@@ -93,9 +119,7 @@ const format = async (mode: string | undefined) => {
     return run(['xcrun', 'swift-format', 'format', '--in-place', '--parallel', ...files]);
   }
 
-  const unformatted = files.filter((file) =>
-    needsFormatting(file, readFileSync(`${ROOT}/${file}`, 'utf8')),
-  );
+  const unformatted = unformattedFiles(files);
 
   for (const file of unformatted) console.log(relative(ROOT, `${ROOT}/${file}`));
 
