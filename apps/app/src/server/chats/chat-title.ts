@@ -4,6 +4,8 @@ import type { ModelChoice } from '@visor/shared/models/model-options';
 
 import { firstLine } from './text';
 
+const MARKDOWN_START = /^(#{1,6}|[-*+>])\s+/;
+
 type Named = { instances?: readonly MentionInstance[]; models?: readonly ModelChoice[] };
 
 const asked = (content: string, { instances = [], models = [] }: Named) => {
@@ -30,4 +32,4 @@ const asked = (content: string, { instances = [], models = [] }: Named) => {
 };
 
 export const chatTitle = (content: string, named: Named = {}) =>
-  firstLine(asked(content, named), 80, 'Chat');
+  firstLine(asked(content, named).replace(MARKDOWN_START, ''), 80, 'Chat');

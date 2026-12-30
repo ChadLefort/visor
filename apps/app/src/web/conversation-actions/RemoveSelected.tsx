@@ -51,7 +51,7 @@ const useRunsChoices = (items: readonly Picked[]) => {
 
   return {
     choices,
-    loading: choices.size < splits.length && !answers.some((answer) => answer.error),
+    ready: choices.size === splits.length,
     error: answers.find((answer) => answer.error)?.error,
   };
 };
@@ -109,7 +109,7 @@ export const RemoveSelected: FC<RemoveSelectedProps> = ({ items, onClose }) => {
         error: mutation.error ?? runs.error,
         reset: mutation.reset,
       }}
-      confirmDisabled={runs.loading}
+      confirmDisabled={!runs.ready}
       onConfirm={() => mutation.mutate(remaining, { onSuccess: onClose })}
     >
       {notes.map((note) => (

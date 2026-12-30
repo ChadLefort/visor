@@ -310,7 +310,7 @@ const ConversationHeading = ({
         {navigation ?? (!title && <MessageSquare size={18} />)}
         <h2 id={titleId}>{title ?? 'Conversation'}</h2>
         {!title && (
-          <span className="subtle-count" title="Messages in the current snapshot">
+          <span className="subtle-count" title="Messages shown">
             {snapshot.messages.length}
           </span>
         )}

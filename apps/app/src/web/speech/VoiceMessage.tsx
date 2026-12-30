@@ -51,7 +51,9 @@ export const VoiceMessage: FC<{ clip: string; words: string }> = ({ clip, words 
 export const SpokenReply: FC<{ text: string; autoPlay?: boolean }> = ({ text, autoPlay }) => {
   const spoken = useSpokenClip(text);
 
-  if (spoken.error) return <p className="voice-transcript">{errorText(spoken.error)}</p>;
+  if (spoken.error) {
+    return <ErrorNotice retry={() => void spoken.refetch()}>{errorText(spoken.error)}</ErrorNotice>;
+  }
 
   return spoken.data ? (
     <VoicePlayer clip={spoken.data} label="Visor’s reply" autoPlay={autoPlay} />

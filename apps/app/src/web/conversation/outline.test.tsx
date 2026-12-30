@@ -52,7 +52,7 @@ it('omits compaction system rows from the outline', () => {
   ]);
 });
 
-it('exposes native message anchor controls, current location, and current-snapshot scope', () => {
+it('exposes native message anchor controls and current location', () => {
   const html = renderToStaticMarkup(
     <ConversationOutline
       items={[{ index: 3, kind: 'user', label: 'User: literal' }]}
@@ -62,7 +62,7 @@ it('exposes native message anchor controls, current location, and current-snapsh
     />,
   );
 
-  expect(html).toContain('Conversation outline (current snapshot)');
+  expect(html).toContain('aria-label="Conversation outline"');
   expect(html).toContain('aria-controls="thread-3"');
   expect(html).toContain('aria-current="location"');
   expect(

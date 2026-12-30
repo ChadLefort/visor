@@ -89,11 +89,7 @@ export const ConversationOutline: FC<ConversationOutlineProps> = ({
   if (items.length === 0 && !earlier) return null;
 
   return (
-    <nav
-      ref={rail}
-      className="conversation-outline"
-      aria-label="Conversation outline (current snapshot)"
-    >
+    <nav ref={rail} className="conversation-outline" aria-label="Conversation outline">
       <ol>
         {earlier && (
           <li>

@@ -26,3 +26,9 @@ test('anything else a message starts with, or names later, stays in its title', 
   expect(chatTitle('@mac-mini', { instances })).toBe('@mac-mini');
   expect(chatTitle('')).toBe('Chat');
 });
+
+test('the Markdown a message opens with stays out of its title', () => {
+  expect(chatTitle('## Code review\nLook at the diff')).toBe('Code review');
+  expect(chatTitle('- Fix the login')).toBe('Fix the login');
+  expect(chatTitle('#1234 is broken')).toBe('#1234 is broken');
+});
