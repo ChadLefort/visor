@@ -563,7 +563,7 @@ test("a reply goes in at once while the worktree's services start again, and tel
     ['web'],
   );
 
-  await f.engine.message(key, 'Carry on (when you can).', 'followUp', 'reply-1');
+  await f.engine.message(key, { content: 'Carry on (when you can).', requestId: 'reply-1' });
 
   expect(await lastExchange(f, key, requests)).toEqual({
     model:
@@ -588,7 +588,7 @@ test("a reply after the worktree's services failed to start tells the agent why"
   await f.engine.warmServices(key);
   failure.reject(new Error('Docker is not running.'));
   await failure.promise.catch(() => undefined);
-  await f.engine.message(key, 'Carry on.', 'followUp', 'reply-1');
+  await f.engine.message(key, { content: 'Carry on.', requestId: 'reply-1' });
 
   const { model } = await lastExchange(f, key, requests);
 
@@ -605,7 +605,7 @@ test('a reply in a worktree with no dev services says nothing about them', async
     item.status = 'stopped';
   });
 
-  await f.engine.message(key, 'Carry on.', 'followUp', 'reply-1');
+  await f.engine.message(key, { content: 'Carry on.', requestId: 'reply-1' });
 
   expect(await lastExchange(f, key, requests)).toEqual({ model: 'Carry on.', shown: 'Carry on.' });
 });
@@ -618,8 +618,10 @@ test('a reply while a stage waits for approval tells the agent not to start it, 
     item.stage = 'implement';
   });
 
-  await f.engine.message(key, 'What would you change?', 'followUp', 'reply-1', undefined, {
-    asides: ['(Asked Friday.)'],
+  await f.engine.message(key, {
+    content: 'What would you change?',
+    requestId: 'reply-1',
+    note: { asides: ['(Asked Friday.)'] },
   });
 
   expect(await lastExchange(f, key, requests)).toEqual({

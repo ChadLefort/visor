@@ -7,6 +7,7 @@ import type { ModelChoice } from '@visor/shared/models/model-options';
 import { RequestError } from '@visor/shared/responses';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
+import { plainCopy } from '~/server/database/plain-copy';
 import { requireItem } from '~/server/workflow/documents';
 import { passedWord } from '~/server/workflow/owners-word';
 import type { OwnersMessage } from '~/server/workflow/owners-word';
@@ -24,20 +25,8 @@ export const HandOffsDoc = defineDoc<{ items: Record<string, StoredHandOff> }>({
   initial: () => ({ items: {} }),
 });
 
-// A plain copy, so nothing outside the transaction holds the document's own objects.
-const plain = ({ instance, model, chat, word, ...rest }: StoredHandOff): StoredHandOff => ({
-  ...rest,
-  instance: { ...instance },
-  ...(word ? { word: { ...word } } : {}),
-  ...(model ? { model: { ...model } } : {}),
-  ...(chat ? { chat: { ...chat } } : {}),
-});
-
-const copy = (items: Record<string, StoredHandOff>) =>
-  Object.fromEntries(Object.entries(items).map(([id, handOff]) => [id, plain(handOff)]));
-
 export const visibleHandOffs = (items: Record<string, StoredHandOff>): HandOff[] =>
-  Object.values(copy(items)).map(({ prompt: _prompt, word: _word, ...handOff }) => handOff);
+  Object.values(plainCopy(items)).map(({ prompt: _prompt, word: _word, ...handOff }) => handOff);
 
 type Origin = Pick<LinkedChatRequest, 'origin' | 'guarded' | 'sandboxed' | 'repository'>;
 
@@ -122,7 +111,7 @@ const recordsWith = ({
       chats,
     } = await conversation.commit(async (tx) => {
       const item = await requireItem(tx, conversation.id);
-      const kept = copy((await tx.doc(HandOffsDoc, conversation.id)).items);
+      const kept = plainCopy((await tx.doc(HandOffsDoc, conversation.id)).items);
 
       return {
         origin: { origin: originOf(item), ...limitsOf(item) },

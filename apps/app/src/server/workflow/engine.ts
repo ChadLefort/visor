@@ -320,14 +320,20 @@ const update = async (
   }, context);
 };
 
+type Outgoing = {
+  content: string;
+  requestId: string;
+  whenBusy?: 'steer' | 'followUp';
+  images?: ImageAttachment[];
+  note?: SendNote;
+};
+
+type EngineMessage = Outgoing & { said?: SaidBy };
+
 const send = async (
   options: EngineOptions,
   conversation: Conversation,
-  content: string,
-  requestId: string,
-  whenBusy: 'steer' | 'followUp' = 'followUp',
-  images?: ImageAttachment[],
-  note?: SendNote,
+  { content, requestId, whenBusy = 'followUp', images, note }: Outgoing,
 ) => {
   const entry = sendEntry(content, note);
 
@@ -476,15 +482,12 @@ const kickoff = async (
 
   if (isChatKind(kind)) {
     if (!input.quiet) {
-      await send(
-        options,
-        conversation,
-        input.description,
-        `kickoff:${id}`,
-        'followUp',
-        input.images,
-        kickoffNote ? await kickoffNote() : input.sendNote,
-      );
+      await send(options, conversation, {
+        content: input.description,
+        requestId: `kickoff:${id}`,
+        images: input.images,
+        note: kickoffNote ? await kickoffNote() : input.sendNote,
+      });
     }
   } else {
     await instruct(
@@ -629,13 +632,9 @@ const messageConversation = async (
   options: EngineOptions,
   starts: ServiceStarts,
   conversation: Conversation,
-  content: string,
-  whenBusy: 'steer' | 'followUp',
-  requestId: string,
-  images?: ImageAttachment[],
-  note?: SendNote,
-  said?: SaidBy,
+  message: EngineMessage,
 ) => {
+  const { content, requestId, note, said } = message;
   let running = false;
 
   const ticket = await updateItem(options, conversation, async (item, tx) => {
@@ -659,39 +658,18 @@ const messageConversation = async (
 
   if (restarting) starts.start(conversation.id);
 
-  await send(
-    options,
-    conversation,
-    content,
-    requestId,
-    whenBusy,
-    images,
-    withEngineAsides(note, ticket, { restarting, ...(failed ? { failed } : {}) }),
-  );
+  await send(options, conversation, {
+    ...message,
+    note: withEngineAsides(note, ticket, { restarting, ...(failed ? { failed } : {}) }),
+  });
 };
 
 const message = async (
   options: EngineOptions,
   starts: ServiceStarts,
   key: string,
-  content: string,
-  whenBusy: 'steer' | 'followUp',
-  requestId: string,
-  images?: ImageAttachment[],
-  note?: SendNote,
-  said?: SaidBy,
-) =>
-  messageConversation(
-    options,
-    starts,
-    await workingConversation(options, key),
-    content,
-    whenBusy,
-    requestId,
-    images,
-    note,
-    said,
-  );
+  sent: EngineMessage,
+) => messageConversation(options, starts, await workingConversation(options, key), sent);
 
 const answerPermission = async (
   options: EngineOptions,
@@ -744,7 +722,7 @@ const handOff = async (
     return 'held';
   }, options.context);
 
-  if (held === 'held') await message(options, starts, key, content, 'followUp', requestId);
+  if (held === 'held') await message(options, starts, key, { content, requestId });
 
   return held !== 'refused';
 };
@@ -845,12 +823,10 @@ const compact = async (options: EngineOptions, key: string, instructions?: strin
   const agent = await options.harness().snapshot(AgentDoc, conversation.id, options.context);
 
   if (providerTraits(agent?.model?.provider).turnTool) {
-    await send(
-      options,
-      conversation,
-      `/compact${instructions ? ` ${instructions}` : ''}`,
-      crypto.randomUUID(),
-    );
+    await send(options, conversation, {
+      content: `/compact${instructions ? ` ${instructions}` : ''}`,
+      requestId: crypto.randomUUID(),
+    });
 
     return;
   }
@@ -1192,50 +1168,44 @@ const link = async (options: EngineOptions, key: string, links: ItemLinks) =>
     if (links.unlinkPullRequest) removePull(item, links.unlinkPullRequest);
   });
 
-// The owner's own hand on the agent's comments. It leaves `updatedAt` be, since clearing a card
+// oxlint-disable-next-line visor/comments -- the board lists conversations by updatedAt
+// The owner's own hand on a conversation. It leaves `updatedAt` be, since clearing a card
 // shouldn't bring the conversation back up its list.
-const codeComment = async (options: EngineOptions, key: string, change: CommentChange) => {
+const tidy = async (
+  options: EngineOptions,
+  key: string,
+  change: (item: StoredItem, tx: Tx) => Promise<void> | void,
+) => {
   const conversation = await conversationFor(options, key);
   const workflowOf = await options.workflows();
 
   return conversation.commit(async (tx) => {
-    changeAgentComment(await requireItem(tx, conversation.id), change, new Date().toISOString());
+    await change(await requireItem(tx, conversation.id), tx);
 
     return readTicket(tx, conversation.id, workflowOf);
   }, options.context);
 };
 
-const dismissReplies = async (options: EngineOptions, key: string, offer: string) => {
-  const conversation = await conversationFor(options, key);
-  const workflowOf = await options.workflows();
+const codeComment = (options: EngineOptions, key: string, change: CommentChange) =>
+  tidy(options, key, (item) => {
+    changeAgentComment(item, change, new Date().toISOString());
+  });
 
-  return conversation.commit(async (tx) => {
-    const item = await requireItem(tx, conversation.id);
-
-    if (suggestedReplies(await readMessages(tx, conversation.id))?.id !== offer) {
+const dismissReplies = (options: EngineOptions, key: string, offer: string) =>
+  tidy(options, key, async (item, tx) => {
+    if (suggestedReplies(await readMessages(tx, item.conversationId))?.id !== offer) {
       throw new RequestError('stale', 'Those suggested replies are gone.');
     }
 
     item.dismissedReplies = offer;
+  });
 
-    return readTicket(tx, conversation.id, workflowOf);
-  }, options.context);
-};
-
-const rename = async (options: EngineOptions, key: string, title: string) => {
-  const conversation = await conversationFor(options, key);
-  const workflowOf = await options.workflows();
-
-  return conversation.commit(async (tx) => {
-    const item = await requireItem(tx, conversation.id);
-
+const rename = (options: EngineOptions, key: string, title: string) =>
+  tidy(options, key, (item) => {
     if (!isChat(item)) throw new RequestError('stale', 'Only a chat can be renamed.');
 
     item.summary = title;
-
-    return readTicket(tx, conversation.id, workflowOf);
-  }, options.context);
-};
+  });
 
 const addTodo = async (options: EngineOptions, key: string, subject: string) => {
   const conversation = await conversationFor(options, key);
@@ -1251,28 +1221,18 @@ const reply = async (
   options: EngineOptions,
   starts: ServiceStarts,
   key: string,
-  content: string,
-  whenBusy: 'steer' | 'followUp',
-  requestId: string,
-  images?: ImageAttachment[],
-  note?: SendNote,
+  sent: Outgoing,
 ) => {
   const conversation = await workingConversation(options, key);
-  const aside = await answerPermission(options, conversation, content);
+  const aside = await answerPermission(options, conversation, sent.content);
 
-  await messageConversation(
-    options,
-    starts,
-    conversation,
-    content,
-    whenBusy,
-    requestId,
-    images,
-    aside ? { ...note, asides: [...(note?.asides ?? []), aside] } : note,
-    'owner',
-  );
+  await messageConversation(options, starts, conversation, {
+    ...sent,
+    ...(aside ? { note: { ...sent.note, asides: [...(sent.note?.asides ?? []), aside] } } : {}),
+    said: 'owner',
+  });
 
-  await releasePushes(options, conversation, requestId);
+  await releasePushes(options, conversation, sent.requestId);
 };
 
 export const createEngine = (options: EngineOptions) => {
@@ -1292,23 +1252,8 @@ export const createEngine = (options: EngineOptions) => {
       link?: AdmissionLink,
       kickoffNote?: () => Promise<SendNote>,
     ) => admit(options, input, owner, link, kickoffNote),
-    message: (
-      key: string,
-      content: string,
-      whenBusy: 'steer' | 'followUp',
-      requestId: string,
-      images?: ImageAttachment[],
-      note?: SendNote,
-      said?: SaidBy,
-    ) => message(options, starts, key, content, whenBusy, requestId, images, note, said),
-    reply: (
-      key: string,
-      content: string,
-      whenBusy: 'steer' | 'followUp',
-      requestId: string,
-      images?: ImageAttachment[],
-      note?: SendNote,
-    ) => reply(options, starts, key, content, whenBusy, requestId, images, note),
+    message: (key: string, sent: EngineMessage) => message(options, starts, key, sent),
+    reply: (key: string, sent: Outgoing) => reply(options, starts, key, sent),
     handOff: (key: string, content: string, pull: string, requestId: string) =>
       handOff(options, starts, key, content, pull, requestId),
     addTodo: (key: string, subject: string) => addTodo(options, key, subject),

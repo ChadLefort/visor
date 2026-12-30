@@ -1,6 +1,8 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Harness } from '@earendil-works/pi-durable';
 import type { PermissionAnswerSchema } from '@visor/shared/agents/agent-turn';
+import type { SendNote } from '@visor/shared/composer/send-notes';
+import type { ImageAttachment } from '@visor/shared/images/attachments';
 import type * as z from 'zod/mini';
 
 import type { Antigravity } from '~/server/antigravity/antigravity';
@@ -26,12 +28,21 @@ export const createConversationActions = (core: ConversationActionDependencies) 
   const { engine, readSettings } = core;
 
   return {
-    message: async (...[key, content, ...rest]: Parameters<typeof engine.reply>) =>
-      engine.reply(
-        key,
-        await expandSkillCommand(content, (await readSettings()).skillsRoot),
-        ...rest,
-      ),
+    message: async (
+      key: string,
+      content: string,
+      whenBusy: 'steer' | 'followUp',
+      requestId: string,
+      images?: ImageAttachment[],
+      note?: SendNote,
+    ) =>
+      engine.reply(key, {
+        content: await expandSkillCommand(content, (await readSettings()).skillsRoot),
+        whenBusy,
+        requestId,
+        images,
+        note,
+      }),
     workflowMention: (key: string, text: string) =>
       applyWorkflowMention({ engine, harness: core.harness, readSettings, context }, key, text),
     ...createShellActions({

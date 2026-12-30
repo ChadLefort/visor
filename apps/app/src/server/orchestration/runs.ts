@@ -5,6 +5,7 @@ import { hasStages } from '@visor/shared/chats/ticket';
 import { RequestError } from '@visor/shared/responses';
 import { findStage, workflowLookup } from '@visor/shared/workflow/workflow-config';
 
+import { plainCopy } from '~/server/database/plain-copy';
 import { durableId } from '~/server/runtime/durable-ids';
 import { ItemDoc, requireItem } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
@@ -13,7 +14,7 @@ import { passedWord } from '~/server/workflow/owners-word';
 import type { OwnersMessage } from '~/server/workflow/owners-word';
 import { moveItemToStage, stageInstructions } from '~/server/workflow/transitions';
 
-import { noteRuns, runCopy, SplitDoc } from './documents';
+import { noteRuns, SplitDoc } from './documents';
 import type { StoredRun } from './documents';
 import { askRemote, isRemote } from './remote-runs';
 import { orchestratorOf, watchInput } from './split';
@@ -157,17 +158,12 @@ const sendHere = async (
 ) => {
   const instructions = await reopen(dependencies, run.key);
 
-  await dependencies
-    .engine()
-    .message(
-      run.key,
-      instructions ? `${message}\n\n${instructions}` : message,
-      'steer',
-      requestId,
-      undefined,
-      undefined,
-      word,
-    );
+  await dependencies.engine().message(run.key, {
+    content: instructions ? `${message}\n\n${instructions}` : message,
+    whenBusy: 'steer',
+    requestId,
+    said: word,
+  });
 };
 
 const sendThere = async (
@@ -255,7 +251,7 @@ export const dropMove = async (
     const held = stored.move && !stored.move.done ? stored.move.next : undefined;
 
     // A plain copy: the stored one can't be read once the commit is done.
-    next = held && runCopy(held);
+    next = held && plainCopy(held);
 
     if (stored.move && !stored.move.done) delete stored.move;
 

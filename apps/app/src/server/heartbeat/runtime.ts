@@ -67,8 +67,7 @@ export const createHeartbeat = (
         owner,
       );
     },
-    message: (chat, content, requestId) =>
-      late.engine().message(chat, content, 'followUp', requestId, []),
+    message: (chat, content, requestId) => late.engine().message(chat, { content, requestId }),
     handOff: async (key, content, pull, requestId) => {
       const { tickets } = late.vmVisors();
       const to = (await tickets.grantOf(key)) ? tickets : late.engine();

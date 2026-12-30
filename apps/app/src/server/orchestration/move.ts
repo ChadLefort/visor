@@ -6,12 +6,13 @@ import { vmAt } from '@visor/shared/link/vm-address';
 import { RequestError } from '@visor/shared/responses';
 import { THIS_INSTANCE } from '@visor/shared/workflow/orchestration';
 
+import { plainCopy } from '~/server/database/plain-copy';
 import { turnedAway } from '~/server/link/peer-call';
 import { uncommittedChanges } from '~/server/repositories/worktrees';
 import { ItemDoc, requireItem } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 
-import { noteRuns, runCopy, runKey, SplitDoc } from './documents';
+import { noteRuns, runKey, SplitDoc } from './documents';
 import type { StoredRun } from './documents';
 import { cantCloneWords, vmHoldsAnother } from './instance-refusal';
 import { lineIds } from './lines';
@@ -307,7 +308,7 @@ const completeMove = async (
     delete stored.waiting;
     delete stored.note;
 
-    const started = { ...runCopy(next), started: true as const };
+    const started = { ...plainCopy(next), started: true as const };
     const watcher = await dependencies.watch(tx, undefined, watchInput(current, started));
 
     split.runs.push(watcher ? { ...started, watcher } : started);
@@ -358,7 +359,7 @@ const noteMove = async (
 
     if (change.branch) stored.move.branch = change.branch;
 
-    stored.move.next = runCopy(change.next);
+    stored.move.next = plainCopy(change.next);
   }, dependencies.context);
 
   return noted;

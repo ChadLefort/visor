@@ -14,12 +14,13 @@ import type { WorkflowOf } from '@visor/shared/workflow/workflow-config';
 
 import { clip } from '~/server/chats/text';
 import { pendingQuestion } from '~/server/chats/turn-end';
+import { plainCopy } from '~/server/database/plain-copy';
 import { UNRECOGNIZED_LIMIT_MS } from '~/server/link/peer-call';
 import { abortTask } from '~/server/runtime/harness';
 import { requireItem } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 
-import { noteRuns, RUN_REPORT_ENTRY, runCopy, SplitDoc } from './documents';
+import { noteRuns, RUN_REPORT_ENTRY, SplitDoc } from './documents';
 import type { StoredRun } from './documents';
 import type { NewsOfRun, RunNews } from './run-news';
 import type { RunWatchInput } from './split';
@@ -252,7 +253,7 @@ const record = async (tx: Tx, orchestrator: Conversation, key: string, look: Run
     !split.runs.some((each) => each.state === 'working');
 
   return {
-    run: fresh ? runCopy(run) : undefined,
+    run: fresh ? plainCopy(run) : undefined,
     wake: { waits: look.state === 'waiting', last, ...(chat ? { chat } : {}) },
   };
 };

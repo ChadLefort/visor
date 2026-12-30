@@ -422,7 +422,7 @@ test('a cron that shows only the report marks its message, here, in a VM and in 
   expect(admit.mock.calls[0]?.[0].sendNote?.asides?.join('\n')).toContain('only your last message');
 
   await start(quiet, 'chat-quiet', { at: cron.createdAt, follow: true });
-  expect(message.mock.calls[0]?.[5]?.reportOnly).toBe(true);
+  expect(message.mock.calls[0]?.[1].note?.reportOnly).toBe(true);
 
   await start({ ...quiet, inVm: true }, 'chat-vm', { at: cron.createdAt });
   expect(vms.start.mock.calls[0]?.[0]).toMatchObject({ reportOnly: true });
@@ -551,18 +551,16 @@ test("a run's note on who sent it is for the model; the chat shows the prompt", 
   const continued = fixture(undefined, { status: 'waiting', messages: [] });
 
   await continued.start(plain, 'chat-one', { at: cron.createdAt, follow: true });
-  expect(continued.message.mock.calls[0]?.slice(1)).toEqual([
-    'Summarize the latest notes.',
-    'followUp',
-    `cron:${cron.id}:${cron.createdAt}`,
-    [],
-    {
+  expect(continued.message.mock.calls[0]?.[1]).toEqual({
+    content: 'Summarize the latest notes.',
+    requestId: `cron:${cron.id}:${cron.createdAt}`,
+    note: {
       asides: [
         'The "Review linked notes" cron sent this message. Nobody is watching it live, so finish with the result as your final reply.',
       ],
     },
-    'cron',
-  ]);
+    said: 'cron',
+  });
 
   const agents = fixture(undefined, { status: 'waiting', messages: [] });
 
@@ -572,7 +570,7 @@ test("a run's note on who sent it is for the model; the chat shows the prompt", 
     follow: true,
   });
   expect(agents.admit.mock.calls[0]?.[0]).not.toHaveProperty('said');
-  expect(agents.message.mock.calls[0]?.at(-1)).toBeUndefined();
+  expect(agents.message.mock.calls[0]?.[1]).not.toHaveProperty('said');
 });
 
 test.each(['antigravity', 'from-a-package'])(

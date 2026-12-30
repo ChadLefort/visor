@@ -358,17 +358,12 @@ const hear = async (
 
   const instructions = await reopen(dependencies, key);
 
-  await dependencies
-    .engine()
-    .message(
-      key,
-      instructions ? `${request.message}\n\n${instructions}` : request.message,
-      'steer',
-      requestId,
-      undefined,
-      undefined,
-      request.word && receivedWord(request.word),
-    );
+  await dependencies.engine().message(key, {
+    content: instructions ? `${request.message}\n\n${instructions}` : request.message,
+    whenBusy: 'steer',
+    requestId,
+    said: request.word && receivedWord(request.word),
+  });
 };
 
 const act = async (

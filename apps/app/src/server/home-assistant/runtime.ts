@@ -122,8 +122,8 @@ export const openHomeAssistant = (
     harness: dependencies.harness,
     root: dependencies.root,
     startChat: startVoiceChat(engine, voiceAgent, dependencies.owner),
-    message: (chat, { text, asides }, requestId, mode = 'followUp') =>
-      engine.message(chat, text, mode, requestId, [], { asides, spoken: true }),
+    message: (chat, { text, asides }, requestId, whenBusy) =>
+      engine.message(chat, { content: text, whenBusy, requestId, note: { asides, spoken: true } }),
     readTurn: dependencies.readTurn,
     context: dependencies.context,
     onExchange: frame.voice.exchange,

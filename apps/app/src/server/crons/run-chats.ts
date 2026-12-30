@@ -79,9 +79,12 @@ export const createCronRunChats = ({
 
     await noteContinuedRun(chat);
 
-    const said = ownersPrompt ? 'cron' : undefined;
-
-    await engine().message(chat, description, 'followUp', id, [], sendNote(note), said);
+    await engine().message(chat, {
+      content: description,
+      requestId: id,
+      note: sendNote(note),
+      ...(ownersPrompt ? { said: 'cron' } : {}),
+    });
   },
 });
 

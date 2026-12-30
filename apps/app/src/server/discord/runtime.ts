@@ -70,15 +70,12 @@ export const openDiscord = (
         return vmVisors().message(chat, content, requestId, images);
       }
 
-      return engine().message(
-        chat,
-        await expandSkillCommand(content, (await readSettings()).skillsRoot),
-        'followUp',
+      return engine().message(chat, {
+        content: await expandSkillCommand(content, (await readSettings()).skillsRoot),
         requestId,
         images,
-        undefined,
-        'owner',
-      );
+        said: 'owner',
+      });
     },
     readTurn: dependencies.readTurn,
     hear: (audio) => speech.hear(audio),

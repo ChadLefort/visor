@@ -13,6 +13,7 @@ import type { WorkflowOf } from '@visor/shared/workflow/workflow-config';
 
 import { stableKey } from '~/server/chats/chat-key';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
+import { plainCopy } from '~/server/database/plain-copy';
 import { BoardDoc, ticketId } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 
@@ -95,24 +96,6 @@ export const originId = async (
 
 const UNSETTLED_STATES: ReadonlySet<Run['state']> = new Set(['working', 'waiting']);
 
-// oxlint-disable-next-line visor/comments -- Pi Durable's document objects can't be cloned
-// Copies that hold none of a commit's own document objects, which can't be cloned.
-const lineCopy = (line: SplitLine): SplitLine => ({
-  ...line,
-  ...(line.model ? { model: { ...line.model } } : {}),
-});
-
-export const runCopy = (run: StoredRun): StoredRun => ({
-  ...run,
-  ...(run.model ? { model: { ...run.model } } : {}),
-  ...(run.instance ? { instance: { ...run.instance } } : {}),
-  ...(run.movedTo ? { movedTo: { ...run.movedTo } } : {}),
-  ...(run.carrying ? { carrying: { ...run.carrying } } : {}),
-  ...(run.move
-    ? { move: { ...run.move, ...(run.move.next ? { next: runCopy(run.move.next) } : {}) } }
-    : {}),
-});
-
 const withCarryOn = (run: Run, workflowOf: WorkflowOf): Run => {
   const stopped = stoppedAfter(run);
 
@@ -148,7 +131,7 @@ export const publicSplit = (
 
   return {
     mode: split.mode ?? 'orchestrator',
-    ...(split.proposal ? { proposal: { lines: split.proposal.lines.map(lineCopy) } } : {}),
+    ...(split.proposal ? { proposal: { lines: plainCopy(split.proposal.lines) } } : {}),
     ...(combinable.length ? { combinable } : {}),
     runs: split.runs.map(
       ({
@@ -164,7 +147,7 @@ export const publicSplit = (
         carrying: _carrying,
         provider: _provider,
         ...run
-      }) => withCarryOn(runCopy(run), workflowOf),
+      }) => withCarryOn(plainCopy(run), workflowOf),
     ),
   };
 };
