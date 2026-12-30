@@ -136,8 +136,8 @@ struct RouteScreen: View {
       ContainerDetailView(
         systemId: systemId, systemName: systemName, ref: ref, containerId: containerId, name: name)
     case .sites: SitesView()
-    case .site(let site, let layout): SiteScreen(site: site, layout: layout)
-    case .newPage: SiteScreen(site: nil, layout: nil)
+    case .site(let site, _): SiteScreen(site: site)
+    case .newPage: SiteScreen(site: nil)
     case .editor(let directory, let path, let line): EditorScreen(directory: directory, path: path, line: line)
     case .terminal, .terminals, .rexTerminal: TerminalRouteScreen(route: route)
     case .newChat(let project): ProjectNewChat(path: project)

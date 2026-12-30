@@ -221,7 +221,7 @@ private func seenJSON() throws -> [String: JSONValue] {
     #expect(heard.calls == ["502 tickets"])
   }
 
-  @Test func readsAuthMethodsAndFallsBackOn404ForOlderServers() async throws {
+  @Test func readsAuthMethods() async throws {
     StubProtocol.handler = nil
     StubProtocol.answer = (
       200, [:],
@@ -236,14 +236,6 @@ private func seenJSON() throws -> [String: JSONValue] {
     #expect(methods.passkey)
     #expect(
       methods.oidc == OidcMethod(preset: "authentik", displayName: "Authentik", color: "#fd4b2d", ink: "#ffffff"))
-
-    StubProtocol.answer = (200, [:], #"{"password":true,"oidc":null}"#)
-
-    #expect(try await client.authMethods() == .passwordOnly)
-
-    StubProtocol.answer = (404, [:], #"{"error":"Endpoint not found."}"#)
-
-    #expect(try await client.authMethods() == .passwordOnly)
 
     StubProtocol.answer = (200, [:], #"{"password":false,"passkey":false,"oidc":null}"#)
 

@@ -6,11 +6,6 @@ struct SiteScreen: View {
   let site: Site?
   @State private var model: BrowserPaneModel?
 
-  init(site: Site?, layout: SiteLayout?) {
-    _ = layout
-    self.site = site
-  }
-
   var body: some View {
     if app.client != nil {
       if let site, site.address == nil {

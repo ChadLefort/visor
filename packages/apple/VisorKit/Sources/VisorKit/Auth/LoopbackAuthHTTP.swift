@@ -80,13 +80,13 @@ public enum LoopbackAuthHTTP {
         theme: theme
       )
     case .notFound:
-      plainResponse(status: "404 Not Found", body: "Not found.")
+      response(status: "404 Not Found", body: "Not found.")
     case .methodNotAllowed:
-      plainResponse(status: "405 Method Not Allowed", body: "Method not allowed.", extraHeaders: ["Allow: GET"])
+      response(status: "405 Method Not Allowed", body: "Method not allowed.", extra: ["Allow: GET"])
     case .tooLarge:
-      plainResponse(status: "431 Request Header Fields Too Large", body: "Request headers too large.")
+      response(status: "431 Request Header Fields Too Large", body: "Request headers too large.")
     case .malformed, .incomplete:
-      plainResponse(status: "400 Bad Request", body: "Bad request.")
+      response(status: "400 Bad Request", body: "Bad request.")
     }
   }
 
@@ -112,26 +112,25 @@ public enum LoopbackAuthHTTP {
   }
 
   private static func errorPageMessage(for code: String) -> String {
-    let detail =
-      MobileAuthCallback.isKnownErrorCode(code)
-      ? MobileAuthCallback.errorMessage(for: code)
-      : "Return to Visor to see what happened."
+    let detail = MobileAuthCallback.knownMessage(for: code) ?? "Return to Visor to see what happened."
 
     return "\(detail) You can close this tab and return to Visor."
   }
 
-  private static func plainResponse(status: String, body: String, extraHeaders: [String] = []) -> Data {
+  private static func response(
+    status: String, type: String = "text/plain", body: String, extra: [String] = []
+  ) -> Data {
     let payload = Data(body.utf8)
     let headers =
       [
         "HTTP/1.1 \(status)",
-        "Content-Type: text/plain; charset=utf-8",
+        "Content-Type: \(type); charset=utf-8",
         "Content-Length: \(payload.count)",
         "Cache-Control: no-store",
         "Referrer-Policy: no-referrer",
         "X-Content-Type-Options: nosniff",
         "Connection: close",
-      ] + extraHeaders
+      ] + extra
 
     return Data((headers.joined(separator: "\r\n") + "\r\n\r\n").utf8) + payload
   }
@@ -139,23 +138,14 @@ public enum LoopbackAuthHTTP {
   private static func htmlResponse(
     status: String, heading: String, message: String, eyeColor: String, theme: VisorTheme
   ) -> Data {
-    let html = landingHTML(heading: heading, message: message, eyeColor: eyeColor, theme: theme)
-    let payload = Data(html.utf8)
     let csp =
       "default-src 'none'; style-src 'unsafe-inline'; img-src 'none'; "
       + "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
-    let headers = [
-      "HTTP/1.1 \(status)",
-      "Content-Type: text/html; charset=utf-8",
-      "Content-Length: \(payload.count)",
-      "Cache-Control: no-store",
-      "Referrer-Policy: no-referrer",
-      "Content-Security-Policy: \(csp)",
-      "X-Content-Type-Options: nosniff",
-      "Connection: close",
-    ]
 
-    return Data((headers.joined(separator: "\r\n") + "\r\n\r\n").utf8) + payload
+    return response(
+      status: status, type: "text/html",
+      body: landingHTML(heading: heading, message: message, eyeColor: eyeColor, theme: theme),
+      extra: ["Content-Security-Policy: \(csp)"])
   }
 
   private static func landingHTML(

@@ -1,6 +1,5 @@
 import Foundation
 import Network
-import Synchronization
 
 public enum LoopbackAuthError: LocalizedError, Sendable, Equatable {
   case failedToStart
@@ -219,13 +218,7 @@ private final class LoopbackHost: @unchecked Sendable {
       return
     }
 
-    finished = true
-    timeoutTimer?.cancel()
-    timeoutTimer = nil
-    listener?.stateUpdateHandler = nil
-    listener?.newConnectionHandler = nil
-    listener?.cancel()
-    listener = nil
+    stopListening()
 
     for (otherId, other) in active where otherId != id {
       other.connection.cancel()
@@ -234,6 +227,16 @@ private final class LoopbackHost: @unchecked Sendable {
 
     sendAndClose(id: id, data: LoopbackAuthHTTP.response(for: outcome, theme: theme))
     deliver(result)
+  }
+
+  private func stopListening() {
+    finished = true
+    timeoutTimer?.cancel()
+    timeoutTimer = nil
+    listener?.stateUpdateHandler = nil
+    listener?.newConnectionHandler = nil
+    listener?.cancel()
+    listener = nil
   }
 
   private func sendAndClose(id: ObjectIdentifier, data: Data) {
@@ -247,21 +250,8 @@ private final class LoopbackHost: @unchecked Sendable {
       contentContext: .finalMessage,
       isComplete: true,
       completion: .contentProcessed { _ in
-        let closed = Mutex(false)
-        let closeOnce: @Sendable () -> Void = {
-          let shouldClose = closed.withLock { already in
-            if already { return false }
-
-            already = true
-
-            return true
-          }
-
-          if shouldClose { connection.cancel() }
-        }
-
-        queue.asyncAfter(deadline: .now() + .seconds(2), execute: closeOnce)
-        connection.receive(minimumIncompleteLength: 1, maximumLength: 1) { _, _, _, _ in closeOnce() }
+        queue.asyncAfter(deadline: .now() + .seconds(2)) { connection.cancel() }
+        connection.receive(minimumIncompleteLength: 1, maximumLength: 1) { _, _, _, _ in connection.cancel() }
       }
     )
   }
@@ -273,13 +263,7 @@ private final class LoopbackHost: @unchecked Sendable {
   private func failAll(_ error: any Error) {
     guard !finished else { return }
 
-    finished = true
-    timeoutTimer?.cancel()
-    timeoutTimer = nil
-    listener?.stateUpdateHandler = nil
-    listener?.newConnectionHandler = nil
-    listener?.cancel()
-    listener = nil
+    stopListening()
 
     for entry in active.values { entry.connection.cancel() }
 

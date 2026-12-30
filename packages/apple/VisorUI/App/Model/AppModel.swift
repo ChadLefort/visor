@@ -633,7 +633,9 @@ extension AppModel {
     reviewDrafts.forget()
     Task {
       await EditorWebView.forgetStorage()
-      await SiteWebView.forgetStorage()
+      #if os(iOS)
+        await SiteWebView.forgetStorage()
+      #endif
     }
   }
 

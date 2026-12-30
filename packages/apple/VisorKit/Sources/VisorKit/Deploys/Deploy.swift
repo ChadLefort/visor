@@ -13,21 +13,6 @@ public struct DeployOptions: Decodable, Sendable, Hashable {
   public let kinds: [String: Kind]
 
   public func isProduction(_ env: String) -> Bool { production.contains(env) }
-
-  public init(from decoder: any Decoder) throws {
-    let values = try decoder.container(keyedBy: CodingKeys.self)
-
-    repo = try values.decode(String.self, forKey: .repo)
-    apps = try values.decode([String].self, forKey: .apps)
-    envs = try values.decode([String].self, forKey: .envs)
-    tags = try values.decode([String].self, forKey: .tags)
-    production = try values.decodeIfPresent([String].self, forKey: .production) ?? []
-    kinds = (try values.decodeIfPresent([String: String].self, forKey: .kinds) ?? [:]).compactMapValues(Kind.init)
-  }
-
-  private enum CodingKeys: String, CodingKey {
-    case repo, apps, envs, tags, production, kinds
-  }
 }
 
 public struct DeploySelection: Codable, Sendable, Hashable {

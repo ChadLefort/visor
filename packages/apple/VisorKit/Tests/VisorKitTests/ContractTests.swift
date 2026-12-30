@@ -175,10 +175,10 @@ where Value: CaseIterable & RawRepresentable & Equatable, Value.RawValue == Stri
 
   for code in known {
     #expect(!MobileAuthCallback.errorMessage(for: code).contains(code), "\(code)")
-    #expect(MobileAuthCallback.isKnownErrorCode(code), "\(code)")
+    #expect(MobileAuthCallback.knownMessage(for: code) != nil, "\(code)")
   }
 
-  #expect(!MobileAuthCallback.isKnownErrorCode("unknown_error"))
+  #expect(MobileAuthCallback.knownMessage(for: "unknown_error") == nil)
   #expect(!Contract.shared.mobileLoopbackCallback.hosts.isEmpty)
   #expect(Contract.shared.mobileLoopbackCallback.timeoutMs > 0)
 }

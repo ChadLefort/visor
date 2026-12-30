@@ -4,28 +4,7 @@ import Observation
 import VisorKit
 import WebKit
 
-enum SiteLayout: String, CaseIterable, Hashable {
-  case phone, desktop
-
-  var title: String {
-    switch self {
-    case .phone: "Phone"
-    case .desktop: "Desktop"
-    }
-  }
-
-  var symbol: String {
-    switch self {
-    case .phone: "iphone"
-    case .desktop: "desktopcomputer"
-    }
-  }
-
-  static var remembered: SiteLayout {
-    get { UserDefaults.standard.string(forKey: SiteSettings.layout).flatMap(SiteLayout.init) ?? .phone }
-    set { UserDefaults.standard.set(newValue.rawValue, forKey: SiteSettings.layout) }
-  }
-
+extension SiteLayout {
   var contentMode: WKWebpagePreferences.ContentMode {
     switch self {
     case .phone: .mobile

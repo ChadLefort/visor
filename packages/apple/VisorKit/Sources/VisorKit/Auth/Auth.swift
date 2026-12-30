@@ -56,26 +56,10 @@ public struct AuthMethods: Decodable, Sendable, Hashable {
   public let passkey: Bool
   public let oidc: OidcMethod?
 
-  public static let passwordOnly = AuthMethods(passkey: false, oidc: nil)
-
-  private enum CodingKeys: String, CodingKey {
-    case password
-    case passkey
-    case oidc
-  }
-
   public init(password: Bool = true, passkey: Bool, oidc: OidcMethod?) {
     self.password = password
     self.passkey = passkey
     self.oidc = oidc
-  }
-
-  public init(from decoder: any Decoder) throws {
-    let container = try decoder.container(keyedBy: CodingKeys.self)
-
-    password = try container.decodeIfPresent(Bool.self, forKey: .password) ?? true
-    passkey = try container.decodeIfPresent(Bool.self, forKey: .passkey) ?? false
-    oidc = try container.decodeIfPresent(OidcMethod.self, forKey: .oidc)
   }
 }
 
@@ -170,20 +154,11 @@ public enum MobileAuthCallback: Sendable, Hashable {
     }
   }
 
-  public static func isKnownErrorCode(_ code: String) -> Bool {
-    let codes = Contract.shared.mobileSignInErrorCodes
-
-    return [
-      codes.oidcUnavailable,
-      codes.passkeyUnavailable,
-      codes.providerUnavailable,
-      codes.invalidRequest,
-      codes.unauthorized,
-      codes.accessDenied,
-    ].contains(code)
+  public static func errorMessage(for code: String) -> String {
+    knownMessage(for: code) ?? "Sign-in failed (\(code)). Try again."
   }
 
-  public static func errorMessage(for code: String) -> String {
+  public static func knownMessage(for code: String) -> String? {
     let codes = Contract.shared.mobileSignInErrorCodes
 
     return switch code {
@@ -200,7 +175,7 @@ public enum MobileAuthCallback: Sendable, Hashable {
     case codes.accessDenied:
       "Sign-in was denied by your identity provider."
     default:
-      "Sign-in failed (\(code)). Try again."
+      nil
     }
   }
 }
@@ -222,11 +197,7 @@ extension VisorClient {
   }
 
   public func authMethods() async throws -> AuthMethods {
-    do {
-      return try await get(Contract.shared.authEndpoints.authMethods, as: AuthMethods.self)
-    } catch let error as VisorError where error.status == 404 {
-      return .passwordOnly
-    }
+    try await get(Contract.shared.authEndpoints.authMethods)
   }
 
   public func signIn(
