@@ -4,6 +4,17 @@ import SwiftUI
   import AppKit
 #endif
 
+enum TurnPace: Equatable {
+  case steady(Double)
+  case beat(Double)
+
+  var period: Double {
+    switch self {
+    case .steady(let period), .beat(let period): period
+    }
+  }
+}
+
 struct TurningShape<Outline: Shape>: View {
   struct Pulse: Equatable {
     let opacity: Double
@@ -13,7 +24,7 @@ struct TurningShape<Outline: Shape>: View {
   let outline: Outline
   var stroke: StrokeStyle?
   let tint: Color
-  let turn: Double
+  let turn: TurnPace
   var pulse: Pulse?
   var moves = true
   @Environment(\.accessibilityReduceMotion) private var still
@@ -37,18 +48,26 @@ struct TurningShape<Outline: Shape>: View {
     }
   #else
     var body: some View {
-      drawn
-        .keyframeAnimator(initialValue: 0.0, repeating: moving && !still) { shape, angle in
-          shape.rotationEffect(.degrees(angle))
-        } keyframes: { _ in
-          LinearKeyframe(360, duration: turn)
-        }
-        .keyframeAnimator(initialValue: 1.0, repeating: moving && still && pulse != nil) { shape, shade in
-          shape.opacity(shade)
-        } keyframes: { _ in
-          CubicKeyframe(pulse?.opacity ?? 1, duration: pulse?.duration ?? 1)
-          CubicKeyframe(1, duration: pulse?.duration ?? 1)
-        }
+      let turning = moving && !still
+
+      TimelineView(.animation(paused: !turning)) { context in
+        drawn.rotationEffect(turning ? angle(at: context.date) : .zero)
+      }
+      .keyframeAnimator(initialValue: 1.0, repeating: moving && still && pulse != nil) { shape, shade in
+        shape.opacity(shade)
+      } keyframes: { _ in
+        CubicKeyframe(pulse?.opacity ?? 1, duration: pulse?.duration ?? 1)
+        CubicKeyframe(1, duration: pulse?.duration ?? 1)
+      }
+    }
+
+    private func angle(at date: Date) -> Angle {
+      let share = date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: turn.period) / turn.period
+
+      return switch turn {
+      case .steady: .degrees(360 * share)
+      case .beat: .degrees(360 * UnitCurve.easeInOut.value(at: min(1, share * 2)))
+      }
     }
   #endif
 
@@ -60,7 +79,7 @@ struct TurningShape<Outline: Shape>: View {
 #if os(macOS)
   private enum TurningMotion: Equatable {
     case still
-    case turning(Double)
+    case turning(TurnPace)
     case pulsing(Double, Double)
   }
 
@@ -134,12 +153,16 @@ struct TurningShape<Outline: Shape>: View {
       unanimated { shape.contentsScale = window.backingScaleFactor }
     }
 
-    // oxlint-disable-next-line visor/comments -- Core Animation drops a layer's animations once it leaves the window
+    // oxlint-disable-next-line visor/comments -- Core Animation drops a layer's animations once it leaves the window; begun on a whole cycle of its clock, every ring stands at the same angle
     private func play() {
       shape.removeAllAnimations()
 
       guard window != nil, let animation else { return }
 
+      let cycle = animation.duration * (animation.autoreverses ? 2 : 1)
+      let now = shape.convertTime(CACurrentMediaTime(), from: nil)
+
+      animation.beginTime = (now / cycle).rounded(.down) * cycle
       animation.repeatCount = .infinity
       animation.isRemovedOnCompletion = false
       shape.add(animation, forKey: "motion")
@@ -148,11 +171,17 @@ struct TurningShape<Outline: Shape>: View {
     private var animation: CAAnimation? {
       switch motion {
       case .still: return nil
-      case .turning(let period):
-        let turn = CABasicAnimation(keyPath: "transform.rotation.z")
+      case .turning(let pace):
+        let turn = CAKeyframeAnimation(keyPath: "transform.rotation.z")
 
-        turn.byValue = -2 * Double.pi
-        turn.duration = period
+        turn.duration = pace.period
+        turn.values = [0, -2 * Double.pi]
+
+        if case .beat = pace {
+          turn.values = [0, -2 * Double.pi, -2 * Double.pi]
+          turn.keyTimes = [0, 0.5, 1]
+          turn.timingFunctions = [CAMediaTimingFunction(name: .easeInEaseOut), CAMediaTimingFunction(name: .linear)]
+        }
 
         return turn
       case .pulsing(let opacity, let half):

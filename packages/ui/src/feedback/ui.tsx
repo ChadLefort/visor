@@ -26,7 +26,7 @@ export const StatusGlyph = ({ status, label }: Omit<StatusIconProps, 'pet'>) => 
   if (status === 'running') {
     return (
       <span className="ticket-status-icon status-running">
-        <LoadingRing label={name} />
+        <LoadingRing label={name} calm />
       </span>
     );
   }

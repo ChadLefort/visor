@@ -1,3 +1,4 @@
+import { keepTime } from '@visor/ui/feedback/keep-time';
 import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { toast } from '@visor/ui/toasts/toast';
@@ -115,7 +116,12 @@ export const InstanceSwitcher: FC = () => {
         <InstanceBadge {...current} />
         <span className="instance-switcher-name">{current.name}</span>
         {switching ? (
-          <Loader2 size={14} className="instance-switcher-spin" aria-hidden="true" />
+          <Loader2
+            size={14}
+            className="instance-switcher-spin"
+            onAnimationStart={keepTime}
+            aria-hidden="true"
+          />
         ) : (
           <ChevronsUpDown size={14} aria-hidden="true" />
         )}

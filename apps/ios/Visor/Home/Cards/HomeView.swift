@@ -140,7 +140,7 @@ struct RunningAccessory: View {
 
     if let item = running.first {
       HStack(spacing: 10) {
-        LoadingRing(size: .small)
+        LoadingRing(size: .small, calm: true)
 
         VStack(alignment: .leading, spacing: 0) {
           Text(item.summary).font(.subheadline.weight(.semibold)).lineLimit(1)
@@ -195,7 +195,7 @@ private struct RunningSheet: View {
             app.path.append(.conversation(item.key))
           } label: {
             HStack(spacing: 10) {
-              LoadingRing(size: .small)
+              LoadingRing(size: .small, calm: true)
 
               VStack(alignment: .leading, spacing: 1) {
                 Text(item.summary).foregroundStyle(Palette.text).lineLimit(1)

@@ -119,7 +119,7 @@ private struct CouncilMemberRow: View {
 
   @ViewBuilder private var icon: some View {
     switch member.state {
-    case .running: LoadingRing(size: .small)
+    case .running: LoadingRing(size: .small, calm: true)
     case .done: Image(systemName: "checkmark").foregroundStyle(Palette.accent)
     case .failed: Image(systemName: "xmark").foregroundStyle(Palette.red)
     case .stopped: Image(systemName: "stop.fill").foregroundStyle(Palette.dim)

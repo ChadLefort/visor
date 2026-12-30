@@ -97,6 +97,19 @@ const checkRunningIcons = async (page: Page) => {
   ).toBe(green);
 };
 
+const checkOneClock = async (page: Page) => {
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('.loading-ring')]
+          .flatMap((ring) => ring.getAnimations({ subtree: true }))
+          .map(({ startTime }) => startTime)
+          .filter((start, at, starts) => starts.indexOf(start) === at),
+      ),
+    )
+    .toEqual([0]);
+};
+
 const checkReducedMotion = async (page: Page) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 390, height: 1000 });
@@ -142,6 +155,7 @@ test('animates only live model status text and running conversation icons, with 
   await expect(page.locator('.working-label')).toBeAttached();
   await checkTextOnlyMotion(page);
   await checkRunningIcons(page);
+  await checkOneClock(page);
   await keepScreen(page, 'activity-thinking-desktop');
   await selectScenario(page, 'completed');
   await expect(page.locator('.sidebar .loading-ring')).toHaveCount(0);

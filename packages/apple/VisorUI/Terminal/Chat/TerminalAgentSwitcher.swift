@@ -120,7 +120,7 @@ struct TerminalAgentSwitcher: View {
         pick(id)
       } lead: {
         if running {
-          LoadingRing(size: .small)
+          LoadingRing(size: .small, calm: true)
         } else {
           Image(systemName: id == nil ? "bubble.left.and.text.bubble.right" : Self.icon)
             .foregroundStyle(Palette.muted)

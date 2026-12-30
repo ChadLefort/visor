@@ -138,7 +138,9 @@ struct JiraBoardSection: View {
 
       Button(action: onRefreshBoards) {
         HStack(spacing: Space.xs) {
-          SpinningRefreshIcon(spinning: refreshing)
+          Image(systemName: "arrow.clockwise")
+            .font(.system(size: 12.5, weight: .medium))
+            .symbolEffect(.rotate, isActive: refreshing)
           Text("Refresh boards")
         }
       }
@@ -201,27 +203,5 @@ struct JiraBoardSection: View {
     }
     .boardPopUp()
     .accessibilityLabel("Default board")
-  }
-}
-
-private struct SpinningRefreshIcon: View {
-  let spinning: Bool
-  @Environment(\.accessibilityReduceMotion) private var still
-  @State private var angle: Double = 0
-
-  var body: some View {
-    Image(systemName: "arrow.clockwise")
-      .font(.system(size: 12.5, weight: .medium))
-      .rotationEffect(.degrees(spinning && !still ? angle : 0))
-      .onChange(of: spinning, initial: true) { _, active in
-        if active, !still {
-          angle = 0
-          withAnimation(.linear(duration: 0.9).repeatForever(autoreverses: false)) {
-            angle = 360
-          }
-        } else {
-          withAnimation(.default) { angle = 0 }
-        }
-      }
   }
 }

@@ -66,7 +66,7 @@ struct MacAgentPill: View {
   private func chipLabel(trailing: String) -> some View {
     HStack(spacing: 8) {
       if !running.isEmpty {
-        LoadingRing(size: .small, tint: featured.map { Palette.named($0.tone) } ?? Palette.accent)
+        LoadingRing(size: .small, tint: featured.map { Palette.named($0.tone) } ?? Palette.accent, calm: true)
       }
 
       HStack(spacing: -6) {

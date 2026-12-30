@@ -4,7 +4,10 @@ import { LoadingRing } from '@visor/ui/feedback/LoadingRing';
 import { CircleCheck, CircleDashed, CircleMinus, CircleX } from 'lucide-react';
 import type * as React from 'react';
 
-const ICONS: Record<Exclude<GithubCheckState, 'running'>, React.FC<{ size: number }>> = {
+const RunningRing: React.FC<{ size: number }> = ({ size }) => <LoadingRing size={size} calm />;
+
+const ICONS: Record<GithubCheckState, React.FC<{ size: number }>> = {
+  running: RunningRing,
   passed: CircleCheck,
   failed: CircleX,
   neutral: CircleMinus,
@@ -15,7 +18,7 @@ export const CiStatusIcon: React.FC<{ state: GithubCheckState; size?: number }> 
   state,
   size = 16,
 }) => {
-  const Icon = state === 'running' ? LoadingRing : ICONS[state];
+  const Icon = ICONS[state];
 
   return (
     <span className="ci-status" data-state={state} role="img" aria-label={CHECK_STATE[state].label}>

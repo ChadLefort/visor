@@ -19,6 +19,7 @@ This release is about doing less, better. Visor is about 68,000 lines smaller, a
 - **The keyboard goes where you're looking.** A page you leave gives up the keyboard and gets it back when you return, the code editor takes it when you open a file, and Ctrl+H, J, K and L get out of every search field.
 - **VoiceOver names every button in the toolbar** and opens the change or commit you picked.
 - **Settings follow the instance.** Switching instances keeps Settings open and shows that instance's settings.
+- **A page's buttons in a split** sit clear of the pane's title, without a second line under them.
 - **Resizing Home's message box keeps up with your hand,** and lists no longer flash macOS's gray bar when you come back to them.
 - **Jira in a tab rests when nothing is happening.** It used to keep about half a processor core busy.
 - **What you type in a new tab stays** when it's the first one you open.
@@ -34,6 +35,7 @@ This release is about doing less, better. Visor is about 68,000 lines smaller, a
 - **Compare with working tree** in a chat's History on the iPhone shows the commit you picked, not the last comparison.
 - **Nothing you typed disappears quietly.** The iPhone asks before it drops an edited todo, event, cron, persona or memory, and removing a memory asks first.
 - **Read-only stages run fewer commands.** They refuse every `curl` and `rg` option that could write a file or start a program.
+- **Spinners turn together.** Rings for running chats and agents make one turn, rest a moment and turn again, all in step.
 - **Locks, garage doors and alarms open when you ask, by voice too.** An agent acting without a message from you now has to ask first, in every chat.
 - **The wall frame reads its controls aloud properly** and names cameras in words.
 

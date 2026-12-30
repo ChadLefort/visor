@@ -358,11 +358,13 @@ public struct LoadingRingRules: Decodable, Sendable {
   public let pupilReach: Double
   let turnMs: Double
   let orbitMs: Double
+  let beatMs: Double
   let pulseMs: Double
   public let pulseOpacity: Double
 
   public var turn: Double { turnMs / 1000 }
   public var orbit: Double { orbitMs / 1000 }
+  public var beat: Double { beatMs / 1000 }
   public var pulse: Double { pulseMs / 1000 }
 
   public static var shared: LoadingRingRules { Contract.shared.loadingRing }

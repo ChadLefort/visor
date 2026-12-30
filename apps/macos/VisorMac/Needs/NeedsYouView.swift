@@ -261,7 +261,7 @@ private struct RunningRow: View {
 
   var body: some View {
     HStack(spacing: Space.rowGap) {
-      LoadingRing(size: .small).frame(width: 20)
+      LoadingRing(size: .small, calm: true).frame(width: 20)
       Text(item.summary).font(.desk(.row, weight: .medium)).foregroundStyle(Palette.text).lineLimit(1)
       Spacer(minLength: Space.xs)
       Text(item.statusLine).font(.desk(.caption)).foregroundStyle(Palette.accent).lineLimit(1)

@@ -20,6 +20,10 @@
   animation: loading-ring-turn var(--ring-orbit) linear infinite;
 }
 
+.loading-ring[data-calm] :is(.loading-ring-turn, .loading-ring-orbit) {
+  animation: loading-ring-beat var(--ring-beat) ease-in-out infinite;
+}
+
 .loading-ring-pupil {
   transform: translateX(var(--ring-reach));
 }
@@ -49,6 +53,13 @@
 
 @keyframes loading-ring-turn {
   to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes loading-ring-beat {
+  50%,
+  100% {
     transform: rotate(360deg);
   }
 }

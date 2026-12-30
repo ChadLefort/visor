@@ -3,6 +3,8 @@ import { MASCOT_INKS } from '@visor/brand/mascot-mark';
 import { cssVars } from '@visor/shared/appearance/css-vars';
 import type { ReactNode } from 'react';
 
+import { keepTime } from './keep-time';
+
 import './assets/loading-ring.css';
 
 const ring = LOADING_RING;
@@ -12,6 +14,7 @@ type LoadingRingProps = {
   label?: string;
   className?: string;
   progress?: number;
+  calm?: boolean;
 };
 
 const pupilFill = (progress: number | undefined) =>
@@ -35,7 +38,7 @@ const RingLayer = ({ size, className, children }: RingLayerProps) => (
   </svg>
 );
 
-export const LoadingRing = ({ size = 16, label, className, progress }: LoadingRingProps) => {
+export const LoadingRing = ({ size = 16, label, className, progress, calm }: LoadingRingProps) => {
   const middle = size / 2;
   const line = Math.max(ring.minLine, size * ring.lineShare);
   const radius = middle - line / 2;
@@ -49,12 +52,15 @@ export const LoadingRing = ({ size = 16, label, className, progress }: LoadingRi
     <span
       className={className ? `loading-ring ${className}` : 'loading-ring'}
       data-progress={progress === undefined ? undefined : ''}
+      data-calm={calm ? '' : undefined}
+      onAnimationStart={keepTime}
       style={{
         width: size,
         height: size,
         ...cssVars({
           '--ring-turn': `${ring.turnMs}ms`,
           '--ring-orbit': `${ring.orbitMs}ms`,
+          '--ring-beat': `${ring.beatMs}ms`,
           '--ring-pulse': `${ring.pulseMs}ms`,
           '--ring-pulse-opacity': ring.pulseOpacity,
           '--ring-reach': `${(lens - pupil) * ring.pupilReach}px`,

@@ -12,6 +12,7 @@ export const LOADING_RING = {
   pupilReach: 0.25,
   turnMs: 900,
   orbitMs: 3000,
+  beatMs: 2000,
   pulseMs: 1000,
   pulseOpacity: 0.4,
 } as const;

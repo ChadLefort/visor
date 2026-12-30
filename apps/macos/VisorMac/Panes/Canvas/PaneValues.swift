@@ -311,7 +311,7 @@ private struct PageBar<Leading: View, Trailing: View>: View {
     }
     .scrollClipDisabled()
     .frame(height: Self.height)
-    .overlay(alignment: .bottom) { Palette.text.opacity(0.06).frame(height: 1) }
+    .padding(.top, Space.sm)
   }
 
   // oxlint-disable-next-line visor/comments -- the kit's toolbar controls are 40 pt tall and have no smaller size, so this bar is sized around them

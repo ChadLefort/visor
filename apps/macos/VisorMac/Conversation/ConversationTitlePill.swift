@@ -58,7 +58,7 @@ struct ConversationTitlePill: View {
 
         if working || !subtitle.isEmpty || project != nil || vm != nil {
           HStack(spacing: 5) {
-            if working { LoadingRing(size: .mini) }
+            if working { LoadingRing(size: .mini, calm: true) }
 
             if !subtitle.isEmpty {
               Text(subtitle)
