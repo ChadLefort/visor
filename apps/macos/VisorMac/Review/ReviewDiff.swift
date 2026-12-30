@@ -6,14 +6,24 @@ final class ReviewDiff {
   let key: String
   let diff = Resource<WorkspaceDiff>()
   let patch = PatchReview()
+  private(set) var comments: ReviewComments?
   private(set) var scope: String = WorkspaceDiff.branchScope
 
   init(key: String) {
     self.key = key
   }
 
+  func openComments(in folder: String) {
+    guard comments?.page.directory != folder else { return }
+
+    comments = ReviewComments(folder: folder, scope: scope)
+  }
+
   func load(_ client: VisorClient?, scope nextScope: String? = nil) async {
-    if let nextScope { scope = nextScope }
+    if let nextScope {
+      scope = nextScope
+      comments?.compare(nextScope)
+    }
 
     let activeScope = scope
 

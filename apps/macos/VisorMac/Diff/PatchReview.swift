@@ -70,7 +70,9 @@ final class PatchReview {
     if let file = place.file { folded.remove(file) }
   }
 
-  func text(of file: PatchFile, layout: DiffLayout) -> DiffText { texts.text(of: file, layout: layout) }
+  func text(of file: PatchFile, layout: DiffLayout, notes: [DiffNote] = []) -> DiffText {
+    texts.text(of: file, layout: layout, notes: notes)
+  }
 
   func color(_ file: PatchFile, client: VisorClient?) async {
     guard let highlight = await colors.highlight(file, client: client),

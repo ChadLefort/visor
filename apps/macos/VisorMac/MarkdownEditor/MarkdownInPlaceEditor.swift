@@ -9,6 +9,8 @@ struct MarkdownInPlaceEditor<Preview: View>: View {
   var saveTitle = "Save"
   var allowsEmpty = false
   var height = MarkdownEditorHeight.grows(min: 120, max: 480)
+  var savingTitle = "Saving…"
+  var lead = AnyView(EmptyView())
   @ViewBuilder let preview: (String) -> Preview
   let save: () async -> Bool
   let close: () -> Void
@@ -21,11 +23,12 @@ struct MarkdownInPlaceEditor<Preview: View>: View {
         nil, text: $text, prompt: prompt, height: height, expands: false, focused: $focused, preview: preview)
 
       HStack(spacing: Space.xs) {
+        lead
         Spacer(minLength: 0)
 
         Button("Cancel", action: close).buttonStyle(BoardButtonStyle())
 
-        SaveButton(saving ? "Saving…" : saveTitle, action: send)
+        SaveButton(saving ? savingTitle : saveTitle, action: send)
           .buttonStyle(BoardButtonStyle(prominent: true))
           .disabled(text == saved || !allowsEmpty && blank)
       }

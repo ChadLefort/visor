@@ -8,9 +8,6 @@ struct ReviewThread: View {
   let resolve: (Bool) -> Void
   var reply: ((String) async -> Bool)?
   @State private var opened = false
-  @State private var draft = ""
-  @State private var sending = false
-  @FocusState private var typing: Bool
 
   private static let side = PageCard.side
 
@@ -51,14 +48,14 @@ struct ReviewThread: View {
           .accessibilityElement(children: .contain)
         }
 
-        if reply != nil { foot }
+        if let reply { foot(reply) }
       }
     }
   }
 
-  private var foot: some View {
+  private func foot(_ reply: @escaping (String) async -> Bool) -> some View {
     HStack(spacing: Space.sm) {
-      if thread.replyable == true { replyField } else { Spacer(minLength: 0) }
+      if thread.replyable == true { ReplyField(send: reply) } else { Spacer(minLength: 0) }
 
       ResolveThreadButton(thread: thread, changing: changing, resolve: resolve)
     }
@@ -67,21 +64,28 @@ struct ReviewThread: View {
     .padding(.bottom, Space.sm)
     .overlay(alignment: .top) { Rectangle().fill(Palette.borderSubtle).frame(height: 1) }
   }
+}
 
-  private var replyField: some View {
+struct ReplyField: View {
+  let send: (String) async -> Bool
+  @State private var draft = ""
+  @State private var sending = false
+  @FocusState private var typing: Bool
+
+  var body: some View {
     let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
 
-    return HStack(spacing: Space.xs) {
+    HStack(spacing: Space.xs) {
       TextField("Reply", text: $draft, axis: .vertical)
         .textFieldStyle(.plain)
         .font(.desk(.row))
         .lineLimit(1...8)
         .focused($typing)
-        .onSubmit(send)
+        .onSubmit(submit)
 
       VimFieldBadge(focused: typing)
 
-      Button("Send reply", systemImage: "arrow.up", action: send)
+      Button("Send reply", systemImage: "arrow.up", action: submit)
         .labelStyle(.iconOnly)
         .buttonStyle(.plain)
         .font(.system(size: 11, weight: .bold))
@@ -103,15 +107,13 @@ struct ReviewThread: View {
 
   private var blank: Bool { draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
-  private func send() {
+  private func submit() {
     guard !blank, !sending else { return }
-
-    guard let reply else { return }
 
     Task {
       sending = true
 
-      if await reply(draft) {
+      if await send(draft) {
         draft = ""
         typing = false
       }

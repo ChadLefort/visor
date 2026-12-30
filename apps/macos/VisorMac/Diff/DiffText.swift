@@ -34,11 +34,15 @@ struct DiffCodeRow {
 enum DiffNote: Hashable, Identifiable {
   case thread(GithubThread)
   case pending(GithubReviewComment)
+  case comment(CodeThread)
+  case writing(CodeCommentDraft)
 
   var id: String {
     switch self {
     case .thread(let thread): "thread:\(thread.id)"
     case .pending(let comment): "pending:\(comment.id)"
+    case .comment(let thread): "comment:\(thread.id)"
+    case .writing(let draft): "writing:\(draft.id)"
     }
   }
 
@@ -49,6 +53,8 @@ enum DiffNote: Hashable, Identifiable {
       let place = GithubReviewComment.place(of: line)
 
       return comment.path == path && comment.side == place?.side && comment.line == place?.line
+    case .comment(let thread): return thread.path == path && thread.spot?.sits(on: line) == true
+    case .writing(let draft): return draft.path == path && draft.spot.sits(on: line)
     }
   }
 }

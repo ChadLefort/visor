@@ -15,7 +15,7 @@ Hover a line number and click `+`, or drag across lines, to open a comment box. 
 
 For a whole-file comment sending path and note only, use the status-line button in the web app, **Comment on this file** in the open tab's right-click menu in the Mac app, `gCag`, or `:%comment`. `:comment why?` queues a comment chip for your next message without opening the box, while `:ask why?` sends immediately.
 
-In the Mac app the comment opens in a drawer. Pick a chat or **A new chat** under **Send to**, then press **Send** to send it at once. In the web app the box offers:
+The box opens under the lines you picked. In the Mac app, pick a chat or **A new chat** beside **Send to**, then press **Send** or ⌘↩ to send it at once. If it can't be sent, the box stays open with what you wrote. In the web app the box offers:
 
 - **Add to next message.** Leaves a chip for the next message in this directory, surviving reloads and tracking edits to its lines.
 - **Send now.** Sends to the chosen chat. Worktrees target their ticket; the picker lists the last open chat first, finished chats last, then **New side chat**.
@@ -25,11 +25,11 @@ In the web app, press Space `a s` or click **Side chats** in the toolbar to reop
 
 ### Threads and agent comments
 
-Sent comments stay as cards until dismissed and appear on matching lines in diffs. In the Mac app they are marks beside the line numbers, and **Comments** in the toolbar lists them. Agents can resolve a card with a short reason, dimming it, or reply without resolving.
+Sent comments stay as cards until dismissed and appear on matching lines in diffs. In the Mac app, **Comments** in the toolbar lists them, and picking one goes to its line. Agents can resolve a card with a short reason, dimming it, or reply without resolving.
 
 Agents can leave up to 30 comments per chat on indexed files. These carry the Visor mark, show in files and diffs, and survive restarts.
 
-In the web app, **Reply** queues a chip or sends via **Send now**. In the Mac app a reply sends at once, and **Resolve** and **Dismiss** are under **More**. Both apply immediately, reverting with a toast if refused. These actions do not edit files, so they work in Research and Branch; projectless chats omit them.
+In the web app, **Reply** queues a chip or sends via **Send now**. In the Mac app a reply sends at once. **Resolve** and **Dismiss** apply immediately, reverting with a toast if refused. These actions do not edit files, so they work in Research and Branch; projectless chats omit them.
 
 ### Ask for an explanation or fix
 
@@ -39,9 +39,9 @@ Press Space `a e` for **Explain this** or Space `a f` for **Fix this**, or pick 
 
 ### Context menus and ticket diffs
 
-Right-click for **Explain this**, **Fix this**, language and Git actions, cut/copy/paste, and **Copy path and line**. The web app's menu also has comments and **Add to next message**. Clicking inside a selection acts on it, and clicking a line number shows line actions only. Copy does not queue a chip.
+Right-click for **Comment on this line** (or the lines you selected), **Explain this**, **Fix this**, language and Git actions, cut/copy/paste, and **Copy path and line**. The web app's menu also has **Comment on this file** and **Add to next message**. Clicking inside a selection acts on it, and clicking a line number shows line actions only. Copy does not queue a chip.
 
-In the web app, ticket diffs share the same comment box with **Add to next message** and **Send now**. **Send review to Visor** sends the waiting comments with an optional overall note.
+Ticket diffs share the same comment box. In the web app it has **Add to next message** and **Send now**. In the Mac app it has **Add to review**, which keeps the comment for **Send review**, and **Send**. While a stage waits for your review in the Mac app, comments on its changes send one at a time. **Send review to Visor** sends the waiting comments with an optional overall note.
 GitHub PR diffs keep a separate GitHub review draft, which is where the Mac and iPhone apps save every comment. In the web app, **Send now** sends only that comment, with its lines and PR link, to a linked chat or **New side chat** without adding it to the GitHub review. A new side chat links to the PR and starts in the matching project when unique.
 
 ## Chat about a PR

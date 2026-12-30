@@ -22,6 +22,7 @@ struct ReviewDiffPane: View {
         current: patch.place.file ?? patch.files.first?.path,
         isViewed: { patch.isViewed($0) },
         setViewed: { patch.mark($0, viewed: $1) },
+        commentCounts: review.comments?.counts ?? [:],
         onSelect: { patch.jumpToFile($0) }
       )
       .overlay(alignment: .topLeading) {
@@ -37,6 +38,10 @@ struct ReviewDiffPane: View {
         }
       }
       .overlay { status }
+      .background { if let comments = review.comments { ReviewCommentsPage(comments: comments) } }
+      .onChange(of: model.folder, initial: true) { _, folder in
+        if let folder { review.openComments(in: folder) }
+      }
       .paneValue(
         \.diffKeys,
         DiffKeys(
@@ -66,9 +71,7 @@ struct ReviewDiffPane: View {
           ForEach(patch.files, id: \.path) { file in
             Section {
               if !patch.folded.contains(file.path) {
-                DiffFileLines(text: patch.text(of: file, layout: layout), colors: patch.colors[file.path]) { _ in
-                  EmptyView()
-                }
+                ReviewFileLines(review: review, file: file, layout: layout)
               }
             } header: {
               fileHeader(file)

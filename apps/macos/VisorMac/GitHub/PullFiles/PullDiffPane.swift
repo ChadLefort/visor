@@ -163,6 +163,7 @@ private struct PullDiffSection: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Palette.panelLight.opacity(0.92), in: .rect(cornerRadius: 14))
         .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Palette.borderSubtle) }
+      case .comment, .writing: EmptyView()
       }
     }
     .font(.desk(.body))
@@ -188,7 +189,8 @@ private struct LineCommentEditor: View {
 
   var body: some View {
     MarkdownInPlaceEditor(
-      text: $draft.text, saved: comment.body, prompt: "Comment on this line", height: .grows(min: 90, max: 320)
+      text: $draft.text, saved: comment.body, prompt: "Comment on this line",
+      saveTitle: comment.body.isEmpty ? "Add to review" : "Save", height: .grows(min: 90, max: 320)
     ) {
       GitHubText(text: $0, images: images)
     } save: {
