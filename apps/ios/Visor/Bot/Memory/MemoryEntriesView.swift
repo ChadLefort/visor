@@ -14,7 +14,8 @@ struct MemoryEntriesView: View {
     ListPage {
       if let memory = overview.value?.memory(id) {
         RowGroup(inset: 52) {
-          Toggle("On", isOn: Binding(get: { memory.enabled }, set: { turn(memory, $0) })).listRowSurface()
+          Toggle("On", isOn: Binding(get: { memory.enabled }, set: { overview.turn($0, memory, busy: $busy, in: app) }))
+            .listRowSurface()
         }
 
         Text(
@@ -35,7 +36,7 @@ struct MemoryEntriesView: View {
   }
 
   @ViewBuilder private func entries(_ memory: MemorySummary) -> some View {
-    let flagged = memory.entries.filter(\.flagged).count
+    let flagged = memory.flagged
 
     if flagged > 0 {
       Picker("Show entries", selection: $flaggedOnly) {
@@ -55,7 +56,9 @@ struct MemoryEntriesView: View {
 
       ForEach(memory.shown(flaggedOnly: flaggedOnly && flagged > 0)) { entry in
         MemoryEntryRow(entry: entry) {
-          act("Couldn't keep the entry") { try await $0.keepMemoryEntry(in: id, entry: entry.text) }
+          overview.change(app, busy: $busy, "Couldn't keep the entry") {
+            try await $0.keepMemoryEntry(in: id, entry: entry.text)
+          }
         } edit: {
           editing = EntryEdit(entry: entry.text)
         }
@@ -69,7 +72,9 @@ struct MemoryEntriesView: View {
         }
         .confirmationDialog("Remove this entry?", isPresented: $removing.presents(entry), titleVisibility: .visible) {
           Button("Remove", role: .destructive) {
-            act("Couldn't remove the entry") { try await $0.changeMemoryEntry(in: id, entry: entry.text, to: nil) }
+            overview.change(app, busy: $busy, "Couldn't remove the entry") {
+              try await $0.changeMemoryEntry(in: id, entry: entry.text, to: nil)
+            }
           }
         } message: {
           Text(entry.text)
@@ -79,19 +84,5 @@ struct MemoryEntriesView: View {
       Button("Add entry", systemImage: "plus") { editing = EntryEdit(entry: nil) }.buttonStyle(ListRowStyle())
     }
     .disabled(busy)
-  }
-
-  private func turn(_ memory: MemorySummary, _ on: Bool) {
-    act("Couldn't turn \(memory.name) \(on ? "on" : "off")") { try await $0.turnMemory(memory.id, on: on) }
-  }
-
-  private func act(_ what: String, _ action: @escaping (VisorClient) async throws -> MemoryOverview) {
-    busy = true
-
-    Task {
-      defer { busy = false }
-
-      await overview.change(app, what, action)
-    }
   }
 }

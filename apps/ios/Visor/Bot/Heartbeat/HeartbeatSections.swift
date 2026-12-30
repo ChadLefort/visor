@@ -19,10 +19,10 @@ private struct HeartbeatStatusSection: View {
 
   var body: some View {
     Section {
-      Toggle(isOn: Binding(get: { enabled }, set: toggle)) {
+      Toggle(isOn: Binding(get: { store.enabled }, set: { store.turn($0, app) })) {
         VStack(alignment: .leading, spacing: 2) {
           Text("Message me on Discord")
-          Text(status).font(.footnote).foregroundStyle(Palette.muted)
+          Text(store.status).font(.footnote).foregroundStyle(Palette.muted)
         }
       }
 
@@ -38,18 +38,6 @@ private struct HeartbeatStatusSection: View {
       .disabled(store.dirty || store.saved?.revision == 0)
     }
     .listRowBackground(Palette.panel)
-  }
-
-  private var enabled: Bool { store.savedValue(.enabled)?.bool ?? false }
-
-  private var status: String { store.checking ? "Checking now…" : store.saved?.status ?? "" }
-
-  private func toggle(_ on: Bool) {
-    Task {
-      await app.attempt("Couldn't turn \(on ? "on" : "off") heartbeat messages") {
-        try await store.save($0, now: [.enabled: .bool(on)])
-      }
-    }
   }
 }
 
@@ -72,11 +60,7 @@ private struct HeartbeatWhenSection: View {
       }
 
       if store.windows.count < HeartbeatLimits.server.windows {
-        Button("Add hours", systemImage: "plus") {
-          let window = HeartbeatLimits.server.defaults.window
-
-          store.setWindows(store.windows + [HeartbeatWindow(start: window.start, end: window.end)])
-        }
+        Button("Add hours", systemImage: "plus") { store.addWindow() }
       }
 
       pace(
@@ -92,17 +76,9 @@ private struct HeartbeatWhenSection: View {
         Text((store.value(.timeZone)?.string ?? "").replacing("_", with: " ")).textCase(nil)
       }
     } footer: {
-      if let footer { Text(footer) }
+      if let problem = store.neverChecks { Text(problem) }
     }
     .listRowBackground(Palette.panel)
-  }
-
-  private var footer: String? {
-    if store.windows.isEmpty { return "With no hours, it never checks." }
-
-    if store.value(.days)?.array?.isEmpty == true { return "With no days, it never checks." }
-
-    return store.windows.allSatisfy(\.ordered) ? nil : "Each stretch has to end after it starts."
   }
 
   private func pace(_ title: String, key: HeartbeatSetting, options: [Int], fallback: Int) -> some View {
@@ -124,22 +100,13 @@ struct HeartbeatWindowRow: View {
   var body: some View {
     HStack {
       Text("From").foregroundStyle(Palette.muted)
-      DatePicker("From", selection: clock(\.start), displayedComponents: .hourAndMinute).labelsHidden()
+      DatePicker("From", selection: window.clock(\.start, change: change), displayedComponents: .hourAndMinute)
+        .labelsHidden()
       Spacer()
       Text("to").foregroundStyle(Palette.muted)
-      DatePicker("Until", selection: clock(\.end), displayedComponents: .hourAndMinute).labelsHidden()
+      DatePicker("Until", selection: window.clock(\.end, change: change), displayedComponents: .hourAndMinute)
+        .labelsHidden()
     }
-  }
-
-  private func clock(_ key: WritableKeyPath<HeartbeatWindow, String>) -> Binding<Date> {
-    Binding(
-      get: { WallClock.date(window[keyPath: key]) },
-      set: { date in
-        var next = window
-
-        next[keyPath: key] = WallClock.text(date)
-        change(next)
-      })
   }
 }
 
@@ -149,16 +116,10 @@ private struct HeartbeatWatchSection: View {
   var body: some View {
     Section("Watch") {
       ForEach(HeartbeatLimits.server.sources, id: \.id) { source in
-        Toggle(source.label, isOn: Binding(get: { store.sources.contains(source.id) }, set: { set(source.id, $0) }))
+        Toggle(source.label, isOn: store.watches(source.id))
       }
     }
     .listRowBackground(Palette.panel)
-  }
-
-  private func set(_ id: String, _ on: Bool) {
-    let chosen = HeartbeatLimits.server.sources.map(\.id).filter { $0 == id ? on : store.sources.contains($0) }
-
-    store.stage(.sources, .array(chosen.map(JSONValue.string)))
   }
 }
 

@@ -12,7 +12,7 @@ struct MemoryView: View {
     SettingsList {
       if let read = overview.value {
         Section {
-          Toggle(isOn: Binding(get: { read.enabled }, set: turn)) {
+          Toggle(isOn: Binding(get: { read.enabled }, set: { overview.turn($0, in: app) })) {
             VStack(alignment: .leading, spacing: 2) {
               Text("Memory")
               Text(MemoryWords.about).font(.footnote).foregroundStyle(Palette.muted)
@@ -65,12 +65,6 @@ struct MemoryView: View {
       _ = await (readOverview, readSettings)
     }
   }
-
-  private func turn(_ on: Bool) {
-    Task {
-      await overview.change(app, "Couldn't turn memory \(on ? "on" : "off")") { try await $0.turnMemory(nil, on: on) }
-    }
-  }
 }
 
 private struct MemoryRow: View {
@@ -95,8 +89,8 @@ private struct MemoryRow: View {
             Text(memory.enabled ? MemoryWords.entries(memory.entries.count) : "Off")
               .font(.footnote).foregroundStyle(Palette.muted)
 
-            if flagged > 0 {
-              Text("\(flagged) flagged").font(.footnote.weight(.semibold)).foregroundStyle(Palette.yellow)
+            if memory.flagged > 0 {
+              Text("\(memory.flagged) flagged").font(.footnote.weight(.semibold)).foregroundStyle(Palette.yellow)
             }
           }
 
@@ -106,17 +100,8 @@ private struct MemoryRow: View {
       }
       .buttonStyle(.plain)
 
-      Toggle(memory.name, isOn: Binding(get: { memory.enabled }, set: turn)).labelsHidden()
-    }
-  }
-
-  private var flagged: Int { memory.entries.filter(\.flagged).count }
-
-  private func turn(_ on: Bool) {
-    Task {
-      await overview.change(app, "Couldn't turn \(memory.name) \(on ? "on" : "off")") {
-        try await $0.turnMemory(memory.id, on: on)
-      }
+      Toggle(memory.name, isOn: Binding(get: { memory.enabled }, set: { overview.turn($0, memory, in: app) }))
+        .labelsHidden()
     }
   }
 }
@@ -155,7 +140,7 @@ private struct MemoryReviewSection: View {
           Button("Edit", systemImage: "slider.horizontal.3") { editing = true }
           Spacer()
           Button(review.running || starting ? "Reviewing..." : "Review now", systemImage: "checkmark.seal") {
-            Task { await run() }
+            overview.change(app, busy: $starting, "Couldn't start a review") { try await $0.runMemoryReview() }
           }
           .disabled(review.running || starting)
         }
@@ -163,13 +148,6 @@ private struct MemoryReviewSection: View {
       }
       .listRowBackground(Palette.panel)
     }
-  }
-
-  private func run() async {
-    starting = true
-    defer { starting = false }
-
-    await overview.change(app, "Couldn't start a review") { try await $0.runMemoryReview() }
   }
 
   private func status(_ review: MemoryReview) -> String {
@@ -189,9 +167,10 @@ private struct PhoneMemoryBudgetsSection: View {
       ForEach(MemoryBudget.all) { budget in
         PhoneMemoryBudgetRow(
           budget: budget,
-          saved: settings.value.flatMap { budget.saved(in: $0.settings) }
+          saved: settings.value.flatMap { budget.saved(in: $0.settings) },
+          reset: "Reset", fallbackName: "Default", caption: MemoryBudget.size
         ) { next in
-          Task { await save(budget, next) }
+          Task { await save(budget, next == budget.fallback ? nil : next) }
         }
       }
     } header: {
@@ -207,52 +186,5 @@ private struct PhoneMemoryBudgetsSection: View {
 
     _ = await app.attempt("Couldn't save \(budget.label.lowercased())", change)
     await overview.read(app.client)
-  }
-}
-
-private struct PhoneMemoryBudgetRow: View {
-  let budget: MemoryBudget
-  let saved: Int?
-  let onCommit: (Int?) -> Void
-  @State private var dragged: Int?
-
-  var body: some View {
-    let shown = dragged ?? saved ?? budget.fallback
-
-    VStack(alignment: .leading, spacing: 6) {
-      HStack {
-        Text(budget.label).foregroundStyle(Palette.text)
-        Spacer()
-        if saved != nil {
-          Button("Reset") {
-            dragged = nil
-            onCommit(nil)
-          }
-          .font(.footnote)
-          .buttonStyle(.borderless)
-        } else {
-          Text("Default").font(.footnote).foregroundStyle(Palette.dim)
-        }
-      }
-
-      Slider(
-        value: Binding(
-          get: { Double(shown) },
-          set: { dragged = budget.snapped($0) }
-        ),
-        in: Double(budget.bounds.lowerBound)...Double(budget.bounds.upperBound),
-        step: Double(budget.step)
-      ) { editing in
-        if !editing, let value = dragged {
-          dragged = nil
-          onCommit(value == budget.fallback ? nil : value)
-        }
-      }
-
-      Text(MemoryBudget.size(shown))
-        .font(.caption)
-        .foregroundStyle(Palette.muted)
-    }
-    .padding(.vertical, 4)
   }
 }

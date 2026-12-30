@@ -49,9 +49,9 @@ private struct HeartbeatStatusSection: View {
     let overview = app.queries[BotService.overview]
 
     Section {
-      Toggle(isOn: Binding(get: { enabled }, set: toggle)) {
+      Toggle(isOn: Binding(get: { store.enabled }, set: { store.turn($0, app) })) {
         Text("Message me on Discord")
-        if !status.isEmpty { Text(status) }
+        if !store.status.isEmpty { Text(store.status) }
       }
 
       LabeledContent {
@@ -78,28 +78,16 @@ private struct HeartbeatStatusSection: View {
     .onChange(of: store.saved) { app.queries.invalidate(BotService.overview.key) }
   }
 
-  private var enabled: Bool { store.savedValue(.enabled)?.bool ?? false }
-
   private var waiting: String? {
     if store.saved?.revision == 0 { return "Save the settings first" }
 
     return store.dirty ? "Save your changes first" : nil
   }
 
-  private var status: String { store.checking ? "Checking now…" : store.saved?.status ?? "" }
-
   private var last: String {
     guard let beat = store.saved?.beats?.first else { return "None yet" }
 
     return "\(HeartbeatOutcome.text(beat.outcome)) · \(beat.when)"
-  }
-
-  private func toggle(_ on: Bool) {
-    Task {
-      await app.attempt("Couldn't turn \(on ? "on" : "off") heartbeat messages") {
-        try await store.save($0, now: [.enabled: .bool(on)])
-      }
-    }
   }
 }
 
@@ -123,12 +111,8 @@ private struct HeartbeatWhenSection: View {
           }
 
           if store.windows.count < HeartbeatLimits.server.windows {
-            Button("Add hours") {
-              let window = HeartbeatLimits.server.defaults.window
-
-              store.setWindows(store.windows + [HeartbeatWindow(start: window.start, end: window.end)])
-            }
-            .buttonStyle(BoardButtonStyle())
+            Button("Add hours") { store.addWindow() }
+              .buttonStyle(BoardButtonStyle())
           }
         }
       }
@@ -146,17 +130,9 @@ private struct HeartbeatWhenSection: View {
           .font(.desk(.body, weight: .regular)).foregroundStyle(Palette.dim)
       }
     } footer: {
-      if let footer { Text(footer) }
+      if let problem = store.neverChecks { Text(problem) }
     }
     .settingsSpan()
-  }
-
-  private var footer: String? {
-    if store.windows.isEmpty { return "With no hours, it never checks." }
-
-    if store.value(.days)?.array?.isEmpty == true { return "With no days, it never checks." }
-
-    return store.windows.allSatisfy(\.ordered) ? nil : "Each stretch has to end after it starts."
   }
 
   private func pace(_ title: String, key: HeartbeatSetting, options: [Int], fallback: Int) -> some View {
@@ -187,9 +163,9 @@ struct HeartbeatWindowRow: View {
 
   var body: some View {
     HStack(spacing: Space.xs) {
-      ClockField(label: "From, hours \(index + 1)", time: clock(\.start))
+      ClockField(label: "From, hours \(index + 1)", time: window.clock(\.start, change: change))
       Text("to").foregroundStyle(Palette.dim)
-      ClockField(label: "Until, hours \(index + 1)", time: clock(\.end))
+      ClockField(label: "Until, hours \(index + 1)", time: window.clock(\.end, change: change))
 
       Button("Remove hours \(index + 1)", systemImage: "xmark", action: remove)
         .labelStyle(QuietIconLabel())
@@ -200,17 +176,6 @@ struct HeartbeatWindowRow: View {
     .itemActions {
       Button("Remove hours", systemImage: "trash", role: .destructive, action: remove)
     }
-  }
-
-  private func clock(_ key: WritableKeyPath<HeartbeatWindow, String>) -> Binding<Date> {
-    Binding(
-      get: { WallClock.date(window[keyPath: key]) },
-      set: { date in
-        var next = window
-
-        next[keyPath: key] = WallClock.text(date)
-        change(next)
-      })
   }
 }
 
@@ -225,7 +190,7 @@ private struct HeartbeatWatchSection: View {
         WrappingRow(spacing: Space.xs, lineSpacing: Space.xs) {
           ForEach(HeartbeatLimits.server.sources, id: \.id) { source in
             Toggle(
-              source.label, isOn: Binding(get: { store.sources.contains(source.id) }, set: { set(source.id, $0) })
+              source.label, isOn: store.watches(source.id)
             )
             .toggleStyle(BoardChipToggleStyle())
           }
@@ -246,12 +211,6 @@ private struct HeartbeatWatchSection: View {
       .padding(.vertical, Space.xs)
     }
     .settingsSpan()
-  }
-
-  private func set(_ id: String, _ on: Bool) {
-    let chosen = HeartbeatLimits.server.sources.map(\.id).filter { $0 == id ? on : store.sources.contains($0) }
-
-    store.stage(.sources, .array(chosen.map(JSONValue.string)))
   }
 }
 

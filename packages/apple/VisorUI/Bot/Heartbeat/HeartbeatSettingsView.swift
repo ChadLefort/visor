@@ -48,9 +48,32 @@ struct HeartbeatWindow: Hashable {
   var end: String
 
   var ordered: Bool { start < end }
+
+  func clock(_ key: WritableKeyPath<Self, String>, change: @escaping (Self) -> Void) -> Binding<Date> {
+    Binding(
+      get: { WallClock.date(self[keyPath: key]) },
+      set: { date in
+        var next = self
+
+        next[keyPath: key] = WallClock.text(date)
+        change(next)
+      })
+  }
 }
 
 extension HeartbeatStore {
+  var enabled: Bool { savedValue(.enabled)?.bool ?? false }
+
+  var status: String { checking ? "Checking now…" : saved?.status ?? "" }
+
+  func turn(_ on: Bool, _ app: AppModel) {
+    Task {
+      await app.attempt("Couldn't turn \(on ? "on" : "off") heartbeat messages") {
+        try await save($0, now: [.enabled: .bool(on)])
+      }
+    }
+  }
+
   var windows: [HeartbeatWindow] {
     (value(.windows)?.array ?? []).compactMap { window in
       guard let start = window["start"]?.string, let end = window["end"]?.string else { return nil }
@@ -61,6 +84,12 @@ extension HeartbeatStore {
 
   func setWindows(_ windows: [HeartbeatWindow]) {
     stage(.windows, .array(windows.map { .object(["start": .string($0.start), "end": .string($0.end)]) }))
+  }
+
+  func addWindow() {
+    let window = HeartbeatLimits.server.defaults.window
+
+    setWindows(windows + [HeartbeatWindow(start: window.start, end: window.end)])
   }
 
   func changeWindow(at index: Int, to window: HeartbeatWindow) {
@@ -81,11 +110,31 @@ extension HeartbeatStore {
     setWindows(next)
   }
 
+  var neverChecks: String? {
+    if windows.isEmpty { return "With no hours, it never checks." }
+
+    if value(.days)?.array?.isEmpty == true { return "With no days, it never checks." }
+
+    return windows.allSatisfy(\.ordered) ? nil : "Each stretch has to end after it starts."
+  }
+
   var days: Set<Int> { value(.days)?.array.map { Set($0.compactMap(\.integer)) } ?? Set(0...6) }
 
   func setDays(_ days: Set<Int>) { stage(.days, .array(days.sorted().map { .number(Double($0)) })) }
 
   var sources: [String] { value(.sources)?.array?.compactMap(\.string) ?? [] }
+
+  func watches(_ source: String) -> Binding<Bool> {
+    Binding(
+      get: { self.sources.contains(source) },
+      set: { on in
+        let chosen = HeartbeatLimits.server.sources.map(\.id).filter {
+          $0 == source ? on : self.sources.contains($0)
+        }
+
+        self.stage(.sources, .array(chosen.map(JSONValue.string)))
+      })
+  }
 
   func minutes(_ key: HeartbeatSetting, fallback: Int) -> Int { value(key)?.integer ?? fallback }
 }

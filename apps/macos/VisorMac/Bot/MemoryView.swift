@@ -39,7 +39,7 @@ struct MemoryView: View {
     SettingsList {
       if let read = overview.value {
         Section {
-          Toggle(isOn: Binding(get: { read.enabled }, set: turn)) {
+          Toggle(isOn: Binding(get: { read.enabled }, set: { overview.turn($0, in: app) })) {
             Text("Use memory")
             Text(read.enabled ? MemoryWords.intro : MemoryWords.about)
           }
@@ -73,12 +73,6 @@ struct MemoryView: View {
     .overlay { ResourceStatus(resource: overview, failure: "Couldn't load", ghosted: true) }
     .ringRefreshable { await overview.read(app.client) }
   }
-
-  private func turn(_ on: Bool) {
-    Task {
-      await overview.change(app, "Couldn't turn memory \(on ? "on" : "off")") { try await $0.turnMemory(nil, on: on) }
-    }
-  }
 }
 
 private struct MemoryRow: View {
@@ -108,8 +102,8 @@ private struct MemoryRow: View {
 
           Spacer(minLength: Space.md)
 
-          if flagged > 0 {
-            Text("\(flagged) flagged").font(.desk(.caption, weight: .semibold)).foregroundStyle(Palette.yellow)
+          if memory.flagged > 0 {
+            Text("\(memory.flagged) flagged").font(.desk(.caption, weight: .semibold)).foregroundStyle(Palette.yellow)
           }
 
           Text(memory.enabled ? MemoryWords.entries(memory.entries.count) : "Off")
@@ -122,18 +116,9 @@ private struct MemoryRow: View {
       .buttonStyle(.plain)
       .help("Open \(memory.name)'s entries")
 
-      Toggle(memory.name, isOn: Binding(get: { memory.enabled }, set: turn)).toggleStyle(BoardSwitchStyle())
+      Toggle(memory.name, isOn: Binding(get: { memory.enabled }, set: { overview.turn($0, memory, in: app) }))
+        .toggleStyle(BoardSwitchStyle())
         .labelsHidden()
-    }
-  }
-
-  private var flagged: Int { memory.entries.filter(\.flagged).count }
-
-  private func turn(_ on: Bool) {
-    Task {
-      await overview.change(app, "Couldn't turn \(memory.name) \(on ? "on" : "off")") {
-        try await $0.turnMemory(memory.id, on: on)
-      }
     }
   }
 }
@@ -197,9 +182,11 @@ private struct MemoryReviewSection: View {
                 .buttonStyle(BoardButtonStyle(prominent: true))
                 .disabled(saving || shown.days.isEmpty)
             } else {
-              Button(review.running || starting ? "Reviewing…" : "Review now") { Task { await run() } }
-                .buttonStyle(BoardButtonStyle())
-                .disabled(review.running || starting)
+              Button(review.running || starting ? "Reviewing…" : "Review now") {
+                overview.change(app, busy: $starting, "Couldn't start a review") { try await $0.runMemoryReview() }
+              }
+              .buttonStyle(BoardButtonStyle())
+              .disabled(review.running || starting)
             }
           }
         } label: {
@@ -270,13 +257,6 @@ private struct MemoryReviewSection: View {
     if await overview.change(app, "Couldn't save the review", { try await $0.saveMemoryReview(settings) }) {
       self.draft = nil
     }
-  }
-
-  private func run() async {
-    starting = true
-    defer { starting = false }
-
-    await overview.change(app, "Couldn't start a review") { try await $0.runMemoryReview() }
   }
 }
 

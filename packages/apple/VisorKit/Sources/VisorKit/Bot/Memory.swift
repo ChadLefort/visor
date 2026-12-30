@@ -40,6 +40,8 @@ public struct MemorySummary: Decodable, Sendable, Hashable, Identifiable {
     "\(used.formatted()) of \(limit.formatted()) characters\(used > limit ? ", over budget" : "")"
   }
 
+  public var flagged: Int { entries.filter(\.flagged).count }
+
   public func shown(flaggedOnly: Bool) -> [MemoryEntry] { flaggedOnly ? entries.filter(\.flagged) : entries }
 }
 

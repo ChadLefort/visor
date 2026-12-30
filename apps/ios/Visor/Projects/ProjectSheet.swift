@@ -7,7 +7,6 @@ struct ProjectSheet: View {
   @State private var edit: ProjectEdit
   @State private var vm: ProjectVmModel
   @State private var saving = false
-  @State private var draggedBudget: Int?
 
   private var settings: Cached<SettingsSnapshot> { app.queries[SettingsService.snapshot] }
 
@@ -146,43 +145,11 @@ struct ProjectSheet: View {
   }
 
   private func memoryBudgetSection(_ budget: MemoryBudget) -> some View {
-    let shown = draggedBudget ?? edit.memoryBudget ?? budget.fallback
-
-    return Section {
-      VStack(alignment: .leading, spacing: 6) {
-        HStack {
-          Text(budget.label)
-          Spacer()
-          if edit.memoryBudget != nil {
-            Button("Use global") {
-              draggedBudget = nil
-              edit.memoryBudget = nil
-            }
-            .font(.footnote)
-            .buttonStyle(.borderless)
-          } else {
-            Text("Global").font(.footnote).foregroundStyle(Palette.dim)
-          }
-        }
-
-        Slider(
-          value: Binding(get: { Double(shown) }, set: { draggedBudget = budget.snapped($0) }),
-          in: Double(budget.bounds.lowerBound)...Double(budget.bounds.upperBound),
-          step: Double(budget.step)
-        ) { editing in
-          if !editing, let value = draggedBudget {
-            draggedBudget = nil
-            edit.memoryBudget = value
-          }
-        }
-
-        Text("\(MemoryBudget.size(shown)) · Global budget \(budget.fallback.formatted())")
-          .font(.caption)
-          .foregroundStyle(Palette.muted)
-      }
-      .padding(.vertical, 4)
-    } header: {
-      Text("Memory budget")
+    Section("Memory budget") {
+      PhoneMemoryBudgetRow(
+        budget: budget, saved: edit.memoryBudget, reset: "Use global", fallbackName: "Global",
+        caption: { "\(MemoryBudget.size($0)) · Global budget \(budget.fallback.formatted())" }
+      ) { edit.memoryBudget = $0 }
     }
     .listRowBackground(Palette.panel)
   }

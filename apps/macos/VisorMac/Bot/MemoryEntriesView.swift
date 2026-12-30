@@ -27,9 +27,12 @@ struct MemoryEntriesView: View {
               .font(.desk(.caption)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: Space.md)
-            Toggle("\(memory.name) on", isOn: Binding(get: { memory.enabled }, set: { turn(memory, $0) }))
-              .labelsHidden()
-              .toggleStyle(BoardSwitchStyle())
+            Toggle(
+              "\(memory.name) on",
+              isOn: Binding(get: { memory.enabled }, set: { overview.turn($0, memory, busy: $busy, in: app) })
+            )
+            .labelsHidden()
+            .toggleStyle(BoardSwitchStyle())
           }
 
           MemoryMeter(memory: memory).frame(maxWidth: 320)
@@ -59,7 +62,7 @@ struct MemoryEntriesView: View {
   }
 
   @ViewBuilder private func entries(_ memory: MemorySummary) -> some View {
-    let flagged = memory.entries.filter(\.flagged).count
+    let flagged = memory.flagged
     let shown = memory.shown(flaggedOnly: flaggedOnly && flagged > 0)
 
     HStack(spacing: Space.sm) {
@@ -114,7 +117,9 @@ struct MemoryEntriesView: View {
       .cardRow(last: false, chosen: chosen == entry.text)
       .confirmationDialog("Remove this entry?", isPresented: $removing.presents(entry), titleVisibility: .visible) {
         Button("Remove", role: .destructive) {
-          act("Couldn't remove the entry") { try await $0.changeMemoryEntry(in: id, entry: entry.text, to: nil) }
+          overview.change(app, busy: $busy, "Couldn't remove the entry") {
+            try await $0.changeMemoryEntry(in: id, entry: entry.text, to: nil)
+          }
         }
       } message: {
         Text(entry.text)
@@ -173,20 +178,8 @@ struct MemoryEntriesView: View {
   }
 
   private func keep(_ entry: MemoryEntry) {
-    act("Couldn't keep the entry") { try await $0.keepMemoryEntry(in: id, entry: entry.text) }
-  }
-
-  private func turn(_ memory: MemorySummary, _ on: Bool) {
-    act("Couldn't turn \(memory.name) \(on ? "on" : "off")") { try await $0.turnMemory(memory.id, on: on) }
-  }
-
-  private func act(_ what: String, _ action: @escaping (VisorClient) async throws -> MemoryOverview) {
-    busy = true
-
-    Task {
-      defer { busy = false }
-
-      await overview.change(app, what, action)
+    overview.change(app, busy: $busy, "Couldn't keep the entry") {
+      try await $0.keepMemoryEntry(in: id, entry: entry.text)
     }
   }
 }
