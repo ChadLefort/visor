@@ -88,13 +88,7 @@ const createProfileFile = async (path: string) => {
 };
 
 const profileGuard =
-  (
-    path: string,
-    descriptor: ProfileFile,
-    held: BigIntStats,
-    state: ProfileState,
-  ) =>
-  async () => {
+  (path: string, descriptor: ProfileFile, held: BigIntStats, state: ProfileState) => async () => {
     if (!state.active) throw new Error('Private profile ownership has ended.');
 
     await assertPrivate(dirname(path), 'directory');

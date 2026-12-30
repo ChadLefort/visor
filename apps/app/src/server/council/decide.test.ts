@@ -12,7 +12,6 @@ import { land } from './decide';
 import type { StoredCouncilRun } from './documents';
 import type { CouncilDependencies } from './sources';
 
-
 const fixture = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-council-land-'));
   const patch = join(root, 'worker-1.patch');

@@ -21,7 +21,6 @@ Object.assign(process.env, {
   GIT_COMMITTER_EMAIL: 'owner@example.com',
 });
 
-
 const fixtureRepo = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-council-worktrees-'));
   const repo = join(root, 'repo');
