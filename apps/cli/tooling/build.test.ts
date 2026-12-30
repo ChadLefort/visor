@@ -1,4 +1,4 @@
-import { expect, it } from 'bun:test';
+import { expect, it, onTestFinished } from 'bun:test';
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -9,62 +9,74 @@ import { buildCli, bundleCli, cliTarget } from './cli-build';
 import { duplicatePackages } from './duplicate-packages';
 import { nativeDefines } from './native-libc';
 
+const tempRoot = async (name: string) => {
+  const root = await mkdtemp(join(tmpdir(), name));
+
+  onTestFinished(() => rm(root, { recursive: true, force: true }));
+
+  return root;
+};
+
+const output = async (
+  command: string[],
+  options: { cwd: string; env?: Record<string, string | undefined> },
+) => {
+  const child = Bun.spawn(command, { ...options, stdout: 'pipe', stderr: 'pipe' });
+
+  const [stdout, stderr, exitCode] = await Promise.all([
+    new Response(child.stdout).text(),
+    new Response(child.stderr).text(),
+    child.exited,
+  ]);
+
+  expect(stderr).toBe('');
+  expect(exitCode).toBe(0);
+
+  return stdout;
+};
+
 it.each(['glibc', 'musl'])(
   'embeds %s assets without resolving the foreign libc package',
   async (libc) => {
-    const root = await mkdtemp(join(tmpdir(), 'pi-cli-build-'));
+    const root = await tempRoot('pi-cli-build-');
     const source = join(root, 'source');
     const outdir = join(root, 'out');
     const foreign = libc === 'glibc' ? 'musl' : 'glibc';
 
-    try {
-      await mkdir(source);
-      await writeFile(join(source, 'native.bin'), `${libc} native fixture`);
-      await writeFile(
-        join(source, `${libc}.ts`),
-        `import asset from './native.bin' with { type: 'file' }; export default asset;`,
-      );
-      await writeFile(
-        join(source, 'index.ts'),
-        `const native = process.env.OPENTUI_LIBC === 'musl'
-        ? await import('./musl.ts')
-        : await import('./glibc.ts');
-      console.log(await Bun.file(native.default).text());`,
-      );
+    await mkdir(source);
+    await writeFile(join(source, 'native.bin'), `${libc} native fixture`);
+    await writeFile(
+      join(source, `${libc}.ts`),
+      `import asset from './native.bin' with { type: 'file' }; export default asset;`,
+    );
+    await writeFile(
+      join(source, 'index.ts'),
+      `const native = process.env.OPENTUI_LIBC === 'musl'
+      ? await import('./musl.ts')
+      : await import('./glibc.ts');
+    console.log(await Bun.file(native.default).text());`,
+    );
 
-      const result = await Bun.build({
-        entrypoints: [join(source, 'index.ts')],
-        target: 'bun',
-        define: nativeDefines('linux', {
-          header: libc === 'glibc' ? { glibcVersionRuntime: '2.39' } : {},
-        }),
-        outdir,
-        throw: false,
-      });
+    const result = await Bun.build({
+      entrypoints: [join(source, 'index.ts')],
+      target: 'bun',
+      define: nativeDefines('linux', {
+        header: libc === 'glibc' ? { glibcVersionRuntime: '2.39' } : {},
+      }),
+      outdir,
+      throw: false,
+    });
 
-      expect(result.logs).toEqual([]);
-      expect(result.success).toBe(true);
-      await rm(source, { recursive: true });
+    expect(result.logs).toEqual([]);
+    expect(result.success).toBe(true);
+    await rm(source, { recursive: true });
 
-      const child = Bun.spawn([process.execPath, join(outdir, 'index.js')], {
-        cwd: outdir,
-        env: { ...process.env, OPENTUI_LIBC: foreign },
-        stdout: 'pipe',
-        stderr: 'pipe',
-      });
+    const stdout = await output([process.execPath, join(outdir, 'index.js')], {
+      cwd: outdir,
+      env: { ...process.env, OPENTUI_LIBC: foreign },
+    });
 
-      const [stdout, stderr, exitCode] = await Promise.all([
-        new Response(child.stdout).text(),
-        new Response(child.stderr).text(),
-        child.exited,
-      ]);
-
-      expect(stderr).toBe('');
-      expect(exitCode).toBe(0);
-      expect(stdout.trim()).toBe(`${libc} native fixture`);
-    } finally {
-      await rm(root, { recursive: true, force: true });
-    }
+    expect(stdout.trim()).toBe(`${libc} native fixture`);
   },
 );
 
@@ -92,119 +104,78 @@ it.each([
   ['compiled', compiled],
   ['bundled', bundled],
 ])("runs React's production build, state and effects intact, in the %s TUI", async (_, build) => {
-  const root = await mkdtemp(join(tmpdir(), 'pi-cli-react-'));
+  const root = await tempRoot('pi-cli-react-');
+  const { artifact, command } = await build(root);
+  const child = Bun.spawn(command, { cwd: root, stdout: 'pipe', stderr: 'ignore' });
+  const [stdout, exitCode] = await Promise.all([new Response(child.stdout).text(), child.exited]);
 
-  try {
-    const { artifact, command } = await build(root);
-    const child = Bun.spawn(command, { cwd: root, stdout: 'pipe', stderr: 'ignore' });
-    const [stdout, exitCode] = await Promise.all([new Response(child.stdout).text(), child.exited]);
-
-    expect(exitCode).toBe(0);
-    expect(stdout).toBe('████░░░░░░  42%');
-    expect((await Bun.file(artifact).text()).includes(REACT_DEVELOPMENT)).toBe(false);
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
+  expect(exitCode).toBe(0);
+  expect(stdout).toBe('████░░░░░░  42%');
+  expect((await Bun.file(artifact).text()).includes(REACT_DEVELOPMENT)).toBe(false);
 });
 
 it('finds a bundle’s native files beside it when it runs from another directory', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'pi-cli-bundle-'));
+  const root = await tempRoot('pi-cli-bundle-');
   const source = join(root, 'source');
   const outdir = join(root, 'app/visor-cli');
   const elsewhere = join(root, 'elsewhere');
 
-  try {
-    await mkdir(source);
-    await mkdir(elsewhere);
-    await writeFile(join(source, 'native.wasm'), 'native fixture');
-    await writeFile(
-      join(source, 'index.ts'),
-      `import native from './native.wasm' with { type: 'file' };
-      console.log(await Bun.file(native).text());`,
-    );
+  await mkdir(source);
+  await mkdir(elsewhere);
+  await writeFile(join(source, 'native.wasm'), 'native fixture');
+  await writeFile(
+    join(source, 'index.ts'),
+    `import native from './native.wasm' with { type: 'file' };
+    console.log(await Bun.file(native).text());`,
+  );
 
-    await bundleCli({ entrypoint: join(source, 'index.ts'), outdir });
-    await rm(source, { recursive: true });
+  await bundleCli({ entrypoint: join(source, 'index.ts'), outdir });
+  await rm(source, { recursive: true });
 
-    const child = Bun.spawn([process.execPath, join(outdir, 'visor.js')], {
-      cwd: elsewhere,
-      stdout: 'pipe',
-      stderr: 'pipe',
-    });
+  const stdout = await output([process.execPath, join(outdir, 'visor.js')], { cwd: elsewhere });
 
-    const [stdout, stderr, exitCode] = await Promise.all([
-      new Response(child.stdout).text(),
-      new Response(child.stderr).text(),
-      child.exited,
-    ]);
-
-    expect(stderr).toBe('');
-    expect(exitCode).toBe(0);
-    expect(stdout.trim()).toBe('native fixture');
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
+  expect(stdout.trim()).toBe('native fixture');
 });
 
 it('highlights code from the bundle’s minified parser worker', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'pi-cli-highlight-'));
+  const root = await tempRoot('pi-cli-highlight-');
   const outdir = join(root, 'visor-cli');
 
-  try {
-    await bundleCli({ entrypoint: resolve(import.meta.dir, 'highlight.fixture.ts'), outdir });
+  await bundleCli({ entrypoint: resolve(import.meta.dir, 'highlight.fixture.ts'), outdir });
 
-    const child = Bun.spawn([process.execPath, join(outdir, 'visor.js')], {
-      cwd: root,
-      stdout: 'pipe',
-      stderr: 'pipe',
-    });
+  const stdout = await output([process.execPath, join(outdir, 'visor.js')], { cwd: root });
 
-    const [stdout, stderr, exitCode] = await Promise.all([
-      new Response(child.stdout).text(),
-      new Response(child.stderr).text(),
-      child.exited,
-    ]);
-
-    expect(stderr).toBe('');
-    expect(exitCode).toBe(0);
-    expect(Number(stdout)).toBeGreaterThan(0);
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
+  expect(Number(stdout)).toBeGreaterThan(0);
 });
 
 it('minifies the bundle without a sourcemap, keeping the names code reads at runtime', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'pi-cli-minify-'));
+  const root = await tempRoot('pi-cli-minify-');
   const entrypoint = join(root, 'index.ts');
   const outdir = join(root, 'visor-cli');
 
-  try {
-    await writeFile(
-      entrypoint,
-      `class VisorRefusal extends Error {}
-      function StatusBanner() {}
-      const describe = (reason: string) => {
-        const refusal = \`refused: \${reason}\`;
-        return refusal;
-      };
-      console.log(new VisorRefusal().constructor.name, StatusBanner.name, describe(process.argv[2]));`,
-    );
+  await writeFile(
+    entrypoint,
+    `class VisorRefusal extends Error {}
+    function StatusBanner() {}
+    const describe = (reason: string) => {
+      const refusal = \`refused: \${reason}\`;
+      return refusal;
+    };
+    console.log(new VisorRefusal().constructor.name, StatusBanner.name, describe(process.argv[2]));`,
+  );
 
-    await bundleCli({ entrypoint, outdir });
+  await bundleCli({ entrypoint, outdir });
 
-    const bundle = await readFile(join(outdir, 'visor.js'), 'utf8');
+  const bundle = await readFile(join(outdir, 'visor.js'), 'utf8');
 
-    const child = Bun.spawn([process.execPath, join(outdir, 'visor.js'), 'no'], {
-      stdout: 'pipe',
-    });
+  const child = Bun.spawn([process.execPath, join(outdir, 'visor.js'), 'no'], {
+    stdout: 'pipe',
+  });
 
-    expect(await new Response(child.stdout).text()).toBe('VisorRefusal StatusBanner refused: no\n');
-    expect(bundle).not.toMatch(/\n\s+/);
-    expect(bundle).not.toContain('sourceMappingURL');
-    expect(await readdir(outdir)).toEqual(['visor.js']);
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
+  expect(await new Response(child.stdout).text()).toBe('VisorRefusal StatusBanner refused: no\n');
+  expect(bundle).not.toMatch(/\n\s+/);
+  expect(bundle).not.toContain('sourceMappingURL');
+  expect(await readdir(outdir)).toEqual(['visor.js']);
 });
 
 const outsideEntry = async (root: string, ownReact: boolean) => {
@@ -232,127 +203,95 @@ const outsideEntry = async (root: string, ownReact: boolean) => {
 };
 
 it('refuses a real build that carries two copies of React, and keeps the visor that was there', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'visor-cli-duplicate-'));
+  const root = await tempRoot('visor-cli-duplicate-');
   const outfile = join(root, 'bin/visor');
 
-  try {
-    await mkdir(dirname(outfile));
-    await writeFile(outfile, 'the previous visor');
+  await mkdir(dirname(outfile));
+  await writeFile(outfile, 'the previous visor');
 
-    const error = await buildCli({ entrypoint: await outsideEntry(root, true), outfile }).catch(
-      (error: unknown) => error,
-    );
+  const error = await buildCli({ entrypoint: await outsideEntry(root, true), outfile }).catch(
+    (error: unknown) => error,
+  );
 
-    expect(error).toBeInstanceOf(Error);
-    expect(String(error)).toContain('more than one copy of react');
-    expect(String(error)).toContain('my-visor/node_modules/react');
-    expect(String(error)).toMatch(/[^-]node_modules\/react/);
-    expect(await readFile(outfile, 'utf8')).toBe('the previous visor');
-    expect(await readdir(dirname(outfile))).toEqual(['visor']);
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
+  expect(error).toBeInstanceOf(Error);
+  expect(String(error)).toContain('more than one copy of react');
+  expect(String(error)).toContain('my-visor/node_modules/react');
+  expect(String(error)).toMatch(/[^-]node_modules\/react/);
+  expect(await readFile(outfile, 'utf8')).toBe('the previous visor');
+  expect(await readdir(dirname(outfile))).toEqual(['visor']);
 });
 
 it('replaces the visor that was there once a build passes, leaving nothing beside it', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'visor-cli-replace-'));
+  const root = await tempRoot('visor-cli-replace-');
   const outfile = join(root, 'bin/visor');
 
-  try {
-    await mkdir(dirname(outfile));
-    await writeFile(outfile, 'the previous visor');
-    await buildCli({ entrypoint: await outsideEntry(root, false), outfile });
+  await mkdir(dirname(outfile));
+  await writeFile(outfile, 'the previous visor');
+  await buildCli({ entrypoint: await outsideEntry(root, false), outfile });
 
-    const child = Bun.spawn([outfile], { cwd: root, stdout: 'pipe' });
+  const child = Bun.spawn([outfile], { cwd: root, stdout: 'pipe' });
 
-    expect(await new Response(child.stdout).text()).toBe('built\n');
-    expect(await readdir(dirname(outfile))).toEqual(['visor']);
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
+  expect(await new Response(child.stdout).text()).toBe('built\n');
+  expect(await readdir(dirname(outfile))).toEqual(['visor']);
 });
 
 const installed = (name: string) => JSON.stringify(Bun.fileURLToPath(import.meta.resolve(name)));
 
 it('links named imports of the modules it stands in for in a compiled build', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'visor-cli-stand-ins-'));
+  const root = await tempRoot('visor-cli-stand-ins-');
   const entry = join(root, 'entry.js');
   const outfile = join(root, 'visor');
 
-  try {
-    await writeFile(
-      entry,
-      `import { BedrockRuntimeClient } from ${installed('@aws-sdk/client-bedrock-runtime')};
-      import { GoogleGenAI } from ${installed('@google/genai')};
-      import hljs from ${installed('highlight.js')};
-      import { render } from ${installed('lovely-mermaid')};
-      import { AzureOpenAI } from ${installed('openai')};
+  await writeFile(
+    entry,
+    `import { BedrockRuntimeClient } from ${installed('@aws-sdk/client-bedrock-runtime')};
+    import { GoogleGenAI } from ${installed('@google/genai')};
+    import hljs from ${installed('highlight.js')};
+    import { render } from ${installed('lovely-mermaid')};
+    import { AzureOpenAI } from ${installed('openai')};
 
-      const refusal = (create) => {
-        try {
-          create();
-          return 'ran';
-        } catch (error) {
-          return error.message;
-        }
-      };
+    const refusal = (create) => {
+      try {
+        create();
+        return 'ran';
+      } catch (error) {
+        return error.message;
+      }
+    };
 
-      console.log(JSON.stringify({
-        rendered: typeof render('graph TD; A-->B'),
-        highlighted: typeof hljs.highlight('const a = 1;', { language: 'typescript' }),
-        refusals: [
-          refusal(() => new GoogleGenAI({})),
-          refusal(() => new BedrockRuntimeClient({})),
-          refusal(() => new AzureOpenAI({})),
-        ],
-      }));`,
-    );
-    await buildCli({ entrypoint: entry, outfile });
+    console.log(JSON.stringify({
+      rendered: typeof render('graph TD; A-->B'),
+      highlighted: typeof hljs.highlight('const a = 1;', { language: 'typescript' }),
+      refusals: [
+        refusal(() => new GoogleGenAI({})),
+        refusal(() => new BedrockRuntimeClient({})),
+        refusal(() => new AzureOpenAI({})),
+      ],
+    }));`,
+  );
+  await buildCli({ entrypoint: entry, outfile });
 
-    const child = Bun.spawn([outfile], { cwd: root, stdout: 'pipe', stderr: 'pipe' });
+  const stdout = await output([outfile], { cwd: root });
 
-    const [stdout, stderr, exitCode] = await Promise.all([
-      new Response(child.stdout).text(),
-      new Response(child.stderr).text(),
-      child.exited,
-    ]);
-
-    expect(stderr).toBe('');
-    expect(exitCode).toBe(0);
-    expect(JSON.parse(stdout)).toEqual({
-      rendered: 'function',
-      highlighted: 'function',
-      refusals: Array(3).fill("visor doesn't run this."),
-    });
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
+  expect(JSON.parse(stdout)).toEqual({
+    rendered: 'function',
+    highlighted: 'function',
+    refusals: Array(3).fill("visor doesn't run this."),
+  });
 });
 
 it('does not autoload .env files from the working directory in compiled builds', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'visor-cli-no-dotenv-'));
+  const root = await tempRoot('visor-cli-no-dotenv-');
   const entry = join(root, 'entry.ts');
   const outfile = join(root, 'visor');
 
-  try {
-    await writeFile(entry, 'console.log(process.env.VISOR_DOTENV_LEAK ?? "clean");\n');
-    await writeFile(join(root, '.env'), 'VISOR_DOTENV_LEAK=leaked\n');
-    await buildCli({ entrypoint: entry, outfile });
+  await writeFile(entry, 'console.log(process.env.VISOR_DOTENV_LEAK ?? "clean");\n');
+  await writeFile(join(root, '.env'), 'VISOR_DOTENV_LEAK=leaked\n');
+  await buildCli({ entrypoint: entry, outfile });
 
-    const child = Bun.spawn([outfile], { cwd: root, stdout: 'pipe', stderr: 'pipe' });
+  const stdout = await output([outfile], { cwd: root });
 
-    const [stdout, stderr, exitCode] = await Promise.all([
-      new Response(child.stdout).text(),
-      new Response(child.stderr).text(),
-      child.exited,
-    ]);
-
-    expect(stderr).toBe('');
-    expect(exitCode).toBe(0);
-    expect(stdout.trim()).toBe('clean');
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
+  expect(stdout.trim()).toBe('clean');
 });
 
 const root = resolve(import.meta.dir, '../../..');
@@ -425,44 +364,26 @@ it('bundles the generic provider and one copy of each shared package', async () 
 });
 
 it('embeds bundled skills into bundled CLI output independent of the checkout', async () => {
-  const scratch = await mkdtemp(join(tmpdir(), 'pi-cli-skills-'));
+  const scratch = await tempRoot('pi-cli-skills-');
+  const outdir = join(scratch, 'visor-cli');
+  const entrypoint = join(scratch, 'entry.ts');
 
-  try {
-    const outdir = join(scratch, 'visor-cli');
-    const entrypoint = join(scratch, 'entry.ts');
+  await writeFile(
+    entrypoint,
+    `import { loadBundledSkills } from ${JSON.stringify(resolve(root, 'packages/cli-shared/src/features/skills/bundled.ts'))};
+    console.log(JSON.stringify(loadBundledSkills().map(({ name, files }) => ({ name, files: Object.keys(files).sort() }))));`,
+  );
 
-    await writeFile(
-      entrypoint,
-      `import { loadBundledSkills } from ${JSON.stringify(resolve(root, 'packages/cli-shared/src/features/skills/bundled.ts'))};
-      console.log(JSON.stringify(loadBundledSkills().map(({ name, files }) => ({ name, files: Object.keys(files).sort() }))));`,
-    );
+  await bundleCli({ entrypoint, outdir });
 
-    await bundleCli({ entrypoint, outdir });
+  const stdout = await output([process.execPath, join(outdir, 'visor.js')], { cwd: scratch });
 
-    const child = Bun.spawn([process.execPath, join(outdir, 'visor.js')], {
-      cwd: scratch,
-      stdout: 'pipe',
-      stderr: 'pipe',
-    });
+  const embedded = JSON.parse(stdout) as { name: string; files: string[] }[];
 
-    const [stdout, stderr, exitCode] = await Promise.all([
-      new Response(child.stdout).text(),
-      new Response(child.stderr).text(),
-      child.exited,
-    ]);
-
-    expect(stderr).toBe('');
-    expect(exitCode).toBe(0);
-
-    const embedded = JSON.parse(stdout) as { name: string; files: string[] }[];
-
-    expect(embedded.map(({ name }) => name)).toContain('visor-cli');
-    expect(embedded.find(({ name }) => name === 'visor-cli')?.files).toEqual([
-      'SKILL.md',
-      'references/commands.md',
-      'references/worktrees.md',
-    ]);
-  } finally {
-    await rm(scratch, { recursive: true, force: true });
-  }
+  expect(embedded.map(({ name }) => name)).toContain('visor-cli');
+  expect(embedded.find(({ name }) => name === 'visor-cli')?.files).toEqual([
+    'SKILL.md',
+    'references/commands.md',
+    'references/worktrees.md',
+  ]);
 });

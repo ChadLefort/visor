@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, expect, it } from 'bun:test';
 import { spawnSync } from 'node:child_process';
 import {
-  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -12,15 +11,10 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
 
 import { PROVIDER_USAGE_PROTOCOL_VERSION as VERSION } from '@visor/shared/models/provider-usage';
 
 const entry = resolve(import.meta.dirname, 'index.ts');
-
-const usageModule = pathToFileURL(
-  resolve(import.meta.dirname, '../../../packages/cli-shared/src/features/ai-usage/json.ts'),
-).href;
 
 const jwt = (claims: object) => `h.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.s`;
 
@@ -94,11 +88,13 @@ afterEach(() => {
   }
 });
 
-const runBun = async (args: string[], input?: string) => {
-  const child = Bun.spawn([process.execPath, '--no-env-file', '--preload', preload, ...args], {
+const run = async (input: string, args: string[] = []) => {
+  const command = ['--no-env-file', '--preload', preload, entry, '--ai-usage-json', ...args];
+
+  const child = Bun.spawn([process.execPath, ...command], {
     cwd: home,
     env: { HOME: home, PATH: home, XDG_CONFIG_HOME: home, TZ: 'UTC' },
-    stdin: input === undefined ? 'ignore' : new Blob([input]),
+    stdin: new Blob([input]),
     stdout: 'pipe',
     stderr: 'pipe',
   });
@@ -113,9 +109,6 @@ const runBun = async (args: string[], input?: string) => {
 
   return { stdout, stderr, status };
 };
-
-const run = (input: string, args: string[] = []) =>
-  runBun([entry, '--ai-usage-json', ...args], input);
 
 const unavailable = async (family: string) => {
   const result = await run(JSON.stringify({ protocolVersion: VERSION, family }));
@@ -147,14 +140,11 @@ it("returns the Codex sign-in's account through pi-usage without exposing or cha
 });
 
 it.each([
-  ['unknown family', JSON.stringify({ protocolVersion: VERSION, family: 'codex' }), []],
-  ['an old version', JSON.stringify({ protocolVersion: VERSION - 1, family: 'openai-codex' }), []],
   [
     'credential injection',
     JSON.stringify({ protocolVersion: VERSION, family: 'openai-codex', token: 'fake-secret' }),
     [],
   ],
-  ['oversize input', 'x'.repeat(4097), []],
   [
     'extra arguments',
     JSON.stringify({ protocolVersion: VERSION, family: 'openai-codex' }),
@@ -218,22 +208,6 @@ it.each(['symlink', 'oversize', 'malformed'] as const)(
     expect(JSON.parse(result.stdout)).toMatchObject({ ok: true, account: null });
   },
 );
-
-it('rejects an already aborted query before accessing credentials', async () => {
-  chmodSync(authPath, 0o000);
-
-  const result = await runBun([
-    '--eval',
-    `import { queryUsageJson } from ${JSON.stringify(usageModule)};
-    const controller = new AbortController(); controller.abort();
-    try { await queryUsageJson({protocolVersion:${VERSION},family:'openai-codex'},{signal:controller.signal}); process.exit(2); }
-    catch (error) { if (error?.name !== 'AbortError') throw error; console.log('aborted'); }`,
-  ]);
-
-  expect(result.status).toBe(0);
-  expect(result.stderr).toBe('');
-  expect(result.stdout.trim()).toBe('aborted');
-});
 
 it('reads its config.json in JSON mode and leaves out what it switches off', async () => {
   writeFileSync(

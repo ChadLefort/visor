@@ -531,6 +531,22 @@ describe('bounded machine protocol', () => {
     expect(input.destroyed).toBe(true);
   });
 
+  it('rejects an already aborted query before reading any sign-in', async () => {
+    const query = mock(async () => null);
+    const anthropicToken = mock(async () => null);
+
+    answers = { query, anthropicToken };
+
+    for (const family of ['openai-codex', 'anthropic'] as const) {
+      await expect(
+        queryUsageJson(request(family), { signal: AbortSignal.abort() }),
+      ).rejects.toMatchObject({ name: 'AbortError' });
+    }
+
+    expect(query).not.toHaveBeenCalled();
+    expect(anthropicToken).not.toHaveBeenCalled();
+  });
+
   it('bounds response bytes, disables redirects and cancels body reads', async () => {
     const fetch = mock().mockResolvedValue(new Response('x'.repeat(1_048_577)));
 

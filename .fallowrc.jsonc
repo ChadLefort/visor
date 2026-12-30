@@ -46,7 +46,6 @@
     "apps/app/e2e/visual/screens.css",
     // Tests run these in a Bun process of their own, by path.
     "apps/app/src/build/bench/cli.fixture.ts",
-    "apps/cli/src/shell/shell-driver.fixture.tsx",
     "packages/antigravity/src/fake-agent.fixture.ts",
     "tooling/release-mac/fake-gh.fixture.ts",
     "packages/cli-shared/src/cli/visor.fixture.ts",

@@ -1,205 +1,178 @@
-import { describe, expect, it } from 'bun:test';
+import { afterEach, describe, expect, it } from 'bun:test';
 
 import { TERMINAL_WORDMARK } from '@visor/brand/wordmark';
 import { COMPACT_HEIGHT, COMPACT_WIDTH } from '@visor/cli-shared/app/layout';
+import { openShell } from '@visor/cli-shared/app/shell-driver.fixture';
+import { usageFixture } from '@visor/cli-shared/features/ai-usage/client.fixture';
+import { portFixture, toolsFixture } from '@visor/cli-shared/features/tools/client.fixture';
+import { queryClient } from '@visor/cli-shared/query-client';
 import { currentColors } from '@visor/cli-shared/theme/colors';
 
-import { renderShell, renderShellRuns } from './shell-harness.fixture';
+import { definition } from '~/definition';
+
+import { GITHUB, seedHome, USAGE } from './shell.fixture';
 
 const hex = currentColors();
-
-const TIMEOUT_MS = 30_000;
 
 const MENU_HINT = 'Needs you, worktrees, usage';
 
 const railRow = (label: string, key: string) => new RegExp(`${label}\\s+${key}\\s+│`);
 
-type Runs = { text: string; fg: string }[][];
+const TOOLS_ROW = railRow('Tools', 't');
 
-const colorOf = (runs: Runs | undefined, row: string, text: string) =>
-  runs
-    ?.find((line) =>
-      line
-        .map((run) => run.text)
-        .join('')
-        .includes(row),
-    )
-    ?.find((run) => run.text.includes(text))?.fg;
+const cleanups: (() => Promise<void>)[] = [];
+
+afterEach(async () => {
+  for (const cleanup of cleanups.splice(0)) await cleanup();
+});
+
+const open = async (options: Omit<Parameters<typeof openShell>[0], 'definition'> = {}) => {
+  seedHome(queryClient);
+
+  const page = await openShell({
+    definition,
+    github: GITHUB,
+    usage: usageFixture(() => USAGE),
+    tools: toolsFixture({ ports: [portFixture(5173)] }).tools,
+    height: 30,
+    ...options,
+  });
+
+  cleanups.push(page.leave);
+
+  return {
+    ...page,
+    frameWith: (text: string) => page.until((frame) => frame.includes(text) && frame),
+    railOpens: () => page.until((frame) => TOOLS_ROW.test(frame)),
+    railFolds: () => page.until((frame) => !TOOLS_ROW.test(frame) && frame),
+    toRail: () => page.press('h', { ctrl: true }),
+  };
+};
 
 describe('visor shell', () => {
-  for (const width of [COMPACT_WIDTH + 40, COMPACT_WIDTH - 20]) {
-    it(
-      `keeps a blank line between usage bars, and more between providers, at ${width} columns`,
-      async () => {
-        const [, frame = ''] = await renderShell({ width, height: 36, keys: [{ key: 'a' }] });
-        const lines = frame.split('\n').map((line) => line.split('│').at(-1)?.trim() ?? '');
-        const codex = lines.findIndex((line) => /^\W*Codex$/.test(line));
-        const copilot = lines.findIndex((line) => /^\W*GitHub Copilot$/.test(line));
-        const rows = lines.slice(codex, copilot).map(Boolean);
+  it.each([COMPACT_WIDTH + 40, COMPACT_WIDTH - 20])(
+    'keeps a blank line between usage bars, and more between providers, at %i columns',
+    async (width) => {
+      const page = await open({ width, height: 36 });
 
-        expect(codex).toBeGreaterThan(0);
-        expect(rows).toEqual([true, false, true, false, true, false, false]);
-        expect(frame).toContain(TERMINAL_WORDMARK);
-      },
-      TIMEOUT_MS,
-    );
-  }
+      await page.press('a');
 
-  it(
-    'shows the rail beside Home at the breakpoint, and a menu one column under it',
-    async () => {
-      const [rail = ''] = await renderShell({ width: COMPACT_WIDTH, height: 30 });
+      const frame = await page.frameWith('Premium requests');
+      const lines = frame.split('\n').map((line) => line.split('│').at(-1)?.trim() ?? '');
+      const codex = lines.findIndex((line) => /^\W*Codex$/.test(line));
+      const copilot = lines.findIndex((line) => /^\W*GitHub Copilot$/.test(line));
+      const rows = lines.slice(codex, copilot).map(Boolean);
 
-      const [menu = '', pane = ''] = await renderShell({
-        width: COMPACT_WIDTH - 1,
-        height: 30,
-        keys: [{ key: 'RETURN' }],
-      });
-
-      const [short = ''] = await renderShell({
-        width: 100,
-        height: COMPACT_HEIGHT - 1,
-      });
-
-      const railLines = rail.split('\n');
-
-      expect(
-        railLines[railLines.findIndex((line) => line.includes(TERMINAL_WORDMARK)) + 1],
-      ).toContain('┬');
-      expect(rail).toMatch(railRow('Worktrees', 'w'));
-      expect(rail).toContain('Merge PR');
-      expect(rail).not.toContain(MENU_HINT);
-
-      expect(menu).toContain(TERMINAL_WORDMARK);
-      expect(menu).toContain(MENU_HINT);
-      expect(menu).not.toContain('Merge PR');
-      expect(pane).toContain('Merge PR');
-      expect(pane).not.toContain(MENU_HINT);
-
-      expect(short).toContain(TERMINAL_WORDMARK);
-      expect(short).toContain(MENU_HINT);
+      expect(codex).toBeGreaterThan(0);
+      expect(rows).toEqual([true, false, true, false, true, false, false]);
+      expect(frame).toContain(TERMINAL_WORDMARK);
     },
-    TIMEOUT_MS,
   );
 
-  it(
-    'lights a section only while the rail has the keys, leaving a quiet marker after',
-    async () => {
-      const {
-        runs: [railFocused, paneFocused],
-      } = await renderShellRuns({
-        width: 100,
-        height: 30,
-        keys: [{ key: 'RETURN' }],
-      });
+  it('shows the rail beside Home at the breakpoint', async () => {
+    const page = await open({ width: COMPACT_WIDTH });
+    const rail = await page.frameWith('Merge PR');
+    const lines = rail.split('\n');
 
-      expect(colorOf(railFocused, 'Needs you', 'Home')).toBe(hex.primary);
-      expect(colorOf(paneFocused, 'Needs you', '▎')).toBe(hex.border);
-    },
-    TIMEOUT_MS,
-  );
+    expect(lines[lines.findIndex((line) => line.includes(TERMINAL_WORDMARK)) + 1]).toContain('┬');
+    expect(rail).toMatch(railRow('Worktrees', 'w'));
+    expect(rail).not.toContain(MENU_HINT);
+  });
 
-  it(
-    "lists its sections, and Needs you without Jira's handoffs when it has none",
-    async () => {
-      const [frame = ''] = await renderShell({ width: 100, height: 30 });
+  it('shows a menu one column under the breakpoint, and Home once it is chosen', async () => {
+    const page = await open({ width: COMPACT_WIDTH - 1 });
+    const menu = await page.frameWith(MENU_HINT);
 
-      for (const label of ['Start', 'Jira', 'Deploy']) expect(frame).not.toContain(label);
+    expect(menu).toContain(TERMINAL_WORDMARK);
+    expect(menu).not.toContain('Merge PR');
+    await page.enter();
+    expect(await page.frameWith('Merge PR')).not.toContain(MENU_HINT);
+  });
 
-      for (const label of ['GitHub', 'Worktrees', 'AI usage', 'Tools', 'Codex', 'Claude Code']) {
-        expect(frame).toContain(label);
-      }
+  it('shows the menu one row under the breakpoint', async () => {
+    const page = await open({ height: COMPACT_HEIGHT - 1 });
 
-      expect(frame).toContain('portals#88');
-    },
-    TIMEOUT_MS,
-  );
+    expect(await page.frameWith(MENU_HINT)).toContain(TERMINAL_WORDMARK);
+  });
 
-  it(
-    'moves between the rail and the pane, and opens a section by its key',
-    async () => {
-      const [, , paneMove = '', , railMove = '', back = '', , opened = ''] = await renderShell({
-        width: 100,
-        height: 30,
-        keys: [
-          { key: 't' },
-          { key: 'j' },
-          { key: 'h', ctrl: true },
-          { key: 'k' },
-          { key: 'j' },
-          { key: 'RETURN' },
-          { key: 'j' },
-        ],
-      });
+  it('lights a section only while the rail has the keys, leaving a quiet marker after', async () => {
+    const page = await open();
 
-      expect(paneMove).toContain('Upgrade a package');
-      expect(paneMove).not.toContain('Free port');
-      expect(railMove).toContain('Limit to watch');
-      expect(back).toContain('Free port');
-      expect(opened).not.toContain('Free port');
-    },
-    TIMEOUT_MS,
-  );
+    await page.seesIn(hex.primary, 'Home');
+    await page.enter();
+    await page.seesIn(hex.border, '▎');
+  });
 
-  it(
-    'labels the rail while it has the keys, and shows only its icons once a section does',
-    async () => {
-      const [rail = '', home = '', , tools = '', choosing = '', back = ''] = await renderShell({
-        width: 100,
-        height: 30,
-        keys: [
-          { key: 'RETURN' },
-          { key: 'h', ctrl: true },
-          { key: 't' },
-          { key: 'h', ctrl: true },
-          { key: 'RETURN' },
-        ],
-      });
+  it("lists its sections, and Needs you without Jira's handoffs when it has none", async () => {
+    const page = await open();
+    const frame = await page.frameWith('portals#88');
 
-      expect(rail).toMatch(railRow('Tools', 't'));
-      expect(home).toContain('Needs you');
-      expect(home).not.toMatch(railRow('Tools', 't'));
-      expect(tools).toContain('Upgrade a package');
-      expect(tools).not.toMatch(railRow('Tools', 't'));
-      expect(choosing).toMatch(railRow('Tools', 't'));
-      expect(back).not.toMatch(railRow('Tools', 't'));
-      expect(back).toContain('┬');
-    },
-    TIMEOUT_MS,
-  );
+    for (const label of ['Start', 'Jira', 'Deploy']) expect(frame).not.toContain(label);
 
-  it(
-    'h on Home backs out to the rail, wherever its selection is',
-    async () => {
-      const [, , moved = '', back = ''] = await renderShell({
-        width: 100,
-        height: 30,
-        keys: [{ key: 'RETURN' }, { key: 'j' }, { key: 'h' }],
-      });
+    for (const label of ['GitHub', 'Worktrees', 'AI usage', 'Tools', 'Codex', 'Claude Code']) {
+      expect(frame).toContain(label);
+    }
+  });
 
-      expect(moved).not.toMatch(railRow('Tools', 't'));
-      expect(back).toMatch(railRow('Tools', 't'));
-    },
-    TIMEOUT_MS,
-  );
+  it('moves between the rail and the pane, and opens a section by its key', async () => {
+    const page = await open();
 
-  it(
-    'shows a view a command opens on its own, without the rail',
-    async () => {
-      const [usage = '', afterRailKey = ''] = await renderShell({
-        width: 120,
-        height: 36,
-        view: { name: 'ai-usage' },
-        keys: [{ key: 'h', ctrl: true }],
-      });
+    await page.press('t');
+    await page.sees('Free port');
+    await page.press('j');
+    await page.gone('Free port');
+    await page.sees('Upgrade a package');
+    await page.toRail();
+    await page.press('k');
+    await page.sees('Limit to watch');
+    await page.press('j');
+    await page.sees('Free port');
+    await page.enter();
+    await page.press('j');
+    await page.gone('Free port');
+  });
 
-      expect(usage).toContain(TERMINAL_WORDMARK);
-      expect(usage).toContain('Codex');
-      expect(usage).not.toMatch(railRow('AI usage', 'a'));
-      expect(usage).not.toContain('Needs you');
-      expect(afterRailKey).not.toMatch(railRow('AI usage', 'a'));
-      expect(afterRailKey).not.toContain(MENU_HINT);
-    },
-    TIMEOUT_MS,
-  );
+  it('labels the rail while it has the keys, and shows only its icons once a section does', async () => {
+    const page = await open();
+
+    await page.railOpens();
+    await page.enter();
+    expect(await page.railFolds()).toContain('Needs you');
+    await page.toRail();
+    await page.railOpens();
+    await page.press('t');
+    await page.sees('Upgrade a package');
+    await page.railFolds();
+    await page.toRail();
+    await page.railOpens();
+    await page.enter();
+    expect(await page.railFolds()).toContain('┬');
+  });
+
+  it('h on Home backs out to the rail, wherever its selection is', async () => {
+    const page = await open();
+
+    await page.sees('portals#88');
+    await page.enter();
+    await page.press('j');
+    await page.railFolds();
+    await page.press('h');
+    await page.railOpens();
+  });
+
+  it('shows a view a command opens on its own, without the rail', async () => {
+    const page = await open({ width: 120, height: 36, initialView: { name: 'ai-usage' } });
+    const usage = await page.frameWith('Codex');
+
+    expect(usage).toContain(TERMINAL_WORDMARK);
+    expect(usage).not.toMatch(railRow('AI usage', 'a'));
+    expect(usage).not.toContain('Needs you');
+    await page.toRail();
+
+    const after = await page.frame();
+
+    expect(after).toContain('Codex');
+    expect(after).not.toMatch(railRow('AI usage', 'a'));
+    expect(after).not.toContain(MENU_HINT);
+  });
 });

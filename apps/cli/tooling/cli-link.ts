@@ -1,7 +1,7 @@
 import { constants } from 'node:fs';
 import { access, lstat, mkdir, readlink, realpath, symlink, unlink } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { dirname, isAbsolute, join, parse, resolve, sep } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 
 import { readRepositorySkills } from '@visor/cli-shared/features/skills/bundled';
 import { isMissing } from '@visor/shared/fs-errors';
@@ -9,43 +9,15 @@ import { CLI_SKILL } from '@visor/shared/skills/managed-skills';
 import type { SkillAction } from '@visor/shared/skills/managed-skills';
 import { removeSkills, setupSkills } from '@visor/shared/skills/managed-skills.node';
 
-// Bun normalizes realpath's input before resolving symlinks, so resolve each component first.
-const canonicalPath = async (path: string): Promise<string | undefined> => {
-  const root = parse(path).root;
-  let canonical = root;
-  let absent = false;
+const BINARY = 'apps/cli/dist/visor';
 
-  for (const component of path.slice(root.length).split(sep)) {
-    if (!component || component === '.') continue;
+const unlessMissing = (error: unknown) => {
+  if (!isMissing(error)) throw error;
 
-    if (component === '..') {
-      if (absent) return undefined;
-
-      canonical = dirname(canonical);
-      continue;
-    }
-
-    const next = join(canonical, component);
-
-    try {
-      canonical = await realpath(next);
-      absent = false;
-    } catch (error) {
-      if (!isMissing(error)) throw error;
-
-      const entry = await lstat(next).catch((error: unknown) => {
-        if (!isMissing(error)) throw error;
-      });
-
-      if (entry?.isSymbolicLink()) return undefined;
-
-      canonical = next;
-      absent = true;
-    }
-  }
-
-  return canonical;
+  return undefined;
 };
+
+const realTarget = (path: string) => realpath(path).catch(unlessMissing);
 
 const requireBinary = async (binary: string) => {
   try {
@@ -57,25 +29,20 @@ const requireBinary = async (binary: string) => {
   }
 };
 
-const linkOwnership = async (link: string, binary: string) => {
-  const entry = await lstat(link).catch((error: unknown) => {
-    if (!isMissing(error)) throw error;
-  });
+const linkOwnership = async (link: string, repo: string, binary: string) => {
+  const entry = await lstat(link).catch(unlessMissing);
 
   if (!entry) return 'missing';
 
   if (!entry.isSymbolicLink()) return 'foreign';
 
-  const rawTarget = await readlink(link);
+  const live = await realTarget(link);
 
-  // Keep symlink/.. traversal intact until the filesystem resolves the symlink component.
-  const target = isAbsolute(rawTarget)
-    ? rawTarget
-    : `${await realpath(dirname(link))}${sep}${rawTarget}`;
+  if (live !== undefined) return live === (await realTarget(binary)) ? 'owned' : 'foreign';
 
-  const canonicalTarget = await canonicalPath(target);
+  const target = resolve(await realpath(dirname(link)), await readlink(link));
 
-  return canonicalTarget !== undefined && canonicalTarget === (await canonicalPath(binary))
+  return target === binary || target === resolve(await realpath(repo), BINARY)
     ? 'owned'
     : 'foreign';
 };
@@ -115,12 +82,12 @@ export const manageCliLink = async (
     throw new Error('Usage: bun run cli:install|cli:uninstall');
   }
 
-  const binary = resolve(repo, 'apps/cli/dist/visor');
+  const binary = resolve(repo, BINARY);
   const link = resolve(bin, 'visor');
 
   if (action === 'install') await requireBinary(binary);
 
-  const ownership = await linkOwnership(link, binary);
+  const ownership = await linkOwnership(link, repo, binary);
 
   if (ownership !== 'missing') {
     if (ownership === 'foreign') {
