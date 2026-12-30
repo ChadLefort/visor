@@ -66,7 +66,7 @@ class BackdropView(
       setScale(scale, scale)
       postTranslate(width - FrameWeather.WIDTH * scale, 0f)
     }
-    shapes = art.shapes.map { shape -> AndroidPathSink().also { SvgPath.draw(shape.d, it) }.path.apply { transform(place) } to shape }
+    shapes = art.shapes.map { shape -> svgPath(shape.d).apply { transform(place) } to shape }
   }
 
   override fun onDraw(canvas: Canvas) {

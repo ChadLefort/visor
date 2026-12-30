@@ -4,6 +4,7 @@ import android.animation.TimeAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.text.SpannableString
 import android.text.Spanned
@@ -59,7 +60,7 @@ class SpinnerView(context: Context, private val ui: Ui) : View(context) {
     strokeCap = Paint.Cap.ROUND
     strokeWidth = 2.5f
   }
-  private val arc = AndroidPathSink().also { SvgPath.draw("M21 12a9 9 0 1 1-6.219-8.56", it) }.path
+  private val arc = Path().apply { addArc(3f, 3f, 21f, 21f, 0f, 288f) }
   var turn = 0f
     set(value) {
       if (field == value) return

@@ -13,11 +13,18 @@ import android.graphics.RectF
 import android.view.View
 import com.visor.frame.theme.Tokens
 
-class AndroidPathSink(val path: Path = Path()) : PathSink {
-  override fun moveTo(x: Float, y: Float) = path.moveTo(x, y)
-  override fun lineTo(x: Float, y: Float) = path.lineTo(x, y)
-  override fun cubicTo(x1: Float, y1: Float, x2: Float, y2: Float, x: Float, y: Float) = path.cubicTo(x1, y1, x2, y2, x, y)
-  override fun close() = path.close()
+// oxlint-disable-next-line visor/comments -- a TypeScript script writes the data
+/** Reads the path data tools/generate.ts writes: absolute M, L, C, Q and Z, a space between all parts. */
+fun svgPath(d: String) = Path().apply {
+  val parts = d.split(' ').iterator()
+  fun n() = parts.next().toFloat()
+  while (parts.hasNext()) when (parts.next()) {
+    "M" -> moveTo(n(), n())
+    "L" -> lineTo(n(), n())
+    "C" -> cubicTo(n(), n(), n(), n(), n(), n())
+    "Q" -> quadTo(n(), n(), n(), n())
+    "Z" -> close()
+  }
 }
 
 class IconView(context: Context, name: String, size: Float, private val stroke: Float = 2f) : View(context) {
@@ -121,7 +128,7 @@ class IconView(context: Context, name: String, size: Float, private val stroke: 
      */
     fun paths(name: String, size: Float): List<Path> = cache.getOrPut("$name@$size") {
       val scale = android.graphics.Matrix().apply { setScale(size / 24f, size / 24f) }
-      (FrameGlyphs.SHAPES[name] ?: FrameIcons.SHAPES[name] ?: FrameCalendarIcons.SHAPES[name] ?: emptyList()).map { d -> AndroidPathSink().also { SvgPath.draw(d, it) }.path.apply { transform(scale) } }
+      (FrameGlyphs.SHAPES[name] ?: FrameIcons.SHAPES[name] ?: FrameCalendarIcons.SHAPES[name] ?: emptyList()).map { d -> svgPath(d).apply { transform(scale) } }
     }
   }
 }

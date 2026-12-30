@@ -7,11 +7,11 @@ import java.net.URLEncoder
 import java.security.MessageDigest
 import java.util.Locale
 import kotlin.io.encoding.Base64
+import org.json.JSONException
+import org.json.JSONObject
 
-/**
- * Base64url JSON matching `FrameSetupSchema` in `packages/frame-shared/src/wire/frame.ts`. Plain Kotlin
- * (no Android classes) so JVM tests can run it.
- */
+// oxlint-disable-next-line visor/comments -- the shape is owned by TypeScript
+/** Base64url JSON matching `FrameSetupSchema` in `packages/frame-shared/src/wire/frame.ts`. */
 class FrameSetup private constructor(
   val origin: String,
   val fingerprint: String,
@@ -32,14 +32,13 @@ class FrameSetup private constructor(
     fun parse(encoded: String?): FrameSetup {
       if (encoded.isNullOrEmpty()) throw invalid("the setup code is empty")
       if (encoded.length > MAX_CODE_CHARS) throw invalid("the setup code is too long")
-      val json = String(base64Url(encoded.trim()), Charsets.UTF_8)
-      val fields = SetupJson(json).obj()
-      if (fields.keys - CA != FrameWire.SETUP_FIELDS - CA) throw invalid("the setup code has unexpected fields")
-      if (fields["v"] != FrameWire.SETUP_VERSION) throw invalid("the setup code is from another version of Visor")
+      val fields = json(String(base64Url(encoded.trim()), Charsets.UTF_8))
+      if (fields.keys().asSequence().toSet() - CA != FrameWire.SETUP_FIELDS - CA) throw invalid("the setup code has unexpected fields")
+      if (fields.opt("v") != FrameWire.SETUP_VERSION) throw invalid("the setup code is from another version of Visor")
       val origin = origin(text(fields, "url")) ?: throw invalid("the setup code's address isn't an https origin")
       val fingerprint = text(fields, "fingerprint")
       if (!isFingerprint(fingerprint)) throw invalid("the setup code's fingerprint isn't 64 lowercase hex characters")
-      val ca = if (CA in fields) text(fields, CA) else null
+      val ca = if (fields.has(CA)) text(fields, CA) else null
       if (ca != null && !isFingerprint(ca)) throw invalid("the setup code's ca isn't 64 lowercase hex characters")
       val code = text(fields, "code")
       if (code.length !in FrameWire.SETUP_CODE_MIN..FrameWire.SETUP_CODE_MAX) throw invalid("the pairing code has the wrong length")
@@ -90,8 +89,14 @@ class FrameSetup private constructor(
       null
     }
 
-    private fun text(fields: Map<String, Any>, key: String) =
-      fields[key] as? String ?: throw invalid("the setup code's $key isn't text")
+    private fun json(text: String) = try {
+      JSONObject(text)
+    } catch (e: JSONException) {
+      throw invalid("the setup code isn't Visor's setup JSON")
+    }
+
+    private fun text(fields: JSONObject, key: String) =
+      fields.opt(key) as? String ?: throw invalid("the setup code's $key isn't text")
 
     private fun invalid(reason: String) = IllegalArgumentException(reason)
 
@@ -100,105 +105,6 @@ class FrameSetup private constructor(
     } catch (e: IllegalArgumentException) {
       throw invalid("the setup code isn't base64url")
     }
-  }
-
-  /**
-   * Just enough JSON for the setup code: one flat object of strings and integers, strict about
-   * duplicates and trailing text, which org.json isn't.
-   */
-  private class SetupJson(private val s: String) {
-    private var i = 0
-
-    fun obj(): Map<String, Any> {
-      val fields = LinkedHashMap<String, Any>()
-      space()
-      expect('{')
-      space()
-      if (!eat('}')) {
-        do {
-          space()
-          val key = string()
-          space()
-          expect(':')
-          space()
-          if (fields.put(key, value()) != null) throw notJson()
-          space()
-        } while (eat(','))
-        expect('}')
-      }
-      space()
-      if (i != s.length) throw notJson()
-      return fields
-    }
-
-    private fun value(): Any {
-      if (i >= s.length) throw notJson()
-      val c = s[i]
-      if (c == '"') return string()
-      if (c == '-' || c in '0'..'9') return integer()
-      throw notJson()
-    }
-
-    private fun integer(): Long {
-      val start = i
-      eat('-')
-      val digits = i
-      while (i < s.length && s[i] in '0'..'9') i++
-      if (i == digits || i - digits > 18) throw notJson()
-      if (i < s.length && s[i] in ".eE") throw notJson()
-      return s.substring(start, i).toLong()
-    }
-
-    private fun string(): String {
-      expect('"')
-      val out = StringBuilder()
-      while (true) {
-        if (i >= s.length) throw notJson()
-        val c = s[i++]
-        if (c == '"') return out.toString()
-        if (c < ' ') throw notJson()
-        if (c != '\\') {
-          out.append(c)
-          continue
-        }
-        if (i >= s.length) throw notJson()
-        when (val e = s[i++]) {
-          '"', '\\', '/' -> out.append(e)
-          'b' -> out.append('\b')
-          'f' -> out.append('\u000c')
-          'n' -> out.append('\n')
-          'r' -> out.append('\r')
-          't' -> out.append('\t')
-          'u' -> out.append(unicode())
-          else -> throw notJson()
-        }
-      }
-    }
-
-    private fun unicode(): Char {
-      if (i + 4 > s.length) throw notJson()
-      val code = s.substring(i, i + 4).toIntOrNull(16) ?: throw notJson()
-      i += 4
-      return code.toChar()
-    }
-
-    private fun space() {
-      while (i < s.length && s[i] in " \t\r\n") i++
-    }
-
-    private fun eat(c: Char): Boolean {
-      if (i < s.length && s[i] == c) {
-        i++
-        return true
-      }
-      return false
-    }
-
-    private fun expect(c: Char) {
-      if (!eat(c)) throw notJson()
-    }
-
-    private fun notJson() = invalid("the setup code isn't Visor's setup JSON")
   }
 }
 
