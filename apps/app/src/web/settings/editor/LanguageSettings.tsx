@@ -4,13 +4,13 @@ import {
   setLanguageSettings,
   useLanguageSettings,
 } from '@visor/editor/file-editor/language-settings';
-import { IndentWidthSchema, USUAL_LANGUAGES } from '@visor/shared/code/editor-settings';
+import { MAX_INDENT_WIDTH, USUAL_LANGUAGES } from '@visor/shared/code/editor-settings';
 import type { LanguageSetting } from '@visor/shared/code/editor-settings';
-import { IconButton, Input } from '@visor/ui/controls/controls';
+import { IconButton } from '@visor/ui/controls/controls';
 import { SelectField } from '@visor/ui/controls/SelectField';
+import { UnitNumberField } from '@visor/ui/forms/UnitNumberField';
 import { X } from 'lucide-react';
 import type { FC } from 'react';
-import { Label, TextField } from 'react-aria-components';
 
 type Choice = 'default' | 'first' | 'second';
 
@@ -67,18 +67,15 @@ type RowProps = { name: string; setting: LanguageSetting };
 const LanguageRow: FC<RowProps> = ({ name, setting }) => (
   <li className="settings-language">
     <strong>{name}</strong>
-    <TextField
-      className="field"
-      value={setting.width === undefined ? '' : String(setting.width)}
-      onChange={(text) => {
-        const width = Number(text);
-
-        change(name, { width: IndentWidthSchema.safeParse(width).data });
-      }}
-    >
-      <Label>Indent width</Label>
-      <Input inputMode="numeric" placeholder="Default" />
-    </TextField>
+    <UnitNumberField
+      label="Indent width"
+      placeholder="Default"
+      value={setting.width ?? Number.NaN}
+      onChange={(width) => change(name, { width: Number.isNaN(width) ? undefined : width })}
+      minValue={1}
+      maxValue={MAX_INDENT_WIDTH}
+      step={1}
+    />
     <SettingChoice
       label="Indent with"
       first="Tabs"

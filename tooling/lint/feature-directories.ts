@@ -149,6 +149,7 @@ const ROOT_FILES: Record<string, readonly string[]> = {
     'api.test.ts',
     'api.ts',
     'display-time.ts',
+    'preloadable.test.tsx',
     'preloadable.tsx',
     'search-params.test.ts',
     'search-params.ts',

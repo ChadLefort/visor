@@ -18,7 +18,7 @@ const TERMINAL_STAND_IN = `
   };
 
   export const TerminalView = ({ takeFocus = true, onDirectory }) => {
-    useEffect(() => onDirectory('/repo'), []);
+    useEffect(() => onDirectory?.('/repo'), []);
 
     return <Host takeFocus={takeFocus} />;
   };

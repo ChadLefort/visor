@@ -19,7 +19,7 @@ import { PasswordField } from '@visor/ui/forms/PasswordField';
 import { LiveMascot } from '@visor/ui/marks/LiveMascot';
 import { eyeOf, readAlong } from '@visor/ui/marks/mascot-eye';
 import { ArrowRight, Fingerprint, KeyRound, RefreshCw } from 'lucide-react';
-import { lazy, Suspense, useState } from 'react';
+import { useState } from 'react';
 import type { FC } from 'react';
 import { Button, Form, Label, TextField } from 'react-aria-components';
 
@@ -32,6 +32,7 @@ import {
   startOidcSignIn,
   verifyPasskeyAuthentication,
 } from './auth-client';
+import { OidcPresetIcon } from './oidc-presets';
 import { assertPasskey } from './passkey-assertion';
 import { frameReturnPath } from './return-path';
 import { replaceSession } from './session-cache';
@@ -46,10 +47,6 @@ const AUTH_METHODS_KEY = ['auth', 'methods'] as const;
 const PASSWORD_DOCS_URL = docsUrl('install/signing-in/#password-sign-in');
 
 const DEFAULT_AUTH_METHODS: AuthMethods = { password: true, passkey: false, oidc: null };
-
-const OidcPresetIcon = lazy(() =>
-  import('./oidc-presets').then((module) => ({ default: module.OidcPresetIcon })),
-);
 
 const oidcCallbackError = () =>
   new URLSearchParams(window.location.search).get(OIDC_RETURN_PARAM) === 'error'
@@ -177,9 +174,7 @@ const AlternativeMethods: FC<AlternativeMethodsProps> = ({ methods, pending, onS
             isDisabled={busy}
             onPress={() => onStart('oidc')}
           >
-            <Suspense>
-              <OidcPresetIcon preset={methods.oidc.preset} size={18} />
-            </Suspense>
+            <OidcPresetIcon preset={methods.oidc.preset} size={18} />
             {pending === 'oidc'
               ? `Continuing with ${methods.oidc.displayName}...`
               : `Sign in with ${methods.oidc.displayName}`}

@@ -7,6 +7,7 @@ export const preloadable = <Props extends object>(
   load: () => Promise<ComponentType<Props>>,
 ): Preloadable<Props> => {
   let loading: Promise<ComponentType<Props>> | undefined;
+  let shown = false;
 
   const preload = () => {
     if (loading) return loading;
@@ -19,7 +20,9 @@ export const preloadable = <Props extends object>(
         return component;
       },
       (error: unknown) => {
-        loading = undefined;
+        // oxlint-disable-next-line visor/comments -- React renders again when a promise it waits on rejects
+        // A new import on that render would fail and render again, so a shown one keeps its failure.
+        if (!shown) loading = undefined;
 
         throw error;
       },
@@ -30,8 +33,14 @@ export const preloadable = <Props extends object>(
     return tracked;
   };
 
+  const show = () => {
+    shown = true;
+
+    return preload();
+  };
+
   const Component = (props: Props) => {
-    const Loaded = use(preload());
+    const Loaded = use(show());
 
     return <Loaded {...props} />;
   };

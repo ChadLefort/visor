@@ -252,7 +252,7 @@ const serverGroups = (servers: McpServerInfo[], off: readonly string[] = []): Ca
         { label: 'Status', value: mcpStatus(server) },
         {
           label: 'Runs',
-          value: server.transport === 'stdio' ? 'As a command on this Mac' : 'Over HTTP',
+          value: server.transport === 'stdio' ? 'As a command' : 'Over HTTP',
         },
       ],
     })),
