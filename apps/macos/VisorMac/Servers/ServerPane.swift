@@ -127,7 +127,7 @@ private struct ServerContainers: View {
     let items = detail.containers.compactMap { ContainerItem($0, on: detail.system) }
     let shown = narrowing.apply(items)
 
-    ServerPanel(title: "Containers", note: "\(items.count) running") {
+    ServerPanel(title: "Containers", note: ContainerItem.running(items)) {
       ContainerControls(narrowing: $narrowing, items: items)
       ContainersTable(items: shown, showsHost: false, scrolls: false, inspect: inspect, openHost: { _ in })
         .frame(height: ContainersTable.height(rows: shown.count))

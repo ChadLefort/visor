@@ -31,11 +31,20 @@ struct MemoryFileEditor: View {
       .screenBackground()
       .navigationTitle(file.title)
       .inlineBarTitle()
+      .navigationBarBackButtonHidden(changed)
+      .toolbar {
+        if changed {
+          ToolbarItem(placement: .topBarLeading) {
+            DiscardButton(changed: true) { Label("Back", systemImage: "chevron.backward") }
+          }
+        }
+      }
       .disabled(saving)
       .pinnedBar(.bottom, inset: false) { footer }
   }
 
   private var saved: String { files.value?.text(file) ?? "" }
+  private var changed: Bool { text != saved }
   private var limit: Int? { files.value?.limit(file) }
   private var tooLong: Bool { limit.map { text.utf16.count > $0 } ?? false }
 
@@ -43,7 +52,7 @@ struct MemoryFileEditor: View {
     VStack(spacing: 8) {
       Text(count).font(.footnote).foregroundStyle(tooLong ? Palette.red : Palette.dim)
 
-      if text != saved {
+      if changed {
         SaveBar(count: 1, canSave: !tooLong && !saving, discard: { text = saved }, save: save)
       }
     }

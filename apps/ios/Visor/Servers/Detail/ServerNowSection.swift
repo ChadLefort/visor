@@ -51,7 +51,7 @@ struct ServerContainersSection<Row: View>: View {
         HStack {
           Text("Containers")
           Spacer()
-          Text("\(allItems.count) running")
+          Text(ContainerItem.running(allItems))
             .font(.caption)
             .foregroundStyle(Palette.dim)
             .textCase(nil)

@@ -71,15 +71,15 @@ struct HourTimeline: View {
             }
 
             if isToday(day) {
-              let now = Self.offset(of: .now, from: day, hour: hour)
-              let left = gutter + CGFloat(index) * column
-
-              Rectangle().fill(Palette.red).frame(width: column, height: 2)
-                .offset(x: left, y: now - 1)
-                .accessibilityHidden(true)
-              Circle().fill(Palette.red).frame(width: 8, height: 8)
-                .offset(x: left - 4, y: now - 4)
-                .accessibilityHidden(true)
+              TimelineView(.everyMinute) { context in
+                Rectangle().fill(Palette.red).frame(width: column, height: 2)
+                  .overlay(alignment: .leading) {
+                    Circle().fill(Palette.red).frame(width: 8, height: 8).offset(x: -4)
+                  }
+                  .offset(
+                    x: gutter + CGFloat(index) * column, y: Self.offset(of: context.date, from: day, hour: hour) - 1)
+              }
+              .accessibilityHidden(true)
             }
           }
         }

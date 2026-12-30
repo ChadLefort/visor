@@ -9,6 +9,7 @@ struct NotificationsView: View {
   @State private var push = Resource<PushSettings>()
   @State private var switched: Bool?
   @Environment(\.openURL) private var openURL
+  @Environment(\.scenePhase) private var scenePhase
 
   var body: some View {
     CardList {
@@ -54,9 +55,10 @@ struct NotificationsView: View {
       }
     }
     .pageTitle("Notifications")
-    .task {
+    .task(id: scenePhase) {
       status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
-
+    }
+    .task {
       async let settings: Void = store.load(app.queries)
       async let devices: Void = load()
 

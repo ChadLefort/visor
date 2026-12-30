@@ -64,6 +64,18 @@ final class TerminalSnippets {
   func members(of group: TerminalSnippet.Group) -> [TerminalSnippet] {
     all.filter { $0.group == group }
   }
+
+  func add(to group: TerminalSnippet.Group) {
+    all.append(Self.blank(in: group))
+  }
+
+  func dropBlanks() {
+    all.removeAll { $0 == Self.blank($0.id, in: $0.group) }
+  }
+
+  private static func blank(_ id: UUID = UUID(), in group: TerminalSnippet.Group) -> TerminalSnippet {
+    TerminalSnippet(id: id, name: "new", text: "", group: group)
+  }
 }
 
 struct SnippetsSheet: View {
@@ -117,20 +129,17 @@ struct SnippetsSheet: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .topBarLeading) { EditButton() }
-        ToolbarItem(placement: .topBarTrailing) { Button("Add", systemImage: "plus") { add() } }
+        ToolbarItem(placement: .topBarTrailing) { Button("Add", systemImage: "plus") { snippets.add(to: group) } }
         ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
       }
       .onAppear {
         if let adding {
           group = adding
-          add()
+          snippets.add(to: adding)
         }
       }
+      .onDisappear { snippets.dropBlanks() }
     }
-  }
-
-  private func add() {
-    snippets.all.append(TerminalSnippet(name: "new", text: "", group: group))
   }
 }
 

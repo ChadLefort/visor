@@ -63,6 +63,10 @@ struct ContainerItem: Identifiable, Hashable {
     sent = container.sent ?? 0
   }
 
+  static func running(_ items: [ContainerItem]) -> String {
+    "\(items.count { !ServerText.isContainerStopped($0.status) }) running"
+  }
+
   static func filterAndSort(
     _ items: [ContainerItem], query: String, filter: ContainerFilter, hostId: String?,
     sort: ContainerSort

@@ -49,8 +49,13 @@ struct PersonPhoto: View {
   }
 
   private func load() async {
-    guard let photo, let client = app.client else { return }
+    guard let photo, let client = app.client else {
+      image = nil
+      return
+    }
 
-    image = await ServerImages.load(VisorClient.avatarPath(source, photo), from: client)
+    let loaded = await ServerImages.load(VisorClient.avatarPath(source, photo), from: client)
+
+    if !Task.isCancelled { image = loaded }
   }
 }
