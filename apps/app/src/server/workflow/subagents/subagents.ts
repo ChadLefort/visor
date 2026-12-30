@@ -31,19 +31,14 @@ export const createSubagents = (options: {
     return agent;
   };
 
-  const transcript = async (
-    key: string,
-    id: string,
-    readOptions?: { imageRefs?: boolean },
-  ): Promise<AgentTranscript> => {
+  const transcript = async (key: string, id: string): Promise<AgentTranscript> => {
     const stored = await find(key, id);
 
     return options.harness.commit(async (tx) => {
-      const { earlier, messages, ...rest } = await readTranscript(
-        tx,
-        stored.conversationId,
-        readOptions?.imageRefs ? { imageRefsKey: key, imageRefsAgentId: id } : undefined,
-      );
+      const { earlier, messages, ...rest } = await readTranscript(tx, stored.conversationId, {
+        imageRefsKey: key,
+        imageRefsAgentId: id,
+      });
 
       return {
         agent: await publicAgent(tx, stored),

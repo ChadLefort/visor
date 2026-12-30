@@ -453,31 +453,25 @@ it('compresses for the phone what the backend sends uncompressed, but never an e
   expect(await stream.text()).toStartWith('data: ready');
 });
 
-it('forwards X-Visor-Images and preserves immutable image cache headers through LAN sharing', async () => {
+it('preserves immutable image cache headers through LAN sharing', async () => {
   const f = await fixture();
 
   await f.start(
     {},
     {
-      fetch: async (request) => {
-        f.requests.push(request);
-
-        return new Response(new Uint8Array([1, 2, 3]), {
+      fetch: async () =>
+        new Response(new Uint8Array([1, 2, 3]), {
           headers: {
             'Content-Type': 'image/png',
             'Cache-Control': 'private, max-age=31536000, immutable',
           },
-        });
-      },
+        }),
     },
   );
 
-  const response = await f.request('/api/tickets/PROJ-1/images/12/0', {
-    headers: { 'x-visor-images': 'refs' },
-  });
+  const response = await f.request('/api/tickets/PROJ-1/images/12/0');
 
   expect(response.status).toBe(200);
-  expect(f.requests[0]?.headers.get('x-visor-images')).toBe('refs');
   expect(response.headers.get('content-type')).toBe('image/png');
   expect(response.headers.get('cache-control')).toBe('private, max-age=31536000, immutable');
 });

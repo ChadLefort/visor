@@ -217,13 +217,10 @@ extension VisorClient {
     "/api/tickets/\(escape(key))/\(action)"
   }
 
-  // oxlint-disable-next-line visor/comments -- older servers ignore the header
-  // Asks for message pictures as paths the server serves rather than inline base64; a server
-  // without it ignores the header and sends them inline.
   public func conversationStream(_ key: String) -> LiveStream {
     LiveStream(
       client: self, path: Self.conversationPath(key, "events"),
-      headers: Contract.shared.imageRefs.headers.merging(Contract.shared.patchGrowth) { $1 })
+      headers: Contract.shared.patchGrowth)
   }
 
   public func startChat(_ chat: NewChat) async throws -> StartedChat {
@@ -242,8 +239,7 @@ extension VisorClient {
   }
 
   public func earlierMessages(_ key: String, before: String) async throws -> EarlierMessages {
-    try await get(
-      Self.path(Self.conversationPath(key, "earlier"), ["before": before]), headers: Contract.shared.imageRefs.headers)
+    try await get(Self.path(Self.conversationPath(key, "earlier"), ["before": before]))
   }
 
   public func setMode(_ mode: WorkflowMode, of key: String) async throws {
@@ -301,9 +297,7 @@ extension VisorClient {
   }
 
   public func agentTranscript(_ id: String, in key: String) async throws -> AgentTranscript {
-    try await get(
-      Self.conversationPath(key, "agents/\(Self.escape(id))"),
-      headers: Contract.shared.imageRefs.headers)
+    try await get(Self.conversationPath(key, "agents/\(Self.escape(id))"))
   }
 
   public func messageAgent(_ id: String, _ text: String, in key: String) async throws {

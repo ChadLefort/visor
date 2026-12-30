@@ -7,7 +7,6 @@ import { FRAME_API_PATH, FRAME_APP_HEADER, FRAME_CA_HEADER } from '@visor/frame-
 import { FRAME_BUILD_HEADER, FRAME_SIGNER_HEADER } from '@visor/frame-shared/wire/update';
 import { API_PATHS } from '@visor/shared/api/api-paths';
 import { MERMAID_SCRIPT_PATH } from '@visor/shared/chats/artifacts';
-import { IMAGE_REFS_HEADER } from '@visor/shared/images/attachments';
 import { HOME_ASSISTANT_VOICE_PATH } from '@visor/shared/integrations/home-assistant';
 import { LINK_SIGNED_HEADERS } from '@visor/shared/link/link';
 import { cookieNameRegex } from 'better-auth/cookies';
@@ -149,7 +148,6 @@ const requestHeaders = [
   'if-modified-since',
   'last-event-id',
   'range',
-  IMAGE_REFS_HEADER.toLowerCase(),
 ];
 
 // oxlint-disable-next-line visor/comments -- MCP 2026-07-28 refuses a request without these with a 400

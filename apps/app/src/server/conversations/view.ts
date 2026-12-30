@@ -2,16 +2,14 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation, Harness, Tx } from '@earendil-works/pi-durable';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { isChat } from '@visor/shared/chats/ticket';
-import type { Message } from '@visor/shared/chats/transcript';
 import type { DiffScope } from '@visor/shared/git/diff-scopes';
-import type { ImageAttachment } from '@visor/shared/images/attachments';
 import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 
 import { withArchiveMark } from '~/server/archive/archive';
 import { createPromiseCache } from '~/server/cache/promises';
 import { readEntryImage } from '~/server/conversations/entry-image';
 import { createFollower } from '~/server/conversations/follower';
-import type { SnapshotOptions, SnapshotRead } from '~/server/conversations/follower';
+import type { SnapshotRead } from '~/server/conversations/follower';
 import { readTicketState } from '~/server/conversations/tickets';
 import { estimateActiveContext, loadContextCounter } from '~/server/models/agent';
 import type { ApplicationModelState } from '~/server/models/application-models';
@@ -61,23 +59,13 @@ const contextEstimates = () => {
   };
 };
 
-type InlineMessage = Omit<Message, 'images'> & { images?: ImageAttachment[] };
-
-type InlineConversationSnapshot = Omit<ConversationSnapshot, 'messages'> & {
-  messages: InlineMessage[];
-};
-
 const createSnapshotReader = (
   { harness, root, engine, modelState, readSettings }: ConversationViewDependencies,
   usage: UsageReader,
 ) => {
   const estimates = contextEstimates();
 
-  const read = async (
-    key: string,
-    options?: SnapshotOptions,
-    kept?: TranscriptPage,
-  ): Promise<SnapshotRead> => {
+  const read = async (key: string, kept?: TranscriptPage): Promise<SnapshotRead> => {
     const conversation = await engine.conversationFor(key);
     const settings = await readSettings();
     const workflowOf = workflowLookup(settings);
@@ -92,7 +80,7 @@ const createSnapshotReader = (
         {
           count,
           thinking: settings.showThinking === true,
-          ...(options?.imageRefs ? { imageRefsKey: key } : {}),
+          imageRefsKey: key,
         },
         from,
       );
@@ -131,13 +119,10 @@ const createSnapshotReader = (
     }, context);
   };
 
-  async function snapshot(key: string): Promise<InlineConversationSnapshot>;
-  async function snapshot(key: string, options?: SnapshotOptions): Promise<ConversationSnapshot>;
-  async function snapshot(key: string, options?: SnapshotOptions): Promise<ConversationSnapshot> {
-    return (await read(key, options)).value;
-  }
-
-  return { read, snapshot };
+  return {
+    read,
+    snapshot: async (key: string): Promise<ConversationSnapshot> => (await read(key)).value,
+  };
 };
 
 export const createConversationViews = (
@@ -166,7 +151,7 @@ export const createConversationViews = (
     },
     contextBurden: async (key: string) =>
       contextBurden(await (await engine.conversationFor(key)).context(context)),
-    earlier: async (key: string, before: number, options?: { imageRefs?: boolean }) => {
+    earlier: async (key: string, before: number) => {
       const conversation = await engine.conversationFor(key);
       const thinking = (await readSettings()).showThinking === true;
 
@@ -174,7 +159,7 @@ export const createConversationViews = (
         (tx) =>
           readEarlier(tx, conversation.id, before, {
             thinking,
-            ...(options?.imageRefs ? { imageRefsKey: key } : {}),
+            imageRefsKey: key,
           }),
         context,
       );

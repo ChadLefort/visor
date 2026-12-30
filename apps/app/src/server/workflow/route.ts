@@ -19,11 +19,7 @@ import { agentMentionNote } from '@visor/shared/composer/send-notes';
 import { DismissRepliesSchema } from '@visor/shared/composer/suggested-replies';
 import { DiffScopeSchema } from '@visor/shared/git/diff-scopes';
 import type { DiffScope } from '@visor/shared/git/diff-scopes';
-import {
-  IMAGE_REFS_HEADER,
-  MAX_IMAGE_BODY_BYTES,
-  wantsImageRefs,
-} from '@visor/shared/images/attachments';
+import { MAX_IMAGE_BODY_BYTES } from '@visor/shared/images/attachments';
 import { AgentSettingsSchema } from '@visor/shared/models/model-options';
 import { RequestError } from '@visor/shared/responses';
 import { ShellCommandInputSchema } from '@visor/shared/terminal/shell-command';
@@ -102,14 +98,7 @@ const taskBody = <S extends z.core.$ZodType<object>>(schema: S, message: string)
 const createReadRoutes = (app: Conversations, events: TicketEvents) =>
   new Hono<ApiEnv>()
     .get(TICKET, async (c) => {
-      c.header('Vary', IMAGE_REFS_HEADER);
-
-      return c.json(
-        await app.conversations.snapshot(
-          c.req.param('key'),
-          wantsImageRefs(c.req.raw.headers) ? { imageRefs: true } : undefined,
-        ),
-      );
+      return c.json(await app.conversations.snapshot(c.req.param('key')));
     })
     .get(`${TICKET}/agent-definitions`, async (c) =>
       c.json(await app.models.agentDefinitions(c.req.param('key'))),
@@ -127,14 +116,8 @@ const createReadRoutes = (app: Conversations, events: TicketEvents) =>
       c.json(await app.conversations.contextBurden(c.req.param('key'))),
     )
     .get(`${TICKET}/earlier`, queryOf(EarlierQuerySchema), async (c) => {
-      c.header('Vary', IMAGE_REFS_HEADER);
-
       return c.json(
-        await app.conversations.earlier(
-          c.req.param('key'),
-          Number(c.req.valid('query').before),
-          wantsImageRefs(c.req.raw.headers) ? { imageRefs: true } : undefined,
-        ),
+        await app.conversations.earlier(c.req.param('key'), Number(c.req.valid('query').before)),
       );
     })
     .get(IMAGE, imageParam, async (c) => {
@@ -156,14 +139,8 @@ const createReadRoutes = (app: Conversations, events: TicketEvents) =>
       );
     })
     .get(AGENT, agent, async (c) => {
-      c.header('Vary', IMAGE_REFS_HEADER);
-
       return c.json(
-        await app.conversations.agentTranscript(
-          c.req.valid('param').key,
-          c.req.valid('param').id,
-          wantsImageRefs(c.req.raw.headers) ? { imageRefs: true } : undefined,
-        ),
+        await app.conversations.agentTranscript(c.req.valid('param').key, c.req.valid('param').id),
       );
     })
     .get(AGENT_IMAGE, agentImageParam, async (c) => {

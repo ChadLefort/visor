@@ -144,7 +144,6 @@ struct Contract: Decodable, Sendable {
   let notifications: NotificationButtons
   let savedImage: String
   let runSteps: String
-  let imageRefs: ImageRefsHeader
   let patchGrowth: [String: String]
   let voiceReplyMs: Double
   let artifacts: ArtifactWords
@@ -253,13 +252,6 @@ struct ContractChoices: Decodable, Sendable {
 struct PermissionWords: Decodable, Sendable {
   let allow: String
   let decline: String
-}
-
-struct ImageRefsHeader: Decodable, Sendable {
-  let header: String
-  let value: String
-
-  var headers: [String: String] { [header: value] }
 }
 
 struct EventStreamRules: Decodable, Sendable {

@@ -97,8 +97,6 @@ it('reads the conversation again once more than its reply changes', async () => 
   expect(result).toEqual(await counted.app.conversations.snapshot(key));
 });
 
-const REFS = { imageRefs: true };
-
 const openFollowed = async (turns: number) => {
   const counted = await openCountedApplication({ config: loadConfig() });
 
@@ -110,7 +108,7 @@ const openFollowed = async (turns: number) => {
 
   const { app } = counted;
   const id = await app.conversations.conversationId(key);
-  const streams = [0, 1].map(() => app.conversations.follow(key, id, REFS));
+  const streams = [0, 1].map(() => app.conversations.follow(key, id));
 
   const readAll = async () => {
     const live = await app.harness.snapshot(LiveDoc, id, BACKGROUND_CONTEXT);
@@ -139,7 +137,7 @@ for (const turns of [300, 3000]) {
 
     expect(work.storage.scanEntries).toBe(1);
     expect(work.rows).toBeLessThanOrEqual(4);
-    expect(result[0]).toEqual(await app.conversations.snapshot(key, REFS));
+    expect(result[0]).toEqual(await app.conversations.snapshot(key));
     expect(result[1]).toEqual(result[0]);
     expect(result[0]?.agent.context.tokens).toBe(
       await estimateActiveContext(await conversation.context(BACKGROUND_CONTEXT)),
@@ -158,7 +156,7 @@ it('reads no entry again while a chat adds none, however old its last read is', 
   const { result, work } = await readAll();
 
   expect(work.storage.scanEntries).toBeUndefined();
-  expect(result[0]).toEqual(await app.conversations.snapshot(key, REFS));
+  expect(result[0]).toEqual(await app.conversations.snapshot(key));
 });
 
 it('keeps a page only while a stream follows the chat', async () => {
@@ -166,7 +164,7 @@ it('keeps a page only while a stream follows the chat', async () => {
 
   for (const { release } of streams) release();
 
-  const reopened = app.conversations.follow(key, id, REFS);
+  const reopened = app.conversations.follow(key, id);
   const { work } = await counted.work(() => reopened.read(undefined));
 
   expect(work.rows).toBeGreaterThanOrEqual(TRANSCRIPT_PAGE);
@@ -224,5 +222,5 @@ it('shows a shell command as it ends and an artifact as it is retitled, without 
 
   expect(after?.messages.find(({ shell }) => shell)?.shell?.output).toBe('chamber');
   expect(after?.messages.at(-1)?.artifacts?.[0]?.title).toBe('Chamber plan');
-  expect(after).toEqual(await app.conversations.snapshot(key, REFS));
+  expect(after).toEqual(await app.conversations.snapshot(key));
 });

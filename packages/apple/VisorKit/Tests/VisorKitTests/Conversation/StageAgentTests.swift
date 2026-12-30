@@ -90,7 +90,6 @@ private struct ToneCase: Decodable {
 
   #expect(AgentTranscriptStub.seen?.httpMethod == "GET")
   #expect(AgentTranscriptStub.seen?.url?.path == "/api/tickets/PROJ-1/agents/42")
-  #expect(AgentTranscriptStub.seen?.value(forHTTPHeaderField: "X-Visor-Images") == "refs")
   #expect(result.messages.first?.images?.first?.url == "/api/tickets/PROJ-1/agents/42/images/5/0")
   #expect(result.messages.first?.images?.first?.pixelSize == CGSize(width: 40, height: 20))
   #expect(result.partial == "Reading…")

@@ -1,6 +1,5 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
-import { IMAGE_REFS_HEADERS } from '@visor/shared/images/attachments';
 import { joinEarlier, keepSlid, nextEarlier } from '@visor/shared/transcript/earlier-messages';
 import type { KeptMessages } from '@visor/shared/transcript/earlier-messages';
 import { call } from '@visor/ui/api';
@@ -23,7 +22,7 @@ export const useEarlierMessages = (snapshot: ConversationSnapshot) => {
       call(
         conversation.earlier.$get(
           { ...keyed(key), query: { before: pageParam } },
-          { init: { signal, headers: IMAGE_REFS_HEADERS } },
+          { init: { signal } },
         ),
       ),
     enabled: before !== undefined,

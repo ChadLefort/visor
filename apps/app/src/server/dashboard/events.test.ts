@@ -329,8 +329,8 @@ test("a conversation's stream rereads only after its own commits", async () => {
   const follow = app.conversations.follow;
   const read: string[] = [];
 
-  spyOn(app.conversations, 'follow').mockImplementation((key, id, options) => {
-    const followed = follow(key, id, options);
+  spyOn(app.conversations, 'follow').mockImplementation((key, id) => {
+    const followed = follow(key, id);
 
     return {
       ...followed,

@@ -1,5 +1,7 @@
 import { expect, it } from 'bun:test';
 
+import { imageUrl } from '@visor/shared/images/attachments';
+
 import { settleChat } from '~/server/runtime/application.fixture';
 
 import { openDemoApp } from './demo-app.fixture';
@@ -70,6 +72,17 @@ it.each([
     [],
   );
   expect(count(added, ({ toolEdit }) => toolEdit)).toBe(4);
-  expect(new Set(added.flatMap(({ images = [] }) => images.map(({ data }) => data))).size).toBe(5);
+
+  const pictures = await Promise.all(
+    added
+      .flatMap(({ images = [] }) => images)
+      .map(async (image) => {
+        const [entry = 0, index = 0] = imageUrl(image).split('/').slice(-2).map(Number);
+
+        return Bun.hash((await (await app.conversations.image(key, entry, index))?.bytes()) ?? '');
+      }),
+  );
+
+  expect(new Set(pictures).size).toBe(5);
   expect(count(messages, ({ role }) => role === 'system')).toBe(0);
 });

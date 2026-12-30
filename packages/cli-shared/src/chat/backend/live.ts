@@ -8,7 +8,6 @@ import { ConversationSnapshotSchema } from '@visor/shared/chats/conversation';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { conversationsOf, DashboardSchema } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
-import { IMAGE_REFS_HEADERS } from '@visor/shared/images/attachments';
 import { NEEDS_EVENT, NeedsSchema } from '@visor/shared/needs-you/needs-you-rows';
 import type { Needs } from '@visor/shared/needs-you/needs-you-rows';
 import type { Project } from '@visor/shared/projects/projects';
@@ -63,7 +62,7 @@ export const followConversation = (
   const held = heldSnapshot(ConversationSnapshotSchema, 'messages');
 
   return backend.follow(apiPath('chatEvents', { key }), {
-    headers: { ...IMAGE_REFS_HEADERS, ...PATCH_GROWTH_HEADERS },
+    headers: PATCH_GROWTH_HEADERS,
     onOpen: held.reset,
     onEvent: (event, value) => {
       if (event !== VIEW_STREAMS.snapshot.event && event !== SSE_EVENTS.patch) return true;

@@ -2,20 +2,14 @@ import { expect, test } from 'bun:test';
 import { join } from 'node:path';
 
 import { MAX_UPLOADS } from '@visor/shared/composer/uploads';
-import { IMAGE_REFS_HEADER, IMAGE_REFS_VALUE, MAX_IMAGES } from '@visor/shared/images/attachments';
+import { MAX_IMAGES } from '@visor/shared/images/attachments';
 import { VISOR_SERVICE } from '@visor/shared/sharing/network-names';
 
 import { ROOT } from '../repo';
 import { FONT_FILES, FONTS, IOS_CONTRACT, IOS_FONTS, iosContract } from './ios-contract';
 
 test("the iPhone app's contract is what tooling/ios/ios-contract.ts makes", async () => {
-  const generated = iosContract();
-
-  expect(await Bun.file(join(ROOT, IOS_CONTRACT)).text()).toBe(generated);
-  expect(JSON.parse(generated).imageRefs).toEqual({
-    header: IMAGE_REFS_HEADER,
-    value: IMAGE_REFS_VALUE,
-  });
+  expect(await Bun.file(join(ROOT, IOS_CONTRACT)).text()).toBe(iosContract());
 });
 
 const VISORKIT = 'packages/apple/VisorKit';

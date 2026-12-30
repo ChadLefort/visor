@@ -2,7 +2,6 @@
 import { expect, test } from 'bun:test';
 
 import { screen, waitFor } from '@testing-library/react';
-import { IMAGE_REFS_HEADER, IMAGE_REFS_VALUE } from '@visor/shared/images/attachments';
 import { renderComponent } from '@visor/testing/render.fixture';
 
 import { useAgentTranscript } from './agent-hooks';
@@ -18,14 +17,10 @@ const TranscriptProbe = () => {
   );
 };
 
-test('requests subagent transcripts with the image-refs opt-in header and decodes image references', async () => {
-  const seenHeaders: (string | null)[] = [];
-
+test('decodes image references in subagent transcripts', async () => {
   renderComponent(<TranscriptProbe />, {
     handleRequest: (request) => {
       if (new URL(request.url).pathname !== '/api/tickets/PROJ-1/agents/42') return undefined;
-
-      seenHeaders.push(request.headers.get(IMAGE_REFS_HEADER));
 
       return Response.json({
         agent: {
@@ -59,5 +54,4 @@ test('requests subagent transcripts with the image-refs opt-in header and decode
   await waitFor(() =>
     expect(screen.getByRole('status').textContent).toBe('/api/tickets/PROJ-1/agents/42/images/5/0'),
   );
-  expect(seenHeaders).toEqual([IMAGE_REFS_VALUE]);
 });

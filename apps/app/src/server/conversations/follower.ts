@@ -7,8 +7,6 @@ import type { CommitCounts } from '~/server/runtime/commits';
 import { withLive } from '~/server/runtime/snapshot/snapshot';
 import type { TranscriptPage } from '~/server/runtime/snapshot/transcript-page';
 
-export type SnapshotOptions = { imageRefs?: boolean };
-
 export type SnapshotRead = { value: ConversationSnapshot; page: TranscriptPage };
 
 type Held = { settled: number; commits: number; at: number; read: Promise<SnapshotRead> };
@@ -24,14 +22,14 @@ const followsOn = (value: ConversationSnapshot, live: Readonly<LiveState>) =>
   !providerTraits(value.ticket.provider).turnTool;
 
 export const createFollower = (
-  read: (key: string, options?: SnapshotOptions, kept?: TranscriptPage) => Promise<SnapshotRead>,
+  read: (key: string, kept?: TranscriptPage) => Promise<SnapshotRead>,
   commits: CommitCounts,
   root: ConversationId,
 ) => {
   const followed = new Map<string, Followed>();
 
-  return (key: string, id: ConversationId, options?: SnapshotOptions) => {
-    const name = `${id}:${options?.imageRefs ? 'refs' : 'inline'}:${key}`;
+  return (key: string, id: ConversationId) => {
+    const name = `${id}:${key}`;
     const shared = followed.get(name) ?? { streams: 0 };
 
     followed.set(name, shared);
@@ -45,13 +43,13 @@ export const createFollower = (
         settled: settled(),
         commits: conversationCommits(commits, id),
         at: Date.now(),
-        read: read(key, options, shared.page),
+        read: read(key, shared.page),
       };
 
       shared.held = held;
       held.read.then(
         ({ page }) => {
-          if (options?.imageRefs) shared.page = page;
+          shared.page = page;
         },
         () => {
           if (shared.held === held) delete shared.held;

@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { phoneClients } from '@visor/shared/chats/resources';
 import type { Ticket } from '@visor/shared/chats/ticket';
-import { IMAGE_REFS_HEADERS } from '@visor/shared/images/attachments';
 import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toasts/toast';
 
@@ -20,12 +19,7 @@ export const usePhone = (ticket: Ticket) => {
   const change = useMutation({
     mutationKey,
     mutationFn: (service: string) =>
-      call(
-        conversation.phone.$post(
-          { ...keyed(ticket.key), json: { service } },
-          { init: { headers: IMAGE_REFS_HEADERS } },
-        ),
-      ),
+      call(conversation.phone.$post({ ...keyed(ticket.key), json: { service } })),
     onSuccess: (snapshot) => client.setQueryData(snapshotKey(ticket.key), snapshot),
     onError: (error, service) =>
       toast.error(`Couldn't open ${service} on the phone`, {

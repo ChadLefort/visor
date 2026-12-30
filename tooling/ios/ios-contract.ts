@@ -357,13 +357,7 @@ import {
   HOME_WEATHER_SHOWS,
 } from '@visor/shared/home/home-cards';
 import { homeCardPresets } from '@visor/shared/home/home-grid';
-import {
-  CHAT_IMAGE_SIDE,
-  IMAGE_REFS_HEADER,
-  IMAGE_REFS_VALUE,
-  MAX_IMAGE_LENGTH,
-  MAX_IMAGES,
-} from '@visor/shared/images/attachments';
+import { CHAT_IMAGE_SIDE, MAX_IMAGE_LENGTH, MAX_IMAGES } from '@visor/shared/images/attachments';
 import {
   GITHUB_IMAGE_PATH,
   GITHUB_IMAGE_PATHS,
@@ -1569,7 +1563,6 @@ const ownContract = () => ({
   notifications: notificationsContract(),
   savedImage: pattern(SAVED_IMAGE),
   runSteps: RUN_STEPS,
-  imageRefs: { header: IMAGE_REFS_HEADER, value: IMAGE_REFS_VALUE },
   patchGrowth: PATCH_GROWTH_HEADERS,
   voiceReplyMs: HOME_ASSISTANT_VOICE_REPLY_MS,
   artifacts: {

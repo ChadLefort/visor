@@ -5,8 +5,6 @@ import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { MemoryStorage, UserEntry } from '@earendil-works/pi-durable';
-import { IMAGE_REFS_HEADER, IMAGE_REFS_VALUE } from '@visor/shared/images/attachments';
-import { MULTIPLEX_EVENTS } from '@visor/shared/streams/multiplex';
 import {
   applyPatch,
   SnapshotPatchSchema,
@@ -237,7 +235,7 @@ const readStream = (response: Response) => {
   };
 };
 
-test('keeps inline base64 without the opt-in header and sends EXIF-upright references with it across snapshot, earlier, and patches', async () => {
+test('sends EXIF-upright picture references across snapshot, earlier, and patches', async () => {
   const { app, request, cookie, id } = await startFixture();
 
   const entryIds: number[] = [];
@@ -268,19 +266,10 @@ test('keeps inline base64 without the opt-in header and sends EXIF-upright refer
 
   if (!firstEntryId || !latestEntryId) throw new Error('Missing entries.');
 
-  const inlineSnap = await (
-    await request('/api/tickets/PROJ-1', { headers: { Cookie: cookie } })
-  ).json();
+  const headers = { Cookie: cookie };
+  const snapshot = await (await request('/api/tickets/PROJ-1', { headers })).json();
 
-  expect(inlineSnap.messages.at(-1).images).toEqual([
-    { mimeType: 'image/png', data: PNG_BASE64 },
-    { mimeType: 'image/jpeg', data: ROTATED_JPEG_BASE64 },
-  ]);
-
-  const refHeaders = { Cookie: cookie, [IMAGE_REFS_HEADER]: IMAGE_REFS_VALUE };
-  const refSnap = await (await request('/api/tickets/PROJ-1', { headers: refHeaders })).json();
-
-  expect(refSnap.messages.at(-1).images).toEqual([
+  expect(snapshot.messages.at(-1).images).toEqual([
     {
       mimeType: 'image/png',
       url: `/api/tickets/PROJ-1/images/${latestEntryId}/0`,
@@ -295,53 +284,27 @@ test('keeps inline base64 without the opt-in header and sends EXIF-upright refer
     },
   ]);
 
-  const inlineEarlier = await (
-    await request(`/api/tickets/PROJ-1/earlier?before=${inlineSnap.before}`, {
-      headers: { Cookie: cookie },
-    })
+  const earlier = await (
+    await request(`/api/tickets/PROJ-1/earlier?before=${snapshot.before}`, { headers })
   ).json();
 
-  expect(
-    inlineEarlier.messages.find((m: { text: string }) => m.text === 'Message 0')?.images,
-  ).toEqual([{ mimeType: 'image/png', data: PNG_BASE64 }]);
+  expect(earlier.messages.find((m: { text: string }) => m.text === 'Message 0')?.images).toEqual([
+    {
+      mimeType: 'image/png',
+      url: `/api/tickets/PROJ-1/images/${firstEntryId}/0`,
+      width: 40,
+      height: 20,
+    },
+  ]);
 
-  const refEarlier = await (
-    await request(`/api/tickets/PROJ-1/earlier?before=${refSnap.before}`, { headers: refHeaders })
-  ).json();
-
-  expect(refEarlier.messages.find((m: { text: string }) => m.text === 'Message 0')?.images).toEqual(
-    [
-      {
-        mimeType: 'image/png',
-        url: `/api/tickets/PROJ-1/images/${firstEntryId}/0`,
-        width: 40,
-        height: 20,
-      },
-    ],
-  );
-
-  const inlineStream = readStream(
-    await request('/api/tickets/PROJ-1/events', { headers: { Cookie: cookie } }),
-  );
-
-  const refStream = readStream(
-    await request('/api/tickets/PROJ-1/events', { headers: refHeaders }),
-  );
+  const stream = readStream(await request('/api/tickets/PROJ-1/events', { headers }));
 
   try {
-    await eventually(
-      () => inlineStream.state.events.length >= 1 && refStream.state.events.length >= 1,
-    );
+    await eventually(() => stream.state.events.length >= 1);
 
-    expect(
-      Bun.deepEquals(inlineStream.state.value, await app.conversations.snapshot('PROJ-1')),
-    ).toBe(true);
-    expect(
-      Bun.deepEquals(
-        refStream.state.value,
-        await app.conversations.snapshot('PROJ-1', { imageRefs: true }),
-      ),
-    ).toBe(true);
+    expect(Bun.deepEquals(stream.state.value, await app.conversations.snapshot('PROJ-1'))).toBe(
+      true,
+    );
 
     const appended = await app.harness.commit(
       (tx) =>
@@ -355,26 +318,17 @@ test('keeps inline base64 without the opt-in header and sends EXIF-upright refer
       BACKGROUND_CONTEXT,
     );
 
-    await eventually(
-      () => inlineStream.state.events.length >= 2 && refStream.state.events.length >= 2,
+    await eventually(() => stream.state.events.length >= 2);
+
+    expect(stream.state.events).toEqual(['snapshot', 'patch']);
+    expect(stream.state.patches[0]?.drop).toBe(1);
+    expect(Bun.deepEquals(stream.state.value, await app.conversations.snapshot('PROJ-1'))).toBe(
+      true,
     );
 
-    expect(inlineStream.state.events).toEqual(['snapshot', 'patch']);
-    expect(refStream.state.events).toEqual(['snapshot', 'patch']);
-    expect(refStream.state.patches[0]?.drop).toBe(1);
-    expect(
-      Bun.deepEquals(inlineStream.state.value, await app.conversations.snapshot('PROJ-1')),
-    ).toBe(true);
-    expect(
-      Bun.deepEquals(
-        refStream.state.value,
-        await app.conversations.snapshot('PROJ-1', { imageRefs: true }),
-      ),
-    ).toBe(true);
+    const messages = stream.state.value?.messages as { images?: unknown[] }[];
 
-    const refMessages = refStream.state.value?.messages as { images?: unknown[] }[];
-
-    expect(refMessages.at(-1)?.images).toEqual([
+    expect(messages.at(-1)?.images).toEqual([
       {
         mimeType: 'image/jpeg',
         url: `/api/tickets/PROJ-1/images/${appended.id}/0`,
@@ -383,91 +337,7 @@ test('keeps inline base64 without the opt-in header and sends EXIF-upright refer
       },
     ]);
   } finally {
-    await inlineStream.close();
-    await refStream.close();
-  }
-});
-
-test('forwards the opt-in header through multiplexed /api/streams channel opens', async () => {
-  const { app, request, cookie, id } = await startFixture();
-
-  const entry = await app.harness.commit(
-    (tx) =>
-      tx.appendEntry(
-        UserEntry,
-        id,
-        pictureEntry('Muxed', 1, [{ mimeType: 'image/png', data: PNG_BASE64 }]),
-      ),
-    BACKGROUND_CONTEXT,
-  );
-
-  const response = await request('/api/streams', { headers: { Cookie: cookie } });
-  const reader = response.body?.getReader();
-
-  if (!reader) throw new Error('Missing multiplex stream body.');
-
-  let sessionId = '';
-  let snapshotValue: Record<string, unknown> | undefined;
-
-  const parser = createParser({
-    onEvent: ({ event = 'message', data }) => {
-      if (event === MULTIPLEX_EVENTS.session) {
-        sessionId = JSON.parse(data);
-      } else if (event === MULTIPLEX_EVENTS.channelEvent) {
-        const payload = JSON.parse(data) as { event: string; data: string };
-
-        if (payload.event === 'snapshot') {
-          snapshotValue = StreamSnapshotSchema.parse(JSON.parse(payload.data)).value;
-        }
-      }
-    },
-  });
-
-  const decoder = new TextDecoder();
-
-  const pump = (async () => {
-    try {
-      while (true) {
-        const chunk = await reader.read();
-
-        if (chunk.done) break;
-
-        parser.feed(decoder.decode(chunk.value, { stream: true }));
-      }
-    } catch {
-      // Closed by reader.cancel().
-    }
-  })();
-
-  try {
-    await eventually(() => Boolean(sessionId));
-
-    const opened = await request(`/api/streams/${sessionId}/open`, {
-      method: 'POST',
-      headers: {
-        Cookie: cookie,
-        'Content-Type': 'application/json',
-        [IMAGE_REFS_HEADER]: IMAGE_REFS_VALUE,
-      },
-      body: JSON.stringify({ channels: [{ id: '1', path: '/api/tickets/PROJ-1/events' }] }),
-    });
-
-    expect(opened.status).toBe(200);
-    await eventually(() => Boolean(snapshotValue));
-
-    const messages = snapshotValue?.messages as { images?: unknown[] }[];
-
-    expect(messages.at(-1)?.images).toEqual([
-      {
-        mimeType: 'image/png',
-        url: `/api/tickets/PROJ-1/images/${entry.id}/0`,
-        width: 40,
-        height: 20,
-      },
-    ]);
-  } finally {
-    await reader.cancel();
-    await pump;
+    await stream.close();
   }
 });
 
@@ -558,26 +428,15 @@ const attachSubagentWithPictures = async (
     return { parentEntryId: parentEntry.id, childEntryId: childEntry.id };
   }, BACKGROUND_CONTEXT);
 
-test('honors X-Visor-Images on subagent transcripts and serves isolated subagent image bytes', async () => {
+test('sends picture references in subagent transcripts and serves isolated subagent image bytes', async () => {
   const { app, request, cookie, id } = await startFixture();
   const { parentEntryId, childEntryId } = await attachSubagentWithPictures(app, id);
-  const refHeaders = { Cookie: cookie, [IMAGE_REFS_HEADER]: IMAGE_REFS_VALUE };
+  const headers = { Cookie: cookie };
 
-  const inlineRes = await request('/api/tickets/PROJ-1/agents/42', {
-    headers: { Cookie: cookie },
-  });
+  const response = await request('/api/tickets/PROJ-1/agents/42', { headers });
+  const transcript = await response.json();
 
-  const inline = await inlineRes.json();
-
-  expect(inline.messages.at(-1).images).toEqual([
-    { mimeType: 'image/png', data: PNG_BASE64 },
-    { mimeType: 'image/jpeg', data: ROTATED_JPEG_BASE64 },
-  ]);
-
-  const refRes = await request('/api/tickets/PROJ-1/agents/42', { headers: refHeaders });
-  const ref = await refRes.json();
-
-  expect(ref.messages.at(-1).images).toEqual([
+  expect(transcript.messages.at(-1).images).toEqual([
     {
       mimeType: 'image/png',
       url: `/api/tickets/PROJ-1/agents/42/images/${childEntryId}/0`,
@@ -592,15 +451,13 @@ test('honors X-Visor-Images on subagent transcripts and serves isolated subagent
     },
   ]);
 
-  const etag = refRes.headers.get('ETag') ?? '';
+  const etag = response.headers.get('ETag') ?? '';
 
-  expect(refRes.headers.get('Vary')).toContain(IMAGE_REFS_HEADER);
   expect(etag).toStartWith('W/"');
-  expect(etag).not.toBe(inlineRes.headers.get('ETag'));
   expect(
     (
       await request('/api/tickets/PROJ-1/agents/42', {
-        headers: { ...refHeaders, 'If-None-Match': etag },
+        headers: { ...headers, 'If-None-Match': etag },
       })
     ).status,
   ).toBe(304);
@@ -630,7 +487,7 @@ test('honors X-Visor-Images on subagent transcripts and serves isolated subagent
   }
 });
 
-test('honors X-Visor-Images on workspace snapshot mutations', async () => {
+test('sends picture references in workspace snapshot mutations', async () => {
   const { app, request, cookie, id } = await startFixture();
   const project = await mkdtemp(join(tmpdir(), 'visor-image-refs-project-'));
 
@@ -647,29 +504,18 @@ test('honors X-Visor-Images on workspace snapshot mutations', async () => {
     BACKGROUND_CONTEXT,
   );
 
-  const inline = await (
-    await request('/api/tickets/PROJ-1/repository', {
-      method: 'POST',
-      headers: { Cookie: cookie, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ path: project }),
-    })
-  ).json();
-
-  expect(inline.messages.at(-1).images).toEqual([{ mimeType: 'image/png', data: PNG_BASE64 }]);
-
-  const ref = await (
+  const changed = await (
     await request('/api/tickets/PROJ-1/repository', {
       method: 'POST',
       headers: {
         Cookie: cookie,
         'Content-Type': 'application/json',
-        [IMAGE_REFS_HEADER]: IMAGE_REFS_VALUE,
       },
       body: JSON.stringify({ path: project }),
     })
   ).json();
 
-  expect(ref.messages.at(-1).images).toEqual([
+  expect(changed.messages.at(-1).images).toEqual([
     {
       mimeType: 'image/png',
       url: `/api/tickets/PROJ-1/images/${entry.id}/0`,

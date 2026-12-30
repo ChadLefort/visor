@@ -174,11 +174,11 @@ private struct Whole: Decodable {
 }
 
 extension StubbedNetworkTests {
-  @Test func conversationStreamAsksForPicturesByReferenceAndOutputOnce() async throws {
-    let (heard, hearing) = AsyncStream<[String?]>.makeStream()
+  @Test func conversationStreamAsksForOutputOnce() async throws {
+    let (heard, hearing) = AsyncStream<String?>.makeStream()
 
     StubProtocol.handler = { request in
-      hearing.yield(["X-Visor-Images", "X-Visor-Patches"].map(request.value(forHTTPHeaderField:)))
+      hearing.yield(request.value(forHTTPHeaderField: "X-Visor-Patches"))
 
       return (200, ["Content-Type": "text/event-stream"], "")
     }
@@ -191,11 +191,11 @@ extension StubbedNetworkTests {
 
     var iterator = heard.makeAsyncIterator()
 
-    #expect(await iterator.next() == ["refs", "grow"])
+    #expect(await iterator.next() == "grow")
   }
 
-  @Test func earlierMessagesAsksForPicturesByReference() async throws {
-    let (heard, hearing) = AsyncStream<(String?, String?)>.makeStream()
+  @Test func earlierMessagesReadsPicturesByReference() async throws {
+    let (heard, hearing) = AsyncStream<String?>.makeStream()
     let body = #"""
       {"messages":[{"id":"m1","role":"user","text":"Earlier","images":[
         {"mimeType":"image/png","url":"/api/tickets/TEST-1/images/12/0","width":800,"height":600}]}],
@@ -203,7 +203,7 @@ extension StubbedNetworkTests {
       """#
 
     StubProtocol.handler = { request in
-      hearing.yield((request.url?.relativeString, request.value(forHTTPHeaderField: "X-Visor-Images")))
+      hearing.yield(request.url?.relativeString)
 
       return (200, ["Content-Type": "application/json"], body)
     }
@@ -214,8 +214,7 @@ extension StubbedNetworkTests {
     var iterator = heard.makeAsyncIterator()
     let seen = try #require(await iterator.next())
 
-    #expect(seen.0 == "https://glados.aperture.example/api/tickets/TEST-1/earlier?before=40")
-    #expect(seen.1 == "refs")
+    #expect(seen == "https://glados.aperture.example/api/tickets/TEST-1/earlier?before=40")
     #expect(page.before == "12")
     #expect(page.messages.first?.images?.first?.url == "/api/tickets/TEST-1/images/12/0")
     #expect(page.messages.first?.images?.first?.pixelSize == CGSize(width: 800, height: 600))

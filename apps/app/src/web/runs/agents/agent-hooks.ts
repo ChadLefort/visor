@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AGENT_POLL_MS, AgentTranscriptSchema } from '@visor/shared/agents/stage-agents';
 import { apiPath } from '@visor/shared/api/api-paths';
-import { IMAGE_REFS_HEADERS } from '@visor/shared/images/attachments';
 import { call, request } from '@visor/ui/api';
 
 import { conversation } from '~/web/data/conversations';
@@ -15,7 +14,6 @@ export const useAgentTranscript = (key: string, id: string, active = false) =>
     queryFn: ({ signal }) =>
       request(apiPath('agentTranscript', { key, id }), AgentTranscriptSchema, {
         signal,
-        headers: IMAGE_REFS_HEADERS,
       }),
     refetchInterval: (query) =>
       active || query.state.data?.agent.status === 'running' ? AGENT_POLL_MS : false,

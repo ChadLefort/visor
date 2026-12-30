@@ -3,7 +3,6 @@ import { LiveDoc } from '@earendil-works/pi-durable';
 import type { ConversationId, LiveState } from '@earendil-works/pi-durable';
 import type { AgentStatus } from '@visor/shared/chats/conversation';
 import type { Message } from '@visor/shared/chats/transcript';
-import { wantsImageRefs } from '@visor/shared/images/attachments';
 import { INSTANCES_EVENT, LINK_EVENT, LINKED_NOW_EVENT } from '@visor/shared/link/instances';
 import { wantsPatchGrowth } from '@visor/shared/streams/snapshot-patch';
 import { SSE_EVENTS, VIEW_STREAMS } from '@visor/shared/streams/transport';
@@ -162,13 +161,7 @@ const snapshotStream =
     const { app, authenticated, finish } = context;
     const live = followLive(app, conversationId);
     const finished = finish(request);
-    const imageRefs = wantsImageRefs(request.headers);
-
-    const followed = app.conversations.follow(
-      key,
-      conversationId,
-      imageRefs ? { imageRefs: true } : undefined,
-    );
+    const followed = app.conversations.follow(key, conversationId);
 
     return viewStream(context, request, {
       event: VIEW_STREAMS.snapshot.event,

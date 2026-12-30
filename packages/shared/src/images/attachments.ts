@@ -10,13 +10,6 @@ export const MAX_IMAGE_LENGTH = 2_000_000;
 export const CHAT_IMAGE_SIDE = 2000;
 export const MAX_IMAGE_BODY_BYTES = MAX_IMAGES * MAX_IMAGE_LENGTH + 100_000;
 
-export const IMAGE_REFS_HEADER = 'X-Visor-Images';
-export const IMAGE_REFS_VALUE = 'refs';
-export const IMAGE_REFS_HEADERS = { [IMAGE_REFS_HEADER]: IMAGE_REFS_VALUE } as const;
-
-export const wantsImageRefs = (headers: Headers) =>
-  headers.get(IMAGE_REFS_HEADER)?.trim() === IMAGE_REFS_VALUE;
-
 export const ticketImagePath = (key: string, entryId: number | string, index: number) =>
   `${ticketPath(key)}/images/${entryId}/${index}`;
 

@@ -1,5 +1,4 @@
 import { openInBrowser } from '@visor/cli-shared/process/shell';
-import { IMAGE_REFS_HEADERS } from '@visor/shared/images/attachments';
 import { isAppPage } from '@visor/shared/navigation/app-page';
 import { ErrorSchema, RequestError } from '@visor/shared/responses';
 import { followStream } from '@visor/shared/streams/follow-stream.node';
@@ -119,7 +118,7 @@ export const createChatBackend = (signIn: SignIn, openUrl = openInBrowser) => {
 
   return {
     get: <T>(path: string, schema: z.core.$ZodType<T>, signal?: AbortSignal) =>
-      read(path, schema, { signal, headers: IMAGE_REFS_HEADERS }),
+      read(path, schema, { signal }),
     bytes: async (path: string) => (await open(path)).bytes(),
     post: send('POST'),
     put: send('PUT'),

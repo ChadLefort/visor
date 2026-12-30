@@ -6,7 +6,6 @@ import { ConversationSnapshotSchema } from '@visor/shared/chats/conversation';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { worksInVm } from '@visor/shared/chats/ticket';
 import { conversationsOf } from '@visor/shared/home/dashboard';
-import { IMAGE_REFS_HEADERS } from '@visor/shared/images/attachments';
 import { VIEW_STREAMS } from '@visor/shared/streams/transport';
 import { ApiError, call } from '@visor/ui/api';
 
@@ -21,8 +20,7 @@ const isGone = (error: unknown) => error instanceof ApiError && error.code === '
 export const snapshotOptions = (key: string) =>
   queryOptions({
     queryKey: snapshotKey(key),
-    queryFn: ({ signal }) =>
-      call(conversation.$get(keyed(key), { init: { signal, headers: IMAGE_REFS_HEADERS } })),
+    queryFn: ({ signal }) => call(conversation.$get(keyed(key), { init: { signal } })),
     enabled: Boolean(key),
     ...fallbackPolling,
     refetchInterval: (query) =>

@@ -21,16 +21,13 @@ type WorkspaceActionDependencies = {
   workspaces: Pick<Workspaces, 'phone'>;
 };
 
-type SnapshotOptions = { imageRefs?: boolean };
-
-type SnapshotReader = (key: string, options?: SnapshotOptions) => Promise<ConversationSnapshot>;
+type SnapshotReader = (key: string) => Promise<ConversationSnapshot>;
 
 const setRepository = async (
   { harness, root, engine }: WorkspaceActionDependencies,
   snapshot: SnapshotReader,
   key: string,
   input: RepositoryInput,
-  options?: SnapshotOptions,
 ) => {
   const path = requireProject(
     await projectDirectories({ harness: () => harness, root: () => root, context }),
@@ -59,20 +56,19 @@ const setRepository = async (
     await configure(tx, conversation.id, { cwd: path });
   }, context);
 
-  return snapshot(key, options);
+  return snapshot(key);
 };
 
 export const createWorkspaceActions = (
   core: WorkspaceActionDependencies,
   snapshot: SnapshotReader,
 ) => ({
-  phone: async (key: string, service: string, signal: AbortSignal, options?: SnapshotOptions) => {
+  phone: async (key: string, service: string, signal: AbortSignal) => {
     const conversation = await core.engine.conversationFor(key);
 
     await core.workspaces.phone(conversation.id, service, withAbortSignal(signal, context));
 
-    return snapshot(key, options);
+    return snapshot(key);
   },
-  setRepository: (key: string, input: RepositoryInput, options?: SnapshotOptions) =>
-    setRepository(core, snapshot, key, input, options),
+  setRepository: (key: string, input: RepositoryInput) => setRepository(core, snapshot, key, input),
 });

@@ -153,7 +153,7 @@ const pullEndpoints = ({ request }: CountedApplication): Endpoint[] => {
 const followed = async (counted: CountedApplication, key: string) => {
   const { harness, conversations } = counted.app;
   const id = await conversations.conversationId(key);
-  const streams = [0, 1].map(() => conversations.follow(key, id, { imageRefs: true }));
+  const streams = [0, 1].map(() => conversations.follow(key, id));
 
   return {
     before: () => seedToolCalls(counted, key, 1, { tokens: REPLY_TOKENS }),

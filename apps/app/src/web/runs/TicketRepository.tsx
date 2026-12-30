@@ -2,7 +2,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { canChangeProject } from '@visor/shared/chats/before-worktree';
 import { requiresRepository } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
-import { IMAGE_REFS_HEADERS } from '@visor/shared/images/attachments';
 import { repositoryName } from '@visor/shared/projects/project-groups';
 import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toasts/toast';
@@ -18,12 +17,7 @@ export const TicketRepository: React.FC<{ ticket: Ticket }> = ({ ticket }) => {
 
   const change = useMutation({
     mutationFn: (path: string) =>
-      call(
-        conversation.repository.$post(
-          { ...keyed(ticket.key), json: { path } },
-          { init: { headers: IMAGE_REFS_HEADERS } },
-        ),
-      ),
+      call(conversation.repository.$post({ ...keyed(ticket.key), json: { path } })),
     onSuccess: (snapshot) => client.setQueryData(snapshotKey(ticket.key), snapshot),
     onError: (error) => toast.error("Couldn't change the project", { error }),
     onSettled: () => refreshDashboard(client, { streamed: true }),
