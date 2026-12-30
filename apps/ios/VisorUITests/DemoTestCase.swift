@@ -240,23 +240,6 @@ class DemoTestCase: XCTestCase {
     button.tap()
   }
 
-  // oxlint-disable-next-line visor/comments -- demos are shared within a test shard, so a failed run must put settings back
-  @discardableResult
-  func restoresSettings() async throws -> SettingsSnapshot {
-    let start: SettingsSnapshot = try await DemoAPI.get("/api/settings")
-
-    addTeardownBlock {
-      let now: SettingsSnapshot = try await DemoAPI.get("/api/settings")
-
-      guard now.settings != start.settings else { return }
-
-      let _: SettingsSnapshot = try await DemoAPI.put(
-        "/api/settings", SettingsUpdate(settings: start.settings, revision: now.revision))
-    }
-
-    return start
-  }
-
   func pullForGoTo() {
     let bar = app.navigationBars.firstMatch
     let start = bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))

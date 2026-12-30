@@ -48,6 +48,8 @@ struct EditorLanguagesSection: View {
           }
         } label: {
           Label("Add a language", systemImage: "plus")
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(.rect)
         }
       }
     } header: {

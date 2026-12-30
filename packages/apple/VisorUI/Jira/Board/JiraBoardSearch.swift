@@ -5,7 +5,7 @@ import VisorKit
 @Observable
 final class JiraBoardSearch {
   let list = Resource<JiraBoardList>()
-  let found = Resource<[JiraBoardSummary]>()
+  private(set) var found = Resource<[JiraBoardSummary]>()
   var query = ""
   private(set) var busy = false
   private(set) var failed: [String] = []
@@ -30,6 +30,8 @@ final class JiraBoardSearch {
 
   func search(_ app: AppModel) async {
     guard searches else { return }
+
+    if shown.isEmpty { found = Resource() }
 
     await found.load(after: LinkSearch.pause, app.client) { _ in
       try await app.queries.fetch(JiraService.searchBoards(self.typed))

@@ -471,13 +471,6 @@ private struct DefinitionRemoval {
   let file: DefinitionFile
 }
 
-enum TildePath {
-  // oxlint-disable-next-line visor/comments -- the server runs under its own user, whose home folder this Mac can't ask for
-  static func short(_ path: String) -> String {
-    path.replacing(/^\/(Users|home)\/[^\/]+/, with: "~")
-  }
-}
-
 extension View {
   fileprivate func instructionsRow(chosen: Bool, unsaved: Bool) -> some View {
     frame(maxWidth: .infinity, alignment: .leading)

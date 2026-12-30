@@ -104,6 +104,34 @@ final class SettingsTests: DemoTestCase {
     XCTAssertEqual(back, [], "Turning it back on left it off")
   }
 
+  func testAddsALanguageFromAnywhereInItsRow() async throws {
+    let start = try await restoresSettings()
+
+    let _: SettingsSnapshot = try await DemoAPI.put(
+      "/api/settings",
+      SettingsUpdate(
+        settings: start.settings.merging(["editor": .object(["inApp": .bool(true)])]) { $1 }, revision: start.revision))
+
+    visit(.settings)
+    XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 15))
+
+    let editor = app.staticTexts["Editor"].firstMatch
+
+    XCTAssertTrue(reveal(editor), "Settings has no Editor")
+    editor.tap()
+
+    let add = app.buttons["Add a language"].firstMatch
+
+    XCTAssertTrue(add.waitForExistence(timeout: 10), "Editor has no Add a language")
+    app.swipeUp()
+    add.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+    XCTAssertTrue(app.buttons["CSS"].firstMatch.waitForExistence(timeout: 5), "The end of the row didn't open the menu")
+    app.buttons["CSS"].firstMatch.tap()
+    XCTAssertTrue(
+      app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'CSS'")).firstMatch.waitForExistence(timeout: 5),
+      "The language never joined the list")
+  }
+
   func testPinsAWebSearchProvider() async throws {
     addTeardownBlock {
       let now: SettingsSnapshot = try await DemoAPI.get("/api/settings")

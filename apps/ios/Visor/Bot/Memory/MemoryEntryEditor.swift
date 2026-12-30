@@ -73,17 +73,21 @@ struct MemoryEntryEditor: View {
         .navigationTitle(edit.entry == nil ? "New entry" : "Edit entry")
         .inlineBarTitle()
         .toolbar {
-          ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } }
+          ToolbarItem(placement: .barClose) {
+            DiscardButton(changed: changed) { Label("Close", systemImage: "xmark") }
+          }
           ToolbarItem(placement: .barConfirm) {
             Button("Save", systemImage: "checkmark") { Task { await save() } }
               .glassButton(prominent: true)
               .disabled(saving || cleaned.isEmpty || cleaned == edit.entry)
           }
         }
+        .interactiveDismissDisabled(saving || changed)
     }
     .drawer()
   }
 
+  private var changed: Bool { text != edit.entry ?? "" }
   private var cleaned: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
   private func save() async {

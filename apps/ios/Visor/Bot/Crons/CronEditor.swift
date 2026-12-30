@@ -47,16 +47,21 @@ struct CronEditor: View {
       .navigationTitle(cron == nil ? "New cron" : "Edit cron")
       .inlineBarTitle()
       .toolbar {
-        ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } }
+        ToolbarItem(placement: .barClose) {
+          DiscardButton(changed: changed) { Label("Close", systemImage: "xmark") }
+        }
         ToolbarItem(placement: .barConfirm) {
           Button("Save", systemImage: "checkmark", action: save)
             .glassButton(prominent: true)
             .disabled(draft.problem() != nil || saving)
         }
       }
+      .interactiveDismissDisabled(saving || changed)
     }
     .drawer([.large])
   }
+
+  private var changed: Bool { draft != CronDraft(cron) }
 
   private var options: some View {
     Section {

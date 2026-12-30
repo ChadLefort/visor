@@ -8,7 +8,6 @@ struct JiraDescriptionSheet: View {
   @State private var base: String
   @State private var text: String
   @State private var saving = false
-  @State private var discarding = false
 
   init(key: String, description: String) {
     self.key = key
@@ -45,12 +44,7 @@ struct JiraDescriptionSheet: View {
   @ToolbarContentBuilder
   private var toolbar: some ToolbarContent {
     ToolbarItem(placement: .cancellationAction) {
-      Button("Cancel", role: .cancel) {
-        if text == base { dismiss() } else { discarding = true }
-      }
-      .confirmationDialog("Discard your changes?", isPresented: $discarding, titleVisibility: .visible) {
-        Button("Discard changes", role: .destructive) { dismiss() }
-      }
+      DiscardButton(changed: text != base) { Text("Cancel") }
     }
 
     ToolbarItem(placement: .confirmationAction) {

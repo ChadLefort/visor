@@ -30,7 +30,7 @@ struct PhoneVmSheet: View {
             ])
         } else {
           Section {
-            Text("No VM found for \(shortPath(folder)).")
+            Text("No VM found for \(TildePath.short(folder)).")
               .font(.footnote)
               .foregroundStyle(Palette.muted)
           }
@@ -70,7 +70,7 @@ struct PhoneVmSheet: View {
       }
 
       LabeledContent("Folder") {
-        Text(shortPath(vm.folder))
+        Text(TildePath.short(vm.folder))
           .font(.mono(12))
           .foregroundStyle(Palette.muted)
           .lineLimit(1)
@@ -162,13 +162,5 @@ struct PhoneVmSheet: View {
         app.push(.terminal(id), in: navigation)
       }
     }
-  }
-
-  private func shortPath(_ path: String) -> String {
-    let parts = path.split(separator: "/")
-
-    guard parts.count > 2 else { return path }
-
-    return ".../" + parts.suffix(2).joined(separator: "/")
   }
 }
