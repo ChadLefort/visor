@@ -1,3 +1,4 @@
+import { useDebouncedValue } from '@tanstack/react-pacer/debouncer';
 import { useQuery } from '@tanstack/react-query';
 import type {
   GithubPull,
@@ -6,6 +7,7 @@ import type {
   GithubReviewerCandidate,
 } from '@visor/shared/github/github';
 import { reviewerSelection } from '@visor/shared/github/reviewers';
+import { SEARCH_WAIT } from '@visor/shared/search';
 import { call } from '@visor/ui/api';
 import { IconButton, Input } from '@visor/ui/controls/controls';
 import { Check, FileDiff, MessageSquare, RotateCw, UserPlus, X } from 'lucide-react';
@@ -104,7 +106,8 @@ type ReviewerSearchProps = PullRef & {
 
 const ReviewerSearch: FC<ReviewerSearchProps> = ({ repository, number, taken, chosen, onPick }) => {
   const [query, setQuery] = useState('');
-  const people = useQuery(reviewerCandidatesOptions(repository, number, query.trim()));
+  const [term] = useDebouncedValue(query.trim(), { wait: SEARCH_WAIT });
+  const people = useQuery(reviewerCandidatesOptions(repository, number, term));
   const found = (people.data ?? []).filter((person) => !taken.has(person.login));
   const note = people.isPending ? 'Reading people…' : 'Nobody matches.';
 

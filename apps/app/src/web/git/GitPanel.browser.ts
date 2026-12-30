@@ -335,6 +335,50 @@ test('Against a commit picks one by search, shows its changes to read, and names
   ]);
 });
 
+test('a search with matches all through history reads only as much of it as the list shows', async ({
+  page,
+  openFixture,
+}) => {
+  const backend = await open(page, openFixture, '?panel=chat', { huge: true });
+
+  await panel(page)
+    .getByRole('button', { name: /Working tree/ })
+    .click();
+  await page.getByRole('option', { name: 'Against a commit…' }).click();
+
+  const picker = page.getByRole('dialog', { name: 'Compare against a commit' });
+  const matches = picker.getByRole('option').filter({ hasText: /a[\da-f]{6}$/ });
+  const read = () => backend.graphPages.filter((search) => search.includes('query=a')).length;
+
+  await picker.getByRole('searchbox', { name: 'Search commits' }).fill('a');
+  await expect.poll(() => matches.count()).toBeGreaterThanOrEqual(20);
+  await page.waitForLoadState('networkidle');
+
+  const shown = await matches.count();
+
+  expect(read()).toBeLessThan(6);
+  await matches.last().scrollIntoViewIfNeeded();
+  await expect.poll(() => matches.count()).toBeGreaterThan(shown);
+});
+
+test('a file that fails to load leaves the rest of its commit to read', async ({
+  page,
+  openFixture,
+}) => {
+  const backend = gitBackend();
+
+  await fakeBackend(page, (request) =>
+    request.url.includes('cart-cache')
+      ? Response.json({ error: 'Git could not answer in time.' }, { status: 503 })
+      : backend.handle(request),
+  );
+  await openFixture(new URL('./GitPanel.fixture.tsx', import.meta.url), {
+    search: '?view=/git/commit/0f98b1f7eda33a4e9cfaab09506aa8094044085f',
+  });
+  await expect(page.getByText('Git could not answer in time.')).toBeVisible();
+  await expect(page.locator('[data-item-path="src/account/saved-carts.ts"]')).toBeVisible();
+});
+
 test("History's Compare with working tree opens Changes against that commit", async ({
   page,
   openFixture,

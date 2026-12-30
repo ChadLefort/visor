@@ -167,7 +167,7 @@ export const CommitView: FC<CommitViewProps> = ({
   const pending =
     commit.isPending || (commit.isSuccess && patches.some((patch) => patch.isPending));
 
-  const ready = commit.isSuccess && !pending && !patchError;
+  const ready = commit.isSuccess && !pending;
 
   const { files, unreadable } = ready
     ? parseDiffs(patches.flatMap((patch) => (patch.data ? [patch.data] : [])))
@@ -187,7 +187,7 @@ export const CommitView: FC<CommitViewProps> = ({
         fullScreen={fullScreen}
         scope="branch"
         review={review}
-        ready={ready && (files.length > 0 || !unreadable.length)}
+        ready={ready && (files.length > 0 || (!unreadable.length && !patchError))}
         surface={surface}
         outsideTree={outsideTree}
         lead={
@@ -208,7 +208,7 @@ export const CommitView: FC<CommitViewProps> = ({
             onRetryPatches={retryPatches}
           />
         }
-        pending={pending && !commit.error && !patchError}
+        pending={pending && !commit.error}
         skeleton={
           <DiffSkeleton
             label="Reading the commit"

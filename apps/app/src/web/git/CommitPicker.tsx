@@ -20,6 +20,8 @@ import { AuthorAvatar } from './AuthorAvatar';
 import { graphQuery, statusQuery } from './git-api';
 import { isHead } from './graph-cell';
 
+const FIRST_MATCHES = 20;
+
 const CommitOptionLines: FC<{ row: GitGraphRow }> = ({ row }) => (
   <>
     <Text slot="label">{row.subject}</Text>
@@ -70,8 +72,8 @@ export const CommitPicker: FC<CommitPickerProps> = ({
   });
 
   useEffect(() => {
-    if (unread) more();
-  }, [unread, loaded.length]);
+    if (unread && rows.length < FIRST_MATCHES) more();
+  }, [unread, rows.length, loaded.length]);
 
   return (
     <Popover
@@ -108,7 +110,9 @@ export const CommitPicker: FC<CommitPickerProps> = ({
             ))}
             <ListBoxLoadMoreItem
               onLoadMore={
-                commits.hasNextPage && !found ? () => void commits.fetchNextPage() : undefined
+                commits.hasNextPage && (!found || unread)
+                  ? () => void commits.fetchNextPage()
+                  : undefined
               }
               isLoading={commits.isFetchingNextPage}
             />
