@@ -5,13 +5,12 @@ import type { Dashboard } from '@visor/shared/home/dashboard';
 import { VIEWS } from '@visor/shared/navigation/views';
 import type { RenderOptions } from '@visor/testing/render.fixture';
 
-import type { DesktopBrowserBridge } from '~/desktop/interactions';
+import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 import { useViews } from '~/web/views/useViews';
 
 import {
   settingsDashboard,
-  settingsDesktop,
   settingsQueryClient,
   SettingsRoot,
   settingsRoutes,
@@ -37,14 +36,14 @@ export const renderSettings = async (
   at: string,
   handleRequest: RenderOptions['handleRequest'],
   dashboard: Dashboard = settingsDashboard,
-  desktop: Partial<DesktopBrowserBridge> = {},
+  desktop?: Parameters<typeof fakeDesktopBridge>[0],
 ) => {
   const view = await renderWebComponent(<SettingsWithViews />, {
     route: at,
     routes: settingsRoutes,
     queryClient: settingsQueryClient(),
     dashboard,
-    desktop: { ...settingsDesktop(), ...desktop },
+    desktop: fakeDesktopBridge(desktop),
     handleRequest,
   });
 

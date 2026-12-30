@@ -40,13 +40,13 @@ export const useResume = () => {
     const here = `${location.pathname}${location.search}`;
 
     if (framed) tellFramePage(here);
-    else desktop?.reportPage?.(here);
+    else desktop?.reportPage(here);
 
     return app.history.subscribe(({ location: { href } }) => {
       if (framed) tellFramePage(href);
       else if (installed) rememberPage(href);
 
-      desktop?.reportPage?.(href);
+      desktop?.reportPage(href);
     });
   }, [app, desktop]);
 

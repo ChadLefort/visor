@@ -38,14 +38,7 @@ export const desktopInteractionPreload = (
       document.documentElement.dataset[${JSON.stringify(QUIET_START)}] = '';
     }
     const notifications = isHome && ${JSON.stringify(capabilities.notifications)};
-    const listeners = new Set();
-    const doneListeners = new Set();
     const instanceListeners = new Set();
-    const switchListeners = new Set();
-    let permission;
-    let finishPermission;
-    let status;
-    let finishStatus;
     const send = (kind, payload) => {
       try { sendToHost({token, kind, payload}); return true; }
       catch { return false; }
@@ -85,29 +78,7 @@ export const desktopInteractionPreload = (
           send('switch', page ? { url, page } : url);
       },
       reportPage: page => { if (typeof page === 'string') send('page', { origin: here, page }); },
-      onSwitchStatus: listener => { switchListeners.add(listener); return () => switchListeners.delete(listener); },
-      dismissNotification: id => { send('dismiss', id); },
-      ...(notifications ? {
-        notificationPermission: () => {
-          status ??= new Promise(resolve => {
-            const timer = setTimeout(() => resolve('unavailable'), 10000);
-            finishStatus = value => { clearTimeout(timer); resolve(value); };
-            if (!send('permission-status')) finishStatus('unavailable');
-          }).finally(() => { status = undefined; finishStatus = undefined; });
-          return status;
-        },
-      } : {}),
-      requestNotificationPermission: () => {
-        if (!notifications) return Promise.resolve('unavailable');
-        permission ??= new Promise(resolve => {
-          finishPermission = resolve;
-          if (!send('permission')) resolve('unavailable');
-        }).finally(() => { permission = undefined; });
-        return permission;
-      },
       notify: notification => notifications && send('notify', notification),
-      onNavigate: listener => { listeners.add(listener); return () => listeners.delete(listener); },
-      onNoticesDone: listener => { doneListeners.add(listener); return () => doneListeners.delete(listener); },
       clearBrowser: partition => { send('clear-browser', partition); },
       ...(${JSON.stringify(capabilities.windowControls)} ? { quit: () => { send('quit'); } } : {}),
       ...(isHome ? {
@@ -128,20 +99,10 @@ export const desktopInteractionPreload = (
       } : {}),
     }) });
     Object.defineProperty(window, '__durableDesktopReceive', { value: message => {
-      if (message.kind === 'permission') finishPermission?.(message.permission);
-      if (message.kind === 'permission-status') finishStatus?.(message.permission);
       if (message.kind === 'choose-folder') answer(message);
-      if (message.kind === 'navigate') for (const listener of listeners) listener(message.target);
-      if (message.kind === 'notices-done' && Array.isArray(message.ids)) {
-        const ids = message.ids.filter(id => typeof id === 'string');
-        for (const listener of doneListeners) listener(ids);
-      }
       if (message.kind === 'instances' && Array.isArray(message.instances)) {
         instances = listOf(message.instances);
         for (const listener of instanceListeners) listener(instances);
-      }
-      if (message.kind === 'switch-status' && message.status) {
-        for (const listener of switchListeners) listener(message.status);
       }
     } });
     // The window may have heard of instances joining or leaving since it opened.

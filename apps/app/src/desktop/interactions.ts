@@ -1,5 +1,4 @@
 import type { Instance } from '@visor/shared/link/instances';
-import { isNoticePath } from '@visor/shared/notifications/notices';
 import * as z from 'zod/mini';
 
 import type { LaunchColors } from './launch-colors-schema';
@@ -7,29 +6,15 @@ import type { LaunchColors } from './launch-colors-schema';
 const text = (max: number) => z.string().check(z.minLength(1), z.maxLength(max));
 
 export const DesktopNotificationSchema = z.object({
-  id: text(400),
   title: text(200),
   body: text(2000),
-  target: z.object({
-    path: text(1000).check(z.refine(isNoticePath)),
-    instance: z.optional(text(500)),
-  }),
 });
 
 export type DesktopNotification = z.infer<typeof DesktopNotificationSchema>;
 
-export type DesktopNavigationTarget = DesktopNotification['target'] & { id?: string };
-
-export type DesktopNotificationPermission = 'granted' | 'denied' | 'not-requested' | 'unavailable';
-
 export type DesktopInstance = Readonly<Instance>;
 
 export const WINDOW_CONTROLS = { width: 138, height: 52 } as const;
-
-export type DesktopSwitchStatus =
-  | { kind: 'switching'; url: string; name?: string }
-  | { kind: 'idle' }
-  | { kind: 'failed'; name: string };
 
 // oxlint-disable-next-line visor/comments -- what Electrobun can do differs by operating system
 /**
@@ -51,23 +36,13 @@ export type HostCapabilities = Readonly<{
 }>;
 
 export type DesktopBrowserBridge = {
-  capabilities: Pick<HostCapabilities, 'notifications'> &
-    // oxlint-disable-next-line visor/comments -- an installed desktop app older than the page sends none
-    /** Missing from an older desktop app, which has a pane and a background, and a title bar. */
-    Partial<Pick<HostCapabilities, 'pane' | 'background' | 'windowControls'>>;
+  capabilities: Pick<HostCapabilities, 'notifications' | 'pane' | 'background' | 'windowControls'>;
   instances: readonly DesktopInstance[];
-  /** Optional because an older desktop app bridge around a newer instance's page has none. */
-  onInstances?: (listener: (instances: readonly DesktopInstance[]) => void) => () => void;
+  onInstances: (listener: (instances: readonly DesktopInstance[]) => void) => () => void;
   instancesSaved?: () => void;
   switchInstance: (url: string, page?: string) => void;
-  reportPage?: (page: string) => void;
-  onSwitchStatus?: (listener: (status: DesktopSwitchStatus) => void) => () => void;
+  reportPage: (page: string) => void;
   notify: (notification: DesktopNotification) => boolean;
-  dismissNotification: (id: string) => void;
-  requestNotificationPermission: () => Promise<DesktopNotificationPermission>;
-  notificationPermission?: () => Promise<DesktopNotificationPermission>;
-  onNavigate: (listener: (target: DesktopNavigationTarget) => void) => () => void;
-  onNoticesDone?: (listener: (ids: string[]) => void) => () => void;
   setLaunchColors?: (colors: LaunchColors) => void;
   restartBackend?: (options?: { confirm?: boolean }) => void;
   stopBackend?: () => void;

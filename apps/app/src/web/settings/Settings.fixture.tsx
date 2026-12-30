@@ -67,8 +67,8 @@ export const settingsQueryClient = () => {
   return client;
 };
 
-export const settingsDesktop = (windowControls = false) =>
-  fakeDesktopBridge({ capabilities: { notifications: false, windowControls } });
+const settingsDesktop = (windowControls = false) =>
+  fakeDesktopBridge({ capabilities: { windowControls } });
 
 const Workspace = () => {
   const [view] = useDashboardView();

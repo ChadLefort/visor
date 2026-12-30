@@ -54,11 +54,6 @@ i{position:fixed;touch-action:none}
 [data-edge=ne],[data-edge=se],[data-edge=sw],[data-edge=nw]{z-index:1;width:${CORNER_PX}px;height:${CORNER_PX}px;cursor:nesw-resize}
 [data-edge=nw],[data-edge=se]{cursor:nwse-resize}`;
 
-// oxlint-disable-next-line visor/comments -- an instance on an older Visor doesn't know this app draws its own buttons
-/** Makes room in the top row of a page that hasn't made any itself, and lets that row drag the window. */
-const ROOM = `:root:not([data-window-controls]) .topbar{padding-right:${WINDOW_CONTROLS.width + 20}px!important;app-region:drag;--electrobun-app-region:drag}
-:root:not([data-window-controls]) .topbar :is(a,button,input,[tabindex]){app-region:no-drag;--electrobun-app-region:no-drag}`;
-
 const DRAG_STARTS_PX = 4;
 
 const DRAGS = `
@@ -124,7 +119,6 @@ export const windowControlsPreload = ({ token, drags }: ControlsPreload) => `(()
   } });
   const place = () => { if (!controls.isConnected) document.documentElement.append(controls); };
   const start = () => {
-    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet(${JSON.stringify(ROOM)})];
     place();
     new MutationObserver(place).observe(document.documentElement, { childList: true });
     send('ready');

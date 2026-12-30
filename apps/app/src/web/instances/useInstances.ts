@@ -37,23 +37,18 @@ const INSTANCE_STATUS_KEY = ['instances', 'status'] as const;
 
 type SwitchingState = {
   target: { url: string; name?: string } | null;
-  host: { url: string; name?: string } | null;
   attempt: number;
 };
 
 const switchingStore = createStore<SwitchingState>()(() => ({
   target: null,
-  host: null,
   attempt: 0,
 }));
 
 const currentSwitching = { ...switchingStore, getInitialState: switchingStore.getState };
 
-export const setHostSwitching = (host: { url: string; name?: string } | null) =>
-  switchingStore.setState({ host });
-
 export const useSwitchingInstance = () => {
-  const pending = useStore(currentSwitching, (state) => state.target ?? state.host);
+  const pending = useStore(currentSwitching, (state) => state.target);
   const framed = useFramedInstance();
 
   if (pending) return pending;

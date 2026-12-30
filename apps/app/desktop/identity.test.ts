@@ -1,10 +1,10 @@
 import { expect, test } from 'bun:test';
 
-import { BUNDLE_ID, DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
+import { BUNDLE_ID } from '@visor/shared/build/desktop-runtime';
 
 import { SYSTEM_PATH } from './identity';
 
-test("the launcher's copies of the bundle identifier, system PATH and backend match", async () => {
+test("the launcher's copies of the bundle identifier and system PATH match", async () => {
   const [launcher, keeper] = await Promise.all(
     ['./launcher.c', './backend-keeper.h'].map((path) =>
       Bun.file(new URL(path, import.meta.url)).text(),
@@ -17,7 +17,6 @@ test("the launcher's copies of the bundle identifier, system PATH and backend ma
 
   expect(define('BUNDLE_ID')).toBe(BUNDLE_ID);
   expect(define('SYSTEM_PATH')).toBe(SYSTEM_PATH);
-  expect(define('BACKEND_PROGRAM')).toBe(`Resources/app/${DESKTOP_RUNTIME.daemonProgram}`);
   expect(source.split(BUNDLE_ID)).toHaveLength(2);
   expect(source.split(SYSTEM_PATH)).toHaveLength(2);
 });

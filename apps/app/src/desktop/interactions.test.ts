@@ -26,7 +26,6 @@ const interactions = ({
     instances: () => [],
     ...options,
     adapter: {
-      activate: () => {},
       open: () => {},
       openExternal: () => {},
       restartBackend: () => {},
@@ -45,152 +44,21 @@ const askedForInstances = (messages: unknown[], sender = token) =>
   ]);
 
 const notification = {
-  id: 'PROJ-123:approval:Implement:2',
   title: 'Approval required',
   body: 'Review this stage.',
-  target: { path: '/work/PROJ-123' },
 };
 
-test('notification status checks stay on the trusted local page', async () => {
-  const scripts: string[] = [];
-  let reads = 0;
-  let owned = true;
+test("only this Mac's page shows notifications, and only ones that read as one", () => {
+  const notified: unknown[] = [];
+  const host = interactions({ adapter: { notify: (item) => notified.push(item) } });
 
-  const host = interactions({
-    isOwnedView: () => owned,
-    execute: (script) => scripts.push(script),
-    adapter: {
-      notificationPermission: async () => {
-        reads += 1;
+  host.receive({ token: tokens.switching, kind: 'notify', payload: notification });
+  host.receive({ token: 'forged', kind: 'notify', payload: notification });
+  host.receive({ token, kind: 'notify', payload: { ...notification, title: '' } });
+  expect(notified).toEqual([]);
 
-        return 'granted';
-      },
-    },
-  });
-
-  for (const sender of ['forged', tokens.switching]) {
-    host.receive({ token: sender, kind: 'permission-status' });
-  }
-
-  expect(reads).toBe(0);
-  host.receive({ token, kind: 'permission-status' });
-  await eventually(() => scripts.length === 1);
-  expect(scripts[0]).toContain('"kind":"permission-status","permission":"granted"');
-  owned = false;
-  host.receive({ token, kind: 'permission-status' });
-  expect(reads).toBe(1);
-});
-
-test('the bridge reads the notification status without asking for permission', async () => {
-  const messages: unknown[] = [];
-
-  const window: {
-    top?: unknown;
-    visorDesktop?: DesktopBrowserBridge;
-    __electrobunSendToHost: (message: unknown) => void;
-    __durableDesktopReceive?: (message: unknown) => void;
-  } = { __electrobunSendToHost: (message) => messages.push(message) };
-
-  window.top = window;
-  runInNewContext(desktopInteractionPreload(origin, tokens, hostCapabilities()), {
-    window,
-    location: { origin },
-    self: { origin },
-    setTimeout,
-    clearTimeout,
-  });
-  askedForInstances(messages);
-
-  const status = window.visorDesktop!.notificationPermission!();
-
-  expect(messages.at(-1)).toMatchObject({ token, kind: 'permission-status' });
-  window.__durableDesktopReceive!({ kind: 'permission-status', permission: 'granted' });
-  expect(await status).toBe('granted');
-});
-
-const fixture = () => {
-  const notified: string[] = [];
-  const dismissed: string[] = [];
-  const scripts: string[] = [];
-  let activations = 0;
-
-  const host = interactions({
-    execute: (script) => scripts.push(script),
-    adapter: {
-      notify: (item) => notified.push(item.id),
-      dismiss: (id) => dismissed.push(id),
-      requestPermission: async () => 'denied',
-      activate: () => {
-        activations += 1;
-      },
-    },
-  });
-
-  const send = (kind: string, payload?: unknown, sender = token) =>
-    host.receive({ token: sender, kind, payload });
-
-  return { host, send, notified, dismissed, scripts, activations: () => activations };
-};
-
-test('notification clicks open their page once, and the window clears the ones still showing', async () => {
-  const f = fixture();
-
-  f.send('notify', { ...notification, target: { path: 'https://evil.invalid' } });
-  expect(f.notified).toEqual([]);
-
-  f.send('notify', notification);
-  f.send('notify', {
-    ...notification,
-    id: 'PROJ-124:blocked',
-    target: { path: '/work/PROJ-124' },
-  });
-  f.host.clickNotification('PROJ-124:blocked');
-  f.host.clickNotification('PROJ-124:blocked');
-  expect(f.activations()).toBe(1);
-  expect(f.scripts.at(-1)).toContain('"target":{"path":"/work/PROJ-124","id":"PROJ-124:blocked"}');
-
-  f.send('dismiss', 'unrelated');
-  f.send('dismiss', notification.id);
-  expect(f.dismissed).toEqual([notification.id]);
-
-  f.send('notify', notification);
-  f.host.clear();
-  expect(f.dismissed).toEqual([notification.id, notification.id]);
-
-  const sent = f.scripts.length;
-
-  f.send('permission');
-  await eventually(() => f.scripts.length > sent);
-  expect(f.scripts.at(-1)).toContain('"permission":"denied"');
-});
-
-test('a notice opens a page of this Visor, and nothing elsewhere or for a Rex pane', () => {
-  const f = fixture();
-
-  const reminder = {
-    id: 'event:home-assistant:calendar.work|standup|1:2026-11-07T15:00:00.000Z',
-    title: 'Standup in 15 min',
-    body: '3:00 PM · Work · until 3:15 PM',
-    target: { path: '/calendar?date=2026-11-07&home=calendar.work%7Cstandup%7C1' },
-  };
-
-  for (const path of [
-    'https://evil.invalid/calendar?x',
-    '//evil.invalid',
-    String.raw`/\evil.invalid`,
-    'calendar',
-    '/rex/session/block',
-  ]) {
-    f.send('notify', { ...reminder, id: path, target: { path } });
-  }
-
-  f.send('notify', reminder);
-  expect(f.notified).toEqual([reminder.id]);
-
-  f.host.clickNotification(reminder.id);
-  expect(f.scripts.at(-1)).toContain(
-    '"target":{"path":"/calendar?date=2026-11-07&home=calendar.work%7Cstandup%7C1","id":',
-  );
+  host.receive({ token, kind: 'notify', payload: notification });
+  expect(notified).toEqual([notification]);
 });
 
 test('the bridge installs only in the exact top-level origin and signs its messages', () => {
@@ -223,21 +91,14 @@ test('the bridge installs only in the exact top-level origin and signs its messa
 
     askedForInstances(messages);
 
-    const targets: unknown[] = [];
     const bridge = window.visorDesktop;
-    const unsubscribe = bridge?.onNavigate((target) => targets.push(target));
 
     expect(bridge?.notify(notification)).toBe(true);
     expect(messages[0]).toMatchObject({ token, kind: 'notify' });
-
-    window.__durableDesktopReceive?.({ kind: 'navigate', target: { ticket: 'PROJ-123' } });
-    unsubscribe?.();
-    window.__durableDesktopReceive?.({ kind: 'navigate', target: { ticket: 'PROJ-123' } });
-    expect(targets).toEqual([{ ticket: 'PROJ-123' }]);
   }
 });
 
-test('another instance gets the bridge to switch back, but no notifications', async () => {
+test('another instance gets the bridge to switch back, but no notifications', () => {
   const tower = 'https://visor-tower.example.com';
 
   const instances = [
@@ -270,7 +131,6 @@ test('another instance gets the bridge to switch back, but no notifications', as
   expect(bridge?.setLaunchColors).toBeUndefined();
 
   expect(bridge?.notify(notification)).toBe(false);
-  expect(await bridge?.requestNotificationPermission()).toBe('unavailable');
 
   bridge?.switchInstance(tower);
   bridge?.switchInstance('https://evil.invalid');
@@ -396,105 +256,6 @@ test("only this Mac's page keeps launch colors, and only plain hex ones", () => 
 
   host.receive({ token, kind: 'launch-colors', payload: { ...colors, extra: true } });
   expect(kept).toEqual([colors]);
-});
-
-test("another instance's token only switches, even sent straight to the host", () => {
-  const f = fixture();
-
-  f.send('notify', notification, tokens.switching);
-  f.send('permission', undefined, tokens.switching);
-  expect(f.notified).toEqual([]);
-  expect(f.scripts).toEqual([]);
-
-  f.send('notify', notification);
-  expect(f.notified).toEqual([notification.id]);
-});
-
-test('a linked instance’s notification clicked opens its page there, a reminder or fallback included', () => {
-  const opened: string[] = [];
-  const tower = 'https://visor-tower.example.com';
-
-  const host = interactions({
-    instances: () => [
-      { name: 'This Mac', url: origin },
-      { name: 'Tower', url: tower },
-    ],
-    adapter: { notify: () => {}, open: (url) => opened.push(url) },
-  });
-
-  const reminder = '/calendar?date=2026-11-07&home=calendar.work%7Cstandup%7C1';
-
-  for (const [id, path] of [
-    ['chat', '/chat/chat-9'],
-    ['reminder', reminder],
-    ['fallback', '/bot/heartbeat'],
-  ] as const) {
-    host.receive({
-      token,
-      kind: 'notify',
-      payload: { ...notification, id, target: { path, instance: tower } },
-    });
-    host.clickNotification(id);
-  }
-
-  expect(opened).toEqual([`${tower}/chat/chat-9`, `${tower}${reminder}`, `${tower}/bot/heartbeat`]);
-});
-
-test('a notice swept away or clicked while another instance is shown reaches the home page once it’s back', () => {
-  const opened: string[] = [];
-  const scripts: string[] = [];
-  const tower = 'https://visor-tower.example.com';
-
-  const host = interactions({
-    execute: (script) => scripts.push(script),
-    instances: () => [
-      { name: 'This Mac', url: origin },
-      { name: 'Tower', url: tower },
-    ],
-    adapter: { notify: () => {}, open: (url) => opened.push(url) },
-  });
-
-  for (const id of ['a', 'b', 'c']) {
-    host.receive({ token, kind: 'notify', payload: { ...notification, id } });
-  }
-
-  host.dismissedNotification('a');
-  expect(scripts.at(-1)).toContain('"kind":"notices-done","ids":["a"]');
-
-  host.receive({ token, kind: 'switch', payload: tower });
-  host.dismissedNotification('b');
-  host.clickNotification('c');
-  host.dismissedNotification('unknown');
-
-  const before = scripts.length;
-
-  host.receive({ token, kind: 'instances-request' });
-  expect(scripts.slice(before).at(-1)).toContain('"kind":"notices-done","ids":["b","c"]');
-});
-
-test('a notification clicked while another instance is shown comes home to its page', () => {
-  const opened: string[] = [];
-  const scripts: string[] = [];
-  const tower = 'https://visor-tower.example.com';
-
-  const host = interactions({
-    execute: (script) => scripts.push(script),
-    instances: () => [
-      { name: 'This Mac', url: origin },
-      { name: 'Tower', url: tower },
-    ],
-    adapter: {
-      notify: () => {},
-      open: (url) => opened.push(url),
-    },
-  });
-
-  host.receive({ token, kind: 'notify', payload: notification });
-  host.receive({ token, kind: 'switch', payload: tower });
-  host.clickNotification(notification.id);
-
-  expect(opened).toEqual([`${tower}/`, `${origin}/work/PROJ-123`]);
-  expect(scripts).toEqual([]);
 });
 
 test("the bridge removes Electrobun's history overrides, which drop changes made with ⌘ held", () => {
@@ -801,16 +562,6 @@ test('a click that asks for a new window goes to an app that never hears of thos
   expect(mac.messages).toEqual([]);
 });
 
-test('an app with notifications says whether it may show them', () => {
-  const { bridge, messages } = bridgeFor(hostCapabilities());
-
-  void bridge?.notificationPermission?.();
-  expect(messages).toEqual([{ token, kind: 'permission-status', payload: undefined }]);
-  expect(bridgeFor(hostCapabilities({ notifications: false })).bridge?.notificationPermission).toBe(
-    undefined,
-  );
-});
-
 test("the page offers a folder dialog and reports its agents only where the app can use them, and only from this computer's page", () => {
   const studio = { name: 'Studio', url: 'https://studio.example.com:3443' };
   const windows = hostCapabilities({ chooseFolder: false, pane: false, working: true });
@@ -910,16 +661,18 @@ test("this Mac's answers reach only a page still at this Mac's origin", async ()
       scripts.push(script);
       runInContext(script, page);
     },
-    adapter: { requestPermission: async () => 'granted' },
+    adapter: { chooseFolder: async () => '/home/owner/lab' },
   });
 
-  host.receive({ token, kind: 'permission' });
+  host.receive({ token, kind: 'choose-folder', payload: { id: 1 } });
   await eventually(() => scripts.length === 1);
   location.origin = 'https://visor-tower.example.com';
-  host.receive({ token, kind: 'permission' });
+  host.receive({ token, kind: 'choose-folder', payload: { id: 1 } });
   await eventually(() => scripts.length === 2);
 
-  expect(heard).toEqual([{ origin, message: { kind: 'permission', permission: 'granted' } }]);
+  expect(heard).toEqual([
+    { origin, message: { kind: 'choose-folder', id: 1, path: '/home/owner/lab' } },
+  ]);
 });
 
 test("the page follows the instances the host lists now, and the host's own list decides every switch", async () => {
@@ -961,7 +714,7 @@ test("the page follows the instances the host lists now, and the host's own list
   const names = () => bridge?.instances.map((instance) => instance.name);
 
   expect(names()).toEqual(['This Mac', 'Tower']);
-  bridge?.onInstances?.((instances) => heard.push(instances.map((instance) => instance.name)));
+  bridge?.onInstances((instances) => heard.push(instances.map((instance) => instance.name)));
 
   listed = [...listed, joined];
   host.instancesChanged();
@@ -1032,87 +785,6 @@ test('remembers the last visited page per instance and ignores stale pre-commit 
     payload: { url: tower.url, page: `/api/auth/linked?claim=${claim}&next=%2Fchat%2Fexplicit` },
   });
   expect(opened.at(-1)).toBe(`${tower.url}/api/auth/linked?claim=${claim}&next=%2Fchat%2Fexplicit`);
-});
-
-test('direct and remote notification switches sign in through the backend, cancel stale switches, and stay put when offline', async () => {
-  const tower = { name: 'Tower', url: 'https://tower.example.com:3443' };
-  const opened: string[] = [];
-  const scripts: string[] = [];
-  const requested: unknown[][] = [];
-  let deferred: Promise<{ ok: true; url: string } | { ok: false }> | undefined;
-
-  let answer: { ok: true; url: string } | { ok: false } = {
-    ok: true,
-    url: `${tower.url}/api/auth/linked?claim=${'b'.repeat(43)}&next=%2Fwork%2FPROJ-9`,
-  };
-
-  const host = interactions({
-    instances: () => [{ name: 'This Mac', url: origin }, tower],
-    execute: (script) => scripts.push(script),
-    adapter: {
-      open: (url) => opened.push(url),
-      notify: () => {},
-      signInInstance: async (url, next) => {
-        requested.push([url, next]);
-
-        return deferred ?? answer;
-      },
-    },
-  });
-
-  host.navigated(`${tower.url}/work/PROJ-9`);
-  host.navigated(`${origin}/chat/home-1`);
-  host.switchTo(tower.url);
-  await eventually(() => opened.length === 1);
-  expect(requested).toEqual([[tower.url, '/work/PROJ-9']]);
-  expect(opened).toEqual([
-    `${tower.url}/api/auth/linked?claim=${'b'.repeat(43)}&next=%2Fwork%2FPROJ-9`,
-  ]);
-  expect(scripts.some((script) => script.includes('"kind":"switching"'))).toBe(true);
-
-  answer = {
-    ok: true,
-    url: `${tower.url}/api/auth/linked?claim=${'c'.repeat(43)}&next=%2Fcalendar`,
-  };
-  host.receive({
-    token,
-    kind: 'notify',
-    payload: {
-      ...notification,
-      id: 'remote-cal',
-      target: { path: '/calendar?date=2026-12-14', instance: tower.url },
-    },
-  });
-  host.clickNotification('remote-cal');
-  await eventually(() => opened.length === 2);
-  expect(requested.at(-1)).toEqual([tower.url, '/calendar']);
-  expect(opened.at(-1)).toBe(
-    `${tower.url}/api/auth/linked?claim=${'c'.repeat(43)}&next=%2Fcalendar`,
-  );
-
-  let release!: (value: { ok: true; url: string } | { ok: false }) => void;
-
-  deferred = new Promise((resolve) => {
-    release = resolve;
-  });
-  host.switchTo(tower.url);
-  host.switchTo(origin);
-  expect(opened.at(-1)).toBe(`${origin}/chat/home-1`);
-  release({ ok: true, url: `${tower.url}/api/auth/linked?claim=${'d'.repeat(43)}` });
-  await deferred;
-  await Promise.resolve();
-  expect(opened).toHaveLength(3);
-
-  deferred = undefined;
-  answer = { ok: false };
-
-  const beforeFail = scripts.length;
-
-  host.switchTo(tower.url);
-  await eventually(() =>
-    scripts.slice(beforeFail).some((script) => script.includes('"kind":"failed"')),
-  );
-  expect(opened).toHaveLength(3);
 });
 
 test('the window comes home from an instance it reached by navigating, not only by a switch', () => {

@@ -27,7 +27,6 @@ export type DesktopApplication = DesktopLifetime & {
   claimSession: () => Promise<{ claim: string }>;
   stopBackend: () => Promise<void>;
   reportLaunch: (timing: LaunchTiming) => Promise<void>;
-  signInInstance?: (url: string, next?: string) => Promise<string | undefined>;
   followInstances: (changed: (list: InstanceList) => void) => void;
 };
 
@@ -55,11 +54,6 @@ export type DesktopWindow = {
   setInstances: (instances: readonly DesktopInstance[]) => void;
 };
 
-export type DesktopHostSignIn = (
-  url: string,
-  next?: string,
-) => Promise<{ ok: true; url: string } | { ok: false } | undefined>;
-
 export type DesktopHost = {
   createWindow: (options: {
     origin: string;
@@ -73,7 +67,6 @@ export type DesktopHost = {
     saveEditorPreferences: (preferences: EditorPreferences) => Promise<void>;
     onLaunchShown?: () => void;
     onPageLoaded?: () => void;
-    signInInstance?: DesktopHostSignIn;
   }) => DesktopWindow;
   onBeforeQuit: (callback: (event: { response?: { allow: boolean } }) => void) => void;
   onQuit: (callback: () => void) => void;
@@ -174,18 +167,6 @@ const launchColorsOf = (setup: DesktopWindowSetup) => {
   };
 };
 
-const signInBridge =
-  (application: Promise<DesktopApplication>): DesktopHostSignIn =>
-  async (url, next) => {
-    const signIn = (await application).signInInstance;
-
-    if (!signIn) return undefined;
-
-    const target = await signIn(url, next).catch(() => undefined);
-
-    return target ? { ok: true as const, url: target } : { ok: false as const };
-  };
-
 export const attachDesktopHost = (launch: DesktopLaunch, host: DesktopHost) => {
   const { setup } = launch;
   const origin = ownedOrigin(`${setup.origin}/`);
@@ -206,7 +187,6 @@ export const attachDesktopHost = (launch: DesktopLaunch, host: DesktopHost) => {
     editorPreferences: setup.editorPreferences ?? DEFAULT_EDITOR_PREFERENCES,
     saveEditorPreferences: setup.saveEditorPreferences,
     onLaunchShown: launch.shown,
-    signInInstance: signInBridge(launch.application),
     onPageLoaded: () => {
       void launch.application.then((application) => launch.loaded?.(application));
     },

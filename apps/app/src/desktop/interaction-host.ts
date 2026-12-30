@@ -8,7 +8,6 @@ import {
 import { isItemPage, settingsPage } from '@visor/shared/navigation/web-shell';
 import * as z from 'zod';
 
-import type { DesktopHostSignIn } from './host';
 import { bridgeDelivery, bridgeRequest } from './host-bridge';
 import type { DesktopBridgeTokens } from './host-bridge';
 import { desktopInstancesDelivery } from './interaction-preload';
@@ -19,25 +18,15 @@ import {
   PageReportSchema,
   WorkingSchema,
 } from './interactions';
-import type {
-  DesktopInstance,
-  DesktopNavigationTarget,
-  DesktopNotificationPermission,
-  DesktopSwitchStatus,
-} from './interactions';
+import type { DesktopInstance, DesktopNotification } from './interactions';
 import { LaunchColorsSchema } from './launch-colors-schema';
 import type { LaunchColors } from './launch-colors-schema';
 import { classifyNavigation } from './navigation';
 
 type NativeInteractionAdapter = {
-  notify?: (notification: { id: string; title: string; body: string }) => void;
-  requestPermission?: () => Promise<DesktopNotificationPermission>;
-  notificationPermission?: () => Promise<DesktopNotificationPermission>;
-  dismiss?: (id: string) => void;
-  activate: () => void;
+  notify?: (notification: DesktopNotification) => void;
   open: (url: string) => void;
   openExternal: (url: string) => void;
-  signInInstance?: DesktopHostSignIn;
   restartBackend: (now: boolean) => void;
   stopBackend: () => void;
   quit: () => void;
@@ -60,19 +49,14 @@ type InteractionOptions = {
 
 type InteractionContext = {
   adapter: NativeInteractionAdapter;
-  tickets: Map<string, DesktopNavigationTarget>;
   lastPages: Map<string, string>;
   deliver: (message: unknown) => void;
   deliverInstances: () => void;
-  deliverSwitchStatus: (status: DesktopSwitchStatus) => void;
-  reportDone: () => void;
   instances: () => readonly DesktopInstance[];
   view: {
     shown: string;
     committed: string;
     home: string;
-    switchAttempt: number;
-    switching: boolean;
   };
 };
 
@@ -81,10 +65,7 @@ const SwitchSchema = z.union([
   z.object({ url: z.string(), page: z.string().optional() }),
 ]);
 
-type Switching = Pick<
-  InteractionContext,
-  'adapter' | 'instances' | 'lastPages' | 'deliverSwitchStatus' | 'view'
->;
+type Switching = Pick<InteractionContext, 'adapter' | 'instances' | 'lastPages' | 'view'>;
 
 const withRememberedNext = (page: string, lastPages: Map<string, string>, url: string) => {
   const query = new URLSearchParams(page.slice(LINKED_SIGN_IN_PATH.length + 1));
@@ -101,115 +82,27 @@ const resolveSwitchPage = (
   url: string,
   page: string | undefined,
   lastPages: Map<string, string>,
-  remember = true,
 ) => {
-  if (page === undefined || page === '' || page === '/') {
-    return remember ? (lastPages.get(url) ?? '/') : '/';
-  }
+  if (page === undefined || page === '' || page === '/') return lastPages.get(url) ?? '/';
 
-  if (isLinkedSignInPage(page)) return remember ? withRememberedNext(page, lastPages, url) : page;
+  if (isLinkedSignInPage(page)) return withRememberedNext(page, lastPages, url);
 
   if (isItemPage(page)) return page;
 
   return settingsPage(page) ?? '/';
 };
 
-const cancelPendingSwitch = ({
-  deliverSwitchStatus,
-  view,
-}: Pick<Switching, 'deliverSwitchStatus' | 'view'>) => {
-  view.switchAttempt += 1;
-
-  if (view.switching) {
-    view.switching = false;
-    deliverSwitchStatus({ kind: 'idle' });
-  }
-};
-
-const openInstance = (context: Switching, url: string, page?: string) => {
-  const { adapter, instances, lastPages, view } = context;
-  const instance = instances().find((listed) => listed.url === url);
-
-  if (!instance) return;
-
-  cancelPendingSwitch(context);
-  adapter.open(`${url}${page ?? lastPages.get(url) ?? '/'}`);
-  view.shown = url;
-};
-
-const switchToInstance = (context: Switching, url: string, explicitPage?: string) => {
-  const { adapter, instances, lastPages, deliverSwitchStatus, view } = context;
-  const instance = instances().find((listed) => listed.url === url);
-
-  if (!instance) return;
-
-  if (url === view.home || !adapter.signInInstance) {
-    openInstance(context, url, explicitPage);
-
-    return;
-  }
-
-  const attempt = ++view.switchAttempt;
-  const next = signInNext(explicitPage ?? lastPages.get(url));
-
-  view.switching = true;
-  deliverSwitchStatus({ kind: 'switching', url, name: instance.name });
-  void adapter
-    .signInInstance(url, next)
-    .catch(() => ({ ok: false as const }))
-    .then((result) => {
-      if (view.switchAttempt !== attempt) return;
-
-      view.switching = false;
-      deliverSwitchStatus({ kind: 'idle' });
-
-      if (result === undefined) {
-        openInstance(context, url, explicitPage);
-
-        return;
-      }
-
-      if (!result.ok) {
-        deliverSwitchStatus({ kind: 'failed', name: instance.name });
-
-        return;
-      }
-
-      try {
-        const parsed = new URL(result.url);
-
-        if (parsed.origin === url) {
-          openInstance(
-            context,
-            url,
-            resolveSwitchPage(
-              url,
-              `${parsed.pathname}${parsed.search}`,
-              lastPages,
-              explicitPage === undefined,
-            ),
-          );
-
-          return;
-        }
-      } catch {
-        // Fall back to reporting failure on a malformed address.
-      }
-
-      deliverSwitchStatus({ kind: 'failed', name: instance.name });
-    });
-};
-
-const switchInstance = (context: Switching, payload: unknown) => {
+const switchInstance = ({ adapter, instances, lastPages, view }: Switching, payload: unknown) => {
   const target = SwitchSchema.safeParse(payload);
 
   if (!target.success) return;
 
-  openInstance(
-    context,
-    target.data.url,
-    resolveSwitchPage(target.data.url, target.data.page, context.lastPages),
-  );
+  const { url, page } = target.data;
+
+  if (!instances().some((listed) => listed.url === url)) return;
+
+  adapter.open(`${url}${resolveSwitchPage(url, page, lastPages)}`);
+  view.shown = url;
 };
 
 const recordPage = (
@@ -224,38 +117,6 @@ const recordPage = (
   const clean = rememberablePage(payload.page);
 
   if (clean) lastPages.set(payload.origin, clean);
-};
-
-const handleNotification = (
-  { adapter, tickets, deliver }: Pick<InteractionContext, 'adapter' | 'tickets' | 'deliver'>,
-  kind: 'permission' | 'permission-status' | 'notify' | 'dismiss',
-  payload: unknown,
-) => {
-  switch (kind) {
-    case 'permission':
-    case 'permission-status': {
-      const read =
-        kind === 'permission' ? adapter.requestPermission : adapter.notificationPermission;
-
-      void (read?.() ?? Promise.resolve('unavailable'))
-        .catch(() => 'unavailable')
-        .then((permission) => deliver({ kind, permission }));
-
-      return;
-    }
-
-    case 'notify':
-      if (!z.validate(DesktopNotificationSchema, payload) || !adapter.notify) return;
-
-      tickets.set(payload.id, payload.target);
-      adapter.notify({ id: payload.id, title: payload.title, body: payload.body });
-
-      return;
-    case 'dismiss':
-      if (typeof payload !== 'string' || !tickets.delete(payload)) return;
-
-      adapter.dismiss?.(payload);
-  }
 };
 
 const chooseDirectory = (
@@ -300,7 +161,7 @@ const handleInteraction = (
   kind: unknown,
   payload: unknown,
 ) => {
-  const { adapter, tickets, deliver } = context;
+  const { adapter, deliver } = context;
 
   switch (kind) {
     case 'switch':
@@ -314,14 +175,10 @@ const handleInteraction = (
     case 'instances-request':
       adapter.readInstances?.();
       context.deliverInstances();
-      context.reportDone();
 
       return;
-    case 'permission':
-    case 'permission-status':
     case 'notify':
-    case 'dismiss':
-      handleNotification({ adapter, tickets, deliver }, kind, payload);
+      if (z.validate(DesktopNotificationSchema, payload)) adapter.notify?.(payload);
 
       return;
     case 'clear-browser':
@@ -381,58 +238,6 @@ const parseUrl = (url: unknown) => {
   }
 };
 
-const homePage = (home: string, target: DesktopNavigationTarget) => `${home}${target.path}`;
-
-const createNoticeReports = (
-  view: InteractionContext['view'],
-  deliver: InteractionContext['deliver'],
-) => {
-  const done: string[] = [];
-
-  return {
-    add: (id: string) => {
-      done.push(id);
-    },
-    report: () => {
-      if (view.shown !== view.home || !done.length) return;
-
-      deliver({ kind: 'notices-done', ids: done.splice(0) });
-    },
-  };
-};
-
-const handleNotificationClick = (
-  context: InteractionContext,
-  reports: ReturnType<typeof createNoticeReports>,
-  id: string,
-) => {
-  const { adapter, tickets, deliver, view } = context;
-  const target = tickets.get(id);
-
-  if (!target) return;
-
-  tickets.delete(id);
-  adapter.activate();
-
-  if (target.instance) {
-    switchToInstance(context, target.instance, target.path);
-
-    return;
-  }
-
-  if (view.shown !== view.home) {
-    cancelPendingSwitch(context);
-    reports.add(id);
-    adapter.open(homePage(view.home, target));
-    view.shown = view.home;
-
-    return;
-  }
-
-  cancelPendingSwitch(context);
-  deliver({ kind: 'navigate', target: { ...target, id } });
-};
-
 const syncInstances = (context: InteractionContext) => {
   const { adapter, instances, lastPages, deliverInstances, view } = context;
 
@@ -445,7 +250,6 @@ const syncInstances = (context: InteractionContext) => {
   }
 
   if (view.shown !== view.home && !listed.has(view.shown)) {
-    cancelPendingSwitch(context);
     adapter.open(`${view.home}${lastPages.get(view.home) ?? '/'}`);
     view.shown = view.home;
   }
@@ -475,36 +279,25 @@ const trackNavigation = (
 
 export const createDesktopInteractions = (options: InteractionOptions) => {
   const { adapter, instances } = options;
-  const tickets = new Map<string, DesktopNavigationTarget>();
   const lastPages = new Map<string, string>();
   const home = new URL(options.origin).origin;
-  const view = { shown: home, committed: home, home, switchAttempt: 0, switching: false };
+  const view = { shown: home, committed: home, home };
 
-  const deliverTo = (origin: string, message: unknown) => {
+  const deliver = (message: unknown) => {
     if (options.isOwnedView()) {
-      options.execute(bridgeDelivery('__durableDesktopReceive', origin, message));
+      options.execute(bridgeDelivery('__durableDesktopReceive', view.home, message));
     }
   };
-
-  const deliver = (message: unknown) => deliverTo(view.home, message);
 
   const deliverInstances = () => {
     if (options.isOwnedView()) options.execute(desktopInstancesDelivery(instances()));
   };
 
-  const deliverSwitchStatus = (status: DesktopSwitchStatus) =>
-    deliverTo(view.shown, { kind: 'switch-status', status });
-
-  const reports = createNoticeReports(view, deliver);
-
   const context: InteractionContext = {
     adapter,
-    tickets,
     lastPages,
     deliver,
     deliverInstances,
-    deliverSwitchStatus,
-    reportDone: reports.report,
     instances,
     view,
   };
@@ -515,28 +308,11 @@ export const createDesktopInteractions = (options: InteractionOptions) => {
 
       if (request) handleInteraction(context, request.home, request.kind, request.payload);
     },
-    clickNotification: (id: string) => {
-      if (options.isOwnedView()) handleNotificationClick(context, reports, id);
-    },
-    dismissedNotification: (id: string) => {
-      if (!tickets.delete(id) || !options.isOwnedView()) return;
-
-      reports.add(id);
-      reports.report();
-    },
-    switchTo: (url: string) => {
-      if (options.isOwnedView()) switchToInstance(context, url);
-    },
     /**
      * Tells the page the instances listed now, and comes home from one that has left, whose page
      * would otherwise keep its bridge.
      */
     instancesChanged: () => syncInstances(context),
     navigated: (url: unknown) => trackNavigation(context, url),
-    clear: () => {
-      for (const id of tickets.keys()) adapter.dismiss?.(id);
-
-      tickets.clear();
-    },
   };
 };

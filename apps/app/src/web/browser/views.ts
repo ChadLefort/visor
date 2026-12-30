@@ -179,7 +179,7 @@ const desktopBrowserTag = () =>
   typeof customElements !== 'undefined' && Boolean(customElements.get('electrobun-webview'));
 
 export const desktopBrowserSupport = () =>
-  desktopBrowserTag() && desktopBridge()?.capabilities.pane !== false && !onAnotherInstance();
+  desktopBrowserTag() && desktopBridge()?.capabilities.pane === true && !onAnotherInstance();
 
 export type ViewHandlers = {
   newWindow: (key: string, url: string, opener?: PopupOpener) => void;

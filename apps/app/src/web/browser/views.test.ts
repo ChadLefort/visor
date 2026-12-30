@@ -540,16 +540,13 @@ it("lets Firebase's retry through when an answer is late, counting from the prel
   expect(frames).toHaveLength(2);
 });
 
-it('offers no pane in an app that says it has none, and one in an older app that says nothing', () => {
+it('offers a pane only in an app that says it has one', () => {
   restoreAfterTest(() => Reflect.deleteProperty(window, 'visorDesktop'));
 
-  Object.assign(window, {
-    visorDesktop: { capabilities: { pane: false }, restartBackend: () => {} },
-  });
-  expect(desktopBrowserSupport()).toBe(false);
-
-  Object.assign(window, { visorDesktop: { capabilities: {}, restartBackend: () => {} } });
-  expect(desktopBrowserSupport()).toBe(true);
+  for (const pane of [false, true]) {
+    Object.assign(window, { visorDesktop: { capabilities: { pane }, restartBackend: () => {} } });
+    expect(desktopBrowserSupport()).toBe(pane);
+  }
 });
 
 // happy-dom lays nothing out, so an element's box is wherever its inline style puts it.

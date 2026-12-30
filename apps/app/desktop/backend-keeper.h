@@ -51,9 +51,8 @@ static char *executable_path(void) {
 #endif
 }
 
-// Copies of desktop-runtime.ts, which C can't import; identity.test.ts checks they match.
+// A copy of desktop-runtime.ts's, which C can't import; identity.test.ts checks it matches.
 #define BUNDLE_ID "dev.visor.desktop"
-#define BACKEND_PROGRAM "Resources/app/server/visor-backend.aot"
 
 // Runs `program` as this process's child with the forwarded signals unblocked there, forwards them
 // to it, and returns its wait status once it ends. Signals stay blocked through reaping so no
@@ -230,31 +229,16 @@ static int started_by_login_agent(void) {
 static int keep_backend(const char *bin, int argc, char **argv, const sigset_t *signals,
                         sigset_t child_mask, const int *forwarded, size_t forwarded_count) {
     char *program = NULL;
-    char *backend = NULL;
-    char **arguments = calloc((size_t)argc + 2, sizeof(char *));
-    int count = 0;
-    int start = 2;
+    char **arguments = calloc((size_t)argc, sizeof(char *));
 
-    if (arguments == NULL || asprintf(&program, "%s/bun", bin) < 0 ||
-        asprintf(&backend, "%s/../" BACKEND_PROGRAM, bin) < 0) {
+    if (arguments == NULL || asprintf(&program, "%s/bun", bin) < 0) {
         fail("launcher: backend allocation");
     }
 
-    arguments[count++] = program;
+    arguments[0] = program;
 
-    int named = argc > 3 && (strcmp(argv[2], "--no-env-file") == 0 ||
-                             strcmp(argv[2], "--aot-program-file") == 0);
-
-    // A login agent an older Visor wrote names a script that's gone, or no backend at all: it gets
-    // the app's, with the rest of its arguments.
-    if (!named || access(argv[3], F_OK) != 0) {
-        arguments[count++] = "--aot-program-file";
-        arguments[count++] = backend;
-        start = named ? 4 : 2;
-    }
-
-    for (int index = start; index < argc; index++) {
-        arguments[count++] = argv[index];
+    for (int index = 2; index < argc; index++) {
+        arguments[index - 1] = argv[index];
     }
 
     int agent = started_by_login_agent();

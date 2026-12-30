@@ -82,10 +82,7 @@ const pageInteractions = (
     execute: view.execute,
     instances: links.instances,
     adapter: {
-      notify: ({ title, body }) => Utils.showNotification({ title, body }),
-      requestPermission: async () => 'granted',
-      notificationPermission: async () => 'granted',
-      activate: view.reveal,
+      notify: Utils.showNotification,
       open: view.load,
       openExternal: (url) => void links.open(url),
       readInstances: () => void links.refresh(),

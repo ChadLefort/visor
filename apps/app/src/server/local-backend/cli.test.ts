@@ -167,7 +167,6 @@ const cliFixture = async (status: SharingStatus = { state: 'off' }) => {
     instanceList: async () => {
       throw new Error('No instance list here.');
     },
-    signInInstance: async () => undefined,
     reportLaunch: async () => {},
     mcpClients: async () => [],
     createMcpClient: async () => {

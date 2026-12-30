@@ -17,13 +17,9 @@ import { keepSubscribed, pushSupport, subscribePush, unsubscribePush } from './p
 
 const requestPermission = async () => {
   try {
-    const desktop = desktopBridge();
+    if (desktopBridge()?.capabilities.notifications) return '';
 
-    const permission = desktop?.capabilities.notifications
-      ? await desktop.requestNotificationPermission()
-      : await Notification.requestPermission();
-
-    if (permission !== 'granted') {
+    if ((await Notification.requestPermission()) !== 'granted') {
       return 'Notifications are not allowed. You can change this in browser or system settings.';
     }
   } catch {

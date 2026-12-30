@@ -14,7 +14,6 @@ import { NewReleaseSchema } from '@visor/shared/build/new-release';
 import type { NewRelease } from '@visor/shared/build/new-release';
 import { isMissing } from '@visor/shared/fs-errors';
 import { InstanceListSchema } from '@visor/shared/link/instances';
-import { isSafeNext, LinkMemberChoiceSchema } from '@visor/shared/link/link';
 import { ProviderUsageSnapshotSchema } from '@visor/shared/models/provider-usage';
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
 import { isLoopbackHost } from '@visor/shared/network';
@@ -76,7 +75,6 @@ export type BackendClient = {
   chooseTheme: (theme: string) => Promise<Appearance>;
   instances: () => Promise<InstancesReport>;
   instanceList: (tag?: string) => Promise<TaggedInstanceList>;
-  signInInstance: (url: string, next?: string) => Promise<string | undefined>;
   usage: () => Promise<ProviderUsageSnapshot[]>;
   reportLaunch: (timing: LaunchTiming) => Promise<void>;
   mcpClients: () => Promise<McpClient[]>;
@@ -108,7 +106,6 @@ type OwnerInput = {
   instanceList: {
     next: (tag: string | undefined, signal: AbortSignal) => Promise<TaggedInstanceList>;
   };
-  signInInstance?: (target: { url: string; next?: string }) => Promise<string | undefined>;
   listHoldMs?: number;
   usage: () => Promise<ProviderUsageSnapshot[]>;
   mcpClients: {
@@ -147,7 +144,6 @@ const DaemonFileSchema = z.object({
 });
 
 const NewReleaseReplySchema = z.object({ release: z.optional(NewReleaseSchema) });
-const LinkSignInReplySchema = z.object({ url: z.url().max(4096).optional() });
 
 const SessionClaimSchema = z.object({
   claim: z.string().min(1).max(4096),
@@ -480,12 +476,6 @@ const backendClient = (
         await call('instance-list', { tag }),
         'Local backend returned an invalid instance list.',
       ),
-    signInInstance: async (url, next) =>
-      replyOf(
-        LinkSignInReplySchema,
-        await call('link-sign-in', { target: { url, ...(next ? { next } : {}) } }),
-        'Local backend returned an invalid instance sign-in.',
-      ).url,
     newRelease: async () =>
       replyOf(
         NewReleaseReplySchema,
@@ -689,16 +679,6 @@ const instanceListControl = ({ state: { input, held }, value }: ControlRequest) 
 const claimControl = async ({ state }: ControlRequest) =>
   replyOf(SessionClaimSchema, await state.input.issueClaim(), 'Invalid local session claim.');
 
-const linkSignInControl = async ({ state, value }: ControlRequest) => {
-  const parsed = LinkMemberChoiceSchema.safeParse(value.target);
-
-  if (!parsed.success || !parsed.data.url) throw new Error('Pick an instance to open.');
-
-  const next = parsed.data.next && isSafeNext(parsed.data.next) ? parsed.data.next : undefined;
-
-  return { url: await state.input.signInInstance?.({ url: parsed.data.url, next }) };
-};
-
 const mcpCreateControl = ({ state, value }: ControlRequest) => {
   const client = CreateMcpClientSchema.safeParse(value.client);
 
@@ -757,11 +737,6 @@ const CONTROL_ACTIONS = {
     reply: INSTANCES_REPLY,
     timeout: 'list',
     run: instanceListControl,
-  },
-  'link-sign-in': {
-    keys: ['target'],
-    timeout: 10_000,
-    run: linkSignInControl,
   },
   usage: {
     reply: INSTANCES_REPLY,

@@ -32,7 +32,7 @@ export const useDesktopBridge = () =>
 export const useBackendOutlivesApp = () => {
   const bridge = useDesktopBridge();
 
-  return hasBackendControls(bridge) && bridge?.capabilities.background !== false;
+  return hasBackendControls(bridge) && bridge?.capabilities.background === true;
 };
 
 export const useBackendEndsWithApp = () => {
@@ -42,11 +42,11 @@ export const useBackendEndsWithApp = () => {
 };
 
 const followInstances = (changed: () => void) => {
-  let stopList = desktopBridge()?.onInstances?.(changed);
+  let stopList = desktopBridge()?.onInstances(changed);
 
   const stopReady = onBridgeReady(() => {
     stopList?.();
-    stopList = desktopBridge()?.onInstances?.(changed);
+    stopList = desktopBridge()?.onInstances(changed);
     changed();
   });
 

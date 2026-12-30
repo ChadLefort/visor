@@ -2,8 +2,6 @@ import { dirname, resolve } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
 import { compiledBackendArguments, isCompiled } from '@visor/shared/build/bun-executable.node';
-import { isSafeNext } from '@visor/shared/link/link';
-import { RequestError } from '@visor/shared/responses';
 
 import { createApiHandler } from '~/server/api/api';
 import { chooseTheme } from '~/server/appearance/appearance';
@@ -624,17 +622,6 @@ const startControl = async (runtime: Runtime, root: string) => {
     },
     instances: runtime.app.checkInstances,
     instanceList: runtime.app.settings.instances,
-    signInInstance: async ({ url, next }) => {
-      try {
-        return (await runtime.app.link.signIn({ url, next })).url;
-      } catch (error) {
-        if (error instanceof RequestError && error.code === 'unavailable') return undefined;
-
-        const online = await runtime.app.instances.check(url).catch(() => false);
-
-        return online ? `${url}${next && isSafeNext(next) ? next : '/'}` : undefined;
-      }
-    },
     usage: () => runtime.app.models.usage(),
     launchTiming: logLaunchTiming,
     mcpClients: runtime.app.mcpTokens.clients,

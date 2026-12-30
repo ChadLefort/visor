@@ -10,9 +10,8 @@ import { framesInstance, resumeInstance, showInstance } from '~/web/instances/fr
 import { useListedInstances } from '~/web/instances/useInstances';
 import type { InstanceChoice } from '~/web/instances/useInstances';
 import { useSelectedTicket } from '~/web/router/workspace-state';
-import { desktopBridge } from '~/web/shared/desktop-bridge';
 
-import { reportDismissed, useNoticeStream } from './useNoticeStream';
+import { useNoticeStream } from './useNoticeStream';
 
 const openInstancePage = (href: string, instances: InstanceChoice[]) => {
   const target = URL.canParse(href) ? new URL(href) : undefined;
@@ -96,19 +95,7 @@ export const NotificationListener = () => {
 
     navigator.serviceWorker?.addEventListener('message', onMessage);
 
-    const stopDesktop = desktopBridge()?.onNavigate((target) => {
-      onOpen(target);
-
-      if (target.id) void reportDismissed([target.id]);
-    });
-
-    const stopDone = desktopBridge()?.onNoticesDone?.((ids) => void reportDismissed(ids));
-
-    return () => {
-      navigator.serviceWorker?.removeEventListener('message', onMessage);
-      stopDesktop?.();
-      stopDone?.();
-    };
+    return () => navigator.serviceWorker?.removeEventListener('message', onMessage);
   }, []);
 
   return null;

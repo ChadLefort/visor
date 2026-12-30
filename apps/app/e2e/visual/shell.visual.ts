@@ -95,16 +95,20 @@ test.describe('in the desktop app', () => {
 
       Object.assign(window, {
         visorDesktop: {
-          capabilities: { notifications: false },
+          capabilities: {
+            notifications: false,
+            windowControls: false,
+            pane: true,
+            background: true,
+          },
           instances: [
             { name: 'Chell’s Mac', url: location.origin, color: 'teal' },
             { name: 'Wheatley', url: WHEATLEY, color: 'blue' },
           ],
+          onInstances: none,
           switchInstance: () => {},
+          reportPage: () => {},
           notify: () => false,
-          dismissNotification: () => {},
-          requestNotificationPermission: async () => 'unavailable',
-          onNavigate: none,
           clearBrowser: () => {},
         } satisfies DesktopBrowserBridge,
       });

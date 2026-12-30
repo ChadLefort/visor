@@ -10,8 +10,8 @@ const ROW = WINDOW_CONTROLS.height / 2;
 const BUTTON = WINDOW_CONTROLS.width / 3;
 
 const PAGE = `<!doctype html><html style="--text:rgb(1, 2, 3)"><body style="margin:0">
-<header class="topbar" style="display:flex;box-sizing:border-box;height:${WINDOW_CONTROLS.height}px">
-<h1 style="flex:1">Chat</h1><button>Sign out</button></header>
+<header class="topbar" style="display:flex;box-sizing:border-box;height:${WINDOW_CONTROLS.height}px;padding-right:${WINDOW_CONTROLS.width}px;--electrobun-app-region:drag">
+<h1 style="flex:1">Chat</h1><button style="--electrobun-app-region:no-drag">Sign out</button></header>
 <input aria-label="Message"></body></html>`;
 
 const openPage = async (page: Page, { drags = false } = {}) => {
@@ -73,16 +73,6 @@ test('F11 fills the screen, and a double-click on the top row maximizes the wind
   await page.getByRole('button', { name: 'Sign out' }).dblclick();
   await page.keyboard.press('F11');
   await expectSent('fullscreen');
-});
-
-test('a page that knows nothing of the buttons still leaves them room', async ({ page }) => {
-  await openPage(page);
-
-  const right = await page
-    .getByRole('button', { name: 'Sign out' })
-    .evaluate((button) => innerWidth - button.getBoundingClientRect().right);
-
-  expect(right).toBeGreaterThan(WINDOW_CONTROLS.width);
 });
 
 test("the buttons take the page's color and outlast what the page does to itself", async ({

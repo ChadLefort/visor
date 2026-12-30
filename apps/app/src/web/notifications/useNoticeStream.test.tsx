@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, setSystemTime, spyOn, test, vi } from 'b
 
 import { act, renderHook } from '@testing-library/react';
 import { SSE_EVENTS, SSE_STALE_MS } from '@visor/shared/streams/transport';
+import { restoreAfterTest } from '@visor/testing/render.fixture';
 
 import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
 import type { DesktopNotification } from '~/desktop/interactions';
@@ -65,26 +66,45 @@ afterEach(() => {
   Reflect.deleteProperty(globalThis, 'Notification');
 });
 
+const showsInBackground = (show: (title: string) => { close: () => void }) => {
+  Reflect.set(
+    globalThis,
+    'Notification',
+    class {
+      static permission = 'granted';
+      readonly close: () => void;
+
+      constructor(title: string) {
+        this.close = show(title).close;
+      }
+    },
+  );
+  Object.defineProperty(window, 'isSecureContext', { value: true, configurable: true });
+
+  const focus = spyOn(document, 'hasFocus').mockReturnValue(false);
+
+  restoreAfterTest(() => focus.mockRestore());
+
+  return focus;
+};
+
 const desktopApp = () => {
   const shown: DesktopNotification[] = [];
-  const dismissed: string[] = [];
 
   window.visorDesktop = fakeDesktopBridge({
     capabilities: { notifications: true },
-    notificationPermission: async () => 'granted',
     notify: (notification) => {
       shown.push(notification);
 
       return true;
     },
-    dismissNotification: (id) => dismissed.push(id),
   });
 
-  return { shown, dismissed };
+  return shown;
 };
 
-test('the desktop app shows each notice, naming a linked instance and opening its page there', async () => {
-  const { shown } = desktopApp();
+test('the desktop app shows each notice, naming a linked instance', async () => {
+  const shown = desktopApp();
 
   await listen();
 
@@ -95,28 +115,24 @@ test('the desktop app shows each notice, naming a linked instance and opening it
   latest()?.emit('notice', { ...reply, path: 'https://evil.invalid' });
 
   expect(shown).toEqual([
-    { id: 'chat-1', title: 'Morning briefing', body: 'Replied', target: { path: '/chat/chat-1' } },
-    {
-      id: `${tower.url} chat-1`,
-      title: 'Tower · Morning briefing',
-      body: 'Replied',
-      target: { path: '/chat/chat-1', instance: tower.url },
-    },
+    { title: 'Morning briefing', body: 'Replied' },
+    { title: 'Tower · Morning briefing', body: 'Replied' },
   ]);
 });
 
-test('takes away each notice the server withdraws, including ones from before the page loaded', async () => {
-  const { dismissed } = desktopApp();
+test('takes away each notice the server withdraws', async () => {
+  const closed: string[] = [];
 
+  showsInBackground((title) => ({ close: () => closed.push(title) }));
   await listen();
   latest()?.emit('notice', reply);
-  latest()?.emit('notice', { ...reply, instance: tower });
+  latest()?.emit('notice', { ...reply, title: 'Evening briefing', tag: 'chat-2' });
   await act(async () => {});
 
-  latest()?.emit('withdraw', { ids: [`${tower.url} chat-1`, 'chat-1', 'chat-9'] });
+  latest()?.emit('withdraw', { ids: ['chat-1', 'chat-9'] });
   latest()?.emit('withdraw', 'garbled');
 
-  expect(dismissed).toEqual([`${tower.url} chat-1`, 'chat-1', 'chat-9']);
+  expect(closed).toEqual(['Morning briefing']);
 });
 
 test('listens again after the stream gives up, as while the backend restarts', async () => {
@@ -136,7 +152,7 @@ test('listens again after the stream gives up, as while the backend restarts', a
 });
 
 test('listens again when the stream went silent while the computer slept', async () => {
-  const { shown } = desktopApp();
+  const shown = desktopApp();
 
   await listen();
   latest()?.emit(SSE_EVENTS.ping);
@@ -154,16 +170,10 @@ test('listens again when the stream went silent while the computer slept', async
   expect(FakeEventSource.instances).toHaveLength(2);
 
   latest()?.emit('notice', reply);
-  expect(shown.map(({ id }) => id)).toEqual(['chat-1']);
+  expect(shown.map(({ title }) => title)).toEqual(['Morning briefing']);
 });
 
-test('listens nowhere until macOS allows notifications or the bell is on', async () => {
-  window.visorDesktop = fakeDesktopBridge({
-    capabilities: { notifications: true },
-    notificationPermission: async () => 'denied',
-  });
-  await listen();
-
+test('listens nowhere until the bell is on', async () => {
   preferences.setState({ notifications: false });
   desktopApp();
   await listen();
@@ -174,20 +184,13 @@ test('listens nowhere until macOS allows notifications or the bell is on', async
 test('a browser without Web Push shows its own notices only while in the background', async () => {
   const shown: string[] = [];
 
-  Reflect.set(
-    globalThis,
-    'Notification',
-    class {
-      static permission = 'granted';
+  const focus = showsInBackground((title) => {
+    shown.push(title);
 
-      constructor(title: string) {
-        shown.push(title);
-      }
-    },
-  );
-  Object.defineProperty(window, 'isSecureContext', { value: true, configurable: true });
+    return { close: () => {} };
+  });
 
-  const focus = spyOn(document, 'hasFocus').mockReturnValue(true);
+  focus.mockReturnValue(true);
 
   await listen();
 
@@ -200,5 +203,4 @@ test('a browser without Web Push shows its own notices only while in the backgro
   await act(async () => {});
 
   expect(shown).toEqual(['Behind']);
-  focus.mockRestore();
 });

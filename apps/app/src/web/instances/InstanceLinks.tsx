@@ -7,7 +7,7 @@ import type { FC, ReactNode } from 'react';
 import { useDesktopBridge } from '~/web/shared/desktop-bridge';
 import { LinkOpener } from '~/web/shared/markdown/link-opener';
 
-import { setHostSwitching, switchInstance, useListedInstances } from './useInstances';
+import { switchInstance, useListedInstances } from './useInstances';
 
 const instanceIndex = (event: KeyboardEvent, count: number) => {
   if (event.defaultPrevented) return undefined;
@@ -27,24 +27,6 @@ const instanceIndex = (event: KeyboardEvent, count: number) => {
 export const InstanceLinks: FC<{ children: ReactNode }> = ({ children }) => {
   const instances = useListedInstances();
   const bridge = useDesktopBridge();
-
-  useEffect(() => {
-    if (!bridge) return;
-
-    const stop = bridge.onSwitchStatus?.((status) => {
-      if (status.kind === 'switching') setHostSwitching({ url: status.url, name: status.name });
-      else if (status.kind === 'idle') setHostSwitching(null);
-      else {
-        setHostSwitching(null);
-        toast.warning(`${status.name} isn't answering.`);
-      }
-    });
-
-    return () => {
-      stop?.();
-      setHostSwitching(null);
-    };
-  }, [bridge]);
 
   useEffect(() => {
     if (bridge || instances.length < 2) return;

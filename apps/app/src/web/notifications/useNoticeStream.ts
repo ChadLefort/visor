@@ -20,14 +20,8 @@ import { desktopBridge } from '~/web/shared/desktop-bridge';
 import { deliverBrowserNotification, systemNotificationSupport } from './browser-notifications';
 import { pushSupport } from './push-subscription';
 
-const listening = async () => {
-  const desktop = desktopBridge();
-
-  if (desktop?.capabilities.notifications) {
-    const permission = await desktop.notificationPermission?.().catch(() => undefined);
-
-    return permission === 'granted' ? 'desktop' : undefined;
-  }
+const listening = () => {
+  if (desktopBridge()?.capabilities.notifications) return 'desktop';
 
   return !pushSupport() && systemNotificationSupport() && Notification.permission === 'granted'
     ? 'browser'
@@ -36,11 +30,11 @@ const listening = async () => {
 
 const inBackground = () => !(document.visibilityState === 'visible' && document.hasFocus());
 
-type Kind = NonNullable<Awaited<ReturnType<typeof listening>>>;
+type Kind = NonNullable<ReturnType<typeof listening>>;
 
 const api = hc<PushApp>('/api');
 
-export const reportDismissed = (ids: string[]) =>
+const reportDismissed = (ids: string[]) =>
   api.push.dismissed
     .$post({ json: { ids } })
     .then((response) => response.body?.cancel())
@@ -59,14 +53,9 @@ const openNotices = (kind: Kind, open: (target: NoticeTarget) => void) => {
     for (const old of shown.keys()) if (shown.size > SHOWN_MAX) shown.delete(old);
   };
 
-  // oxlint-disable-next-line visor/comments
-  // The Mac app's helper can withdraw any notification it showed this session, even from before
-  // the page last loaded.
   const onWithdraw = ({ ids }: { ids: string[] }) => {
     for (const id of ids) {
-      if (kind === 'desktop') desktopBridge()?.dismissNotification(id);
-      else shown.get(id)?.();
-
+      shown.get(id)?.();
       shown.delete(id);
     }
   };
@@ -85,7 +74,7 @@ const openNotices = (kind: Kind, open: (target: NoticeTarget) => void) => {
         id,
         title: instance ? `${instance.name} · ${notice.title}` : notice.title,
         body: notice.body || undefined,
-        target: { path: notice.path, ...(instance ? { instance: instance.url } : {}) },
+        target: { path: notice.path },
       },
       () => {
         open({ path: notice.path });
@@ -109,16 +98,8 @@ export const useNoticeStream = (open: (target: NoticeTarget) => void) => {
   useEffect(() => {
     if (!enabled) return;
 
-    let close = () => {};
-    let current = true;
+    const kind = listening();
 
-    void listening().then((kind) => {
-      if (current && kind) close = openNotices(kind, onOpen);
-    });
-
-    return () => {
-      current = false;
-      close();
-    };
+    return kind && openNotices(kind, onOpen);
   }, [enabled]);
 };

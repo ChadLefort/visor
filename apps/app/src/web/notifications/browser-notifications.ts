@@ -6,7 +6,7 @@ export type SystemNotice = {
   id: string;
   title: string;
   body?: string;
-  target: { path: string; instance?: string };
+  target: { path: string };
 };
 
 const TASK_BODY = 'Open Visor to review this task.';
@@ -23,16 +23,11 @@ export const deliverBrowserNotification = async (notice: SystemNotice, onOpen: (
   const desktop = desktopBridge();
 
   if (desktop?.capabilities.notifications) {
-    const accepted = desktop.notify({
-      id: notice.id,
-      title: notice.title,
-      body: notice.body ?? TASK_BODY,
-      target: notice.target,
-    });
+    if (!desktop.notify({ title: notice.title, body: notice.body ?? TASK_BODY })) {
+      throw new Error('Native notification was not accepted.');
+    }
 
-    if (!accepted) throw new Error('Native notification was not accepted.');
-
-    return () => desktop.dismissNotification(notice.id);
+    return () => {};
   }
 
   const registration = await navigator.serviceWorker?.getRegistration();

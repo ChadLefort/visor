@@ -146,8 +146,7 @@ const revealWindow = (window: HostWindow) => {
   window.activate();
 };
 
-const interactionAdapter = (state: HostState, window: HostWindow) => ({
-  activate: () => revealWindow(window),
+const interactionAdapter = (state: HostState) => ({
   chooseFolder: async () => {
     const [directory] = await Utils.openFileDialog({
       startingFolder: homedir(),
@@ -402,10 +401,9 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
     execute: (script) => view.executeJavascript(script),
     instances: listed.instances,
     adapter: {
-      ...interactionAdapter(state, window),
+      ...interactionAdapter(state),
       open: load,
       openExternal: openLink,
-      signInInstance: options.signInInstance,
       setLaunchColors: options.saveLaunchColors,
     },
   });
@@ -456,7 +454,6 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
   Electrobun.events.on(hostMessageEvent, receiveMessage);
   Electrobun.events.on(newWindowEvent, openNewWindow);
   window.on('close', () => {
-    interactions.clear();
     Electrobun.events.off(hostMessageEvent, receiveMessage);
     Electrobun.events.off(newWindowEvent, openNewWindow);
   });

@@ -14,16 +14,26 @@ export const hostCapabilities = (
   ...capabilities,
 });
 
-export const fakeDesktopBridge = (
-  bridge: Partial<DesktopBrowserBridge> = {},
-): DesktopBrowserBridge => ({
-  capabilities: { notifications: false },
+type FakeBridge = Partial<Omit<DesktopBrowserBridge, 'capabilities'>> & {
+  capabilities?: Partial<DesktopBrowserBridge['capabilities']>;
+};
+
+export const fakeDesktopBridge = ({
+  capabilities,
+  ...bridge
+}: FakeBridge = {}): DesktopBrowserBridge => ({
+  capabilities: {
+    notifications: false,
+    windowControls: false,
+    pane: true,
+    background: true,
+    ...capabilities,
+  },
   instances: [],
+  onInstances: () => () => {},
   switchInstance: () => {},
+  reportPage: () => {},
   notify: () => false,
-  dismissNotification: () => {},
-  requestNotificationPermission: async () => 'unavailable',
-  onNavigate: () => () => {},
   clearBrowser: () => {},
   ...bridge,
 });

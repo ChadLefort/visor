@@ -3,10 +3,9 @@ import { expect, it } from 'bun:test';
 
 import { screen, waitFor } from '@testing-library/react';
 import type { PushSettingsView } from '@visor/shared/notifications/push';
+import { restoreAfterTest } from '@visor/testing/render.fixture';
 import { Toasts } from '@visor/ui/toasts/Toasts';
 
-import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
-import type { DesktopNotificationPermission } from '~/desktop/interactions';
 import { useNotificationPreference } from '~/web/notifications/useNotifications';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
@@ -162,8 +161,18 @@ it('lists the devices that get notifications and removes one by its id', async (
 const OtherConsumer = () => <output>{String(useNotificationPreference().enabled)}</output>;
 
 it('asks for notification permission only on a click, and tells other consumers once it has it', async () => {
-  let permission: DesktopNotificationPermission = 'denied';
+  let permission: NotificationPermission = 'denied';
   let asked = 0;
+
+  Reflect.set(globalThis, 'Notification', {
+    requestPermission: async () => {
+      asked += 1;
+
+      return permission;
+    },
+  });
+  Object.defineProperty(window, 'isSecureContext', { value: true, configurable: true });
+  restoreAfterTest(() => Reflect.deleteProperty(globalThis, 'Notification'));
 
   const { user } = await renderWebComponent(
     <>
@@ -171,14 +180,6 @@ it('asks for notification permission only on a click, and tells other consumers 
       <OtherConsumer />
     </>,
     {
-      desktop: fakeDesktopBridge({
-        capabilities: { notifications: true },
-        requestNotificationPermission: async () => {
-          asked += 1;
-
-          return permission;
-        },
-      }),
       handleRequest: ({ url }) =>
         new URL(url).pathname === '/api/push' ? Response.json(view(false)) : undefined,
     },
