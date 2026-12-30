@@ -181,7 +181,10 @@ const readAgentDefinitions = async (
     ? { workspace: ticket.workspace ?? ticket.repository, sourceProject: ticket.repository }
     : {
         workspace: project
-          ? requireProject(await projectDirectories(harness, root, context), project)
+          ? requireProject(
+              await projectDirectories({ harness: () => harness, root: () => root, context }),
+              project,
+            )
           : undefined,
       };
 

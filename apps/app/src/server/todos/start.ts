@@ -506,7 +506,7 @@ const withoutDeletedTask = async (options: TodoStartOptions, todo: Todo, run: Ru
 const startHere = async (options: TodoStartOptions, pressed: Todo, pressedRun: Run) => {
   const { todo, run } = await withoutDeletedTask(options, pressed, pressedRun);
 
-  const directories = await projectDirectories(options.harness(), options.root(), run.context);
+  const directories = await projectDirectories({ ...options, context: run.context });
   const refusal = todoStartRefusal(todo, directories);
 
   if (refusal) throw invalid(refusal);
@@ -625,10 +625,7 @@ const peerDependencies = (options: TodoStartOptions) => ({
   progress: (ids: string[], onward: boolean) => peerProgress(options, ids, onward),
   name: (url: string) => options.peers.other(url)?.name ?? url,
   projectFor: async (repository: string) =>
-    checkoutOf(
-      await projectDirectories(options.harness(), options.root(), options.context),
-      repository,
-    ),
+    checkoutOf(await projectDirectories(options), repository),
   catchUp: async (record: SyncRecord) => {
     await options.peers.catchUp(record);
   },

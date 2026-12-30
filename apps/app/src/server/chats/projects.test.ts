@@ -434,9 +434,12 @@ it('keeps a stored project or worktree directory the rules refuse, but uses neit
       }),
     ).rejects.toThrow('Link only your projects');
     expect((await app.code.folders()).map(({ path }) => path)).not.toContain(dotfiles);
-    expect(await worktreeDirectoryOf(app.harness, app.root, BACKGROUND_CONTEXT, site)).toBe(
-      `${site}.worktrees`,
-    );
+    expect(
+      await worktreeDirectoryOf(
+        { harness: () => app.harness, root: () => app.root, context: BACKGROUND_CONTEXT },
+        site,
+      ),
+    ).toBe(`${site}.worktrees`);
 
     await app.projects.removeProject({ path: dotfiles });
     expect((await app.dashboard()).refusedProjects).toEqual([]);

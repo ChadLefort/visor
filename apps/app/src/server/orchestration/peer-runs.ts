@@ -84,14 +84,7 @@ const runPlan = async (
   const workflow =
     (request.workflow && storedWorkflowId(settings, request.workflow)) ??
     startingWorkflow(settings, {
-      projectWorkflow:
-        project &&
-        (await projectWorkflowOf(
-          dependencies.harness(),
-          dependencies.root(),
-          dependencies.context,
-          project,
-        )),
+      projectWorkflow: project && (await projectWorkflowOf(dependencies, project)),
     });
 
   const plan = runStages(workflowLookup({ ...settings, orchestrator: true })(workflow));

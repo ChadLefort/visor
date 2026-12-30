@@ -2,6 +2,7 @@ import { readCliCapabilities } from '@visor/shared/cli/cli-capabilities';
 import type { CliCapabilities } from '@visor/shared/cli/cli-capabilities';
 
 import { capture } from '~/lib/processes/capture';
+import { createPromiseCache } from '~/server/cache/promises';
 import { cliBuild } from '~/server/cli/executable';
 
 const MISSING: CliCapabilities = { status: 'missing' };
@@ -30,29 +31,16 @@ const probe = async (executable: string) => {
 };
 
 export const createCliCapabilities = () => {
-  let cached: { build: string; answer: Promise<CliCapabilities> } | undefined;
+  const answers = createPromiseCache<string, CliCapabilities>();
 
   return async (): Promise<CliCapabilities> => {
     const current = await cliBuild();
 
     if (!current) return MISSING;
 
-    const { executable, build } = current;
-
-    if (cached?.build !== build) {
-      const entry = {
-        build,
-        answer: probe(executable).then(readCliCapabilities, () => {
-          if (cached === entry) cached = undefined;
-
-          return MISSING;
-        }),
-      };
-
-      cached = entry;
-    }
-
-    return cached.answer;
+    return answers
+      .read(current.build, () => probe(current.executable).then(readCliCapabilities))
+      .catch(() => MISSING);
   };
 };
 

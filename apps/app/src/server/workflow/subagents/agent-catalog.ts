@@ -20,7 +20,6 @@ import { replacedInVm } from '~/server/vm-models/replaced';
 import type { Replaced } from '~/server/vm-models/replaced';
 import {
   DEFINITION_COUNT_LIMIT,
-  latestByName,
   loadDefinitions,
   readFrontmatter,
   readStampedFile,
@@ -194,7 +193,7 @@ const readDirectories = async (directories: string[]) => {
     definitions.push(...((await readDirectory(directory)) ?? []));
   }
 
-  return [...latestByName(definitions).values()];
+  return definitions;
 };
 
 export const loadAgentCatalog = async (scope: DefinitionScope, global: GlobalAgentDirectories) => ({

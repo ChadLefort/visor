@@ -6,6 +6,8 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 import type { CodeDirectory } from '@visor/shared/code/code';
 import type { Project } from '@visor/shared/projects/projects';
 
+import { createPromiseCache } from '~/server/cache/promises';
+
 type CodeItem = Pick<Ticket, 'key' | 'workspace' | 'repository' | 'branch'>;
 
 export const codeDirectories = (items: CodeItem[], projects: Project[]): CodeDirectory[] => {
@@ -60,42 +62,31 @@ export const codeDirectoryCheck = (
   version: () => number,
   maxAgeMs: number,
 ) => {
-  type Known = { version: number; at: number; folders: Promise<Map<string, string | undefined>> };
-
-  let known: Known | undefined;
-
-  const current = (entry: Known | undefined): entry is Known =>
-    entry !== undefined && entry.version === version() && Date.now() - entry.at < maxAgeMs;
-
-  const directories = () => {
-    if (current(known)) return known.folders;
-
-    const reading = read().then(readIdentities);
-    const entry = { version: version(), at: Date.now(), folders: reading };
-
-    known = entry;
-    reading.catch(() => {
-      if (known === entry) known = undefined;
-    });
-
-    return reading;
-  };
+  const known = createPromiseCache<number, Map<string, string | undefined>>({ ttlMs: maxAgeMs });
 
   return {
     allowed: async (directory: string): Promise<boolean> => {
-      const reused = current(known) ? known : undefined;
+      let reused = true;
+
+      const directories = (refresh = false) =>
+        known.read(
+          version(),
+          () => {
+            reused = false;
+
+            return read().then(readIdentities);
+          },
+          refresh,
+        );
+
       const list = await directories();
 
       if (!list.has(directory)) return false;
 
       if (!reused || (await directoryIdentity(directory)) === list.get(directory)) return true;
 
-      if (known === reused) known = undefined;
-
-      return (await directories()).has(directory);
+      return (await directories(true)).has(directory);
     },
-    forget: () => {
-      known = undefined;
-    },
+    forget: known.clear,
   };
 };

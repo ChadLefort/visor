@@ -72,8 +72,8 @@ const iconCandidate = (path: string): IconCandidate | undefined => {
   };
 };
 
-const iconCandidates = (indexed: readonly { path: string }[]) =>
-  [...new Set(indexed.map((file) => file.path))]
+const iconCandidates = (indexed: readonly string[]) =>
+  [...new Set(indexed)]
     .flatMap((path) => {
       const candidate = iconCandidate(path);
 
@@ -92,7 +92,7 @@ const iconCandidates = (indexed: readonly { path: string }[]) =>
     })
     .slice(0, MAX_ICON_CANDIDATES);
 
-const readProjectIcon = async (directory: string, indexed: readonly { path: string }[]) => {
+const readProjectIcon = async (directory: string, indexed: readonly string[]) => {
   const root = await realpath(directory);
 
   for (const { path } of iconCandidates(indexed)) {
@@ -157,10 +157,7 @@ const iconFiles = async (directory: string) => {
 
   if (!ok) throw new Error('git ls-files failed.');
 
-  return stdout
-    .split('\0')
-    .filter(Boolean)
-    .map((path) => ({ path }));
+  return stdout.split('\0').filter(Boolean);
 };
 
 const readVersionedIcon = async (directory: string) => {

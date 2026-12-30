@@ -89,9 +89,6 @@ test('delivery waits for the window showing its conversation to acknowledge and 
   await inbox.acknowledge('session', { receiverId: first.id, id: input.id });
   expect(await delivery).toEqual({ id: input.id, delivered: true });
   expect(await duplicate).toEqual(await delivery);
-  expect(await inbox.deliver(input, allowed)).toEqual(await delivery);
-  await inbox.acknowledge('session', { receiverId: first.id, id: input.id });
-  await expect(inbox.deliver({ ...input, key: 'chat:2' }, allowed)).rejects.toThrow('different');
   inbox.close();
 });
 

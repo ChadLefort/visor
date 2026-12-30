@@ -27,7 +27,7 @@ export const readOwnerRow = ({ db }: Pick<OwnedStore, 'db'>) =>
     .where(eq(owner.singleton, 1))
     .get();
 
-const readOwner = (store: Pick<OwnedStore, 'db'>): OwnerPrincipal => {
+export const readOwner = (store: Pick<OwnedStore, 'db'>): OwnerPrincipal => {
   const row = readOwnerRow(store);
 
   if (!row?.id || !row.username || !row.name) {
@@ -37,7 +37,7 @@ const readOwner = (store: Pick<OwnedStore, 'db'>): OwnerPrincipal => {
   return { id: row.id, username: row.username, name: row.name };
 };
 
-const readSecret = ({ db }: Pick<OwnedStore, 'db'>) => {
+export const readSecret = ({ db }: Pick<OwnedStore, 'db'>) => {
   const row = db.select().from(secrets).where(eq(secrets.name, 'betterAuth')).get();
 
   if (!row || !/^[A-Za-z0-9_-]{64}$/.test(row.value)) {

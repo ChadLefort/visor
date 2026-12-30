@@ -10,6 +10,7 @@ import { STACK_WITH } from '@visor/shared/workflow/workflow-config';
 
 import { fenced } from '~/server/scripts/scripts';
 
+import { pullName } from './signals';
 import type { Handoff, Signal } from './signals';
 
 export type FeedbackSources = {
@@ -20,8 +21,6 @@ export type FeedbackSources = {
 const MAX_COMMENT = 1200;
 
 const MAX_THREADS = 20;
-
-const pullName = (pull: Handoff['pull']) => `${pull.repository}#${pull.number} "${pull.title}"`;
 
 const quote = ({ author, body }: GithubComment) => {
   const text = body.trim().replaceAll(/\s+/g, ' ');

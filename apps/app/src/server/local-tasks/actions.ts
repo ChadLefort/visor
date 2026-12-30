@@ -35,10 +35,7 @@ type LocalTaskActionOptions = FeatureContext & {
 };
 
 const requireTaskProject = async (options: LocalTaskActionOptions, path: string) =>
-  requireProject(
-    await projectDirectories(options.harness(), options.root(), options.context),
-    path,
-  );
+  requireProject(await projectDirectories(options), path);
 
 const OWNER_REQUIRED = 'Sign in to manage tasks.';
 
@@ -98,10 +95,7 @@ const taskWorkflow = async (
 
   return workflowStart(settings, {
     projectWorkflow:
-      chosen ??
-      (repository
-        ? await projectWorkflowOf(options.harness(), options.root(), options.context, repository)
-        : undefined),
+      chosen ?? (repository ? await projectWorkflowOf(options, repository) : undefined),
   });
 };
 

@@ -174,8 +174,7 @@ const createReceiver = (options: OrchestrationOptions, dependencies: SplitDepend
   return createPeerRuns(
     {
       ...dependencies,
-      projectFor: async (repository) =>
-        checkoutOf(await projectDirectories(late.harness(), late.root(), context), repository),
+      projectFor: async (repository) => checkoutOf(await projectDirectories(late), repository),
       readRun: runReader(late),
       noteRunState: runStateNoter(late),
       fetchBundle: route.fetchBundle,
@@ -225,7 +224,7 @@ export const createOrchestration = (options: OrchestrationOptions) => {
     finishMove(moving, input, run, look),
   );
 
-  const directories = () => projectDirectories(late.harness(), late.root(), context);
+  const directories = () => projectDirectories(late);
   const peers = peersOf(route);
 
   const instances = createRunInstances(() => late.link().view(), peers.repository, directories);

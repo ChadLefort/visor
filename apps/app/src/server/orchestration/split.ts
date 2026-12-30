@@ -170,12 +170,7 @@ const lineWorkflow = async (
   }
 
   return startingWorkflow(settings, {
-    projectWorkflow: await projectWorkflowOf(
-      dependencies.harness(),
-      dependencies.root(),
-      dependencies.context,
-      project,
-    ),
+    projectWorkflow: await projectWorkflowOf(dependencies, project),
   });
 };
 

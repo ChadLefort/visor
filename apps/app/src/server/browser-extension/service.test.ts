@@ -214,7 +214,6 @@ test('remote delivery rechecks the originating capability through the keyed rela
     f.calls.filter(({ path }) => path === LINK_EXTENSION_AUTHORIZE).length,
   ).toBeGreaterThanOrEqual(3);
   expect(JSON.stringify(f.calls)).not.toContain('token');
-  expect(await f.local.capture(input, allowed)).toEqual({ id: input.id, delivered: true });
   f.close();
 });
 

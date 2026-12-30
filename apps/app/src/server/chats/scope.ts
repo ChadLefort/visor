@@ -27,11 +27,14 @@ export const createChatScopes = (extensions: readonly Extension[]): ChatScopes =
   return {
     general,
     voice: { ...general, modelTools: { add: tools.filter((tool) => VOICE_TOOLS.has(tool.name)) } },
-    work: createWorkScope(extensions),
+    work: createWorkScope(extensions, tools),
   };
 };
 
-const createWorkScope = (extensions: readonly Extension[]): AgentChange => ({
+const createWorkScope = (
+  extensions: readonly Extension[],
+  tools: NonNullable<Extension['tools']>,
+): AgentChange => ({
   extensions: {
     remove: extensions.filter(
       (extension) =>
@@ -40,8 +43,6 @@ const createWorkScope = (extensions: readonly Extension[]): AgentChange => ({
     ),
   },
   tools: {
-    remove: extensions
-      .flatMap((extension) => extension.tools ?? [])
-      .filter((tool) => !fitsConversation(tool.name, false)),
+    remove: tools.filter((tool) => !fitsConversation(tool.name, false)),
   },
 });

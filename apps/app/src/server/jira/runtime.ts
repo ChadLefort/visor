@@ -57,7 +57,7 @@ export const createTicketAdmission =
     const choices = ticketProjects(
       settings,
       input.key,
-      await projectDirectories(harness, root, context),
+      await projectDirectories({ harness: () => harness, root: () => root, context }),
     );
 
     const [first] = choices;

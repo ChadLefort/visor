@@ -69,10 +69,7 @@ export const listProjectCouncils = async (
   project: string | undefined,
 ) => {
   const directory = project
-    ? requireProject(
-        await projectDirectories(dependencies.harness(), dependencies.root(), dependencies.context),
-        project,
-      )
+    ? requireProject(await projectDirectories(dependencies), project)
     : undefined;
 
   return (
@@ -81,11 +78,7 @@ export const listProjectCouncils = async (
 };
 
 export const listAllCouncils = async (dependencies: CouncilDependencies) => {
-  const directories = await projectDirectories(
-    dependencies.harness(),
-    dependencies.root(),
-    dependencies.context,
-  );
+  const directories = await projectDirectories(dependencies);
 
   const lists = await Promise.all(
     [{}, ...directories.map((workspace) => ({ workspace }))].map((scope) =>

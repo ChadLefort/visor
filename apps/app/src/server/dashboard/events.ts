@@ -20,10 +20,6 @@ import {
   GUEST_MODEL_CALLS_EVENT,
 } from '~/server/vm-visors/guest-route';
 
-import { followReplyPace } from './reply-pace';
-
-type ReplyPaces = ReturnType<typeof followReplyPace>;
-
 // Every message on every tick, so a plain look rather than a schema.
 const runningShell = (item: unknown) =>
   typeof item === 'object' &&
@@ -55,15 +51,12 @@ const settledUsage = (usage: ProviderUsage, shown: ProviderUsage): ProviderUsage
 const snapshotReader = (
   read: ReturnType<Application['conversations']['follow']>['read'],
   live: () => Readonly<LiveState> | undefined,
-  pace: ReplyPaces,
 ) => {
   let agent: AgentStatus | undefined;
   let previous: string | undefined;
 
   return async () => {
     const value = await read(live());
-
-    pace.read(value.partial.length);
 
     const next = value.agent.providerUsage
       ? {
@@ -98,7 +91,7 @@ const replyShows = (live: Readonly<LiveState>) => {
  * reply's streaming text and tool output about once a second, so the stored commits alone would
  * show them in steps; the live state changes as each part streams.
  */
-const followLive = (app: Application, conversationId: ConversationId, pace: ReplyPaces) => {
+const followLive = (app: Application, conversationId: ConversationId) => {
   let changed = () => {};
   let changes = 0;
   let stopped = false;
@@ -115,8 +108,6 @@ const followLive = (app: Application, conversationId: ConversationId, pace: Repl
         advance: (call) => {
           changes++;
           latest = call.kind === 'value' && !call.retired ? call.value : undefined;
-
-          if (latest) pace.live(liveText(latest).length);
 
           const showing = latest ? replyShows(latest) : 0;
 
@@ -162,7 +153,6 @@ const followLive = (app: Application, conversationId: ConversationId, pace: Repl
     stop: () => {
       stopped = true;
       observation?.detach();
-      pace.end();
     },
   };
 };
@@ -170,8 +160,7 @@ const followLive = (app: Application, conversationId: ConversationId, pace: Repl
 const snapshotStream =
   (context: EventsContext) => (request: Request, key: string, conversationId: ConversationId) => {
     const { app, authenticated, finish } = context;
-    const pace = followReplyPace();
-    const live = followLive(app, conversationId, pace);
+    const live = followLive(app, conversationId);
     const finished = finish(request);
     const imageRefs = wantsImageRefs(request.headers);
 
@@ -183,7 +172,7 @@ const snapshotStream =
 
     return viewStream(context, request, {
       event: VIEW_STREAMS.snapshot.event,
-      value: snapshotReader(followed.read, live.latest, pace),
+      value: snapshotReader(followed.read, live.latest),
       authorized: () => authenticated(request),
       gapMs: 150,
       commits: () =>

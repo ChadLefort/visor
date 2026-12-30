@@ -25,7 +25,7 @@ export const requireProjectHere = async (
   context: Context,
   project: string,
 ) => {
-  if (await projectVmOf(harness, root, context, project)) {
+  if (await projectVmOf({ harness: () => harness, root: () => root, context }, project)) {
     throw new RequestError(
       'invalid-request',
       `${project} runs in a VM, and this would run on your computer. Start it from that project in Visor instead.`,

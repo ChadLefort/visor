@@ -5,7 +5,6 @@ import { lstat, open, rename } from 'node:fs/promises';
 import { isMissing } from '@visor/shared/fs-errors';
 import { isLoopbackHost } from '@visor/shared/network';
 import type { SettingsValues } from '@visor/shared/settings/settings';
-import { eq } from 'drizzle-orm';
 
 import { openOwnedStore } from '~/server/database/owned-store';
 import type { OwnedStore } from '~/server/database/owned-store';
@@ -18,6 +17,7 @@ import { defaultSettings, parseSettings } from '~/server/settings/settings';
 import { createAuthEngine } from '../engine';
 import { enrollLocalDevice } from '../local-device';
 import type { DeviceOptions } from '../local-device';
+import { readOwner } from '../owner-store';
 import { validateLocalOwnerName } from '../policy';
 import type { LocalOwnerName } from '../policy';
 
@@ -39,18 +39,6 @@ const startLocalAuth = (store: OwnedStore, origin: string, secret: string, name:
 
     return initialized;
   });
-
-const createdOwner = (store: OwnedStore, id: string) => {
-  const created = store.db
-    .select({ id: user.id, username: user.username, name: user.name })
-    .from(user)
-    .where(eq(user.id, id))
-    .get();
-
-  if (!created?.username) throw new Error('Named owner creation did not complete.');
-
-  return { id: created.id, username: created.username, name: created.name };
-};
 
 export const hasAccounts = ({ db }: Pick<OwnedStore, 'db'>) =>
   [user, owner, account].some((table) => db.select().from(table).limit(1).get());
@@ -108,7 +96,7 @@ export const initializePasswordlessOwner = async (
       moved = await setAsideCredential(input.device);
       credential = await enrollLocalDevice(store, result.id, input.device);
 
-      return createdOwner(store, result.id);
+      return readOwner(store);
     });
   } catch (error) {
     if (credential) await credential.remove();

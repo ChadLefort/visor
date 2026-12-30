@@ -12,6 +12,7 @@ import {
 } from '@visor/shared/auth/auth';
 import { MOBILE_LOOPBACK_CALLBACK } from '@visor/shared/auth/mobile-callback';
 import { isLoopbackHost } from '@visor/shared/network';
+import { RequestError } from '@visor/shared/responses';
 import { Hono } from 'hono';
 import type * as z from 'zod';
 
@@ -38,7 +39,7 @@ type ResolvePasskeyOrigins = () => Promise<string[]>;
 const resolvePasskeyOrigin = async (
   requested: string | undefined,
   origins: ResolvePasskeyOrigins,
-): Promise<{ origin: string } | { error: Response }> => {
+) => {
   const allowed = await origins();
 
   if (requested) {
@@ -47,29 +48,28 @@ const resolvePasskeyOrigin = async (
     try {
       normalized = new URL(requested).origin;
     } catch {
-      return { error: json(400, { error: PASSKEY_ORIGIN_UNSUPPORTED }) };
+      throw new RequestError('invalid-request', PASSKEY_ORIGIN_UNSUPPORTED);
     }
 
     if (!isPasskeyOriginSupported(normalized)) {
-      return { error: json(400, { error: PASSKEY_ORIGIN_UNSUPPORTED }) };
+      throw new RequestError('invalid-request', PASSKEY_ORIGIN_UNSUPPORTED);
     }
 
     if (!allowed.includes(normalized)) {
-      return {
-        error: json(400, {
-          error: `Passkeys need ${normalized} configured under Settings -> Instances (Use my own address instead) or PUBLIC_ORIGIN.`,
-        }),
-      };
+      throw new RequestError(
+        'invalid-request',
+        `Passkeys need ${normalized} configured under Settings -> Instances (Use my own address instead) or PUBLIC_ORIGIN.`,
+      );
     }
 
-    return { origin: normalized };
+    return normalized;
   }
 
   const fallback = allowed[0];
 
-  if (!fallback) return { error: json(400, { error: PASSKEY_ORIGIN_UNSUPPORTED }) };
+  if (!fallback) throw new RequestError('invalid-request', PASSKEY_ORIGIN_UNSUPPORTED);
 
-  return { origin: fallback };
+  return fallback;
 };
 
 const passkeyErrorResponse = (response: Response, fallback: string) => {
@@ -94,9 +94,7 @@ const handleRegisterOptions = async (
   address: string,
   input: z.output<typeof PasskeyStartRegisterSchema>,
 ) => {
-  const resolved = await resolvePasskeyOrigin(input.origin, origins);
-
-  if ('error' in resolved) return resolved.error;
+  const origin = await resolvePasskeyOrigin(input.origin, origins);
 
   const refused = await confirmPassword(auth, attempts, address, input.password, request.signal);
 
@@ -106,7 +104,7 @@ const handleRegisterOptions = async (
     request.headers,
     input.name,
     request.signal,
-    resolved.origin,
+    origin,
   );
 
   if (!response.ok) return passkeyErrorResponse(response, 'Could not start passkey registration.');
@@ -119,13 +117,11 @@ const handleRegisterVerify = async (
   { auth, origins }: PasskeyRoute,
   input: z.output<typeof PasskeyVerifyRegisterSchema>,
 ) => {
-  const resolved = await resolvePasskeyOrigin(input.origin, origins);
-
-  if ('error' in resolved) return resolved.error;
+  const origin = await resolvePasskeyOrigin(input.origin, origins);
 
   const result = await auth.passkey.verifyRegistration(
     request.headers,
-    { response: input.response, name: input.name, origin: resolved.origin },
+    { response: input.response, name: input.name, origin },
     request.signal,
   );
 
@@ -144,15 +140,9 @@ const handleAuthenticateOptions = async (
 ) => {
   if (!attempts.take(`passkey-challenge:${address}`)) return tooManyAttempts();
 
-  const resolved = await resolvePasskeyOrigin(requested, origins);
+  const origin = await resolvePasskeyOrigin(requested, origins);
 
-  if ('error' in resolved) return resolved.error;
-
-  const response = await auth.passkey.authenticateOptions(
-    request.headers,
-    request.signal,
-    resolved.origin,
-  );
+  const response = await auth.passkey.authenticateOptions(request.headers, request.signal, origin);
 
   if (!response.ok) {
     return passkeyErrorResponse(response, 'Could not start passkey authentication.');
@@ -166,16 +156,14 @@ const handleAuthenticateVerify = async (
   { auth, origins }: PasskeyRoute,
   input: z.output<typeof PasskeyVerifyAuthenticateSchema>,
 ) => {
-  const resolved = await resolvePasskeyOrigin(input.origin, origins);
-
-  if ('error' in resolved) return resolved.error;
+  const origin = await resolvePasskeyOrigin(input.origin, origins);
 
   const response = await auth.passkey.verifyAuthentication(
     request.headers,
     {
       response: input.response,
       rememberMe: input.rememberMe,
-      origin: resolved.origin,
+      origin,
     },
     request.signal,
   );
@@ -220,13 +208,11 @@ const handleMobileVerify = async (
   { auth, origins }: PasskeyRoute,
   input: z.output<typeof PasskeyVerifyMobileSchema>,
 ) => {
-  const resolved = await resolvePasskeyOrigin(input.origin, origins);
-
-  if ('error' in resolved) return resolved.error;
+  const origin = await resolvePasskeyOrigin(input.origin, origins);
 
   const { response, claim } = await auth.passkey.verifyForPhone(
     request.headers,
-    { ...input, origin: resolved.origin },
+    { ...input, origin },
     request.signal,
   );
 

@@ -64,7 +64,9 @@ export const createPiFork = (core: PiForkDependencies) => {
 
     await assertPiStorageOutside(
       storage,
-      (await projectCheckouts(core.harness, core.root, context)).filter(isDirectory),
+      (
+        await projectCheckouts({ harness: () => core.harness, root: () => core.root, context })
+      ).filter(isDirectory),
     );
 
     return actions;

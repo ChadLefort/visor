@@ -160,22 +160,10 @@ export const ownerTickets = async ({ root, context }: FeatureContext, keys: stri
   }, context);
 };
 
-export const conversationState = async ({ root, context }: FeatureContext, key: string) => {
-  const conversation = root();
+export const conversationState = async (feature: FeatureContext, key: string) => {
+  const [ticket] = await ownerTickets(feature, [key]);
 
-  return conversation.commit(async (tx) => {
-    const id = ticketId(await tx.doc(BoardDoc, conversation.id), key);
+  if (!ticket) return undefined;
 
-    if (!id) return undefined;
-
-    const [ticket] = await ownerView(
-      tx,
-      conversation.id,
-      await readTicketStates(tx, { [key]: id }),
-    );
-
-    if (!ticket) return undefined;
-
-    return ticket.archivedAt ? ('archived' as const) : ('open' as const);
-  }, context);
+  return ticket.archivedAt ? ('archived' as const) : ('open' as const);
 };

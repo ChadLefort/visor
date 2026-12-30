@@ -101,11 +101,13 @@ const OTHER_NAMES: Record<string, string> = {
   down: 'arrowdown',
 };
 
-const HELD: Record<string, { bit: number; key: string; code: string; vk: number }> = {
-  alt: { bit: 1, key: 'Alt', code: 'AltLeft', vk: 18 },
-  control: { bit: 2, key: 'Control', code: 'ControlLeft', vk: 17 },
-  meta: { bit: 4, key: 'Meta', code: 'MetaLeft', vk: 91 },
-  shift: { bit: 8, key: 'Shift', code: 'ShiftLeft', vk: 16 },
+type Held = Omit<Key, 'text'> & { bit: number };
+
+const HELD: Record<string, Held> = {
+  alt: { bit: 1, key: 'Alt', code: 'AltLeft', windowsVirtualKeyCode: 18 },
+  control: { bit: 2, key: 'Control', code: 'ControlLeft', windowsVirtualKeyCode: 17 },
+  meta: { bit: 4, key: 'Meta', code: 'MetaLeft', windowsVirtualKeyCode: 91 },
+  shift: { bit: 8, key: 'Shift', code: 'ShiftLeft', windowsVirtualKeyCode: 16 },
 };
 
 const HELD_NAMES: Record<string, string> = {
@@ -145,7 +147,7 @@ export type Stroke = {
   part: string;
   key: Key;
   modifiers: number;
-  held: string[];
+  held: Held[];
   commands?: string[];
 };
 
@@ -184,11 +186,17 @@ const readStroke = (part: string, onMac: boolean): Stroke => {
   const pieces = part === '+' ? ['+'] : part.replace(/\+\+$/, '+Plus').split('+');
   const last = pieces.pop() ?? '';
 
-  const held = [...new Set(pieces.map((piece) => heldName(piece, onMac)))];
+  if (!last) throw unknownKey(part);
 
-  if (held.some((name) => !HELD[name]) || !last) throw unknownKey(part);
+  const held = [...new Set(pieces.map((piece) => heldName(piece, onMac)))].map((name) => {
+    const holding = HELD[name];
 
-  const modifiers = held.reduce((bits, name) => bits | (HELD[name]?.bit ?? 0), 0);
+    if (!holding) throw unknownKey(part);
+
+    return holding;
+  });
+
+  const modifiers = held.reduce((bits, { bit }) => bits | bit, 0);
   const name = last.toLowerCase();
   const named = NAMED_KEYS[OTHER_NAMES[name] ?? name];
   const character = name === 'plus' ? '+' : last;
@@ -223,18 +231,9 @@ const keyEvent = (cdp: Cdp, type: string, params: Record<string, unknown>) =>
 export const strike = async (cdp: Cdp, { key, modifiers, held, commands }: Stroke) => {
   let down = 0;
 
-  for (const name of held) {
-    const holding = HELD[name];
-
-    if (!holding) continue;
-
-    down += holding.bit;
-    await keyEvent(cdp, 'rawKeyDown', {
-      key: holding.key,
-      code: holding.code,
-      windowsVirtualKeyCode: holding.vk,
-      modifiers: down,
-    });
+  for (const { bit, ...holding } of held) {
+    down += bit;
+    await keyEvent(cdp, 'rawKeyDown', { ...holding, modifiers: down });
   }
 
   await keyEvent(cdp, key.text === undefined ? 'rawKeyDown' : 'keyDown', {
@@ -244,17 +243,8 @@ export const strike = async (cdp: Cdp, { key, modifiers, held, commands }: Strok
   });
   await keyEvent(cdp, 'keyUp', { ...key, text: undefined, modifiers });
 
-  for (const name of held.toReversed()) {
-    const holding = HELD[name];
-
-    if (!holding) continue;
-
-    down -= holding.bit;
-    await keyEvent(cdp, 'keyUp', {
-      key: holding.key,
-      code: holding.code,
-      windowsVirtualKeyCode: holding.vk,
-      modifiers: down,
-    });
+  for (const { bit, ...holding } of held.toReversed()) {
+    down -= bit;
+    await keyEvent(cdp, 'keyUp', { ...holding, modifiers: down });
   }
 };

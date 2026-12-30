@@ -32,7 +32,11 @@ const setRepository = async (
   input: RepositoryInput,
   options?: SnapshotOptions,
 ) => {
-  const path = requireProject(await projectDirectories(harness, root, context), input.path);
+  const path = requireProject(
+    await projectDirectories({ harness: () => harness, root: () => root, context }),
+    input.path,
+  );
+
   const conversation = await engine.conversationFor(key);
 
   await requireProjectHere(harness, root, context, path);

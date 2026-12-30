@@ -96,9 +96,7 @@ export const createMemoryReview = (
           workspaceMode: 'folder',
           origin: 'memory',
           sandboxed: true,
-          readOnly: memory.project
-            ? await projectCheckoutsOf(late.harness(), late.root(), late.context, memory.project)
-            : [],
+          readOnly: memory.project ? await projectCheckoutsOf(late, memory.project) : [],
           agent: chosen.agent,
         },
         owner,

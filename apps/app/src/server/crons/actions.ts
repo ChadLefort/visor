@@ -52,7 +52,7 @@ const refuseSandboxed = (caller?: CronCaller) => {
 const checkProject = async (options: CronActionOptions, input: CronInput) => {
   if (!input.project) return;
 
-  const projects = await projectDirectories(options.harness(), options.root(), options.context);
+  const projects = await projectDirectories(options);
 
   if (projects.includes(input.project)) return;
 
@@ -78,9 +78,7 @@ const checkScript = async ({ scripts }: CronActionOptions, { script }: CronInput
 };
 
 const startsInVm = async (options: CronActionOptions, { inVm, project }: CronInput) =>
-  inVm ??
-  (project !== undefined &&
-    (await projectVmOf(options.harness(), options.root(), options.context, project)) !== undefined);
+  inVm ?? (project !== undefined && (await projectVmOf(options, project)) !== undefined);
 
 const schedule = async (options: CronActionOptions, tx: Tx, cron: StoredCron) => {
   const replaced = cron.task;

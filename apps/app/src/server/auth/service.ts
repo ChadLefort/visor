@@ -16,14 +16,7 @@ import { verifyPassword } from 'better-auth/crypto';
 import { eq } from 'drizzle-orm';
 
 import type { OwnedStore } from '~/server/database/owned-store';
-import {
-  deviceBinding,
-  passkey,
-  secrets,
-  session,
-  sessionContext,
-  user,
-} from '~/server/database/schema';
+import { deviceBinding, passkey, session, sessionContext, user } from '~/server/database/schema';
 import { createSqliteFacade } from '~/server/database/sqlite-facade';
 
 import { createClaimStore, verifyPkceS256 } from './claim-store';
@@ -38,7 +31,7 @@ import type { OidcEngine } from './oidc-engine';
 import { createOidcStore } from './oidc-store';
 import type { OidcStore } from './oidc-store';
 import { createOwnerPhoto } from './owner-photo';
-import { readOwnerRow } from './owner-store';
+import { readOwner, readSecret } from './owner-store';
 import { createPasskeyEngine } from './passkey-engine';
 import type { PasskeyEngine } from './passkey-engine';
 import { passwordChanged, readPasswordHash } from './passwords/password-hash';
@@ -110,28 +103,12 @@ const assertExactOrigin = (origin: string) => {
 
 const readPrincipal = (store: OwnedStore) =>
   store.access.run(() => {
-    const row = readOwnerRow(store);
+    const principal = readOwner(store);
 
-    if (!row?.username || !row.name) {
-      throw new Error('A named owner must be configured before binding.');
-    }
+    validateLocalOwnerName({ username: principal.username, name: principal.name });
 
-    validateLocalOwnerName({ username: row.username, name: row.name });
-
-    return { id: row.id, username: row.username, name: row.name };
+    return principal;
   });
-
-const readAuthSecret = async (store: OwnedStore) => {
-  const secret = await store.access.run(
-    () => store.db.select().from(secrets).where(eq(secrets.name, 'betterAuth')).get()?.value,
-  );
-
-  if (!secret || !/^[A-Za-z0-9_-]{64}$/.test(secret)) {
-    throw new Error('Private authentication configuration is missing.');
-  }
-
-  return secret;
-};
 
 const readOwnerSession = async (
   { store, engine, principal, verify, passwordConfigured }: AuthContext,
@@ -370,17 +347,6 @@ const twoFactorAuth = (context: AuthContext) => {
       return action(callerProvenance(authenticated));
     }, signal);
 
-  const runVerify = (
-    headers: Headers,
-    signal: AbortSignal | undefined,
-    action: (provenance: Authentication) => Promise<Response>,
-  ) =>
-    context.store.access.run(async () => {
-      const authenticated = await readOwnerSession(context, headers);
-
-      return action(callerProvenance(authenticated));
-    }, signal);
-
   return {
     setupTwoFactor: (headers: Headers, password: string, signal?: AbortSignal) =>
       runPrivileged(headers, signal, (provenance) =>
@@ -401,8 +367,14 @@ const twoFactorAuth = (context: AuthContext) => {
       body: { code: string; trustDevice?: boolean },
       signal?: AbortSignal,
     ) =>
-      runVerify(headers, signal, (provenance) =>
-        context.engine.verifyBackupCode(headers, body, provenance),
+      context.store.access.run(
+        async () =>
+          context.engine.verifyBackupCode(
+            headers,
+            body,
+            callerProvenance(await readOwnerSession(context, headers)),
+          ),
+        signal,
       ),
     disableTwoFactor: (headers: Headers, password: string, signal?: AbortSignal) =>
       runPrivileged(headers, signal, async (provenance) => {
@@ -785,7 +757,7 @@ export const openProfileAuthentication = async (
   const photo = createOwnerPhoto(store.path);
   const passwordConfigured = () => Boolean(readPasswordHash(store, principal.id));
   const { verify, verifyNow } = deviceVerifier(store, principal.id, options.device);
-  const secret = await readAuthSecret(store);
+  const secret = await store.access.run(() => readSecret(store));
   const oidcStore = createOidcStore(store, principal.id);
   const passkeyEngine = createPasskeyEngine({ store, origin, secret, ownerId: principal.id });
 

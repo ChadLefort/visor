@@ -56,7 +56,7 @@ export const createTicketAdmitter = ({
 }: FeatureContext & { engine: () => Engine }) => {
   const admit = async ({ project, byAgent, ...ticket }: NewTicket, owner: OwnerPrincipal) => {
     const sourceRepo = requireProject(
-      await projectDirectories(harness(), root(), context),
+      await projectDirectories({ harness, root, context }),
       project,
     );
 

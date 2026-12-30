@@ -86,12 +86,7 @@ const placeOf = async (
 ) => {
   const item = (await runtime.snapshot(ItemDoc, runtime.conversationId, context))?.item;
 
-  const directory = await worktreeDirectoryOf(
-    dependencies.harness(),
-    dependencies.root(),
-    dependencies.context,
-    item?.sourceRepo ?? dirname(primary),
-  );
+  const directory = await worktreeDirectoryOf(dependencies, item?.sourceRepo ?? dirname(primary));
 
   return { folder: directory, setupFrom: item?.sourceRepo ?? primary };
 };

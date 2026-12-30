@@ -337,7 +337,7 @@ const prepareInput = async (
 
   const root = checkedOut
     ? dirname(checkedOut)
-    : await worktreeDirectoryOf(options.harness(), options.root(), context, request.sourceRepo);
+    : await worktreeDirectoryOf({ ...options, context }, request.sourceRepo);
 
   const name = checkedOut
     ? basename(checkedOut)

@@ -40,7 +40,8 @@ const PULL_STATES: [keyof GithubPull, string, string][] = [
   ['mergeable', 'conflicting', 'has merge conflicts'],
 ];
 
-const pullName = (pull: GithubPull) => `${pull.repository}#${pull.number} "${pull.title}"`;
+export const pullName = (pull: Handoff['pull']) =>
+  `${pull.repository}#${pull.number} "${pull.title}"`;
 
 export const pullSignals = ({ authored, reviewing }: GithubPulls): Signal[] => [
   ...authored

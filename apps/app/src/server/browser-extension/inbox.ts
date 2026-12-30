@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto';
-
 import {
   EXTENSION_LIMITS,
   EXTENSION_RECEIVER_POLICY,
@@ -21,11 +19,8 @@ type Receiver = ExtensionReceiver & {
   authorized: () => Promise<boolean>;
 };
 
-type Receipt = { hash: string; receiverId: string; sessionId: string; expiresAt: number };
-
 type Pending = {
   capture: ExtensionDelivery;
-  hash: string;
   receiver: Receiver;
   authorized: () => Promise<boolean>;
   promise: Promise<{ id: string; delivered: true }>;
@@ -35,17 +30,12 @@ type Pending = {
 type Inbox = {
   receivers: Map<string, Receiver>;
   pending: Map<string, Pending>;
-  receipts: Map<string, Receipt>;
   closed: boolean;
 };
 
 const sweep = (state: Inbox) => {
   for (const [id, receiver] of state.receivers) {
     if (receiver.expiresAt <= Date.now()) state.receivers.delete(id);
-  }
-
-  for (const [id, receipt] of state.receipts) {
-    if (receipt.expiresAt <= Date.now()) state.receipts.delete(id);
   }
 };
 
@@ -137,27 +127,15 @@ const poll = async (state: Inbox, sessionId: string, receiverId: string) => {
   return { captures: captures.filter((capture) => capture !== null) };
 };
 
-const acknowledged = (state: Inbox, sessionId: string, ack: ExtensionAck) => {
-  const receipt = state.receipts.get(ack.id);
-
-  return receipt?.sessionId === sessionId && receipt.receiverId === ack.receiverId;
-};
-
 const acknowledge = async (state: Inbox, sessionId: string, ack: ExtensionAck) => {
   const receiver = receiverFor(state, sessionId, ack.receiverId);
   const entry = state.pending.get(ack.id);
-
-  if (acknowledged(state, sessionId, ack)) return;
 
   if (!entry || entry.receiver !== receiver) {
     throw unavailable('That capture is no longer waiting for this desktop window.');
   }
 
-  if (!(await check(state, entry))) {
-    if (acknowledged(state, sessionId, ack)) return;
-
-    throw unavailable('The capture permission changed.');
-  }
+  if (!(await check(state, entry))) throw unavailable('The capture permission changed.');
 
   entry.finish(
     ack.error
@@ -173,7 +151,6 @@ const acknowledge = async (state: Inbox, sessionId: string, ack: ExtensionAck) =
 const enqueue = (
   state: Inbox,
   capture: ExtensionDelivery,
-  hash: string,
   receiver: Receiver,
   authorized: () => Promise<boolean>,
   signal?: AbortSignal,
@@ -193,7 +170,6 @@ const enqueue = (
 
   const entry: Pending = {
     capture,
-    hash,
     receiver,
     authorized,
     promise,
@@ -205,15 +181,7 @@ const enqueue = (
       signal?.removeEventListener('abort', abort);
 
       if (error) fail(error);
-      else {
-        state.receipts.set(capture.id, {
-          hash,
-          receiverId: receiver.id,
-          sessionId: receiver.sessionId,
-          expiresAt: Date.now() + EXTENSION_RECEIVER_POLICY.receiptMs,
-        });
-        succeed({ id: capture.id, delivered: true });
-      }
+      else succeed({ id: capture.id, delivered: true });
     },
   };
 
@@ -246,18 +214,7 @@ const deliver = async (
 
   sweep(state);
 
-  const hash = createHash('sha256').update(JSON.stringify(capture)).digest('hex');
-  const receipt = state.receipts.get(capture.id);
   const previous = state.pending.get(capture.id);
-
-  if ((receipt && receipt.hash !== hash) || (previous && previous.hash !== hash)) {
-    throw new RequestError(
-      'stale',
-      'A capture ID cannot be reused with different content or a different destination.',
-    );
-  }
-
-  if (receipt) return { id: capture.id, delivered: true as const };
 
   if (previous) return previous.promise;
 
@@ -265,23 +222,19 @@ const deliver = async (
 
   if (state.closed || !receiver) throw new ExtensionDeliveryError('receiverMissing');
 
-  if (
-    state.pending.size >= EXTENSION_LIMITS.pendingCaptures ||
-    state.receipts.size + state.pending.size >= EXTENSION_RECEIVER_POLICY.receipts
-  ) {
+  if (state.pending.size >= EXTENSION_LIMITS.pendingCaptures) {
     throw unavailable('Too many captures are waiting. Try again shortly.');
   }
 
   if (signal?.aborted) throw unavailable('The capture was cancelled.');
 
-  return enqueue(state, capture, hash, receiver, authorized, signal);
+  return enqueue(state, capture, receiver, authorized, signal);
 };
 
 export const createExtensionInbox = () => {
   const state: Inbox = {
     receivers: new Map(),
     pending: new Map(),
-    receipts: new Map(),
     closed: false,
   };
 
@@ -306,8 +259,6 @@ export const createExtensionInbox = () => {
       for (const entry of state.pending.values()) {
         entry.finish(unavailable('Visor is shutting down.'));
       }
-
-      state.receipts.clear();
     },
   };
 };

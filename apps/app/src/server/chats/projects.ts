@@ -1,9 +1,7 @@
 import { realpath } from 'node:fs/promises';
 import { basename } from 'node:path';
 
-import type { Context } from '@earendil-works/chord/context';
 import { defineDoc } from '@earendil-works/pi-durable';
-import type { Conversation, Harness } from '@earendil-works/pi-durable';
 import { contains } from '@visor/shared/profile/paths.node';
 import { moveProject } from '@visor/shared/projects/project-order';
 import type { ProjectMove } from '@visor/shared/projects/project-order';
@@ -56,19 +54,19 @@ export const ProjectsDoc = defineDoc<{ projects: Record<string, ProjectEntry> }>
   initial: () => ({ projects: {} }),
 });
 
-const storedProjects = async (harness: Harness, root: Conversation, context: Context) =>
-  (await harness.snapshot(ProjectsDoc, root.id, context))?.projects ?? {};
+const storedProjects = async ({ harness, root, context }: FeatureContext) =>
+  (await harness().snapshot(ProjectsDoc, root().id, context))?.projects ?? {};
 
-export const projectDirectories = async (harness: Harness, root: Conversation, context: Context) =>
-  Object.entries(await storedProjects(harness, root, context)).flatMap(([path, entry]) =>
+export const projectDirectories = async (feature: FeatureContext) =>
+  Object.entries(await storedProjects(feature)).flatMap(([path, entry]) =>
     entry.refused ? [] : [path],
   );
 
 const worktreeFolderOf = (entry: ProjectEntry | undefined) =>
   entry && !entry.worktreeRefused ? entry.worktreeFolder : undefined;
 
-export const projectsInVm = async ({ harness, root, context }: FeatureContext, vm: string) => {
-  const projects = await storedProjects(harness(), root(), context);
+export const projectsInVm = async (feature: FeatureContext, vm: string) => {
+  const projects = await storedProjects(feature);
 
   const inside = Object.entries(projects).flatMap(([path, entry]) =>
     !entry.refused && contains(vm, path) && (path === vm || entry.vm === vm) ? [path] : [],
@@ -83,52 +81,26 @@ export const checkoutsOf = (path: string, folder: string | undefined) => [
   ...new Set([path, defaultWorktreeDirectory(path), ...(folder ? [folder] : [])]),
 ];
 
-const storedEntry = async (
-  harness: Harness,
-  root: Conversation,
-  context: Context,
-  repository: string,
-) => {
-  const projects = await storedProjects(harness, root, context);
+const storedEntry = async (feature: FeatureContext, repository: string) => {
+  const projects = await storedProjects(feature);
 
   return Object.hasOwn(projects, repository) ? projects[repository] : undefined;
 };
 
-export const worktreeDirectoryOf = async (
-  harness: Harness,
-  root: Conversation,
-  context: Context,
-  repository: string,
-) =>
-  worktreeFolderOf(await storedEntry(harness, root, context, repository)) ??
-  worktreesOf(repository);
+export const worktreeDirectoryOf = async (feature: FeatureContext, repository: string) =>
+  worktreeFolderOf(await storedEntry(feature, repository)) ?? worktreesOf(repository);
 
-export const projectCheckoutsOf = async (
-  harness: Harness,
-  root: Conversation,
-  context: Context,
-  repository: string,
-) =>
-  checkoutsOf(repository, worktreeFolderOf(await storedEntry(harness, root, context, repository)));
+export const projectCheckoutsOf = async (feature: FeatureContext, repository: string) =>
+  checkoutsOf(repository, worktreeFolderOf(await storedEntry(feature, repository)));
 
-export const projectWorkflowOf = async (
-  harness: Harness,
-  root: Conversation,
-  context: Context,
-  repository: string,
-) => (await storedEntry(harness, root, context, repository))?.workflow;
+export const projectWorkflowOf = async (feature: FeatureContext, repository: string) =>
+  (await storedEntry(feature, repository))?.workflow;
 
-export const projectVmOf = async (
-  harness: Harness,
-  root: Conversation,
-  context: Context,
-  repository: string,
-) => (await storedEntry(harness, root, context, repository))?.vm ?? undefined;
+export const projectVmOf = async (feature: FeatureContext, repository: string) =>
+  (await storedEntry(feature, repository))?.vm ?? undefined;
 
-export const pickedFilesOf = async (
-  { harness, root, context }: FeatureContext,
-  repository: string,
-) => (await storedEntry(harness(), root(), context, repository))?.files;
+export const pickedFilesOf = async (feature: FeatureContext, repository: string) =>
+  (await storedEntry(feature, repository))?.files;
 
 type Places = readonly (string | undefined)[];
 
@@ -161,13 +133,13 @@ export const projectHolding = (projects: Readonly<Record<string, ProjectEntry>>,
 // oxlint-disable-next-line visor/comments -- worktrees made before a refusal still exist on disk
 // Every folder a checkout might be in, refused ones too, since worktrees made before the refusal
 // are still there.
-export const projectCheckouts = async (harness: Harness, root: Conversation, context: Context) =>
-  Object.entries(await storedProjects(harness, root, context)).flatMap(([path, entry]) =>
+export const projectCheckouts = async (feature: FeatureContext) =>
+  Object.entries(await storedProjects(feature)).flatMap(([path, entry]) =>
     checkoutsOf(path, entry.worktreeFolder),
   );
 
 export const readProjectDirectories = (feature: FeatureContext) => () =>
-  projectDirectories(feature.harness(), feature.root(), feature.context);
+  projectDirectories(feature);
 
 const refused = (message: string) => new RequestError('invalid-request', message);
 
@@ -227,10 +199,7 @@ const pinnedProjects = async (feature: FeatureContext) =>
   (await readPins(feature)).flatMap((pin) => (pin.kind === 'project' ? [pin.path] : []));
 
 export const readNamedProjects = (feature: FeatureContext) => async () =>
-  usableProjects(
-    await storedProjects(feature.harness(), feature.root(), feature.context),
-    await pinnedProjects(feature),
-  );
+  usableProjects(await storedProjects(feature), await pinnedProjects(feature));
 
 const refusedProjects = (projects: Record<string, ProjectEntry>): RefusedProject[] =>
   Object.entries(projects)
@@ -254,9 +223,7 @@ const worktreeRefusal = (directory: string, rules: DirectoryRules) =>
 const checkStored = async (feature: FeatureContext, rules: DirectoryRules) => {
   const refusal = await directoryRefusals(rules);
 
-  const stored = Object.entries(
-    await storedProjects(feature.harness(), feature.root(), feature.context),
-  );
+  const stored = Object.entries(await storedProjects(feature));
 
   const found = await Promise.all(
     stored.map(async ([path, entry]) => ({
@@ -378,8 +345,8 @@ const editProject = async (options: ProjectOptions, input: EditProjectDto) => {
   }, options.context);
 };
 
-const requireStored = async ({ harness, root, context }: FeatureContext, path: string) => {
-  const entry = await storedEntry(harness(), root(), context, path);
+const requireStored = async (feature: FeatureContext, path: string) => {
+  const entry = await storedEntry(feature, path);
 
   if (!entry || entry.refused) {
     throw new RequestError('stale', 'This project is no longer available.');
@@ -415,17 +382,13 @@ export const leaveVm = (feature: FeatureContext, vm: string) =>
   }, feature.context);
 
 export const checkoutFor = async (feature: FeatureContext, repository: string) =>
-  checkoutOf(
-    await projectDirectories(feature.harness(), feature.root(), feature.context),
-    repository,
-  );
+  checkoutOf(await projectDirectories(feature), repository);
 
 export const createProjectActions = (
   options: ProjectOptions & { removeChats: (path: string) => Promise<void> },
 ) => ({
   readProjects: readNamedProjects(options),
-  readRefusedProjects: async () =>
-    refusedProjects(await storedProjects(options.harness(), options.root(), options.context)),
+  readRefusedProjects: async () => refusedProjects(await storedProjects(options)),
   checkStoredProjects: () => checkStored(options, options.directoryRules()),
   addProject: async ({ path }: { path: string }) => {
     await addProject(options, path);

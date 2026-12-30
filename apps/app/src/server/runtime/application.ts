@@ -821,7 +821,7 @@ const prepareServices = async ({
         workspaces: late.workspaces,
         engine: late.engine,
         projectDirectories: readProjectDirectories(late),
-        projectVm: (project) => projectVmOf(late.harness(), late.root(), late.context, project),
+        projectVm: (project) => projectVmOf(late, project),
         connectedTabs: late.connectedTabs,
         windowPanes: late.windowPanes,
         deviceScreens: late.deviceScreens,
@@ -1582,11 +1582,7 @@ const vmVisorsOf = ({ core, projects, usage, changed, vmsChanged }: VmVisorsOpti
     tickets: { grants, work: createTicketWork(core, grants), readSettings: core.readSettings },
     projectFiles: createProjectFiles(core),
     addWorktree: async (project, input) =>
-      addVmWorktree(
-        project,
-        await worktreeDirectoryOf(core.harness, core.root, context, project),
-        input,
-      ),
+      addVmWorktree(project, await worktreeDirectoryOf(core.late, project), input),
     changed,
     vmsChanged: () => {
       vmsChanged();
