@@ -21,8 +21,7 @@ final class SidebarReads {
     case .jira:
       await app.queries[SettingsService.snapshot].load()
       await issues(app.queries)?.watch()
-    case .crons:
-      for query in cronQueries(app.dashboard) { await app.queries[query].load() }
+    case .crons: await app.queries.load(cronQueries(app.dashboard))
     default: break
     }
   }

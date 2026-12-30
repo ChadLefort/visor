@@ -175,9 +175,7 @@ private struct TodayCard: View {
         }
       }
     }
-    .task(id: archived) {
-      for query in ChatsService.archived(keys: archived) { await app.queries[query].load() }
-    }
+    .task(id: archived) { await app.queries.load(ChatsService.archived(keys: archived)) }
   }
 
   private func rows(_ left: [Occurrence], archived: [String], now: Date) -> some View {

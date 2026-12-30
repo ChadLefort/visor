@@ -414,7 +414,7 @@ private struct MicrophoneButton: View {
         chose()
       }
     }
-    .onChange(of: phase, initial: true) { name = Microphones.current }
+    .task(id: phase) { name = await Task.detached { Microphones.current }.value }
   }
 }
 

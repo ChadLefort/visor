@@ -94,6 +94,9 @@ public struct KeyMap: Equatable, Sendable {
   public static var groups: [KeyGroup] { Contract.shared.keys.groups }
   public static var instanceSwitchLimit: Int { Contract.shared.keys.instanceSwitchLimit }
 
+  private static let defaults = Dictionary(
+    actions.map { ($0.id, $0.keys.compactMap(sequence)) }, uniquingKeysWith: { first, _ in first })
+
   private let saved: [String: [[KeyChord]]]
 
   public init(saved: [String: [String]] = [:]) {
@@ -107,7 +110,7 @@ public struct KeyMap: Equatable, Sendable {
   public static func action(_ id: String) -> KeyAction? { actions.first { $0.id == id } }
 
   public func sequences(_ id: String) -> [[KeyChord]] {
-    saved[id] ?? Self.action(id)?.keys.compactMap(Self.sequence) ?? []
+    saved[id] ?? Self.defaults[id] ?? []
   }
 
   public func saves(on chord: KeyChord) -> Bool { sequences("edit.save").contains([chord]) }

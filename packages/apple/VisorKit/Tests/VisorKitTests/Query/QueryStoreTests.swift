@@ -647,3 +647,20 @@ private func history(_ commits: Commits) -> PagedQuery<CommitPage> {
   #expect(pages.ended)
   #expect(!pages.shouldLoadMore(at: allItems[14], in: allItems))
 }
+
+@MainActor
+@Test func loadsSeveralQueriesAtOnceRatherThanOneAfterAnother() async throws {
+  let reads = Reads()
+  let queries = store(Clock())
+  let asked = ["first", "second"].map { counted(QueryKey($0), reads) }
+
+  await reads.hold()
+
+  let loading = Task { await queries.load(asked) }
+
+  try await until { await reads.count == 2 }
+  await reads.release()
+  await loading.value
+
+  #expect(asked.allSatisfy { queries[$0].value != nil })
+}

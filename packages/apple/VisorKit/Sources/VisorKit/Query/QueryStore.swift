@@ -80,6 +80,12 @@ public final class QueryStore {
     return cell
   }
 
+  public func load<Value>(_ queries: [Query<Value>]) async {
+    await withTaskGroup(of: Void.self) { group in
+      for cell in queries.map({ self[$0] }) { group.addTask { await cell.load() } }
+    }
+  }
+
   public func fetch<Value>(_ query: Query<Value>) async throws -> Value {
     let cell = self[query]
 
