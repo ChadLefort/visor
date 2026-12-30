@@ -6,8 +6,6 @@ import {
   test as base,
 } from '@visor/testing/browser/browser.fixture';
 
-import { crowdingFrameButtons } from '~/desktop/frame-buttons.fixture';
-
 const test = base.extend<{ requests: string[] }>({
   requests: [
     async ({ page, openFixture }, use) => {
@@ -45,18 +43,8 @@ const rect = (page: Page, selector: string) =>
     return { x, width, right };
   });
 
-const headingStart = (page: Page) =>
-  page
-    .locator('.diff-heading')
-    .evaluate(
-      (heading) =>
-        heading.getBoundingClientRect().x +
-        Number.parseFloat(getComputedStyle(heading).paddingLeft),
-    );
-
 const button = (page: Page, text: string) => page.getByRole('button', { name: text, exact: true });
 const rails = (page: Page) => page.locator('.sidebar-rail');
-const frameButtons = (page: Page) => page.locator('html');
 
 test('keeps the single rail interactive inside an expanded diff modal and closes it on navigation', async ({
   page,
@@ -70,7 +58,6 @@ test('keeps the single rail interactive inside an expanded diff modal and closes
     x: 0,
     width: 60,
   });
-  expect(await headingStart(page)).toBeGreaterThanOrEqual(154);
   await page.locator('.diff-overlay-expanded [aria-label="Chats"]').focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('.diff-overlay')).toHaveCount(0);
@@ -231,43 +218,22 @@ test('uses the customized navigation width for PR file trees and preserves Viewe
   await expect(rails(page)).toHaveCount(1);
 });
 
-test('shows the rail and moves native buttons for an expanded diff above rail-free conversation zen', async ({
-  page,
-}) => {
+test('shows the rail for an expanded diff above rail-free conversation zen', async ({ page }) => {
   const railWidth = () => rails(page).evaluate((rail) => rail.getBoundingClientRect().width);
 
   await button(page, 'Conversation zen').click();
-  await expect(frameButtons(page)).toHaveAttribute('data-frame-buttons', 'heading');
   expect(await railWidth()).toBe(0);
   await page.locator('[aria-label="Git"]').click();
   await expect(
     page.locator('.diff-overlay-expanded .expanded-rail-slot .workspace-nav').first(),
   ).toBeAttached();
-  await expect(frameButtons(page)).toHaveAttribute('data-frame-buttons', 'rail');
   expect(await rect(page, '.diff-overlay-expanded .sidebar-rail')).toMatchObject({
     x: 0,
     width: 60,
   });
-  expect(await headingStart(page)).toBeGreaterThanOrEqual(154);
   await page.locator('[aria-label="Close Git"]').click();
-  await expect(frameButtons(page)).toHaveAttribute('data-frame-buttons', 'heading');
   await expect(page.locator('.expanded-rail-slot')).toHaveCount(0);
   expect(await railWidth()).toBe(0);
-});
-
-test('keeps the sidebar clear of the Mac window buttons beside its rail, expanded or collapsed', async ({
-  page,
-}) => {
-  const sidebar = page.locator('.desktop-ticket-sidebar');
-
-  await button(page, 'Conversation zen').click();
-  await button(page, 'Conversation zen').click();
-  await expect(frameButtons(page)).toHaveAttribute('data-frame-buttons', 'rail');
-  expect(await crowdingFrameButtons(sidebar, 'rail')).toEqual([]);
-
-  await page.locator('.sidebar-rail .sidebar-toggle').click();
-  await expect(page.locator('.sidebar[data-collapsed="true"]')).toBeAttached();
-  await expect.poll(() => crowdingFrameButtons(sidebar, 'rail')).toEqual([]);
 });
 
 test('retains the mobile file-tree drawer without a desktop rail', async ({ page }) => {
@@ -328,7 +294,6 @@ test('keeps the sidebar toggle in the artifact viewer rail to hide and show the 
   const rail = viewer.locator('.expanded-rail-slot .sidebar-rail');
   const toggle = rail.locator('.sidebar-toggle');
   const list = viewer.getByRole('navigation', { name: 'Artifacts' });
-  const toolbar = viewer.locator('.artifact-toolbar');
   const documentPane = viewer.locator('.artifact-document');
   const sidebar = page.locator('.desktop-ticket-sidebar');
 
@@ -339,9 +304,6 @@ test('keeps the sidebar toggle in the artifact viewer rail to hide and show the 
   await expect(toggle).toBeVisible();
   await expect(toggle).toHaveAttribute('aria-label', 'Collapse sidebar');
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-  expect(await crowdingFrameButtons(rail, 'rail')).toEqual([]);
-  expect(await crowdingFrameButtons(list, 'rail')).toEqual([]);
-  expect(await crowdingFrameButtons(toolbar, 'rail')).toEqual([]);
 
   await page.keyboard.press('Control+h');
   await expect(list.locator(':focus')).toHaveCount(1);
@@ -360,8 +322,6 @@ test('keeps the sidebar toggle in the artifact viewer rail to hide and show the 
   await expect(toggle).toBeVisible();
   await expect(toggle).toHaveAttribute('aria-label', 'Show sidebar');
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-  expect(await crowdingFrameButtons(rail, 'rail')).toEqual([]);
-  expect(await crowdingFrameButtons(toolbar, 'rail')).toEqual([]);
 
   await page.keyboard.press('Control+l');
   await expect(documentPane).toBeFocused();

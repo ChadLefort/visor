@@ -54,7 +54,7 @@ const Workspace = () => {
   const [selected, select] = useSelectedTicket();
 
   return (
-    <ExpandedNavigationProvider enabled rail>
+    <ExpandedNavigationProvider enabled>
       <BulkActions>
         <div className="app-shell" data-app-shell>
           <div className="desktop-ticket-sidebar" ref={holdDockedSidebar}>

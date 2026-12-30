@@ -5,6 +5,9 @@ import { screen, waitFor } from '@testing-library/react';
 import type { PushSettingsView } from '@visor/shared/notifications/push';
 import { Toasts } from '@visor/ui/toasts/Toasts';
 
+import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
+import type { DesktopNotificationPermission } from '~/desktop/interactions';
+import { useNotificationPreference } from '~/web/notifications/useNotifications';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { settingsFixture } from './fixtures.test-utils';
@@ -154,4 +157,44 @@ it('lists the devices that get notifications and removes one by its id', async (
   await screen.findByText(/No devices yet/);
   expect(page.removed).toEqual([PHONE.id]);
   expect(screen.queryByRole('list', { name: 'Devices that get notifications' })).toBeNull();
+});
+
+const OtherConsumer = () => <output>{String(useNotificationPreference().enabled)}</output>;
+
+it('asks for notification permission only on a click, and tells other consumers once it has it', async () => {
+  let permission: DesktopNotificationPermission = 'denied';
+  let asked = 0;
+
+  const { user } = await renderWebComponent(
+    <>
+      <NotificationSettings value={settingsFixture.settings} onChange={() => {}} disabled={false} />
+      <OtherConsumer />
+    </>,
+    {
+      desktop: fakeDesktopBridge({
+        capabilities: { notifications: true },
+        requestNotificationPermission: async () => {
+          asked += 1;
+
+          return permission;
+        },
+      }),
+      handleRequest: ({ url }) =>
+        new URL(url).pathname === '/api/push' ? Response.json(view(false)) : undefined,
+    },
+  );
+
+  const alerts = await screen.findByRole<HTMLInputElement>('switch', { name: /System alerts/ });
+
+  expect(asked).toBe(0);
+  await user.click(alerts);
+  await screen.findByText(/Notifications are not allowed/);
+  expect(asked).toBe(1);
+  expect(screen.getByRole('status').textContent).toBe('false');
+
+  permission = 'granted';
+  await user.click(alerts);
+  await waitFor(() => expect(screen.getByRole('status').textContent).toBe('true'));
+  expect(alerts.checked).toBe(true);
+  expect(screen.queryByText(/Notifications are not allowed/)).toBeNull();
 });

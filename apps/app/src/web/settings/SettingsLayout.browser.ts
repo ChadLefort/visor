@@ -2,13 +2,13 @@ import type { Page } from '@playwright/test';
 import { expect, keepScreen, test, typeSequence } from '@visor/testing/browser/browser.fixture';
 import * as z from 'zod';
 
-import { crowdingFrameButtons, drawFrameButtons } from '~/desktop/frame-buttons.fixture';
+import { WINDOW_CONTROLS } from '~/desktop/interactions';
 
 import { expectSettingsDocumentStill, openSettingsLayout } from './settings-layout.fixture';
 
 const COLLAPSED = '.settings-nav[data-collapsed]';
 
-const sidebarToggle = (page: Page) => page.locator('.sidebar-toggle').first();
+const sidebarToggle = (page: Page) => page.locator('.sidebar-toggle[aria-controls]').first();
 
 const navigate = (page: Page, to: string) => page.evaluate(`router.navigate({ to: '${to}' })`);
 
@@ -41,7 +41,7 @@ test('Keyboard filtering keeps focus and phones keep page scrolling', async ({
   await expect(page.locator('.settings-nav')).toHaveCSS('display', 'none');
 });
 
-test('long Settings content scrolls without moving the Mac nav or document', async ({
+test('long Settings content scrolls without moving the nav or document', async ({
   page,
   openFixture,
 }) => {
@@ -93,6 +93,12 @@ const documentBackgrounds = (page: Page) =>
     ),
   );
 
+const seeThrough = (page: Page) =>
+  page.evaluate(() => {
+    document.documentElement.setAttribute('data-window-translucent', '');
+    document.documentElement.style.setProperty('--window-opacity', '50%');
+  });
+
 test('translucent Settings keeps the workspace document backgrounds', async ({
   page,
   openFixture,
@@ -100,7 +106,7 @@ test('translucent Settings keeps the workspace document backgrounds', async ({
   await openSettingsLayout(page, openFixture, 'editor');
   await navigate(page, '/chat');
   await expect(page.locator('.fixture-workspace')).toBeAttached();
-  await page.evaluate('changeWindowLook({ opacity: 0.5, blur: 20 })');
+  await seeThrough(page);
 
   const workspace = await documentBackgrounds(page);
 
@@ -109,7 +115,7 @@ test('translucent Settings keeps the workspace document backgrounds', async ({
   await expect(page.locator('.settings-section-page')).toBeAttached();
   expect(await documentBackgrounds(page)).toEqual(workspace);
   await reloadSettings(page, '.settings-section-page');
-  await page.evaluate('changeWindowLook({ opacity: 0.5, blur: 20 })');
+  await seeThrough(page);
   expect(await documentBackgrounds(page)).toEqual(workspace);
 });
 
@@ -134,86 +140,6 @@ test('Settings sidebar toggles with Mod+E and Vim Space e', async ({ page, openF
   await expect(page.locator('.settings-nav')).toBeAttached();
   await page.keyboard.press('ControlOrMeta+e');
   await expect(page.locator(COLLAPSED)).toBeAttached();
-});
-
-const headingBoxes = (page: Page) =>
-  Promise.all(
-    [
-      page.locator('[aria-label="Back to Visor"]'),
-      page.locator('.settings-nav .sidebar-toggle'),
-    ].map(async (control) => {
-      const box = await control.boundingBox();
-
-      if (!box) throw new Error('A heading control has no box.');
-
-      return { top: box.y, left: box.x, width: box.width, height: box.height };
-    }),
-  );
-
-const animationsSettled = (page: Page) =>
-  page.waitForFunction(() =>
-    document.getAnimations().every((animation) => animation.playState !== 'running'),
-  );
-
-test('Settings heading buttons start below the Mac window buttons, expanded or collapsed', async ({
-  page,
-  openFixture,
-}) => {
-  await openSettingsLayout(page, openFixture, 'editor', 1280, 800);
-
-  const [back, toggle] = await headingBoxes(page);
-
-  expect(back?.top).toBeGreaterThanOrEqual(56);
-  expect(back).toMatchObject({ top: toggle?.top, width: toggle?.width, height: toggle?.height });
-
-  await sidebarToggle(page).click();
-  await expect(page.locator(COLLAPSED)).toBeAttached();
-  await animationsSettled(page);
-
-  const [railBack, railToggle] = await headingBoxes(page);
-
-  expect(railBack?.top).toBe(back?.top);
-  expect(railToggle?.top).toBeGreaterThan((railBack?.top ?? 0) + (railBack?.height ?? 0));
-  expect(railBack?.left).toBe(railToggle?.left);
-  await keepScreen(page, 'after-desktop-rail');
-
-  await page.evaluate(() => document.documentElement.removeAttribute('data-desktop-frame'));
-  expect((await headingBoxes(page))[0]?.top).toBeLessThan(48);
-});
-
-const CORNER = { x: 0, y: 0, width: 480, height: 240 };
-
-const showTheme = async (page: Page, theme: string) => {
-  const background = () =>
-    page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg'));
-
-  const before = await background();
-
-  await page.evaluate(
-    `queryClient.setQueryData(['dashboard'], (saved) => saved && { ...saved, appearance: { theme: '${theme}', custom: [] } })`,
-  );
-  await expect.poll(background).not.toBe(before);
-};
-
-test("Settings' rail, expanded or collapsed, leaves the Mac window buttons clear", async ({
-  page,
-  openFixture,
-}) => {
-  await openSettingsLayout(page, openFixture, 'editor', 1440, 960);
-  await drawFrameButtons(page, 'heading');
-  expect(await crowdingFrameButtons(page.locator('.settings-page'), 'heading')).toEqual([]);
-  await keepScreen(page, 'after-expanded-dark', { clip: CORNER });
-
-  await sidebarToggle(page).click();
-  await expect(page.locator(COLLAPSED)).toBeAttached();
-  await animationsSettled(page);
-  await keepScreen(page, 'after-collapsed-dark', { clip: CORNER });
-  await showTheme(page, 'github-light');
-  await keepScreen(page, 'after-collapsed-light', { clip: CORNER });
-  expect(await crowdingFrameButtons(page.locator('.settings-page'), 'heading')).toEqual([]);
-
-  await page.evaluate(() => document.documentElement.removeAttribute('data-desktop-frame'));
-  expect(await sidebarWidth(page)).toBe(60);
 });
 
 test('reloading Settings reveals its navigation and keeps the workspace sidebar collapsed', async ({
@@ -309,7 +235,7 @@ test('Settings shares sidebar resize, limits, collapse and persisted width', asy
 
   expect(centered).toBe(true);
   await sidebarToggle(page).click();
-  await expect.poll(() => sidebarWidth(page)).toBe(94);
+  await expect.poll(() => sidebarWidth(page)).toBe(60);
   await expect(page.locator('.sidebar-resize')).toHaveCSS('display', 'none');
   await page.reload();
   await expect.poll(() => sidebarWidth(page)).toBe(400);
@@ -484,7 +410,10 @@ test('opening Settings reveals its navigation after the workspace sidebar was co
   expect((await navContent.boundingBox())?.height).toBeGreaterThan(0);
 });
 
-test("the corner's tooltips open below the Mac window buttons", async ({ page, openFixture }) => {
+test("the corner's tooltips open below the row of the window's own buttons", async ({
+  page,
+  openFixture,
+}) => {
   await openSettingsLayout(page, openFixture, 'editor');
 
   for (const [control, label] of [
@@ -509,7 +438,7 @@ test("the corner's tooltips open below the Mac window buttons", async ({ page, o
       .evaluate((element) => element.getBoundingClientRect().top);
 
     expect(tooltip).toBeGreaterThan(y);
-    expect(tooltip).toBeGreaterThanOrEqual(48);
+    expect(tooltip).toBeGreaterThanOrEqual(WINDOW_CONTROLS.height);
   }
 
   await keepScreen(page, 'after-corner-tooltip');

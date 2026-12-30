@@ -34,7 +34,7 @@ Left on the web on purpose:
 - The theme editor, keyboard settings, and the browser and its extension.
 - Two-factor, passkeys, OIDC and password changes, and linking and pairing instances.
 - Adding projects, backups and deploys.
-- The This computer sections (Mac app window, background, macOS permissions and simulators), which only apply to the Mac.
+- The This computer sections. Background and simulators are on the web, and Mac app window and macOS permissions are only in the Mac app.
 
 ## Mac app parity
 

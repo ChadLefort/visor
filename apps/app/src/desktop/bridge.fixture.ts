@@ -4,8 +4,6 @@ export const hostCapabilities = (
   capabilities: Partial<HostCapabilities> = {},
 ): HostCapabilities => ({
   notifications: true,
-  windowLook: false,
-  frame: false,
   windowControls: false,
   chooseFolder: true,
   popups: true,
@@ -19,16 +17,13 @@ export const hostCapabilities = (
 export const fakeDesktopBridge = (
   bridge: Partial<DesktopBrowserBridge> = {},
 ): DesktopBrowserBridge => ({
-  capabilities: { notifications: false, windowLook: false, frame: false },
+  capabilities: { notifications: false },
   instances: [],
   switchInstance: () => {},
   notify: () => false,
   dismissNotification: () => {},
   requestNotificationPermission: async () => 'unavailable',
   onNavigate: () => () => {},
-  placeButtons: () => {},
-  requestWindowLook: () => {},
-  onWindowLook: () => () => {},
   clearBrowser: () => {},
   ...bridge,
 });

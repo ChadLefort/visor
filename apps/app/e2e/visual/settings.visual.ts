@@ -7,13 +7,11 @@ import { capturePart, expect, test } from './screen.fixture';
 test.skip(!VISUAL, OUTSIDE_CONTAINER);
 
 // oxlint-disable-next-line visor/comments -- the demo has no Home Assistant for Frame to reach
-// The Mac app's own sections need the app itself. Frame follows Home Assistant over a live socket,
+// Background needs an app around the page. Frame follows Home Assistant over a live socket,
 // which the demo has no stand-in for, so the run's isolation guard stops the demo when it reaches
 // for its made-up host.
 const CAPTURED = visibleSections({
-  windowLook: false,
   background: false,
-  permissions: false,
   imageGeneration: true,
 }).filter(({ id }) => id !== 'frame');
 

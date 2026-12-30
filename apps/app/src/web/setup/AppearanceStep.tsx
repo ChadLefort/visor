@@ -2,7 +2,6 @@ import { BUILT_IN_THEMES, DEFAULT_APPEARANCE } from '@visor/shared/appearance/th
 import type { FC } from 'react';
 
 import { ThemeGrid } from '~/web/settings/appearance/AppearanceSettings';
-import { WindowSettings } from '~/web/settings/appearance/WindowSettings';
 import { pickTheme, useAppearance, useSaveAppearance, useThemeSync } from '~/web/themes/apply';
 import '~/web/settings/assets/settings.css';
 
@@ -14,14 +13,11 @@ export const AppearanceStep: FC = () => {
   const save = useSaveAppearance();
 
   return (
-    <>
-      <ThemeGrid
-        themes={[...BUILT_IN_THEMES, ...appearance.custom]}
-        value={appearance.theme}
-        isDisabled={!loaded}
-        onChange={(id) => pickTheme(save, id)}
-      />
-      <WindowSettings />
-    </>
+    <ThemeGrid
+      themes={[...BUILT_IN_THEMES, ...appearance.custom]}
+      value={appearance.theme}
+      isDisabled={!loaded}
+      onChange={(id) => pickTheme(save, id)}
+    />
   );
 };

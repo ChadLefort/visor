@@ -112,7 +112,7 @@ const Workspace = ({ focus }: { focus: boolean }) => {
   useVimNavigation();
 
   return (
-    <ExpandedNavigationProvider enabled={!mobile} rail={!mobile}>
+    <ExpandedNavigationProvider enabled={!mobile}>
       <BulkActions>
         <div
           className={`app-shell${view === 'code' ? ' code-mode' : ''}${focus && view !== 'code' ? ' zen-mode' : ''}`}

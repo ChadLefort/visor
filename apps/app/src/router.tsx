@@ -64,9 +64,8 @@ export const getRouter = () => {
     // and Back puts it where it was. Kept by path, so a tab or filter in the URL leaves it alone.
     scrollToTopSelectors: ['window', '#main-content'],
     getScrollRestorationKey: (location) => location.pathname,
-    // Fades only on a new path (motion.css), and never under the launch intro, which a transition's
-    // snapshot would freeze mid-flight. The Mac app's see-through window would show the desktop
-    // through the fade, so it swaps pages at once.
+    // oxlint-disable-next-line visor/comments -- a view transition's snapshot freezes what moves under it, like the launch intro
+    // Fades only on a new path (motion.css).
     defaultViewTransition: {
       types: ({ pathChanged, fromLocation, toLocation }) => {
         const withinSettings =
@@ -76,8 +75,7 @@ export const getRouter = () => {
         return fromLocation &&
           pathChanged &&
           !withinSettings &&
-          !document.querySelector('.launch-intro') &&
-          !document.documentElement.hasAttribute('data-desktop-frame')
+          !document.querySelector('.launch-intro')
           ? ['page']
           : false;
       },

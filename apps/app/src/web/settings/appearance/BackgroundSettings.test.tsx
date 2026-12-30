@@ -19,7 +19,7 @@ it('is offered only where the backend keeps running after the app quits', async 
       undefined,
       {
         restartBackend: () => {},
-        capabilities: { notifications: false, windowLook: false, frame: false, background },
+        capabilities: { notifications: false, background },
       },
     );
 

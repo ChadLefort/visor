@@ -28,7 +28,11 @@ const background = (page: Page, selector: string) =>
 const lightness = (color: string) =>
   (color.match(/\d+/g) ?? []).slice(0, 3).reduce((sum, channel) => sum + Number(channel), 0);
 
-const seeThrough = (page: Page) => page.evaluate(`changeWindowLook({ opacity: 0.5, blur: 20 })`);
+const seeThrough = (page: Page) =>
+  page.evaluate(() => {
+    document.documentElement.setAttribute('data-window-translucent', '');
+    document.documentElement.style.setProperty('--window-opacity', '50%');
+  });
 
 const THEMES = [
   ['dark', DEFAULT_APPEARANCE.theme],
@@ -147,8 +151,6 @@ for (const [scheme, theme] of THEMES) {
     expect(card).toMatch(/^rgb\(/);
 
     await seeThrough(page);
-    await expect(page.locator('html')).toHaveAttribute('data-window-translucent', '');
-
     await scrollKeys(page, 400);
 
     const { heading } = await expectFlush(page);

@@ -1,10 +1,10 @@
 import { lazyRouteComponent } from '@tanstack/react-router';
 import type { AsyncRouteComponent } from '@tanstack/react-router';
 
-import { sectionById } from './sections';
-import type { SectionId, SectionProps } from './sections';
+import { isWebSection, sectionById } from './sections';
+import type { SectionProps, WebSection } from './sections';
 
-export const SECTION_PAGES: Record<SectionId, AsyncRouteComponent<SectionProps>> = {
+export const SECTION_PAGES: Record<WebSection['id'], AsyncRouteComponent<SectionProps>> = {
   account: lazyRouteComponent(() => import('./AccountSettings'), 'AccountSettings'),
   appearance: lazyRouteComponent(
     () => import('./appearance/AppearanceSettings'),
@@ -40,12 +40,10 @@ export const SECTION_PAGES: Record<SectionId, AsyncRouteComponent<SectionProps>>
   ),
   frame: lazyRouteComponent(() => import('./frame/FrameSettings'), 'FrameSettings'),
   'home-lab': lazyRouteComponent(() => import('./HomeLabSettings'), 'HomeLabSettings'),
-  window: lazyRouteComponent(() => import('./appearance/WindowSettings'), 'WindowSettings'),
   background: lazyRouteComponent(
     () => import('./appearance/BackgroundSettings'),
     'BackgroundSettings',
   ),
-  'mac-permissions': lazyRouteComponent(() => import('./SettingsSections'), 'MacPermissions'),
   devices: lazyRouteComponent(() => import('~/web/devices/DeviceSettings'), 'DeviceSettings'),
   storage: lazyRouteComponent(() => import('./storage/StorageSettings'), 'StorageSettings'),
   backups: lazyRouteComponent(() => import('./backups/BackupSettings'), 'BackupSettings'),
@@ -56,5 +54,5 @@ export const SECTION_PAGES: Record<SectionId, AsyncRouteComponent<SectionProps>>
 export const preloadSectionPage = async ({ params }: { params: { section: string } }) => {
   const section = sectionById(params.section);
 
-  await (section && SECTION_PAGES[section.id].preload?.());
+  await (section && isWebSection(section) && SECTION_PAGES[section.id].preload?.());
 };

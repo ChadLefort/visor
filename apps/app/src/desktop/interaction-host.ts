@@ -1,5 +1,3 @@
-import { WindowLookSchema } from '@visor/shared/appearance/window-look';
-import type { WindowLook } from '@visor/shared/appearance/window-look';
 import { BrowserPartitionSchema } from '@visor/shared/browser/browser-partition';
 import {
   isLinkedSignInPage,
@@ -14,17 +12,15 @@ import * as z from 'zod';
 import type { DesktopHostSignIn } from './host';
 import { bridgeDelivery, bridgeRequest } from './host-bridge';
 import type { DesktopBridgeTokens } from './host-bridge';
-import { desktopInstancesDelivery, desktopLookDelivery } from './interaction-preload';
+import { desktopInstancesDelivery } from './interaction-preload';
 import {
   DesktopNotificationSchema,
   DirectoryRequestSchema,
-  FrameButtonsSchema,
   PageReportSchema,
   PaneHostRequestSchema,
   WorkingSchema,
 } from './interactions';
 import type {
-  DesktopFrameButtons,
   DesktopInstance,
   DesktopNavigationTarget,
   DesktopNotificationPermission,
@@ -32,28 +28,21 @@ import type {
 } from './interactions';
 import { LaunchColorsSchema } from './launch-colors-schema';
 import type { LaunchColors } from './launch-colors-schema';
-import { MacPermissionRequestSchema } from './mac-permissions';
-import type { MacPermissionAction } from './mac-permissions';
 import { classifyNavigation } from './navigation';
 
-// oxlint-disable-next-line visor/comments -- notifications are missing when the system has none to give, and macPermission off macOS
 type NativeInteractionAdapter = {
   notify?: (notification: { id: string; title: string; body: string }) => void;
   requestPermission?: () => Promise<DesktopNotificationPermission>;
   notificationPermission?: () => Promise<DesktopNotificationPermission>;
   dismiss?: (id: string) => void;
-  macPermission?: (action: MacPermissionAction) => Promise<void>;
   activate: () => void;
   open: (url: string) => void;
   openExternal: (url: string) => void;
   signInInstance?: DesktopHostSignIn;
-  placeButtons: (spot: DesktopFrameButtons) => void;
   restartBackend: (now: boolean) => void;
   stopBackend: () => void;
   quit: () => void;
   connectNetwork?: () => void;
-  windowLook: () => WindowLook;
-  setWindowLook: (look: WindowLook) => void;
   setLaunchColors: (colors: LaunchColors) => void;
   clearBrowser: (partition: string) => void;
   chooseFolder: () => Promise<string | undefined>;
@@ -77,7 +66,6 @@ type InteractionContext = {
   lastPages: Map<string, string>;
   deliver: (message: unknown) => void;
   deliverTo: (origin: string, message: unknown) => void;
-  deliverLook: (look: WindowLook) => void;
   deliverInstances: () => void;
   deliverSwitchStatus: (status: DesktopSwitchStatus) => void;
   reportDone: () => void;
@@ -241,19 +229,6 @@ const recordPage = (
   if (clean) lastPages.set(payload.origin, clean);
 };
 
-const applyLook = (
-  adapter: InteractionContext['adapter'],
-  deliverLook: InteractionContext['deliverLook'],
-  payload: unknown,
-) => {
-  if (!z.validate(WindowLookSchema, payload)) return;
-
-  const look = { opacity: payload.opacity, blur: payload.blur };
-
-  adapter.setWindowLook(look);
-  deliverLook(look);
-};
-
 const handleNotification = (
   { adapter, tickets, deliver }: Pick<InteractionContext, 'adapter' | 'tickets' | 'deliver'>,
   kind: 'permission' | 'permission-status' | 'notify' | 'dismiss',
@@ -284,29 +259,6 @@ const handleNotification = (
 
       adapter.dismiss?.(payload);
   }
-};
-
-const openMacPermission = (
-  adapter: InteractionContext['adapter'],
-  deliver: InteractionContext['deliver'],
-  payload: unknown,
-) => {
-  if (!z.validate(MacPermissionRequestSchema, payload)) return;
-
-  const action =
-    adapter.macPermission?.(payload) ??
-    Promise.reject(new Error('Open the installed Mac app to manage permissions.'));
-
-  void action.then(
-    () => deliver({ kind: 'mac-permission', id: payload.id }),
-    () =>
-      deliver({
-        kind: 'mac-permission',
-        id: payload.id,
-        error:
-          'Could not open the macOS permission action. Reopen the installed Visor app and try again.',
-      }),
-  );
 };
 
 const chooseDirectory = (
@@ -369,7 +321,7 @@ const handleInteraction = (
   kind: unknown,
   payload: unknown,
 ) => {
-  const { adapter, tickets, deliver, deliverLook } = context;
+  const { adapter, tickets, deliver } = context;
 
   switch (kind) {
     case 'switch':
@@ -393,20 +345,8 @@ const handleInteraction = (
       handleNotification({ adapter, tickets, deliver }, kind, payload);
 
       return;
-    case 'buttons':
-      if (z.validate(FrameButtonsSchema, payload)) adapter.placeButtons(payload);
-
-      return;
     case 'clear-browser':
       if (z.validate(BrowserPartitionSchema, payload)) adapter.clearBrowser(payload);
-
-      return;
-    case 'look-request':
-      deliverLook(adapter.windowLook());
-
-      return;
-    case 'look':
-      applyLook(adapter, deliverLook, payload);
 
       return;
     case 'launch-colors': {
@@ -421,10 +361,6 @@ const handleInteraction = (
     case 'quit':
     case 'connect-network':
       handleBackend(adapter, kind, payload);
-
-      return;
-    case 'mac-permission':
-      openMacPermission(adapter, deliver, payload);
 
       return;
     case 'choose-folder':
@@ -451,8 +387,6 @@ const SWITCHING_KINDS = new Set<unknown>([
   'switch',
   'page',
   'instances-request',
-  'buttons',
-  'look-request',
   'external',
   'new-window',
   'clear-browser',
@@ -581,10 +515,6 @@ export const createDesktopInteractions = (options: InteractionOptions) => {
 
   const deliver = (message: unknown) => deliverTo(view.home, message);
 
-  const deliverLook = (look: WindowLook) => {
-    if (options.isOwnedView()) options.execute(desktopLookDelivery(look));
-  };
-
   const deliverInstances = () => {
     if (options.isOwnedView()) options.execute(desktopInstancesDelivery(instances()));
   };
@@ -600,7 +530,6 @@ export const createDesktopInteractions = (options: InteractionOptions) => {
     lastPages,
     deliver,
     deliverTo,
-    deliverLook,
     deliverInstances,
     deliverSwitchStatus,
     reportDone: reports.report,

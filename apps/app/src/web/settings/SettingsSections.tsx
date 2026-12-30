@@ -2,8 +2,6 @@ import { use } from 'react';
 import type { FC } from 'react';
 import { Form } from 'react-aria-components';
 
-import { PermissionsSection } from '~/web/settings/permissions/PermissionsSection';
-
 import { CapabilitySettings } from './capabilities/CapabilitySettings';
 import { useToolTab } from './capabilities/tool-tabs';
 import { ToolTabs } from './capabilities/ToolTabs';
@@ -45,5 +43,3 @@ export const AdvancedSettings: FC<SectionProps> = (props) => (
     <ErrorReportSettings {...props} />
   </>
 );
-
-export const MacPermissions: FC = () => <PermissionsSection />;

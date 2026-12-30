@@ -12,12 +12,7 @@ import { AppMenu } from './AppMenu';
 
 const desktop = (bridge: Partial<DesktopBrowserBridge> = {}) =>
   fakeDesktopBridge({
-    capabilities: {
-      notifications: true,
-      windowLook: false,
-      frame: false,
-      windowControls: true,
-    },
+    capabilities: { notifications: true, windowControls: true },
     quit: () => {},
     ...bridge,
   });

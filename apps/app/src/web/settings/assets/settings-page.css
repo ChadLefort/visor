@@ -353,7 +353,6 @@ body:has(.settings-page),
   > :not(
     legend,
     [hidden],
-    .mac-permissions-heading,
     template,
     p,
     .settings-control-help,
@@ -365,7 +364,6 @@ body:has(.settings-page),
   )
   ~ :not(
     legend,
-    .mac-permissions-heading,
     template,
     p,
     .settings-control-help,
@@ -824,7 +822,7 @@ body:has(.settings-page),
     + .settings-page-body
     > .settings-form
     > :first-child
-    > :is(legend, .settings-section:first-child > legend, .mac-permissions-heading > h2) {
+    > :is(legend, .settings-section:first-child > legend) {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -948,7 +946,7 @@ body:has(.settings-page),
     + .settings-page-body
     > .settings-form
     > :first-child
-    > :is(legend, .settings-section:first-child > legend, .mac-permissions-heading > h2) {
+    > :is(legend, .settings-section:first-child > legend) {
     position: absolute;
     width: 1px;
     height: 1px;

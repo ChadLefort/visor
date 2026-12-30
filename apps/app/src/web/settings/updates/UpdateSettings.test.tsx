@@ -65,7 +65,7 @@ it('Updates says ahead that an app like the one on Windows closes for it', async
   inBrowser.unmount();
 
   await renderSettings('/settings/advanced', updating, dashboard, {
-    capabilities: { notifications: true, windowLook: false, frame: false, background: false },
+    capabilities: { notifications: true, background: false },
     restartBackend: () => {},
   });
   expect(await screen.findByText(UPDATE_WORDS.closes)).toBeDefined();

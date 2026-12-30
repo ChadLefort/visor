@@ -1,10 +1,8 @@
-import type { WindowLook } from '@visor/shared/appearance/window-look';
 import type { Instance } from '@visor/shared/link/instances';
 import { isNoticePath } from '@visor/shared/notifications/notices';
 import * as z from 'zod/mini';
 
 import type { LaunchColors } from './launch-colors-schema';
-import type { MacPermissionAction } from './mac-permissions';
 
 const text = (max: number) => z.string().check(z.minLength(1), z.maxLength(max));
 
@@ -26,10 +24,6 @@ export type DesktopNotificationPermission = 'granted' | 'denied' | 'not-requeste
 
 export type DesktopInstance = Readonly<Instance>;
 
-export const FrameButtonsSchema = z.enum(['heading', 'rail']);
-
-export type DesktopFrameButtons = z.infer<typeof FrameButtonsSchema>;
-
 export const WINDOW_CONTROLS = { width: 138, height: 52 } as const;
 
 export type DesktopSwitchStatus =
@@ -47,8 +41,6 @@ export type DesktopSwitchStatus =
  */
 export type HostCapabilities = Readonly<{
   notifications: boolean;
-  windowLook: boolean;
-  frame: boolean;
   windowControls: boolean;
   chooseFolder: boolean;
   popups: boolean;
@@ -59,9 +51,7 @@ export type HostCapabilities = Readonly<{
 }>;
 
 export type DesktopBrowserBridge = {
-  // oxlint-disable-next-line visor/comments -- where macOS puts a window's buttons
-  /** `frame`: the page draws its top edge under macOS's window buttons, over its top left corner. */
-  capabilities: Pick<HostCapabilities, 'notifications' | 'windowLook' | 'frame'> &
+  capabilities: Pick<HostCapabilities, 'notifications'> &
     // oxlint-disable-next-line visor/comments -- an installed desktop app older than the page sends none
     /** Missing from an older desktop app, which has a pane and a background, and a title bar. */
     Partial<Pick<HostCapabilities, 'pane' | 'background' | 'windowControls'>>;
@@ -76,13 +66,8 @@ export type DesktopBrowserBridge = {
   dismissNotification: (id: string) => void;
   requestNotificationPermission: () => Promise<DesktopNotificationPermission>;
   notificationPermission?: () => Promise<DesktopNotificationPermission>;
-  macPermission?: (action: MacPermissionAction) => Promise<void>;
   onNavigate: (listener: (target: DesktopNavigationTarget) => void) => () => void;
   onNoticesDone?: (listener: (ids: string[]) => void) => () => void;
-  placeButtons: (spot: DesktopFrameButtons) => void;
-  requestWindowLook: () => void;
-  onWindowLook: (listener: (look: WindowLook) => void) => () => void;
-  setWindowLook?: (look: WindowLook) => void;
   setLaunchColors?: (colors: LaunchColors) => void;
   restartBackend?: (options?: { confirm?: boolean }) => void;
   stopBackend?: () => void;

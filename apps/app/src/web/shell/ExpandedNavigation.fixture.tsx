@@ -18,7 +18,6 @@ import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
-import '~/web/assets/styles/desktop-frame.css';
 import { artifactPath } from '@visor/shared/chats/artifacts';
 import type { ArtifactSummary } from '@visor/shared/chats/artifacts';
 import type { GithubPull } from '@visor/shared/github/github';
@@ -105,8 +104,6 @@ client.setQueryData(
   '# Playbook\n\nSecond document.',
 );
 
-document.documentElement.setAttribute('data-desktop-frame', '');
-
 const viewport = document.createElement('meta');
 
 viewport.name = 'viewport';
@@ -151,7 +148,7 @@ const Fixture = () => {
   const query = useQuery({ queryKey: FILES_KEY, queryFn: () => files, initialData: files });
 
   return (
-    <ExpandedNavigationProvider enabled={!mobile} rail={!zen && !mobile}>
+    <ExpandedNavigationProvider enabled={!mobile}>
       <div
         className={`app-shell${zen ? ' zen-mode' : ''}`}
         style={{ '--navigation-width': `${width}px` } as CSSProperties}

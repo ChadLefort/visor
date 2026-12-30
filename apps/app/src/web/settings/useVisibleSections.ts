@@ -5,17 +5,13 @@ import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
 import { useModelLogins } from '~/web/settings/model-logins/api';
-import { useMacPermissions } from '~/web/settings/permissions/permissions';
 import { useBackendOutlivesApp } from '~/web/shared/desktop-bridge';
-import { useCanChangeWindowLook } from '~/web/window-look/useWindowLook';
 
 import { useBackground } from './background';
 import { visibleSections } from './sections';
-import type { SectionPlace } from './sections';
+import type { WebPlace } from './sections';
 
-type ReadPlace = Pick<SectionPlace, 'background' | 'imageGeneration'>;
-
-const lastPlace = persistedStore<ReadPlace>({
+const lastPlace = persistedStore<WebPlace>({
   key: 'visor:settings:sections',
   defaults: { background: true, imageGeneration: true },
   schema: z.object({
@@ -25,10 +21,8 @@ const lastPlace = persistedStore<ReadPlace>({
 });
 
 export const useVisibleSections = () => {
-  const windowLook = useCanChangeWindowLook();
   const keepsRunning = useBackendOutlivesApp();
   const backgroundRead = useBackground();
-  const permissions = Boolean(useMacPermissions());
   const logins = useModelLogins();
   const last = useStore(lastPlace);
   const background = backgroundRead.data?.available;
@@ -44,9 +38,7 @@ export const useVisibleSections = () => {
 
   return {
     sections: visibleSections({
-      windowLook,
       background: keepsRunning && (background ?? last.background),
-      permissions,
       imageGeneration: imageGeneration ?? last.imageGeneration,
     }),
     pending: logins.isPending || (keepsRunning && backgroundRead.isPending),

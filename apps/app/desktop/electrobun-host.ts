@@ -4,7 +4,6 @@ import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { DEFAULT_WINDOW_LOOK } from '@visor/shared/appearance/window-look';
 import { APP_NAME } from '@visor/shared/build/desktop-runtime';
 import Electrobun, { BrowserView, BrowserWindow, Screen, Session, Utils } from 'electrobun/main';
 
@@ -128,8 +127,6 @@ const openVisorWindow = ({ origin, instances, launchPage }: WindowOptions, prelo
 type HostWindow = ReturnType<typeof openVisorWindow>;
 
 type HostView = HostWindow['webview'];
-
-const nothing = () => {};
 
 const LEFT_BUTTON = 1n;
 
@@ -361,8 +358,6 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
 
   const capabilities = {
     notifications: false,
-    windowLook: false,
-    frame: false,
     windowControls: true,
     chooseFolder: true,
     popups: true,
@@ -429,9 +424,6 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
     instances: listed.instances,
     adapter: {
       ...interactionAdapter(state, window),
-      placeButtons: nothing,
-      windowLook: () => DEFAULT_WINDOW_LOOK,
-      setWindowLook: nothing,
       open: load,
       openExternal: openLink,
       signInInstance: options.signInInstance,

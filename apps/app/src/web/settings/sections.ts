@@ -564,5 +564,15 @@ export const SECTIONS: readonly Section[] = SECTION_LIST;
 
 export const sectionById = (id: string) => SECTIONS.find((section) => section.id === id);
 
-export const visibleSections = (place: SectionPlace) =>
-  SECTIONS.filter((section) => section.visible?.(place) ?? true);
+export type WebSection = Section & { id: Exclude<SectionId, 'window' | 'mac-permissions'> };
+
+// oxlint-disable-next-line visor/comments -- the Mac app draws the other two itself, in Swift
+export const isWebSection = (section: Section): section is WebSection =>
+  section.id !== 'window' && section.id !== 'mac-permissions';
+
+export type WebPlace = Pick<SectionPlace, 'background' | 'imageGeneration'>;
+
+export const visibleSections = (place: WebPlace) =>
+  SECTIONS.filter(isWebSection).filter(
+    ({ visible }) => visible?.({ windowLook: false, permissions: false, ...place }) ?? true,
+  );

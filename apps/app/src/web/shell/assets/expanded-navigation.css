@@ -47,22 +47,6 @@
     padding-top: 0;
   }
 
-  :root[data-desktop-frame]
-    :is(.diff-overlay-expanded, .pull-panel-frame[data-expanded], .terminal-panel[data-full]):has(
-      .expanded-rail-slot
-    )
-    :is(.diff-heading, .checks-heading, .terminal-heading),
-  :root[data-desktop-frame]
-    .pull-panel-frame[data-expanded]:has(.expanded-rail-slot)
-    .diff-toolbar {
-    padding-left: var(--frame-buttons);
-  }
-
-  :root[data-desktop-frame][data-frame-buttons='rail'] .diff-overlay-expanded .diff-heading {
-    min-height: var(--bar-height);
-    padding-block: 0;
-  }
-
   .artifact-modal:has(.expanded-rail-slot) {
     padding-top: 0;
   }

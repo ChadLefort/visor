@@ -10,7 +10,7 @@ import { useStore } from 'zustand';
 import type { NoticesApp } from '~/server/notices/route';
 import { updateDashboard } from '~/web/data/update-dashboard';
 import { preferences } from '~/web/preferences/store';
-import { desktopBridge, useDesktopBridge } from '~/web/shared/desktop-bridge';
+import { desktopBridge } from '~/web/shared/desktop-bridge';
 
 import { systemNotificationSupport } from './browser-notifications';
 import { keepSubscribed, pushSupport, subscribePush, unsubscribePush } from './push-subscription';
@@ -64,13 +64,10 @@ const enablePreference = async (setError: (error: string) => void) => {
   }
 
   preferences.setState({ notifications: true });
-
-  return true;
 };
 
 export const useNotificationPreference = () => {
   const enabled = useStore(preferences, (state) => state.notifications);
-  const native = Boolean(useDesktopBridge()?.capabilities.notifications);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
 
@@ -80,12 +77,8 @@ export const useNotificationPreference = () => {
     setError('');
     setPending(true);
 
-    return enablePreference(setError)
-      .catch((error: unknown) => {
-        toast.error("Couldn't turn on notifications", { error });
-
-        return false;
-      })
+    await enablePreference(setError)
+      .catch((error: unknown) => toast.error("Couldn't turn on notifications", { error }))
       .finally(() => setPending(false));
   };
 
@@ -113,7 +106,7 @@ export const useNotificationPreference = () => {
     preferences.setState({ notifications: false });
   };
 
-  return { enabled, error, toggle, enable, pending, native };
+  return { enabled, error, toggle, pending };
 };
 
 const api = hc<NoticesApp>('/api');

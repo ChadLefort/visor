@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
 import { expect, test } from 'bun:test';
 
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { LinkSync } from '@visor/shared/link/link';
 import { renderComponent } from '@visor/testing/render.fixture';
 import { toastViews } from '@visor/ui/toasts/toast';
@@ -158,6 +158,70 @@ test("restarting a member's backend names it with its badge in the dialog", asyn
 
   expect(named?.textContent).toBe('Tower');
   expect(named?.querySelector('.instance-badge svg')).not.toBeNull();
+});
+
+test('restarting every backend asks first, skips one out of reach and restarts this one last', async () => {
+  const away = { url: 'https://away.example.com', name: 'Away' };
+  const boots = new Map([macbook, tower].map(({ url }) => [url, 'first']));
+  const restarted: string[] = [];
+
+  const { user } = renderComponent(<LinkSettings />, {
+    handleRequest: async (request) => {
+      const { pathname, searchParams } = new URL(request.url);
+
+      if (pathname === '/api/link') {
+        return Response.json({
+          linked: true,
+          self: macbook.url,
+          master: tower.url,
+          members: [macbook, tower, away],
+          sync: { todos: false, calendar: false },
+        });
+      }
+
+      if (pathname === '/api/link/backends') {
+        const asked = searchParams.get('url');
+
+        return Response.json(
+          [macbook, tower, away]
+            .filter(({ url }) => !asked || url === asked)
+            .map(({ url }) => ({
+              url,
+              ...(boots.has(url) && {
+                backend: { bootId: boots.get(url), available: true, restarting: false },
+              }),
+            })),
+        );
+      }
+
+      if (pathname === '/api/link/restart') {
+        const { url, bootId }: { url: string; bootId: string } = await request.json();
+
+        restarted.push(url);
+        boots.set(url, 'second');
+
+        return Response.json({ bootId, available: true, restarting: true });
+      }
+
+      return undefined;
+    },
+  });
+
+  const restartAll = await screen.findByRole('button', { name: 'Restart all backends' });
+
+  await user.click(restartAll);
+  await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  expect(restarted).toEqual([]);
+
+  await user.click(restartAll);
+
+  const dialog = await screen.findByRole('alertdialog');
+
+  expect(dialog.textContent).toContain('Restart all linked backends?');
+  await user.click(within(dialog).getByRole('button', { name: 'Restart all backends' }));
+  await waitFor(() => expect(restarted).toEqual([tower.url, macbook.url]));
+  await screen.findByText('Skipped: not reachable');
 });
 
 const SUMMARY = { complete: true, title: 'Update successful', detail: '' };

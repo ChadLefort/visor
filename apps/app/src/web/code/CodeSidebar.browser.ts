@@ -70,7 +70,6 @@ test("collapses Code's file tree from the rail, where other views collapse the s
   };
 
   await openSidebar();
-  await page.evaluate(() => document.documentElement.setAttribute('data-desktop-frame', ''));
   await navigate(page, 'Chats', '/chat');
   await expect(toggle).toHaveAttribute('aria-label', 'Collapse sidebar');
 

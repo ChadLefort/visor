@@ -83,7 +83,7 @@ const PLACES: [string, DesktopBrowserBridge | undefined][] = [
     'in an app without a pane',
     fakeDesktopBridge({
       ...OWN_PAGE,
-      capabilities: { notifications: true, windowLook: false, frame: false, pane: false },
+      capabilities: { notifications: true, pane: false },
     }),
   ],
 ];

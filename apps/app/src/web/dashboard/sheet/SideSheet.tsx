@@ -121,27 +121,13 @@ const useSheetOpen = ({ side, title, isOpen, onOpenChange, isMobile }: SheetOpen
   return { shown, from, setOpen, swipeRef, openFromTrigger: () => setFrom(undefined) };
 };
 
-type SheetTriggerProps = Pick<SideSheetProps, 'title' | 'icon'> & {
-  covered: boolean;
-  onOpen: () => void;
-};
+type SheetTriggerProps = Pick<SideSheetProps, 'title' | 'icon'> & { onOpen: () => void };
 
-// Whether the sheet is open or still sliding away after it closed: React Aria draws its overlay
-// until the exit animation ends, so `track` follows the overlay rather than timing it.
-const useCovered = (shown: boolean) => {
-  const [drawn, setDrawn] = useState(false);
-
-  const track = (overlay: HTMLDivElement | null) => setDrawn(overlay !== null);
-
-  return { covered: shown || drawn, track };
-};
-
-const SheetTrigger: FC<SheetTriggerProps> = ({ title, icon, covered, onOpen }) => (
+const SheetTrigger: FC<SheetTriggerProps> = ({ title, icon, onOpen }) => (
   <TooltipTrigger>
     <Button
       className="mobile-sheet-trigger"
       data-sheet-trigger
-      data-covered={covered || undefined}
       aria-label={`Open ${title.toLowerCase()}`}
       onPress={onOpen}
     >
@@ -164,7 +150,6 @@ export const SideSheet: FC<SideSheetProps> = ({
   const sidebarSide = side === 'left' ? 'navigation' : 'details';
   const width = useSidebarWidth(sidebarSide);
   const sheet = useSheetOpen({ side, title, isOpen, onOpenChange, isMobile });
-  const { covered, track } = useCovered(sheet.shown);
 
   if (!isMobile && !availableOnDesktop) return null;
 
@@ -173,14 +158,12 @@ export const SideSheet: FC<SideSheetProps> = ({
       <SheetTrigger
         title={title}
         icon={icon}
-        covered={covered}
         onOpen={() => {
           sheet.openFromTrigger();
           sheet.setOpen(true);
         }}
       />
       <ModalOverlay
-        ref={track}
         className={`side-sheet-overlay side-sheet-overlay-${side}`}
         isDismissable
         isOpen={sheet.shown}

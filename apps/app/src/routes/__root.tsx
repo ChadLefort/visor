@@ -57,7 +57,6 @@ import { useDesktopFrame } from '~/web/shell/useDesktopFrame';
 import { ThemeChoice } from '~/web/themes/apply';
 import { AppKeys } from '~/web/vim/AppKeys';
 import { PageDots } from '~/web/window-dots/PageDots';
-import { useWindowLookSync } from '~/web/window-look/useWindowLook';
 import '~/web/assets/styles/react-aria.css';
 import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
@@ -101,7 +100,6 @@ const RootPage = () => {
   useEffect(registerPwa, []);
   useEffect(markHydrated, []);
   useEffect(animateDetails, []);
-  useWindowLookSync();
 
   const tooltipInset = useDesktopFrame();
   const desktop = Boolean(useDesktopBridge());

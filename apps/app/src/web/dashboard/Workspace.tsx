@@ -86,8 +86,6 @@ export const Workspace = ({ canLogout }: { canLogout: boolean }) => {
   const isMobile = useIsMobile();
   const tiled = useTiled();
 
-  const rail = !isMobile;
-
   useEffect(() => {
     const start = () => {
       void preloadViews();
@@ -104,7 +102,7 @@ export const Workspace = ({ canLogout }: { canLogout: boolean }) => {
 
   return (
     <BulkActions>
-      <ExpandedNavigationProvider enabled={!isMobile} rail={rail}>
+      <ExpandedNavigationProvider enabled={!isMobile}>
         <div
           className={`app-shell${zen ? ' zen-mode' : ''}${view === 'code' && !tiled ? ' code-mode' : ''}`}
           data-tiled={tiled || undefined}

@@ -234,27 +234,13 @@ test('on a phone, Focus shows and focus mode is a full-screen sheet with 16px te
   await expect(page.locator('.markdown-focus .cm-editor')).toHaveCSS('font-size', '16px');
 });
 
-const macWindow = (page: Page, rail: boolean) =>
-  page.evaluate((collapsed) => {
+const seeThroughWindow = (page: Page) =>
+  page.evaluate(() => {
     const root = document.documentElement;
 
-    root.setAttribute('data-desktop-frame', '');
     root.setAttribute('data-window-translucent', '');
     root.style.setProperty('--window-opacity', '40%');
-
-    if (!collapsed) {
-      return;
-    }
-
-    const shell = document.createElement('div');
-    const sidebar = document.createElement('nav');
-
-    document.body.append(shell);
-    shell.append(sidebar);
-    shell.className = 'app-shell';
-    sidebar.className = 'sidebar';
-    sidebar.dataset.collapsed = 'true';
-  }, rail);
+  });
 
 const surfaces = (page: Page) =>
   page.evaluate(() => {
@@ -282,50 +268,37 @@ const surfaces = (page: Page) =>
     };
   });
 
-for (const rail of [false, true]) {
-  test(`in the Mac app's see-through window, focus mode is solid and clears the window's buttons${rail ? ' beside the rail' : ''}`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1288, height: 703 });
-    await macWindow(page, rail);
-    await enterFocus(page);
+test("in the Mac app's see-through window, focus mode is solid, and Exit is as tall as the tabs", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1288, height: 703 });
+  await seeThroughWindow(page);
+  await enterFocus(page);
 
-    for (const view of ['Write', 'Preview']) {
-      await tab(page, view).click();
+  for (const view of ['Write', 'Preview']) {
+    await tab(page, view).click();
 
-      const { root, bar, panel, toolbar } = await surfaces(page);
+    const { root, bar, panel, toolbar } = await surfaces(page);
 
-      expect(root).toBe(255);
-      expect(bar).toBe(255);
-      expect([0, 255]).toContain(panel);
+    expect(root).toBe(255);
+    expect(bar).toBe(255);
+    expect([0, 255]).toContain(panel);
 
-      if (view === 'Write') {
-        expect([0, 255]).toContain(toolbar);
-      }
+    if (view === 'Write') {
+      expect([0, 255]).toContain(toolbar);
     }
+  }
 
-    // The window's buttons: 52px wide at x 20, y 28 by the sidebar's heading, or x 81, y 19 beside
-    // the collapsed rail. The label starts after them, and the bar centres on them.
-    const buttons = rail ? { right: 133, middle: 25 } : { right: 72, middle: 34 };
+  const [write, exit] = await Promise.all(
+    ['.markdown-editor-tabs', '.markdown-editor-focus'].map((selector) =>
+      page.locator(`.markdown-focus ${selector}`).boundingBox(),
+    ),
+  );
 
-    const [label, bar, write, exit] = await Promise.all(
-      [
-        '.markdown-editor-label',
-        '.markdown-editor-bar',
-        '.markdown-editor-tabs',
-        '.markdown-editor-focus',
-      ].map((selector) => page.locator(`.markdown-focus ${selector}`).boundingBox()),
-    );
-
-    expect(label?.x).toBeGreaterThan(buttons.right);
-    expect(Math.abs((bar?.y ?? 0) + (bar?.height ?? 0) / 2 - buttons.middle)).toBeLessThanOrEqual(
-      1,
-    );
-    expect(exit?.height).toBeCloseTo(write?.height ?? 0, 0);
-    expect(exit?.y).toBeCloseTo(write?.y ?? 0, 0);
-    expect(exit?.width).toBeCloseTo(exit?.height ?? 0, 0);
-  });
-}
+  expect(exit?.height).toBeCloseTo(write?.height ?? 0, 0);
+  expect(exit?.y).toBeCloseTo(write?.y ?? 0, 0);
+  expect(exit?.width).toBeCloseTo(exit?.height ?? 0, 0);
+});
 
 test('a host can leave Focus out', async ({ page }) => {
   await expect(focusButton(page)).toBeVisible();

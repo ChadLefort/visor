@@ -1,6 +1,5 @@
 import { randomBytes } from 'node:crypto';
 
-import { DEFAULT_WINDOW_LOOK } from '@visor/shared/appearance/window-look';
 import type { EditorPreferences } from '@visor/shared/code/editor';
 import Electrobun, { BrowserWindow, Screen, Utils } from 'electrobun/main';
 
@@ -96,9 +95,6 @@ const pageInteractions = (
       connectNetwork: requests.connectNetwork,
       setWorking: requests.working,
       setLaunchColors: saveLaunchColors,
-      windowLook: () => DEFAULT_WINDOW_LOOK,
-      setWindowLook: nothing,
-      placeButtons: nothing,
       clearBrowser: nothing,
       chooseFolder: async () => undefined,
       paneHost: async () => undefined,

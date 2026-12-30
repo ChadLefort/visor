@@ -27,6 +27,8 @@ import { createRoot } from 'react-dom/client';
 import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
 import { CommandPalette, openPaletteForTouch } from '~/web/commands/CommandPalette';
 import { ViewGate } from '~/web/dashboard/ViewGate';
+import { CustomizeHomeSearchSchema } from '~/web/home/customize/customize-search';
+import { CustomizeHome } from '~/web/home/customize/CustomizeHome';
 import { KeymapSync } from '~/web/keys/KeymapSync';
 import { useDesktopKeys } from '~/web/keys/useDesktopKeys';
 import { setVimMode } from '~/web/keys/vim-mode.fixture';
@@ -39,11 +41,6 @@ import { useSidebarLayout } from '~/web/shell/useSidebarLayout';
 import { useThemeSync } from '~/web/themes/apply';
 import { LeaderKeys } from '~/web/vim/LeaderKeys';
 import { useVimNavigation } from '~/web/vim/useVimNavigation';
-import { changeWindowLook } from '~/web/window-look/useWindowLook';
-import '~/web/assets/styles/desktop-frame.css';
-
-import { CustomizeHomeSearchSchema } from '~/web/home/customize/customize-search';
-import { CustomizeHome } from '~/web/home/customize/CustomizeHome';
 
 import { ScreensSearchSchema } from './frame/screens-search';
 import { ScreensPage } from './frame/ScreensPage';
@@ -83,8 +80,8 @@ export const settingsQueryClient = () => {
   return client;
 };
 
-export const settingsDesktop = (frame = false) =>
-  fakeDesktopBridge({ capabilities: { notifications: false, windowLook: false, frame } });
+export const settingsDesktop = (windowControls = false) =>
+  fakeDesktopBridge({ capabilities: { notifications: false, windowControls } });
 
 const Workspace = () => {
   const [view] = useDashboardView();
@@ -179,9 +176,9 @@ if (element) {
 
   client.setQueryData<Dashboard>(DASHBOARD_KEY, settingsDashboard);
 
-  const frame = new URLSearchParams(location.search).has('layout');
+  const layout = new URLSearchParams(location.search).has('layout');
 
-  if (frame) {
+  if (layout) {
     const appearance = await fetch('/fixture-appearance').then((response) => response.json());
 
     client.setQueryData<Dashboard>(
@@ -210,10 +207,9 @@ if (element) {
 
   Object.assign(window, {
     setVimMode,
-    changeWindowLook,
     queryClient: client,
     keysFor,
-    visorDesktop: settingsDesktop(frame),
+    visorDesktop: settingsDesktop(layout),
     router,
     openPaletteForTouch,
   });

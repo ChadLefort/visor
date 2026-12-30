@@ -2,8 +2,6 @@
 import { createContext, use, useLayoutEffect, useRef, useState } from 'react';
 import type { Dispatch, FC, SetStateAction } from 'react';
 
-import { useFrameButtons } from './useDesktopFrame';
-
 import './assets/expanded-navigation.css';
 
 type RailTarget = { element: HTMLDivElement; sidebarId?: string; onNavigate: () => void };
@@ -16,13 +14,11 @@ const RailRegistration = createContext<Dispatch<SetStateAction<RailTarget[]>> | 
 
 type ExpandedNavigationProviderProps = {
   enabled: boolean;
-  rail: boolean;
   children: React.ReactNode;
 };
 
 export const ExpandedNavigationProvider: FC<ExpandedNavigationProviderProps> = ({
   enabled,
-  rail,
   children,
 }) => {
   const [targets, setTargets] = useState<RailTarget[]>([]);
@@ -30,23 +26,12 @@ export const ExpandedNavigationProvider: FC<ExpandedNavigationProviderProps> = (
 
   return (
     <RailRegistration value={enabled ? setTargets : undefined}>
-      <RailTargetContext value={enabled ? target : undefined}>
-        <FrameButtons rail={rail} />
-        {children}
-      </RailTargetContext>
+      <RailTargetContext value={enabled ? target : undefined}>{children}</RailTargetContext>
     </RailRegistration>
   );
 };
 
 export const useExpandedRail = () => use(RailTargetContext);
-
-const FrameButtons: FC<{ rail: boolean }> = ({ rail }) => {
-  const target = useExpandedRail();
-
-  useFrameButtons(rail || Boolean(target) ? 'rail' : 'heading');
-
-  return null;
-};
 
 type RailSlotProps = {
   register: Dispatch<SetStateAction<RailTarget[]>>;

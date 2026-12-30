@@ -70,7 +70,7 @@ const desktopApp = () => {
   const dismissed: string[] = [];
 
   window.visorDesktop = fakeDesktopBridge({
-    capabilities: { notifications: true, windowLook: false, frame: true },
+    capabilities: { notifications: true },
     notificationPermission: async () => 'granted',
     notify: (notification) => {
       shown.push(notification);
@@ -159,7 +159,7 @@ test('listens again when the stream went silent while the computer slept', async
 
 test('listens nowhere until macOS allows notifications or the bell is on', async () => {
   window.visorDesktop = fakeDesktopBridge({
-    capabilities: { notifications: true, windowLook: false, frame: true },
+    capabilities: { notifications: true },
     notificationPermission: async () => 'denied',
   });
   await listen();

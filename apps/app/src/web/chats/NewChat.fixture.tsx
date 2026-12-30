@@ -20,7 +20,6 @@ import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 import '@visor/ui/assets/styles/motion.css';
-import '~/web/assets/styles/desktop-frame.css';
 import '~/web/shared/layout/assets/scrollbars.css';
 import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { todo } from '@visor/shared/todos/todo.fixture';

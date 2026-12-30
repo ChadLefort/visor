@@ -29,12 +29,9 @@ const interactions = ({
       activate: () => {},
       open: () => {},
       openExternal: () => {},
-      placeButtons: () => {},
       restartBackend: () => {},
       stopBackend: () => {},
       quit: () => {},
-      windowLook: () => ({ opacity: 1, blur: 0 }),
-      setWindowLook: () => {},
       setLaunchColors: () => {},
       clearBrowser: () => {},
       chooseFolder: async () => undefined,
@@ -55,8 +52,7 @@ const notification = {
   target: { path: '/work/PROJ-123' },
 };
 
-test('macOS permission actions and status checks stay on the trusted local page', async () => {
-  const calls: unknown[] = [];
+test('notification status checks stay on the trusted local page', async () => {
   const scripts: string[] = [];
   let reads = 0;
   let owned = true;
@@ -65,9 +61,6 @@ test('macOS permission actions and status checks stay on the trusted local page'
     isOwnedView: () => owned,
     execute: (script) => scripts.push(script),
     adapter: {
-      macPermission: async (action) => {
-        calls.push(action);
-      },
       notificationPermission: async () => {
         reads += 1;
 
@@ -77,35 +70,19 @@ test('macOS permission actions and status checks stay on the trusted local page'
   });
 
   for (const sender of ['forged', tokens.switching]) {
-    host.receive({ token: sender, kind: 'mac-permission', payload: { id: 1, action: 'reveal' } });
     host.receive({ token: sender, kind: 'permission-status' });
   }
 
-  host.receive({
-    token,
-    kind: 'mac-permission',
-    payload: { id: 1, action: 'open', permission: '/bin/sh' },
-  });
-  expect(calls).toEqual([]);
   expect(reads).toBe(0);
-  host.receive({
-    token,
-    kind: 'mac-permission',
-    payload: { id: 2, action: 'open', permission: 'full-disk' },
-  });
   host.receive({ token, kind: 'permission-status' });
-  await eventually(() => scripts.length === 2);
-  expect(calls).toEqual([{ id: 2, action: 'open', permission: 'full-disk' }]);
-  expect(scripts.some((script) => script.includes('"kind":"mac-permission","id":2'))).toBe(true);
-  expect(
-    scripts.some((script) => script.includes('"kind":"permission-status","permission":"granted"')),
-  ).toBe(true);
+  await eventually(() => scripts.length === 1);
+  expect(scripts[0]).toContain('"kind":"permission-status","permission":"granted"');
   owned = false;
-  host.receive({ token, kind: 'mac-permission', payload: { id: 3, action: 'network' } });
-  expect(calls).toHaveLength(1);
+  host.receive({ token, kind: 'permission-status' });
+  expect(reads).toBe(1);
 });
 
-test('the Mac permission bridge returns action results and read-only notification status', async () => {
+test('the bridge reads the notification status without asking for permission', async () => {
   const messages: unknown[] = [];
 
   const window: {
@@ -116,33 +93,14 @@ test('the Mac permission bridge returns action results and read-only notificatio
   } = { __electrobunSendToHost: (message) => messages.push(message) };
 
   window.top = window;
-  runInNewContext(
-    desktopInteractionPreload(
-      origin,
-      tokens,
-      hostCapabilities({ notifications: true, windowLook: true, frame: true }),
-    ),
-    { window, location: { origin }, self: { origin }, setTimeout, clearTimeout },
-  );
+  runInNewContext(desktopInteractionPreload(origin, tokens, hostCapabilities()), {
+    window,
+    location: { origin },
+    self: { origin },
+    setTimeout,
+    clearTimeout,
+  });
   askedForInstances(messages);
-
-  const action = window.visorDesktop!.macPermission!({ action: 'reveal' });
-
-  expect(messages[0]).toMatchObject({
-    token,
-    kind: 'mac-permission',
-    payload: { id: 1, action: 'reveal' },
-  });
-  window.__durableDesktopReceive!({ kind: 'mac-permission', id: 1 });
-  await action;
-
-  const failed = window.visorDesktop!.macPermission!({
-    action: 'open',
-    permission: 'full-disk',
-  });
-
-  window.__durableDesktopReceive!({ kind: 'mac-permission', id: 2, error: 'Open failed' });
-  await expect(failed).rejects.toThrow('Open failed');
 
   const status = window.visorDesktop!.notificationPermission!();
 
@@ -252,18 +210,11 @@ test('the bridge installs only in the exact top-level origin and signs its messa
     } = { __electrobunSendToHost: (message) => messages.push(message) };
 
     window.top = topFrame ? window : {};
-    runInNewContext(
-      desktopInteractionPreload(
-        origin,
-        tokens,
-        hostCapabilities({ notifications: true, windowLook: true, frame: true }),
-      ),
-      {
-        window,
-        location: { origin: pageOrigin },
-        self: { origin: pageOrigin },
-      },
-    );
+    runInNewContext(desktopInteractionPreload(origin, tokens, hostCapabilities()), {
+      window,
+      location: { origin: pageOrigin },
+      self: { origin: pageOrigin },
+    });
 
     if (pageOrigin !== origin || !topFrame) {
       expect(window.visorDesktop).toBeUndefined();
@@ -304,35 +255,20 @@ test('another instance gets the bridge to switch back, but no notifications', as
   } = { __electrobunSendToHost: (message) => messages.push(message) };
 
   window.top = window;
-  runInNewContext(
-    desktopInteractionPreload(
-      origin,
-      tokens,
-      hostCapabilities({ notifications: true, windowLook: true, frame: true }),
-      instances,
-    ),
-    {
-      window,
-      location: { origin: tower },
-      self: { origin: tower },
-    },
-  );
+  runInNewContext(desktopInteractionPreload(origin, tokens, hostCapabilities(), instances), {
+    window,
+    location: { origin: tower },
+    self: { origin: tower },
+  });
   askedForInstances(messages, tokens.switching);
 
   const bridge = window.visorDesktop;
 
   expect(bridge?.instances.map((instance) => instance.name)).toEqual(['This Mac', 'Tower']);
   expect(bridge?.capabilities.notifications).toBe(false);
-  expect(bridge?.capabilities.frame).toBe(true);
   expect(bridge?.restartBackend).toBeUndefined();
   expect(bridge?.stopBackend).toBeUndefined();
-  expect(bridge?.setWindowLook).toBeUndefined();
   expect(bridge?.setLaunchColors).toBeUndefined();
-
-  // oxlint-disable-next-line visor/comments -- the page of an older linked Visor calls these without checking for them
-  for (const name of ['onMenu', 'setMenuKeys', 'setMenuViews']) {
-    expect(typeof Reflect.get(bridge ?? {}, name)).toBe('function');
-  }
 
   expect(bridge?.notify(notification)).toBe(false);
   expect(await bridge?.requestNotificationPermission()).toBe('unavailable');
@@ -583,37 +519,16 @@ test("the bridge removes Electrobun's history overrides, which drop changes made
   };
 
   window.top = window;
-  runInNewContext(
-    desktopInteractionPreload(
-      origin,
-      tokens,
-      hostCapabilities({ notifications: true, windowLook: true, frame: true }),
-    ),
-    {
-      window,
-      history,
-      document: { addEventListener: () => {} },
-      location: { origin },
-      self: { origin },
-    },
-  );
+  runInNewContext(desktopInteractionPreload(origin, tokens, hostCapabilities()), {
+    window,
+    history,
+    document: { addEventListener: () => {} },
+    location: { origin },
+    self: { origin },
+  });
 
   expect(history.pushState()).toBe('browser');
   expect(history.replaceState()).toBe('browser');
-});
-
-test("any listed instance's page can move the window's buttons, only to known spots", () => {
-  const placed: string[] = [];
-
-  const host = interactions({
-    adapter: { placeButtons: (spot) => placed.push(spot) },
-  });
-
-  host.receive({ token, kind: 'buttons', payload: 'rail' });
-  host.receive({ token: tokens.switching, kind: 'buttons', payload: 'heading' });
-  host.receive({ token, kind: 'buttons', payload: 'elsewhere' });
-  host.receive({ token: 'forged', kind: 'buttons', payload: 'rail' });
-  expect(placed).toEqual(['rail', 'heading']);
 });
 
 test("any listed instance's page can clear its browser panes, and only their partitions", () => {
@@ -631,58 +546,6 @@ test("any listed instance's page can clear its browser panes, and only their par
   expect(cleared).toEqual(['persist:visor-proj-123', 'persist:visor-chat-1']);
 });
 
-test("any listed instance's page learns the window's look, and only this Mac's page changes it", () => {
-  const scripts: string[] = [];
-  const looks: unknown[] = [];
-  let current = { opacity: 1, blur: 0 };
-
-  const host = interactions({
-    execute: (script) => scripts.push(script),
-    adapter: {
-      windowLook: () => current,
-      setWindowLook: (look) => {
-        current = look;
-        looks.push(look);
-      },
-    },
-  });
-
-  host.receive({ token: tokens.switching, kind: 'look-request' });
-  host.receive({ token: tokens.switching, kind: 'look', payload: { opacity: 0.6, blur: 10 } });
-  host.receive({ token, kind: 'look', payload: { opacity: -0.1, blur: 10 } });
-  host.receive({ token, kind: 'look', payload: { opacity: 0.8, blur: 20, extra: true } });
-  host.receive({ token: 'forged', kind: 'look-request' });
-
-  expect(looks).toEqual([{ opacity: 0.8, blur: 20 }]);
-  expect(scripts).toHaveLength(2);
-  expect(scripts[0]).toContain('"look":{"opacity":1,"blur":0}');
-  expect(scripts[1]).toContain('if (window === window.top) window.__durableDesktopReceive');
-  expect(scripts[1]).toContain('"look":{"opacity":0.8,"blur":20}');
-});
-
-test("a window that can't be see-through, like Linux's, offers no window look", () => {
-  const window: {
-    top?: unknown;
-    visorDesktop?: DesktopBrowserBridge;
-    __electrobunSendToHost: (message: unknown) => void;
-  } = { __electrobunSendToHost: () => {} };
-
-  window.top = window;
-  runInNewContext(
-    desktopInteractionPreload(
-      origin,
-      tokens,
-      hostCapabilities({ notifications: true, windowLook: false, frame: false }),
-    ),
-    { window, location: { origin }, self: { origin } },
-  );
-
-  expect(window.visorDesktop?.capabilities.windowLook).toBe(false);
-  expect(window.visorDesktop?.capabilities.frame).toBe(false);
-  expect(window.visorDesktop?.setWindowLook).toBeUndefined();
-  expect(window.visorDesktop?.restartBackend).toBeDefined();
-});
-
 test("an opaque, sandboxed document at this Mac's address, like an artifact, gets no bridge", () => {
   const messages: unknown[] = [];
 
@@ -692,12 +555,9 @@ test("an opaque, sandboxed document at this Mac's address, like an artifact, get
 
   window.top = window;
   runInNewContext(
-    desktopInteractionPreload(
-      origin,
-      tokens,
-      hostCapabilities({ notifications: true, windowLook: true, frame: true }),
-      [{ name: 'Tower', url: 'https://tower.example.com:3443' }],
-    ),
+    desktopInteractionPreload(origin, tokens, hostCapabilities(), [
+      { name: 'Tower', url: 'https://tower.example.com:3443' },
+    ]),
     {
       window,
       location: { origin, href: `${origin}/api/tickets/PROJ-1/artifacts/report` },
@@ -721,11 +581,7 @@ test("only this Mac's page can ask to restart or stop its backend", () => {
 
   window.top = window;
   runInNewContext(
-    desktopInteractionPreload(
-      origin,
-      tokens,
-      hostCapabilities({ notifications: false, windowLook: true, frame: true }),
-    ),
+    desktopInteractionPreload(origin, tokens, hostCapabilities({ notifications: false })),
     {
       window,
       location: { origin },
@@ -824,19 +680,12 @@ test('links to other sites go to the host, from a click or window.open, and Viso
   };
 
   window.top = window;
-  runInNewContext(
-    desktopInteractionPreload(
-      origin,
-      tokens,
-      hostCapabilities({ notifications: true, windowLook: true, frame: true }),
-    ),
-    {
-      window,
-      URL,
-      location: { origin, href: `${origin}/chats` },
-      self: { origin },
-    },
-  );
+  runInNewContext(desktopInteractionPreload(origin, tokens, hostCapabilities()), {
+    window,
+    URL,
+    location: { origin, href: `${origin}/chats` },
+    self: { origin },
+  });
   askedForInstances(messages);
 
   const click = (href: string, button = 0) => {
@@ -953,12 +802,11 @@ test('a click that asks for a new window goes to an app that never hears of thos
   expect(mac.messages).toEqual([]);
 });
 
-test('an app with notifications and a title bar of its own says whether it may show them', () => {
-  const { bridge, messages } = bridgeFor(hostCapabilities({ frame: false }));
+test('an app with notifications says whether it may show them', () => {
+  const { bridge, messages } = bridgeFor(hostCapabilities());
 
   void bridge?.notificationPermission?.();
   expect(messages).toEqual([{ token, kind: 'permission-status', payload: undefined }]);
-  expect(bridge?.macPermission).toBeUndefined();
   expect(bridgeFor(hostCapabilities({ notifications: false })).bridge?.notificationPermission).toBe(
     undefined,
   );
@@ -1081,12 +929,9 @@ test("this Mac's place in the link reaches only the instance page that asked for
   window.top = window;
   window.__electrobunSendToHost = (message: unknown) => host.receive(message);
   runInContext(
-    desktopInteractionPreload(
-      origin,
-      tokens,
-      hostCapabilities({ notifications: false, windowLook: false, frame: true }),
-      [{ name: 'Tower', url: tower }],
-    ),
+    desktopInteractionPreload(origin, tokens, hostCapabilities({ notifications: false }), [
+      { name: 'Tower', url: tower },
+    ]),
     page,
   );
 
@@ -1127,14 +972,11 @@ test("this Mac's own page has no pane host to ask for", () => {
   };
 
   window.top = window;
-  runInNewContext(
-    desktopInteractionPreload(
-      origin,
-      tokens,
-      hostCapabilities({ notifications: true, windowLook: true, frame: true }),
-    ),
-    { window, location: { origin }, self: { origin } },
-  );
+  runInNewContext(desktopInteractionPreload(origin, tokens, hostCapabilities()), {
+    window,
+    location: { origin },
+    self: { origin },
+  });
   expect(window.visorDesktop?.paneHost).toBeUndefined();
 });
 
@@ -1196,12 +1038,9 @@ test("the page follows the instances the host lists now, and the host's own list
   window.top = window;
   window.__electrobunSendToHost = (message: unknown) => host.receive(message);
   runInContext(
-    desktopInteractionPreload(
-      origin,
-      tokens,
-      hostCapabilities({ notifications: false, windowLook: false, frame: true }),
-      [{ name: 'This Mac', url: origin }],
-    ),
+    desktopInteractionPreload(origin, tokens, hostCapabilities({ notifications: false }), [
+      { name: 'This Mac', url: origin },
+    ]),
     page,
   );
 

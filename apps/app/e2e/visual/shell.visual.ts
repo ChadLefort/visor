@@ -8,7 +8,6 @@ import {
   capture,
   captureDialog,
   capturePart,
-  chatPath,
   expect,
   homeSettled,
   inEachTheme,
@@ -89,14 +88,14 @@ test('an error state', async ({ page }) => {
 
 const WHEATLEY = 'https://wheatley.aperture.example';
 
-test.describe('in the Mac app', () => {
+test.describe('in the desktop app', () => {
   test.beforeEach(({ page }) =>
     page.addInitScript((WHEATLEY) => {
       const none = () => () => {};
 
       Object.assign(window, {
         visorDesktop: {
-          capabilities: { notifications: false, windowLook: false, frame: true },
+          capabilities: { notifications: false },
           instances: [
             { name: 'Chell’s Mac', url: location.origin, color: 'teal' },
             { name: 'Wheatley', url: WHEATLEY, color: 'blue' },
@@ -106,26 +105,11 @@ test.describe('in the Mac app', () => {
           dismissNotification: () => {},
           requestNotificationPermission: async () => 'unavailable',
           onNavigate: none,
-          placeButtons: () => {},
-          requestWindowLook: () => {},
-          onWindowLook: none,
           clearBrowser: () => {},
         } satisfies DesktopBrowserBridge,
       });
     }, WHEATLEY),
   );
-
-  test('Home', async ({ page }) => {
-    await openHome(page);
-    await expect(page.locator('html[data-desktop-frame]')).toBeAttached();
-    await capture(page, 'one-dark-desktop-home.png');
-  });
-
-  test('a chat', async ({ page }) => {
-    await visit(page, await chatPath(page.request, 'Draft a short changelog entry for this week.'));
-    await expect(page.locator('html[data-desktop-frame]')).toBeAttached();
-    await capture(page, 'one-dark-desktop-chat.png');
-  });
 
   test('the instance switcher', async ({ page }) => {
     await page.route('**/api/instances/status*', (route) =>
