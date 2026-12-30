@@ -77,10 +77,9 @@ test('keeps a project folded for the next window, with the open chat still there
 });
 
 test('moves a chat down in its project, and back when Visor refuses', async () => {
-  const { press, posted, rowOf, until, refusePath, frame } = await open();
-  const above = async () => (await rowOf('Paint the door')) < (await rowOf('Hang the door'));
+  const { press, posted, rowOf, until, refusePath } = await open();
 
-  expect(await above()).toBe(true);
+  expect(await rowOf('Paint the door')).toBeLessThan(await rowOf('Hang the door'));
   refusePath('/api/sections/move', 'Not now.');
   await press('G');
   await press('K');
@@ -90,8 +89,7 @@ test('moves a chat down in its project, and back when Visor refuses', async () =
     place: 'before',
   });
   await until((shown) => shown.includes('Not now.'));
-  await frame();
-  expect(await above()).toBe(true);
+  await until((shown) => shown.indexOf('Paint the door') < shown.indexOf('Hang the door'));
 });
 
 test('offers Move up and Move down where there is room, and saves a pin among the pins', async () => {
