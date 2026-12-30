@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { icons } from '@visor/cli-shared/theme/icons';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
@@ -10,18 +10,12 @@ import { chatTicket, conversationFixture, dashboardFixture } from '../backend/co
 
 const SentSchema = z.object({ requestId: z.string() });
 
-let chat: Awaited<ReturnType<typeof openChat>> | undefined;
-
-afterEach(async () => {
-  await chat?.close();
-  chat = undefined;
-});
-
 const open = async (changes: Partial<ConversationSnapshot> = {}, vim = true) => {
-  chat = await openChat(conversationFixture(changes), undefined, {
+  const chat = await openChat(conversationFixture(changes), undefined, {
     ...dashboardFixture(),
     vim,
   });
+
   await chat.sees('Fix the login redirect');
 
   return chat;

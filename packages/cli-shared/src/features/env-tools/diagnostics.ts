@@ -57,21 +57,12 @@ const checkTool = (tool: string, cwd: string, path: string): DiagnosticCheck =>
 const getBranchMatch = (branchLine: string) =>
   branchLine.match(/^## (.+?)(?:\.\.\.|$)/)?.[1] ?? 'unknown';
 
-const getAheadCount = (branchLine: string) => {
-  const match = branchLine.match(/ahead (\d+)/);
-
-  return match ? Number.parseInt(match[1], 10) : 0;
-};
-
-const getBehindCount = (branchLine: string) => {
-  const match = branchLine.match(/behind (\d+)/);
-
-  return match ? Number.parseInt(match[1], 10) : 0;
-};
+const countOf = (branchLine: string, side: 'ahead' | 'behind') =>
+  Number(branchLine.match(new RegExp(`${side} (\\d+)`))?.[1] ?? 0);
 
 const buildGitDetail = (branchLine: string, dirtyCount: number) => {
-  const ahead = getAheadCount(branchLine);
-  const behind = getBehindCount(branchLine);
+  const ahead = countOf(branchLine, 'ahead');
+  const behind = countOf(branchLine, 'behind');
   const parts = [getBranchMatch(branchLine)];
 
   if (dirtyCount > 0) parts.push(`${dirtyCount} uncommitted`);

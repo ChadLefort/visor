@@ -1,8 +1,5 @@
 import { isUsageCurrency, usageShare } from '@visor/shared/models/provider-usage';
-import type {
-  ProviderUsageLimitAmount,
-  ProviderUsageLimitKind,
-} from '@visor/shared/models/provider-usage';
+import type { ProviderUsageLimitAmount } from '@visor/shared/models/provider-usage';
 import { z } from 'zod';
 
 import { accountNameOf, claudeCodeAccountName } from '../auth/account-name';
@@ -37,20 +34,6 @@ const BUCKETS: { key: string; label: string; windowMinutes?: number }[] = [
   { key: 'rolling', label: 'Rolling limit' },
   { key: 'extra_usage', label: 'Extra usage' },
 ];
-
-const WEEKLY = BUCKETS.findIndex(({ key }) => key === 'seven_day');
-
-type AnthropicBucket = {
-  key: string;
-  label: string;
-  kind: ProviderUsageLimitKind;
-  model?: string;
-  windowMinutes?: number;
-  order: number;
-  pct: number | null;
-  resetsAt: string | null;
-  amount?: ProviderUsageLimitAmount;
-};
 
 const AmountSchema = z.number().nonnegative().optional().catch(undefined);
 
@@ -123,70 +106,60 @@ const ApiErrorSchema = z
 
 const getAnthropicApiError = (error: unknown) => (error ? ApiErrorSchema.parse(error) : null);
 
-const extractAnthropicBuckets = (data: Record<string, unknown>) => {
-  const buckets: AnthropicBucket[] = [];
+const bucketLimits = (
+  data: Record<string, unknown>,
+  { key, label, windowMinutes }: (typeof BUCKETS)[number],
+): UsageLimit[] => {
+  const parsed = BucketSchema.safeParse(data[key]);
 
-  for (const [order, { key, label, windowMinutes }] of BUCKETS.entries()) {
-    const parsed = BucketSchema.safeParse(data[key]);
+  if (!parsed.success) return [];
 
-    if (!parsed.success) continue;
+  const bucket = parsed.data;
+  const extra = key === 'extra_usage';
 
-    const bucket = parsed.data;
+  // Extra usage is monthly paid credits, reported even while it is switched off.
+  if (extra && !bucket.is_enabled) return [];
 
-    const extra = key === 'extra_usage';
+  const amount = extra ? extraUsageAmount(bucket) : undefined;
+  const percentage = bucket.utilization ?? amountShare(amount);
 
-    // Extra usage is monthly paid credits, reported even while it is switched off.
-    if (extra && !bucket.is_enabled) continue;
+  if (percentage === null && !amount) return [];
 
-    const amount = extra ? extraUsageAmount(bucket) : undefined;
-    const pct = bucket.utilization ?? amountShare(amount);
-
-    if (pct === null && !amount) continue;
-
-    buckets.push({
-      key,
+  return [
+    {
       label,
       kind: extra ? 'extra' : 'window',
       ...(windowMinutes ? { windowMinutes } : {}),
-      order,
-      pct,
-      resetsAt: bucket.resets_at,
+      percentage: percentage === null ? null : usageShare(percentage),
+      ...resetOf(bucket.resets_at),
       ...(amount ? { amount } : {}),
-    });
-  }
-
-  return buckets;
+    },
+  ];
 };
 
 const MODEL_NAME = /^[A-Za-z0-9][A-Za-z0-9 .-]{0,30}$/;
 
-const extractScopedBuckets = (limits: unknown[]) =>
-  limits.flatMap((value): AnthropicBucket[] => {
-    const parsed = ScopedLimitSchema.safeParse(value);
+const modelLimits = (limits: unknown[]) =>
+  limits
+    .flatMap((value) => {
+      const parsed = ScopedLimitSchema.safeParse(value);
 
-    if (!parsed.success) return [];
+      if (!parsed.success) return [];
 
-    const entry = parsed.data;
-    const model = entry.scope.model.display_name.trim();
+      const { percent, resets_at, scope } = parsed.data;
+      const model = scope.model.display_name.trim();
 
-    if (!MODEL_NAME.test(model)) return [];
-
-    return [
-      {
-        key: `seven_day ${model}`,
-        label: `${model} Weekly limit`,
-        kind: 'model',
-        model,
-        windowMinutes: 10_080,
-        order: WEEKLY + 0.5,
-        pct: entry.percent,
-        resetsAt: entry.resets_at,
-      },
-    ];
-  });
-
-const sortAnthropicBuckets = (buckets: AnthropicBucket[]) =>
-  buckets.toSorted((left, right) => left.order - right.order || left.key.localeCompare(right.key));
+      return MODEL_NAME.test(model) ? [{ model, percent, resets_at }] : [];
+    })
+    .toSorted((left, right) => left.model.localeCompare(right.model))
+    .map(({ model, percent, resets_at }): UsageLimit => ({
+      label: `${model} Weekly limit`,
+      kind: 'model',
+      model,
+      windowMinutes: 10_080,
+      percentage: usageShare(percent),
+      ...resetOf(resets_at),
+    }));
 
 type AnthropicUsage = ProviderResult & { unauthorized?: true };
 
@@ -248,28 +221,17 @@ const fetchAnthropicUsage = async (
       return createAnthropicError(apiError);
     }
 
-    const buckets = [...extractAnthropicBuckets(data), ...extractScopedBuckets(data.limits)];
+    const limits = BUCKETS.flatMap((bucket) => [
+      ...bucketLimits(data, bucket),
+      ...(bucket.key === 'seven_day' ? modelLimits(data.limits) : []),
+    ]);
 
-    if (buckets.length === 0) {
-      return {
-        ...STATIC_USAGE_PROVIDERS.anthropic,
-        status: 'success',
-        detail: 'Active',
-        limits: [],
-      };
-    }
-
-    const limits: UsageLimit[] = sortAnthropicBuckets(buckets).map((bucket) => ({
-      label: bucket.label,
-      kind: bucket.kind,
-      ...(bucket.model ? { model: bucket.model } : {}),
-      ...(bucket.windowMinutes ? { windowMinutes: bucket.windowMinutes } : {}),
-      percentage: bucket.pct === null ? null : usageShare(bucket.pct),
-      ...resetOf(bucket.resetsAt),
-      ...(bucket.amount ? { amount: bucket.amount } : {}),
-    }));
-
-    return { ...STATIC_USAGE_PROVIDERS.anthropic, status: 'success', limits };
+    return {
+      ...STATIC_USAGE_PROVIDERS.anthropic,
+      status: 'success',
+      ...(limits.length ? {} : { detail: 'Active' }),
+      limits,
+    };
   } catch (error) {
     const timedOut = error instanceof Error && /timeout|abort/i.test(error.name);
 

@@ -1,7 +1,6 @@
 import { TextAttributes } from '@opentui/core';
 import { ShellLine } from '@visor/cli-shared/code/ShellLine';
 import { Line } from '@visor/cli-shared/components/Line';
-import { press } from '@visor/cli-shared/components/press';
 import { Spin } from '@visor/cli-shared/components/Spin';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import type { CliColor } from '@visor/cli-shared/theme/colors';
@@ -14,6 +13,7 @@ import type { ToolCall } from '@visor/shared/transcript/tool-batches';
 import { toolPresentation } from '@visor/shared/transcript/tool-presentation';
 import type { ToolPresentation } from '@visor/shared/transcript/tool-presentation';
 
+import { PressRow } from '../window/PressRow';
 import { ToolBody } from './ToolBody';
 
 const TOOL_LOOKS: Record<NonNullable<ToolMetadata['icon']>, [icon: string, color: CliColor]> = {
@@ -122,12 +122,7 @@ export const ToolRow = (props: ToolRowProps) => {
 
   return (
     <box flexDirection="column" marginLeft={nested ? 3 : 0}>
-      <box
-        flexDirection="row"
-        justifyContent="space-between"
-        backgroundColor={selected ? hex.focusBg : undefined}
-        onMouseUp={press(onPress)}
-      >
+      <PressRow selected={selected} onPress={onPress}>
         <Line>
           {running ? (
             <Spin color={hex.info} />
@@ -141,7 +136,7 @@ export const ToolRow = (props: ToolRowProps) => {
           </span>
         </Line>
         <RowEnd presentation={presentation} failed={failed} open={open} />
-      </box>
+      </PressRow>
       {open && <ToolBody {...{ message, presentation, running, onFull }} />}
     </box>
   );
@@ -154,12 +149,7 @@ export const BatchRow = ({ calls, summary, working, open, selected, onPress }: B
   const failed = calls.filter(({ message, liveTool }) => message.error && !liveTool).length;
 
   return (
-    <box
-      flexDirection="row"
-      justifyContent="space-between"
-      backgroundColor={selected ? hex.focusBg : undefined}
-      onMouseUp={press(onPress)}
-    >
+    <PressRow selected={selected} onPress={onPress}>
       <Line fg={selected ? hex.primary : hex.secondary}>
         {working ? <Spin color={hex.info} /> : <span fg={hex.muted}>{icons.checklist}</span>}
         {`  ${working ? workingSummary(calls) : summary}`}
@@ -168,6 +158,6 @@ export const BatchRow = ({ calls, summary, working, open, selected, onPress }: B
         {failed > 0 && <span fg={hex.error}>{` ${failed} failed`}</span>}
         {open ? ' ▾' : ' ▸'}
       </text>
-    </box>
+    </PressRow>
   );
 };

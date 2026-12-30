@@ -1,10 +1,10 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { GIT_ROUTES } from '@visor/shared/git/git';
 import fixtures from '@visor/shared/git/git.fixtures.json';
 
 import { conversationFixture } from '../backend/conversation.fixture';
-import { gitChat } from './git-chat.fixture';
+import { openGitChat } from './git-chat.fixture';
 
 const ACTION = GIT_ROUTES.action.path;
 const PREVIEW = GIT_ROUTES.preview.path;
@@ -28,17 +28,13 @@ const PUSH = {
   alternatives: [],
 };
 
-const { open, close } = gitChat();
-
-afterEach(close);
-
 const staging = (kind: 'stage' | 'unstage', ...paths: string[]) => ({
   action: { kind, selection: { paths } },
   override: false,
 });
 
 test('stages the chosen file by key, unstages one by click, and stages all at once', async () => {
-  const { press, click, sees, postedAll } = await open();
+  const { press, click, sees, postedAll } = await openGitChat();
 
   await sees('↑1 ↓1');
   await sees('Unstaged 2');
@@ -58,7 +54,7 @@ test('stages the chosen file by key, unstages one by click, and stages all at on
 });
 
 test('a discard says what it loses, starts on Cancel, and sends the token once chosen', async () => {
-  const { press, enter, click, sees, gone, postedAll } = await open({
+  const { press, enter, click, sees, gone, postedAll } = await openGitChat({
     [PREVIEW]: DISCARD,
     '/api/tickets/chat-1/diff': fixtures.compare.answer,
   });
@@ -91,7 +87,7 @@ test('a discard says what it loses, starts on Cancel, and sends the token once c
 });
 
 test('a push shows what goes up, starts on Cancel, and sends it once confirmed', async () => {
-  const { press, enter, click, sees, gone, postedAll } = await open({ [PREVIEW]: PUSH });
+  const { press, enter, click, sees, gone, postedAll } = await openGitChat({ [PREVIEW]: PUSH });
 
   await press('P', { shift: true });
   await sees('0f98b1f Greet test subjects by name');
@@ -119,7 +115,7 @@ test('a new file is only discarded once chosen, though Git loses nothing it knew
     alternatives: [],
   };
 
-  const { press, enter, sees, gone, postedAll } = await open({
+  const { press, enter, sees, gone, postedAll } = await openGitChat({
     [PREVIEW]: () => promise,
   });
 
@@ -138,7 +134,9 @@ test('a new file is only discarded once chosen, though Git loses nothing it knew
 });
 
 test('a pull whose branches diverged offers a rebase, which is previewed in turn', async () => {
-  const { press, click, sees, postedAll } = await open({ [PREVIEW]: fixtures.previews.pull });
+  const { press, click, sees, postedAll } = await openGitChat({
+    [PREVIEW]: fixtures.previews.pull,
+  });
 
   await press('p');
   await sees('both moved on: 1 commit here');
@@ -150,7 +148,7 @@ test('a pull whose branches diverged offers a rebase, which is previewed in turn
 });
 
 test('a checkout that moved on offers a retry, which previews it again', async () => {
-  const { press, click, sees, posted, postedAll } = await open({
+  const { press, click, sees, posted, postedAll } = await openGitChat({
     [PREVIEW]: PUSH,
     [ACTION]: {
       outcome: 'refused',
@@ -170,7 +168,7 @@ test('a checkout that moved on offers a retry, which previews it again', async (
 });
 
 test('an action that needs a preview first shows it', async () => {
-  const { press, sees, postedAll } = await open({
+  const { press, sees, postedAll } = await openGitChat({
     [PREVIEW]: DISCARD,
     [ACTION]: { outcome: 'refused', reason: 'confirm', message: 'Preview it first: index.html.' },
   });
@@ -181,7 +179,7 @@ test('an action that needs a preview first shows it', async () => {
 });
 
 test('keeps the message a hook refused, and shows what the hook said', async () => {
-  const { press, enter, type, click, sees, gone, posted } = await open({
+  const { press, enter, type, click, sees, gone, posted } = await openGitChat({
     [ACTION]: { ...fixtures.results.failed, output: 'Lint found 2 problems\nMissing semicolon' },
   });
 
@@ -206,7 +204,7 @@ test('keeps the message a hook refused, and shows what the hook said', async () 
 });
 
 test('commits the message it generated, clears it, and undoes the commit', async () => {
-  const { press, enter, sees, posted } = await open({
+  const { press, enter, sees, posted } = await openGitChat({
     [GIT_ROUTES.commitMessage.path]: { message: 'Greet people by name', truncated: false },
     [ACTION]: fixtures.results.done,
     [GIT_ROUTES.undo.path]: { outcome: 'done', message: 'Undid it.' },
@@ -229,7 +227,7 @@ test('commits the message it generated, clears it, and undoes the commit', async
 });
 
 test('says when Visor is working in the checkout, and runs anyway only when told to', async () => {
-  const { press, enter, click, sees, gone, postedAll } = await open(
+  const { press, enter, click, sees, gone, postedAll } = await openGitChat(
     { [ACTION]: fixtures.results.refused },
     { agents: ['TEST-431'] },
   );
@@ -251,7 +249,7 @@ test('says when Visor is working in the checkout, and runs anyway only when told
 });
 
 test('a rebase stopped on conflicts can be handed to Visor or aborted, but not continued', async () => {
-  const { press, sees, posted, frame } = await open(
+  const { press, sees, posted, frame } = await openGitChat(
     {
       [PREVIEW]: {
         ...DISCARD,
@@ -274,7 +272,7 @@ test('a rebase stopped on conflicts can be handed to Visor or aborted, but not c
 });
 
 test('a rebase with its conflicts resolved continues', async () => {
-  const { click, posted } = await open(
+  const { click, posted } = await openGitChat(
     {},
     { operation: { kind: 'rebase', onto: 'main', conflicts: [] } },
   );
@@ -284,7 +282,7 @@ test('a rebase with its conflicts resolved continues', async () => {
 });
 
 test('compares against main or a commit, where nothing can be staged', async () => {
-  const { press, click, searchFor, enter, sees, gone, frame } = await open({
+  const { press, click, searchFor, enter, sees, gone, frame } = await openGitChat({
     [`${GRAPH}&query=0f98b1f`]: {
       ...fixtures.graph,
       search: { total: 1, matches: [{ id: fixtures.status.head, row: 3 }] },
@@ -317,7 +315,7 @@ test('compares against main or a commit, where nothing can be staged', async () 
 test('a commit in History opens what that commit changed', async () => {
   const [first] = fixtures.commit.files;
 
-  const { click, sees } = await open({
+  const { click, sees } = await openGitChat({
     [GIT_ROUTES.commit.path]: fixtures.commit,
     [GIT_ROUTES.commitFile.path]: fixtures.file,
   });
@@ -329,7 +327,7 @@ test('a commit in History opens what that commit changed', async () => {
 });
 
 test('ticked files are staged and discarded together', async () => {
-  const { press, sees, gone, postedAll, posted } = await open({ [PREVIEW]: DISCARD });
+  const { press, sees, gone, postedAll, posted } = await openGitChat({ [PREVIEW]: DISCARD });
 
   await press('j');
   await sees('x Discard');
@@ -353,7 +351,7 @@ test('ticked files are staged and discarded together', async () => {
 });
 
 test('picks the model that writes commit messages, and saves it', async () => {
-  const { press, searchFor, sees, gone, enter, posted } = await open({
+  const { press, searchFor, sees, gone, enter, posted } = await openGitChat({
     '/api/settings': { revision: 4, settings: { theme: 'one-dark' } },
     '/api/models/available': {
       models: [conversationFixture().agent.model],
@@ -384,7 +382,7 @@ test('picks the model that writes commit messages, and saves it', async () => {
 test('the message is locked while it commits, and what is typed meanwhile runs nothing', async () => {
   const { promise, resolve: finish } = Promise.withResolvers<object>();
 
-  const { press, enter, type, sees, frame, postedAll } = await open({
+  const { press, enter, type, sees, frame, postedAll } = await openGitChat({
     [ACTION]: () => promise,
   });
 
@@ -406,7 +404,7 @@ test('the message is locked while it commits, and what is typed meanwhile runs n
 });
 
 test('the message is locked while one is generated, until that is stopped', async () => {
-  const { press, type, sees, gone, frame } = await open({
+  const { press, type, sees, gone, frame } = await openGitChat({
     [GIT_ROUTES.commitMessage.path]: () => new Promise(() => {}),
   });
 
@@ -430,7 +428,7 @@ test('an undo that was refused can be tried again, also after staging a file', a
 
   const results = [fixtures.results.done, { outcome: 'done', message: 'Staged index.html.' }];
 
-  const { press, enter, type, sees, gone, postedAll } = await open({
+  const { press, enter, type, sees, gone, postedAll } = await openGitChat({
     [ACTION]: () => results.shift(),
     [GIT_ROUTES.undo.path]: () => answers.shift(),
   });
@@ -457,7 +455,7 @@ test('an undo that was refused can be tried again, also after staging a file', a
 test('every action refused while Visor works is named, and all of them run anyway', async () => {
   const answers: ((result: object) => void)[] = [];
 
-  const { press, click, sees, postedAll } = await open({
+  const { press, click, sees, postedAll } = await openGitChat({
     [ACTION]: () =>
       new Promise((resolve) => {
         answers.push(resolve);
@@ -489,7 +487,7 @@ test('every action refused while Visor works is named, and all of them run anywa
 test('a commit that finishes while you are in a pop-up leaves you there', async () => {
   const { promise, resolve: finish } = Promise.withResolvers<object>();
 
-  const { press, enter, searchFor, type, sees, frame, postedAll } = await open({
+  const { press, enter, searchFor, type, sees, frame, postedAll } = await openGitChat({
     [ACTION]: () => promise,
   });
 
@@ -511,7 +509,7 @@ test('a commit that finishes while you are in a pop-up leaves you there', async 
 });
 
 test('History offers the actions of the commit with the cursor before one is chosen', async () => {
-  const { click, sees } = await open();
+  const { click, sees } = await openGitChat();
 
   await click('History');
   await sees('r Actions');
@@ -519,7 +517,7 @@ test('History offers the actions of the commit with the cursor before one is cho
   await sees('Copy SHA');
 });
 
-type GitChat = Awaited<ReturnType<typeof open>>;
+type GitChat = Awaited<ReturnType<typeof openGitChat>>;
 
 const leaveChat = async ({ press, enter, searchFor, sees }: GitChat) => {
   await press('p', { ctrl: true });
@@ -542,7 +540,7 @@ const comeBack = async ({ press, click, searchFor, sees }: GitChat) => {
 test('a commit still running when you come back keeps its message locked', async () => {
   const { promise, resolve: finish } = Promise.withResolvers<object>();
 
-  const chat = await open({
+  const chat = await openGitChat({
     [ACTION]: () => promise,
   });
 
@@ -568,7 +566,7 @@ test('a commit that finishes while you are away names its chat, and can be undon
   const commit = Promise.withResolvers<object>();
   const undo = Promise.withResolvers<object>();
 
-  const chat = await open({
+  const chat = await openGitChat({
     [ACTION]: () => commit.promise,
     [GIT_ROUTES.undo.path]: () => undo.promise,
   });
@@ -610,7 +608,7 @@ test('a chat in a VM brings its commits back, and says which branch they are on'
     desktop: false,
   };
 
-  const { press, click, sees, posted } = await open(
+  const { press, click, sees, posted } = await openGitChat(
     {
       '/api/tools': { vm: true },
       '/api/vms': [vm],

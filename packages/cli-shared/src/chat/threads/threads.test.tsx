@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -8,17 +8,8 @@ import type { AgentComment } from '@visor/shared/chats/ticket';
 import { chatTicket, conversationFixture, dashboardFixture } from '../backend/conversation.fixture';
 import { openDiffChat } from '../review/diff-chat.fixture';
 
-let chat: Awaited<ReturnType<typeof openDiffChat>> | undefined;
-
-afterEach(async () => {
-  await chat?.close();
-  chat = undefined;
-});
-
 const open = async (options?: Parameters<typeof openDiffChat>[0]) => {
-  chat = await openDiffChat(options);
-
-  return chat;
+  return openDiffChat(options);
 };
 
 const EDITOR = 'What should change here?';

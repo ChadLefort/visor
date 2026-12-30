@@ -1,9 +1,9 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { GIT_ROUTES } from '@visor/shared/git/git';
 import fixtures from '@visor/shared/git/git.fixtures.json';
 
-import { gitChat } from '../git/git-chat.fixture';
+import { openGitChat } from '../git/git-chat.fixture';
 
 const ACTION = GIT_ROUTES.action.path;
 const PREVIEW = GIT_ROUTES.preview.path;
@@ -21,12 +21,8 @@ const RESET = {
   alternatives: [],
 };
 
-const { open, close } = gitChat();
-
-afterEach(close);
-
 const openHistory = async (answers: Record<string, unknown> = {}) => {
-  const chat = await open(answers);
+  const chat = await openGitChat(answers);
 
   await chat.click('History');
   await chat.sees('99ecd36');

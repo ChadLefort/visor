@@ -6,8 +6,6 @@ import { CodeHighlightSchema, MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/hi
 import type { CodeHighlight } from '@visor/shared/code/highlight';
 import { editorApiPath } from '@visor/shared/code/paths';
 
-const BITS = { italic: 1, bold: 2, underline: 4 };
-
 const FENCE_LANGUAGES: Record<string, string> = {
   typescriptreact: 'tsx',
   javascriptreact: 'jsx',
@@ -43,11 +41,11 @@ const codeSpans = (text: string, { colors, lines }: Pick<CodeHighlight, 'colors'
   return spans;
 };
 
-export const isItalic = (style: number) => (style & BITS.italic) !== 0;
-
-export const isBold = (style: number) => (style & BITS.bold) !== 0;
-
-export const isUnderlined = (style: number) => (style & BITS.underline) !== 0;
+export const fontStyle = (bits: number) => ({
+  italic: (bits & 1) !== 0,
+  bold: (bits & 2) !== 0,
+  underline: (bits & 4) !== 0,
+});
 
 export type CodeKind = 'path' | 'language';
 
@@ -73,12 +71,7 @@ export const codeStyle = (style: SyntaxStyle, { color, style: bits }: CodeSpan) 
   const name = `${color}/${bits}`;
 
   if (!style.getStyle(name)) {
-    style.registerStyle(name, {
-      fg: color,
-      italic: isItalic(bits),
-      bold: isBold(bits),
-      underline: isUnderlined(bits),
-    });
+    style.registerStyle(name, { fg: color, ...fontStyle(bits) });
   }
 
   return name;

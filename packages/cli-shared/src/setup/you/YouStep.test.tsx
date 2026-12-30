@@ -1,25 +1,11 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { AUTH_ENDPOINTS } from '@visor/shared/auth/auth';
 
 import { openSetup } from '../frame/setup-driver.fixture';
 
-const cleanups: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const cleanup of cleanups.splice(0)) await cleanup();
-});
-
-const open = async (...given: Parameters<typeof openSetup>) => {
-  const page = await openSetup(...given);
-
-  cleanups.push(page.leave);
-
-  return page;
-};
-
 test('offers the name Git has and saves it with the step', async () => {
-  const page = await open({ setup: { gitName: async () => 'Chell Johnson' } });
+  const page = await openSetup({ setup: { gitName: async () => 'Chell Johnson' } });
 
   await page.sees('Chell Johnson  From Git');
   expect(page.sentTo(AUTH_ENDPOINTS.profile)).toEqual([]);
@@ -29,7 +15,7 @@ test('offers the name Git has and saves it with the step', async () => {
 });
 
 test('takes another name, and not an empty one', async () => {
-  const page = await open();
+  const page = await openSetup();
 
   await page.sees('Step 1 of 8');
   await page.click('chell');
@@ -47,7 +33,7 @@ test('takes another name, and not an empty one', async () => {
 test('offers a font with icons first, and only until the terminal has one', async () => {
   let taken = 0;
 
-  const page = await open({
+  const page = await openSetup({
     setup: {
       font: {
         lacksIcons: async () => true,
@@ -75,7 +61,7 @@ for (const [width, height] of [
   [80, 24],
 ] as const) {
   test(`shows the name and the password beside the font at ${width} by ${height}`, async () => {
-    const page = await open({
+    const page = await openSetup({
       width,
       height,
       setup: { font: { lacksIcons: async () => true, useNerdFont: async () => {} } },
@@ -92,7 +78,7 @@ const PASSWORD = 'the cake is a lie';
 
 test('takes a new password twice, and never draws it', async () => {
   const frames: string[] = [];
-  const page = await open({ setup: { needsPassword: true } });
+  const page = await openSetup({ setup: { needsPassword: true } });
 
   const enters = async (text: string) => {
     await page.type(text);

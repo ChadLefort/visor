@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import type { ViewTable } from '@visor/cli-shared/app/definition';
 import { openShell } from '@visor/cli-shared/app/shell-driver.fixture';
@@ -9,12 +9,6 @@ import { portFixture, toolsFixture } from '@visor/cli-shared/features/tools/clie
 import { icons } from '@visor/cli-shared/theme/icons';
 
 const definition = { sections: [] };
-
-const cleanups: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const cleanup of cleanups.splice(0)) await cleanup();
-});
 
 const PORTS = [portFixture(3000), portFixture(5173, { process: 'bun', checkout: 'portal-gun' })];
 
@@ -40,8 +34,6 @@ const openTools = async (
     initialView,
     tools: answers.tools,
   });
-
-  cleanups.push(page.leave);
 
   return { ...page, ...answers };
 };

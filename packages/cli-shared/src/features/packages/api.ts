@@ -163,30 +163,13 @@ export const getOutdatedPackages = async (cwd = '.'): Promise<Record<string, Out
 const VERSION = /^v?(\d+)\.(\d+)\.\d+(?:[-+][\w.-]+)?$/;
 const RELEASE = /^v?\d+\.\d+\.\d+$/;
 
-const VersionsSchema = z.union([VersionSchema, z.array(z.catch(VersionSchema, ''))]);
-
-export const getNewerVersions = async (
-  packageName: string,
-  currentVersion: string,
-): Promise<string[]> => {
-  const result = await runCapture('npm', ['view', packageName, 'versions', '--json']);
-
-  if (!result.stdout.trim()) return [];
-
-  try {
-    const versions = z.safeParse(VersionsSchema, JSON.parse(result.stdout));
-    const allVersions = versions.success ? [versions.data].flat() : [];
-
-    if (!VERSION.test(currentVersion)) return [];
-
-    return allVersions
-      .filter((version) => RELEASE.test(version) && Bun.semver.order(version, currentVersion) > 0)
-      .sort((a, b) => Bun.semver.order(b, a))
-      .map((version) => version.replace(/^v/, ''));
-  } catch {
-    return [];
-  }
-};
+export const getNewerVersions = (versions: readonly string[], currentVersion: string) =>
+  VERSION.test(currentVersion)
+    ? versions
+        .filter((version) => RELEASE.test(version) && Bun.semver.order(version, currentVersion) > 0)
+        .sort((a, b) => Bun.semver.order(b, a))
+        .map((version) => version.replace(/^v/, ''))
+    : [];
 
 export const getVersionBumpLabel = (currentVersion: string, targetVersion: string): string => {
   const current = VERSION.exec(currentVersion)?.slice(1).map(Number);
@@ -207,20 +190,23 @@ const PackageViewSchema = z.object({
     undefined,
   ),
   homepage: z.catch(z.optional(z.string()), undefined),
+  versions: z.catch(z.array(z.catch(z.string(), '')), []),
 });
 
-export const getPackageMetadata = async (name: string): Promise<PackageMetadata> => {
+export const getPackageMetadata = async (
+  name: string,
+): Promise<PackageMetadata & { versions: string[] }> => {
   const result = await runCapture('npm', ['view', name, '--json']);
-  const npmUrl = `https://npmx.dev/package/${name}`;
+  const bare = { npmUrl: `https://npmx.dev/package/${name}`, versions: [] };
 
-  if (!result.stdout.trim()) return { npmUrl };
+  if (!result.stdout.trim()) return bare;
 
   try {
     const parsed = z.safeParse(PackageViewSchema, JSON.parse(result.stdout));
 
-    if (!parsed.success) return { npmUrl };
+    if (!parsed.success) return bare;
 
-    const { repository, homepage } = parsed.data;
+    const { repository, homepage, versions } = parsed.data;
     const repoUrl = typeof repository === 'string' ? repository : repository?.url;
 
     const githubRepo = repoUrl ? parseGitHubRepo(repoUrl) : undefined;
@@ -233,13 +219,14 @@ export const getPackageMetadata = async (name: string): Promise<PackageMetadata>
           .replace(/\.git$/, '');
 
     return {
-      npmUrl,
+      npmUrl: bare.npmUrl,
+      versions,
       repositoryUrl,
       githubRepo,
       homepage,
     };
   } catch {
-    return { npmUrl };
+    return bare;
   }
 };
 

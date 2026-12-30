@@ -1,26 +1,7 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
-import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
-
-import { openChat } from '../app/chat-driver.fixture';
-import { chatTicket, conversationFixture } from '../backend/conversation.fixture';
-
-let chat: Awaited<ReturnType<typeof openChat>> | undefined;
-
-afterEach(async () => {
-  await chat?.close();
-  chat = undefined;
-});
-
-const open = async (
-  changes: Partial<ConversationSnapshot> = {},
-  answers?: Record<string, unknown>,
-) => {
-  chat = await openChat(conversationFixture(changes), answers);
-  await chat.sees('Fix the login redirect');
-
-  return chat;
-};
+import { openConversation } from '../app/chat-driver.fixture';
+import { chatTicket, conversationFixture, helper } from '../backend/conversation.fixture';
 
 const SHELL = {
   command: 'bun run dev',
@@ -35,7 +16,7 @@ const SHELL = {
 } as const;
 
 test('ctrl+c stops the reply, then a running command, and only then clears the draft', async () => {
-  const { press, type, sees, gone, sent, show, wasSent } = await open({
+  const { press, type, sees, gone, sent, show, wasSent } = await openConversation({
     ticket: { ...chatTicket, status: 'running' },
     shells: { one: SHELL },
   });
@@ -64,7 +45,7 @@ test('ctrl+c stops the reply, then a running command, and only then clears the d
 });
 
 test('ctrl+y approves nothing while a subagent is open', async () => {
-  const { press, sees, click, enter, sent, wasSent } = await open({
+  const { press, sees, click, enter, sent, wasSent } = await openConversation({
     ticket: {
       ...chatTicket,
       kind: 'coding',
@@ -72,16 +53,7 @@ test('ctrl+y approves nothing while a subagent is open', async () => {
       stage: 'implement',
       stages: [{ id: 'implement', name: 'Implement' }],
     },
-    agents: [
-      {
-        id: 'a1',
-        role: 'reviewer',
-        assignment: 'Check the fix',
-        agentName: 'tester',
-        status: 'running',
-        statusLabel: 'Working',
-      },
-    ],
+    agents: [helper],
   });
 
   await click('Check the fix');
@@ -98,7 +70,7 @@ test('ctrl+y approves nothing while a subagent is open', async () => {
 });
 
 test('puts back a message that did not go, in front of what was typed since', async () => {
-  const { type, enter, sees, refuse } = await open();
+  const { type, enter, sees, refuse } = await openConversation();
 
   refuse('messages', 'Visor is shutting down.');
   await type('First');
@@ -116,7 +88,7 @@ const COMMAND = {
 };
 
 test('/stop stops a running command when no reply runs', async () => {
-  const { type, enter, sees, sent, wasSent } = await open({ shells: { one: SHELL } });
+  const { type, enter, sees, sent, wasSent } = await openConversation({ shells: { one: SHELL } });
 
   await sees('ctrl+c Stop');
   await type('/stop');
@@ -127,7 +99,7 @@ test('/stop stops a running command when no reply runs', async () => {
 });
 
 test('x stops only the command while a reply runs too', async () => {
-  const { press, sees, sent, wasSent } = await open(COMMAND);
+  const { press, sees, sent, wasSent } = await openConversation(COMMAND);
 
   await sees('bun run dev');
   await press('k', { ctrl: true });
@@ -138,7 +110,7 @@ test('x stops only the command while a reply runs too', async () => {
 });
 
 test('a click stops only the command, and a command that ended has nothing to stop', async () => {
-  const { click, gone, sent, show, wasSent } = await open(COMMAND);
+  const { click, gone, sent, show, wasSent } = await openConversation(COMMAND);
 
   await click('Stop command');
   expect(await sent('shell/stop')).toEqual({ requestId: SHELL.requestId });
@@ -157,7 +129,7 @@ test('a click stops only the command, and a command that ended has nothing to st
 });
 
 test('while something is written elsewhere, ctrl+c closes that, says so, and the reply goes on', async () => {
-  const { press, searchFor, sees, gone, frame, sent, wasSent } = await open({
+  const { press, searchFor, sees, gone, frame, sent, wasSent } = await openConversation({
     ticket: { ...chatTicket, status: 'running' },
   });
 
@@ -179,17 +151,8 @@ test('while something is written elsewhere, ctrl+c closes that, says so, and the
 });
 
 test('an editor over a subagent says what its keys do', async () => {
-  const { click, frame, press, sees } = await open({
-    agents: [
-      {
-        id: 'a1',
-        role: 'reviewer',
-        assignment: 'Check the fix',
-        agentName: 'tester',
-        status: 'running',
-        statusLabel: 'Working',
-      },
-    ],
+  const { click, frame, press, sees } = await openConversation({
+    agents: [helper],
   });
 
   await click('Check the fix');

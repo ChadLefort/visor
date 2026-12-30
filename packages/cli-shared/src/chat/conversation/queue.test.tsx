@@ -1,27 +1,10 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { pickMessage } from '@visor/shared/browser/browser-pick';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 
-import { openChat } from '../app/chat-driver.fixture';
+import { openConversation } from '../app/chat-driver.fixture';
 import { chatTicket, conversationFixture } from '../backend/conversation.fixture';
-
-let chat: Awaited<ReturnType<typeof openChat>> | undefined;
-
-afterEach(async () => {
-  await chat?.close();
-  chat = undefined;
-});
-
-const open = async (
-  changes: Partial<ConversationSnapshot> = {},
-  answers?: Record<string, unknown>,
-) => {
-  chat = await openChat(conversationFixture(changes), answers);
-  await chat.sees('Fix the login redirect');
-
-  return chat;
-};
 
 const waiting = (...pending: ConversationSnapshot['pending']): Partial<ConversationSnapshot> => ({
   ticket: { ...chatTicket, status: 'running' },
@@ -32,13 +15,13 @@ const TESTS = { id: '1', text: 'Run the tests', images: 0, mode: 'steer' } as co
 const LINT = { id: '3', text: 'Fix the lint', images: 0, mode: 'followUp' } as const;
 const DOCS = { id: '2', text: 'Update the docs', images: 0, mode: 'followUp' } as const;
 
-const toQueue = async ({ press }: Awaited<ReturnType<typeof open>>) => {
+const toQueue = async ({ press }: Awaited<ReturnType<typeof openConversation>>) => {
   await press('k', { ctrl: true });
   await press('j');
 };
 
 test('takes a waiting message back into the message box, or sends them all, by key', async () => {
-  const driver = await open(waiting(TESTS, DOCS), {
+  const driver = await openConversation(waiting(TESTS, DOCS), {
     '/api/tickets/chat-1/withdraw': { content: 'Update the docs', images: [] },
   });
 
@@ -64,13 +47,13 @@ test('a waiting message with a picked element shows no markup', async () => {
     size: { width: 1, height: 1 },
   });
 
-  const { sees } = await open(waiting({ ...TESTS, text: `Full width.\n\n${pick}` }));
+  const { sees } = await openConversation(waiting({ ...TESTS, text: `Full width.\n\n${pick}` }));
 
   await sees('Full width. From the browser:');
 });
 
 test('sends one by its button, and a click on its text only selects it', async () => {
-  const { click, sees, sentAll } = await open(waiting(TESTS));
+  const { click, sees, sentAll } = await openConversation(waiting(TESTS));
 
   await click('Run the tests');
   await sees('enter Send now');
@@ -80,7 +63,7 @@ test('sends one by its button, and a click on its text only selects it', async (
 });
 
 test('goes back to the message box once the last one is sent', async () => {
-  const driver = await open(waiting(TESTS));
+  const driver = await openConversation(waiting(TESTS));
   const { enter, gone, sees, sent, show, type } = driver;
 
   await sees('Run the tests');
@@ -94,7 +77,7 @@ test('goes back to the message box once the last one is sent', async () => {
 });
 
 test('enter on a waiting message that just left does not send the next one', async () => {
-  const driver = await open(waiting(TESTS, DOCS, LINT));
+  const driver = await openConversation(waiting(TESTS, DOCS, LINT));
   const { enter, gone, press, sees, sent, show, wasSent } = driver;
 
   await sees('Fix the lint');
@@ -110,7 +93,7 @@ test('enter on a waiting message that just left does not send the next one', asy
 });
 
 test('enter sends one waiting message after the other', async () => {
-  const driver = await open(waiting(TESTS, DOCS, LINT));
+  const driver = await openConversation(waiting(TESTS, DOCS, LINT));
   const { enter, gone, press, sees, sentAll, show } = driver;
 
   await sees('Fix the lint');
@@ -132,7 +115,7 @@ test('enter sends one waiting message after the other', async () => {
 });
 
 test('a waiting message you took back leaves the cursor on the one beside it', async () => {
-  const driver = await open(waiting(TESTS, DOCS), {
+  const driver = await openConversation(waiting(TESTS, DOCS), {
     '/api/tickets/chat-1/withdraw': { content: 'Run the tests', images: [] },
   });
 
@@ -150,7 +133,7 @@ test('a waiting message you took back leaves the cursor on the one beside it', a
 });
 
 test('x on a waiting message that just left takes no other one back', async () => {
-  const driver = await open(waiting(TESTS, DOCS, LINT));
+  const driver = await openConversation(waiting(TESTS, DOCS, LINT));
   const { click, enter, gone, press, sees, sentAll, show, wasSent } = driver;
 
   await click('Update the docs');
@@ -167,7 +150,7 @@ test('x on a waiting message that just left takes no other one back', async () =
 test('takes a waiting message back with its images', async () => {
   const image = { mimeType: 'image/png', data: 'iVBORw0KGgo=' } as const;
 
-  const { click, enter, sees, sent } = await open(waiting({ ...TESTS, images: 1 }), {
+  const { click, enter, sees, sent } = await openConversation(waiting({ ...TESTS, images: 1 }), {
     '/api/tickets/chat-1/withdraw': { content: 'Run the tests', images: [image] },
   });
 
@@ -179,7 +162,7 @@ test('takes a waiting message back with its images', async () => {
 });
 
 test('space s goes to the lists when only messages wait', async () => {
-  const { press, sees } = await open(waiting(TESTS));
+  const { press, sees } = await openConversation(waiting(TESTS));
 
   await sees('Run the tests');
   await press('k', { ctrl: true });

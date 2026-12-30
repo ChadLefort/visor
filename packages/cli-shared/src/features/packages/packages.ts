@@ -24,20 +24,15 @@ export const readPackages = async (): Promise<PackageStatus[]> => {
   return packages.map((pkg) => ({ ...pkg, outdated: outdated[pkg.name] }));
 };
 
-const readAbout = async (name: string) => {
-  const metadata = await getPackageMetadata(name);
-
-  return {
-    metadata,
-    releases: metadata.githubRepo ? await getGitHubReleases(metadata.githubRepo) : [],
-  };
-};
-
 export const readPackageDetail = async ({
   name,
   current,
 }: InstalledPackage): Promise<PackageDetail> => {
-  const [about, versions] = await Promise.all([readAbout(name), getNewerVersions(name, current)]);
+  const { versions, ...metadata } = await getPackageMetadata(name);
 
-  return { ...about, versions };
+  return {
+    metadata,
+    releases: metadata.githubRepo ? await getGitHubReleases(metadata.githubRepo) : [],
+    versions: getNewerVersions(versions, current),
+  };
 };

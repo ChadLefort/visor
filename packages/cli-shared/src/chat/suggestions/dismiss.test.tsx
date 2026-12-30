@@ -1,17 +1,10 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 
 import { openChat } from '../app/chat-driver.fixture';
 import { conversationFixture } from '../backend/conversation.fixture';
-
-let chat: Awaited<ReturnType<typeof openChat>> | undefined;
-
-afterEach(async () => {
-  await chat?.close();
-  chat = undefined;
-});
 
 const OFFER: ConversationSnapshot['messages'][number] = {
   id: 'offer',
@@ -28,7 +21,8 @@ const OFFER: ConversationSnapshot['messages'][number] = {
 };
 
 const open = async () => {
-  chat = await openChat(conversationFixture({ messages: [OFFER] }));
+  const chat = await openChat(conversationFixture({ messages: [OFFER] }));
+
   await chat.sees('What next?');
 
   return chat;

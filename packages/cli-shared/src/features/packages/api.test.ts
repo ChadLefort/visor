@@ -25,66 +25,19 @@ describe('getInstalledPackages', () => {
     rmSync(tempDir, { recursive: true, force: true });
   });
 
-  it('reads dependencies and devDependencies', () => {
+  it('lists both kinds by name, without the range in front of a version', () => {
     const pkg = {
-      dependencies: {
-        react: '^18.3.1',
-        zod: '~3.24.2',
-      },
-      devDependencies: {
-        typescript: '^5.7.3',
-      },
+      dependencies: { zod: '~3.24.2', react: '^18.3.1' },
+      devDependencies: { typescript: '5.7.3' },
     };
 
     writeFileSync(join(tempDir, 'package.json'), JSON.stringify(pkg));
 
-    const result = getInstalledPackages(tempDir);
-
-    expect(result).toHaveLength(3);
-
-    const react = result.find((p) => p.name === 'react');
-
-    expect(react?.current).toBe('18.3.1');
-    expect(react?.type).toBe('dep');
-
-    const ts = result.find((p) => p.name === 'typescript');
-
-    expect(ts?.current).toBe('5.7.3');
-    expect(ts?.type).toBe('devDep');
-  });
-
-  it('strips ^ and ~ prefixes from versions', () => {
-    const pkg = {
-      dependencies: {
-        foo: '^1.0.0',
-        bar: '~2.0.0',
-        baz: '3.0.0',
-      },
-    };
-
-    writeFileSync(join(tempDir, 'package.json'), JSON.stringify(pkg));
-
-    const result = getInstalledPackages(tempDir);
-
-    expect(result.find((p) => p.name === 'bar')?.current).toBe('2.0.0');
-    expect(result.find((p) => p.name === 'baz')?.current).toBe('3.0.0');
-    expect(result.find((p) => p.name === 'foo')?.current).toBe('1.0.0');
-  });
-
-  it('returns sorted by name', () => {
-    const pkg = {
-      dependencies: {
-        zlib: '1.0.0',
-        axios: '2.0.0',
-        moment: '3.0.0',
-      },
-    };
-
-    writeFileSync(join(tempDir, 'package.json'), JSON.stringify(pkg));
-
-    const result = getInstalledPackages(tempDir);
-
-    expect(result.map((p) => p.name)).toEqual(['axios', 'moment', 'zlib']);
+    expect(getInstalledPackages(tempDir)).toEqual([
+      { name: 'react', current: '18.3.1', type: 'dep' },
+      { name: 'typescript', current: '5.7.3', type: 'devDep' },
+      { name: 'zod', current: '3.24.2', type: 'dep' },
+    ]);
   });
 
   it('handles empty package.json', () => {
@@ -237,12 +190,10 @@ describe('getOutdatedPackages', () => {
 });
 
 describe('getNewerVersions', () => {
-  it('lists newer releases, newest first, past prereleases and what is not a version', async () => {
+  it('lists newer releases, newest first, past prereleases and what is not a version', () => {
     const versions = ['0.9.0', '1.0.0', '1.1.0', '2.0.0-beta.1', '', 'latest', '1.10.0', '1.2.0'];
 
-    capture.mockResolvedValueOnce({ exitCode: 0, stdout: JSON.stringify(versions), stderr: '' });
-
-    expect(await getNewerVersions('demo', '1.0.0')).toEqual(['1.10.0', '1.2.0', '1.1.0']);
+    expect(getNewerVersions(versions, '1.0.0')).toEqual(['1.10.0', '1.2.0', '1.1.0']);
   });
 });
 

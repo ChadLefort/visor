@@ -1,6 +1,5 @@
 import { TextAttributes } from '@opentui/core';
 import { Line } from '@visor/cli-shared/components/Line';
-import { press } from '@visor/cli-shared/components/press';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import type { Message } from '@visor/shared/chats/transcript';
@@ -8,6 +7,7 @@ import { runTitle } from '@visor/shared/workflow/runs';
 
 import { Badge } from '../window/Badge';
 import { markWithin } from '../window/mark-within';
+import { PressRow } from '../window/PressRow';
 import { RUN_LOOKS } from './RunMark';
 import { useOpenRun } from './useOpenRun';
 
@@ -22,13 +22,7 @@ export const RunHeading = ({ run, indent, selected }: RunHeadingProps) => {
   const openRun = useOpenRun();
 
   return (
-    <box
-      flexDirection="row"
-      justifyContent="space-between"
-      gap={2}
-      backgroundColor={selected ? hex.focusBg : undefined}
-      onMouseUp={press(() => openRun(run))}
-    >
+    <PressRow selected={selected} gap={2} onPress={() => openRun(run)}>
       <Line>
         <span fg={hex[RUN_LOOKS[run.state].color]}>{markWithin(icons.sitemap, indent)}</span>
         <span fg={selected ? hex.primary : hex.text} attributes={TextAttributes.BOLD}>
@@ -39,7 +33,7 @@ export const RunHeading = ({ run, indent, selected }: RunHeadingProps) => {
       <text fg={hex.muted} flexShrink={0}>
         Open this run →
       </text>
-    </box>
+    </PressRow>
   );
 };
 
@@ -49,12 +43,7 @@ export const CarryOnRow = ({ selected, onPress }: CarryOnRowProps) => {
   const hex = useHex();
 
   return (
-    <box
-      flexDirection="row"
-      justifyContent="space-between"
-      backgroundColor={selected ? hex.focusBg : undefined}
-      onMouseUp={press(onPress)}
-    >
+    <PressRow selected={selected} onPress={onPress}>
       <text fg={hex.muted}>
         <span fg={hex.primary} attributes={TextAttributes.BOLD}>
           Carry on
@@ -62,6 +51,6 @@ export const CarryOnRow = ({ selected, onPress }: CarryOnRowProps) => {
         {' to a later stage'}
       </text>
       <text fg={hex.muted}>▸</text>
-    </box>
+    </PressRow>
   );
 };

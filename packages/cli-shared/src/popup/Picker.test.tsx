@@ -1,16 +1,10 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { openShell } from '@visor/cli-shared/app/shell-driver.fixture';
 import { RowsPage } from '@visor/cli-shared/page/RowsPage';
 
 import { showPopup } from './page-popups';
 import { Picker } from './Picker';
-
-const cleanups: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const cleanup of cleanups.splice(0)) await cleanup();
-});
 
 const CHAMBERS = Array.from({ length: 90 }, (_, index) => ({ label: `chamber ${index + 10}` }));
 
@@ -58,7 +52,6 @@ const openPicker = async (initial?: string, rows: Rows = CHAMBERS) => {
     initialView: { name: 'tools' },
   });
 
-  cleanups.push(page.leave);
   await page.sees('Pick a chamber');
   await page.enter();
   await page.sees('Chambers');

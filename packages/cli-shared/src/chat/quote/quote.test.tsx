@@ -1,19 +1,13 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { openChat } from '../app/chat-driver.fixture';
 import { conversationFixture } from '../backend/conversation.fixture';
 
-let chat: Awaited<ReturnType<typeof openChat>> | undefined;
-
-afterEach(async () => {
-  await chat?.close();
-  chat = undefined;
-});
-
 const REPLY = 'The redirect drops the path. I can fix it.';
 
 const open = async () => {
-  chat = await openChat(conversationFixture());
+  const chat = await openChat(conversationFixture());
+
   await chat.sees(REPLY);
 
   return chat;

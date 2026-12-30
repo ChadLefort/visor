@@ -1,20 +1,14 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import type { CouncilLineup, CouncilMember, CouncilRun } from '@visor/shared/agents/council';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import type { Message } from '@visor/shared/chats/transcript';
 
 import { openChat } from '../app/chat-driver.fixture';
-import { chatTicket, conversationFixture } from '../backend/conversation.fixture';
-
-let chat: Awaited<ReturnType<typeof openChat>> | undefined;
-
-afterEach(async () => {
-  await chat?.close();
-  chat = undefined;
-});
+import { chatTicket, conversationFixture, helper } from '../backend/conversation.fixture';
 
 const open = async (changes: Partial<ConversationSnapshot>, answers?: Record<string, unknown>) => {
-  chat = await openChat(conversationFixture(changes), {
+  const chat = await openChat(conversationFixture(changes), {
     '/api/tickets/chat-1/agent-definitions': [
       { name: 'tester', description: 'Runs the tests.', source: 'global' },
     ],
@@ -157,17 +151,7 @@ test('picks an agent for a worker, and clears its focus', async () => {
 test('opens a member that has started, and writing goes back to the chat', async () => {
   const driver = await open({
     ...council({ members: [member({ role: 'worker', agent: 'a1', agentName: 'tester' })] }),
-    agents: [
-      {
-        id: 'a1',
-        role: 'reviewer',
-        assignment: 'Check the fix',
-        council: 'run',
-        agentName: 'tester',
-        status: 'running',
-        statusLabel: 'Working',
-      },
-    ],
+    agents: [{ ...helper, council: 'run' }],
   });
 
   const { press, enter, sees, gone, type } = driver;
@@ -232,18 +216,18 @@ const REPORT = [
   '- [ ] **Minor** `src/login.test.ts:30` No test covers it. (Source: Worker 2)',
 ].join('\n');
 
+const REPORTED: Message = {
+  id: 'report',
+  role: 'user',
+  source: 'agent',
+  text: REPORT,
+  council: { run: 'run', name: 'review' },
+};
+
 test('writes the ticked findings into the message box, or all of them when none is', async () => {
   const { press, enter, sees, gone } = await open({
     ...council({ phase: 'done', reviews: [{ number: 1, text: REPORT }] }),
-    messages: [
-      {
-        id: 'report',
-        role: 'user',
-        source: 'agent',
-        text: REPORT,
-        council: { run: 'run', name: 'review' },
-      },
-    ],
+    messages: [REPORTED],
   });
 
   await sees('Fix all 2 findings');
@@ -263,15 +247,7 @@ test('a report says what a VM changed, which its reviews leave out', async () =>
 
   const { sees } = await open({
     ...council({ phase: 'done', reviews: [{ number: 1, text: REPORT }], notes }),
-    messages: [
-      {
-        id: 'report',
-        role: 'user',
-        source: 'agent',
-        text: REPORT,
-        council: { run: 'run', name: 'review' },
-      },
-    ],
+    messages: [REPORTED],
   });
 
   await sees('This council ran in a VM');
@@ -287,15 +263,7 @@ test('a council that makes changes shows its review without a fix, since nothing
       members: [member({ role: 'worker' })],
       reviews: [{ number: 1, text: REPORT }],
     }),
-    messages: [
-      {
-        id: 'report',
-        role: 'user',
-        source: 'agent',
-        text: REPORT,
-        council: { run: 'run', name: 'review' },
-      },
-    ],
+    messages: [REPORTED],
   });
 
   await sees('Refreshing still redirects.');

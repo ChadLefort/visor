@@ -1,6 +1,7 @@
 import { Line } from '@visor/cli-shared/components/Line';
-import { press } from '@visor/cli-shared/components/press';
 import { useHex } from '@visor/cli-shared/theme/colors';
+
+import { PressRow } from '../window/PressRow';
 
 export type FoldProps = { open: boolean; selected: boolean; onPress: () => void };
 
@@ -10,17 +11,12 @@ export const FoldRow = ({ label, detail = '', open, selected, onPress }: FoldRow
   const hex = useHex();
 
   return (
-    <box
-      flexDirection="row"
-      justifyContent="space-between"
-      backgroundColor={selected ? hex.focusBg : undefined}
-      onMouseUp={press(onPress)}
-    >
+    <PressRow selected={selected} onPress={onPress}>
       <Line fg={selected ? hex.primary : hex.secondary}>
         {label}
         <span fg={hex.muted}>{detail && `  ${detail}`}</span>
       </Line>
       <text fg={hex.muted}>{open ? '▾' : '▸'}</text>
-    </box>
+    </PressRow>
   );
 };

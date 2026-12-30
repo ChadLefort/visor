@@ -26,6 +26,7 @@ import type { ChatPane } from '../screen/store';
 import { FullOutput } from '../tool-calls/FullOutput';
 import { BatchRow, ToolRow } from '../tool-calls/ToolRow';
 import { markWithin } from '../window/mark-within';
+import { PressRow } from '../window/PressRow';
 import { EarlierMessages, useEarlierScroll } from './EarlierMessages';
 import type { Earlier } from './EarlierMessages';
 import { MessageRow, reportedBy } from './MessageRow';
@@ -53,12 +54,7 @@ const AgentHeading = ({ row, indent, agents, selected }: HeadingProps) => {
   const color = toneColor(hex, agentTone(agent?.color));
 
   return (
-    <box
-      flexDirection="row"
-      justifyContent="space-between"
-      backgroundColor={selected ? hex.focusBg : undefined}
-      onMouseUp={agent && press(() => openAgent(agent.id))}
-    >
+    <PressRow selected={selected} onPress={agent && (() => openAgent(agent.id))}>
       <text>
         <span fg={color}>{markWithin(agent?.icon ?? icons.robot, indent)}</span>
         <span fg={selected ? hex.primary : color} attributes={TextAttributes.BOLD}>
@@ -67,7 +63,7 @@ const AgentHeading = ({ row, indent, agents, selected }: HeadingProps) => {
         <span fg={hex.muted}>{'  Background report'}</span>
       </text>
       {agent && <text fg={hex.muted}>→</text>}
-    </box>
+    </PressRow>
   );
 };
 

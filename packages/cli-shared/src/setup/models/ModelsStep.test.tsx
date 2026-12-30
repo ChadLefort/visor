@@ -1,15 +1,9 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { API_PATHS } from '@visor/shared/api/api-paths';
 import type { ModelLoginState, ModelLoginStatus } from '@visor/shared/setup/setup';
 
 import { openSetup } from '../frame/setup-driver.fixture';
-
-const cleanups: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const cleanup of cleanups.splice(0)) await cleanup();
-});
 
 const COPILOT = {
   id: 'github-copilot',
@@ -73,7 +67,6 @@ const openModels = async (waiting: Partial<ModelLoginState>) => {
     },
   });
 
-  cleanups.push(page.leave);
   await page.sees('Step 1 of 8');
   await page.press('3');
   await page.sees('GitHub Copilot');

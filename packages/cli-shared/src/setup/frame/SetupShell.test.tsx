@@ -1,27 +1,13 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { API_PATHS } from '@visor/shared/api/api-paths';
 
 import { openSetup } from './setup-driver.fixture';
 
-const cleanups: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const cleanup of cleanups.splice(0)) await cleanup();
-});
-
-const open = async (...given: Parameters<typeof openSetup>) => {
-  const page = await openSetup(...given);
-
-  cleanups.push(page.leave);
-
-  return page;
-};
-
 const HERE = '/work/portal-gun';
 
 test('Enter alone walks a new owner through every step and into Visor', async () => {
-  const page = await open({ setup: { repositoryHere: async () => HERE } });
+  const page = await openSetup({ setup: { repositoryHere: async () => HERE } });
 
   for (const step of [1, 2, 3, 4]) {
     await page.sees(`Step ${step} of 8`);
@@ -56,7 +42,7 @@ test('Enter alone walks a new owner through every step and into Visor', async ()
 });
 
 test('clicks do the same, and the list on the left only opens steps already reached', async () => {
-  const page = await open();
+  const page = await openSetup();
 
   await page.click('Skills');
   await page.click('Continue');
@@ -72,7 +58,7 @@ test('clicks do the same, and the list on the left only opens steps already reac
 });
 
 test('Esc goes back a step and a number to one already reached', async () => {
-  const page = await open();
+  const page = await openSetup();
 
   await page.sees('Step 1 of 8');
   await page.enter();
@@ -88,7 +74,7 @@ test('Esc goes back a step and a number to one already reached', async () => {
 });
 
 test('a rerun opens with every step reached and keeps what was chosen', async () => {
-  const page = await open({ settings: { setupRerun: true }, projects: [HERE] });
+  const page = await openSetup({ settings: { setupRerun: true }, projects: [HERE] });
 
   await page.sees('Step 1 of 8');
   await page.press('8');
@@ -100,7 +86,7 @@ test('a rerun opens with every step reached and keeps what was chosen', async ()
 });
 
 test('leaves out the skills the owner unchecks', async () => {
-  const page = await open({ settings: { setupRerun: true } });
+  const page = await openSetup({ settings: { setupRerun: true } });
 
   await page.sees('Step 1 of 8');
   await page.press('7');
@@ -112,7 +98,7 @@ test('leaves out the skills the owner unchecks', async () => {
 });
 
 test('skips the skills without installing any', async () => {
-  const page = await open({ settings: { setupRerun: true } });
+  const page = await openSetup({ settings: { setupRerun: true } });
 
   await page.sees('Step 1 of 8');
   await page.press('7');

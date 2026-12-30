@@ -299,23 +299,6 @@ it('keeps JSON lifecycle envelopes and gives exec the child exit code without an
   });
 });
 
-it('exposes restart through the JSON command interface', async () => {
-  const services = [{ service: 'web-api', port: 3000, origin: 'http://127.0.0.1:3000' }];
-
-  (restart as Mock<typeof restart>).mockResolvedValue({ services });
-  expect(
-    await invoke('restart', '{"workspace":"/worktrees/ticket","services":["web-api"]}'),
-  ).toEqual({
-    code: 0,
-    stdout: `${JSON.stringify({ ok: true, result: { services } })}\n`,
-    stderr: '',
-  });
-  expect(restart).toHaveBeenCalledWith(provider, {
-    workspace: '/worktrees/ticket',
-    services: ['web-api'],
-  });
-});
-
 it('picks the provider for the repository each request names', async () => {
   const other: ManagedProvider = {
     ...provider,

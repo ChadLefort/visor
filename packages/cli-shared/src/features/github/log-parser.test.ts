@@ -4,26 +4,18 @@ import { parseGithubLogLine } from '@visor/cli-shared/features/github/log-parser
 
 describe('parseGithubLogLine', () => {
   it('turns group markers into bold primary lines', () => {
-    const line = parseGithubLogLine('2026-04-02T20:00:00Z ##[group]Install deps');
-
-    expect(line).not.toBeNull();
-
-    if (!line) return;
-
-    expect(line.text).toBe('Install deps');
-    expect(line.color).toBe('primary');
-    expect(line.bold).toBe(true);
+    expect(parseGithubLogLine('2026-04-02T20:00:00Z ##[group]Install deps')).toMatchObject({
+      text: 'Install deps',
+      color: 'primary',
+      bold: true,
+    });
   });
 
   it('converts command markers into command-prefixed lines', () => {
-    const line = parseGithubLogLine('##[command]npm test');
-
-    expect(line).not.toBeNull();
-
-    if (!line) return;
-
-    expect(line.text).toBe('$ npm test');
-    expect(line.color).toBe('secondary');
+    expect(parseGithubLogLine('##[command]npm test')).toMatchObject({
+      text: '$ npm test',
+      color: 'secondary',
+    });
   });
 
   it.each([

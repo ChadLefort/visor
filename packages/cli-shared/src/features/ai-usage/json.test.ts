@@ -408,32 +408,6 @@ describe('read-only usage JSON', () => {
     }
   });
 
-  it("reads Claude Code's Keychain entry on macOS when it has no credentials file", async () => {
-    const platform = Object.getOwnPropertyDescriptor(process, 'platform');
-
-    Object.defineProperty(process, 'platform', { value: 'darwin' });
-
-    try {
-      auth.getClaudeKeychainToken.mockResolvedValue(credentials);
-
-      const fetch = mock().mockResolvedValue(Response.json({ five_hour: { utilization: 42 } }));
-
-      const result = await queryUsageJson(request('claude-code'), {
-        signal: signal(),
-        fetch,
-      });
-
-      if (!result.ok) throw new Error('Expected result');
-
-      expect(result.account).toMatchObject({ credentialSource: 'claude-code', status: 'success' });
-      expect(new Headers(fetch.mock.calls[0]?.[1]?.headers).get('Authorization')).toBe(
-        'Bearer secret-access',
-      );
-    } finally {
-      if (platform) Object.defineProperty(process, 'platform', platform);
-    }
-  });
-
   it('leaves out what config.json switches off, one switch per Anthropic login', async () => {
     const toggles = { anthropic: true, 'claude-code': false };
 

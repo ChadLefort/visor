@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { itemNeed } from '@visor/shared/needs-you/listed-needs';
@@ -9,13 +9,6 @@ import { needDismissal } from '@visor/shared/needs-you/needs-you-dismissals';
 import { openChat } from '../app/chat-driver.fixture';
 import { chatTicket, conversationFixture, dashboardFixture } from '../backend/conversation.fixture';
 import { dueTodo, linkedChat, mergeNeed, needsFixture, TOWER } from './needs.fixture';
-
-let chat: Awaited<ReturnType<typeof openChat>> | undefined;
-
-afterEach(async () => {
-  await chat?.close();
-  chat = undefined;
-});
 
 const TODO_ID = 'todo-11111111-1111-4111-8111-111111111111';
 
@@ -38,7 +31,8 @@ const DASHBOARD: Partial<Dashboard> = {
 };
 
 const open = async (needs: readonly Need[], answers?: Record<string, unknown>) => {
-  chat = await openChat(conversationFixture(), answers, dashboardFixture(DASHBOARD));
+  const chat = await openChat(conversationFixture(), answers, dashboardFixture(DASHBOARD));
+
   await chat.sees('1 needs you');
   chat.showNeeds(needsFixture(needs));
 

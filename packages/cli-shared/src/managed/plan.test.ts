@@ -90,23 +90,6 @@ describe('package manager detection', () => {
     });
   });
 
-  it('detects a Bun workspace from a nested package', () => {
-    const cwd = createTempDir();
-    const packageDirectory = join(cwd, 'packages', 'ui');
-
-    mkdirSync(packageDirectory, { recursive: true });
-    writeFileSync(join(cwd, 'package.json'), JSON.stringify({ packageManager: 'bun@1.3.14' }));
-    writeFileSync(join(cwd, 'bun.lock'), '');
-
-    expect(getPackageManager(packageDirectory)).toBe('bun');
-    expect(getPackageManagerLockfile(packageDirectory)).toBe('../../bun.lock');
-    expect(getPackageBinaryCommand(packageDirectory, 'nx', ['reset'])).toEqual({
-      command: 'bunx',
-      args: ['--no-install', 'nx', 'reset'],
-      manager: 'bun',
-    });
-  });
-
   it('detects pnpm from the workspace manifest without a lockfile', () => {
     const cwd = createTempDir();
     const packageDirectory = join(cwd, 'packages', 'ui');

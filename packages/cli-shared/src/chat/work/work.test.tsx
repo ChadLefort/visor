@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { API_PATHS } from '@visor/shared/api/api-paths';
 import { withQuery } from '@visor/shared/api/route-path';
@@ -11,13 +11,6 @@ import { todo as notes } from '@visor/shared/todos/todo.fixture';
 import { openChat } from '../app/chat-driver.fixture';
 import { chatTicket, conversationFixture, dashboardFixture } from '../backend/conversation.fixture';
 import { event, eventPath, EVENTS } from '../planning/event.fixture';
-
-let chat: Awaited<ReturnType<typeof openChat>> | undefined;
-
-afterEach(async () => {
-  await chat?.close();
-  chat = undefined;
-});
 
 const issue = (key: string, summary: string, status: string): JiraIssue => ({
   key,
@@ -59,7 +52,7 @@ const openWork = async (
   answers: Record<string, unknown> = {},
   changes: Partial<Dashboard> = {},
 ) => {
-  chat = await openChat(
+  const chat = await openChat(
     conversationFixture(),
     { '/api/jira/connection': { connected: false }, ...NOT_STARTED, ...answers },
     dashboardFixture({

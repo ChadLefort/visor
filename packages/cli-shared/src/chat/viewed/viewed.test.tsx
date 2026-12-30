@@ -1,14 +1,10 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { icons } from '@visor/cli-shared/theme/icons';
 import { GIT_ROUTES } from '@visor/shared/git/git';
 import fixtures from '@visor/shared/git/git.fixtures.json';
 
-import { gitChat } from '../git/git-chat.fixture';
-
-const { open, close } = gitChat();
-
-afterEach(close);
+import { openGitChat } from '../git/git-chat.fixture';
 
 const { answer } = fixtures.compare;
 const BANNER = { path: 'src/banner.ts', change: 'added', added: 1, removed: 0 } as const;
@@ -16,7 +12,7 @@ const PAGE = { path: 'index.html', change: 'modified', added: 1, removed: 1 } as
 const NOTES = { path: 'notes.md', change: 'untracked' } as const;
 
 const openChanges = (patch = answer.patch) =>
-  open(
+  openGitChat(
     {
       '/api/tickets/chat-1/diff': { ...answer, patch },
       [GIT_ROUTES.commit.path]: { ...fixtures.commit, files: [BANNER, PAGE] },

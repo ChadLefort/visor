@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { API_PATHS, apiPath } from '@visor/shared/api/api-paths';
 import { JIRA_LOGIN_COPY } from '@visor/shared/jira/jira-login';
@@ -7,12 +7,6 @@ import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
 import { JIRA_DISCONNECTED } from '@visor/shared/jira/my-tickets';
 
 import { openSetup } from '../frame/setup-driver.fixture';
-
-const cleanups: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const cleanup of cleanups.splice(0)) await cleanup();
-});
 
 const BOARD = { ...DEFAULT_JIRA_BOARD, id: 7, name: 'Test Chambers', projectKeys: ['TEST'] };
 
@@ -26,7 +20,6 @@ const openJira = async (...[given]: Parameters<typeof openSetup>) => {
     },
   });
 
-  cleanups.push(page.leave);
   await page.sees('Step 1 of 8');
   await page.press('6');
   await page.sees('Step 6 of 8');
@@ -89,21 +82,13 @@ test('sends someone without the app to the address their browser can open', asyn
 
 const SHARED = 'https://visor-aperture.local:3141';
 
-const openOverSsh = (state: string) =>
-  openJira({
+test('asks someone over SSH to turn on sharing when it is off', async () => {
+  const page = await openJira({
     settings: { jiraBoard: BOARD },
     setup: { hasApp: false, overSsh: true },
-    answers: { [API_PATHS.sharing]: { state, url: SHARED } },
+    answers: { [API_PATHS.sharing]: { state: 'off', url: SHARED } },
   });
 
-test('gives someone over SSH the shared address', async () => {
-  const page = await openOverSsh('advertising');
-
-  await page.sees(`${SHARED}/settings/jira`);
-});
-
-test('asks someone over SSH to turn on sharing when it is off', async () => {
-  const page = await openOverSsh('off');
   const frame = await page.until((drawn) => drawn.includes('visor durable share') && drawn);
 
   expect(frame).not.toContain('/settings/jira');

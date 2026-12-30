@@ -1,17 +1,10 @@
-import { afterEach, test } from 'bun:test';
+import { test } from 'bun:test';
 
 import { openChat } from '../app/chat-driver.fixture';
 import { conversationFixture } from '../backend/conversation.fixture';
 
-let chat: Awaited<ReturnType<typeof openChat>> | undefined;
-
-afterEach(async () => {
-  await chat?.close();
-  chat = undefined;
-});
-
 test('opens all of a long output, and scrolls to its end', async () => {
-  chat = await openChat(
+  const chat = await openChat(
     conversationFixture({
       messages: [
         {

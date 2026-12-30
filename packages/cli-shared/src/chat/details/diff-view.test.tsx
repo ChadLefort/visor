@@ -1,16 +1,12 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { GIT_ROUTES } from '@visor/shared/git/git';
 import fixtures from '@visor/shared/git/git.fixtures.json';
 
-import { gitChat } from '../git/git-chat.fixture';
-
-const { open, close } = gitChat();
-
-afterEach(close);
+import { openGitChat } from '../git/git-chat.fixture';
 
 test('a file that has no changes any more says so, rather than showing another', async () => {
-  const { click, sees, frame } = await open({
+  const { click, sees, frame } = await openGitChat({
     '/api/tickets/chat-1/diff': { ...fixtures.compare.answer, patch: '' },
     [GIT_ROUTES.file.path]: fixtures.file,
   });

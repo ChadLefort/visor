@@ -1,7 +1,15 @@
 import { useApp } from '@visor/cli-shared/app/context';
 import { itemQuery, resultQuery } from '@visor/cli-shared/query-client';
+import type { Result } from '@visor/cli-shared/result';
 
 export const githubKey = (repo?: string) => (repo ? ['github', repo] : ['github']);
+
+const item = <T>(
+  repo: string,
+  key: readonly unknown[],
+  read: () => Promise<Result<T>>,
+  passing?: boolean,
+) => itemQuery({ key: [...githubKey(repo), ...key], read, passing });
 
 export const useGithubQueries = () => {
   const {
@@ -15,40 +23,18 @@ export const useGithubQueries = () => {
       staleTime: Infinity,
     }),
     repositories: () => resultQuery([...githubKey(), 'repositories'], github.repositories),
-    mergeMethod: (repo: string) =>
-      itemQuery({
-        key: [...githubKey(repo), 'merge-method'],
-        read: () => github.mergeMethod(repo),
-      }),
-    mine: (repo: string) =>
-      itemQuery({ key: [...githubKey(repo), 'mine'], read: () => github.mine(repo) }),
-    reviews: (repo: string) =>
-      itemQuery({ key: [...githubKey(repo), 'reviews'], read: () => github.reviews(repo) }),
-    runs: (repo: string) =>
-      itemQuery({ key: [...githubKey(repo), 'runs'], read: () => github.runs(repo) }),
+    mergeMethod: (repo: string) => item(repo, ['merge-method'], () => github.mergeMethod(repo)),
+    mine: (repo: string) => item(repo, ['mine'], () => github.mine(repo)),
+    reviews: (repo: string) => item(repo, ['reviews'], () => github.reviews(repo)),
+    runs: (repo: string) => item(repo, ['runs'], () => github.runs(repo)),
     branchPulls: (repo: string, branches: readonly string[]) =>
-      itemQuery({
-        key: [...githubKey(repo), 'branch-pulls', branches],
-        read: () => github.branchPulls(repo, branches),
-      }),
+      item(repo, ['branch-pulls', branches], () => github.branchPulls(repo, branches)),
     pull: (repo: string, number: number, passing: boolean) =>
-      itemQuery({
-        key: [...githubKey(repo), 'pull', number],
-        read: () => github.pull(number, repo),
-        passing,
-      }),
+      item(repo, ['pull', number], () => github.pull(number, repo), passing),
     diff: (repo: string, number: number) =>
-      itemQuery({
-        key: [...githubKey(repo), 'diff', number],
-        read: () => github.diff(number, repo),
-      }),
+      item(repo, ['diff', number], () => github.diff(number, repo)),
     jobs: (repo: string, run: number) =>
-      itemQuery({
-        key: [...githubKey(repo), 'jobs', run],
-        read: () => github.jobs(run, repo),
-        passing: true,
-      }),
-    log: (repo: string, job: number) =>
-      itemQuery({ key: [...githubKey(repo), 'log', job], read: () => github.log(job, repo) }),
+      item(repo, ['jobs', run], () => github.jobs(run, repo), true),
+    log: (repo: string, job: number) => item(repo, ['log', job], () => github.log(job, repo)),
   };
 };

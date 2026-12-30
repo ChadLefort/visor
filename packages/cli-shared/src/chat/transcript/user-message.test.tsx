@@ -1,14 +1,7 @@
-import { afterEach, test } from 'bun:test';
+import { test } from 'bun:test';
 
 import { openChat } from '../app/chat-driver.fixture';
 import { chatTicket, conversationFixture } from '../backend/conversation.fixture';
-
-let chat: Awaited<ReturnType<typeof openChat>> | undefined;
-
-afterEach(async () => {
-  await chat?.close();
-  chat = undefined;
-});
 
 test('a message that ran a skill opens to show what the skill says', async () => {
   const text = [
@@ -21,7 +14,9 @@ test('a message that ran a skill opens to show what the skill says', async () =>
     'Clean up the docs',
   ].join('\n');
 
-  chat = await openChat(conversationFixture({ messages: [{ id: 'asked', role: 'user', text }] }));
+  const chat = await openChat(
+    conversationFixture({ messages: [{ id: 'asked', role: 'user', text }] }),
+  );
 
   const { enter, gone, press, sees } = chat;
 
@@ -34,7 +29,7 @@ test('a message that ran a skill opens to show what the skill says', async () =>
   await sees('Remove filler words.');
 });
 test('a stage starts with the ticket it is for, and folds its instructions', async () => {
-  chat = await openChat(
+  const chat = await openChat(
     conversationFixture({
       ticket: { ...chatTicket, stages: [{ id: 'plan', name: 'Plan' }] },
       messages: [

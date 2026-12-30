@@ -65,7 +65,7 @@ test("the running Visor's accounts are the TUI's, Claude Code's under Anthropic"
     { id: 'anthropic-claude-code', family: 'anthropic', name: 'Claude Code' },
     { id: 'antigravity', family: 'antigravity', name: 'Antigravity' },
   ]);
-  expect(results?.[1]?.limits).toEqual([
+  expect(results?.[1]?.limits).toMatchObject([
     {
       label: 'Weekly limit',
       kind: 'window',

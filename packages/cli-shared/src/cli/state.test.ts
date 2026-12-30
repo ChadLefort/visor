@@ -50,7 +50,7 @@ it('defaults to the standard Visor config and cache directories without XDG over
   delete process.env.XDG_CACHE_HOME;
   expect(statePath('default', 'config.json')).toBe(join(home, '.config/visor/default/config.json'));
   expect(sharedStatePath('managed-proxy')).toBe(join(home, '.config/visor/managed-proxy'));
-  recordAnthropicRateLimit(120);
+  recordAnthropicRateLimit(120, 'anthropic-usage');
 
   const cache = JSON.parse(await readFile(join(home, '.cache/visor/anthropic-usage.json'), 'utf8'));
 
@@ -76,7 +76,11 @@ it('reads the usage cache from the Visor cache directory and keeps the last resu
     join(root, 'anthropic-usage.json'),
     JSON.stringify({ failures: 2, blockedUntil: 456, last }),
   );
-  expect(readAnthropicUsageCache()).toEqual({ failures: 2, blockedUntil: 456, last });
-  recordAnthropicRateLimit();
-  expect(readAnthropicUsageCache()).toMatchObject({ last });
+  expect(readAnthropicUsageCache('anthropic-usage')).toEqual({
+    failures: 2,
+    blockedUntil: 456,
+    last,
+  });
+  recordAnthropicRateLimit(0, 'anthropic-usage');
+  expect(readAnthropicUsageCache('anthropic-usage')).toMatchObject({ last });
 });

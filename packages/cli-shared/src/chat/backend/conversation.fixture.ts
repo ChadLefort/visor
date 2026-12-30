@@ -1,3 +1,4 @@
+import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
@@ -12,6 +13,15 @@ export const chatTicket = {
   status: 'waiting',
   stages: [],
 } satisfies ConversationSnapshot['ticket'];
+
+export const helper: StageAgentProgress = {
+  id: 'a1',
+  role: 'reviewer',
+  assignment: 'Check the fix',
+  agentName: 'tester',
+  status: 'running',
+  statusLabel: 'Working',
+};
 
 export const conversationFixture = (
   changes: Partial<ConversationSnapshot> = {},

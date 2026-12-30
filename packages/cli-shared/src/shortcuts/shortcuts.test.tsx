@@ -186,7 +186,7 @@ test('over a chat, space lists only what the page can do, and ctrl-p opens the c
     { ...definition, sections: [] },
   );
 
-  cleanups.push(page.close);
+  cleanups.push(page.leave);
   await page.click('the pull');
   await page.sees('This fixture has no GitHub.');
   await page.press(' ');

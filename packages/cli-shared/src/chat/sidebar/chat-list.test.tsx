@@ -1,17 +1,10 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 
 import { openChat } from '../app/chat-driver.fixture';
 import { chatTicket, conversationFixture, dashboardFixture } from '../backend/conversation.fixture';
-
-let chat: Awaited<ReturnType<typeof openChat>> | undefined;
-
-afterEach(async () => {
-  await chat?.close();
-  chat = undefined;
-});
 
 const other = (key: string, summary: string, repository?: string): Ticket => ({
   ...chatTicket,
@@ -30,11 +23,12 @@ const CHATS = [
 const PROJECTS = [{ path: '/work/blog', name: 'Blog posts' }];
 
 const open = async (dashboard: Partial<Dashboard> = {}) => {
-  chat = await openChat(
+  const chat = await openChat(
     conversationFixture(),
     undefined,
     dashboardFixture({ chats: CHATS, projects: PROJECTS, ...dashboard }),
   );
+
   await chat.sees('Reply to Visor...');
   await chat.press('e', { ctrl: true });
   await chat.sees('Blog posts  2');
@@ -63,7 +57,8 @@ test('keeps a project folded for the next window, with the open chat still there
   await press('h');
   await gone('Hang the door');
   await leave();
-  chat = await openChat(
+
+  const chat = await openChat(
     conversationFixture(),
     undefined,
     dashboardFixture({
@@ -73,6 +68,7 @@ test('keeps a project folded for the next window, with the open chat still there
       projects: PROJECTS,
     }),
   );
+
   await chat.sees('Reply to Visor...');
   await chat.press('e', { ctrl: true });
   await chat.sees('Blog posts  3');

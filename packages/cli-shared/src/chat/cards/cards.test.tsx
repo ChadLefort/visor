@@ -1,24 +1,10 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 
-import { openChat } from '../app/chat-driver.fixture';
+import { openConversation } from '../app/chat-driver.fixture';
 import { chatTicket, conversationFixture } from '../backend/conversation.fixture';
-
-let chat: Awaited<ReturnType<typeof openChat>> | undefined;
-
-afterEach(async () => {
-  await chat?.close();
-  chat = undefined;
-});
-
-const open = async (changes: Partial<ConversationSnapshot>, answers?: Record<string, unknown>) => {
-  chat = await openChat(conversationFixture(changes), answers);
-  await chat.sees('Fix the login redirect');
-
-  return chat;
-};
 
 const CAKE = { url: 'http://cake.test', name: 'cake' };
 const MODEL = { provider: 'anthropic', modelId: 'claude-opus-5-6' };
@@ -40,7 +26,7 @@ const asked = (
 const HANDED = { messages: asked({ ids: ['one'] }), handOffs: [FAILED] };
 
 test('a hand-off that failed is tried again by enter', async () => {
-  const { enter, press, sees, sentAll } = await open(HANDED);
+  const { enter, press, sees, sentAll } = await openConversation(HANDED);
 
   await sees("Couldn't start on cake: Claude Opus 5.6 is not signed in there.");
   await press('k', { ctrl: true });
@@ -50,7 +36,7 @@ test('a hand-off that failed is tried again by enter', async () => {
 });
 
 test('m starts a hand-off that failed on the default model there', async () => {
-  const { press, sees, sentAll } = await open(HANDED);
+  const { press, sees, sentAll } = await openConversation(HANDED);
 
   await press('k', { ctrl: true });
   await sees('m Use its default model');
@@ -59,14 +45,14 @@ test('m starts a hand-off that failed on the default model there', async () => {
 });
 
 test('a hand-off that failed is tried again by its buttons', async () => {
-  const { click, sentAll } = await open(HANDED);
+  const { click, sentAll } = await openConversation(HANDED);
 
   await click("Use cake's default model");
   expect(await sentAll('hand-offs/retry', 1)).toEqual([{ id: 'one', withoutModel: true }]);
 });
 
 test('says what a message changed as it was sent', async () => {
-  const { sees } = await open({
+  const { sees } = await openConversation({
     messages: asked({
       ids: [],
       switched: { ...MODEL, thinkingLevel: 'high' },
@@ -93,7 +79,7 @@ const answered = (
 });
 
 test('opens a chat Visor started here, and what it saved in the browser', async () => {
-  const { click, enter, opened, press, sees, show } = await open({
+  const { click, enter, opened, press, sees, show } = await openConversation({
     artifacts: [
       {
         id: 'plan',
@@ -132,7 +118,7 @@ test('opens a Claude artifact and a chat on another instance in the browser, and
   const link = Promise.withResolvers<unknown>();
   const url = 'https://claude.ai/artifact/abc123';
 
-  const { enter, frame, opened, press, sees } = await open(
+  const { enter, frame, opened, press, sees } = await openConversation(
     {
       messages: [
         answered(TOOL_NAMES.create_artifact, 'Saved artifact "Old plan" (id old, version 1).'),

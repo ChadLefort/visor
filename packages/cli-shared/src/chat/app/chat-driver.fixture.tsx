@@ -1,3 +1,4 @@
+import { onTestFinished } from 'bun:test';
 import { rm } from 'node:fs/promises';
 
 import { openShell } from '@visor/cli-shared/app/shell-driver.fixture';
@@ -12,7 +13,7 @@ import { act } from 'react';
 
 import type { Ring } from '../alerts/ring';
 import { fixtureBackend } from '../backend/backend.fixture';
-import { dashboardFixture } from '../backend/conversation.fixture';
+import { conversationFixture, dashboardFixture } from '../backend/conversation.fixture';
 import { screensFixture } from './screens.fixture';
 
 export const openChat = async (
@@ -24,6 +25,7 @@ export const openChat = async (
   const backend = fixtureBackend(answers);
   const { key } = snapshot.ticket;
   const path = ticketPath(key);
+  const kept = ['chat-drafts', 'chat-window.json'].map(sharedStatePath);
   const rung: Parameters<Ring>[0][] = [];
 
   const show = (next: ConversationSnapshot) =>
@@ -45,6 +47,11 @@ export const openChat = async (
     await leaveShell();
     await backend.close();
   };
+
+  onTestFinished(async () => {
+    await leave();
+    await Promise.all(kept.map((path) => rm(path, { recursive: true, force: true })));
+  });
 
   return {
     ...shell,
@@ -85,10 +92,16 @@ export const openChat = async (
     refuse: (action: string, error: string) => backend.refuse(`${path}/${action}`, error),
     allow: (action: string) => backend.allow(`${path}/${action}`),
     leave,
-    close: async () => {
-      await leave();
-      await rm(sharedStatePath('chat-drafts'), { recursive: true, force: true });
-      await rm(sharedStatePath('chat-window.json'), { force: true });
-    },
   };
+};
+
+export const openConversation = async (
+  changes: Partial<ConversationSnapshot> = {},
+  answers?: Record<string, unknown>,
+) => {
+  const chat = await openChat(conversationFixture(changes), answers);
+
+  await chat.sees('Fix the login redirect');
+
+  return chat;
 };

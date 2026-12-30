@@ -1,3 +1,5 @@
+import { onTestFinished } from 'bun:test';
+
 import { homeSection, sharedSections } from '@visor/cli-shared/app/sections';
 import { openShell } from '@visor/cli-shared/app/shell-driver.fixture';
 import { sharedViews } from '@visor/cli-shared/app/views';
@@ -124,6 +126,12 @@ export const openSetup = async (given: SetupOptions = {}) => {
     height: given.height,
   });
 
+  onTestFinished(async () => {
+    await backend.close();
+    useThemeStore.getState().apply(DEFAULT_APPEARANCE);
+    useThemeStore.setState({ appearance: undefined });
+  });
+
   return {
     ...page,
     backend,
@@ -131,11 +139,5 @@ export const openSetup = async (given: SetupOptions = {}) => {
     theme: () => appearance.theme,
     sentTo: (path: string) =>
       backend.sent.filter((sent) => sent.path === path).map(({ body }) => body),
-    leave: async () => {
-      await page.leave();
-      await backend.close();
-      useThemeStore.getState().apply(DEFAULT_APPEARANCE);
-      useThemeStore.setState({ appearance: undefined });
-    },
   };
 };

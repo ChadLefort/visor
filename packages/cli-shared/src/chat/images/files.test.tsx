@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, expect, test } from 'bun:test';
+import { beforeAll, expect, test } from 'bun:test';
 import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -34,18 +34,11 @@ const ANSWERS = {
 };
 
 let folder = '';
-let chats: Awaited<ReturnType<typeof openChat>>[] = [];
 
 beforeAll(async () => {
   folder = await mkdtemp(join(tmpdir(), 'visor-files-'));
   await writeFile(join(folder, 'notes.txt'), 'Notes');
   await writeFile(join(folder, '.env'), 'TOKEN=secret');
-});
-
-afterEach(async () => {
-  for (const chat of chats) await chat.close();
-
-  chats = [];
 });
 
 const open = async (
@@ -57,7 +50,6 @@ const open = async (
     { ...ANSWERS, ...answers },
   );
 
-  chats.push(chat);
   await chat.sees('Fix the login redirect');
 
   return chat;
@@ -232,7 +224,7 @@ test('stops at the number of files a message holds, and says what the server ref
   await sees('That file is empty.');
   await enter();
   expect(await sent('messages')).toMatchObject({ content: join(folder, 'notes.txt') });
-  chats[0]?.allowPath('/api/uploads');
+  chat.allowPath('/api/uploads');
   await chat.paste(Array.from({ length: 11 }, () => join(folder, 'notes.txt')).join(' '));
   await sees('ctrl+s Attach 11 files');
   await press('s', { ctrl: true });

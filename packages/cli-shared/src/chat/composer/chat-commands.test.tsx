@@ -1,17 +1,10 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { queryClient } from '@visor/cli-shared/query-client';
 import type { Ticket } from '@visor/shared/chats/ticket';
 
 import { openChat } from '../app/chat-driver.fixture';
 import { chatTicket, conversationFixture } from '../backend/conversation.fixture';
-
-let chat: Awaited<ReturnType<typeof openChat>> | undefined;
-
-afterEach(async () => {
-  await chat?.close();
-  chat = undefined;
-});
 
 const MODELS = '/api/tickets/chat-1/models';
 
@@ -20,7 +13,11 @@ const { model } = conversationFixture().agent;
 const catalog = (...models: object[]) => ({ models, workspace: { path: null, branch: null } });
 
 const open = async (answers: Record<string, unknown> = {}, ticket: Partial<Ticket> = {}) => {
-  chat = await openChat(conversationFixture({ ticket: { ...chatTicket, ...ticket } }), answers);
+  const chat = await openChat(
+    conversationFixture({ ticket: { ...chatTicket, ...ticket } }),
+    answers,
+  );
+
   await chat.sees('Reply to Visor...');
 
   return chat;
@@ -51,7 +48,7 @@ test('/model switches to the model it names', async () => {
   expect(await sent('settings')).toMatchObject({ modelId: 'claude-sonnet-5' });
 });
 
-test('offers /diff only in a chat with a repository', async () => {
+test('leaves /diff out of a chat without a repository', async () => {
   const plain = await open();
 
   await plain.type('/');
@@ -59,8 +56,9 @@ test('offers /diff only in a chat with a repository', async () => {
   await plain.type('di');
   await plain.gone('/compact');
   expect(await plain.frame()).not.toContain('Show the diff');
-  await plain.close();
+});
 
+test('offers /diff in a chat with a repository', async () => {
   const coding = await open({}, { repository: '/work/app' });
 
   await coding.type('/di');

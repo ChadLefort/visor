@@ -1,26 +1,9 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 
-import { openChat } from '../app/chat-driver.fixture';
+import { openConversation } from '../app/chat-driver.fixture';
 import { chatTicket, conversationFixture } from '../backend/conversation.fixture';
-
-let chat: Awaited<ReturnType<typeof openChat>> | undefined;
-
-afterEach(async () => {
-  await chat?.close();
-  chat = undefined;
-});
-
-const open = async (
-  changes: Partial<ConversationSnapshot> = {},
-  answers?: Record<string, unknown>,
-) => {
-  chat = await openChat(conversationFixture(changes), answers);
-  await chat.sees('Fix the login redirect');
-
-  return chat;
-};
 
 const page = (from: string, count = 40): ConversationSnapshot['messages'] =>
   Array.from({ length: count }, (_, at) => ({
@@ -32,7 +15,7 @@ const page = (from: string, count = 40): ConversationSnapshot['messages'] =>
 const EARLIER = '/api/tickets/chat-1/earlier?before=9';
 
 test('reads older messages on the way up, and keeps the reader where they were', async () => {
-  const { press, sees, gone, rowOf } = await open(
+  const { press, sees, gone, rowOf } = await openConversation(
     { messages: page('new'), before: '9' },
     { [EARLIER]: { messages: page('old') } },
   );
@@ -54,7 +37,7 @@ test('reads older messages on the way up, and keeps the reader where they were',
 });
 
 test('says what went wrong, and reads them again when asked', async () => {
-  const { press, sees, gone, refuse, allow } = await open(
+  const { press, sees, gone, refuse, allow } = await openConversation(
     { messages: page('new'), before: '9' },
     { [EARLIER]: { messages: page('old', 2) } },
   );
@@ -73,7 +56,7 @@ test('says what went wrong, and reads them again when asked', async () => {
 });
 
 test('fills a chat too short to scroll, and follows the newest message after', async () => {
-  const { sees, show } = await open(
+  const { sees, show } = await openConversation(
     { messages: page('new', 2), before: '9' },
     { [EARLIER]: { messages: page('old', 3) } },
   );
@@ -90,7 +73,7 @@ test('leaves a reader be when their last message slides away, and goes to the en
     text: `Line ${at}.`,
   }));
 
-  const { press, sees, show, frame, type, enter, sent } = await open({
+  const { press, sees, show, frame, type, enter, sent } = await openConversation({
     messages: [{ id: 'asked', role: 'user', text: 'The question.' }, ...says],
   });
 

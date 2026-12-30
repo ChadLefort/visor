@@ -32,36 +32,6 @@ const NO_MODEL: Model<'openai-completions'> = {
   maxTokens: 1,
 };
 
-const USAGE_HOSTS = new Set([
-  'chatgpt.com',
-  'auth.openai.com',
-  'api.anthropic.com',
-  'api.github.com',
-  'openrouter.ai',
-  'api.deepseek.com',
-  'api.fireworks.ai',
-  'ai-gateway.vercel.sh',
-  'api.baseten.co',
-  'opencode.ai',
-  'api.commandcode.ai',
-  'api.kimi.com',
-  'api.minimax.io',
-  'api.minimaxi.com',
-  'api.moonshot.ai',
-  'api.moonshot.cn',
-  'cli-chat-proxy.grok.com',
-  'api.z.ai',
-  'open.bigmodel.cn',
-]);
-
-const hostOf = (input: Parameters<typeof fetch>[0]) => {
-  try {
-    return new URL(input instanceof Request ? input.url : String(input)).hostname;
-  } catch {
-    return '';
-  }
-};
-
 const reading = new AsyncLocalStorage<true>();
 
 /**
@@ -71,9 +41,7 @@ const reading = new AsyncLocalStorage<true>();
 const sessionFetch =
   (original: typeof fetch) =>
   (input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) =>
-    reading.getStore() && USAGE_HOSTS.has(hostOf(input)) && !init?.redirect
-      ? original(input, { ...init, redirect: 'error' })
-      : original(input, init);
+    original(input, reading.getStore() && !init?.redirect ? { ...init, redirect: 'error' } : init);
 
 let patched = false;
 

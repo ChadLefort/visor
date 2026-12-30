@@ -1,17 +1,10 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import type { GithubPull } from '@visor/shared/github/github';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 
 import { openChat } from '../app/chat-driver.fixture';
 import { chatTicket, conversationFixture, dashboardFixture } from '../backend/conversation.fixture';
-
-let chat: Awaited<ReturnType<typeof openChat>> | undefined;
-
-afterEach(async () => {
-  await chat?.close();
-  chat = undefined;
-});
 
 const issue = {
   key: 'PROJ-7',
@@ -71,11 +64,12 @@ const search = async (
   changes: Partial<Dashboard> = {},
   answers: Record<string, unknown> = {},
 ) => {
-  chat = await openChat(
+  const chat = await openChat(
     conversationFixture(),
     { ...ANSWERS, ...answers },
     dashboardFixture({ projects: [{ path: '/work/site', name: 'Login site' }], ...changes }),
   );
+
   await chat.sees('Reply to Visor...');
   await chat.press('p', { ctrl: true });
   await chat.sees('Switch chats, find work or run a command');

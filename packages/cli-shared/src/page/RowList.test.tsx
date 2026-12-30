@@ -1,14 +1,8 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { openShell } from '@visor/cli-shared/app/shell-driver.fixture';
 
 import { RowsPage } from './RowsPage';
-
-const cleanups: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const cleanup of cleanups.splice(0)) await cleanup();
-});
 
 test('a row that runs and folds runs on Enter and a click, and folds on l and its right end', async () => {
   const ran: string[] = [];
@@ -52,8 +46,6 @@ test('a row that runs and folds runs on Enter and a click, and folds on l and it
     },
     initialView: { name: 'tools' },
   });
-
-  cleanups.push(page.leave);
 
   await page.sees('l More');
   await page.enter();

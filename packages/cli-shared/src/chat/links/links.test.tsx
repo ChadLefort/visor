@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { ticketPath } from '@visor/shared/chats/ticket-path';
 
@@ -34,13 +34,6 @@ const settings = (showThinking?: boolean) => ({
   '/api/settings': { revision: 4, settings: { showThinking, chatName: 'GLaDOS' } },
 });
 
-let chat: Awaited<ReturnType<typeof openChat>> | undefined;
-
-afterEach(async () => {
-  await chat?.close();
-  chat = undefined;
-});
-
 const ready = async (...given: Parameters<typeof openChat>) => {
   const opened = await openChat(...given);
 
@@ -53,14 +46,16 @@ const saying = (text: string) =>
   conversationFixture({ messages: [{ id: 'a', role: 'assistant', text }] });
 
 test('a link in a reply opens on a click', async () => {
-  chat = await ready(saying('Read [the portal spec](https://docs.example.test/portals) first.'));
+  const chat = await ready(
+    saying('Read [the portal spec](https://docs.example.test/portals) first.'),
+  );
 
   await chat.click('the portal spec');
   await chat.opened('https://docs.example.test/portals');
 });
 
 test('the keyboard picks a link, the latest first and each once', async () => {
-  chat = await ready(
+  const chat = await ready(
     saying('First https://a.example.test/one, then https://b.example.test/two_(b).'),
   );
 
@@ -75,7 +70,7 @@ test('the keyboard picks a link, the latest first and each once', async () => {
 test("pull requests and tickets in a reply open in the CLI's own screens, and come back to your draft", async () => {
   const text = `Fixes [the ticket](https://aperture.example.test/browse/PROJ-1) in [the pull](${PULL}).`;
 
-  chat = await ready(saying(text), undefined, dashboardFixture(), withJira);
+  const chat = await ready(saying(text), undefined, dashboardFixture(), withJira);
 
   await chat.type('Half a thought');
   await chat.click('the pull');
@@ -90,14 +85,14 @@ test("pull requests and tickets in a reply open in the CLI's own screens, and co
 });
 
 test('says where the link goes when no browser opens', async () => {
-  chat = await ready(saying(`See [the lab](http://${NO_BROWSER}/).`));
+  const chat = await ready(saying(`See [the lab](http://${NO_BROWSER}/).`));
 
   await chat.click('the lab');
   await chat.sees(`No browser opened. The link is http://${NO_BROWSER}/`);
 });
 
 test('/pr and /jira show only with something to open', async () => {
-  chat = await ready(
+  const chat = await ready(
     conversationFixture({ ticket: linkedChat }),
     externalLinks({
       github: available(PULL),
@@ -118,7 +113,7 @@ test('/pr and /jira show only with something to open', async () => {
 });
 
 test("/jira opens the ticket's page", async () => {
-  chat = await ready(
+  const chat = await ready(
     conversationFixture({ ticket: linkedChat }),
     externalLinks({ jira: available('https://aperture.example.test/browse/PROJ-1') }),
   );
@@ -132,7 +127,7 @@ test("/jira opens the ticket's page", async () => {
 test('/code opens the code view in the workspace', async () => {
   const ticket = { ...chatTicket, repository: '/work/portals', workspace: '/work/portals color' };
 
-  chat = await ready(conversationFixture({ ticket }));
+  const chat = await ready(conversationFixture({ ticket }));
 
   await chat.type('/code');
   await chat.sees('Open the code view in this directory');
@@ -141,7 +136,7 @@ test('/code opens the code view in the workspace', async () => {
 });
 
 test('/context shows what fills the context', async () => {
-  chat = await ready(conversationFixture(), {
+  const chat = await ready(conversationFixture(), {
     '/api/tickets/chat-1/context-burden': {
       tokens: 100,
       parts: [{ label: 'Tools', tokens: 100, items: [] }],
@@ -159,7 +154,10 @@ test('/thinking on its own shows thinking and keeps the other settings', async (
     messages: [{ id: 't', role: 'assistant', text: '', thinking: 'The cake is a lie.' }],
   });
 
-  chat = await ready(conversationFixture(), { ...settings(), '/api/tickets/chat-1': thought });
+  const chat = await ready(conversationFixture(), {
+    ...settings(),
+    '/api/tickets/chat-1': thought,
+  });
 
   await chat.type('/thinking ');
   await chat.enter();
@@ -173,7 +171,7 @@ test('/thinking on its own shows thinking and keeps the other settings', async (
 });
 
 test('/thinking off hides it, and a level sets the level', async () => {
-  chat = await ready(conversationFixture(), {
+  const chat = await ready(conversationFixture(), {
     ...settings(true),
     '/api/tickets/chat-1': conversationFixture(),
   });
@@ -192,7 +190,7 @@ test('/thinking off hides it, and a level sets the level', async () => {
 });
 
 test('/progress closes the checklist and opens it again', async () => {
-  chat = await ready(
+  const chat = await ready(
     conversationFixture({ todos: [{ id: 't1', subject: 'Bake the cake', status: 'pending' }] }),
   );
 
@@ -208,7 +206,7 @@ test('/progress closes the checklist and opens it again', async () => {
 test('/jira opens the ticket linked now, also right after another one was', async () => {
   let ticket = 'PROJ-1';
 
-  chat = await ready(
+  const chat = await ready(
     conversationFixture({ ticket: { ...linkedChat, linkedTicket: { key: ticket } } }),
     {
       [`${ticketPath(KEY)}/links`]: () =>

@@ -1,4 +1,4 @@
-import { afterEach, test } from 'bun:test';
+import { test } from 'bun:test';
 
 import { API_PATHS } from '@visor/shared/api/api-paths';
 
@@ -13,15 +13,8 @@ const COPILOT = {
   configured: false,
 };
 
-let chat: Awaited<ReturnType<typeof openChat>> | undefined;
-
-afterEach(async () => {
-  await chat?.close();
-  chat = undefined;
-});
-
 test('a failed chat says that a message tries again', async () => {
-  chat = await openChat(
+  const chat = await openChat(
     conversationFixture({
       ticket: {
         ...chatTicket,
@@ -35,7 +28,7 @@ test('a failed chat says that a message tries again', async () => {
 });
 
 test('a chat whose sign-in was turned down says how to sign in again', async () => {
-  chat = await openChat(
+  const chat = await openChat(
     conversationFixture({
       ticket: {
         ...chatTicket,

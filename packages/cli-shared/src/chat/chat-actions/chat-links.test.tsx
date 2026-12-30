@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { todo } from '@visor/shared/todos/todo.fixture';
@@ -7,17 +7,10 @@ import { openChat } from '../app/chat-driver.fixture';
 import { chatTicket, conversationFixture, dashboardFixture } from '../backend/conversation.fixture';
 import { event, eventPath, EVENTS } from '../planning/event.fixture';
 
-let chat: Awaited<ReturnType<typeof openChat>> | undefined;
-
-afterEach(async () => {
-  await chat?.close();
-  chat = undefined;
-});
-
 const PULL = 'https://github.com/example/shop/pull/12';
 
 const open = async (ticket: Ticket, answers: Record<string, unknown> = {}) => {
-  chat = await openChat(
+  const chat = await openChat(
     conversationFixture({ ticket }),
     {
       '/api/jira/issues/suggestions': [],

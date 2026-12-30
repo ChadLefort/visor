@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -7,19 +7,10 @@ import gitFixtures from '@visor/shared/git/git.fixtures.json';
 
 import { openDiffChat } from './diff-chat.fixture';
 
-let chat: Awaited<ReturnType<typeof openDiffChat>> | undefined;
-
-afterEach(async () => {
-  await chat?.close();
-  chat = undefined;
-});
-
 const { commit, graph } = gitFixtures;
 
 const open = async (committed?: string) => {
-  chat = await openDiffChat({ committed });
-
-  return chat;
+  return openDiffChat({ committed });
 };
 
 const openDiff = async () => {

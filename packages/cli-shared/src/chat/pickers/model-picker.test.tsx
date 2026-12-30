@@ -1,19 +1,12 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { openChat } from '../app/chat-driver.fixture';
 import { conversationFixture, dashboardFixture } from '../backend/conversation.fixture';
 
-let chat: Awaited<ReturnType<typeof openChat>> | undefined;
-
-afterEach(async () => {
-  await chat?.close();
-  chat = undefined;
-});
-
 const { model } = conversationFixture().agent;
 
 test('says why the model is unavailable, and picking it again has it tried again', async () => {
-  chat = await openChat(
+  const chat = await openChat(
     conversationFixture(),
     { '/api/tickets/chat-1/models': { models: [model], workspace: { path: null, branch: null } } },
     dashboardFixture({
@@ -54,7 +47,7 @@ const NAMES = ['GPT-6 Astra', 'GPT-6 Lumen', 'GPT-6 Orbit'];
 const openModels = async (vim: boolean) => {
   const models = NAMES.map((name) => ({ ...model, provider: 'openai-codex', id: name, name }));
 
-  chat = await openChat(
+  const chat = await openChat(
     conversationFixture(),
     { '/api/tickets/chat-1/models': { models, workspace: { path: null, branch: null } } },
     dashboardFixture({ vim }),
@@ -67,14 +60,14 @@ const openModels = async (vim: boolean) => {
 };
 
 test('a list opens for Vim keys, / searches it, and Escape goes back to the list', async () => {
-  const { press, searchFor, enter, gone, sees, sentAll } = await openModels(true);
+  const { click, press, searchFor, enter, gone, sees, sentAll } = await openModels(true);
 
   await press('G');
   await press('k');
   await enter();
   await sentAll('settings', 1);
 
-  await chat?.click('Claude Opus 5.6 ▾');
+  await click('Claude Opus 5.6 ▾');
   await sees('GPT-6 Orbit');
   await searchFor('orbit');
   await gone('GPT-6 Lumen');

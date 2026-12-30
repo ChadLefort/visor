@@ -1,9 +1,9 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { GIT_ROUTES } from '@visor/shared/git/git';
 import fixtures from '@visor/shared/git/git.fixtures.json';
 
-import { gitChat } from '../git/git-chat.fixture';
+import { openGitChat } from '../git/git-chat.fixture';
 
 const ACTION = GIT_ROUTES.action.path;
 const PREVIEW = GIT_ROUTES.preview.path;
@@ -12,12 +12,8 @@ const [hunk] = fixtures.file.hunks;
 const second = { ...hunk, id: 'second', header: '@@ -40,7 +40,7 @@' };
 const FILE = { ...fixtures.file, hunks: [hunk, second] };
 
-const { open, close } = gitChat();
-
-afterEach(close);
-
 test('stages one hunk by key and another by click, and discards one only once confirmed', async () => {
-  const { press, click, sees, enter, gone, posted, postedAll } = await open({
+  const { press, click, sees, enter, gone, posted, postedAll } = await openGitChat({
     [GIT_ROUTES.file.path]: FILE,
     [PREVIEW]: {
       summary: 'Discard a change in index.html',
@@ -59,7 +55,7 @@ test('stages one hunk by key and another by click, and discards one only once co
 });
 
 test('switches to the staged side and back', async () => {
-  const { press, sees, postedAll } = await open({
+  const { press, sees, postedAll } = await openGitChat({
     [GIT_ROUTES.file.path]: FILE,
     [`${GIT_ROUTES.file.path}?key=chat-1&path=index.html&side=staged`]: { ...FILE, hunks: [] },
   });
@@ -79,7 +75,7 @@ test('switches to the staged side and back', async () => {
 });
 
 test('a new file is discarded whole, from its diff too', async () => {
-  const { press, click, sees, frame, posted } = await open({
+  const { press, click, sees, frame, posted } = await openGitChat({
     [GIT_ROUTES.file.path]: FILE,
     '/api/tickets/chat-1/diff': fixtures.compare.answer,
   });

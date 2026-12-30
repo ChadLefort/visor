@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -6,25 +6,8 @@ import { join } from 'node:path';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 
-import { openChat } from '../app/chat-driver.fixture';
-import { conversationFixture } from '../backend/conversation.fixture';
-
-let chat: Awaited<ReturnType<typeof openChat>> | undefined;
-
-afterEach(async () => {
-  await chat?.close();
-  chat = undefined;
-});
-
-const open = async (
-  changes: Partial<ConversationSnapshot> = {},
-  answers?: Record<string, unknown>,
-) => {
-  chat = await openChat(conversationFixture(changes), answers);
-  await chat.sees('Fix the login redirect');
-
-  return chat;
-};
+import { openConversation } from '../app/chat-driver.fixture';
+import { conversationFixture, helper } from '../backend/conversation.fixture';
 
 const asked = (id: string, question: string): ConversationSnapshot['messages'][number] => ({
   id,
@@ -51,17 +34,8 @@ const PICTURE = new Bun.Image(
   ),
 ).png();
 
-const HELPER = {
-  id: 'a1',
-  role: 'reviewer',
-  assignment: 'Check the fix',
-  agentName: 'tester',
-  status: 'running',
-  statusLabel: 'Working',
-} as const;
-
 test('a prompt that comes up mid-sentence takes no key until an arrow picks an answer', async () => {
-  const { type, enter, press, sees, show, sent, wasSent } = await open();
+  const { type, enter, press, sees, show, sent, wasSent } = await openConversation();
 
   await type('Also ');
   await sees('Also');
@@ -81,7 +55,7 @@ test('a prompt that comes up mid-sentence takes no key until an arrow picks an a
 });
 
 test('sends an answer once, however often enter is pressed', async () => {
-  const { enter, show, sees, sentAll, type } = await open({
+  const { enter, show, sees, sentAll, type } = await openConversation({
     messages: [asked('one', 'Keep the old route?')],
   });
 
@@ -98,7 +72,7 @@ test('sends an answer once, however often enter is pressed', async () => {
 });
 
 test('ctrl+c clears an answer being written, not the message waiting behind it', async () => {
-  const { type, press, show, sees, gone } = await open();
+  const { type, press, show, sees, gone } = await openConversation();
 
   await type('For later');
   show(conversationFixture({ messages: [asked('one', 'Keep the old route?')] }));
@@ -119,7 +93,7 @@ test('enter allows nothing that comes up while an image waits in the message box
 
   await writeFile(picture, await PICTURE.bytes());
 
-  const { enter, paste, press, sees, sentAll, show } = await open();
+  const { enter, paste, press, sees, sentAll, show, wasSent } = await openConversation();
 
   await paste(picture);
   await sees('Image #1');
@@ -134,12 +108,12 @@ test('enter allows nothing that comes up while an image waits in the message box
   await enter();
 
   expect(await sentAll('permission', 1)).toEqual([{ id: 'second' }]);
-  expect(chat?.wasSent('messages')).toBe(false);
+  expect(wasSent('messages')).toBe(false);
 });
 
 test('keeps your own answer through a subagent and a restart, until the question is gone', async () => {
-  const waiting = { messages: [asked('one', 'Keep the old route?')], agents: [HELPER] };
-  const first = await open(waiting);
+  const waiting = { messages: [asked('one', 'Keep the old route?')], agents: [helper] };
+  const first = await openConversation(waiting);
 
   await first.sees('Keep the old route?');
   await first.press('3');
@@ -151,7 +125,7 @@ test('keeps your own answer through a subagent and a restart, until the question
   await first.sees('Only for a week');
   await first.leave();
 
-  const second = await open(waiting);
+  const second = await openConversation(waiting);
 
   await second.sees('Only for a week');
   second.show(conversationFixture());
@@ -161,7 +135,7 @@ test('keeps your own answer through a subagent and a restart, until the question
 });
 
 test('enter allows nothing that comes up while a quote waits to be sent', async () => {
-  const { enter, press, sees, sentAll, show, wasSent } = await open();
+  const { enter, press, sees, sentAll, show, wasSent } = await openConversation();
 
   await press('k', { ctrl: true });
   await sees('r Quote');
@@ -177,7 +151,7 @@ test('enter allows nothing that comes up while a quote waits to be sent', async 
 });
 
 test('shows the question before the permission when both wait', async () => {
-  const { enter, sees, sent, show } = await open({
+  const { enter, sees, sent, show } = await openConversation({
     messages: [asked('one', 'Keep the old route?')],
     permission: PERMISSION,
   });

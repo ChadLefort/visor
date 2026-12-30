@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'bun:test';
+import { describe, expect, it } from 'bun:test';
 
 import { TERMINAL_WORDMARK } from '@visor/brand/wordmark';
 import { COMPACT_HEIGHT, COMPACT_WIDTH } from '@visor/cli-shared/app/layout';
@@ -20,12 +20,6 @@ const railRow = (label: string, key: string) => new RegExp(`${label}\\s+${key}\\
 
 const TOOLS_ROW = railRow('Tools', 't');
 
-const cleanups: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const cleanup of cleanups.splice(0)) await cleanup();
-});
-
 const open = async (options: Omit<Parameters<typeof openShell>[0], 'definition'> = {}) => {
   seedHome(queryClient);
 
@@ -37,8 +31,6 @@ const open = async (options: Omit<Parameters<typeof openShell>[0], 'definition'>
     height: 30,
     ...options,
   });
-
-  cleanups.push(page.leave);
 
   return {
     ...page,

@@ -52,10 +52,6 @@ const MUTATION_ARGS = {
     type: 'boolean',
     description: 'Report what would change without changing files',
   },
-  force: {
-    type: 'boolean',
-    description: 'Replace or remove edited, foreign, or symlinked skills',
-  },
 } as const;
 
 const cliIdentity = (options: SkillCommandOptions): SkillCliIdentity => ({

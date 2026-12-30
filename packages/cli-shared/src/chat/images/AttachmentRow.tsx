@@ -1,9 +1,9 @@
 import { Line } from '@visor/cli-shared/components/Line';
-import { press } from '@visor/cli-shared/components/press';
 import { useHex } from '@visor/cli-shared/theme/colors';
 
 import { attachmentWords } from '../drafts/attachments';
 import type { ShownAttachment } from '../drafts/attachments';
+import { PressRow } from '../window/PressRow';
 
 type AttachmentRowProps = {
   attachment: ShownAttachment;
@@ -16,16 +16,12 @@ export const AttachmentRow = ({ attachment, selected, onPress }: AttachmentRowPr
   const { icon, name, about } = attachmentWords(attachment);
 
   return (
-    <box
-      flexDirection="row"
-      backgroundColor={selected ? hex.focusBg : undefined}
-      onMouseUp={press(onPress)}
-    >
+    <PressRow selected={selected} onPress={onPress}>
       <Line fg={selected ? hex.primary : hex.secondary}>
         <span fg={hex.purple}>{`${icon}  `}</span>
         {name}
         <span fg={hex.muted}>{`  ${about}`}</span>
       </Line>
-    </box>
+    </PressRow>
   );
 };

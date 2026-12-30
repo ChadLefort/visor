@@ -1,14 +1,8 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { API_PATHS } from '@visor/shared/api/api-paths';
 
 import { openSetup } from '../frame/setup-driver.fixture';
-
-const cleanups: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const cleanup of cleanups.splice(0)) await cleanup();
-});
 
 test('adds the repositories a directory holds, without the ones already added', async () => {
   const found = ['/work/portal-gun', '/work/turret', '/work/cube'];
@@ -26,7 +20,6 @@ test('adds the repositories a directory holds, without the ones already added', 
     },
   });
 
-  cleanups.push(page.leave);
   await page.sees('Step 1 of 8');
   await page.press('5');
   await page.click('Add another directory');

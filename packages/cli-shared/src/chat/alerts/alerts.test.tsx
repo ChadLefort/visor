@@ -1,16 +1,9 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import type { ShownNotice } from '@visor/shared/notifications/push';
 
 import { openChat } from '../app/chat-driver.fixture';
 import { chatTicket, conversationFixture, dashboardFixture } from '../backend/conversation.fixture';
-
-let chat: Awaited<ReturnType<typeof openChat>> | undefined;
-
-afterEach(async () => {
-  await chat?.close();
-  chat = undefined;
-});
 
 const OTHER = { ...chatTicket, key: 'chat-2', summary: 'Speed it up' };
 
@@ -22,11 +15,12 @@ const notice = (key: string, title: string): ShownNotice => ({
 });
 
 const open = async () => {
-  chat = await openChat(
+  const chat = await openChat(
     conversationFixture(),
     undefined,
     dashboardFixture({ chats: [chatTicket, OTHER] }),
   );
+
   await chat.sees('Reply to Visor...');
 
   return chat;

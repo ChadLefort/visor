@@ -1,14 +1,7 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { openChat } from '../app/chat-driver.fixture';
 import { chatTicket, conversationFixture, dashboardFixture } from '../backend/conversation.fixture';
-
-let chat: Awaited<ReturnType<typeof openChat>> | undefined;
-
-afterEach(async () => {
-  await chat?.close();
-  chat = undefined;
-});
 
 const ASIDE = conversationFixture({
   ticket: { ...chatTicket, key: 'chat-2', summary: 'What is a redirect?' },
@@ -16,7 +9,7 @@ const ASIDE = conversationFixture({
 });
 
 const openAside = async () => {
-  chat = await openChat(conversationFixture(), { '/api/chats': { key: 'chat-2' } });
+  const chat = await openChat(conversationFixture(), { '/api/chats': { key: 'chat-2' } });
 
   chat.show(ASIDE);
   await chat.sees('The redirect drops the path.');
@@ -51,11 +44,13 @@ test('a side chat still knows where it came from when you come back to the termi
   const { leave } = await openAside();
 
   await leave();
-  chat = await openChat(
+
+  const chat = await openChat(
     conversationFixture(),
     {},
     dashboardFixture({ chats: [chatTicket, ASIDE.ticket] }),
   );
+
   chat.show(ASIDE);
 
   const { enter, gone, press, sees, searchFor } = chat;
@@ -71,9 +66,10 @@ test('a side chat still knows where it came from when you come back to the termi
 test('a side chat that starts while you type leaves you where you are', async () => {
   const { promise, resolve } = Promise.withResolvers<{ key: string }>();
 
-  chat = await openChat(conversationFixture(), {
+  const chat = await openChat(conversationFixture(), {
     '/api/chats': () => promise,
   });
+
   chat.show(ASIDE);
 
   const { enter, posted, press, sees, sent, type } = chat;

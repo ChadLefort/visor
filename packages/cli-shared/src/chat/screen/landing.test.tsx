@@ -1,34 +1,17 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
-import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 
 import { openChat } from '../app/chat-driver.fixture';
-import { chatTicket, conversationFixture } from '../backend/conversation.fixture';
+import { chatTicket, conversationFixture, helper } from '../backend/conversation.fixture';
 import { openDiffChat } from '../review/diff-chat.fixture';
 
-let chat: Awaited<ReturnType<typeof openChat>> | undefined;
-
-afterEach(async () => {
-  await chat?.close();
-  chat = undefined;
-});
-
 const open = async (changes: Partial<ConversationSnapshot> = {}) => {
-  chat = await openChat(conversationFixture(changes));
+  const chat = await openChat(conversationFixture(changes));
+
   await chat.sees('Reply to Visor...');
 
   return chat;
-};
-
-const MEMBER: StageAgentProgress = {
-  id: 'a1',
-  role: 'reviewer',
-  assignment: 'Check the fix',
-  council: 'run',
-  agentName: 'tester',
-  status: 'running',
-  statusLabel: 'Working',
 };
 
 const openMember = async () => {
@@ -56,7 +39,7 @@ const openMember = async () => {
         },
       ],
     },
-    agents: [MEMBER],
+    agents: [{ ...helper, council: 'run' }],
   });
 
   await opened.sees('Council: review');
@@ -81,7 +64,7 @@ const focusWaiting = async ({ press, sees }: Awaited<ReturnType<typeof openChat>
 };
 
 test('typing goes to the message box after a diff whose details have no room', async () => {
-  chat = await openDiffChat({
+  const chat = await openDiffChat({
     ticket: {
       agentComments: [
         {
@@ -162,7 +145,7 @@ test('an editor opened over a council member gives its keys back', async () => {
 });
 
 test('a list that empties behind a pop-up leaves you in the message box', async () => {
-  chat = await openChat(WAITING);
+  const chat = await openChat(WAITING);
 
   const { gone, press, sees, show, type } = chat;
 
@@ -180,7 +163,7 @@ test('a list that empties behind a pop-up leaves you in the message box', async 
 });
 
 test('enter meant for a waiting message that just left does not send your draft', async () => {
-  chat = await openChat(WAITING);
+  const chat = await openChat(WAITING);
 
   const { enter, gone, press, sees, show, type, wasSent } = chat;
 
@@ -199,7 +182,7 @@ test('enter meant for a waiting message that just left does not send your draft'
 });
 
 test('enter meant for a waiting message that just left does not allow a command', async () => {
-  chat = await openChat(WAITING);
+  const chat = await openChat(WAITING);
 
   const { enter, gone, press, sees, sentAll, show } = chat;
 
@@ -224,7 +207,7 @@ test('enter meant for a waiting message that just left does not allow a command'
 });
 
 test('a new chat has nothing above its message box, so the keys stay there', async () => {
-  chat = await openChat(conversationFixture());
+  const chat = await openChat(conversationFixture());
 
   const { frame, press, sees, type } = chat;
 
@@ -241,7 +224,7 @@ test('a new chat has nothing above its message box, so the keys stay there', asy
 });
 
 test('Vim keys stay in normal mode on a new chat when there is nowhere to go', async () => {
-  chat = await openChat(conversationFixture());
+  const chat = await openChat(conversationFixture());
 
   const { frame, press, sees, type } = chat;
 

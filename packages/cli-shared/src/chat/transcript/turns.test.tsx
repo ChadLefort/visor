@@ -1,16 +1,9 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import type { Message } from '@visor/shared/chats/transcript';
 
 import { openChat } from '../app/chat-driver.fixture';
 import { conversationFixture } from '../backend/conversation.fixture';
-
-let chat: Awaited<ReturnType<typeof openChat>> | undefined;
-
-afterEach(async () => {
-  await chat?.close();
-  chat = undefined;
-});
 
 const LONG = Array.from({ length: 40 }, (_, line) => `Step ${line}`).join('\n\n');
 
@@ -20,7 +13,8 @@ const messages: Message[] = ['First', 'Second', 'Third'].flatMap((name): Message
 ]);
 
 const openTranscript = async () => {
-  chat = await openChat(conversationFixture({ messages }));
+  const chat = await openChat(conversationFixture({ messages }));
+
   await chat.sees('Step 39');
   await chat.press('k', { ctrl: true });
   await chat.sees('i Write');

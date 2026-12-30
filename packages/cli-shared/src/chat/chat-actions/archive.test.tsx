@@ -1,17 +1,10 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { openChat } from '../app/chat-driver.fixture';
 import { chatTicket, conversationFixture } from '../backend/conversation.fixture';
 
-let chat: Awaited<ReturnType<typeof openChat>> | undefined;
-
-afterEach(async () => {
-  await chat?.close();
-  chat = undefined;
-});
-
 test('archives a chat, and brings it back from the archived ones', async () => {
-  chat = await openChat(conversationFixture(), {
+  const chat = await openChat(conversationFixture(), {
     '/api/conversations/archived': { items: [chatTicket], total: 1 },
   });
 

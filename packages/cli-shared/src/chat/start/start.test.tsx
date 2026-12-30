@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { API_PATHS } from '@visor/shared/api/api-paths';
 import { withQuery } from '@visor/shared/api/route-path';
@@ -12,13 +12,6 @@ import { openChat } from '../app/chat-driver.fixture';
 import { conversationFixture, dashboardFixture } from '../backend/conversation.fixture';
 import { event, EVENTS } from '../planning/event.fixture';
 import { readChatPlace } from '../sidebar/place';
-
-let chat: Awaited<ReturnType<typeof openChat>> | undefined;
-
-afterEach(async () => {
-  await chat?.close();
-  chat = undefined;
-});
 
 const launch = await readChatPlace();
 const site = { path: '/work/site', name: 'site' };
@@ -82,7 +75,7 @@ const toFirstChat = async ({
 };
 
 const newChat = async (projects: Project[] = [site], answers: Record<string, unknown> = {}) => {
-  chat = await openChat(
+  const chat = await openChat(
     conversationFixture(),
     {
       '/api/repositories/worktrees': [PORTAL],
@@ -593,7 +586,8 @@ test('a kept message comes back to the terminal with its worktree, and says when
   const first = await inPortal();
 
   await first.leave();
-  chat = await openChat(
+
+  const chat = await openChat(
     conversationFixture(),
     { '/api/repositories/worktrees': [] },
     dashboardFixture({ projects: [site] }),

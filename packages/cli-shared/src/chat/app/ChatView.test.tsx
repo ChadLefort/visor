@@ -1,27 +1,10 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { providerUsageSnapshot } from '@visor/shared/models/provider-usage';
 
 import { chatTicket, conversationFixture } from '../backend/conversation.fixture';
-import { openChat } from './chat-driver.fixture';
-
-let chat: Awaited<ReturnType<typeof openChat>> | undefined;
-
-afterEach(async () => {
-  await chat?.close();
-  chat = undefined;
-});
-
-const open = async (
-  changes: Partial<ConversationSnapshot> = {},
-  answers?: Record<string, unknown>,
-) => {
-  chat = await openChat(conversationFixture(changes), answers);
-  await chat.sees('Fix the login redirect');
-
-  return chat;
-};
+import { openConversation } from './chat-driver.fixture';
 
 const readCall: ConversationSnapshot['messages'] = [
   { id: 'asked', role: 'user', text: 'What does the redirect do?' },
@@ -45,7 +28,7 @@ const readCall: ConversationSnapshot['messages'] = [
 ];
 
 test('sends what is typed and shows the reply as it comes', async () => {
-  const { type, enter, sent, sees, show } = await open();
+  const { type, enter, sent, sees, show } = await openConversation();
 
   await type('Fix it');
   await sees('Fix it');
@@ -63,7 +46,7 @@ test('sends what is typed and shows the reply as it comes', async () => {
 });
 
 test('opens and closes a tool call by key and by click, but not by selecting its text', async () => {
-  const { press, enter, click, drag, sees, gone } = await open({ messages: readCall });
+  const { press, enter, click, drag, sees, gone } = await openConversation({ messages: readCall });
 
   await sees('src/login.ts');
   await press('k', { ctrl: true });
@@ -80,7 +63,7 @@ test('opens and closes a tool call by key and by click, but not by selecting its
 });
 
 test("colors a file and a code block in the app's code theme", async () => {
-  const { click, seesIn } = await open(
+  const { click, seesIn } = await openConversation(
     {
       messages: [
         {
@@ -125,7 +108,7 @@ test("colors a file and a code block in the app's code theme", async () => {
 });
 
 test('opens the context from the status line, and closes it with a click outside', async () => {
-  const { click, sees, gone, press } = await open();
+  const { click, sees, gone, press } = await openConversation();
 
   await click('12%');
   await sees('120K of 1M tokens');
@@ -144,7 +127,7 @@ test('a limit in the status line opens the account limits, without the context',
 
   const seen = { observedAt, cacheAgeMs: 0, stale: false };
 
-  const { click, sees, frame } = await open({
+  const { click, sees, frame } = await openConversation({
     agent: {
       ...agent,
       providerUsage: providerUsageSnapshot({
@@ -188,7 +171,7 @@ test('groups the models by provider and switches to the one clicked', async () =
     thinkingLevels: ['low', 'high'],
   });
 
-  const { click, sees, sent } = await open(
+  const { click, sees, sent } = await openConversation(
     {},
     {
       '/api/tickets/chat-1/models': {
@@ -212,7 +195,7 @@ test('groups the models by provider and switches to the one clicked', async () =
 });
 
 test('approves a waiting stage with ctrl+y, and never with enter', async () => {
-  const { press, type, enter, sees, sent, wasSent } = await open({
+  const { press, type, enter, sees, sent, wasSent } = await openConversation({
     ticket: {
       ...chatTicket,
       kind: 'coding',
@@ -242,7 +225,7 @@ const highlighted = (colors: string[], lines: number[][][]) => ({
 });
 
 test('colors the command in a tool call, on its row and inside', async () => {
-  const { click, sees, seesIn } = await open(
+  const { click, sees, seesIn } = await openConversation(
     { messages: readCall },
     {
       '/api/code/highlight': highlighted(
@@ -276,7 +259,7 @@ const linked = {
 };
 
 test('hands a message to another Visor picked from the @ menu', async () => {
-  const { type, enter, sees, gone, sent } = await open({}, linked);
+  const { type, enter, sees, gone, sent } = await openConversation({}, linked);
 
   await type('@tow');
   await sees('Instances');
@@ -293,7 +276,7 @@ test('hands a message to another Visor picked from the @ menu', async () => {
 });
 
 test('attaches the file picked from the @ menu', async () => {
-  const { type, enter, sees, gone, sent } = await open(
+  const { type, enter, sees, gone, sent } = await openConversation(
     { ticket: { ...chatTicket, workspace: '/work/app' } },
     { '/api/code/search': { mode: 'files', files: [{ path: 'src/login.ts' }], total: 1 } },
   );
@@ -314,7 +297,7 @@ test('the @ menu keeps its files until the next answer, and picks and sends noth
   const { promise, resolve } = Promise.withResolvers<object>();
   const files = (path: string) => ({ mode: 'files', files: [{ path }], total: 1 });
 
-  const { type, enter, click, sees, gone, wasSent } = await open(
+  const { type, enter, click, sees, gone, wasSent } = await openConversation(
     { ticket: { ...chatTicket, workspace: '/work/app' } },
     {
       '/api/code/search': () => promise,
@@ -337,7 +320,7 @@ test('the @ menu keeps its files until the next answer, and picks and sends noth
 });
 
 test('parks a draft while another message goes, then brings it back', async () => {
-  const { type, enter, press, sees, gone, sent } = await open();
+  const { type, enter, press, sees, gone, sent } = await openConversation();
 
   await type('for later');
   await press('s', { meta: true });
@@ -350,7 +333,7 @@ test('parks a draft while another message goes, then brings it back', async () =
 });
 
 test('keeps every letter of a line typed faster than the screen draws', async () => {
-  const { type, sent } = await open();
+  const { type, sent } = await openConversation();
 
   await type('- eggs\nmilk\r');
 

@@ -33,9 +33,7 @@ export const createProviderErrorResult = (
 });
 
 export const createNotConfiguredResult = (provider: AiUsageProvider): ProviderResult => ({
-  id: provider.id,
-  family: provider.family,
-  name: provider.name,
+  ...provider,
   status: 'not-configured',
   limits: [],
 });

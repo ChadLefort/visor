@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { currentTheme, useThemeStore } from '@visor/cli-shared/theme/appearance';
 import { icons } from '@visor/cli-shared/theme/icons';
@@ -75,18 +75,12 @@ const work = {
   stage: 'implement',
 } satisfies ConversationSnapshot['ticket'];
 
-let chat: Awaited<ReturnType<typeof openChat>> | undefined;
-
-afterEach(async () => {
-  await chat?.close();
-  chat = undefined;
-});
-
 const openDetails = async (
   changes: Partial<ConversationSnapshot>,
   answers?: Record<string, unknown>,
 ) => {
-  chat = await openChat(conversationFixture(changes), answers);
+  const chat = await openChat(conversationFixture(changes), answers);
+
   await chat.sees('Reply to Visor...');
   await chat.press('d', { ctrl: true });
   await chat.sees('Changes  History');
@@ -154,7 +148,7 @@ test('checks list the failed ones first and open their run', async () => {
 });
 
 test('the ticket and pull request in the header open too', async () => {
-  chat = await openChat(conversationFixture(linked), linkedAnswers);
+  const chat = await openChat(conversationFixture(linked), linkedAnswers);
 
   await chat.click('PROJ-1');
   await chat.opened('/jira/PROJ-1');
@@ -200,7 +194,7 @@ test('stage results stay closed until asked for, then read in full', async () =>
 });
 
 test('the checklist above the message box leads to the whole one', async () => {
-  chat = await openChat(
+  const chat = await openChat(
     conversationFixture({
       todos: Array.from({ length: 40 }, (_, index) => ({
         id: `t${index}`,

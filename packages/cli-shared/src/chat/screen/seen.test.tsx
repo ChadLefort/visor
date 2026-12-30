@@ -1,16 +1,9 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { API_PATHS } from '@visor/shared/api/api-paths';
 
 import { openChat } from '../app/chat-driver.fixture';
 import { chatTicket, conversationFixture, dashboardFixture } from '../backend/conversation.fixture';
-
-let chat: Awaited<ReturnType<typeof openChat>> | undefined;
-
-afterEach(async () => {
-  await chat?.close();
-  chat = undefined;
-});
 
 const NOTICE = { title: 'Something else', body: '', path: '/chat/chat-2', tag: 'chat-2' };
 
@@ -28,7 +21,8 @@ const finished = (at: number) =>
 const READ = { key: chatTicket.key, completion: 'reply-1' };
 
 const open = async (dashboard = dashboardFixture()) => {
-  chat = await openChat(conversationFixture(), undefined, dashboard);
+  const chat = await openChat(conversationFixture(), undefined, dashboard);
+
   await chat.sees('Reply to Visor...');
 
   return chat;

@@ -10,6 +10,7 @@ import { couldNotStartOn, startedOn } from '@visor/shared/chats/hand-offs';
 import type { HandOff } from '@visor/shared/chats/hand-offs';
 
 import { useLinked } from '../runs/useInstances';
+import { PressRow } from '../window/PressRow';
 import { cardOpens } from './cards';
 import type { Card } from './cards';
 import { useRetryHandOff } from './useOpenCard';
@@ -65,13 +66,7 @@ const LinkRow = ({ icon, color, about, title, selected, onPress }: LinkRowProps)
   const hex = useHex();
 
   return (
-    <box
-      flexDirection="row"
-      justifyContent="space-between"
-      gap={2}
-      backgroundColor={selected ? hex.focusBg : undefined}
-      onMouseUp={onPress && press(onPress)}
-    >
+    <PressRow selected={selected} gap={2} onPress={onPress}>
       <Line fg={hex.muted}>
         <span fg={hex[color]}>{`${icon}  `}</span>
         <span fg={selected ? hex.primary : hex.text} attributes={TextAttributes.BOLD}>
@@ -84,7 +79,7 @@ const LinkRow = ({ icon, color, about, title, selected, onPress }: LinkRowProps)
           →
         </text>
       )}
-    </box>
+    </PressRow>
   );
 };
 

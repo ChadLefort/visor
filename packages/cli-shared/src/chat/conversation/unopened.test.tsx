@@ -1,4 +1,4 @@
-import { afterEach, test } from 'bun:test';
+import { test } from 'bun:test';
 
 import { apiPath } from '@visor/shared/api/api-paths';
 import type { Ticket } from '@visor/shared/chats/ticket';
@@ -8,13 +8,6 @@ import { inVm } from '@visor/shared/vms/in-vm';
 
 import { openChat } from '../app/chat-driver.fixture';
 import { chatTicket, conversationFixture, dashboardFixture } from '../backend/conversation.fixture';
-
-let chat: Awaited<ReturnType<typeof openChat>> | undefined;
-
-afterEach(async () => {
-  await chat?.close();
-  chat = undefined;
-});
 
 const VM = '/work/shop';
 
@@ -35,7 +28,7 @@ const listing = (state: Listed) =>
   dashboardFixture({ chats: [chatTicket, { ...inShop, ...state }] });
 
 const openShop = async (state: Listed, refusal: string, code?: ErrorCode) => {
-  chat = await openChat(conversationFixture(), {}, listing(state));
+  const chat = await openChat(conversationFixture(), {}, listing(state));
 
   const { sees, gone, press, searchFor, enter, refusePath, show } = chat;
 

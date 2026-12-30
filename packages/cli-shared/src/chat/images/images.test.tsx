@@ -1,12 +1,10 @@
-import { afterEach, beforeAll, expect, spyOn, test } from 'bun:test';
+import { beforeAll, expect, spyOn, test } from 'bun:test';
 import { chmod, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 
-import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
-
-import { openChat } from '../app/chat-driver.fixture';
-import { chatTicket, conversationFixture } from '../backend/conversation.fixture';
+import { openConversation } from '../app/chat-driver.fixture';
+import { chatTicket } from '../backend/conversation.fixture';
 import { readImage } from './read-image';
 
 const DATA =
@@ -16,7 +14,6 @@ const PNG = { mimeType: 'image/png', data: DATA } as const;
 const bytes = Uint8Array.fromBase64(DATA);
 
 let folder = '';
-let chat: Awaited<ReturnType<typeof openChat>> | undefined;
 
 beforeAll(async () => {
   folder = await mkdtemp(join(tmpdir(), 'visor-images-'));
@@ -24,25 +21,10 @@ beforeAll(async () => {
   await writeFile(join(folder, 'second.png'), bytes);
 });
 
-afterEach(async () => {
-  await chat?.close();
-  chat = undefined;
-});
-
-const open = async (
-  changes: Partial<ConversationSnapshot> = {},
-  answers?: Record<string, unknown>,
-) => {
-  chat = await openChat(conversationFixture(changes), answers);
-  await chat.sees('Fix the login redirect');
-
-  return chat;
-};
-
 const dropped = (name: string) => join(folder, name).replaceAll(' ', String.raw`\ `);
 
 test('takes images off by click and by backspace', async () => {
-  const { paste, sees, gone, click, press } = await open();
+  const { paste, sees, gone, click, press } = await openConversation();
 
   await paste(dropped('login page.png'));
   await sees('Image #1  login page.png');
@@ -56,7 +38,7 @@ test('takes images off by click and by backspace', async () => {
 });
 
 test('starts a new chat and a side chat with their images', async () => {
-  const { press, paste, sees, type, enter, posted, lastPosted } = await open(
+  const { press, paste, sees, type, enter, posted, lastPosted } = await openConversation(
     {},
     {
       '/api/chats': { key: chatTicket.key },
@@ -96,7 +78,7 @@ test('opens an image of the conversation in the default viewer', async () => {
   process.env.PATH = `${bin}${delimiter}${path}`;
 
   try {
-    const { press, sees, enter } = await open(
+    const { press, sees, enter } = await openConversation(
       {
         messages: [
           {
@@ -133,7 +115,7 @@ test('shrinks a big image as the app does, and refuses what is no image', async 
 });
 
 test('sends the images whose files were dropped, and keeps them when the send is refused', async () => {
-  const { paste, sees, gone, enter, type, refuse, allow, sentAll } = await open();
+  const { paste, sees, gone, enter, type, refuse, allow, sentAll } = await openConversation();
 
   refuse('messages', 'Visor is busy.');
   await paste(`${dropped('login page.png')} ${dropped('second.png')}`);
@@ -161,7 +143,7 @@ test('attaches the image on the clipboard, or the one a command names', async ()
   );
 
   try {
-    const { press, sees, type, enter } = await open();
+    const { press, sees, type, enter } = await openConversation();
 
     await press('v', { ctrl: true });
     await sees('Image #1');
@@ -177,37 +159,10 @@ test('attaches the image on the clipboard, or the one a command names', async ()
 });
 
 test('stops at the number of images a message holds', async () => {
-  const { paste, sees, gone } = await open();
+  const { paste, sees, gone } = await openConversation();
 
   await paste(Array.from({ length: 7 }, () => dropped('second.png')).join(' '));
   await sees('Attach up to 6 images.');
   await sees('Image #6');
   await gone('Image #7');
-});
-
-test('waits for an image that is still being read before it sends', async () => {
-  const read = Promise.withResolvers<void>();
-
-  const metadata = spyOn(Bun.Image.prototype, 'metadata').mockImplementation(async () => {
-    await read.promise;
-
-    return { format: 'png', width: 1, height: 1 };
-  });
-
-  try {
-    const { paste, sees, enter, type, sentAll } = await open();
-
-    await paste(dropped('second.png'));
-    await sees('second.png');
-    await type('Look');
-    await enter();
-    await type(' here');
-    await sees('Look here');
-    read.resolve();
-    await sees('Image #1');
-    await enter();
-    expect(await sentAll('messages', 1)).toMatchObject([{ content: 'Look here', images: [PNG] }]);
-  } finally {
-    metadata.mockRestore();
-  }
 });

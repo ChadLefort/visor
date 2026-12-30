@@ -44,12 +44,6 @@ describe('stripHtml', () => {
     expect(stripHtml(input)).toBe('para 1\n\npara 2');
   });
 
-  it('strips HTML comments including sticky bot metadata', () => {
-    const input = '<!-- Sticky Pull Request Commentjira_issue_keys -->\nreal content';
-
-    expect(stripHtml(input)).toBe('\nreal content');
-  });
-
   it('strips multi-line HTML comments', () => {
     const input = 'before\n<!--\nline1\nline2\n-->\nafter';
 

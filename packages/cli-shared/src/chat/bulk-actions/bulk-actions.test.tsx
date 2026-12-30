@@ -1,17 +1,10 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 
 import { openChat } from '../app/chat-driver.fixture';
 import { chatTicket, conversationFixture, dashboardFixture } from '../backend/conversation.fixture';
-
-let chat: Awaited<ReturnType<typeof openChat>> | undefined;
-
-afterEach(async () => {
-  await chat?.close();
-  chat = undefined;
-});
 
 const other = (key: string, summary: string, extra: Partial<Ticket> = {}): Ticket => ({
   ...chatTicket,
@@ -28,11 +21,12 @@ const CHATS = [
 ];
 
 const open = async (dashboard: Partial<Dashboard> = {}, answers?: Record<string, unknown>) => {
-  chat = await openChat(
+  const chat = await openChat(
     conversationFixture(),
     answers,
     dashboardFixture({ chats: CHATS, ...dashboard }),
   );
+
   await chat.sees('Reply to Visor...');
   await chat.press('e', { ctrl: true });
   await chat.sees('Hang the door');

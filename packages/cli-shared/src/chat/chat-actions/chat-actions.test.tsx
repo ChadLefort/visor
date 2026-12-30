@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
@@ -7,13 +7,6 @@ import { snoozeTimeLabel } from '@visor/shared/notifications/snooze-options';
 
 import { openChat } from '../app/chat-driver.fixture';
 import { chatTicket, conversationFixture, dashboardFixture } from '../backend/conversation.fixture';
-
-let chat: Awaited<ReturnType<typeof openChat>> | undefined;
-
-afterEach(async () => {
-  await chat?.close();
-  chat = undefined;
-});
 
 const PROJECT = { path: '/work/shop', name: 'shop' };
 const LATER = '2099-01-05T09:00:00.000Z';
@@ -26,7 +19,7 @@ type OpenOptions = {
 };
 
 const open = async ({ ticket = chatTicket, dashboard, answers }: OpenOptions = {}) => {
-  chat = await openChat(
+  const chat = await openChat(
     conversationFixture({ ticket }),
     answers,
     dashboardFixture({ chats: [ticket], ...dashboard }),

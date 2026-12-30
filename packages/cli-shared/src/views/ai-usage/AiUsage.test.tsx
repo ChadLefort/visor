@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { openShell } from '@visor/cli-shared/app/shell-driver.fixture';
 import { sharedViews } from '@visor/cli-shared/app/views';
@@ -7,12 +7,6 @@ import { usageFixture } from '@visor/cli-shared/features/ai-usage/client.fixture
 import type { ProviderResult, UsageLimit } from '@visor/cli-shared/features/ai-usage/types';
 
 const definition = { sections: [], views: sharedViews };
-
-const cleanups: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const cleanup of cleanups.splice(0)) await cleanup();
-});
 
 const limit = (label: string, percentage: number, changes: Partial<UsageLimit> = {}) => ({
   label,
@@ -50,8 +44,6 @@ const openUsage = async (read: () => ProviderResult[], config?: Partial<CliConfi
     initialView: { name: 'ai-usage' },
     usage: usageFixture(read),
   });
-
-  cleanups.push(page.leave);
 
   return page;
 };

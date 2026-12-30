@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 import { readdir, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -20,18 +20,9 @@ const kept = (draft: string) =>
     asides: {},
   });
 
-let chats: Awaited<ReturnType<typeof openChat>>[] = [];
-
-afterEach(async () => {
-  for (const chat of chats) await chat.close();
-
-  chats = [];
-});
-
 const open = async () => {
   const chat = await openChat(conversationFixture());
 
-  chats.push(chat);
   await chat.sees('Fix the login redirect');
 
   return chat;

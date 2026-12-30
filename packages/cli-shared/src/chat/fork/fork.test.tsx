@@ -1,16 +1,9 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 
 import { openChat } from '../app/chat-driver.fixture';
 import { chatTicket, conversationFixture } from '../backend/conversation.fixture';
-
-let chat: Awaited<ReturnType<typeof openChat>> | undefined;
-
-afterEach(async () => {
-  await chat?.close();
-  chat = undefined;
-});
 
 const ROUTE = '/api/tickets/chat-1/pi-fork';
 const COMMAND = "cd '/forks/one' && pi --session '/forks/one/resume.jsonl'";
@@ -43,7 +36,8 @@ const openFork = async (given: Record<string, unknown>) => {
     repository: '/work/test-chambers',
   };
 
-  chat = await openChat(conversationFixture({ ticket }), given);
+  const chat = await openChat(conversationFixture({ ticket }), given);
+
   await chat.sees('Fix the login redirect');
   await chat.type('/fork');
   await chat.sees('Fork this conversation to Pi');
@@ -73,7 +67,8 @@ test('a chat in a VM offers no fork', async () => {
     vm: '/work/test-chambers',
   };
 
-  chat = await openChat(conversationFixture({ ticket }), {});
+  const chat = await openChat(conversationFixture({ ticket }), {});
+
   await chat.sees('Fix the login redirect');
   await chat.type('/');
   await chat.sees('Show the diff');

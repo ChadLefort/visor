@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { inVm } from '@visor/shared/vms/in-vm';
@@ -8,20 +8,13 @@ import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 import { openChat } from '../app/chat-driver.fixture';
 import { chatTicket, conversationFixture } from '../backend/conversation.fixture';
 
-let chat: Awaited<ReturnType<typeof openChat>> | undefined;
-
-afterEach(async () => {
-  await chat?.close();
-  chat = undefined;
-});
-
 const SETTINGS = { '/api/settings': { settings: { workflow: DEFAULT_WORKFLOW } } };
 
 const open = async (
   changes: Partial<ConversationSnapshot>,
   answers: Record<string, unknown> = {},
 ) => {
-  chat = await openChat(
+  const chat = await openChat(
     conversationFixture({ ticket: { ...chatTicket, repository: '/work/site' }, ...changes }),
     { ...SETTINGS, ...answers },
   );
@@ -360,7 +353,7 @@ test('the @ menu reuses the settings and instances a proposed split already read
 const SHOP = { url: '/in-vm/work/shop', name: 'shop VM' };
 
 test('a run in this computer’s own VM opens here, and one can move there with nothing linked', async () => {
-  const { click, press, sees, sent, wasSent } = await open(
+  const chat = await open(
     running([
       run({
         key: 'near',
@@ -372,8 +365,10 @@ test('a run in this computer’s own VM opens here, and one can move there with 
     { '/api/link': { linked: false, vms: [SHOP] } },
   );
 
+  const { click, press, sees, sent, wasSent } = chat;
+
   await sees('Move the web app');
-  await toList(chat!);
+  await toList(chat);
   await press('j');
   await press('m');
   await sees('Move to another Visor');
@@ -403,10 +398,11 @@ test('a chat in a VM offers no linked Visor for its runs or in the @ menu', asyn
 
 test("a chat in a VM can't move its runs", async () => {
   const live = running([run({ key: 'run-1', title: 'Move the API' })]);
-  const { sees, gone } = await open({ ...live, ticket: VM_CHAT }, { '/api/link': LINKED });
+  const chat = await open({ ...live, ticket: VM_CHAT }, { '/api/link': LINKED });
+  const { sees, gone } = chat;
 
   await sees('Move the API');
-  await toList(chat!);
+  await toList(chat);
   await sees('Stop');
   await gone('m Move');
 });

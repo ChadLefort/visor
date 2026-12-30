@@ -57,11 +57,6 @@ beforeEach(() => {
 
 describe('dependency installation', () => {
   it('stops before rebuilding when installation fails', async () => {
-    (getInstallCommand as Mock<typeof getInstallCommand>).mockReturnValue({
-      command: 'pnpm',
-      args: ['install'],
-      manager: 'pnpm',
-    });
     (runCapture as Mock<typeof runCapture>).mockResolvedValue({
       exitCode: 1,
       stdout: '',
