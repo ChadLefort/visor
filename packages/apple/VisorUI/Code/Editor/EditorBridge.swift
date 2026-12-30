@@ -77,6 +77,7 @@ final class EditorBridge {
     switch message {
     case .ready:
       ready = true
+      problem = nil
       Task { await wear(ThemeStore.shared.theme.id) }
     case .selection(let selected): self.selected = selected
     case .dialog(let open): dialog = open
@@ -94,6 +95,7 @@ final class EditorBridge {
 
       tabs = report.tabs
       tabsReported = true
+      problem = nil
       active = report.active
 
       if unavailable?.path != report.active { unavailable = nil }
