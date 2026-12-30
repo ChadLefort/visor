@@ -118,7 +118,7 @@ const runOnDefault = async ({
 
   if (fallback.ok) {
     if (!unavailable) {
-      await availability.ranOnOwn(source.source);
+      await availability.forget([source.source]);
 
       return { agent: { ...fallback.settings, fast } };
     }
@@ -157,7 +157,7 @@ export const createUnattendedAgent =
     const chosen = model && (await check(state, marks, model));
 
     if (chosen?.ok) {
-      await availability.ranOnOwn(source.source);
+      await availability.forget([source.source]);
 
       return { agent: { ...chosen.settings, fast } };
     }

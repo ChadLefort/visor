@@ -200,7 +200,6 @@ export const createModelReads = (core: ModelReadDependencies, usage: UsageReader
 
   const models = createApplicationModelCatalog({
     state: modelState,
-    modelOptions: core.options.modelOptions,
     favoriteRepository: core.settings.favorites,
     chosenModels: core.settings.chosenModels,
     harness,

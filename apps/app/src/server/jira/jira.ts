@@ -11,7 +11,6 @@ import * as z from 'zod/mini';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { abortTask } from '~/server/runtime/harness';
 
-import { rememberJiraSource } from './source-links';
 import { NoTicketProject } from './ticket-projects';
 
 type JiraWatch = {
@@ -64,7 +63,7 @@ const heldBack = new WeakSet<CreateTicket>();
 
 const startsOnItsOwn = (ticket: CreateTicket) => !heldBack.has(ticket);
 
-export const parseJiraIssueRecord = (value: unknown, server?: string): CreateTicket => {
+export const parseJiraIssueRecord = (value: unknown): CreateTicket => {
   const issue = parseOrThrow(
     IssueSchema,
     value,
@@ -79,8 +78,6 @@ export const parseJiraIssueRecord = (value: unknown, server?: string): CreateTic
         ? issue.fields.description
         : JSON.stringify(issue.fields.description ?? 'No description supplied.'),
   };
-
-  rememberJiraSource(ticket, issue, server);
 
   if (isPartOrContainer(issue.fields.issuetype)) heldBack.add(ticket);
 

@@ -21,7 +21,6 @@ import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { JIRA_READ_FAILED, JiraDoc } from '~/server/jira/jira';
 import type { JiraReader } from '~/server/jira/jira';
 import { JIRA_LOGIN } from '~/server/jira/login.fixture';
-import { JiraSourceLinkDoc, rememberJiraSource } from '~/server/jira/source-links';
 import { openApplication } from '~/server/runtime/application';
 import {
   createFixtureModels,
@@ -600,20 +599,9 @@ describe('manual assigned Jira HTTP actions', () => {
     expect(await refreshed.json()).toEqual([]);
   });
 
-  it('starts with automatic flags off, preserves source details, and repeats idempotently', async () => {
-    const browse = `https://jira.example/browse/${source.key}`;
-
-    const reader = mock(async () => {
-      const ticket = { ...source };
-
-      rememberJiraSource(ticket, { key: source.key, url: browse });
-
-      return [ticket];
-    });
-
-    const fixture = await start({ jiraReader: reader });
-    const { request, login, app } = fixture;
-
+  it('starts with automatic flags off and repeats idempotently', async () => {
+    const reader = mock(async () => [source]);
+    const { request, login, app } = await start({ jiraReader: reader });
     const { cookie } = await login();
     const headers = { Cookie: cookie };
     const path = `/api/jira/${source.key}/start`;
@@ -629,13 +617,6 @@ describe('manual assigned Jira HTTP actions', () => {
     const ticket = await first.json();
 
     expect(ticket).toMatchObject({ ...source, workspaceRuntime: 'host' });
-    expect(
-      await app.harness.snapshot(
-        JiraSourceLinkDoc,
-        await ticketId(fixture, source.key),
-        BACKGROUND_CONTEXT,
-      ),
-    ).toEqual({ key: source.key, link: { state: 'available', url: browse } });
 
     const repeated = await request(path, { method: 'POST', headers });
 

@@ -20,7 +20,6 @@ import { piAgentDir } from '~/server/runtime/home';
 import { createDiscoveryRuntime } from './discovery-runtime';
 import { readSettingsJson } from './settings/global-settings-file';
 import { bundledProviders, loadProviders } from './settings/package-providers';
-import type { SettingsModelCatalog } from './settings/settings-catalog';
 import type { ProviderUsageOptions } from './usage/provider-usage';
 
 const logger = getLogger(['visor', 'models', 'runtime']);
@@ -39,7 +38,6 @@ export type PlanSignIns = Partial<Pick<ModelRuntime, 'isUsingSubscription'>>;
 type ApplicationModelRuntime = Models & Pick<ModelRuntime, 'registerNativeProvider'> & PlanSignIns;
 
 export type ApplicationModelsOptions = {
-  readSettingsCatalog?: () => Promise<SettingsModelCatalog>;
   createRuntime?: (options: CreateModelRuntimeOptions) => Promise<ApplicationModelRuntime>;
   readGlobalSettings?: () => GlobalModelSettings;
   providerUsage?: Omit<ProviderUsageOptions, 'enabled' | 'executable'>;

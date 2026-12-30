@@ -121,7 +121,6 @@
     "apps/app/src/server/auth/profiles/shared-profile.test.ts": 35,
     "apps/app/src/server/models/fast-mode.test.ts": 33,
     "packages/ui/src/marks/BrandIcons.test.ts": 27,
-    "apps/app/src/server/models/settings/settings-catalog.test.ts": 27,
     "apps/app/src/server/pi-handoff/context.test.ts": 27,
     "packages/editor/src/review/changes.test.ts": 26,
     "apps/app/src/server/images/availability.test.ts": 26,

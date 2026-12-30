@@ -37,16 +37,13 @@ const readState = async (store: FeatureContext) => {
   return { marks: { ...doc?.marks }, fallbacks: { ...doc?.fallbacks } };
 };
 
-const change = async (
-  store: FeatureContext,
-  needed: (state: AvailabilityState) => boolean,
-  edit: (state: AvailabilityState) => void,
-) => {
-  if (!needed(await readState(store))) return;
+const change = async (store: FeatureContext, edit: (state: AvailabilityState) => void) => {
+  const state = await readState(store);
+  const edited = structuredClone(state);
 
-  await availabilityDoc.write(store, (doc) => {
-    if (needed(doc)) edit(doc);
-  });
+  edit(edited);
+
+  if (!Bun.deepEquals(edited, state)) await availabilityDoc.write(store, edit);
 };
 
 const dropFallbacks = (state: AvailabilityState, test: (fallback: ModelFallback) => boolean) => {
@@ -90,69 +87,35 @@ export const liveFallbacks = (
 export const createModelAvailability = (store: FeatureContext) => ({
   read: () => readState(store),
   mark: (mark: ModelMark) =>
-    change(
-      store,
-      ({ marks }) => {
-        const found = marks[modelReference(mark.provider, mark.modelId)];
+    change(store, ({ marks }) => {
+      const reference = modelReference(mark.provider, mark.modelId);
+      const found = marks[reference];
 
-        return !found || found.kind !== mark.kind || found.reason !== mark.reason;
-      },
-      ({ marks }) => {
-        marks[modelReference(mark.provider, mark.modelId)] = { ...mark };
-      },
-    ),
+      if (found?.kind !== mark.kind || found.reason !== mark.reason) marks[reference] = { ...mark };
+    }),
   clear: (model: ModelRef) =>
-    change(
-      store,
-      ({ marks, fallbacks }) =>
-        modelReference(model.provider, model.modelId) in marks ||
-        Object.values(fallbacks).some((fallback) => sameModel(fallback.model, model)),
-      (state) => {
-        delete state.marks[modelReference(model.provider, model.modelId)];
-        dropFallbacks(state, (fallback) => sameModel(fallback.model, model));
-      },
-    ),
-  clearProvider: (provider: string) => {
-    const refused = (mark: ModelMark) => mark.provider === provider && mark.kind === 'refused';
-    const from = (fallback: ModelFallback) => fallback.model.provider === provider;
+    change(store, (state) => {
+      delete state.marks[modelReference(model.provider, model.modelId)];
+      dropFallbacks(state, (fallback) => sameModel(fallback.model, model));
+    }),
+  clearProvider: (provider: string) =>
+    change(store, (state) => {
+      for (const [key, mark] of Object.entries(state.marks)) {
+        if (mark.provider === provider && mark.kind === 'refused') delete state.marks[key];
+      }
 
-    return change(
-      store,
-      ({ marks, fallbacks }) =>
-        Object.values(marks).some(refused) || Object.values(fallbacks).some(from),
-      (state) => {
-        for (const [key, mark] of Object.entries(state.marks)) {
-          if (refused(mark)) delete state.marks[key];
-        }
-
-        dropFallbacks(state, from);
-      },
-    );
-  },
+      dropFallbacks(state, (fallback) => fallback.model.provider === provider);
+    }),
   fellBack: (fallback: ModelFallback) =>
-    change(
-      store,
-      ({ fallbacks }) => !sameFallback(fallbacks[fallback.source], fallback),
-      ({ fallbacks }) => {
+    change(store, ({ fallbacks }) => {
+      if (!sameFallback(fallbacks[fallback.source], fallback)) {
         fallbacks[fallback.source] = structuredClone(fallback);
-      },
-    ),
+      }
+    }),
   forget: (sources: readonly string[]) =>
-    change(
-      store,
-      ({ fallbacks }) => sources.some((source) => source in fallbacks),
-      ({ fallbacks }) => {
-        for (const source of sources) delete fallbacks[source];
-      },
-    ),
-  ranOnOwn: (source: string) =>
-    change(
-      store,
-      ({ fallbacks }) => source in fallbacks,
-      ({ fallbacks }) => {
-        delete fallbacks[source];
-      },
-    ),
+    change(store, ({ fallbacks }) => {
+      for (const source of sources) delete fallbacks[source];
+    }),
 });
 
 export type ModelAvailabilityStore = ReturnType<typeof createModelAvailability>;

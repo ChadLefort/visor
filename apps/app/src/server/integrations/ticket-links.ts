@@ -9,7 +9,6 @@ import { parsePullUrl } from '@visor/shared/github/github';
 import { RequestError } from '@visor/shared/responses';
 import { isTicketKey } from '@visor/shared/tasks/local-tasks';
 
-import { JiraSourceLinkDoc } from '~/server/jira/source-links';
 import { hasPull } from '~/server/vm-tickets/allowed';
 import type { VmTickets } from '~/server/vm-tickets/tickets';
 import { ItemDoc } from '~/server/workflow/documents';
@@ -32,7 +31,7 @@ const itemFor = async (dependencies: TicketLinkDependencies, key: string, contex
 
   if (!item || item.key !== key) throw new RequestError('not-found', 'Ticket not found.');
 
-  return { owner, item };
+  return item;
 };
 
 const vmTicket = async ({ vmVisors }: TicketLinkDependencies, key: string) => {
@@ -75,12 +74,10 @@ const readLinks = async (
 
     if (!isTicketKey(key)) return links;
 
-    const site = dependencies.jiraSite();
-
-    return { ...links, jira: jiraBrowseLink(key, { key }, site) };
+    return { ...links, jira: jiraBrowseLink(key, dependencies.jiraSite()) };
   }
 
-  const { owner, item } = await itemFor(dependencies, key, context);
+  const item = await itemFor(dependencies, key, context);
   const result = pullLinks(key, item.pullRequest?.url);
 
   if (isChat(item)) {
@@ -88,7 +85,7 @@ const readLinks = async (
 
     const site = dependencies.jiraSite();
 
-    const link = (linked: string) => jiraBrowseLink(linked, { key: linked }, site);
+    const link = (linked: string) => jiraBrowseLink(linked, site);
 
     if (item.linkedTicket) result.jira = link(item.linkedTicket.key);
 
@@ -96,12 +93,7 @@ const readLinks = async (
       result.linkedJira = Object.fromEntries(tickets.map(({ key }) => [key, link(key)]));
     }
   } else if (item.source === 'jira') {
-    const source = await dependencies.harness.snapshot(JiraSourceLinkDoc, owner, context);
-
-    result.jira =
-      source?.link?.state === 'available'
-        ? jiraBrowseLink(key, { key, url: source.link.url })
-        : jiraBrowseLink(key, { key }, dependencies.jiraSite());
+    result.jira = jiraBrowseLink(key, dependencies.jiraSite());
   }
 
   return result;

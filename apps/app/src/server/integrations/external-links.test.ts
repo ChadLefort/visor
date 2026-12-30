@@ -54,54 +54,22 @@ it('accepts only matching GitHub PR, run and job identities', () => {
   ).toBe('unavailable');
 });
 
-it('uses an issue browse URL or its trusted self origin, never a guessed Jira tenant', () => {
-  expect(
-    jiraBrowseLink('PROJ-12', { key: 'PROJ-12', url: 'https://jira.example.test/browse/PROJ-12' }),
-  ).toEqual({ state: 'available', url: 'https://jira.example.test/browse/PROJ-12' });
-  expect(
-    jiraBrowseLink('PROJ-12', {
-      key: 'PROJ-12',
-      self: 'https://jira.example.test/rest/api/2/issue/12345',
-    }),
-  ).toEqual({ state: 'available', url: 'https://jira.example.test/browse/PROJ-12' });
-  expect(jiraBrowseLink('PROJ-12', { key: 'PROJ-12' }, 'https://jira.example.test')).toEqual({
+it('builds a browse link only from a safe Jira site and a real issue key', () => {
+  expect(jiraBrowseLink('PROJ-12', 'https://jira.example.test')).toEqual({
     state: 'available',
     url: 'https://jira.example.test/browse/PROJ-12',
   });
-  expect(jiraBrowseLink('PROJ-12', { key: 'PROJ-12' }).state).toBe('unavailable');
-  expect(jiraBrowseLink('PROJ-12', { key: 'PROJ-13' }, 'https://jira.example.test').state).toBe(
-    'unavailable',
-  );
+  expect(jiraBrowseLink('PROJ-12', undefined).state).toBe('unavailable');
+  expect(jiraBrowseLink('../PROJ-12', 'https://jira.example.test').state).toBe('unavailable');
 
-  for (const value of [
+  for (const site of [
     'http://jira.example.test',
     'https://user:secret@jira.example.test',
     'https://jira.example.test?token=bad',
     'https://jira.example.test#frag',
+    'https://jira.example.test/arbitrary',
     'javascript:alert(1)',
   ]) {
-    expect(jiraBrowseLink('PROJ-12', { key: 'PROJ-12' }, value).state).toBe('unavailable');
+    expect(jiraBrowseLink('PROJ-12', site).state).toBe('unavailable');
   }
-
-  for (const value of [
-    'https://jira.example.test/browse/PROJ-13',
-    'https://jira.example.test/browse/PROJ-12?x=y',
-    'https://jira.example.test/browse/PROJ-12#x',
-  ]) {
-    expect(
-      jiraBrowseLink('PROJ-12', { key: 'PROJ-12', url: value }, 'https://fallback.example.test')
-        .state,
-    ).toBe('unavailable');
-  }
-
-  expect(
-    jiraBrowseLink('PROJ-12', {
-      key: 'PROJ-12',
-      self: 'https://jira.example.test/rest/api/3/issue/PROJ-13',
-    }).state,
-  ).toBe('unavailable');
-  expect(
-    jiraBrowseLink('PROJ-12', { key: 'PROJ-12', self: 'https://jira.example.test/arbitrary' })
-      .state,
-  ).toBe('unavailable');
 });

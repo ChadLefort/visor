@@ -14,7 +14,6 @@ import { JiraIntakeError, refreshAssignedTickets, startAssignedTicket } from '~/
 import type { ReadAssigned } from '~/server/jira/intake';
 import type { createJiraWatcher, JiraReader, JiraTicketReader } from '~/server/jira/jira';
 import { JiraDoc } from '~/server/jira/jira';
-import { recordJiraAdmission } from '~/server/jira/source-links';
 import { NoTicketProject, ticketProjects } from '~/server/jira/ticket-projects';
 import { peerLimits } from '~/server/local-tasks/actions';
 import type { Config } from '~/server/runtime/config';
@@ -92,7 +91,7 @@ export const createTicketAdmission =
       );
     }
 
-    const ticket = await engine.admit(
+    return engine.admit(
       {
         ...input,
         runsHere: true,
@@ -108,12 +107,6 @@ export const createTicketAdmission =
       owner,
       link,
     );
-
-    const conversation = await engine.conversationFor(ticket.key);
-
-    await harness.commit((tx) => recordJiraAdmission(tx, conversation.id, input), context);
-
-    return ticket;
   };
 
 type AssignedJira = {

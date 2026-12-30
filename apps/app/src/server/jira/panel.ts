@@ -365,7 +365,7 @@ const readAssigned = (
       signal,
     );
 
-    return issues.map((issue) => parseJiraIssueRecord(issue, panel.rest.site));
+    return issues.map((issue) => parseJiraIssueRecord(issue));
   });
 
 const readAssignedIssue = (
@@ -403,7 +403,7 @@ const readAssignedIssue = (
       viewer,
     });
 
-    return startable ? parseJiraIssueRecord(value, panel.rest.site) : undefined;
+    return startable ? parseJiraIssueRecord(value) : undefined;
   });
 
 type BoardSearch = (board: JiraBoard) => Promise<JiraIssue[]>;

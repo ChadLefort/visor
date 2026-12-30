@@ -4,11 +4,13 @@ import { tmpdir } from 'node:os';
 import { createModels } from '@earendil-works/pi-ai/models';
 import { fauxProvider } from '@earendil-works/pi-ai/providers/faux';
 import { Harness, MemoryStorage } from '@earendil-works/pi-durable';
+import type { CreateTicket } from '@visor/shared/chats/ticket';
 import { ticketExternalLinksSchema } from '@visor/shared/ci/view';
 import * as z from 'zod/mini';
 
 import { createAuthFixture } from '~/server/auth/auth.fixture';
-import { parseJiraIssueRecord } from '~/server/jira/jira';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
+import { JIRA_LOGIN } from '~/server/jira/login.fixture';
 import { openFixtureApplication } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 
@@ -36,6 +38,10 @@ const skipHarnessResume = () => {
   });
 };
 
+const unasked = async () => {
+  throw new Error('Nothing asks Jira here.');
+};
+
 const start = async () => {
   const config = loadConfig({
     JIRA_WORKSPACE: tmpdir(),
@@ -54,6 +60,15 @@ const start = async () => {
   const app = await openFixtureApplication({
     config,
     storage: new MemoryStorage(),
+    secrets: createMemorySecretRows({ jira: JIRA_LOGIN }),
+    integrationCommands: {
+      jiraRest: () => ({
+        site: JIRA_LOGIN.url,
+        request: unasked,
+        avatar: unasked,
+        attachment: unasked,
+      }),
+    },
     modelOptions: {
       createRuntime: async () =>
         Object.assign(models, { registerNativeProvider: models.setProvider.bind(models) }),
@@ -97,53 +112,26 @@ const start = async () => {
   return { app, request };
 };
 
-it('persists only original parser-proven live Jira admission links through the real application', async () => {
+it('links a ticket to the connected Jira site, never to a link its request supplied', async () => {
   const { app, request } = await start();
 
-  const source = parseJiraIssueRecord({
+  await app.jira.createTicket({
     key: 'PROJ-1',
-    self: 'https://jira.fixture.invalid/rest/api/3/issue/1',
-    fields: { summary: 'Fixture', description: '' },
-  });
-
-  await app.jira.createTicket(source);
+    summary: 'Forged source',
+    description: '',
+    jiraLink: { state: 'available', url: 'https://forged.invalid/browse/PROJ-1' },
+  } as CreateTicket);
   expect((await request('/api/tickets/PROJ-1/links', {}, false)).status).toBe(401);
 
   const response = await request('/api/tickets/PROJ-1/links');
-  const value: unknown = await response.json();
 
   expect(response.status).toBe(200);
-  expect(z.validate(ticketExternalLinksSchema('PROJ-1'), value)).toBe(true);
 
-  if (!z.validate(ticketExternalLinksSchema('PROJ-1'), value)) {
-    throw new Error('Invalid fixture response.');
-  }
+  const links = z.parse(ticketExternalLinksSchema('PROJ-1'), await response.json());
 
-  expect(value.jira).toEqual({
+  expect(links.jira).toEqual({
     state: 'available',
-    url: 'https://jira.fixture.invalid/browse/PROJ-1',
+    url: `${JIRA_LOGIN.url}/browse/PROJ-1`,
   });
-  expect(value.github.state).toBe('unavailable');
-
-  const forgedTicket = {
-    key: 'PROJ-2',
-    summary: 'Forged source',
-    description: '',
-    jiraLink: {
-      state: 'available',
-      url: 'https://forged.invalid/browse/PROJ-2',
-    },
-  };
-
-  await app.jira.createTicket(forgedTicket);
-
-  const forged: unknown = await (await request('/api/tickets/PROJ-2/links')).json();
-
-  expect(forged).toMatchObject({ ticketId: 'PROJ-2' });
-
-  if (!z.validate(ticketExternalLinksSchema('PROJ-2'), forged)) {
-    throw new Error('Invalid fixture response.');
-  }
-
-  expect(forged.jira.state).toBe('unavailable');
+  expect(links.github.state).toBe('unavailable');
 });

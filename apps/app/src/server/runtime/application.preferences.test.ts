@@ -226,7 +226,6 @@ const openRepairApp = async (profile: OwnerFixture, settings: SettingsRepository
 
         return createRuntime(options);
       },
-      readSettingsCatalog: async () => ({ models: [] }),
     },
     settings,
   });

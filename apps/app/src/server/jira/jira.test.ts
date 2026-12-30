@@ -116,6 +116,13 @@ describe('read-only Jira intake', () => {
 
     board = idle;
     await seen([]);
+
+    const clean = await watch();
+
+    expect(clean?.error).toBeUndefined();
+    expect(clean?.lastPoll).toBeString();
+    expect(clean?.candidates).toEqual([]);
+
     board = other;
     await seen(['OPS-1', 'OPS-2']);
     expect(admitted).toEqual([]);
@@ -326,27 +333,6 @@ describe('read-only Jira intake', () => {
     expect((await watch())?.error).toContain('page limit');
     expect((await watch())?.baseline).toBe(false);
     expect((await watch())?.seen).toEqual([]);
-  });
-
-  it('records a clean poll when nothing is in the building lane', async () => {
-    const admitted: string[] = [];
-
-    const watch = await open(
-      async () => [],
-      async (ticket) => {
-        admitted.push(ticket.key);
-      },
-    );
-
-    await eventually(async () => (await watch())?.baseline === true);
-
-    const after = await watch();
-
-    expect(after?.error).toBeUndefined();
-    expect(after?.lastPoll).toBeString();
-    expect(after?.seen).toEqual([]);
-    expect(after?.candidates).toEqual([]);
-    expect(admitted).toEqual([]);
   });
 
   it('says a missing token is why nothing was read', async () => {

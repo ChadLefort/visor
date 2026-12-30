@@ -1,4 +1,4 @@
-import { expect, it, mock } from 'bun:test';
+import { expect, it } from 'bun:test';
 import { tmpdir } from 'node:os';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
@@ -10,168 +10,10 @@ import { createAuthFixture } from '~/server/auth/auth.fixture';
 import { storeLocalTask } from '~/server/local-tasks/local-tasks.fixture';
 import { createSettingsRepository } from '~/server/settings/repository';
 import { parseSettings } from '~/server/settings/settings';
-import { createMemorySettings } from '~/server/settings/settings.fixture';
 
 import type { Application } from './application';
 import { openFixtureApplication, seedProjects } from './application.fixture';
 import { loadConfig } from './config.fixture';
-
-const model = {
-  provider: 'fixture',
-  id: 'known',
-  name: 'Known fixture',
-  contextWindow: null,
-  thinkingLevels: [],
-};
-
-const openMetadataApp = async (models = [model]) => {
-  const owner = await createAuthFixture();
-  const repository = await createSettingsRepository(owner.store);
-
-  const readSettingsCatalog = mock(async () => ({ models }));
-
-  const createRuntime = mock(async (): Promise<never> => {
-    throw new Error('No live runtime');
-  });
-
-  const readGlobalSettings = mock((): never => {
-    throw new Error('No startup settings read');
-  });
-
-  const app = await openFixtureApplication({
-    config: loadConfig(),
-    storage: new MemoryStorage(),
-    modelOptions: { readSettingsCatalog, createRuntime, readGlobalSettings },
-    settings: repository,
-  });
-
-  return { owner, repository, app, readSettingsCatalog, createRuntime, readGlobalSettings };
-};
-
-it('keeps both favorites when two are starred at the same time', async () => {
-  const { owner, repository, app } = await openMetadataApp([model, { ...model, id: 'other' }]);
-
-  try {
-    await Promise.all([
-      app.models.setSettingsModelFavorite({
-        provider: 'fixture',
-        modelId: 'known',
-        favorite: true,
-      }),
-      app.models.setSettingsModelFavorite({
-        provider: 'fixture',
-        modelId: 'other',
-        favorite: true,
-      }),
-    ]);
-
-    expect(await repository.favorites.read()).toEqual(['fixture/known', 'fixture/other']);
-  } finally {
-    await app.close();
-    await owner.close();
-  }
-});
-
-it('discovers only on explicit settings catalog reads without models and keeps favorites apart from settings revisions', async () => {
-  const { owner, repository, app, readSettingsCatalog, createRuntime, readGlobalSettings } =
-    await openMetadataApp();
-
-  try {
-    const before = await repository.read();
-
-    expect(readSettingsCatalog).not.toHaveBeenCalled();
-    expect((await app.dashboard()).tickets).toEqual([]);
-
-    const catalog = await app.models.modelsForSettings();
-
-    expect(catalog.availability).toBe('known');
-    expect(catalog.models).toEqual([model]);
-    expect(catalog.preferences).toEqual({ favorites: [] });
-
-    const favorite = await app.models.setSettingsModelFavorite({
-      provider: 'fixture',
-      modelId: 'known',
-      favorite: true,
-    });
-
-    expect(favorite).toEqual({ favorites: ['fixture/known'] });
-    expect((await app.models.modelsForSettings()).preferences?.favorites).toEqual([
-      'fixture/known',
-    ]);
-    expect(await repository.favorites.read()).toEqual(['fixture/known']);
-    expect(await repository.read()).toEqual(before);
-    await expect(
-      app.models.setSettingsModelFavorite({
-        provider: 'fixture',
-        modelId: 'invented',
-        favorite: true,
-      }),
-    ).rejects.toThrow('Only known');
-    await app.models.setSettingsModelFavorite({
-      provider: 'fixture',
-      modelId: 'known',
-      favorite: false,
-    });
-    expect((await app.models.modelsForSettings()).preferences?.favorites).toEqual([]);
-    expect(createRuntime).toHaveBeenCalledTimes(1);
-    expect(readGlobalSettings).not.toHaveBeenCalled();
-    expect(readSettingsCatalog).toHaveBeenCalledTimes(1);
-
-    const state = await app.harness.inspect(BACKGROUND_CONTEXT);
-
-    expect(state.tasks.map((task) => task.record.kind)).toEqual(['durable.chat-prune']);
-    expect(state.submissions).toEqual([]);
-  } finally {
-    await app.close();
-    await owner.close();
-  }
-});
-
-it('leaves out the models the owner left out and retries failed metadata reads without models', async () => {
-  let attempts = 0;
-  const config = loadConfig();
-  const settings = createMemorySettings(config);
-
-  await settings.chosenModels.write({ fixture: ['other'] });
-
-  const app = await openFixtureApplication({
-    config,
-    storage: new MemoryStorage(),
-    settings,
-    modelOptions: {
-      createRuntime: async () => {
-        throw new Error('No live runtime');
-      },
-      readSettingsCatalog: async () => {
-        if (++attempts === 1) throw new Error('Metadata unavailable');
-
-        return { models: [model, { ...model, id: 'other' }] };
-      },
-    },
-  });
-
-  try {
-    await expect(app.models.modelsForSettings()).rejects.toThrow('Metadata unavailable');
-    expect((await app.models.modelsForSettings()).models.map(({ id }) => id)).toEqual(['other']);
-    expect(
-      await app.models.setSettingsModelFavorite({
-        provider: 'fixture',
-        modelId: 'known',
-        favorite: true,
-      }),
-    ).toEqual({ favorites: ['fixture/known'] });
-    await expect(
-      app.models.setSettingsModelFavorite({
-        provider: 'fixture',
-        modelId: 'invented',
-        favorite: true,
-      }),
-    ).rejects.toThrow('Only known');
-    expect(attempts).toBe(2);
-  } finally {
-    await app.close();
-  }
-});
 
 const openDefaultsApp = async (enabledModels?: string[]) => {
   const owner = await createAuthFixture();
@@ -213,6 +55,96 @@ const openDefaultsApp = async (enabledModels?: string[]) => {
 
   return { owner, repository, app };
 };
+
+it('keeps both favorites when two are starred at the same time', async () => {
+  const { owner, repository, app } = await openDefaultsApp();
+
+  try {
+    await Promise.all([
+      app.models.setSettingsModelFavorite({ provider: 'first', modelId: 'a', favorite: true }),
+      app.models.setSettingsModelFavorite({ provider: 'second', modelId: 'b', favorite: true }),
+    ]);
+
+    expect(await repository.favorites.read()).toEqual(['first/a', 'second/b']);
+  } finally {
+    await app.close();
+    await owner.close();
+  }
+});
+
+it('lists known models without starting any work and keeps favorites apart from settings revisions', async () => {
+  const { owner, repository, app } = await openDefaultsApp();
+  const favorite = { provider: 'first', modelId: 'a', favorite: true };
+
+  try {
+    const before = await repository.read();
+    const catalog = await app.models.modelsForSettings();
+
+    expect(catalog.availability).toBe('known');
+    expect(catalog.models.map(({ id }) => id)).toEqual(['a', 'b', 'c', 'd']);
+    expect(catalog.preferences).toEqual({ favorites: [] });
+
+    expect(await app.models.setSettingsModelFavorite(favorite)).toEqual({ favorites: ['first/a'] });
+    expect((await app.models.modelsForSettings()).preferences?.favorites).toEqual(['first/a']);
+    expect(await repository.favorites.read()).toEqual(['first/a']);
+    expect(await repository.read()).toEqual(before);
+    await expect(
+      app.models.setSettingsModelFavorite({ ...favorite, modelId: 'invented' }),
+    ).rejects.toThrow('Only known');
+    await app.models.setSettingsModelFavorite({ ...favorite, favorite: false });
+    expect((await app.models.modelsForSettings()).preferences?.favorites).toEqual([]);
+
+    const state = await app.harness.inspect(BACKGROUND_CONTEXT);
+
+    expect(state.tasks.map((task) => task.record.kind)).toEqual(['durable.chat-prune']);
+    expect(state.submissions).toEqual([]);
+  } finally {
+    await app.close();
+    await owner.close();
+  }
+});
+
+it('leaves out the models the owner left out, which can still be starred', async () => {
+  const { owner, repository, app } = await openDefaultsApp();
+
+  try {
+    await repository.chosenModels.write({ third: ['d'] });
+
+    expect((await app.models.modelsForSettings()).models.map(({ id }) => id)).toEqual([
+      'a',
+      'b',
+      'd',
+    ]);
+    expect(
+      await app.models.setSettingsModelFavorite({
+        provider: 'third',
+        modelId: 'c',
+        favorite: true,
+      }),
+    ).toEqual({ favorites: ['third/c'] });
+  } finally {
+    await app.close();
+    await owner.close();
+  }
+});
+
+it("lists no models in Settings when Pi's runtime can't load", async () => {
+  const app = await openFixtureApplication({
+    config: loadConfig(),
+    storage: new MemoryStorage(),
+    modelOptions: {
+      createRuntime: async () => {
+        throw new Error('No live runtime');
+      },
+    },
+  });
+
+  try {
+    expect((await app.models.modelsForSettings()).models).toEqual([]);
+  } finally {
+    await app.close();
+  }
+});
 
 const admitStopped = async (app: Application, key: string) => {
   await app.jira.createTicket({ key, summary: key, description: '' });
