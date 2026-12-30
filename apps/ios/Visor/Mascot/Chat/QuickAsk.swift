@@ -10,7 +10,7 @@ final class QuickAsk {
   private typealias State = VoiceActivityAttributes.ContentState
   private typealias Gaze = VoiceActivityAttributes.Gaze
 
-  private var session: VoiceSession?
+  private var session: VoiceEngine?
   private var activity: Activity<VoiceActivityAttributes>?
   private var task: Task<Void, Never>?
   private var scan: Task<Void, Never>?
@@ -26,13 +26,13 @@ final class QuickAsk {
     activity = try Activity.request(
       attributes: VoiceActivityAttributes(), content: .init(state: state, staleDate: nil), pushType: nil)
 
-    let session = VoiceSession()
+    let session = VoiceEngine()
     let useWhisper = WhisperStore.shared.usesWhisper
 
     self.session = session
 
     do {
-      try await session.start(withPlayback: true, cancellingEcho: false, appleSpeech: !useWhisper) { [weak self] in
+      try await session.begin(withPlayback: true, cancellingEcho: false, appleSpeech: !useWhisper) { [weak self] in
         self?.hear($0)
       }
     } catch {
@@ -73,7 +73,7 @@ final class QuickAsk {
     Task.detached { await Self.activity(id)?.update(content) }
   }
 
-  private func ask(_ session: VoiceSession, useWhisper: Bool) async {
+  private func ask(_ session: VoiceEngine, useWhisper: Bool) async {
     let said: String
 
     if useWhisper {
@@ -110,7 +110,7 @@ final class QuickAsk {
 
     state.heard = said
 
-    guard let client = AppModel.shared.voiceClient else { return finish("Open Visor to sign in.") }
+    guard let client = AppModel.shared.client else { return finish("Open Visor to sign in.") }
 
     do {
       let speech = try await client.answerVoice(said).speech

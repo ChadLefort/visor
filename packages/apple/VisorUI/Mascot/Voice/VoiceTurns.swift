@@ -2,7 +2,8 @@ import AVFAudio
 import Foundation
 import VisorKit
 
-final class VoiceSession {
+@MainActor
+extension VoiceEngine {
   enum Ending: Equatable {
     case said(String)
     case quiet
@@ -24,16 +25,13 @@ final class VoiceSession {
     }
   }
 
-  private let engine = VoiceEngine()
-
-  func start(
+  func begin(
     withPlayback: Bool, cancellingEcho: Bool, appleSpeech: Bool,
     hear: @escaping @MainActor @Sendable (VoiceEngine.Heard) -> Void
   ) async throws {
     guard await AVAudioApplication.requestRecordPermission() else { throw MicrophoneOff() }
 
-    try await engine.start(withPlayback: withPlayback, cancellingEcho: cancellingEcho, appleSpeech: appleSpeech) {
-      update in
+    try await start(withPlayback: withPlayback, cancellingEcho: cancellingEcho, appleSpeech: appleSpeech) { update in
       Task { @MainActor in hear(update) }
     }
   }
@@ -46,13 +44,13 @@ final class VoiceSession {
 
       guard !Task.isCancelled else { break }
 
-      if let failure = engine.failure { return .failed(failure.localizedDescription) }
+      if let failure { return .failed(failure.localizedDescription) }
 
       switch turn.outcome(
-        heard: engine.heard, sinceWords: engine.sinceWords, listening: Date().timeIntervalSince(started))
+        heard: heard, sinceWords: sinceWords, listening: Date().timeIntervalSince(started))
       {
       case .waiting: continue
-      case .said: return .said(engine.take())
+      case .said: return .said(take())
       case .quiet: return .quiet
       }
     }
@@ -60,38 +58,30 @@ final class VoiceSession {
     return nil
   }
 
-  var cancelsEcho: Bool { engine.cancelsEcho }
-
-  var failure: Error? { engine.failure }
-
-  func beginCapture() { engine.beginCapture() }
-
-  func takeSamples() -> [Float] { engine.takeSamples() }
-
   func captureUntilPause(_ turn: VoiceTurn) async -> CaptureEnding? {
     var activity = SpeechActivity(pause: turn.pause, patience: turn.patience)
     var locked = false
     let started = Date()
 
-    engine.beginCapture(preRollSeconds: 0.35)
+    beginCapture(preRollSeconds: 0.35)
 
     while !Task.isCancelled {
       try? await Task.sleep(for: .milliseconds(50))
 
       guard !Task.isCancelled else { return nil }
 
-      let outcome = activity.feed(level: engine.takePeakLevel(), at: Date().timeIntervalSince(started))
+      let outcome = activity.feed(level: takePeakLevel(), at: Date().timeIntervalSince(started))
 
       if !locked, activity.spoke {
-        engine.lockCapture()
+        lockCapture()
         locked = true
       }
 
       switch outcome {
       case .waiting, .speaking: continue
-      case .ended: return .samples(engine.takeSamples())
+      case .ended: return .samples(takeSamples())
       case .quiet:
-        _ = engine.takeSamples()
+        _ = takeSamples()
 
         return .quiet
       }
@@ -99,14 +89,6 @@ final class VoiceSession {
 
     return nil
   }
-
-  func finishSpeech() async -> String { await engine.finishSpeech() }
-
-  func finishTurn() async -> String { await engine.finishTurn() }
-
-  func finishCapture() async -> [Float] { await engine.finishCapture() }
-
-  func take(skippingEcho: Bool = false) -> String { engine.take(skippingEcho: skippingEcho) }
 
   @discardableResult
   func speak(
@@ -123,7 +105,7 @@ final class VoiceSession {
     } catch {
       guard !Task.isCancelled else { return true }
 
-      return (try? await engine.say(text)) != nil
+      return (try? await say(text)) != nil
     }
 
     let bars = clip.bars(VoiceLevels.count).map(Float.init)
@@ -139,15 +121,11 @@ final class VoiceSession {
     defer { pulse.cancel() }
 
     do {
-      try await engine.play(audio)
+      try await play(audio)
     } catch {
-      return (try? await engine.say(text)) != nil
+      return (try? await say(text)) != nil
     }
 
     return true
   }
-
-  func hush() { engine.hush() }
-
-  func stop() { engine.stop() }
 }

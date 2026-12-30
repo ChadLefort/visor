@@ -145,7 +145,7 @@ bun run mac:release --identity "Apple Development: <Name>" --no-notarize --outpu
 
 ## Voice and the mascot
 
-- **Single audio engine.** `VoiceEngine`, wrapped by `VoiceSession`, owns the mic and playback for voice chat, dictation through Apple's on-device `SpeechAnalyzer`, and the 16 kHz mono capture local Whisper needs. Hands-off turns find speech with `SpeechActivity` in `VisorKit`.
+- **Single audio engine.** `VoiceEngine` owns the mic and playback for voice chat, dictation through Apple's on-device `SpeechAnalyzer`, and the 16 kHz mono capture local Whisper needs. Hands-off turns find speech with `SpeechActivity` in `VisorKit`.
 - **Local Whisper.** Runs via the local `WhisperCore` package (`packages/apple/WhisperCore`, wrapping `whisper.xcframework` / `whisper.cpp`, and passing `"en"`, since every offered model is English only). `WhisperStore` downloads models from `ggerganov/whisper.cpp` at pinned commit `5359861c739e955e79d9a303bcbc70fb988958b1` and stream-verifies SHA-256 with `CryptoKit`.
 - **The mascot button.** Drawn over the iOS 27 `.prominent` tab (`Mascot/Look/MascotButton.swift`) because system tabs don't report long presses; the underlying tab reserves space and is hidden from VoiceOver. The mascot opens as an overlay in `RootView`, not a full-screen cover, which would take the tabs out of the window and cancel the held button's touch.
 - **Action button.** It fires only on press-and-hold and can't report the release, so both voice controls end a turn at a pause. Ask Visor (`Mascot/Chat/QuickAsk.swift`) runs only in the app (`allowedExecutionTargets = .main`), since the widget extension has no handler, and keeps recording in the background through the `audio` background mode.

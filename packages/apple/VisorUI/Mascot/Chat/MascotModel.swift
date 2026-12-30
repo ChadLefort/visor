@@ -23,7 +23,7 @@ final class MascotModel {
 
   @ObservationIgnored private var talking: Task<Void, Never>?
   @ObservationIgnored private var answering: Task<Void, Never>?
-  @ObservationIgnored private var session: VoiceSession?
+  @ObservationIgnored private var session: VoiceEngine?
   @ObservationIgnored private var app: AppModel?
   @ObservationIgnored private var handsFree = false
   @ObservationIgnored private var lastSaid = ""
@@ -206,7 +206,7 @@ final class MascotModel {
     }
   }
 
-  private func listenHeld(_ session: VoiceSession) {
+  private func listenHeld(_ session: VoiceEngine) {
     endPauseWatch()
     resting?.cancel()
     answering?.cancel()
@@ -216,7 +216,7 @@ final class MascotModel {
     listen()
   }
 
-  private func transcribeAndFinish(_ samples: [Float], app: AppModel, session: VoiceSession) async {
+  private func transcribeAndFinish(_ samples: [Float], app: AppModel, session: VoiceEngine) async {
     phase = .thinking
     heard = ""
     levels = VoiceLevels.thinking
@@ -234,7 +234,7 @@ final class MascotModel {
     }
   }
 
-  private func endTurn(_ said: String, app: AppModel, session: VoiceSession) async {
+  private func endTurn(_ said: String, app: AppModel, session: VoiceEngine) async {
     if !said.isEmpty {
       await answer(said, app: app, session: session)
 
@@ -279,17 +279,17 @@ final class MascotModel {
   }
 
   private func talk(_ app: AppModel) async {
-    let session = VoiceSession()
+    let session = VoiceEngine()
     let useWhisper = !handsFree && WhisperStore.shared.usesWhisper
 
     self.session = session
     whisperActive = useWhisper
 
     do {
-      try await session.start(withPlayback: true, cancellingEcho: handsFree, appleSpeech: !useWhisper) {
+      try await session.begin(withPlayback: true, cancellingEcho: handsFree, appleSpeech: !useWhisper) {
         [weak self] in self?.hear($0)
       }
-    } catch is VoiceSession.MicrophoneOff {
+    } catch is VoiceEngine.MicrophoneOff {
       session.stop()
       phase = .microphoneOff
 
@@ -354,7 +354,7 @@ final class MascotModel {
     }
   }
 
-  private func hold(_ session: VoiceSession) {
+  private func hold(_ session: VoiceEngine) {
     ready()
 
     let opening = opening
@@ -403,7 +403,7 @@ final class MascotModel {
     }
   }
 
-  private func answer(_ text: String, app: AppModel, session: VoiceSession) async {
+  private func answer(_ text: String, app: AppModel, session: VoiceEngine) async {
     lastSaid = text
     saidAt = Date()
     heard = text
@@ -413,7 +413,7 @@ final class MascotModel {
     phase = .thinking
     levels = VoiceLevels.thinking
 
-    guard let client = app.voiceClient else {
+    guard let client = app.client else {
       phase = .failed(NotSignedIn().localizedDescription)
 
       return

@@ -25,7 +25,7 @@ struct Permission: Identifiable, Hashable {
     }
     let app = Permission(
       id: microphone, name: "Microphone", list: "Microphone", purpose: "Lets you talk to Visor and dictate.",
-      pane: VoiceSession.MicrophoneOff.settings)
+      pane: VoiceEngine.MicrophoneOff.settings)
 
     return server + [app].compactMap(\.self)
   }

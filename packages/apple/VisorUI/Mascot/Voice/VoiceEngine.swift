@@ -98,26 +98,18 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
       // nothing, so both skip it, and the gain control and second of waiting that come with it. On a
       // phone, voice processing can leave the mic silent with no error, so without sound soon it
       // resets and listens without it. The simulator has none to give.
-      #if targetEnvironment(simulator)
+      let cancelling = cancellingEcho && Self.hasEchoCanceller
+
+      try listen(
+        cancellingEcho: cancelling, withPlayback: withPlayback, appleSpeech: appleSpeech, into: format, update: update)
+
+      if cancelling, await !soundArrives(within: .seconds(1)) {
+        try Task.checkCancellation()
+        stopInput()
+        engine.reset()
         try listen(
           cancellingEcho: false, withPlayback: withPlayback, appleSpeech: appleSpeech, into: format, update: update)
-      #else
-        if cancellingEcho {
-          try listen(
-            cancellingEcho: true, withPlayback: withPlayback, appleSpeech: appleSpeech, into: format, update: update)
-
-          if await !soundArrives(within: .seconds(1)) {
-            try Task.checkCancellation()
-            stopInput()
-            engine.reset()
-            try listen(
-              cancellingEcho: false, withPlayback: withPlayback, appleSpeech: appleSpeech, into: format, update: update)
-          }
-        } else {
-          try listen(
-            cancellingEcho: false, withPlayback: withPlayback, appleSpeech: appleSpeech, into: format, update: update)
-        }
-      #endif
+      }
 
       try Task.checkCancellation()
 
@@ -284,13 +276,19 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
     try engine.start()
   }
 
-  #if !targetEnvironment(simulator)
-    private func soundArrives(within wait: Duration) async -> Bool {
-      await Self.wait(atMost: wait) { lock.withLock { sounded } }
+  private static var hasEchoCanceller: Bool {
+    #if targetEnvironment(simulator)
+      false
+    #else
+      true
+    #endif
+  }
 
-      return lock.withLock { sounded }
-    }
-  #endif
+  private func soundArrives(within wait: Duration) async -> Bool {
+    await Self.wait(atMost: wait) { lock.withLock { sounded } }
+
+    return lock.withLock { sounded }
+  }
 
   private static func wait(atMost limit: Duration, until done: () -> Bool) async {
     let until = ContinuousClock.now + limit

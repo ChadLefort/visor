@@ -65,9 +65,9 @@ struct MascotView: View {
         case .failed(let message):
           Text(message).font(.body).foregroundStyle(Palette.muted)
         case .microphoneOff:
-          Text(VoiceSession.MicrophoneOff().localizedDescription).font(.body).foregroundStyle(Palette.muted)
+          Text(VoiceEngine.MicrophoneOff().localizedDescription).font(.body).foregroundStyle(Palette.muted)
 
-          if let settings = VoiceSession.MicrophoneOff.settings {
+          if let settings = VoiceEngine.MicrophoneOff.settings {
             Button("Open Settings") { openURL(settings) }.glassButton()
           }
         case .resting:

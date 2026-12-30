@@ -26,7 +26,7 @@ extension MascotEye {
   }
 }
 
-extension VoiceSession.MicrophoneOff {
+extension VoiceEngine.MicrophoneOff {
   static var settings: URL? {
     #if canImport(UIKit)
       URL(string: UIApplication.openSettingsURLString)

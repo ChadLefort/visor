@@ -142,7 +142,7 @@ private struct TalkDrawer: View {
         .foregroundStyle(Palette.dim)
         .multilineTextAlignment(.center)
 
-      if model.phase == .microphoneOff, let settings = VoiceSession.MicrophoneOff.settings {
+      if model.phase == .microphoneOff, let settings = VoiceEngine.MicrophoneOff.settings {
         Button("Open System Settings") { NSWorkspace.shared.open(settings) }
           .buttonStyle(TalkPillStyle(kind: .bordered))
       }
@@ -164,7 +164,7 @@ private struct TalkDrawer: View {
     case .speaking:
       ("Speaking", handsFree ? "Talk anytime to cut in." : TalkHotKey.label.map { "\($0) to interrupt." } ?? "")
     case .resting: ("Paused", "Resume to keep talking, or type instead.")
-    case .microphoneOff: ("Microphone off", VoiceSession.MicrophoneOff().localizedDescription)
+    case .microphoneOff: ("Microphone off", VoiceEngine.MicrophoneOff().localizedDescription)
     case .failed(let message): ("Stopped listening", message)
     }
   }

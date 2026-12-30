@@ -26,7 +26,7 @@ final class Dictation {
   var active: Bool { phase != .idle }
 
   @ObservationIgnored private var engine: DictationEngine = .apple
-  @ObservationIgnored private var session: VoiceSession?
+  @ObservationIgnored private var session: VoiceEngine?
   @ObservationIgnored private var task: Task<Void, Never>?
   @ObservationIgnored private var done: ((String) -> Void)?
   /// Counts cancels. A task from a recording that was cancelled finds it changed and leaves alone
@@ -80,12 +80,12 @@ final class Dictation {
   }
 
   private func begin(using chosen: DictationEngine, recording current: Int) async {
-    let live = VoiceSession()
+    let live = VoiceEngine()
 
     if chosen == .whisper { live.beginCapture() }
 
     do {
-      try await live.start(withPlayback: false, cancellingEcho: false, appleSpeech: chosen == .apple) {
+      try await live.begin(withPlayback: false, cancellingEcho: false, appleSpeech: chosen == .apple) {
         [weak self] update in
         guard let self, self.phase == .recording else { return }
 
@@ -266,7 +266,7 @@ private struct DictationFailureAlert: ViewModifier {
         "Couldn't dictate",
         isPresented: Binding(get: { dictation.failure != nil }, set: { if !$0 { dictation.failure = nil } })
       ) {
-        if dictation.failure is VoiceSession.MicrophoneOff, let settings = VoiceSession.MicrophoneOff.settings {
+        if dictation.failure is VoiceEngine.MicrophoneOff, let settings = VoiceEngine.MicrophoneOff.settings {
           Button("Open Settings") {
             dictation.failure = nil
             openURL(settings)

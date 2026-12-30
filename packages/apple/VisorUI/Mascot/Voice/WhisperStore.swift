@@ -33,7 +33,7 @@ final class WhisperStore {
   var error: String?
 
   @ObservationIgnored private let runner = WhisperRunner()
-  @ObservationIgnored private var downloads: [String: ModelDownload] = [:]
+  @ObservationIgnored private var downloads: [String: Task<Void, Never>] = [:]
 
   init() {
     let savedEngine = UserDefaults.standard.string(forKey: Self.engineKey)
@@ -81,35 +81,25 @@ final class WhisperStore {
     error = nil
     progress[model.id] = 0
 
-    let transfer = ModelDownload(
-      source: source, destination: destination, expectedSHA256: model.sha256,
-      onProgress: { [weak self] value in
-        Task { @MainActor in self?.progress[model.id] = value }
-      },
-      onDone: { [weak self] failure in
-        Task { @MainActor in
-          guard let self else { return }
-
-          self.downloads[model.id] = nil
-          self.progress[model.id] = nil
-
-          if let failure {
-            if (failure as NSError).code != NSURLErrorCancelled {
-              self.error = "Couldn't download \(model.name): \(failure.localizedDescription)"
-            }
-
-            return
+    downloads[model.id] = Task {
+      do {
+        try await ModelDownload.fetch(source, to: destination, sha256: model.sha256) { value in
+          Task { @MainActor in
+            if self.progress[model.id] != nil { self.progress[model.id] = value }
           }
-
-          self.refreshInstalled()
-
-          if !self.installed.contains(self.selectedModelId) { self.selectedModelId = model.id }
         }
+      } catch {
+        if !Task.isCancelled { self.error = "Couldn't download \(model.name): \(error.localizedDescription)" }
       }
-    )
 
-    downloads[model.id] = transfer
-    transfer.start()
+      guard !Task.isCancelled else { return }
+
+      downloads[model.id] = nil
+      progress[model.id] = nil
+      refreshInstalled()
+
+      if installed.contains(model.id), !installed.contains(selectedModelId) { selectedModelId = model.id }
+    }
   }
 
   func cancelDownload(_ model: WhisperModel) {
@@ -158,97 +148,50 @@ final class WhisperStore {
   }
 }
 
-private final class ModelDownload: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
+private nonisolated enum ModelDownload {
   private struct IntegrityFailure: LocalizedError {
     var errorDescription: String? { "The downloaded file didn't match the expected checksum." }
   }
 
-  private let source: URL
-  private let destination: URL
-  private let expectedSHA256: String
-  private let onProgress: @Sendable (Double) -> Void
-  private let onDone: @Sendable (Error?) -> Void
-  private let lock = NSLock()
-  private var session: URLSession?
-  private var task: URLSessionDownloadTask?
-  private var finished = false
+  private final class Watch: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    private let onProgress: @Sendable (Double) -> Void
+    private var watching: NSKeyValueObservation?
 
-  init(
-    source: URL, destination: URL, expectedSHA256: String, onProgress: @escaping @Sendable (Double) -> Void,
-    onDone: @escaping @Sendable (Error?) -> Void
-  ) {
-    self.source = source
-    self.destination = destination
-    self.expectedSHA256 = expectedSHA256.lowercased()
-    self.onProgress = onProgress
-    self.onDone = onDone
-  }
+    init(_ onProgress: @escaping @Sendable (Double) -> Void) { self.onProgress = onProgress }
 
-  func start() {
-    let session = URLSession(configuration: .default, delegate: self, delegateQueue: nil)
-    let task = session.downloadTask(with: source)
-
-    lock.withLock {
-      self.session = session
-      self.task = task
-    }
-    task.resume()
-  }
-
-  func cancel() {
-    let (task, session) = lock.withLock { (self.task, self.session) }
-
-    task?.cancel()
-    session?.invalidateAndCancel()
-  }
-
-  func urlSession(
-    _ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64,
-    totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64
-  ) {
-    guard totalBytesExpectedToWrite > 0 else { return }
-
-    onProgress(min(1, max(0, Double(totalBytesWritten) / Double(totalBytesExpectedToWrite))))
-  }
-
-  func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
-    if let http = downloadTask.response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
-      finish(URLError(.badServerResponse))
-
-      return
-    }
-
-    do {
-      let actual = try Self.sha256Hex(of: location)
-
-      guard actual == expectedSHA256 else {
-        try? FileManager.default.removeItem(at: location)
-        finish(IntegrityFailure())
-
-        return
+    func urlSession(_ session: URLSession, didCreateTask task: URLSessionTask) {
+      watching = task.progress.observe(\.fractionCompleted) { [onProgress] progress, _ in
+        onProgress(progress.fractionCompleted)
       }
-
-      let directory = destination.deletingLastPathComponent()
-
-      try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-
-      if FileManager.default.fileExists(atPath: destination.path) {
-        try FileManager.default.removeItem(at: destination)
-      }
-
-      try FileManager.default.moveItem(at: location, to: destination)
-
-      var values = URLResourceValues()
-
-      values.isExcludedFromBackup = true
-      var target = destination
-
-      try? target.setResourceValues(values)
-      finish(nil)
-    } catch {
-      try? FileManager.default.removeItem(at: location)
-      finish(error)
     }
+  }
+
+  @concurrent static func fetch(
+    _ source: URL, to destination: URL, sha256: String, onProgress: @escaping @Sendable (Double) -> Void
+  ) async throws {
+    let files = FileManager.default
+    let (location, response) = try await URLSession.shared.download(from: source, delegate: Watch(onProgress))
+
+    defer { try? files.removeItem(at: location) }
+
+    if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+      throw URLError(.badServerResponse)
+    }
+
+    guard try sha256Hex(of: location) == sha256.lowercased() else { throw IntegrityFailure() }
+
+    try Task.checkCancellation()
+    try files.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+
+    if files.fileExists(atPath: destination.path) { try files.removeItem(at: destination) }
+
+    try files.moveItem(at: location, to: destination)
+
+    var values = URLResourceValues()
+    var target = destination
+
+    values.isExcludedFromBackup = true
+    try? target.setResourceValues(values)
   }
 
   private static func sha256Hex(of url: URL) throws -> String {
@@ -267,24 +210,5 @@ private final class ModelDownload: NSObject, URLSessionDownloadDelegate, @unchec
     }
 
     return hasher.finalize().hex
-  }
-
-  func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
-    if let error { finish(error) }
-  }
-
-  private func finish(_ error: Error?) {
-    let shouldReport = lock.withLock {
-      if finished { return false }
-
-      finished = true
-
-      return true
-    }
-
-    guard shouldReport else { return }
-
-    lock.withLock { session }?.finishTasksAndInvalidate()
-    onDone(error)
   }
 }

@@ -152,7 +152,7 @@ struct TalkListener: View {
         VStack(alignment: .leading, spacing: Space.sm) {
           reply(problem)
 
-          if model.phase == .microphoneOff, let settings = VoiceSession.MicrophoneOff.settings {
+          if model.phase == .microphoneOff, let settings = VoiceEngine.MicrophoneOff.settings {
             Button("Open System Settings") { NSWorkspace.shared.open(settings) }
               .buttonStyle(TalkPillStyle(kind: .bordered, height: 28))
           }
@@ -212,7 +212,7 @@ struct TalkListener: View {
   private var problem: String {
     switch model.phase {
     case .failed(let message): message
-    case .microphoneOff: VoiceSession.MicrophoneOff().localizedDescription
+    case .microphoneOff: VoiceEngine.MicrophoneOff().localizedDescription
     default: ""
     }
   }
