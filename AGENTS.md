@@ -41,7 +41,7 @@ Build so no cleanup pass is needed later. For each piece, ask whether it changes
 - **No surplus.** No pass-through wrappers, no options for things that never vary, and delete what you replace.
 - **Only forward.** Visor does not support older versions of itself. Write no fallbacks, backfills, aliases, shims or version checks for an older app, server, linked instance or saved setting. People who don't update stay on the version they have. A database change still ships its migration, so updating keeps everyone's data, and a migration may repair data that a release damaged.
 - **Few special cases.** A one-value `if`, swallowed error, fixed sleep/retry or skipped test usually signals a missing abstraction.
-- **Useful comments.** Explain what code cannot show (platform quirks, library behavior), never restate the code.
+- **Useful comments.** Explain what code cannot show (platform quirks, library behavior), never restate the code. The reason on the lint marker is the comment, in one line. Add a second one under it only when a protocol or an ordering rule doesn't fit there.
 - **Honest tests.** Tests fail on real regressions and only then. Do not test internals or mirror implementation logic.
 - **Clean branch.** `bun run check` runs Fallow on changed files and fails on dead code, duplication or complexity. Fix what it reports.
 - **Cleanup before `main`.** When a feature works, have a fresh agent that didn't write it review the whole diff for copies of things Visor already has, tests that prove the same thing twice, and handling for cases that can't happen. Fix what it finds before the feature reaches `main`.
