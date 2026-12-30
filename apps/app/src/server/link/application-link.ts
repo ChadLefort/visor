@@ -1,12 +1,6 @@
-import { watch } from 'node:fs';
-
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
-import { DEFAULT_WINDOW_LOOK, WindowLookSchema } from '@visor/shared/appearance/window-look';
-import { isMissing } from '@visor/shared/fs-errors';
 import type { LinkMember } from '@visor/shared/link/link';
-import { parseRequest } from '@visor/shared/responses';
 
-import { readWindowLook, WINDOW_LOOK_FILE, writeWindowLook } from '~/desktop/window-look';
 import { parseAppearanceInput } from '~/server/appearance/appearance';
 import {
   parseKeybindingsInput,
@@ -50,7 +44,6 @@ type ApplicationLinkInput = FeatureContext &
     | 'about'
     | 'fetch'
   > & {
-    folder: string;
     settings: SettingsRepository;
     profile?: LinkedProfile;
     onLinked?: (linked: boolean) => void;
@@ -94,19 +87,6 @@ const appFields = (input: ApplicationLinkInput): Partial<Record<Field, FieldStor
         });
       },
     },
-    windowLook: {
-      read: async () => unlessDefault(await readWindowLook(input.folder), DEFAULT_WINDOW_LOOK),
-      write: async (value) => {
-        await writeWindowLook(
-          input.folder,
-          parseRequest(
-            WindowLookSchema,
-            value ?? DEFAULT_WINDOW_LOOK,
-            'A linked window look has to be one there is.',
-          ),
-        );
-      },
-    },
   };
 };
 
@@ -122,25 +102,10 @@ const instanceList =
     });
   };
 
-const watchWindowLook = (folder: string, changed: () => void) => {
-  try {
-    const files = watch(folder, { persistent: false }, (_event, name) => {
-      if (!name || name === WINDOW_LOOK_FILE) changed();
-    });
-
-    return () => files.close();
-  } catch (error) {
-    if (isMissing(error)) return () => {};
-
-    throw error;
-  }
-};
-
 const watchFields = (
-  { folder, settings, profile }: ApplicationLinkInput,
+  { settings, profile }: ApplicationLinkInput,
   changed: () => void,
 ): (() => void)[] => [
-  watchWindowLook(folder, changed),
   settings.watch(changed),
   settings.appearance.watch(changed),
   ...(profile ? [profile.watch(changed)] : []),

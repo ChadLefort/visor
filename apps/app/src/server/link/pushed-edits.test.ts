@@ -1,12 +1,10 @@
 import { afterEach, expect, test } from 'bun:test';
 import { readFile, writeFile } from 'node:fs/promises';
-import { dirname } from 'node:path';
 
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
 import { LINK_RECORDS_PATH, LINK_SYNC_PATH } from '@visor/shared/link/link';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { readWindowLook, writeWindowLook } from '~/desktop/window-look';
 import { readKeybindings, saveKeybindings } from '~/server/keybindings/keybindings';
 import {
   closePeers,
@@ -30,8 +28,6 @@ const linkedPair = async () => {
 
   return { tower, mac };
 };
-
-const folderOf = async (app: Application) => dirname((await app.settings.file()).path);
 
 const keysOf = (app: Application) => ({
   harness: () => app.harness,
@@ -139,14 +135,10 @@ test('a setting that came while config.json had a typo is taken once the file re
 test('a shared setting changed on one instance reaches the other right away, wherever it is kept', async () => {
   const { tower, mac } = await linkedPair();
   const bindings = { 'app.sidebar': ['Mod+b'] };
-  const look = { opacity: 0.6, blur: 20 };
 
   await mac.settings.appearance.update(() => ({ ...DEFAULT_APPEARANCE, theme: 'dracula' }));
   await eventually(async () => (await tower.settings.appearance.read()).theme === 'dracula');
 
   await saveKeybindings(keysOf(tower), { bindings });
   await eventually(async () => Bun.deepEquals(await readKeybindings(keysOf(mac)), bindings));
-
-  await writeWindowLook(await folderOf(mac), look);
-  await eventually(async () => Bun.deepEquals(await readWindowLook(await folderOf(tower)), look));
 });

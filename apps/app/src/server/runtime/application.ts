@@ -1308,7 +1308,6 @@ const createInstanceServices = (
       ...(later.sharing ? { sharing: await later.sharing.describe() } : {}),
     }),
     ...core.late,
-    folder: profilePaths(core.config.database).root,
     settings: core.settings,
     profile: core.options.linkedProfile,
     fetch: core.options.linkFetch,

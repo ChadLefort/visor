@@ -343,17 +343,17 @@ it('records only the shared values it could install', async () => {
   };
 
   const refused = await sync({
-    windowLook: { value: { opacity: -0.1, blur: 0 }, at },
+    appearance: { value: { theme: 'no-such-theme', custom: [] }, at },
     password: { value: 'not a hash', at },
   });
 
-  expect(refused).not.toHaveProperty('windowLook');
+  expect(refused).not.toHaveProperty('appearance');
   expect(refused).not.toHaveProperty('password');
 
-  const look = { opacity: 0.8, blur: 12 };
+  const appearance = { theme: 'dracula', custom: [] };
 
-  expect((await sync({ windowLook: { value: look, at: at + 1 } })).windowLook).toEqual({
-    value: look,
+  expect((await sync({ appearance: { value: appearance, at: at + 1 } })).appearance).toEqual({
+    value: appearance,
     at: at + 1,
   });
 });

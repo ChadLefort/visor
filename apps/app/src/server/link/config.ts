@@ -20,7 +20,6 @@ export const FIELDS = [
   'keybindings',
   'vim',
   'appearance',
-  'windowLook',
   'showThinking',
   'sync',
 ] as const;
