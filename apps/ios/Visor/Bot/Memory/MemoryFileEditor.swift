@@ -36,6 +36,7 @@ struct MemoryFileEditor: View {
         if changed {
           ToolbarItem(placement: .topBarLeading) {
             DiscardButton(changed: true) { Label("Back", systemImage: "chevron.backward") }
+              .tint(Palette.text)
           }
         }
       }
