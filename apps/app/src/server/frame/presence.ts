@@ -18,11 +18,7 @@ export const createFramePresence = () => {
   const frames = new Map<string, Presence>();
 
   return {
-    /**
-     * A stream opened, with what the frame said of its app; the returned function closes it. A
-     * stream that doesn't say its version (the web version) keeps the one known,
-     * but its build, signer and authorities are only ever this stream's: only the native app can take an update.
-     */
+    // oxlint-disable-next-line visor/comments -- the web version names no version, so the one known stays; only the native app takes updates, so its build, signer and authorities are this stream's
     open: (id: string, report: FrameAppReport = {}) => {
       const current = frames.get(id);
       const app = report.app ?? current?.app;

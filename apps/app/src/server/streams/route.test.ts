@@ -80,6 +80,7 @@ const setup = (dispatch: (request: Request, address: string) => Promise<Response
 test('multiplexes sub-streams, preserves client address and headers, rejects other sessions, and aborts on disconnect', async () => {
   const opened: { path: string; address: string; signal: AbortSignal; language: string | null }[] =
     [];
+
   const writers = new Map<string, WritableStreamDefaultWriter<string>>();
 
   const { app, streams } = setup(async (request, address) => {

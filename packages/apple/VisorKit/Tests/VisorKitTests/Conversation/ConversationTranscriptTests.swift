@@ -50,7 +50,8 @@ private func update(_ outcome: ConversationTranscript.Outcome?) throws -> Conver
   #expect(typed.merging(over: printed).tools == printed.tools)
   #expect(running.merging(over: printed).tools == nil)
 
-  let shell = #"{"command":"ls","output":"a","status":"running"}"#
+  let shell =
+    #"{"requestId":"r","shared":true,"command":"ls","output":"a","truncated":false,"status":"running","durationMs":0}"#
 
   _ = try update(
     await transcript.receive(

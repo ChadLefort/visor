@@ -1037,7 +1037,13 @@ it('passes on what signs a linked instance’s call, and opens a linked sign-in 
 const linkedBackendService = () => {
   const self = 'https://visor-tower.example.test';
   const peer = 'https://pi-mac.example.test';
-  const backend = { bootId: 'fixture-boot', available: true, restarting: false };
+
+  const backend = {
+    bootId: 'fixture-boot',
+    available: true,
+    restarting: false,
+    update: { state: 'by-hand' },
+  };
 
   const links = savedLinks([
     { url: self, name: 'Tower' },
