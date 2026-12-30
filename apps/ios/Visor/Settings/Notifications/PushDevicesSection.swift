@@ -17,8 +17,8 @@ struct ReminderSection: View {
       }
       .cardRowSurface()
 
-      Toggle("Event reminders", isOn: reminders.on(.eventNotifications)).cardRowSurface()
-      Toggle("Todo reminders", isOn: reminders.on(.todoNotifications)).cardRowSurface()
+      Toggle("Event reminders", isOn: store.flag(.eventNotifications, or: true)).cardRowSurface()
+      Toggle("Todo reminders", isOn: store.flag(.todoNotifications, or: true)).cardRowSurface()
     }
 
     Text(Reminders.footer).cardFooter()

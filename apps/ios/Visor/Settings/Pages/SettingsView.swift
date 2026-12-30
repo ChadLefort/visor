@@ -7,9 +7,6 @@ struct SettingsView: View {
   @State private var voices = Resource<[SpeechVoice]>()
   @State private var logins = ModelLogins()
   @State private var query = ""
-  #if DEBUG
-    @State private var openedSection: String?
-  #endif
 
   var body: some View {
     List {
@@ -56,19 +53,7 @@ struct SettingsView: View {
     .task(id: app.group.link?.linked == true) {
       if app.group.link?.linked == true { await app.group.backends.watch() }
     }
-    .task {
-      await pages.load()
-      #if DEBUG
-        if let asked = DemoMode.panel, asked.hasPrefix("settings:") {
-          openedSection = String(asked.dropFirst("settings:".count))
-        }
-      #endif
-    }
-    #if DEBUG
-      .navigationDestination(item: $openedSection) { id in
-        debugDestination(id).toolbarTitleDisplayMode(.inline)
-      }
-    #endif
+    .task { await pages.load() }
     .alert(
       "Couldn't save",
       isPresented: Binding(get: { store.failure != nil }, set: { if !$0 { store.failure = nil } })
@@ -120,55 +105,26 @@ struct SettingsView: View {
   private var aiGroup: SettingsGroup {
     var rows = pages.ai.rows
 
-    if logins.status.value == nil || logins.status.value?.images != nil,
-      let section = SettingsSection.find("image-generation")
-    {
-      rows.insert(
-        SettingsRow(section: section) { ImageGenerationView(logins: logins) },
-        at: min(2, rows.count))
+    if logins.status.value == nil || logins.status.value?.images != nil {
+      rows.insert(SettingsRow(section: "image-generation") { ImageGenerationView(logins: logins) }, at: 2)
     }
 
     return SettingsGroup(title: pages.ai.title, rows: rows)
   }
 
   private var workGroup: SettingsGroup {
-    var rows = pages.work.rows
+    let repositories = GithubRepositoryFilter.from(setting: store.value(.githubRepositories)?.string)
 
-    if let section = SettingsSection.find("github") {
-      let current = GithubRepositoryFilter.from(setting: store.value(.githubRepositories)?.string)
-
-      rows.append(
-        SettingsRow(section: section, value: current == .all ? "" : current.label) {
+    return SettingsGroup(
+      title: pages.work.title,
+      rows: pages.work.rows + [
+        SettingsRow(section: "github", value: repositories == .all ? "" : repositories.label) {
           GithubSettingsView(store: store)
-        })
-    }
-
-    if let section = SettingsSection.find("jira") {
-      let boardName = store.value(.jiraBoard)?["name"]?.string ?? ""
-
-      rows.append(
-        SettingsRow(section: section, value: boardName) {
+        },
+        SettingsRow(section: "jira", value: store.value(.jiraBoard)?["name"]?.string ?? "") {
           JiraSettingsView(store: store)
-        })
-    }
-
-    return SettingsGroup(title: pages.work.title, rows: rows)
-  }
-
-  private var editorRow: SettingsRow {
-    if let section = SettingsSection.find("editor") {
-      return SettingsRow(section: section) { EditorSettingsView(store: store) }
-    }
-
-    return SettingsRow("Editor", "chevron.left.forwardslash.chevron.right") { EditorSettingsView(store: store) }
-  }
-
-  private var frameRow: SettingsRow {
-    if let section = SettingsSection.find("frame") {
-      return SettingsRow(section: section) { PhoneFrameSettingsView() }
-    }
-
-    return SettingsRow("Frame", "photo.on.rectangle") { PhoneFrameSettingsView() }
+        },
+      ])
   }
 
   private var groups: [SettingsGroup] {
@@ -183,7 +139,8 @@ struct SettingsView: View {
         rows: [
           pages.home, usage,
           SettingsRow("Navigation", "dock.rectangle") { NavigationSettingsView() },
-          editorRow, frameRow,
+          SettingsRow(section: "editor") { EditorSettingsView(store: store) },
+          SettingsRow(section: "frame") { PhoneFrameSettingsView() },
         ] + pages.visor),
       pages.about,
     ]
@@ -239,22 +196,6 @@ struct SettingsView: View {
       Text(row.value).foregroundStyle(Palette.muted)
     }
   }
-
-  #if DEBUG
-    @ViewBuilder
-    private func debugDestination(_ id: String) -> some View {
-      switch id {
-      case "github": GithubSettingsView(store: store)
-      case "jira": JiraSettingsView(store: store)
-      case "image-generation": ImageGenerationView(logins: logins)
-      case "editor": EditorSettingsView(store: store)
-      case "frame": PhoneFrameSettingsView()
-      case "memory": MemoryView()
-      case "calendars": CalendarsView(store: store)
-      default: EmptyView()
-      }
-    }
-  #endif
 }
 
 struct ActionButtonView: View {

@@ -8,7 +8,7 @@ struct GithubSettingsView: View {
   var body: some View {
     SettingsList {
       Section {
-        Picker("Repositories", selection: filter) {
+        Picker("Repositories", selection: store.repositoryFilter) {
           ForEach(GithubRepositoryFilter.choices) { choice in
             Text(choice.label).tag(choice)
           }
@@ -23,20 +23,5 @@ struct GithubSettingsView: View {
     }
     .pageTitle("GitHub")
     .task { await store.load(app.queries) }
-  }
-
-  private var filter: Binding<GithubRepositoryFilter> {
-    Binding(
-      get: { GithubRepositoryFilter.from(setting: store.value(.githubRepositories)?.string) },
-      set: { choice in
-        Task {
-          if let value = choice.settingValue {
-            await store.save(app.queries, now: [.githubRepositories: .string(value)])
-          } else {
-            await store.save(app.queries, remove: [.githubRepositories])
-          }
-        }
-      }
-    )
   }
 }

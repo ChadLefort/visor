@@ -64,31 +64,27 @@ private struct AddVimMappingSheet: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss
   let model: KeyBindingsModel
-  @State private var mode: VimMappingMode = .normal
-  @State private var from = ""
-  @State private var to = ""
-  @State private var problem: String?
-  @State private var warned: String?
+  @State private var draft = VimMappingDraft()
 
   var body: some View {
     NavigationStack {
       Form {
         Section {
-          Picker("Mode", selection: $mode) {
+          Picker("Mode", selection: $draft.mapping.mode) {
             ForEach(VimMappingMode.allCases, id: \.self) { item in
               Text(item.label).tag(item)
             }
           }
 
           LabeledContent("Keys") {
-            TextField("Keys", text: $from, prompt: Text("jk"))
+            TextField("Keys", text: $draft.mapping.from, prompt: Text("jk"))
               .font(.mono(15))
               .multilineTextAlignment(.trailing)
               .verbatimInput()
           }
 
           LabeledContent("Do") {
-            TextField("Do", text: $to, prompt: Text("<Esc>"))
+            TextField("Do", text: $draft.mapping.to, prompt: Text("<Esc>"))
               .font(.mono(15))
               .multilineTextAlignment(.trailing)
               .verbatimInput()
@@ -96,14 +92,14 @@ private struct AddVimMappingSheet: View {
         }
         .listRowBackground(Palette.panel)
 
-        if let problem {
+        if let problem = draft.problem {
           Section {
             Text(problem).font(.footnote).foregroundStyle(Palette.red)
           }
           .listRowBackground(Palette.panel)
         }
 
-        if let warned {
+        if let warned = draft.warned {
           Section {
             Text(warned).font(.footnote).foregroundStyle(Palette.yellow)
           }
@@ -119,32 +115,17 @@ private struct AddVimMappingSheet: View {
           Button("Cancel", systemImage: "xmark") { dismiss() }
         }
         ToolbarItem(placement: .confirmationAction) {
-          Button(warned == nil ? "Add" : "Add anyway") { add() }
+          Button(draft.warned == nil ? "Add" : "Add anyway") { add() }
             .disabled(
-              from.trimmingCharacters(in: .whitespaces).isEmpty || to.trimmingCharacters(in: .whitespaces).isEmpty)
+              draft.mapping.from.trimmingCharacters(in: .whitespaces).isEmpty
+                || draft.mapping.to.trimmingCharacters(in: .whitespaces).isEmpty)
         }
       }
-      .onChange(of: mode) { clearFeedback() }
-      .onChange(of: from) { clearFeedback() }
-      .onChange(of: to) { clearFeedback() }
     }
     .drawer()
   }
 
-  private func clearFeedback() {
-    problem = nil
-    warned = nil
-  }
-
   private func add() {
-    let outcome = model.add(VimMapping(mode: mode, from: from, to: to), seen: warned, app: app)
-
-    clearFeedback()
-
-    switch outcome {
-    case .refused(let message): problem = message
-    case .takesOver(let warning): warned = warning
-    case .added: dismiss()
-    }
+    if draft.add(to: model, app: app) { dismiss() }
   }
 }

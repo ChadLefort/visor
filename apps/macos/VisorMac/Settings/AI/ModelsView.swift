@@ -11,21 +11,21 @@ struct ModelsView: View {
       Section {
         DefaultModelRows(store: store)
 
-        Toggle(isOn: fast) {
+        Toggle(isOn: store.flag(.fastMode)) {
           Text("Fast mode")
           Text("Faster answers for about twice the usage, on models that have it.")
         }
 
         LabeledContent {
           DeskSegments(
-            label: "Keep conversations cached for", selection: cache,
+            label: "Keep conversations cached for", selection: store.choice(.promptCache, or: PromptCache.standard),
             choices: PromptCache.choices.map { ($0.id, $0.label) })
         } label: {
           Text("Keep conversations cached for")
           Text("Replies within this time are faster and cheaper. The hour costs a little more to keep.")
         }
 
-        Toggle(isOn: summarizeEarly) {
+        Toggle(isOn: store.flag(.summarizeEarly, or: true)) {
           Text("Summarize long chats early")
           Text(
             "Costs less on some models, since every reply rereads the whole chat. The full chat stays to scroll back through."
@@ -142,32 +142,6 @@ struct ModelsView: View {
   }
 
   // MARK: Defaults
-
-  private var fast: Binding<Bool> {
-    Binding(
-      get: { store.value(.fastMode)?.bool ?? false },
-      set: { on in Task { await store.save(app.queries, now: [.fastMode: .bool(on)]) } }
-    )
-  }
-
-  private var cache: Binding<String> {
-    Binding(
-      get: { store.value(.promptCache)?.string ?? PromptCache.standard },
-      set: { cache in Task { await store.save(app.queries, now: [.promptCache: .string(cache)]) } }
-    )
-  }
-
-  private var summarizeEarly: Binding<Bool> {
-    Binding(
-      get: { store.value(.summarizeEarly)?.bool != false },
-      set: { on in
-        Task {
-          await store.save(
-            app.queries, now: on ? [:] : [.summarizeEarly: .bool(false)], remove: on ? [.summarizeEarly] : [])
-        }
-      }
-    )
-  }
 
   private var commitModel: Binding<ModelReference?> {
     Binding(

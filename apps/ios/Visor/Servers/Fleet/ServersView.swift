@@ -84,11 +84,6 @@ struct ServersView: View {
       case .vms: await vms.watch()
       }
     }
-    #if DEBUG
-      .task {
-        if DemoMode.panel == "vms" { mode = .vms }
-      }
-    #endif
     .ringRefreshable { await refresh() }
   }
 

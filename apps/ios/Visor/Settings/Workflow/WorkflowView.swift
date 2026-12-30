@@ -90,23 +90,11 @@ struct WorkflowView: View {
 }
 
 struct AutomaticRunsSection: View {
-  @Environment(AppModel.self) private var app
   let store: SettingsStore
 
   var body: some View {
     Section {
-      Toggle(
-        "Pause automatic runs",
-        isOn: Binding(
-          get: { store.value(.automaticRunsPaused)?.bool ?? false },
-          set: { paused in
-            Task {
-              await store.save(
-                app.queries, now: paused ? [.automaticRunsPaused: .bool(true)] : [:],
-                remove: paused ? [] : [.automaticRunsPaused])
-            }
-          }
-        ))
+      Toggle("Pause automatic runs", isOn: store.flag(.automaticRunsPaused))
 
       LabeledContent("Daily spend cap") {
         TextField("No cap", value: cap, format: .currency(code: "USD"), prompt: Text("No cap"))

@@ -131,13 +131,8 @@ final class SettingsModel {
       renamed(pages.providers { ModelProvidersView(logins: self.logins) }, "Providers"),
     ]
 
-    if logins.status.value == nil || logins.status.value?.images != nil,
-      let section = SettingsSection.find("image-generation")
-    {
-      rows.append(
-        SettingsRow(section: section) {
-          ImageGenerationView(logins: self.logins)
-        })
+    if logins.status.value == nil || logins.status.value?.images != nil {
+      rows.append(SettingsRow(section: "image-generation") { ImageGenerationView(logins: self.logins) })
     }
 
     rows.append(
@@ -155,7 +150,7 @@ final class SettingsModel {
   }
 
   private func work(_ pages: SettingsPages) -> [SettingsRow] {
-    var rows: [SettingsRow] = [
+    [
       pages.workflow { WorkflowView(store: self.store) },
       SettingsRow(
         "Workflow stages", web: "stages",
@@ -168,25 +163,11 @@ final class SettingsModel {
         WorkflowStagesEditor(store: self.store).modifier(SettingsHeadingAbove())
       },
       pages.projects(terms: ["Clone directory", "Worktrees"]) { ProjectSettingsView(store: self.store) },
+      SettingsRow(section: "github") { GithubSettingsView(store: self.store) },
+      SettingsRow(section: "jira", value: store.value(.jiraBoard)?["name"]?.string ?? "") {
+        JiraSettingsView(store: self.store)
+      },
     ]
-
-    if let section = SettingsSection.find("github") {
-      rows.append(
-        SettingsRow(section: section) {
-          GithubSettingsView(store: self.store)
-        })
-    }
-
-    if let section = SettingsSection.find("jira") {
-      let boardName = store.value(.jiraBoard)?["name"]?.string ?? ""
-
-      rows.append(
-        SettingsRow(section: section, value: boardName) {
-          JiraSettingsView(store: self.store)
-        })
-    }
-
-    return rows
   }
 
   private func renamed(_ row: SettingsRow, _ title: String) -> SettingsRow {
@@ -204,7 +185,7 @@ final class SettingsModel {
   }
 
   private func connections(_ pages: SettingsPages) -> [SettingsRow] {
-    var rows: [SettingsRow] = [
+    [
       SettingsRow(
         "Instances", web: "instances",
         terms: SettingsSearch.linkedTerms + [
@@ -225,18 +206,9 @@ final class SettingsModel {
       SettingsRow("Browser extension", web: "browser-extension", terms: ["Chrome", "Connection code", "Captures"]) {
         BrowserExtensionView()
       },
+      SettingsRow(section: "frame") { FrameSettingsPage() },
+      SettingsRow(section: "home-lab") { HomeLabView() },
     ]
-
-    if let section = SettingsSection.find("frame") {
-      rows.append(
-        SettingsRow(section: section) {
-          FrameSettingsPage()
-        })
-    }
-
-    if let section = SettingsSection.find("home-lab") { rows.append(SettingsRow(section: section) { HomeLabView() }) }
-
-    return rows
   }
 
   private var thisMac: [SettingsRow] {

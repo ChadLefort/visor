@@ -30,9 +30,13 @@ struct JiraView: View {
         JiraMoveSheet(key: issue.key, status: issue.status, board: page.model)
       }
       .sheet(isPresented: $choosingBoard) {
-        JiraBoardsSheet(current: board?.id, saved: page.boards(app)) { id in
+        JiraBoardsSheet(current: board?.id, saved: page.boards(app)) { picked, boards in
+          guard await boards.open(picked, app) else { return false }
+
           page.column = nil
-          page.model.choose(id)
+          page.model.choose(picked.id)
+
+          return true
         } onChange: {
           await page.refresh(app)
         }

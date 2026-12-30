@@ -26,27 +26,16 @@ struct WebSearchView: View {
 
   private func choice(_ title: String, _ key: SettingKey, _ choices: [ContractChoice]) -> some View {
     #if canImport(UIKit)
-      Picker(title, selection: provider(key)) {
+      Picker(title, selection: store.choice(key)) {
         Text(WebProviders.automatic).tag("")
         ForEach(choices) { Text($0.label).tag($0.id) }
       }
     #else
       LabeledContent(title) {
         DeskSegments(
-          label: title, selection: provider(key),
+          label: title, selection: store.choice(key),
           choices: [("", WebProviders.automatic)] + choices.map { ($0.id, $0.label) })
       }
     #endif
-  }
-
-  private func provider(_ key: SettingKey) -> Binding<String> {
-    Binding(
-      get: { store.value(key)?.string ?? "" },
-      set: { id in
-        Task {
-          await store.save(app.queries, now: id.isEmpty ? [:] : [key: .string(id)], remove: id.isEmpty ? [key] : [])
-        }
-      }
-    )
   }
 }

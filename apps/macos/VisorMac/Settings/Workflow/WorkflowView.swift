@@ -49,7 +49,7 @@ struct WorkflowView: View {
       }
 
       Section {
-        Toggle(isOn: paused) {
+        Toggle(isOn: store.flag(.automaticRunsPaused)) {
           Text("Pause automatic runs")
           Text("Scheduled crons and heartbeat checks skip. Run now and Check now still work.")
         }
@@ -96,19 +96,6 @@ struct WorkflowView: View {
     Binding(
       get: { Int((store.value(.jiraIntervalMs)?.number ?? Double(JiraInterval.server.defaultMs)) / 1000) },
       set: { store.stage(.jiraIntervalMs, .number(Double($0) * 1000)) }
-    )
-  }
-
-  private var paused: Binding<Bool> {
-    Binding(
-      get: { store.value(.automaticRunsPaused)?.bool ?? false },
-      set: { paused in
-        Task {
-          await store.save(
-            app.queries, now: paused ? [.automaticRunsPaused: .bool(true)] : [:],
-            remove: paused ? [] : [.automaticRunsPaused])
-        }
-      }
     )
   }
 

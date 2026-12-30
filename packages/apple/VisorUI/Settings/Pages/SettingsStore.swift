@@ -45,6 +45,35 @@ final class SettingsStore {
     )
   }
 
+  func flag(_ key: SettingKey, or standard: Bool = false) -> Binding<Bool> {
+    saving(key, get: { self.value(key)?.bool ?? standard }, set: { $0 == standard ? nil : .bool($0) })
+  }
+
+  func choice(_ key: SettingKey, or standard: String = "") -> Binding<String> {
+    saving(key, get: { self.value(key)?.string ?? standard }, set: { $0 == standard ? nil : .string($0) })
+  }
+
+  var repositoryFilter: Binding<GithubRepositoryFilter> {
+    saving(
+      .githubRepositories, get: { .from(setting: self.value(.githubRepositories)?.string) },
+      set: { $0.settingValue.map(JSONValue.string) })
+  }
+
+  private func saving<Value>(
+    _ key: SettingKey, get: @escaping @MainActor @Sendable () -> Value, set: @escaping (Value) -> JSONValue?
+  ) -> Binding<Value> {
+    Binding(
+      get: get,
+      set: { chosen in
+        guard let queries = self.queries else { return }
+
+        let value = set(chosen)
+
+        Task { await self.save(queries, now: value.map { [key: $0] } ?? [:], remove: value == nil ? [key] : []) }
+      }
+    )
+  }
+
   func discard() { staged[queries?.client?.server.origin] = nil }
 
   func names(_ key: SettingKey) -> [String] { value(key)?.array?.compactMap(\.string) ?? [] }

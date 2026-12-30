@@ -6,8 +6,8 @@ struct JiraBoardsSheet: View {
   @Environment(\.dismiss) private var dismiss
   let current: Int?
   let saved: JiraBoards?
-  let onPick: (Int) async -> Void
-  let onChange: () async -> Void
+  let onPick: (JiraBoardSummary, JiraBoardSearch) async -> Bool
+  var onChange: (() async -> Void)?
   @State private var boards = JiraBoardSearch()
 
   private var defaultId: Int? { saved?.defaultId }
@@ -89,14 +89,14 @@ struct JiraBoardsSheet: View {
     }
     .buttonStyle(CardRowStyle())
     .iconSwipeActions(edge: .trailing) {
-      if board.id != defaultId {
+      if let onChange, board.id != defaultId {
         Button("Set as default", systemImage: "star") {
           Task { await boards.makeDefault(board, app, changed: onChange) }
         }.swipe(.pin)
       }
     }
     .pointerMenu {
-      if board.id != defaultId {
+      if let onChange, board.id != defaultId {
         Button("Set as default", systemImage: "star") {
           Task { await boards.makeDefault(board, app, changed: onChange) }
         }
@@ -109,7 +109,7 @@ struct JiraBoardsSheet: View {
   private var toolbar: some ToolbarContent {
     ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } }
     ToolbarItem(placement: .barTrailing) {
-      Button("Refresh", systemImage: "arrow.clockwise") { Task { await boards.refresh(app, changed: onChange) } }
+      Button("Refresh", systemImage: "arrow.clockwise") { Task { await boards.refresh(app, changed: onChange ?? {}) } }
         .disabled(boards.busy)
     }
   }
@@ -130,9 +130,6 @@ struct JiraBoardsSheet: View {
   }
 
   private func pick(_ board: JiraBoardSummary) async {
-    guard await boards.open(board, app) else { return }
-
-    dismiss()
-    await onPick(board.id)
+    if await onPick(board, boards) { dismiss() }
   }
 }

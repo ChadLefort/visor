@@ -2,7 +2,6 @@ import SwiftUI
 import VisorKit
 
 struct GithubSettingsView: View {
-  @Environment(AppModel.self) private var app
   let store: SettingsStore
 
   var body: some View {
@@ -11,7 +10,7 @@ struct GithubSettingsView: View {
         LabeledContent {
           DeskSegments(
             label: "Repositories",
-            selection: filter,
+            selection: store.repositoryFilter,
             choices: GithubRepositoryFilter.choices.map { ($0, $0.label) }
           )
         } label: {
@@ -20,20 +19,5 @@ struct GithubSettingsView: View {
         }
       }
     }
-  }
-
-  private var filter: Binding<GithubRepositoryFilter> {
-    Binding(
-      get: { GithubRepositoryFilter.from(setting: store.value(.githubRepositories)?.string) },
-      set: { choice in
-        Task {
-          if let value = choice.settingValue {
-            await store.save(app.queries, now: [.githubRepositories: .string(value)])
-          } else {
-            await store.save(app.queries, remove: [.githubRepositories])
-          }
-        }
-      }
-    )
   }
 }

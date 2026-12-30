@@ -18,7 +18,7 @@ struct ProfilePhotoField: View {
         .dropDestination(for: Data.self) { items, _ in
           guard let data = items.first else { return false }
 
-          Task { await savePhoto(data) }
+          Task { await app.saveProfilePhoto(data, busy: $busy) }
 
           return true
         } isTargeted: {
@@ -45,7 +45,9 @@ struct ProfilePhotoField: View {
     }
     .confirmationDialog("Remove your photo?", isPresented: $removing, titleVisibility: .visible) {
       Button("Remove", role: .destructive) {
-        Task { await run("Couldn't remove the photo") { try await $0.removeProfilePhoto() } }
+        Task {
+          await app.changeProfile("Couldn't remove the photo", busy: $busy) { try await $0.removeProfilePhoto() }
+        }
       }
     } message: {
       Text("Visor shows your initials instead, on every device.")
@@ -56,30 +58,6 @@ struct ProfilePhotoField: View {
     let open = url.startAccessingSecurityScopedResource()
     defer { if open { url.stopAccessingSecurityScopedResource() } }
 
-    guard let data = try? Data(contentsOf: url) else {
-      app.failure = "Couldn't read that photo."
-
-      return
-    }
-
-    await savePhoto(data)
-  }
-
-  private func savePhoto(_ data: Data) async {
-    guard let jpeg = ProfilePhoto.square(data) else {
-      app.failure = "Couldn't read that photo."
-
-      return
-    }
-
-    await run("Couldn't save the photo") { try await $0.saveProfilePhoto(jpeg: jpeg) }
-  }
-
-  private func run(_ what: String, _ action: (VisorClient) async throws -> Void) async {
-    busy = true
-    defer { busy = false }
-
-    await app.attempt(what, action)
-    await app.reloadProfile()
+    await app.saveProfilePhoto(try? Data(contentsOf: url), busy: $busy)
   }
 }

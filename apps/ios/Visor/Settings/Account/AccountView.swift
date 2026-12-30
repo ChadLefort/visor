@@ -22,7 +22,11 @@ struct AccountView: View {
               Button("Remove photo", role: .destructive) { removingPhoto = true }
                 .confirmationDialog("Remove your photo?", isPresented: $removingPhoto, titleVisibility: .visible) {
                   Button("Remove", role: .destructive) {
-                    Task { await run("Couldn't remove the photo") { try await $0.removeProfilePhoto() } }
+                    Task {
+                      await app.changeProfile("Couldn't remove the photo", busy: $busy) {
+                        try await $0.removeProfilePhoto()
+                      }
+                    }
                   }
                 } message: {
                   Text("Visor shows your initials instead, on every device.")
@@ -65,7 +69,7 @@ struct AccountView: View {
       guard let item = picked else { return }
 
       picked = nil
-      Task { await savePhoto(item) }
+      Task { await app.saveProfilePhoto(try? await item.loadTransferable(type: Data.self), busy: $busy) }
     }
   }
 
@@ -80,24 +84,6 @@ struct AccountView: View {
 
     let typed = typedName
 
-    await run("Couldn't rename you") { _ = try await $0.rename(owner: typed) }
-  }
-
-  private func savePhoto(_ item: PhotosPickerItem) async {
-    guard let data = try? await item.loadTransferable(type: Data.self), let jpeg = ProfilePhoto.square(data) else {
-      app.failure = "Couldn't read that photo."
-
-      return
-    }
-
-    await run("Couldn't save the photo") { try await $0.saveProfilePhoto(jpeg: jpeg) }
-  }
-
-  private func run(_ what: String, _ action: (VisorClient) async throws -> Void) async {
-    busy = true
-    defer { busy = false }
-
-    await app.attempt(what, action)
-    await app.reloadProfile()
+    await app.changeProfile("Couldn't rename you", busy: $busy) { _ = try await $0.rename(owner: typed) }
   }
 }

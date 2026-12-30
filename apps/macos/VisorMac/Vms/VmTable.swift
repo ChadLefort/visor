@@ -14,7 +14,7 @@ struct VmsSection: View {
   var body: some View {
     Group {
       if let items = vms.value {
-        let shown = filtered(items)
+        let shown = items.matching(query)
 
         VStack(alignment: .leading, spacing: Space.md) {
           ServerPanel(title: nil) {
@@ -43,28 +43,6 @@ struct VmsSection: View {
     .task { await vms.watch() }
     .confirmsDeletion(of: $removing) { perform(.remove, on: $0) }
     .confirmsRebuild(of: $rebuilding) { perform(.rebuild, on: $0, confirmed: true) }
-  }
-
-  static func note(_ items: [Vm]) -> String {
-    guard !items.isEmpty else { return "No VMs" }
-
-    let running = items.count(where: \.running)
-    let total = "\(items.count) \(items.count == 1 ? "VM" : "VMs")"
-
-    return "\(total) · \(running) running"
-  }
-
-  private func filtered(_ items: [Vm]) -> [Vm] {
-    let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-
-    guard !needle.isEmpty else { return items }
-
-    return items.filter {
-      $0.name.lowercased().contains(needle)
-        || $0.folder.lowercased().contains(needle)
-        || $0.image.lowercased().contains(needle)
-        || $0.networkLabel.lowercased().contains(needle)
-    }
   }
 
   private func perform(_ action: VmAction, on vm: Vm, confirmed: Bool = false) {

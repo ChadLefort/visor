@@ -41,16 +41,13 @@ struct SettingsRow: Identifiable {
   }
 
   init<Destination: View>(
-    section: SettingsSection, value: String = "", extraTerms: [String] = [],
-    @ViewBuilder destination: @escaping () -> Destination
+    section id: String, value: String = "", @ViewBuilder destination: @escaping () -> Destination
   ) {
+    let section = SettingsSection.find(id)
+
     self.init(
-      section.title,
-      section.systemImage,
-      brandMark: section.brandMark,
-      value: value,
-      terms: section.terms + section.settings.map(\.label) + extraTerms,
-      destination: destination)
+      section?.title ?? id, web: id, value: value,
+      terms: (section?.terms ?? []) + (section?.settings.map(\.label) ?? []), destination: destination)
   }
 }
 

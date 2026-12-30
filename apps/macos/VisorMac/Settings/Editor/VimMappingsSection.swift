@@ -4,11 +4,7 @@ import VisorKit
 struct VimMappingsSection: View {
   @Environment(AppModel.self) private var app
   @State private var model = KeyBindingsModel()
-  @State private var mode: VimMappingMode = .normal
-  @State private var from = ""
-  @State private var to = ""
-  @State private var problem: String?
-  @State private var warned: String?
+  @State private var draft = VimMappingDraft()
 
   var body: some View {
     let mappings = model.bindings.vimMappings
@@ -74,14 +70,14 @@ struct VimMappingsSection: View {
           Text("Mode").font(.desk(.caption)).foregroundStyle(Palette.dim)
           BoardPicker(
             title: "Mode",
-            selection: $mode,
+            selection: $draft.mapping.mode,
             choices: VimMappingMode.allCases.map { ($0, $0.label) }
           )
         }
 
         VStack(alignment: .leading, spacing: Space.xxs) {
           Text("Keys").font(.desk(.caption)).foregroundStyle(Palette.dim)
-          TextField("Keys", text: $from, prompt: Text("jk"))
+          TextField("Keys", text: $draft.mapping.from, prompt: Text("jk"))
             .labelsHidden()
             .autocorrectionDisabled()
             .boardField()
@@ -91,7 +87,7 @@ struct VimMappingsSection: View {
 
         VStack(alignment: .leading, spacing: Space.xxs) {
           Text("Do").font(.desk(.caption)).foregroundStyle(Palette.dim)
-          TextField("Do", text: $to, prompt: Text("<Esc>"))
+          TextField("Do", text: $draft.mapping.to, prompt: Text("<Esc>"))
             .labelsHidden()
             .autocorrectionDisabled()
             .boardField()
@@ -99,23 +95,20 @@ struct VimMappingsSection: View {
             .onSubmit { add() }
         }
 
-        Button(warned == nil ? "Add" : "Add anyway") { add() }
+        Button(draft.warned == nil ? "Add" : "Add anyway") { add() }
           .buttonStyle(BoardButtonStyle())
 
         Spacer(minLength: 0)
       }
 
-      if let problem {
+      if let problem = draft.problem {
         Text(problem).font(.desk(.caption)).foregroundStyle(Palette.red)
       }
 
-      if let warned {
+      if let warned = draft.warned {
         Text(warned).font(.desk(.caption)).foregroundStyle(Palette.yellow)
       }
     }
-    .onChange(of: mode) { clearFeedback() }
-    .onChange(of: from) { clearFeedback() }
-    .onChange(of: to) { clearFeedback() }
   }
 
   private func keyPill(_ text: String) -> some View {
@@ -128,22 +121,10 @@ struct VimMappingsSection: View {
       .overlay { Capsule().strokeBorder(Palette.text.opacity(0.08)) }
   }
 
-  private func clearFeedback() {
-    problem = nil
-    warned = nil
-  }
-
   private func add() {
-    let outcome = model.add(VimMapping(mode: mode, from: from, to: to), seen: warned, app: app)
+    guard draft.add(to: model, app: app) else { return }
 
-    clearFeedback()
-
-    switch outcome {
-    case .refused(let message): problem = message
-    case .takesOver(let warning): warned = warning
-    case .added:
-      from = ""
-      to = ""
-    }
+    draft.mapping.from = ""
+    draft.mapping.to = ""
   }
 }

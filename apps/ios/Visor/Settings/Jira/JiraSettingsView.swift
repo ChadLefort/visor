@@ -87,16 +87,10 @@ struct JiraSettingsView: View {
       }
     }
     .sheet(isPresented: $pickingDefaultBoard) {
-      if let defaultBoard = jira.defaultBoard {
-        JiraBoardPickerSheet(
-          currentId: defaultBoard.id,
-          boardList: boardListRead.value,
-          problem: boardListRead.problem,
-          onRetry: { Task { await boardListRead.refresh() } }
-        ) { pickedId in
-          pickingDefaultBoard = false
-          jira.selectDefaultBoard(pickedId, app.queries)
-        }
+      JiraBoardsSheet(current: jira.defaultBoard?.id, saved: nil) { picked, _ in
+        jira.selectDefaultBoard(picked.id, app.queries)
+
+        return true
       }
     }
   }

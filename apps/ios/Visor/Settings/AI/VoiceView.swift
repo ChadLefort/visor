@@ -57,10 +57,14 @@ struct VoiceView: View {
       }
 
       if speech.engine == .whisper {
-        modelSection(
-          title: "Whisper model",
-          footer: "English only. Larger models are slower and more accurate.",
-          models: WhisperModel.all)
+        Section {
+          ForEach(WhisperModel.all) { WhisperModelRow(model: $0, store: speech) }
+        } header: {
+          Text("Whisper model")
+        } footer: {
+          Text("English only. Larger models are slower and more accurate.")
+        }
+        .listRowBackground(Palette.panel)
       }
 
       Section("Spoken replies") {
@@ -122,18 +126,6 @@ struct VoiceView: View {
         .hint("Record test transcription")
       }
       .padding(.vertical, 2)
-    }
-  }
-
-  private func modelSection(title: String, footer: String, models: [WhisperModel]) -> some View {
-    Section {
-      ForEach(models) { model in
-        WhisperModelRow(model: model, store: speech)
-      }
-    } header: {
-      Text(title)
-    } footer: {
-      Text(footer)
     }
   }
 }

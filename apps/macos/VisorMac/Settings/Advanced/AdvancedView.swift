@@ -13,17 +13,7 @@ struct AdvancedView: View {
       NetworkSection(store: store)
 
       Section {
-        Toggle(
-          "Orchestrator",
-          isOn: Binding(
-            get: { store.value(.orchestrator)?.bool == true },
-            set: { on in
-              Task {
-                await store.save(
-                  app.queries, now: on ? [.orchestrator: .bool(true)] : [:], remove: on ? [] : [.orchestrator])
-              }
-            })
-        )
+        Toggle("Orchestrator", isOn: store.flag(.orchestrator))
       } header: {
         Text("Runs")
       } footer: {

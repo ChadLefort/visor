@@ -74,7 +74,7 @@ struct WorkView: View {
 
       if showsAssigned {
         AssignedTickets(
-          candidates: app.dashboard?.jira?.candidates ?? [], assigned: assigned,
+          candidates: app.dashboard?.jira?.candidates ?? [], assigned: app.assignedTickets,
           empty: jira.boards(app.queries)?.defaultBoard?.assignedEmpty, folds: folds)
       }
 
@@ -86,12 +86,12 @@ struct WorkView: View {
     }
     .pageTitle("Work")
     .ringRefreshable {
-      async let assignedRead: Void = refreshAssigned()
+      async let assignedRead: Void = app.refreshAssigned(panel: app.dashboard?.jira?.panel)
 
       await app.refresh()
       await assignedRead
     }
-    .task(id: app.dashboard?.jira?.panel) { await watchAssigned() }
+    .task(id: app.dashboard?.jira?.panel) { await app.watchAssigned(panel: app.dashboard?.jira?.panel) }
     .overlay {
       if board?.isEmpty == true, searching {
         ContentUnavailableView.search(text: query)
@@ -128,23 +128,6 @@ struct WorkView: View {
   private var showsAssigned: Bool { !searching && app.dashboard?.jira?.panel == true }
 
   private var searching: Bool { WorkListing.searching(query: query, chosen: chosen) }
-
-  private var assigned: Cached<[Dashboard.JiraState.Candidate]> { app.queries[JiraService.assigned] }
-
-  private func refreshAssigned() async {
-    guard app.dashboard?.jira?.panel == true else { return }
-
-    await assigned.refresh()
-  }
-
-  private func watchAssigned() async {
-    guard app.dashboard?.jira?.panel == true else { return }
-
-    async let shape: Void = app.queries[SettingsService.snapshot].watch()
-
-    await assigned.watch()
-    await shape
-  }
 
   private func row(
     _ item: Ticket, places: RowPlaces? = nil, trailing: String? = nil, icon: String? = nil

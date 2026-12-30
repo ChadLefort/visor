@@ -46,7 +46,7 @@ struct SetupJira: View {
       if (try? store.value(.jiraBoard)?.decode(JiraBoard.self))?.startsWork == true {
         SettingsList {
           Section {
-            Toggle(isOn: startsTickets) {
+            Toggle(isOn: store.flag(.jiraEnabled)) {
               Text(Sentences.shared.jiraIntake)
               Text("New tickets assigned to you start on their own. Agents start work on them without asking.")
             }
@@ -55,11 +55,5 @@ struct SetupJira: View {
       }
     }
     .settingsInline()
-  }
-
-  private var startsTickets: Binding<Bool> {
-    Binding(
-      get: { store.value(.jiraEnabled)?.bool ?? false },
-      set: { on in Task { await store.save(app.queries, now: [.jiraEnabled: .bool(on)]) } })
   }
 }

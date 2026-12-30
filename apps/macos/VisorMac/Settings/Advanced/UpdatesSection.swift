@@ -30,16 +30,7 @@ struct UpdatesSection: View {
         UpdateBar(machine: app.group.updates.read?.machines.first)
       }
 
-      Toggle(
-        isOn: Binding(
-          get: { store.value(.releaseCheck)?.bool != false },
-          set: { on in
-            Task {
-              await store.save(
-                app.queries, now: on ? [:] : [.releaseCheck: .bool(false)], remove: on ? [.releaseCheck] : [])
-            }
-          })
-      ) {
+      Toggle(isOn: store.flag(.releaseCheck, or: true)) {
         Text(ReleaseCheckWords.shared.label)
         Text(ReleaseCheckWords.shared.note)
       }

@@ -226,13 +226,12 @@ private struct PickerModelsSections: View {
 }
 
 struct ModelDefaultsSection: View {
-  @Environment(AppModel.self) private var app
   let store: SettingsStore
   let levels: [ThinkingLevel]
 
   var body: some View {
     Section {
-      Picker(selection: thinking) {
+      Picker(selection: store.choice(.thinkingLevel)) {
         Text("Default").tag("")
         ForEach(shownLevels, id: \.self) { level in
           Text(level).tag(level)
@@ -241,32 +240,17 @@ struct ModelDefaultsSection: View {
         Text("Thinking").foregroundStyle(Palette.text)
       }
 
-      Toggle(
-        isOn: Binding(
-          get: { store.value(.fastMode)?.bool ?? false },
-          set: { on in Task { await store.save(app.queries, now: [.fastMode: .bool(on)]) } }
-        )
-      ) {
+      Toggle(isOn: store.flag(.fastMode)) {
         Text("Fast mode").foregroundStyle(Palette.text)
       }
 
-      Picker(selection: cache) {
+      Picker(selection: store.choice(.promptCache, or: PromptCache.standard)) {
         ForEach(PromptCache.choices) { Text($0.label).tag($0.id) }
       } label: {
         Text("Keep cached for").foregroundStyle(Palette.text)
       }
 
-      Toggle(
-        "Summarize long chats early",
-        isOn: Binding(
-          get: { store.value(.summarizeEarly)?.bool != false },
-          set: { on in
-            Task {
-              await store.save(
-                app.queries, now: on ? [:] : [.summarizeEarly: .bool(false)], remove: on ? [.summarizeEarly] : [])
-            }
-          }
-        ))
+      Toggle("Summarize long chats early", isOn: store.flag(.summarizeEarly, or: true))
     } footer: {
       Text(
         "Fast mode costs about twice the usage. Summarizing early costs less on some models, since every reply rereads the whole chat. The full chat stays to scroll back through."
@@ -280,25 +264,5 @@ struct ModelDefaultsSection: View {
     let listed = levels.map(\.rawValue)
 
     return saved.isEmpty || listed.contains(saved) ? listed : listed + [saved]
-  }
-
-  private var thinking: Binding<String> {
-    Binding(
-      get: { saved },
-      set: { level in
-        Task {
-          await store.save(
-            app.queries, now: level.isEmpty ? [:] : [.thinkingLevel: .string(level)],
-            remove: level.isEmpty ? [.thinkingLevel] : [])
-        }
-      }
-    )
-  }
-
-  private var cache: Binding<String> {
-    Binding(
-      get: { store.value(.promptCache)?.string ?? PromptCache.standard },
-      set: { cache in Task { await store.save(app.queries, now: [.promptCache: .string(cache)]) } }
-    )
   }
 }

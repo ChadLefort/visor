@@ -13,17 +13,7 @@ struct ConversationLookSection: View {
         isOn: Binding(get: { sides ?? app.dashboard?.messageSides ?? false }, set: saveSides)
       )
       .disabled(app.client == nil || sides != nil)
-      Toggle(
-        "Show thinking",
-        isOn: Binding(
-          get: { store.value(.showThinking)?.bool ?? false },
-          set: { on in
-            Task {
-              await store.save(
-                app.queries, now: on ? [.showThinking: .bool(true)] : [:], remove: on ? [] : [.showThinking])
-            }
-          }
-        ))
+      Toggle("Show thinking", isOn: store.flag(.showThinking))
     } header: {
       Text("Conversations")
     } footer: {

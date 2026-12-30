@@ -50,12 +50,12 @@ struct NotificationsView: View {
           Text("For events without their own. All-day events show the morning of unless they have one.")
         }
 
-        Toggle(isOn: reminders.on(.eventNotifications)) {
+        Toggle(isOn: store.flag(.eventNotifications, or: true)) {
           Text("Event reminders")
           Text("Notify before calendar events, from Visor and Home Assistant.")
         }
 
-        Toggle(isOn: reminders.on(.todoNotifications)) {
+        Toggle(isOn: store.flag(.todoNotifications, or: true)) {
           Text("Todo reminders")
           Text("Notify when a todo comes due. Needs you still lists both.")
         }

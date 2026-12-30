@@ -33,7 +33,7 @@ struct PhoneVmsSection: View {
 
   var body: some View {
     if let items = vms.value {
-      let shown = filtered(items)
+      let shown = items.matching(model.query)
 
       if items.isEmpty {
         Section {
@@ -47,7 +47,7 @@ struct PhoneVmsSection: View {
         Section {
           SearchField("Filter VMs, images, folders", text: $model.query, identifier: "vm-search")
         } header: {
-          Text(summary(items))
+          Text(items.summary)
         }
         .listRowBackground(Palette.panel)
 
@@ -153,25 +153,5 @@ struct PhoneVmsSection: View {
     let state = working ?? (vm.running ? "Running" : "Stopped")
 
     return "\(state) · \(vm.networkLabel)"
-  }
-
-  private func summary(_ items: [Vm]) -> String {
-    let running = items.count(where: \.running)
-    let total = "\(items.count) \(items.count == 1 ? "VM" : "VMs")"
-
-    return "\(total) · \(running) running"
-  }
-
-  private func filtered(_ items: [Vm]) -> [Vm] {
-    let needle = model.query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-
-    guard !needle.isEmpty else { return items }
-
-    return items.filter {
-      $0.name.lowercased().contains(needle)
-        || $0.folder.lowercased().contains(needle)
-        || $0.image.lowercased().contains(needle)
-        || $0.networkLabel.lowercased().contains(needle)
-    }
   }
 }

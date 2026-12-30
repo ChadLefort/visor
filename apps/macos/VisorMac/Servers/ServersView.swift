@@ -242,7 +242,7 @@ extension ServersFeed {
     switch mode {
     case .systems: overview(app).map { ServersReadLine($0).line }
     case .containers: fleet(app).value.map { ServersReadLine($0).line }
-    case .vms: app.queries[VmsService.list].value.map { VmsSection.note($0) }
+    case .vms: app.queries[VmsService.list].value?.summary
     }
   }
 }

@@ -13,15 +13,6 @@ struct Reminders {
       set: { reminder in Task { await store.save(app.queries, now: [.eventReminder: .string(reminder.rawValue)]) } }
     )
   }
-
-  func on(_ key: SettingKey) -> Binding<Bool> {
-    Binding(
-      get: { store.value(key)?.bool != false },
-      set: { on in
-        Task { await store.save(app.queries, now: on ? [:] : [key: .bool(false)], remove: on ? [key] : []) }
-      }
-    )
-  }
 }
 
 extension PushSettings {

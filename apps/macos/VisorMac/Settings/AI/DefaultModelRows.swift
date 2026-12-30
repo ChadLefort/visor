@@ -18,7 +18,8 @@ struct DefaultModelRows: View {
 
     LabeledContent {
       BoardPicker(
-        title: "Thinking", selection: thinking, choices: [("", "Use default thinking")] + levels.map { ($0, $0) })
+        title: "Thinking", selection: store.choice(.thinkingLevel),
+        choices: [("", "Use default thinking")] + levels.map { ($0, $0) })
     } label: {
       Text("Thinking")
       Text(
@@ -57,19 +58,6 @@ struct DefaultModelRows: View {
     let saved = store.value(.thinkingLevel)?.string ?? ""
 
     return saved.isEmpty || listed.contains(saved) ? listed : listed + [saved]
-  }
-
-  private var thinking: Binding<String> {
-    Binding(
-      get: { store.value(.thinkingLevel)?.string ?? "" },
-      set: { level in
-        Task {
-          await store.save(
-            app.queries, now: level.isEmpty ? [:] : [.thinkingLevel: .string(level)],
-            remove: level.isEmpty ? [.thinkingLevel] : [])
-        }
-      }
-    )
   }
 }
 
