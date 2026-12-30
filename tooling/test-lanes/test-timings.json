@@ -38,7 +38,6 @@
     "apps/app/src/server/auth/local-revocation.test.ts": 681,
     "apps/app/src/server/workflow/comment-tools.test.ts": 665,
     "apps/app/src/server/auth/profiles/profile-tools.test.ts": 659,
-    "apps/app/src/server/auth/profiles/profile-backup.test.ts": 603,
     "apps/app/src/server/speech/speech.test.ts": 603,
     "apps/app/src/server/scripts/scripts.test.ts": 589,
     "apps/app/src/server/models/settings/global-settings-file.test.ts": 579,

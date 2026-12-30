@@ -1,4 +1,4 @@
-import { access, chmod, mkdir, realpath } from 'node:fs/promises';
+import { access, chmod, mkdir } from 'node:fs/promises';
 import { homedir, userInfo } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
@@ -9,7 +9,6 @@ import { which } from '../server/processes/search-path';
 import { parseSetupArguments, setupHelp } from './setup-arguments';
 import type { SetupOptions } from './setup-arguments';
 import {
-  BACKEND_CLI,
   LAUNCH_AGENT,
   launchAgent,
   SYSTEMD_SERVICE,
@@ -91,53 +90,12 @@ const prompted = async (command: string[], failure: string) => {
   if ((await prompt.exited) !== 0) throw new Error(failure);
 };
 
-// A profile copied from another machine has no working device key here, so local sign-in is refused.
-const enrollCopiedProfile = async (database: string) => {
-  // Imported here because setup installs the packages it needs.
-  const [{ sharedDeviceCredential }, { trustsThisDevice }, { lazyOsIdentity }, canonical] =
-    await Promise.all([
-      import('../server/auth/profiles/shared-profile'),
-      import('../server/auth/profiles/device-trust'),
-      import('../server/auth/os-identity'),
-      realpath(database),
-    ]);
-
-  const credential = sharedDeviceCredential(canonical);
-
-  if (await trustsThisDevice(canonical, { credential, identity: lazyOsIdentity() })) return;
-
-  console.log("  Copied profile: trust this machine as the owner's device.");
-  // Enrollment needs the database to itself.
-  await $`${process.execPath} ${BACKEND_CLI} stop`.cwd(APP);
-
-  await prompted(
-    [
-      'src/server/auth/profiles/local-owner.ts',
-      '--profile',
-      canonical,
-      '--backup',
-      join(PROFILE.root, `state-before-enroll-${Date.now()}.sqlite`),
-      '--credential',
-      credential,
-    ],
-    'Device enrollment did not finish.',
-  );
-};
-
 const createProfile = async () => {
   step('Preparing the private profile');
   await mkdir(PROFILE.credentials, { recursive: true, mode: 0o700 });
   await chmod(PROFILE.root, 0o700);
 
-  const database = PROFILE.database;
-
-  if (!process.stdin.isTTY) return;
-
-  if (await exists(database)) {
-    await enrollCopiedProfile(database);
-
-    return;
-  }
+  if (!process.stdin.isTTY || (await exists(PROFILE.database))) return;
 
   console.log('  New profile: choose the owner password other devices sign in with.');
   await prompted(['run', 'owner:setup'], 'Owner setup did not finish.');

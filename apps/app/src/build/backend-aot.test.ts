@@ -148,36 +148,32 @@ test('compiled backend keeps the Mermaid script it serves to diagram artifacts',
 });
 
 test.each(FORMS)(
-  'compiled backend, as %s, runs the profile backup worker after its build directory is gone',
+  'compiled backend, as %s, runs the storage worker after its build directory is gone',
   async (_form, name) => {
-    const profiles = await temporary();
-    const sourceDb = join(profiles, 'source.sqlite');
+    const sourceDb = join(await temporary(), 'source.sqlite');
     const database = new Database(sourceDb);
 
-    database.run('CREATE TABLE items (id INTEGER PRIMARY KEY); INSERT INTO items VALUES (1);');
+    database.run(
+      "CREATE TABLE conversations (id INTEGER, owner_conversation_id INTEGER); CREATE TABLE entries (id INTEGER, conversation_id INTEGER, record TEXT); INSERT INTO conversations VALUES (1, NULL); INSERT INTO entries VALUES (1, 1, '{}');",
+    );
     database.close();
 
-    const profileBackup = join(APP, 'src/server/auth/profiles/profile-backup.ts');
+    const storageRows = join(APP, 'src/server/storage/rows.ts');
 
-    const { bytes } = await runCompiled({
+    const { chats } = await runCompiled({
       name,
-      args: [sourceDb, join(profiles, 'backup.sqlite')],
+      args: [sourceDb],
       workers: BACKEND_AOT_WORKERS.map((worker) => join(APP, worker)),
       files: {
         'server.js': OK_SERVER,
-        'daemon.ts': `import { backupPinnedProfile } from ${JSON.stringify(profileBackup)};
+        'daemon.ts': `import { createStorageRows } from ${JSON.stringify(storageRows)};
 export const runDaemonMain = async (args: string[]) => {
-  const result = await backupPinnedProfile({
-    profile: { path: args[0]!, assertCurrent: async () => {}, signal: new AbortController().signal } as never,
-    destination: args[1]!,
-    uid: process.getuid!(),
-  });
-  console.log(JSON.stringify(result));
+  console.log(JSON.stringify(await createStorageRows({ path: args[0]! } as never).measure()));
 };
 `,
       },
     });
 
-    expect(bytes).toBeGreaterThan(0);
+    expect(chats).toEqual([{ chat: 1, bytes: 2 }]);
   },
 );

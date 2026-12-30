@@ -11,7 +11,7 @@ The desktop app signs in automatically using a per-machine device key in `~/.con
 
 When running from source on macOS, `bun run dev --open` uses that key to open `http://127.0.0.1:3141` signed in. On Linux, browsers always require the password created by `bun run setup`.
 
-A device key works only on the machine that made it, so a copied profile isn't trusted yet, even when its key was copied along. Running `bun run setup` backs up the database and prompts to trust the new machine.
+A device key works only on the machine that made it, so a copied profile asks for its password, even when its key was copied along. Set a password before you copy it ([Move to another machine](/docs/install/data/#move-to-another-machine)).
 
 ## Password sign-in
 

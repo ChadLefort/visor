@@ -7,10 +7,7 @@ import { isAotAdvisory } from '@visor/shared/build/production-build';
 
 import { RESOURCE_PACKAGES } from './server-externals';
 
-export const BACKEND_AOT_WORKERS = [
-  'src/server/auth/profiles/profile-backup.worker.ts',
-  'src/server/storage/measure.worker.ts',
-] as const;
+export const BACKEND_AOT_WORKERS = ['src/server/storage/measure.worker.ts'] as const;
 
 type BackendAotOptions = {
   daemonSource: string;

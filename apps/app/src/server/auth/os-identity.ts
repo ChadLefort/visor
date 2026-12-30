@@ -30,7 +30,7 @@ const DEVICE_IDS: Partial<Record<NodeJS.Platform, () => Promise<string | undefin
   linux: linuxDeviceId,
 };
 
-export const readOsIdentityProvider = async (): Promise<() => Promise<LocalIdentity>> => {
+const readOsIdentityProvider = async (): Promise<() => Promise<LocalIdentity>> => {
   const readDeviceId = DEVICE_IDS[process.platform];
 
   if (!readDeviceId || !process.getuid) {

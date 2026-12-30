@@ -113,4 +113,4 @@ An older build refuses to open data upgraded by a newer Visor instead of corrupt
 
 ## Move to another machine
 
-Stop the backend before copying `~/.config/visor` so SQLite isn't mid-write. On the new machine, run `bun run setup` from a checkout to back up the copied database and trust the new device. Without a checkout, set a password on the old machine before you copy, then open Visor on the new one and sign in with it. In the Mac app, click **Sign in with password**, which fills in this Mac as the server. Copy `~/.pi/agent/auth.json` too to carry over model sign-ins.
+Set a password on the old machine first, since the new one asks for it. Stop the backend before copying `~/.config/visor` so SQLite isn't mid-write, then open Visor on the new machine and sign in with that password. If you copied without one, run `visor auth reset-password` on the new machine. In the Mac app, click **Sign in with password**, which fills in this Mac as the server. Copy `~/.pi/agent/auth.json` too to carry over model sign-ins.

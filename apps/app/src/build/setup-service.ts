@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { build } from 'plist';
 
-export const BACKEND_CLI = 'src/server/local-backend/cli.ts';
+const BACKEND_CLI = 'src/server/local-backend/cli.ts';
 export const LAUNCH_AGENT = 'dev.visor.backend';
 export const SYSTEMD_SERVICE = 'visor';
 

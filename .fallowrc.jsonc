@@ -33,10 +33,8 @@
     "apps/app/src/demo/mcp-server.ts",
     // The demo runs these in a Bun process of their own, by path.
     "apps/app/src/demo/split-parts/heavy-runs/*-run.ts",
-    // The desktop app and `visor backend` start the daemon by path, and setup runs the local owner
-    // script by path.
+    // The desktop app and `visor backend` start the daemon by path.
     "apps/app/src/server/local-backend/daemon.ts",
-    "apps/app/src/server/auth/profiles/local-owner.ts",
     // A VM's Visor starts from these, by path.
     "apps/app/src/server/vm-visors/guest-owner.ts",
     "apps/app/src/server/vm-visors/guest-serve.ts",

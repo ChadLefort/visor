@@ -85,7 +85,9 @@ export const prepareLocalProfile = async (input: LocalProfileInput) => {
   const metadata = await auth.metadata();
 
   if (!metadata.passwordConfigured && metadata.localTrust !== 'enabled') {
-    throw new Error('This passwordless profile requires explicit offline device recovery.');
+    throw new Error(
+      'This profile has no password and does not trust this computer. Set one with visor auth reset-password.',
+    );
   }
 
   assertSafeBinding(configuration, metadata);

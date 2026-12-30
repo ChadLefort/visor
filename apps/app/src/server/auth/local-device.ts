@@ -52,7 +52,7 @@ const CredentialSchema = z.strictObject({
   key: z.string().check(z.regex(/^[A-Za-z0-9_-]{64}$/)),
 });
 
-export const parseCredential = (value: unknown) => {
+const parseCredential = (value: unknown) => {
   const parsed = CredentialSchema.safeParse(value);
 
   if (!parsed.success) throw new Error('Private device credential is invalid.');
@@ -63,7 +63,7 @@ export const parseCredential = (value: unknown) => {
 const readCredential = async (path: string, uid: number) =>
   parseCredential(JSON.parse(await readPrivateFile(path, uid)));
 
-export const findBinding = (store: Pick<OwnedStore, 'db'>, ownerId: string, id: string) =>
+const findBinding = (store: Pick<OwnedStore, 'db'>, ownerId: string, id: string) =>
   store.db
     .select()
     .from(deviceBinding)

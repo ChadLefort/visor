@@ -14,7 +14,6 @@ const fixtureIdentity = async () => ({
 });
 
 await mock.module('../../server/auth/os-identity', () => ({
-  readOsIdentityProvider: async () => fixtureIdentity,
   lazyOsIdentity: () => fixtureIdentity,
 }));
 

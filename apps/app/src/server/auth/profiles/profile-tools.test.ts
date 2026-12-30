@@ -1,15 +1,5 @@
 import { afterEach, expect, it } from 'bun:test';
-import {
-  chmod,
-  copyFile,
-  lstat,
-  mkdir,
-  mkdtemp,
-  open,
-  readFile,
-  realpath,
-  rm,
-} from 'node:fs/promises';
+import { copyFile, lstat, mkdir, mkdtemp, open, readFile, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 
@@ -19,9 +9,8 @@ import { account } from '~/server/database/schema';
 import { defaultSettings } from '~/server/settings/settings';
 
 import { createLocalFixture } from '../local.fixture';
+import { resetOwnerPassword } from '../passwords/password-reset';
 import { openProfileAuthentication } from '../service';
-import { parseLocalOwnerArguments } from './local-owner-arguments';
-import { enrollExistingLocalOwner } from './offline-enrollment';
 import { prepareLocalProfile } from './prepared-profile';
 import { sharedDeviceCredential } from './shared-profile';
 
@@ -99,100 +88,46 @@ it('rejects a passwordless LAN seed before creating any profile or device direct
   await expect(lstat(join(directory, 'uncreated-device'))).rejects.toThrow();
 });
 
-it('only recovers a copied profile through explicit offline enrollment, with a new device key and revoked old sessions', async () => {
+it('refuses a copied profile, even with its device key and paths, until it gets a password', async () => {
   const f = await createLocalFixture();
 
   cleanups.push(f.close);
-
-  const old = await f.login();
-
   await f.store.close();
 
-  const directory = await root();
-  const database = join(directory, 'copy.sqlite');
-
-  await copyFile(f.database, database);
-  await chmod(database, 0o600);
-  await copyFile(join(dirname(f.database), 'config.json'), join(directory, 'config.json'));
-
   const device = {
-    credential: join(directory, 'device/key.json'),
+    credential: f.device.credential,
     identity: async () => ({ uid, device: hashKey('another fixture Mac') }),
   };
 
   await expect(
     prepareLocalProfile({
-      database,
+      database: f.database,
       device,
       freshOwner: { username: 'attacker', name: 'Not A New Owner' },
     }),
-  ).rejects.toThrow('offline device recovery');
-  await expect(
-    enrollExistingLocalOwner({
-      database,
-      device,
-      backup: join(directory, 'backup/declined.sqlite'),
-      authorize: async () => false,
-    }),
-  ).rejects.toThrow('not authorized');
-  await enrollExistingLocalOwner({
-    database,
-    device,
-    backup: join(directory, 'backup/enrolled.sqlite'),
-    authorize: async () => true,
-  });
+  ).rejects.toThrow('visor auth reset-password');
 
-  const profile = await prepareLocalProfile({ database, device });
+  const password = 'fixture-copied-password';
+
+  await resetOwnerPassword(f.database, password);
+
+  const profile = await prepareLocalProfile({ database: f.database, device });
 
   try {
     expect(profile.auth.owner).toEqual(f.owner);
-    expect(await profile.auth.session(old.headers)).toBeNull();
-
-    const claim = await profile.auth.issuePrivateClaim();
-
-    expect((await profile.auth.redeemPrivateClaim(claim.claim)).status).toBe(200);
-  } finally {
-    await profile.close();
-  }
-});
-
-it('prepares one exact persisted origin without binding and supports explicit re-enrollment of a revoked key', async () => {
-  const f = await createLocalFixture();
-
-  cleanups.push(f.close);
-
-  const local = await f.login();
-
-  await f.auth.revokeLocalTrust(local.headers);
-  await f.store.close();
-
-  const enrolled = await enrollExistingLocalOwner({
-    database: f.database,
-    device: f.device,
-    backup: join(f.root, 'archive/recovery.sqlite'),
-    authorize: async () => true,
-  });
-
-  expect(enrolled.retiredCredential).toBeUndefined();
-
-  const profile = await prepareLocalProfile({ database: f.database, device: f.device });
-
-  try {
     expect(profile.configuration.origin).toBe('http://127.0.0.1:3141');
-    expect(profile.configuration.port).toBe(3141);
-    expect((await profile.auth.metadata()).localTrust).toBe('enabled');
+    expect(profile.metadata.localTrust).not.toBe('enabled');
+    await expect(profile.auth.issuePrivateClaim()).rejects.toThrow('not authorized');
+
+    const signedIn = await profile.auth.signIn(
+      new Headers({ origin: profile.configuration.origin }),
+      { username: f.owner.username, password },
+    );
+
+    expect(signedIn.status).toBe(200);
   } finally {
     await profile.close();
   }
-
-  const rotated = await enrollExistingLocalOwner({
-    database: f.database,
-    device: f.device,
-    backup: join(f.root, 'archive/rotation.sqlite'),
-    authorize: async () => true,
-  });
-
-  expect(rotated.retiredCredential).toBeDefined();
 });
 
 it('cannot resurrect revoked local authority by restoring portable SQLite in place with the same inode', async () => {
@@ -242,7 +177,7 @@ it('cannot resurrect revoked local authority by restoring portable SQLite in pla
   }
 });
 
-it('offline tools put a device key where startup reads it, for any profile', async () => {
+it('keeps every device key in the shared credentials folder, whichever profile it is for', async () => {
   const home = await root();
   // oxlint-disable-next-line no-restricted-syntax -- Kept only to put HOME back after the test points it at its own directory.
   const previous = process.env.HOME;
@@ -262,39 +197,4 @@ it('offline tools put a device key where startup reads it, for any profile', asy
     expect(await realpath(dirname(credential))).toBe(join(shared, 'credentials'));
     expect(basename(credential)).toBe(`${hashKey(database)}.json`);
   }
-});
-
-it('parses only documented nonsecret offline flags and has a no-access help path', async () => {
-  expect(parseLocalOwnerArguments(['--help'])).toBeNull();
-  expect(() => parseLocalOwnerArguments(['--password', 'fixture-secret'])).toThrow('Invalid');
-  expect(() => parseLocalOwnerArguments(['--profile', '/tmp/f', '--profile', '/tmp/g'])).toThrow(
-    'Invalid',
-  );
-
-  const home = await root();
-
-  const help = Bun.spawn(
-    [
-      process.execPath,
-      '--no-env-file',
-      new URL('./local-owner.ts', import.meta.url).pathname,
-      '--help',
-    ],
-    {
-      cwd: home,
-      env: {
-        PATH: process.env.PATH,
-        HOME: home,
-        USERPROFILE: home,
-        VISOR_DATABASE: join(home, 'must-not-exist.sqlite'),
-      },
-      stdout: 'pipe',
-      stderr: 'pipe',
-    },
-  );
-
-  expect(await help.exited).toBe(0);
-  expect(await new Response(help.stdout).text()).toContain('--backup');
-  expect(await new Response(help.stderr).text()).toBe('');
-  await expect(lstat(join(home, 'must-not-exist.sqlite'))).rejects.toThrow();
 });

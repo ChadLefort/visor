@@ -44,7 +44,7 @@ The first visit opens the [setup page](/docs/install/first-launch/).
 bun run setup
 ```
 
-It installs dependencies, builds the app and CLI, creates `~/.config/visor`, and installs [voice tools](/docs/connect/voice/) via Homebrew or `apt-get` where available. For a new profile, it creates an owner account (username, display name, local-only email and 12 to 128 character password). For a profile copied from another machine, it stops the backend, backs up the database and prompts to trust this machine.
+It installs dependencies, builds the app and CLI, creates `~/.config/visor`, and installs [voice tools](/docs/connect/voice/) via Homebrew or `apt-get` where available. For a new profile, it creates an owner account (username, display name, local-only email and 12 to 128 character password).
 
 | Option            | What it does                                                                                    |
 | ----------------- | ----------------------------------------------------------------------------------------------- |
