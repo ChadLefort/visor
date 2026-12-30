@@ -7,55 +7,12 @@ import {
   typeSequence,
 } from '@visor/testing/browser/browser.fixture';
 
-const TEXTS: Record<string, string> = {
-  'src/a.ts': 'const one = 1;\nconst two = 2;\nconst three = 3;\n',
-  'src/b.ts': 'const b = 2;\n',
-  'src/a.test.ts': `describe('adding', () => {\n  it("it's right", () => {\n    check();\n  });\n});\n`,
-  'package.json': '{"scripts":{"build":"vite build","a b":"echo"}}',
-  'bun.lock': '',
-  Makefile: 'all:\n\techo all\n',
-  'README.md': '# Hello\n',
-  'src/page.html': '<a>text</a> tail\n',
-  'src/calls.ts': 'run(first);\n',
-};
-
-const codeBackend = () => {
-  const saves: { path: string; text: string; revision?: string }[] = [];
-  const written = new Map<string, unknown>();
-
-  const handleRequest = async (request: Request) => {
-    const { pathname, searchParams } = new URL(request.url);
-
-    if (pathname === '/api/code/file' && request.method === 'POST') {
-      const body = (await request.json()) as (typeof saves)[number];
-      const saved = { ...body, size: 1, revision: `saved${saves.length + 1}` };
-
-      saves.push(body);
-      written.set(body.path, saved);
-
-      return Response.json(saved);
-    }
-
-    if (pathname === '/api/code/file') {
-      const path = searchParams.get('path') ?? '';
-
-      return Response.json(
-        written.get(path) ?? { path, size: 1, text: TEXTS[path] ?? '', revision: `r-${path}` },
-      );
-    }
-
-    if (pathname === '/api/code/head') return Response.json({ unavailable: 'Not in HEAD' });
-
-    return undefined;
-  };
-
-  return { saves, handleRequest };
-};
+import { codeBackend, SPLIT_TEXTS } from '../file-editor/code-backend.fixture';
 
 test.use({ viewport: { width: 1200, height: 800 } });
 
 const openSplit = async (page: Page, openFixture: (entry: URL) => Promise<void>) => {
-  const backend = codeBackend();
+  const backend = codeBackend(SPLIT_TEXTS);
 
   await fakeBackend(page, backend.handleRequest);
   await openFixture(new URL('./CodeSplit.fixture.tsx', import.meta.url));

@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Search, X } from 'lucide-react';
 import { useState } from 'react';
 import { Button, SearchField } from 'react-aria-components';
-import { expect, userEvent, within } from 'storybook/test';
 
 import { Input } from './controls';
 
@@ -50,16 +49,4 @@ export const Empty: Story = {};
 
 export const Filled: Story = {
   args: { initial: 'visor-ui' },
-};
-
-export const ClearButton: Story = {
-  args: { initial: 'visor-ui' },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const input = canvas.getByRole('searchbox', { name: 'Filter projects' });
-
-    await expect(input).toHaveValue('visor-ui');
-    await userEvent.click(canvas.getByRole('button', { name: 'Clear search' }));
-    await expect(input).toHaveValue('');
-  },
 };

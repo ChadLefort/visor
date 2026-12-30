@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { codeBackend, TAB_TEXTS } from '@visor/editor/testing/file-editor/code-backend.fixture.ts';
 import {
   expect,
   fakeBackend,
@@ -6,65 +7,10 @@ import {
   typeSequence,
 } from '@visor/testing/browser/browser.fixture';
 
-const PIXEL =
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M/wHwAEAQH/7yMK/gAAAABJRU5ErkJggg==';
-
-const TEXTS: Record<string, string> = {
-  'src/a.ts': 'const a = 1;\n',
-  'src/b.ts': 'const b = 2;\n',
-  'src/crlf.ts': 'const c = 3;\r\nconst d = 4;\r\n',
-  'README.md':
-    '# Hello\n\nSome **bold** words and [a link](src/b.ts).\n\n![photo](/etc/photo.png)\n',
-  'logo.svg': '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"></svg>\n',
-};
-
-const tabsBackend = () => {
-  const gone = new Set<string>();
-
-  const handleRequest = (request: Request) => {
-    const url = new URL(request.url);
-
-    if (url.pathname === '/api/code/file') {
-      const path = url.searchParams.get('path') ?? '';
-
-      if (gone.has(path)) {
-        return Response.json(
-          {
-            error: 'That file is not in this directory, or Git ignores it.',
-            code: 'invalid-request',
-          },
-          { status: 400 },
-        );
-      }
-
-      return Response.json({ path, size: 1, text: TEXTS[path] ?? '', revision: `r-${path}` });
-    }
-
-    if (url.pathname === '/api/code/tree') {
-      return Response.json({
-        files: [...Object.keys(TEXTS), 'logo.png']
-          .filter((path) => !gone.has(path))
-          .map((path) => ({ path })),
-        truncated: false,
-      });
-    }
-
-    if (url.pathname === '/api/code/image') {
-      return new Response(Buffer.from(PIXEL, 'base64'), {
-        headers: { 'content-type': 'image/png' },
-      });
-    }
-
-    return undefined;
-  };
-
-  return { handleRequest, gone };
-};
-
 const test = base.extend<{ gone: Set<string> }>({
   gone: [
     async ({ page, openFixture }, use) => {
-      const { handleRequest, gone } = tabsBackend();
+      const { handleRequest, gone } = codeBackend(TAB_TEXTS);
 
       await fakeBackend(page, handleRequest);
       await openFixture(new URL('./EditorTabs.fixture.tsx', import.meta.url));

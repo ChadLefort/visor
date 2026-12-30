@@ -7,81 +7,10 @@ import {
   typeSequence,
 } from '@visor/testing/browser/browser.fixture';
 
-type Save = { path: string; text: string; revision?: string };
-
-const PIXEL =
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M/wHwAEAQH/7yMK/gAAAABJRU5ErkJggg==';
-
-const TEXTS: Record<string, string> = {
-  'src/a.ts': 'const a = 1;\n',
-  'src/b.ts': 'const b = 2;\n',
-  'src/crlf.ts': 'const c = 3;\r\nconst d = 4;\r\n',
-  'README.md':
-    '# Hello\n\nSome **bold** words and [a link](src/b.ts).\n\n![photo](/etc/photo.png)\n',
-  'logo.svg': '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"></svg>\n',
-};
-
-const codeBackend = () => {
-  const saves: Save[] = [];
-  const state = { conflict: new Set<string>() };
-  const disk = new Map<string, { text: string; revision: string }>();
-
-  const save = async (request: Request) => {
-    const body = (await request.json()) as Save;
-
-    saves.push(body);
-
-    if (state.conflict.has(body.path)) {
-      return Response.json({ error: 'This file changed on disk.' }, { status: 409 });
-    }
-
-    const revision = `saved${saves.length}`;
-
-    disk.set(body.path, { text: body.text, revision });
-
-    return Response.json({ ...body, size: body.text.length, revision });
-  };
-
-  const read = (url: URL) => {
-    const path = url.searchParams.get('path') ?? '';
-
-    if (state.conflict.has(path)) {
-      return Response.json({ path, size: 1, text: TEXTS[path] ?? '', revision: 'r-disk' });
-    }
-
-    const { text, revision } = disk.get(path) ?? { text: TEXTS[path] ?? '', revision: `r-${path}` };
-
-    return Response.json({ path, size: 1, text, revision });
-  };
-
-  const handleRequest = (request: Request) => {
-    const url = new URL(request.url);
-
-    if (url.pathname === '/api/code/file') {
-      return request.method === 'POST' ? save(request) : read(url);
-    }
-
-    if (url.pathname === '/api/code/tree') {
-      return Response.json({
-        files: [...Object.keys(TEXTS), 'logo.png'].map((path) => ({ path })),
-        truncated: false,
-      });
-    }
-
-    if (url.pathname === '/api/code/image') {
-      return new Response(Buffer.from(PIXEL, 'base64'), {
-        headers: { 'content-type': 'image/png' },
-      });
-    }
-
-    return undefined;
-  };
-
-  return { saves, state, handleRequest };
-};
+import { codeBackend, TAB_TEXTS } from '../file-editor/code-backend.fixture';
 
 const openTabs = async (page: Page, openFixture: (entry: URL) => Promise<void>) => {
-  const backend = codeBackend();
+  const backend = codeBackend(TAB_TEXTS);
 
   await fakeBackend(page, backend.handleRequest);
   await openFixture(new URL('./EditorTabs.fixture.tsx', import.meta.url));
@@ -176,11 +105,11 @@ test(':wa never overwrites a kept file that changed on disk, and says which', as
   page,
   openFixture,
 }) => {
-  const { saves, state } = await openTabs(page, openFixture);
+  const { saves, conflict } = await openTabs(page, openFixture);
 
   await edit(page, 'src/b.ts', 'y');
   await edit(page, 'src/a.ts', 'z');
-  state.conflict.add('src/b.ts');
+  conflict.add('src/b.ts');
 
   await ex(page, 'wa');
   await expect(page.locator('.code-tree-notice')).toContainText(

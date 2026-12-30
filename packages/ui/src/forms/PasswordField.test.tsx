@@ -30,21 +30,6 @@ const ControlledField = ({
 };
 
 describe('PasswordField', () => {
-  test('toggles password visibility with accessible pressed state', async () => {
-    const { user } = renderComponent(<ControlledField />);
-    const input = screen.getByLabelText<HTMLInputElement>('Password');
-    const toggle = screen.getByRole('button', { name: 'Show password' });
-
-    expect(input.type).toBe('password');
-    expect(toggle.getAttribute('aria-pressed')).toBe('false');
-
-    await user.click(toggle);
-    expect(input.type).toBe('text');
-    expect(screen.getByRole('button', { name: 'Show password' }).getAttribute('aria-pressed')).toBe(
-      'true',
-    );
-  });
-
   test('renders advisory strength meter, forwards disallow terms, and keeps hints outside role=meter', async () => {
     const { user } = renderComponent(<ControlledField showStrength disallow={['alex']} />);
 
@@ -74,6 +59,7 @@ describe('PasswordField', () => {
       screen.getByRole('meter', { name: 'Password strength' }).getAttribute('aria-valuenow'),
     ).toBe('4');
   });
+
   test('keeps what was typed and never submits the form while it shows and hides', async () => {
     let submitted = false;
 
@@ -97,11 +83,15 @@ describe('PasswordField', () => {
     expect(disabledToggle?.hasAttribute('disabled')).toBe(true);
 
     await user.type(input, 'fixture password');
+    expect(input.type).toBe('password');
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
     await user.click(toggle);
     expect(input.type).toBe('text');
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
     expect(input.value).toBe('fixture password');
     await user.click(toggle);
     expect(input.type).toBe('password');
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
     expect(input.value).toBe('fixture password');
     expect(submitted).toBe(false);
   });

@@ -1,5 +1,9 @@
 import type { Page } from '@playwright/test';
 import {
+  codeBackend,
+  SPLIT_TEXTS,
+} from '@visor/editor/testing/file-editor/code-backend.fixture.ts';
+import {
   rightClick,
   whichKey,
 } from '@visor/editor/testing/file-editor/file-editor-page.fixture.ts';
@@ -7,60 +11,6 @@ import { expect, fakeBackend, test as base } from '@visor/testing/browser/browse
 import * as z from 'zod';
 
 import { drawn, ex, keys } from './code-editor-page.fixture';
-
-const TEXTS: Record<string, string> = {
-  'src/a.ts': 'const one = 1;\nconst two = 2;\nconst three = 3;\n',
-  'src/b.ts': 'const b = 2;\n',
-  'src/a.test.ts': `describe('adding', () => {\n  it("it's right", () => {\n    check();\n  });\n});\n`,
-  'package.json': '{"scripts":{"build":"vite build","a b":"echo"}}',
-  'bun.lock': '',
-  Makefile: 'all:\n\techo all\n',
-  'README.md': '# Hello\n',
-  'src/page.html': '<a>text</a> tail\n',
-  'src/calls.ts': 'run(first);\n',
-};
-
-const splitBackend = () => {
-  const typed: string[] = [];
-  const written = new Map<string, unknown>();
-  let saves = 0;
-
-  const handleRequest = async (request: Request) => {
-    const { pathname, searchParams } = new URL(request.url);
-
-    if (pathname === '/api/code/file' && request.method === 'POST') {
-      const body = (await request.json()) as { path: string };
-
-      saves += 1;
-
-      const saved = { ...body, size: 1, revision: `saved${saves}` };
-
-      written.set(body.path, saved);
-
-      return Response.json(saved);
-    }
-
-    if (pathname === '/api/code/file') {
-      const path = searchParams.get('path') ?? '';
-
-      return Response.json(
-        written.get(path) ?? { path, size: 1, text: TEXTS[path] ?? '', revision: `r-${path}` },
-      );
-    }
-
-    if (pathname === '/api/code/head') return Response.json({ unavailable: 'Not in HEAD' });
-
-    if (pathname.endsWith('/input')) {
-      typed.push(((await request.json()) as { data: string }).data);
-
-      return Response.json({ ok: true });
-    }
-
-    return undefined;
-  };
-
-  return { handleRequest, typed };
-};
 
 const ready = async (page: Page) => {
   await expect(page.locator('[data-commands-ready]')).toBeAttached();
@@ -71,9 +21,16 @@ const ready = async (page: Page) => {
 const test = base.extend<{ openSplit: (search?: string) => Promise<string[]> }>({
   openSplit: async ({ page, openFixture }, use) => {
     await use(async (search = '') => {
-      const { handleRequest, typed } = splitBackend();
+      const { handleRequest } = codeBackend(SPLIT_TEXTS);
+      const typed: string[] = [];
 
-      await fakeBackend(page, handleRequest);
+      await fakeBackend(page, async (request) => {
+        if (!new URL(request.url).pathname.endsWith('/input')) return handleRequest(request);
+
+        typed.push(((await request.json()) as { data: string }).data);
+
+        return Response.json({ ok: true });
+      });
       await openFixture(new URL('./CodeSplit.fixture.tsx', import.meta.url), {
         search,
       });

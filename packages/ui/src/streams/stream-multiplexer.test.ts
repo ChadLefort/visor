@@ -43,6 +43,29 @@ class FakeParent extends EventTarget {
   }
 }
 
+type Options = NonNullable<Parameters<typeof createStreamMultiplexer>[0]>;
+
+const answersOk = async () => Response.json({ ok: true, rejected: [] });
+
+const openMux = (fetch: Options['fetch'] = answersOk, options: Pick<Options, 'staleMs'> = {}) =>
+  createStreamMultiplexer({
+    createSource: (url) => new FakeParent(url) as unknown as EventSource,
+    fetch,
+    ...options,
+  });
+
+const recordingFetch = () => {
+  const posts: { url: string; body: unknown }[] = [];
+
+  const fetch: Options['fetch'] = (url, init) => {
+    posts.push({ url, body: JSON.parse(typeof init?.body === 'string' ? init.body : '') });
+
+    return answersOk();
+  };
+
+  return { posts, fetch };
+};
+
 const flush = async (turns = 6) => {
   for (let index = 0; index < turns; index += 1) {
     await Promise.resolve();
@@ -65,16 +88,8 @@ afterEach(() => {
 });
 
 test('batches concurrent channels over one EventSource and closes only refused channels', async () => {
-  const posts: { url: string; body: unknown }[] = [];
-
-  const mux = createStreamMultiplexer({
-    createSource: (url) => new FakeParent(url) as unknown as EventSource,
-    fetch: async (url, init) => {
-      posts.push({ url, body: JSON.parse(typeof init?.body === 'string' ? init.body : '') });
-
-      return Response.json({ ok: true });
-    },
-  });
+  const { posts, fetch } = recordingFetch();
+  const mux = openMux(fetch);
 
   const first = mux.open('/api/events');
   const second = mux.open('/api/needs/events?timeZone=UTC');
@@ -143,16 +158,8 @@ test('batches concurrent channels over one EventSource and closes only refused c
 test('evicted or ended channel stays CONNECTING, backs off until data arrives, and recovers on reopen', async () => {
   vi.useFakeTimers();
 
-  const posts: { url: string; body: unknown }[] = [];
-
-  const mux = createStreamMultiplexer({
-    createSource: (url) => new FakeParent(url) as unknown as EventSource,
-    fetch: async (url, init) => {
-      posts.push({ url, body: JSON.parse(typeof init?.body === 'string' ? init.body : '') });
-
-      return Response.json({ ok: true, rejected: [] });
-    },
-  });
+  const { posts, fetch } = recordingFetch();
+  const mux = openMux(fetch);
 
   const terminal = mux.open('/api/terminals/home/events');
   const lsp = mux.open('/api/code/lsp/events?folder=%2Frepo&language=typescript');
@@ -241,16 +248,8 @@ test('evicted or ended channel stays CONNECTING, backs off until data arrives, a
 });
 
 test('closes the replaced channel before opening a new one when reopened synchronously on the same tick', async () => {
-  const posts: { url: string; body: unknown }[] = [];
-
-  const mux = createStreamMultiplexer({
-    createSource: (url) => new FakeParent(url) as unknown as EventSource,
-    fetch: async (url, init) => {
-      posts.push({ url, body: JSON.parse(typeof init?.body === 'string' ? init.body : '') });
-
-      return Response.json({ ok: true });
-    },
-  });
+  const { posts, fetch } = recordingFetch();
+  const mux = openMux(fetch);
 
   const first = mux.open('/api/events');
 
@@ -277,17 +276,8 @@ test('closes the replaced channel before opening a new one when reopened synchro
 test('transient parent drop moves channels to CONNECTING, backs off, and reopens surviving channels', async () => {
   vi.useFakeTimers();
 
-  const posts: { url: string; body: unknown }[] = [];
-
-  const mux = createStreamMultiplexer({
-    createSource: (url) => new FakeParent(url) as unknown as EventSource,
-    fetch: async (url, init) => {
-      posts.push({ url, body: JSON.parse(typeof init?.body === 'string' ? init.body : '') });
-
-      return Response.json({ ok: true });
-    },
-    staleMs: 6000,
-  });
+  const { posts, fetch } = recordingFetch();
+  const mux = openMux(fetch, { staleMs: 6000 });
 
   const events: string[] = [];
   const terminal = mux.open('/api/terminals/home/events');
@@ -368,11 +358,7 @@ test('online and visible visibilitychange events wake pending reconnects and cat
   Reflect.set(globalThis, 'window', fakeWindow);
   Reflect.set(globalThis, 'document', fakeDocument);
 
-  const mux = createStreamMultiplexer({
-    createSource: (url) => new FakeParent(url) as unknown as EventSource,
-    fetch: async () => Response.json({ ok: true }),
-    staleMs: 6000,
-  });
+  const mux = openMux(answersOk, { staleMs: 6000 });
 
   const channel = mux.open('/api/events');
 
@@ -413,10 +399,7 @@ test('permanent parent failure and 401 auth errors close channels without reconn
 
   let status = 200;
 
-  const mux = createStreamMultiplexer({
-    createSource: (url) => new FakeParent(url) as unknown as EventSource,
-    fetch: async () => Response.json({ ok: status === 200 }, { status }),
-  });
+  const mux = openMux(async () => Response.json({ ok: status === 200 }, { status }));
 
   const first = mux.open('/api/events');
   const states: number[] = [];
@@ -453,21 +436,18 @@ test('503 or network error on open keeps the batch CONNECTING, backs off, and le
   let mode: 'ok' | 'busy' | 'throw' = 'ok';
   const openBatches: unknown[] = [];
 
-  const mux = createStreamMultiplexer({
-    createSource: (url) => new FakeParent(url) as unknown as EventSource,
-    fetch: async (_url, init) => {
-      openBatches.push(JSON.parse(typeof init?.body === 'string' ? init.body : ''));
+  const mux = openMux(async (_url, init) => {
+    openBatches.push(JSON.parse(typeof init?.body === 'string' ? init.body : ''));
 
-      if (mode === 'busy') {
-        return Response.json({ error: 'Busy' }, { status: 503 });
-      }
+    if (mode === 'busy') {
+      return Response.json({ error: 'Busy' }, { status: 503 });
+    }
 
-      if (mode === 'throw') {
-        throw new TypeError('Failed to fetch');
-      }
+    if (mode === 'throw') {
+      throw new TypeError('Failed to fetch');
+    }
 
-      return Response.json({ ok: true, rejected: [] });
-    },
+    return Response.json({ ok: true, rejected: [] });
   });
 
   const healthy = mux.open('/api/events');
@@ -531,19 +511,16 @@ test('503 or network error on open keeps the batch CONNECTING, backs off, and le
 test('503 or network error on close keeps the parent and sibling channel alive', async () => {
   let failMode: 'busy' | 'throw' = 'busy';
 
-  const mux = createStreamMultiplexer({
-    createSource: (url) => new FakeParent(url) as unknown as EventSource,
-    fetch: async (url) => {
-      if (url.endsWith('/close')) {
-        if (failMode === 'throw') {
-          throw new TypeError('Failed to fetch');
-        }
-
-        return Response.json({ error: 'Busy' }, { status: 503 });
+  const mux = openMux(async (url) => {
+    if (url.endsWith('/close')) {
+      if (failMode === 'throw') {
+        throw new TypeError('Failed to fetch');
       }
 
-      return Response.json({ ok: true, rejected: [] });
-    },
+      return Response.json({ error: 'Busy' }, { status: 503 });
+    }
+
+    return Response.json({ ok: true, rejected: [] });
   });
 
   const keep = mux.open('/api/events');
@@ -569,14 +546,12 @@ test('503 or network error on close keeps the parent and sibling channel alive',
 });
 
 test('per-channel rejection in an open batch fails only the rejected channel', async () => {
-  const mux = createStreamMultiplexer({
-    createSource: (url) => new FakeParent(url) as unknown as EventSource,
-    fetch: async () =>
-      Response.json({
-        ok: true,
-        rejected: [{ id: '1', reason: 'invalid' }],
-      }),
-  });
+  const mux = openMux(async () =>
+    Response.json({
+      ok: true,
+      rejected: [{ id: '1', reason: 'invalid' }],
+    }),
+  );
 
   const bad = mux.open('/api/settings');
   const good = mux.open('/api/events');
@@ -618,19 +593,16 @@ test('a throwing error listener in a control batch reconnects the parent instead
   const posts: { url: string; body: unknown }[] = [];
   let rejectFirst = true;
 
-  const mux = createStreamMultiplexer({
-    createSource: (url) => new FakeParent(url) as unknown as EventSource,
-    fetch: async (url, init) => {
-      posts.push({ url, body: JSON.parse(typeof init?.body === 'string' ? init.body : '') });
+  const mux = openMux(async (url, init) => {
+    posts.push({ url, body: JSON.parse(typeof init?.body === 'string' ? init.body : '') });
 
-      if (rejectFirst) {
-        rejectFirst = false;
+    if (rejectFirst) {
+      rejectFirst = false;
 
-        return Response.json({ ok: true, rejected: [{ id: '1', reason: 'invalid' }] });
-      }
+      return Response.json({ ok: true, rejected: [{ id: '1', reason: 'invalid' }] });
+    }
 
-      return Response.json({ ok: true, rejected: [] });
-    },
+    return Response.json({ ok: true, rejected: [] });
   });
 
   const bad = mux.open('/api/settings');
@@ -675,19 +647,16 @@ test('channel-open cancels pending open retry after a failed POST and duplicate 
   let openCalls = 0;
   let rejectInFlight: ((error: Error) => void) | undefined;
 
-  const mux = createStreamMultiplexer({
-    createSource: (url) => new FakeParent(url) as unknown as EventSource,
-    fetch: async () => {
-      openCalls += 1;
+  const mux = openMux(async () => {
+    openCalls += 1;
 
-      if (openCalls === 1) {
-        return Response.json({ error: 'Busy' }, { status: 503 });
-      }
+    if (openCalls === 1) {
+      return Response.json({ error: 'Busy' }, { status: 503 });
+    }
 
-      return new Promise<Response>((_resolve, reject) => {
-        rejectInFlight = reject;
-      });
-    },
+    return new Promise<Response>((_resolve, reject) => {
+      rejectInFlight = reject;
+    });
   });
 
   const first = mux.open('/api/terminals/home/events');
@@ -742,17 +711,14 @@ test('410 on a control request reconnects the parent instead of closing channels
 
   let calls = 0;
 
-  const mux = createStreamMultiplexer({
-    createSource: (url) => new FakeParent(url) as unknown as EventSource,
-    fetch: async () => {
-      calls += 1;
+  const mux = openMux(async () => {
+    calls += 1;
 
-      if (calls === 2) {
-        return Response.json({ error: 'Gone' }, { status: 410 });
-      }
+    if (calls === 2) {
+      return Response.json({ error: 'Gone' }, { status: 410 });
+    }
 
-      return Response.json({ ok: true, rejected: [] });
-    },
+    return Response.json({ ok: true, rejected: [] });
   });
 
   const first = mux.open('/api/events');
@@ -784,13 +750,10 @@ test('410 on a control request reconnects the parent instead of closing channels
 test('channel opens ask for image refs and for only what text gained', async () => {
   const sent: Headers[] = [];
 
-  const mux = createStreamMultiplexer({
-    createSource: (url) => new FakeParent(url) as unknown as EventSource,
-    fetch: async (_url, init) => {
-      sent.push(new Headers(init?.headers));
+  const mux = openMux(async (_url, init) => {
+    sent.push(new Headers(init?.headers));
 
-      return Response.json({ ok: true, rejected: [] });
-    },
+    return Response.json({ ok: true, rejected: [] });
   });
 
   mux.open('/api/events');
@@ -805,10 +768,7 @@ test('channel opens ask for image refs and for only what text gained', async () 
 });
 
 test('reset fails live channels so their owners open them again', () => {
-  const mux = createStreamMultiplexer({
-    createSource: (url) => new FakeParent(url) as unknown as EventSource,
-    fetch: async () => Response.json({ ok: true, rejected: [] }),
-  });
+  const mux = openMux();
 
   const channel = mux.open('/api/events');
   let errors = 0;
@@ -837,19 +797,16 @@ test('cancels unread response bodies on close and failed open requests', async (
 
   let openCalls = 0;
 
-  const mux = createStreamMultiplexer({
-    createSource: (url) => new FakeParent(url) as unknown as EventSource,
-    fetch: async (url) => {
-      if (url.endsWith('/open')) {
-        openCalls += 1;
+  const mux = openMux(async (url) => {
+    if (url.endsWith('/open')) {
+      openCalls += 1;
 
-        return openCalls === 1
-          ? trackedResponse('open-error', 500)
-          : Response.json({ ok: true, rejected: [] });
-      }
+      return openCalls === 1
+        ? trackedResponse('open-error', 500)
+        : Response.json({ ok: true, rejected: [] });
+    }
 
-      return trackedResponse('close-ok');
-    },
+    return trackedResponse('close-ok');
   });
 
   vi.useFakeTimers();

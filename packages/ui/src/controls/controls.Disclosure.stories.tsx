@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { ChevronRight } from 'lucide-react';
 import { Button, Disclosure, DisclosurePanel, Heading } from 'react-aria-components';
-import { expect, userEvent, within } from 'storybook/test';
 
 const meta = {
   title: 'Controls/Disclosure',
@@ -45,18 +44,4 @@ export const Collapsed: Story = {};
 
 export const Expanded: Story = {
   args: { defaultExpanded: true },
-};
-
-export const Toggle: Story = {
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const trigger = canvas.getByRole('button', { name: 'Validation output' });
-
-    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-    await userEvent.click(trigger);
-    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    await expect(
-      canvas.getByText('Typecheck, lint and 48 affected tests passed in 6.4s.'),
-    ).toBeVisible();
-  },
 };

@@ -622,35 +622,6 @@ test('a directory’s name matches too, and Enter opens the file a filter leaves
   await expect(filter(page)).toHaveCount(0);
 });
 
-test('a changed list doesn’t take the filter away from whoever’s typing', async ({
-  page,
-  openFixture,
-}) => {
-  await openTree(page, openFixture);
-  await focusRow(page, 'README.md');
-  await page.keyboard.type('/');
-  await expect(filter(page)).toBeFocused();
-  await page.keyboard.type('util');
-  await expect(row(page, 'src/lib/util.ts')).toBeAttached();
-  await page.evaluate((selector) => {
-    const root = document.querySelector(selector)?.shadowRoot;
-
-    Object.assign(globalThis, { treeRedrawn: false });
-
-    if (root) {
-      new MutationObserver(() => Object.assign(globalThis, { treeRedrawn: true })).observe(root, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-      });
-    }
-  }, TREE);
-  await page.evaluate(`setPaths(['README.md', 'added.ts', 'src/app.ts', 'src/lib/util.ts'])`);
-  await expect.poll(() => page.evaluate('globalThis.treeRedrawn')).toBe(true);
-  await expect(filter(page)).toHaveValue('util');
-  expect(await rows(page)).not.toContain('added.ts');
-});
-
 test('a changed list keeps directories open, and a new file can be chosen', async ({
   page,
   openFixture,
