@@ -1,16 +1,15 @@
-import { afterEach, expect, test } from 'bun:test';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { expect, test } from 'bun:test';
+import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+
+import { temporaryDirectories } from '@visor/testing/temporary/temporary.fixture';
 
 import { packedLinuxBuild } from './packed-linux-build';
 
-let directory: string;
-
-afterEach(() => rm(directory, { recursive: true, force: true }));
+const temporary = temporaryDirectories('visor-packed-');
 
 test('records what each Linux build hashes to, and refuses to go without one', async () => {
-  directory = await mkdtemp(join(tmpdir(), 'visor-packed-'));
+  const directory = await temporary();
 
   await writeFile(join(directory, 'Visor-Terminal-0.2.0-linux-x64.tar.gz'), 'x64');
   await expect(packedLinuxBuild(directory, '0.2.0')).rejects.toThrow('linux-arm64.tar.gz');

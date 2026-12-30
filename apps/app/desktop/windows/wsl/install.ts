@@ -1,9 +1,8 @@
-import { mkdir, rename, rm } from 'node:fs/promises';
-import { join } from 'node:path';
+import { mkdir, rm } from 'node:fs/promises';
+import { basename, join } from 'node:path';
 
+import { saveReleaseFile } from '@visor/shared/build/release-file.node';
 import { terminalPackageName } from '@visor/shared/build/terminal-package.node';
-import { saveHashed } from '@visor/shared/files/save-hashed.node';
-import { wholePercents } from '@visor/shared/files/whole-percents';
 import { releaseDownload } from '@visor/shared/site';
 
 import type { Wsl, WslCall } from './command';
@@ -13,6 +12,7 @@ import type { LinuxBuild } from './linux-build';
 import { WslProblem, wslProblem } from './problem';
 import { inDistro, runScript } from './script';
 
+const DOWNLOAD_MS = 60 * 60_000;
 const SCRIPT_MS = 60_000;
 const UNPACK_MS = 10 * 60_000;
 
@@ -42,52 +42,30 @@ const hashOf = async (path: string) => {
   return hasher.digest('hex');
 };
 
-const request = async (url: string, { download, signal }: DownloadOptions) => {
-  const response = await download(url, { signal }).catch((error: unknown) => {
-    signal.throwIfAborted();
-
-    throw new WslProblem('offline', reason(error));
-  });
-
-  if (!response.ok) throw new WslProblem('download-failed', `${response.status} from ${url}`);
-
-  return response;
-};
-
 // oxlint-disable-next-line visor/comments -- a virus scanner on Windows can hold a new file for a moment
 /** Leaves what it can't remove: that must not fail an install, or hide why one failed. */
 const removeLeftover = (path: string) => rm(path, { force: true }).catch(() => {});
 
-const downloadBuild = async (options: DownloadOptions, name: string) => {
-  const { target, build, downloads, onProgress, signal } = options;
-  const path = join(downloads, name);
-  const part = `${path}.part`;
+const downloadBuild = async (options: DownloadOptions, path: string) => {
+  const { target, build, downloads, onProgress, signal, download } = options;
 
   await mkdir(downloads, { recursive: true });
 
-  try {
-    const response = await request(`${releaseDownload(build.version)}/${name}`, options);
+  const file = {
+    url: `${releaseDownload(build.version)}/${basename(path)}`,
+    sha256: build.sha256[target.arch],
+  };
 
-    const size = Number(response.headers.get('content-length'));
+  await saveReleaseFile(file, path, {
+    download,
+    signal,
+    timeoutMs: DOWNLOAD_MS,
+    onPercent: (percent) => onProgress(percent / 100),
+  }).catch((error: unknown) => {
+    signal.throwIfAborted();
 
-    const sha256 = await saveHashed(
-      response,
-      part,
-      wholePercents(size, (percent) => onProgress(percent / 100)),
-    ).catch((error: unknown) => {
-      signal.throwIfAborted();
-
-      throw new WslProblem('download-failed', reason(error));
-    });
-
-    if (sha256 !== build.sha256[target.arch]) {
-      throw new WslProblem('wrong-download', `${name} is ${sha256}`);
-    }
-
-    await rename(part, path);
-  } finally {
-    await removeLeftover(part);
-  }
+    throw new WslProblem('download-failed', reason(error));
+  });
 };
 
 const unpackBuild = async ({ wsl, target, build, signal }: InstallOptions, path: string) => {
@@ -143,7 +121,7 @@ export const installBuild = async (options: InstallOptions) => {
   }
 
   try {
-    await downloadBuild({ download: fetch, ...options }, name);
+    await downloadBuild({ download: fetch, ...options }, path);
     await unpackBuild(options, path);
   } finally {
     await removeLeftover(path);

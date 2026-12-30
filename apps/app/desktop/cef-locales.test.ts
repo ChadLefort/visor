@@ -1,23 +1,17 @@
-import { afterEach, expect, test } from 'bun:test';
-import { mkdir, mkdtemp, readdir, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { expect, test } from 'bun:test';
+import { mkdir, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
+
+import { temporaryDirectories } from '@visor/testing/temporary/temporary.fixture';
 
 import { keepEnglishLocales, keepEnglishPaks } from './cef-locales';
 
-const directories: string[] = [];
-
-afterEach(async () => {
-  await Promise.all(
-    directories.splice(0).map((path) => rm(path, { recursive: true, force: true })),
-  );
-});
+const temporary = temporaryDirectories('visor-cef-');
 
 const framework = async (locales: string[]) => {
-  const root = await mkdtemp(join(tmpdir(), 'visor-cef-locales-'));
+  const root = await temporary();
   const resources = join(root, 'Resources');
 
-  directories.push(root);
   await mkdir(resources);
   await Bun.write(join(resources, 'Info.plist'), 'plist');
   await Bun.write(join(resources, 'icudtl.dat'), 'icu');
@@ -56,9 +50,7 @@ test('refuses a framework without English, which Chromium falls back to', async 
 });
 
 const linuxLocales = async (paks: string[]) => {
-  const root = await mkdtemp(join(tmpdir(), 'visor-cef-paks-'));
-
-  directories.push(root);
+  const root = await temporary();
 
   for (const pak of paks) await Bun.write(join(root, pak), pak);
 

@@ -64,19 +64,9 @@ export const PROBLEMS: Record<ProblemCode, (distro: string) => Problem> = {
       'Windows kept it on a network of its own. Visor still works on this PC. Run wsl --update in a terminal, then try again from Settings, Instances.',
     retry: 'Open Visor',
   }),
-  offline: () => ({
-    heading: 'Visor can’t reach GitHub',
-    advice:
-      'Visor for Linux is downloaded from there. Check your internet connection, then try again.',
-  }),
   'download-failed': () => ({
     heading: 'The download stopped',
     advice: 'Check your internet connection and free disk space, then try again.',
-  }),
-  'wrong-download': () => ({
-    heading: 'The download isn’t right',
-    advice:
-      'It doesn’t match the checksum this app came with, so Visor threw it away and installed nothing. Try again, on another network if you can.',
   }),
   'unpack-failed': (distro) => ({
     heading: `Visor couldn’t be unpacked in ${distro}`,

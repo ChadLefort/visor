@@ -1,20 +1,13 @@
 import { expect, test } from 'bun:test';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+
+import { temporaryDirectories } from '@visor/testing/temporary/temporary.fixture';
 
 import type { BackendClient } from '../src/server/local-backend/control';
 import { prepareDesktopWindow } from './window-setup';
 
-const withProfile = async (run: (root: string) => Promise<void>) => {
-  const root = await mkdtemp(join(tmpdir(), 'visor-window-setup-'));
-
-  try {
-    await run(root);
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
-};
+const temporary = temporaryDirectories('visor-window-setup-');
 
 const settings = (root: string, values: Record<string, unknown>) =>
   writeFile(join(root, 'local.json'), JSON.stringify({ version: 1, settings: values }));
@@ -22,40 +15,36 @@ const settings = (root: string, values: Record<string, unknown>) =>
 const none = async () => undefined;
 
 test('the window opens for the address a running backend answers at', async () => {
-  await withProfile(async (root) => {
-    await settings(root, { origin: 'http://127.0.0.1:4100' });
+  const root = await temporary();
 
-    const running = async () => ({ origin: 'http://127.0.0.1:4200' }) as BackendClient;
-    const setup = await prepareDesktopWindow(root, running);
+  await settings(root, { origin: 'http://127.0.0.1:4100' });
 
-    expect(setup.origin).toBe('http://127.0.0.1:4200');
-    expect(setup.running).toBe(true);
-  });
+  const running = async () => ({ origin: 'http://127.0.0.1:4200' }) as BackendClient;
+  const setup = await prepareDesktopWindow(root, running);
+
+  expect(setup.origin).toBe('http://127.0.0.1:4200');
+  expect(setup.running).toBe(true);
 });
 
 test("with none running, the window opens for the profile's address, or a new profile's", async () => {
-  await withProfile(async (root) => {
-    expect((await prepareDesktopWindow(root, none)).origin).toBe('http://127.0.0.1:3141');
+  const root = await temporary();
 
-    await settings(root, { origin: 'http://127.0.0.1:4100', instanceName: 'Desk' });
+  expect((await prepareDesktopWindow(root, none)).origin).toBe('http://127.0.0.1:3141');
 
-    const setup = await prepareDesktopWindow(root, none);
+  await settings(root, { origin: 'http://127.0.0.1:4100', instanceName: 'Desk' });
 
-    expect(setup.origin).toBe('http://127.0.0.1:4100');
-    expect(setup.running).toBe(false);
-    expect(setup.name).toBe('Desk');
-  });
+  const setup = await prepareDesktopWindow(root, none);
+
+  expect(setup.origin).toBe('http://127.0.0.1:4100');
+  expect(setup.running).toBe(false);
+  expect(setup.name).toBe('Desk');
 });
 
 test('an address past loopback or without its own port is no answer', async () => {
-  await withProfile(async (root) => {
-    for (const origin of [
-      'http://192.168.1.5:4100',
-      'https://127.0.0.1:4100',
-      'http://127.0.0.1',
-    ]) {
-      await settings(root, { origin });
-      expect((await prepareDesktopWindow(root, none)).origin).toBe('http://127.0.0.1:3141');
-    }
-  });
+  const root = await temporary();
+
+  for (const origin of ['http://192.168.1.5:4100', 'https://127.0.0.1:4100', 'http://127.0.0.1']) {
+    await settings(root, { origin });
+    expect((await prepareDesktopWindow(root, none)).origin).toBe('http://127.0.0.1:3141');
+  }
 });

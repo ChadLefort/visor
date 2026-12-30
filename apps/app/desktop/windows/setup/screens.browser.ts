@@ -157,7 +157,7 @@ for (const width of [720, 520]) {
       { kind: 'network', distro: LONG, restartsWsl: true, doing: 'port' },
       {
         kind: 'problem',
-        code: 'wrong-download',
+        code: 'download-failed',
         distro: LONG,
         detail: 'f'.repeat(200),
         otherDistros: true,

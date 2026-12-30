@@ -100,7 +100,7 @@ type DesktopConfiguration = PreparedLocalProfile['configuration'];
 type ListenerContext = {
   entry: DesktopServerEntry;
   state: DesktopState;
-  config: DesktopConfiguration;
+  config: ReturnType<DesktopServerEntry['getRuntimeConfig']>;
   clientRoot: string;
   frameRoot: string;
 };

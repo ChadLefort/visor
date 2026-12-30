@@ -169,7 +169,6 @@ const startAndStop = async (visor: string, scratch: string) => {
 
 export const checkTerminal = async (archive: string) => {
   // oxlint-disable-next-line visor/comments -- macOS limits a socket's path to 104 characters
-  // The profile's control socket needs a short path.
   const scratch = await realpath(await mkdtemp('/tmp/visor-release-'));
   const visor = join(scratch, TERMINAL_PACKAGE.directory);
   const bun = join(visor, TERMINAL_PACKAGE.bun);

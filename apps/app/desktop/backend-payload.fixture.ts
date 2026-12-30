@@ -37,7 +37,7 @@ export const laidOutPayload = async (root: string) => {
 
   await writeFiles(join(project, dirname(STAGED.server)), APP_FILES);
 
-  for (const source of ['launcher.c', 'background.c', 'backend-keeper.h']) {
+  for (const source of ['background.c', 'backend-keeper.h']) {
     await cp(join(import.meta.dir, source), join(project, 'desktop', source), { recursive: true });
   }
 
@@ -51,7 +51,7 @@ export const laidOutPayload = async (root: string) => {
 };
 
 export const payloadFixture = async (payload: string, programs: Files = {}) => {
-  const all: Files = { bun: 'bun', launcher: 'launcher', Visor: 'login item', ...programs };
+  const all: Files = { bun: 'bun', Visor: 'login item', ...programs };
   const { bun } = all;
 
   await writeFiles(join(payload, 'MacOS'), all);

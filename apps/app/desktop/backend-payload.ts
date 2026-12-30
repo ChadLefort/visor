@@ -16,13 +16,12 @@ import { STAGE_RESOURCES, stageRelease } from './stage-manifest';
 const layout = bundleLayout('macos-arm64');
 
 // oxlint-disable-next-line visor/comments -- Xcode names a native app's executable after its product
-// Laid out as a Mac app's Contents, where daemonLaunch(), appBundle() and the launcher
-// look. The login agent runs MacOS/Visor when it's there, so a native app's own executable needs
-// another name.
+// Laid out as a Mac app's Contents, where daemonLaunch() and appBundle() look. The login agent runs
+// MacOS/Visor, so a native app's own executable needs another name.
 export const BACKEND_PAYLOAD = {
   binaries: 'MacOS',
   resources: 'Resources',
-  programs: ['launcher', DESKTOP_RUNTIME.helpers.bun, DESKTOP_RUNTIME.helpers.background],
+  programs: [DESKTOP_RUNTIME.helpers.bun, DESKTOP_RUNTIME.helpers.background],
   build: 'build.json',
   app: 'app',
 } as const;
@@ -53,7 +52,6 @@ export const layOutBackendPayload = async (
   await mkdir(binaries);
   await mkdir(app, { recursive: true });
   await writeFile(join(binaries, bunName), bun, { mode: 0o755 });
-  await compileLauncher(join(project, 'desktop/launcher.c'), join(binaries, 'launcher'));
   // oxlint-disable-next-line visor/comments -- macOS names a background item after its program
   // What the login agent runs, so macOS names the background item Visor, not bun.
   await compileLauncher(join(project, 'desktop/background.c'), join(binaries, background));

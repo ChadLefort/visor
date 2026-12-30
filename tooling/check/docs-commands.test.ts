@@ -32,7 +32,6 @@ const NOTICES_AND_VENDORED_SKILLS = [
 ];
 
 // oxlint-disable-next-line visor/comments -- Bun.Glob doesn't read .gitignore
-// Git's list rather than a scan, so ignored files and node_modules stay out.
 const pages = checkoutFiles(root)
   .filter(
     (page) =>

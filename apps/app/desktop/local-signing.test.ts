@@ -1,23 +1,17 @@
-import { afterEach, expect, test } from 'bun:test';
-import { lstat, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { expect, test } from 'bun:test';
+import { lstat, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+
+import { temporaryDirectories } from '@visor/testing/temporary/temporary.fixture';
 
 import { installSigningIdentity, runLocalSigning } from './local-signing';
 
 type CommandRun = NonNullable<Parameters<typeof runLocalSigning>[2]>;
 
 const HASH = 'F7758154FA66B9D6161CF4E5BA40D7D4EFEB32C2';
-const directories: string[] = [];
-
-afterEach(async () => {
-  await Promise.all(
-    directories.splice(0).map((path) => rm(path, { recursive: true, force: true })),
-  );
-});
+const temporaryHome = temporaryDirectories('visor-local-signing-');
 
 // oxlint-disable-next-line visor/comments -- the path the published docs give
-// Where the docs tell the owner the identity lives.
 const localSigningPaths = (home: string) => {
   const folder = join(home, 'Library/Application Support/Visor Local Signing');
 
@@ -26,14 +20,6 @@ const localSigningPaths = (home: string) => {
     keychain: join(folder, 'signing.keychain-db'),
     password: join(folder, 'keychain-password'),
   };
-};
-
-const temporaryHome = async () => {
-  const home = await mkdtemp(join(tmpdir(), 'visor-local-signing-'));
-
-  directories.push(home);
-
-  return home;
 };
 
 const stub = (

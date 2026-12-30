@@ -331,8 +331,6 @@ files = [
   "**/*.e2e.ts",
   "**/*.visual.ts",
   "**/*.browser.ts",
-  "apps/cli/tests/**",
-  "packages/cli-shared/tests/**",
 ]
 
 [lint.overrides.rules]
@@ -366,8 +364,6 @@ files = [
   "**/*.e2e.ts",
   "**/*.visual.ts",
   "**/*.browser.ts",
-  "apps/cli/tests/**",
-  "packages/cli-shared/tests/**",
 ]
 
 [lint.overrides.rules]

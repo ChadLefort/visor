@@ -10,7 +10,6 @@ type ModuleImports = {
 type Graph = { getModuleInfo: (id: string) => ModuleImports | null };
 
 // oxlint-disable-next-line visor/comments -- first-load-budget.ts finds a page by its route's own chunk
-// A route stays a chunk of its own, which the first-load budget finds its page by.
 const OWN = /\/(?:apps\/app\/src\/(?!routes\/)|packages\/[^/]+\/src\/)/;
 
 const reached = (roots: readonly string[], next: (id: string) => readonly string[]) => {

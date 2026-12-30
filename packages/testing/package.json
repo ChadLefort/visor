@@ -15,7 +15,8 @@
     "./isolation/isolation": "./src/isolation/isolation.ts",
     "./isolation/test-preload.fixture": "./src/isolation/test-preload.fixture.ts",
     "./memory-storage.fixture": "./src/memory-storage.fixture.ts",
-    "./render.fixture": "./src/render.fixture.tsx"
+    "./render.fixture": "./src/render.fixture.tsx",
+    "./temporary/temporary.fixture": "./src/temporary/temporary.fixture.ts"
   },
   "dependencies": {
     "@internationalized/date": "3.12.4",

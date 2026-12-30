@@ -1,28 +1,22 @@
-import { afterEach, expect, test } from 'bun:test';
-import { mkdtemp, readdir, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { expect, test } from 'bun:test';
+import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { fakeGithub } from '@visor/shared/build/github.fixture';
+import { temporaryDirectories } from '@visor/testing/temporary/temporary.fixture';
 
 import { downloadUpdate } from './release';
 
+const temporary = temporaryDirectories('visor-windows-update-');
+
 const INSTALLER = 'Visor-0.2.0-windows-x64-silent.exe';
 const LINUX_BUILD = 'Visor-Terminal-0.2.0-linux-x64.tar.gz';
-
-const roots: string[] = [];
-
-afterEach(async () => {
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
-});
 
 const sum = (name: string, content: string) =>
   `# of it\n${new Bun.CryptoHasher('sha256').update(content).digest('hex')}  ${name}\n`;
 
 const update = async (version: string, installer = 'an installer') => {
-  const downloads = await mkdtemp(join(tmpdir(), 'visor-windows-update-'));
-
-  roots.push(downloads);
+  const downloads = await temporary();
 
   await Bun.write(join(downloads, 'Visor-0.1.5-windows-x64-silent.exe'), 'older');
   await Bun.write(join(downloads, 'mine.txt'), 'not a download');

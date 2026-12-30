@@ -2,10 +2,11 @@ import { expect, test } from 'bun:test';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { temporaryDirectories } from '@visor/testing/temporary/temporary.fixture';
+
 import { copyProductionDependencies } from './production-dependencies';
 import { inspectResources } from './resources';
 import { LANGUAGE_SERVER } from './stage-manifest';
-import { temporaryDirectories } from './temporary.fixture';
 
 const temporary = temporaryDirectories('visor-native-test-');
 

@@ -101,7 +101,6 @@ const failOwnWarnings = (log: string) => {
 
 const build = () => {
   // oxlint-disable-next-line visor/comments -- xcodebuild fails validating an app that already holds a packaged Chromium framework
-  // The last build's app has Chromium in it, which Xcode won't build over.
   rmSync(APP, { recursive: true, force: true });
 
   const log = xcodebuild('VisorMac', 'build', [
@@ -115,8 +114,6 @@ const build = () => {
     ...OPTIMIZED,
     ...MAC_SIGNING,
     // oxlint-disable-next-line visor/comments -- hardened runtime library validation rejects frameworks signed by another team
-    // A build signed without a team can't load the frameworks signed with one under the hardened
-    // runtime, which the bench's build goes without.
     'ENABLE_HARDENED_RUNTIME=NO',
     ...MEASURE_ONLY,
   ]);
@@ -317,7 +314,6 @@ const launch = async (scenario: string, context: Launch, extra: string[] = []) =
   const out = join(context.scratch, `${scenario}-${crypto.randomUUID()}.json`);
 
   // oxlint-disable-next-line visor/comments -- macOS only brings an app forward when launched through LaunchServices
-  // Through LaunchServices, as the Dock launches it: macOS brings an app to the front only then.
   const app = Bun.spawn(
     [
       'open',
@@ -380,7 +376,6 @@ const repeated = async (times: number, launchOnce: () => Promise<unknown>) => {
 const forget = ({ id, keychain }: Identity) => {
   Bun.spawnSync(['defaults', 'delete', id], { stdout: 'ignore', stderr: 'ignore' });
   // oxlint-disable-next-line visor/comments -- defaults delete leaves an empty plist behind
-  // defaults leaves the domain's file behind, empty.
   rmSync(join(homedir(), 'Library/Preferences', `${id}.plist`), { force: true });
 
   // oxlint-disable-next-line visor/comments -- macOS asks before another build reads an item, never before one is made or deleted
@@ -397,7 +392,6 @@ const forget = ({ id, keychain }: Identity) => {
   }
 
   // oxlint-disable-next-line visor/comments -- AppKit writes saved state here under -ApplePersistenceIgnoreState
-  // Where -ApplePersistenceIgnoreState has AppKit write the window's state.
   rmSync(join(tmpdir(), `${id}.savedState`), { recursive: true, force: true });
 };
 

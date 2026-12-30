@@ -1,7 +1,8 @@
-import { afterEach, expect, test } from 'bun:test';
-import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { expect, test } from 'bun:test';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+
+import { temporaryDirectories } from '@visor/testing/temporary/temporary.fixture';
 
 import {
   describeRuntime,
@@ -12,14 +13,7 @@ import {
   verifyRuntimeBytes,
 } from './runtime-integrity';
 
-const directories: string[] = [];
-
-afterEach(async () => {
-  for (const directory of directories.splice(0)) {
-    await rm(directory, { recursive: true, force: true });
-  }
-});
-
+const temporary = temporaryDirectories('visor-runtime-');
 const bytes = await readFile(process.execPath);
 
 test('records the Bun running the build and accepts only its exact bytes', () => {
@@ -33,14 +27,6 @@ test('records the Bun running the build and accepts only its exact bytes', () =>
   flipped[flipped.length - 1] = (flipped.at(-1) ?? 0) ^ 1;
   expect(() => verifyRuntimeBytes(flipped, runtime)).toThrow('built with');
 });
-
-const temporary = async () => {
-  const root = await realpath(await mkdtemp(join(tmpdir(), 'visor-runtime-')));
-
-  directories.push(root);
-
-  return root;
-};
 
 test('reads the record from build.json and refuses one without it', async () => {
   const root = await temporary();

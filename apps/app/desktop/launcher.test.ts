@@ -14,10 +14,10 @@ import { join } from 'node:path';
 
 import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 import { eventually } from '@visor/testing/eventually.fixture';
+import { temporaryDirectories } from '@visor/testing/temporary/temporary.fixture';
 
 import { compileLauncher } from './compile-launcher';
 import { writeInfoPlist } from './info-plist';
-import { temporaryDirectories } from './temporary.fixture';
 
 const mac = process.platform === 'darwin';
 
@@ -334,7 +334,6 @@ test.skipIf(!mac).each(['launcher', 'VisorMac'])(
   'the login agent’s program has %s, the app’s main executable, keep the backend, which ends as the backend did',
   async (main) => {
     // oxlint-disable-next-line visor/comments -- launchd names the job
-    // launchd names the job it starts, as the agent's label.
     const { child, result } = await keptBackend(
       (bin) => [join(bin, 'Visor')],
       'signal',
@@ -346,7 +345,6 @@ test.skipIf(!mac).each(['launcher', 'VisorMac'])(
     expect(result.responsible).toBe(child.pid);
     expect(result.args).toEqual(['signal', 'second']);
     // oxlint-disable-next-line visor/comments -- launchd restarts only on the same signal
-    // launchd brings a crashed backend back only when the agent's process ends by the same signal.
     expect(child.signalCode).toBe('SIGUSR2');
   },
 );

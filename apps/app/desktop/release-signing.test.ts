@@ -2,12 +2,13 @@ import { expect, test } from 'bun:test';
 import { copyFile, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
+import { temporaryDirectories } from '@visor/testing/temporary/temporary.fixture';
+
 import { capture } from '../src/lib/processes/capture';
 import { writeInfoPlist } from './info-plist';
 import { APP_INFO, macTest, nativeBinaries } from './mac-app.fixture';
 import { signMacFolder, signMacRelease } from './release-signing';
 import { describeRuntime, recordedRuntime, verifyRuntimeBytes } from './runtime-integrity';
-import { temporaryDirectories } from './temporary.fixture';
 
 const native = nativeBinaries();
 const temporary = temporaryDirectories('visor-release-signing-');
@@ -119,7 +120,7 @@ test.each([undefined, 'Developer ID Application: Fixture (TEST)'])(
   "signs the payload with the backend's entitlements and keeps the app's own code's (%s)",
   async (identity) => {
     const { app } = await fixture();
-    const launcher = join(app, 'Contents/MacOS/launcher');
+    const background = join(app, 'Contents/MacOS/Visor');
     const addon = join(app, 'Contents/Resources/app/node_modules/addon/addon.node');
     const executable = join(app, 'Contents/MacOS/VisorMac');
     const extension = join(app, 'Contents/PlugIns/Share.appex');
@@ -127,7 +128,7 @@ test.each([undefined, 'Developer ID Application: Fixture (TEST)'])(
     const signed = new Map<string, string[]>();
 
     for (const path of [
-      launcher,
+      background,
       addon,
       executable,
       join(extension, 'Contents/MacOS/Share'),
@@ -160,7 +161,7 @@ test.each([undefined, 'Developer ID Application: Fixture (TEST)'])(
       ? ['--preserve-metadata=identifier', entitlements]
       : ['--preserve-metadata=identifier'];
 
-    for (const path of [launcher, addon, join(app, 'Contents/MacOS/bun')]) {
+    for (const path of [background, addon, join(app, 'Contents/MacOS/bun')]) {
       expect(metadata(path)).toEqual(backend);
     }
 

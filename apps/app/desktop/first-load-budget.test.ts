@@ -92,28 +92,16 @@ it('passes pages within their budgets, without code they only load later', async
   expect((await check(build(['assets/react.js'], later))).overages).toEqual([]);
 });
 
-it('names the page, its size, its budget and the new chunk that pushed it over', async () => {
+it('names the page, its size, its budget and its largest chunks', async () => {
   const added = chunk('Graph', 4_000_000);
   const { overages } = await check(build(['assets/react.js', 'assets/Graph.js'], [added]));
   const bytes = 10_000 + 15_000 + 1000 + added.bytes;
 
   expect(overages).toHaveLength(6);
   expect(overages).toContain(
-    `/settings loads ${bytes} bytes of JavaScript besides icons first, over its ${SETTINGS_CODE} byte budget. Largest new chunk: Graph (${Math.round(added.bytes / 1024)} kB).`,
+    `/settings loads ${bytes} bytes of JavaScript besides icons first, over its ${SETTINGS_CODE} byte budget. Largest chunks: Graph (${Math.round(added.bytes / 1024)} kB), react (15 kB), main (10 kB), settings.tsx (1 kB).`,
   );
   expect(overages.at(-1)).toBe(fileOverage(added));
-});
-
-it('names the shared chunk that grew most when nothing new arrived', async () => {
-  const grown = chunk('react', 3_000_000);
-
-  const { overages } = await check([
-    chunk('main', 10_000, { isEntry: true, imports: ['assets/react.js'] }),
-    grown,
-    route('settings.tsx'),
-  ]);
-
-  expect(overages[0]).toMatch(/No new chunk over 20 kB; react grew most, by \d+ kB to 2930 kB\.$/);
 });
 
 it("counts a route's static imports only for the pages that load that route", async () => {
@@ -124,7 +112,7 @@ it("counts a route's static imports only for the pages that load that route", as
   );
 
   expect(overages).toEqual([expect.stringMatching(/^\/calendar loads /), fileOverage(agenda)]);
-  expect(overages[0]).toEndWith('Largest new chunk: Agenda (2344 kB).');
+  expect(overages[0]).toContain('Largest chunks: Agenda (2344 kB), ');
 });
 
 const ICONS = '/stage/project/node_modules/lucide-react/dist/esm/icons';

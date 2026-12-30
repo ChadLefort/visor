@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { join } from 'node:path';
 
-import { temporaryDirectories } from '@visor/app/desktop/temporary.fixture';
+import { temporaryDirectories } from '@visor/testing/temporary/temporary.fixture';
 
 import config from '../electrobun.config';
 import { silentInstall } from './silent-installer';

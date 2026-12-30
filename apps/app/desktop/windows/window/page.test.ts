@@ -1,24 +1,16 @@
 import { expect, test } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
 
+import { temporaryDirectories } from '@visor/testing/temporary/temporary.fixture';
+
 import { appPage } from './page';
+
+const temporary = temporaryDirectories('visor-page-');
 
 const tokens = { home: 'home-token', switching: 'switching-token' };
 
 const tower = { name: 'Tower', url: 'https://tower.example.com:3443' };
-
-const withProfile = async (run: (profile: string) => Promise<void>) => {
-  const profile = await mkdtemp(join(tmpdir(), 'visor-page-'));
-
-  try {
-    await run(profile);
-  } finally {
-    await rm(profile, { recursive: true, force: true });
-  }
-};
 
 const save = (profile: string, settings: Record<string, unknown>) =>
   Bun.write(join(profile, 'local.json'), JSON.stringify({ version: 1, settings }));
@@ -60,44 +52,45 @@ const windowAt = (origin: string, preload: string) => {
   return window;
 };
 
-test('the distro’s own page controls the app under the distro’s name, beside its linked instances', () =>
-  withProfile(async (profile) => {
-    await save(profile, { instances: [tower] });
+test('the distro’s own page controls the app under the distro’s name, beside its linked instances', async () => {
+  const profile = await temporary();
 
-    const page = await distroPage(profile);
+  await save(profile, { instances: [tower] });
 
-    expect(page.title).toBe('Visor - WSL: Ubuntu-24.04');
-    expect(page.instances).toEqual([
-      { name: 'WSL: Ubuntu-24.04', url: 'http://127.0.0.1:3141', icon: 'ubuntu' },
-      tower,
-    ]);
-    expect(page.preload).toContain(tokens.home);
+  const page = await distroPage(profile);
 
-    const home = windowAt(page.home, page.preload);
-    const linked = windowAt(tower.url, page.preload);
+  expect(page.title).toBe('Visor - WSL: Ubuntu-24.04');
+  expect(page.instances).toEqual([
+    { name: 'WSL: Ubuntu-24.04', url: 'http://127.0.0.1:3141', icon: 'ubuntu' },
+    tower,
+  ]);
+  expect(page.preload).toContain(tokens.home);
 
-    expect(home.visorEditor).toMatchObject({ origins: [page.home] });
-    expect(home.visorDesktop).toHaveProperty('connectNetwork');
-    expect(linked.visorEditor).toBeUndefined();
-    expect(linked.visorDesktop).not.toHaveProperty('connectNetwork');
-  }));
+  const home = windowAt(page.home, page.preload);
+  const linked = windowAt(tower.url, page.preload);
 
-test('an instance named and linked while the window is open shows up, and can switch back', () =>
-  withProfile(async (profile) => {
-    const page = await distroPage(profile);
+  expect(home.visorEditor).toMatchObject({ origins: [page.home] });
+  expect(home.visorDesktop).toHaveProperty('connectNetwork');
+  expect(linked.visorEditor).toBeUndefined();
+  expect(linked.visorDesktop).not.toHaveProperty('connectNetwork');
+});
 
-    await save(profile, { instanceName: 'Studio', instances: [tower] });
+test('an instance named and linked while the window is open shows up, and can switch back', async () => {
+  const profile = await temporary();
+  const page = await distroPage(profile);
 
-    const instances = await page.readInstances();
+  await save(profile, { instanceName: 'Studio', instances: [tower] });
 
-    expect(instances).toEqual([{ name: 'Studio', url: page.home, icon: 'ubuntu' }, tower]);
-    expect(windowAt(tower.url, page.preload).visorDesktop).toBeUndefined();
+  const instances = await page.readInstances();
 
-    const linked = page.linkedPreload(instances);
+  expect(instances).toEqual([{ name: 'Studio', url: page.home, icon: 'ubuntu' }, tower]);
+  expect(windowAt(tower.url, page.preload).visorDesktop).toBeUndefined();
 
-    expect(windowAt(tower.url, linked).visorDesktop).toHaveProperty('switchInstance');
-    expect(linked).not.toContain(tokens.home);
-  }));
+  const linked = page.linkedPreload(instances);
+
+  expect(windowAt(tower.url, linked).visorDesktop).toHaveProperty('switchInstance');
+  expect(linked).not.toContain(tokens.home);
+});
 
 test('a Visor on another computer never gets the token that controls this app', async () => {
   const page = await appPage({ kind: 'visor', url: 'https://studio:3142' }, tokens);

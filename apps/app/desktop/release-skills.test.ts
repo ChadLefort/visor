@@ -1,21 +1,16 @@
-import { afterEach, expect, test } from 'bun:test';
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { expect, test } from 'bun:test';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+
+import { temporaryDirectories } from '@visor/testing/temporary/temporary.fixture';
 
 import { bundleSkills, REPOSITORY_SKILLS, skillSources } from './release-skills';
 import release from './release.json';
 
-const roots: string[] = [];
-
-afterEach(async () => {
-  for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true });
-});
+const temporary = temporaryDirectories('visor-release-skills-');
 
 const directory = async (skills: [string, string][]) => {
-  const root = await mkdtemp(join(tmpdir(), 'visor-release-skills-'));
-
-  roots.push(root);
+  const root = await temporary();
 
   for (const [name, body] of skills) {
     await mkdir(join(root, name, 'references'), { recursive: true });

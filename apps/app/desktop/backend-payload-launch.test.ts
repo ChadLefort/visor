@@ -82,7 +82,6 @@ const addBackend = async (contents: string) => {
   await rename(join(server, 'cli.js'), join(server, 'backend-cli.js'));
   await rename(join(server, 'daemon.js'), join(server, 'shared-backend.js'));
   await Bun.write(join(server, 'server.js'), SERVER_ENTRY);
-  await compileLauncher(join(import.meta.dir, 'launcher.c'), join(contents, 'MacOS/launcher'));
 
   const program = join(dirname(contents), 'backend.ts');
 
@@ -194,7 +193,6 @@ macTest(
   "a native app joins or starts the payload's backend and signs in with its one-time claim",
   async () => {
     // oxlint-disable-next-line visor/comments -- a Unix socket path has at most 104 bytes on macOS
-    // A short path, since the profile's control socket must fit the system's limit.
     const root = await realpath(await mkdtemp('/tmp/visor-payload-'));
     const home = join(root, 'home');
     const profile = sharedProfilePaths(home).root;
@@ -209,7 +207,6 @@ macTest(
       const env = { HOME: home, TMPDIR: root, PATH: SYSTEM_PATH };
 
       // oxlint-disable-next-line visor/comments -- a backend `launch` spawns gets the OS account's home, not this one
-      // Started here, so it runs in the temporary HOME.
       backend = Bun.spawn(
         [
           join(contents, 'MacOS/bun'),

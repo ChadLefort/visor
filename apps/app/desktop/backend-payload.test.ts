@@ -3,6 +3,7 @@ import { chmod, copyFile, lstat, mkdir, readdir, rm, symlink, writeFile } from '
 import { join, relative } from 'node:path';
 
 import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
+import { temporaryDirectories } from '@visor/testing/temporary/temporary.fixture';
 
 import { capture } from '../src/lib/processes/capture';
 import { daemonLaunch } from '../src/server/local-backend/login-agent';
@@ -13,7 +14,6 @@ import { laidOutPayload, payloadFixture } from './backend-payload.fixture';
 import { writeInfoPlist } from './info-plist';
 import { APP_INFO, macTest, nativeBinaries } from './mac-app.fixture';
 import { stageRelease } from './stage-manifest';
-import { temporaryDirectories } from './temporary.fixture';
 
 const temporary = temporaryDirectories('visor-backend-payload-');
 
@@ -25,52 +25,49 @@ const filesUnder = async (root: string) =>
     .map((entry) => relative(root, join(entry.parentPath, entry.name)))
     .toSorted();
 
-macTest(
-  'the payload has what the backend, its launcher and login item need, where they look',
-  async () => {
-    const { payload, appFiles } = await laidOutPayload(await temporary());
-    const bun = join(payload, 'MacOS/bun');
-    const resources = join(payload, 'Resources/app');
+macTest('the payload has what the backend and its login item need, where they look', async () => {
+  const { payload, appFiles } = await laidOutPayload(await temporary());
+  const bun = join(payload, 'MacOS/bun');
+  const resources = join(payload, 'Resources/app');
 
-    for (const program of BACKEND_PAYLOAD.programs) {
-      expect((await lstat(join(payload, 'MacOS', program))).mode & 0o111).not.toBe(0);
-    }
+  for (const program of BACKEND_PAYLOAD.programs) {
+    expect((await lstat(join(payload, 'MacOS', program))).mode & 0o111).not.toBe(0);
+  }
 
-    const files = await filesUnder(payload);
+  const files = await filesUnder(payload);
 
-    expect(files.filter((path) => !path.startsWith('Resources/app/skills/'))).toEqual(
-      [
-        ...BACKEND_PAYLOAD.programs.map((program) => `MacOS/${program}`),
-        ...appFiles.map((path) => `Resources/app/${path}`),
-        'Resources/build.json',
-        `Resources/app/${DESKTOP_RUNTIME.manifest}`,
-      ].toSorted(),
-    );
+  expect(files.filter((path) => !path.startsWith('Resources/app/skills/'))).toEqual(
+    [
+      ...BACKEND_PAYLOAD.programs.map((program) => `MacOS/${program}`),
+      ...appFiles.map((path) => `Resources/app/${path}`),
+      'Resources/build.json',
+      `Resources/app/${DESKTOP_RUNTIME.manifest}`,
+    ].toSorted(),
+  );
 
-    const launch = daemonLaunch(
-      ['bun', '/$bunfs/root/backend.js', '--root', '/profile'],
-      bun,
-      'darwin',
-    );
+  const launch = daemonLaunch(
+    ['bun', '/$bunfs/root/backend.js', '--root', '/profile'],
+    bun,
+    'darwin',
+  );
 
-    expect(launch).toEqual({
-      executable: bun,
-      daemon: join(resources, DESKTOP_RUNTIME.daemonProgram),
-      root: '/profile',
-      resources: expect.any(String),
-    });
-    expect(await Bun.file(launch!.daemon).exists()).toBe(true);
-    expect(appBundle(resources)).toEqual({
-      tools: join(resources, DESKTOP_RUNTIME.tools),
-      skills: join(resources, DESKTOP_RUNTIME.skills),
-      manifest: join(resources, DESKTOP_RUNTIME.manifest),
-    });
-    expect((await readdir(join(resources, DESKTOP_RUNTIME.skills))).toSorted()).toEqual(
-      stageRelease().skills.toSorted(),
-    );
-    expect(await builtFrom(resources)).toBe('0.2.0 (abc123def)');
-  },
-);
+  expect(launch).toEqual({
+    executable: bun,
+    daemon: join(resources, DESKTOP_RUNTIME.daemonProgram),
+    root: '/profile',
+    resources: expect.any(String),
+  });
+  expect(await Bun.file(launch!.daemon).exists()).toBe(true);
+  expect(appBundle(resources)).toEqual({
+    tools: join(resources, DESKTOP_RUNTIME.tools),
+    skills: join(resources, DESKTOP_RUNTIME.skills),
+    manifest: join(resources, DESKTOP_RUNTIME.manifest),
+  });
+  expect((await readdir(join(resources, DESKTOP_RUNTIME.skills))).toSorted()).toEqual(
+    stageRelease().skills.toSorted(),
+  );
+  expect(await builtFrom(resources)).toBe('0.2.0 (abc123def)');
+});
 
 test('a payload without the backend, or with a Bun its build did not record, is refused', async () => {
   const root = await temporary();
@@ -139,7 +136,6 @@ macTest(
 
     const payload = await payloadFixture(join(root, 'payload'), {
       bun: await Bun.file(process.execPath).bytes(),
-      launcher: await Bun.file(native.executable).bytes(),
       Visor: await Bun.file(native.executable).bytes(),
     });
 

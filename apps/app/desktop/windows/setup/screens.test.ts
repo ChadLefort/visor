@@ -52,7 +52,7 @@ test('a busy screen takes no second press', () => {
   expect(
     actionsOf({
       kind: 'problem',
-      code: 'offline',
+      code: 'download-failed',
       distro: 'Ubuntu',
       otherDistros: true,
       busy: true,

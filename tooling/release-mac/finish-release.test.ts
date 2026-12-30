@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { temporaryDirectories } from '@visor/app/desktop/temporary.fixture';
+import { temporaryDirectories } from '@visor/testing/temporary/temporary.fixture';
 
 import { releaseFiles, withChecksums } from '../release/release-files';
 import { fakeGh } from './fake-gh.fixture';

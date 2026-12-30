@@ -35,27 +35,6 @@ const FIRST_LOAD_BUDGETS: Record<string, { code: number; icons: number }> = {
 
 const ICON_CHUNKS_BUDGET = 75_000;
 
-const BUDGETED_CHUNKS: Record<string, number> = {
-  index: 520_152,
-  'react-aria': 325_923,
-  'workspace-shell': 273_793,
-  'tree-css': 229_667,
-  react: 218_626,
-  'tanstack-router': 112_710,
-  'react-aria-components': 108_803,
-  '_workspace.code': 100_483,
-  'shell-and-others': 96_131,
-  iconResolver: 57_945,
-  'react-aria-dates': 53_537,
-  '_workspace.calendar': 41_031,
-  'tanstack-query': 40_747,
-  'shell-and-settings': 32_545,
-  dates: 26_899,
-  SettingsPage: 26_223,
-};
-
-const LARGE = 20_000;
-
 const firstLoad = (chunks: BudgetChunk[], routes: string[]) =>
   firstLoadChunks(
     Object.fromEntries(
@@ -66,24 +45,12 @@ const firstLoad = (chunks: BudgetChunk[], routes: string[]) =>
 
 const kilobytes = (bytes: number) => `${Math.round(bytes / 1024)} kB`;
 
-const culprit = (loaded: BudgetChunk[]) => {
-  const fresh = loaded
-    .filter((chunk) => chunk.bytes >= LARGE && BUDGETED_CHUNKS[chunk.name] === undefined)
-    .toSorted((a, b) => b.bytes - a.bytes)[0];
-
-  if (fresh) return `Largest new chunk: ${fresh.name} (${kilobytes(fresh.bytes)}).`;
-
-  const grown = loaded
-    .map((chunk) => ({
-      chunk,
-      growth: chunk.bytes - (BUDGETED_CHUNKS[chunk.name] ?? chunk.bytes),
-    }))
-    .toSorted((a, b) => b.growth - a.growth)[0];
-
-  return grown && grown.growth > 0
-    ? `No new chunk over ${kilobytes(LARGE)}; ${grown.chunk.name} grew most, by ${kilobytes(grown.growth)} to ${kilobytes(grown.chunk.bytes)}.`
-    : `No new chunk over ${kilobytes(LARGE)} and none grew; smaller chunks added up.`;
-};
+const largestChunks = (loaded: BudgetChunk[]) =>
+  loaded
+    .toSorted((a, b) => b.bytes - a.bytes)
+    .slice(0, 5)
+    .map((chunk) => `${chunk.name} (${kilobytes(chunk.bytes)})`)
+    .join(', ');
 
 const ICON_MODULE = '/node_modules/lucide-react/dist/esm/icons/';
 
@@ -118,7 +85,7 @@ const firstLoadOverages = (chunks: BudgetChunk[]) => {
   const pages = firstLoadSizes(chunks).flatMap(({ page, code, codeBytes, iconBytes, budget }) => [
     ...(codeBytes > budget.code
       ? [
-          `${page} loads ${codeBytes} bytes of JavaScript besides icons first, over its ${budget.code} byte budget. ${culprit(code)}`,
+          `${page} loads ${codeBytes} bytes of JavaScript besides icons first, over its ${budget.code} byte budget. Largest chunks: ${largestChunks(code)}.`,
         ]
       : []),
     ...(iconBytes > budget.icons

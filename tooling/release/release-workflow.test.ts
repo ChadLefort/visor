@@ -2,7 +2,6 @@ import { expect, test } from 'bun:test';
 import { chmod, rm } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
-import { temporaryDirectories } from '@visor/app/desktop/temporary.fixture';
 import {
   WINDOWS_DOWNLOADS,
   windowsSilentName,
@@ -11,6 +10,7 @@ import {
 import { terminalPackageName } from '@visor/shared/build/terminal-package.node';
 import { downloadsFor } from '@visor/site/src/download/release.fixture';
 import { LATEST_RELEASE } from '@visor/site/src/links';
+import { temporaryDirectories } from '@visor/testing/temporary/temporary.fixture';
 import * as z from 'zod/mini';
 
 import { visorCask, visorCliCask } from './homebrew-cask';

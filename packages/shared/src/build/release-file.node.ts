@@ -49,7 +49,7 @@ export const findReleaseFile = async (
 };
 
 export const saveReleaseFile = async (
-  { url, sha256 }: ReleaseFile,
+  { url, sha256 }: Pick<ReleaseFile, 'url' | 'sha256'>,
   path: string,
   { onPercent = () => {}, ...source }: Source & { onPercent?: (percent: number) => void },
 ) => {

@@ -1,34 +1,19 @@
 import { resolve } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
-import { isApiPath } from '@visor/shared/navigation/web-shell';
 import * as z from 'zod/mini';
 
-import { clientAssetResponse } from '~/lib/http/client-assets.server';
 import { securityHeaders } from '~/lib/http/response.server';
 import type * as ServerEntry from '~/server';
 import { parseWebLaunchOptions, webLaunchHelp } from '~/server/auth/launch/web-launch-options';
-import { rejectUntrustedRequest } from '~/server/auth/request-policy';
 import { reuseWebBackend } from '~/server/auth/web-backend';
-import { framePageResponse } from '~/server/frame/page';
 import { FRAME_PAGE_ROOT } from '~/server/frame/page-root';
+import { DesktopServerEntrySchema, listenerOptions } from '~/server/local-backend/application';
 
 const exported = <T>() => z.custom<T>((value) => typeof value === 'function');
 
-const ServerModuleSchema = z.object({
-  default: z.custom<typeof ServerEntry.default>(
-    (value) =>
-      typeof value === 'object' &&
-      value !== null &&
-      'fetch' in value &&
-      typeof value.fetch === 'function',
-  ),
-  closeRuntime: exported<typeof ServerEntry.closeRuntime>(),
-  enableRuntimeRestart: exported<typeof ServerEntry.enableRuntimeRestart>(),
-  startRuntime: exported<typeof ServerEntry.startRuntime>(),
-  onRuntimeClose: exported<typeof ServerEntry.onRuntimeClose>(),
-  getRuntimeConfig: exported<typeof ServerEntry.getRuntimeConfig>(),
-  bindRuntimeListener: exported<typeof ServerEntry.bindRuntimeListener>(),
+const ServerModuleSchema = z.extend(DesktopServerEntrySchema, {
+  startRuntime: exported<() => Promise<unknown>>(),
   openRuntimeBrowserAfterListen: exported<typeof ServerEntry.openRuntimeBrowserAfterListen>(),
 });
 
@@ -44,52 +29,25 @@ if (!(await reuseWebBackend({ open: options.open }))) {
   const clientRoot = resolve(import.meta.dir, 'dist/client');
   const entryPath = new URL('./dist/server/server.js', import.meta.url).href;
 
-  const {
-    default: entry,
-    closeRuntime,
-    enableRuntimeRestart,
-    startRuntime,
-    onRuntimeClose,
-    getRuntimeConfig,
-    bindRuntimeListener,
-    openRuntimeBrowserAfterListen,
-  } = ServerModuleSchema.parse(await import(entryPath));
+  const entry = ServerModuleSchema.parse(await import(entryPath));
 
   let stopServer: () => void | Promise<void> = () => {};
 
-  enableRuntimeRestart();
-  onRuntimeClose(() => stopServer());
-  await startRuntime();
+  entry.enableRuntimeRestart();
+  entry.onRuntimeClose(() => stopServer());
+  await entry.startRuntime();
 
-  const config = getRuntimeConfig();
+  const config = entry.getRuntimeConfig();
 
-  const server = await bindRuntimeListener(() =>
+  const server = await entry.bindRuntimeListener(() =>
     Bun.serve({
-      hostname: config.host,
-      port: config.port,
-      // Streams send their own heartbeats; a run may take longer than Bun's default timeout.
-      idleTimeout: 0,
-      async fetch(request, server) {
-        if (isApiPath(new URL(request.url).pathname)) {
-          return entry.fetch(request, {
-            context: { clientAddress: server.requestIP(request)?.address },
-          });
-        }
-
-        const rejected = rejectUntrustedRequest(request, config);
-
-        if (rejected) return rejected;
-
-        const asset =
-          (await framePageResponse(request, FRAME_PAGE_ROOT)) ??
-          (await clientAssetResponse(request, clientRoot));
-
-        if (asset) return asset;
-
-        return entry.fetch(request, {
-          context: { clientAddress: server.requestIP(request)?.address },
-        });
-      },
+      ...listenerOptions({
+        entry,
+        state: { accepting: true, listener: undefined },
+        config,
+        clientRoot,
+        frameRoot: FRAME_PAGE_ROOT,
+      }),
       error(error) {
         getLogger(['visor', 'http']).error('Visor request failed.', { error });
 
@@ -101,7 +59,7 @@ if (!(await reuseWebBackend({ open: options.open }))) {
   stopServer = () => server.stop(true);
 
   const close = () => {
-    void closeRuntime().catch(() => {
+    void entry.closeRuntime().catch(() => {
       logger.error('Visor shutdown failed.');
       process.exitCode = 1;
     });
@@ -112,7 +70,7 @@ if (!(await reuseWebBackend({ open: options.open }))) {
   logger.info('Visor listening at {origin}', { origin: config.origin });
 
   if (options.open) {
-    await openRuntimeBrowserAfterListen().catch(() => {
+    await entry.openRuntimeBrowserAfterListen().catch(() => {
       getLogger(['visor', 'auth']).error(
         'Mac sign-in could not open. Use your password at the configured address.',
       );

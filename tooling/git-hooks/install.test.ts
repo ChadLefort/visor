@@ -131,7 +131,6 @@ test('a commit and a merge commit both run the whole check, and a failing check 
 
     expect(passed.exitCode).toBe(0);
     // oxlint-disable-next-line visor/comments -- Git passes a hook's output on to stderr
-    // Git hands a hook's output to stderr, which shows only what the check skipped.
     expect(passed.stdout.toString() + passed.stderr.toString()).toBe(
       'desktop:typecheck skipped: no SDK\n',
     );

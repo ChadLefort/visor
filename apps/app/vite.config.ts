@@ -12,7 +12,6 @@ import { reactAriaEnglishOnly } from './src/build/react-aria-locales.ts';
 import { reactCompilerOptions } from './src/build/react-compiler.ts';
 import { externalizeServerPackages, RESOURCE_PACKAGES } from './src/build/server-externals.ts';
 import { shellChunks } from './src/build/shell-chunks.ts';
-import { sqlText } from './src/build/sql-text.ts';
 import { textImports } from './src/build/text-imports.ts';
 import type * as RuntimeModule from './src/server/runtime/runtime.server.ts';
 
@@ -224,7 +223,6 @@ export default defineConfig(async ({ command }): Promise<UserConfig> => {
       diffHighlightsHighlighter(),
       ghosttyWebWithoutInlineWasm(),
       reactAriaEnglishOnly(),
-      sqlText(),
       textImports(),
       externalizeServerPackages(RESOURCE_PACKAGES),
       shellChunks(),

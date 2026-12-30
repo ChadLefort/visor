@@ -8,7 +8,7 @@ import { generateSQLiteDrizzleJson, generateSQLiteMigration } from 'drizzle-kit/
 import { drizzle } from 'drizzle-orm/bun-sqlite';
 import type { MigrationMeta } from 'drizzle-orm/migrator';
 
-import { sqlText } from '~/build/sql-text';
+import { textImports } from '~/build/text-imports';
 import { deviceBinding, sessionContext } from '~/server/database/schema';
 
 import { runDatabaseCli } from './commands';
@@ -256,7 +256,7 @@ it('migrates from a bundle with no migration files beside it', async () => {
     configFile: false,
     logLevel: 'silent',
     root: directory,
-    plugins: [sqlText()],
+    plugins: [textImports()],
     resolve: { tsconfigPaths: true },
     ssr: { noExternal: true },
     build: {

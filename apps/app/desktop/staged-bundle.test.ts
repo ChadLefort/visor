@@ -3,12 +3,12 @@ import { chmod, mkdir, realpath, rm, symlink, writeFile } from 'node:fs/promises
 import { dirname, join } from 'node:path';
 
 import { bundleLayout, LINUX_BUILD } from '@visor/shared/build/desktop-runtime';
+import { temporaryDirectories } from '@visor/testing/temporary/temporary.fixture';
 
 import { inspectResources } from './resources';
 import { describeRuntime } from './runtime-integrity';
 import { writeStageManifest } from './stage-manifest';
 import { stagedBundle } from './staged-bundle';
-import { temporaryDirectories } from './temporary.fixture';
 
 const temporary = temporaryDirectories('visor-staged-bundle-');
 const layout = bundleLayout('linux-x64');

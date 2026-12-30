@@ -106,12 +106,15 @@ test('a download that is wrong, missing or cut short leaves nothing behind', asy
   using missing = serving(() => new Response('', { status: 404 }));
   using cut = cuttingShort(await Bun.file(packed.path).bytes());
 
-  for (const [origin, code] of [
-    [wrong.url, 'wrong-download'],
-    [missing.url, 'download-failed'],
-    [`http://127.0.0.1:${cut.port}`, 'download-failed'],
+  for (const [origin, detail] of [
+    [wrong.url, 'published checksum'],
+    [missing.url, 'GitHub has no '],
+    [`http://127.0.0.1:${cut.port}`, 'connection was lost'],
   ] as const) {
-    expect((await install(origin)).error).toMatchObject({ code });
+    expect((await install(origin)).error).toMatchObject({
+      code: 'download-failed',
+      detail: expect.stringContaining(detail),
+    });
     expect(await readdir(downloads)).toEqual([]);
     expect(await installedBuilds()).toEqual([]);
   }

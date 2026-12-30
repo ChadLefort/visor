@@ -129,7 +129,6 @@ export const compileBackendAot = async ({
         outfile: building,
         aot: true,
         // oxlint-disable-next-line visor/comments -- without its runtime, Bun writes only the program, which just the same build of Bun runs
-        // An `.aot` file is only the program, for the app's own Bun to run.
         runtime: extname(outfile) !== '.aot',
         functionSource: false,
         aotAllowCodeFromDisk: true,

@@ -423,8 +423,6 @@
       "**/*.e2e.ts",
       "**/*.visual.ts",
       "**/*.browser.ts",
-      "apps/cli/tests/**",
-      "packages/cli-shared/tests/**",
     ],
     "maxCyclomatic": 35,
     "maxCognitive": 30,

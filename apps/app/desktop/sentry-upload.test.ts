@@ -1,26 +1,16 @@
-import { afterEach, expect, test } from 'bun:test';
-import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { expect, test } from 'bun:test';
+import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+
+import { temporaryDirectories } from '@visor/testing/temporary/temporary.fixture';
 
 import { fakeSentryCli } from './sentry-cli.fixture';
 import { removeSourceMaps, uploadSourceMaps } from './sentry-upload';
 
-const directories: string[] = [];
+const temporary = temporaryDirectories('visor-sentry-');
 
-afterEach(async () => {
-  await Promise.all(
-    directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
-  );
-});
-
-const fakeCli = async (signedIn: boolean, failing?: string) => {
-  const directory = await mkdtemp(join(tmpdir(), 'visor-sentry-'));
-
-  directories.push(directory);
-
-  return fakeSentryCli(directory, signedIn, failing);
-};
+const fakeCli = async (signedIn: boolean, failing?: string) =>
+  fakeSentryCli(await temporary(), signedIn, failing);
 
 const said = () => {
   const lines: string[] = [];
@@ -71,9 +61,8 @@ test('an upload Sentry refuses says so once and returns, rather than failing the
 });
 
 test('every source map goes, wherever it is, and the scripts stay', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'visor-maps-'));
+  const directory = await temporary();
 
-  directories.push(directory);
   await mkdir(join(directory, 'assets/deep'), { recursive: true });
 
   for (const name of [

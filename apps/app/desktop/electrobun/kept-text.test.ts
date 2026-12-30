@@ -1,11 +1,13 @@
 import { heapStats } from 'bun:jsc';
 import { expect, test } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setImmediate as nextTurn } from 'node:timers/promises';
 
+import { temporaryDirectories } from '@visor/testing/temporary/temporary.fixture';
+
 import { keepText } from './kept-text';
+
+const temporary = temporaryDirectories('visor-kept-text-');
 
 const scriptWith = (ptr: string) => `function toCString(jsString, addNullTerminator = true) {
   let appendWith = "";
@@ -18,17 +20,13 @@ const scriptWith = (ptr: string) => `function toCString(jsString, addNullTermina
 `;
 
 const built = async (script: string) => {
-  const build = await mkdtemp(join(tmpdir(), 'visor-kept-text-'));
+  const build = await temporary();
   const file = join(build, 'Visor/Resources/app/bun/index.js');
 
-  try {
-    await Bun.write(file, script);
-    await keepText(build);
+  await Bun.write(file, script);
+  await keepText(build);
 
-    return await Bun.file(file).text();
-  } finally {
-    await rm(build, { recursive: true, force: true });
-  }
+  return await Bun.file(file).text();
 };
 
 const textsInMemory = () => {

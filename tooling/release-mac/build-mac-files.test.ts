@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, readdir } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 
-import { temporaryDirectories } from '@visor/app/desktop/temporary.fixture';
+import { temporaryDirectories } from '@visor/testing/temporary/temporary.fixture';
 
 import { releaseFiles } from '../release/release-files';
 import { git } from '../repo';
