@@ -47,56 +47,54 @@ const Urls: React.FC<UrlsProps> = ({ ticket }) => {
 type ResourceMenuProps = ReturnType<typeof usePhone> & { links: ReturnType<typeof resourceLinks> };
 
 const ResourceMenu: React.FC<ResourceMenuProps> = ({ links, clients, change, open }) => (
-  <>
-    <MenuTrigger>
-      <Button className="button header-link">
-        <ExternalLink size={15} aria-hidden="true" />
-        Links
-        <ChevronDown size={14} aria-hidden="true" />
-      </Button>
-      <ResponsivePopover title="Links" className="run-actions-popover" placement="bottom end">
-        <Menu className="run-actions-menu resource-menu" aria-label="Links">
-          {links.map((link) => (
-            <MenuItem
-              key={link.target}
-              id={link.target}
-              textValue={link.title}
-              className="menu-option-plain"
-              href={link.target}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {isGithubUrl(link.target) ? (
-                <GithubIcon size={15} />
-              ) : (
-                <ExternalLink size={15} aria-hidden="true" />
-              )}
-              <Text slot="label">
-                {link.title}
-                {isGithubUrl(link.target) && <ExternalLink size={14} aria-hidden="true" />}
-              </Text>
-              <Text slot="description">{link.target}</Text>
-            </MenuItem>
-          ))}
-          {clients.map(({ service }) => (
-            <MenuItem
-              key={`phone:${service}`}
-              id={`phone:${service}`}
-              textValue={`Open ${service} on phone`}
-              aria-label={`Open ${service} on phone`}
-              className="menu-option-plain"
-              isDisabled={change.isPending}
-              onAction={() => open(service)}
-            >
-              <Smartphone size={15} aria-hidden="true" />
-              <Text slot="label">Open on phone</Text>
-              <Text slot="description">{service}</Text>
-            </MenuItem>
-          ))}
-        </Menu>
-      </ResponsivePopover>
-    </MenuTrigger>
-  </>
+  <MenuTrigger>
+    <Button className="button header-link">
+      <ExternalLink size={15} aria-hidden="true" />
+      Links
+      <ChevronDown size={14} aria-hidden="true" />
+    </Button>
+    <ResponsivePopover title="Links" className="run-actions-popover" placement="bottom end">
+      <Menu className="run-actions-menu resource-menu" aria-label="Links">
+        {links.map((link) => (
+          <MenuItem
+            key={link.target}
+            id={link.target}
+            textValue={link.title}
+            className="menu-option-plain"
+            href={link.target}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {isGithubUrl(link.target) ? (
+              <GithubIcon size={15} />
+            ) : (
+              <ExternalLink size={15} aria-hidden="true" />
+            )}
+            <Text slot="label">
+              {link.title}
+              {isGithubUrl(link.target) && <ExternalLink size={14} aria-hidden="true" />}
+            </Text>
+            <Text slot="description">{link.target}</Text>
+          </MenuItem>
+        ))}
+        {clients.map(({ service }) => (
+          <MenuItem
+            key={`phone:${service}`}
+            id={`phone:${service}`}
+            textValue={`Open ${service} on phone`}
+            aria-label={`Open ${service} on phone`}
+            className="menu-option-plain"
+            isDisabled={change.isPending}
+            onAction={() => open(service)}
+          >
+            <Smartphone size={15} aria-hidden="true" />
+            <Text slot="label">Open on phone</Text>
+            <Text slot="description">{service}</Text>
+          </MenuItem>
+        ))}
+      </Menu>
+    </ResponsivePopover>
+  </MenuTrigger>
 );
 
 export const ResourceLinks: React.FC<{ ticket: Ticket }> = ({ ticket }) => (

@@ -117,8 +117,6 @@ const useCommitModel = () => {
   };
 };
 
-const isAbortError = (error: unknown) => error instanceof Error && error.name === 'AbortError';
-
 const useGenerateCommitMessage = (
   target: GitTarget,
   model: { provider: string; modelId: string } | undefined,
@@ -164,7 +162,7 @@ const useGenerateCommitMessage = (
         controller.signal,
       )
       .catch((error: unknown) => {
-        if (!controller.signal.aborted && !isAbortError(error)) {
+        if (!controller.signal.aborted) {
           toast.error("Couldn't generate a commit message", { error });
         }
 

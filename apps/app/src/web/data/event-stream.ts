@@ -4,7 +4,7 @@ import { heldSnapshot } from '@visor/shared/streams/held-snapshot';
 import type { SnapshotPatch } from '@visor/shared/streams/held-snapshot';
 import { backoffDelay, SSE_EVENTS, SSE_STALE_MS } from '@visor/shared/streams/transport';
 import { openEventSource } from '@visor/ui/streams/event-source';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useEffectEvent, useId, useState } from 'react';
 import * as z from 'zod/mini';
 
 import { reportStream } from '~/web/data/connection-health';
@@ -498,18 +498,6 @@ export const openEventStream = <T>(input: EventStreamOptions<T>) => {
   };
 };
 
-const parseKey = (json: string) => {
-  const key: unknown = JSON.parse(json);
-
-  return Array.isArray(key) && key.every((part): part is string => typeof part === 'string')
-    ? key
-    : undefined;
-};
-
-const NoticesSchema = z.array(z.object({ event: z.string(), key: z.array(z.string()) }));
-
-const parseNotices = (json: string) => z.safeParse(NoticesSchema, JSON.parse(json)).data;
-
 export const useEventStream = <T, E = never>(
   path: string | null,
   event: string,
@@ -529,26 +517,13 @@ export const useEventStream = <T, E = never>(
   });
 
   const cacheKey = JSON.stringify(queryKey);
-  const noticeKeys = notices && JSON.stringify(notices);
+  const noticeKeys = JSON.stringify(notices);
+  const keys = useEffectEvent(() => ({ key: queryKey, notices }));
 
   useEffect(() => {
     if (!path) return;
 
-    const key = parseKey(cacheKey);
-
-    if (!key) return;
-
-    return openEventStream({
-      path,
-      event,
-      split,
-      key,
-      schema,
-      client,
-      setState,
-      notices: noticeKeys === undefined ? undefined : parseNotices(noticeKeys),
-      entries,
-    });
+    return openEventStream({ path, event, split, ...keys(), schema, client, setState, entries });
   }, [path, event, split, cacheKey, noticeKeys, schema, client, entries]);
 
   const status = state.path === path ? state.status : 'connecting';

@@ -1,4 +1,15 @@
+import {
+  captureException,
+  close,
+  dedupeIntegration,
+  eventFiltersIntegration,
+  globalHandlersIntegration,
+  init,
+  linkedErrorsIntegration,
+} from '@sentry/browser';
 import { CancelledError } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
+import type { AnyRouter } from '@tanstack/react-router';
 import {
   REPORT_DATA_COLLECTION,
   scrubReport,
@@ -8,8 +19,6 @@ import { ApiError } from '@visor/ui/api';
 
 import { isChunkLoadError } from '~/web/router/new-build';
 
-let running = false;
-
 const reportable = (error: unknown) =>
   !(
     isChunkLoadError(error) ||
@@ -18,42 +27,42 @@ const reportable = (error: unknown) =>
     (error instanceof TypeError && /fetch|network|load failed/i.test(error.message))
   );
 
-// Named imports, so the bundle keeps only what's used and not the SDK's replay, feedback and tracing.
-const loadSentry = async () => {
-  const {
-    init,
-    close,
-    captureException,
-    globalHandlersIntegration,
-    eventFiltersIntegration,
-    linkedErrorsIntegration,
-    dedupeIntegration,
-  } = await import('@sentry/browser');
+// oxlint-disable-next-line visor/comments -- how TanStack Router calls defaultOnCatch
+// The router passes React's error info too, which Sentry would read as a hint.
+const report = (error: unknown) => void captureException(error);
 
-  return {
-    init,
-    close,
-    captureException,
-    globalHandlersIntegration,
-    eventFiltersIntegration,
-    linkedErrorsIntegration,
-    dedupeIntegration,
+const listen = (client: QueryClient, router: AnyRouter) => {
+  const onEvent = (event: { type: string; action?: { type: string; error?: unknown } }) => {
+    if (event.type === 'updated' && event.action?.type === 'error') {
+      report(event.action.error);
+    }
+  };
+
+  const stopQueries = client.getQueryCache().subscribe(onEvent);
+  const stopMutations = client.getMutationCache().subscribe(onEvent);
+
+  const previousOnCatch = router.options.defaultOnCatch;
+
+  router.update({ ...router.options, defaultOnCatch: report });
+
+  return () => {
+    stopQueries();
+    stopMutations();
+    router.update({ ...router.options, defaultOnCatch: previousOnCatch });
   };
 };
 
-let sentry: Awaited<ReturnType<typeof loadSentry>> | undefined;
-
-const start = async (status: Extract<ErrorReportsStatus, { state: 'on' }>) => {
-  const { web } = status.dsn;
-
-  if (!web) return;
-
-  sentry ??= await loadSentry();
+export const startReports = (
+  status: ErrorReportsStatus | undefined,
+  client: QueryClient,
+  router: AnyRouter,
+) => {
+  if (status?.state !== 'on' || !status.dsn.web) return;
 
   // Errors only: no tracing, replay, feedback widget or sessions, and no breadcrumbs. Only the
   // integrations that catch errors are added, so nothing records what the page does.
-  sentry.init({
-    dsn: web,
+  init({
+    dsn: status.dsn.web,
     release: status.release,
     environment: status.environment,
     defaultIntegrations: false,
@@ -63,28 +72,17 @@ const start = async (status: Extract<ErrorReportsStatus, { state: 'on' }>) => {
     beforeBreadcrumb: () => null,
     beforeSend: (event, hint) => (reportable(hint.originalException) ? scrubReport(event) : null),
     integrations: [
-      sentry.globalHandlersIntegration(),
-      sentry.eventFiltersIntegration(),
-      sentry.linkedErrorsIntegration(),
-      sentry.dedupeIntegration(),
+      globalHandlersIntegration(),
+      eventFiltersIntegration(),
+      linkedErrorsIntegration(),
+      dedupeIntegration(),
     ],
   });
-  running = true;
-};
 
-export const applyStatus = async (status: ErrorReportsStatus | undefined) => {
-  if (status?.state === 'on') {
-    if (!running) await start(status);
+  const stopListening = listen(client, router);
 
-    return;
-  }
-
-  if (!running) return;
-
-  running = false;
-  await sentry?.close();
-};
-
-export const report = (error: unknown) => {
-  if (running) sentry?.captureException(error);
+  return () => {
+    stopListening();
+    void close();
+  };
 };

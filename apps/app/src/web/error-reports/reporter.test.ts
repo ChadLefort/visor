@@ -1,5 +1,8 @@
-import { afterAll, expect, test } from 'bun:test';
+import { afterAll, afterEach, beforeEach, expect, test } from 'bun:test';
 
+import { CancelledError, QueryClient } from '@tanstack/react-query';
+import type { AnyRouter } from '@tanstack/react-router';
+import type { ErrorReportsStatus } from '@visor/shared/error-reports/error-reports';
 import { ApiError } from '@visor/ui/api';
 
 const realFetch = globalThis.fetch;
@@ -18,7 +21,8 @@ afterAll(() => {
   globalThis.fetch = realFetch;
 });
 
-const { applyStatus, report } = await import('./reporter');
+const { flush, getClient } = await import('@sentry/browser');
+const { startReports } = await import('./reporter');
 
 const ON = {
   state: 'on',
@@ -27,8 +31,34 @@ const ON = {
   environment: 'development',
 } as const;
 
-const sentEvents = () =>
-  sent
+type RouterOptions = { defaultOnCatch?: (error: unknown) => void };
+
+const router = {
+  options: {} as RouterOptions,
+  update: (options: RouterOptions) => void (router.options = options),
+};
+
+const client = new QueryClient();
+let stop: (() => void) | undefined;
+
+const start = (status: ErrorReportsStatus | undefined) => {
+  stop = startReports(status, client, router as unknown as AnyRouter);
+};
+
+const failQuery = (error: Error) =>
+  client
+    .query({
+      // oxlint-disable-next-line visor/no-inline-query-keys -- a throwaway query that fails on purpose, nothing else reads it
+      queryKey: ['failing', error.message],
+      queryFn: () => Promise.reject(error),
+      retry: false,
+    })
+    .catch(() => {});
+
+const sentEvents = async () => {
+  await flush();
+
+  return sent
     .flatMap((envelope) =>
       envelope
         .split('\n')
@@ -36,25 +66,85 @@ const sentEvents = () =>
         .map((line) => JSON.parse(line)),
     )
     .filter((item: { exception?: unknown }) => item.exception);
+};
+
+const reported = async () =>
+  (await sentEvents()).map((event) => event.exception.values[0].value as string);
+
+beforeEach(() => {
+  sent.length = 0;
+});
+
+afterEach(() => stop?.());
+
+test('nothing starts or is reported until the server says reports are on', async () => {
+  for (const status of [
+    undefined,
+    { state: 'off' },
+    { state: 'unavailable' },
+    { state: 'blocked', variable: 'DO_NOT_TRACK' },
+    { ...ON, dsn: {} },
+  ] as const) {
+    start(status);
+  }
+
+  await failQuery(new Error('boom'));
+
+  expect(getClient()).toBeUndefined();
+  expect(sent).toEqual([]);
+  expect(router.options.defaultOnCatch).toBeUndefined();
+});
+
+test('reports on start errors-only Sentry, and off stops reporting', async () => {
+  start(ON);
+
+  expect(getClient()?.getOptions()).toMatchObject({
+    dsn: ON.dsn.web,
+    release: 'visor@test',
+    environment: 'development',
+    defaultIntegrations: false,
+    maxBreadcrumbs: 0,
+    sendClientReports: false,
+    dataCollection: { userInfo: false, cookies: false },
+  });
+  expect(getClient()?.getOptions().beforeBreadcrumb?.({})).toBeNull();
+
+  await failQuery(new Error('boom'));
+  router.options.defaultOnCatch?.(new Error('a page threw'));
+
+  expect(await reported()).toEqual(['boom', 'a page threw']);
+
+  stop?.();
+  await failQuery(new Error('after'));
+
+  expect(await reported()).toHaveLength(2);
+  expect(router.options.defaultOnCatch).toBeUndefined();
+});
 
 test('the browser SDK tells Sentry never to infer where an error came from', async () => {
-  await applyStatus(ON);
-  report(new Error('boom'));
-  await applyStatus({ state: 'off' });
+  start(ON);
+  await failQuery(new Error('located'));
 
-  const event = sentEvents()[0];
+  const [event] = await sentEvents();
 
   expect(event?.sdk).toMatchObject({ settings: { infer_ip: 'never' } });
   expect(event?.user).toBeUndefined();
 });
 
-test('API failures stay with the server, which reports its own', async () => {
-  sent.length = 0;
-  await applyStatus(ON);
-  report(new ApiError('GitHub read failed.', 502));
-  report(new ApiError('Something broke.', 500));
-  report(new Error('kaboom'));
-  await applyStatus({ state: 'off' });
+test('expected failures are dropped and the rest are scrubbed before sending', async () => {
+  start(ON);
 
-  expect(sentEvents().map((event) => event.exception.values[0].value)).toEqual(['kaboom']);
+  for (const error of [
+    new ApiError('Not found', 404),
+    new ApiError('Server error', 500),
+    new CancelledError(),
+    new TypeError('Failed to fetch'),
+    new Error('Failed to fetch dynamically imported module: /assets/x.js'),
+    new Error("open '/Users/person/notes.md'"),
+    'a rejection that was not an Error',
+  ]) {
+    router.options.defaultOnCatch?.(error);
+  }
+
+  expect(await reported()).toEqual(['open <text>', 'a rejection that was not an Error']);
 });

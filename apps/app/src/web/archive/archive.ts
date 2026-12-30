@@ -34,7 +34,6 @@ type ArchivedFilter = {
   q?: string;
   keys?: string[];
   linked?: string;
-  limit?: string;
 };
 
 const readArchived = (query: ArchivedFilter & { cursor?: string }, signal: AbortSignal) =>
@@ -49,13 +48,12 @@ export const archivedListOptions = () =>
     getNextPageParam: (page: ArchivedPage) => page.next,
   });
 
-export const useArchivedMatches = (filter: { q?: string; linked?: string; limit?: number }) => {
+export const useArchivedMatches = (filter: { q?: string; linked?: string }) => {
   const q = filter.q?.trim();
 
   const query = {
     ...(q ? { q } : {}),
     ...(filter.linked ? { linked: filter.linked } : {}),
-    ...(filter.limit ? { limit: String(filter.limit) } : {}),
   };
 
   return useQuery({

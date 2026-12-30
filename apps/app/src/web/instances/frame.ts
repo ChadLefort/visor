@@ -368,53 +368,28 @@ export const askFrameForInsets = () =>
 
 export const insetsRequest = (data: unknown) => z.validate(AskInsetsSchema, data);
 
-export const insetsRequestNavigates = (data: unknown) => {
-  const message = AskInsetsSchema.safeParse(data);
+const read = <T>(schema: z.ZodMiniType<T>, data: unknown) => schema.safeParse(data).data;
 
-  return message.success ? message.data.navigates === true : false;
-};
+export const insetsRequestNavigates = (data: unknown) =>
+  read(AskInsetsSchema, data)?.navigates === true;
 
-export const framedInsets = (data: unknown): Insets | undefined => {
-  const message = InsetsMessageSchema.safeParse(data);
+export const framedInsets = (data: unknown) => read(InsetsMessageSchema, data)?.insets;
 
-  return message.success ? message.data.insets : undefined;
-};
+export const switchRequest = (data: unknown) => read(SwitchSchema, data)?.url;
 
-export const switchRequest = (data: unknown) => {
-  const message = SwitchSchema.safeParse(data);
-
-  return message.success ? message.data.url : undefined;
-};
-
-export const switchPage = (data: unknown) => {
-  const message = SwitchPageSchema.safeParse(data);
-
-  return message.success ? message.data.next : '/';
-};
+export const switchPage = (data: unknown) => read(SwitchPageSchema, data)?.next ?? '/';
 
 export const tellFramePage = (page: string) => window.parent.postMessage({ type: PAGE, page }, '*');
 
-export const framedPage = (data: unknown) => {
-  const message = PageSchema.safeParse(data);
-
-  return message.success ? message.data.page : undefined;
-};
+export const framedPage = (data: unknown) => read(PageSchema, data)?.page;
 
 export const activeMessage = (active: boolean) => ({ type: ACTIVE, active });
 
-export const framedActive = (data: unknown): boolean | undefined => {
-  const message = ActiveMessageSchema.safeParse(data);
-
-  return message.success ? message.data.active : undefined;
-};
+export const framedActive = (data: unknown) => read(ActiveMessageSchema, data)?.active;
 
 export const navigateMessage = (page: string) => ({ type: NAVIGATE, page });
 
-export const framedNavigate = (data: unknown): string | undefined => {
-  const message = NavigateMessageSchema.safeParse(data);
-
-  return message.success ? message.data.page : undefined;
-};
+export const framedNavigate = (data: unknown) => read(NavigateMessageSchema, data)?.page;
 
 const childActive = createStore<{ active: boolean }>()(() => ({ active: true }));
 

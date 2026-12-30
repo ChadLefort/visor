@@ -96,13 +96,6 @@ export const useCalendarData = () => {
   const home = events.data?.home.find((event) => event.id === search.home);
   const google = events.data?.google?.find((event) => event.id === search.google);
 
-  const todos = (dashboard.data?.todos ?? []).map(({ id, title, series, completedAt }) => ({
-    id,
-    title,
-    ...(series ? { series } : {}),
-    ...(completedAt ? { completedAt } : {}),
-  }));
-
   const conversations = linkableConversations(dashboard.data);
 
   const change = (next: CalendarSearch) => {
@@ -125,7 +118,7 @@ export const useCalendarData = () => {
     filterCalendars: filterCalendars(calendars),
     items,
     schedules,
-    todos,
+    todos: dashboard.data?.todos ?? [],
     conversations,
     change,
   };

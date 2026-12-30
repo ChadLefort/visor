@@ -36,7 +36,7 @@ const Setup = () => (
 
 type SetupGateProps = {
   children: ReactNode;
-  pending?: ReactNode;
+  pending: ReactNode;
 };
 
 export const SetupGate: FC<SetupGateProps> = ({ children, pending }) => {
@@ -48,7 +48,7 @@ export const SetupGate: FC<SetupGateProps> = ({ children, pending }) => {
     if (unfinished) void SetupPage.preload();
   }, [unfinished]);
 
-  if (settings.isPending) return pending ?? <StartupLoading label="Connecting to Visor" />;
+  if (settings.isPending) return pending;
 
   if (!settings.data) return <Setup />;
 

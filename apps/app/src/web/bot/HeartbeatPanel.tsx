@@ -475,34 +475,32 @@ const Noticed: FC<{ items: string[] }> = ({ items }) => {
   );
 };
 
-const RecentChecks: FC<Pick<HeartbeatView, 'beats'>> = ({ beats }) => {
-  return (
-    <section className="bot-card heartbeat-beats" aria-label="Recent checks">
-      <header>
-        <h2>Recent checks</h2>
-      </header>
-      {!beats.length && <p className="bot-muted">None yet.</p>}
-      <ul hidden={!beats.length}>
-        {beats.map((beat) => (
-          <li key={beat.at} className="heartbeat-beat">
-            <span className="day-swatch" data-state={BEAT_MARKS[beat.outcome]} aria-hidden="true" />
-            <div className="heartbeat-beat-body">
-              <strong>{HEARTBEAT_OUTCOME_LABELS[beat.outcome]}</strong>
-              <time dateTime={beat.at}>{beat.when}</time>
-              {beat.error && <span className="heartbeat-beat-error">{beat.error}</span>}
-              {beat.noticed && <Noticed items={beat.noticed} />}
-              {beat.chat && (
-                <Link to="/chat/$key" params={{ key: beat.chat }}>
-                  Open chat
-                </Link>
-              )}
-            </div>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-};
+const RecentChecks: FC<Pick<HeartbeatView, 'beats'>> = ({ beats }) => (
+  <section className="bot-card heartbeat-beats" aria-label="Recent checks">
+    <header>
+      <h2>Recent checks</h2>
+    </header>
+    {!beats.length && <p className="bot-muted">None yet.</p>}
+    <ul hidden={!beats.length}>
+      {beats.map((beat) => (
+        <li key={beat.at} className="heartbeat-beat">
+          <span className="day-swatch" data-state={BEAT_MARKS[beat.outcome]} aria-hidden="true" />
+          <div className="heartbeat-beat-body">
+            <strong>{HEARTBEAT_OUTCOME_LABELS[beat.outcome]}</strong>
+            <time dateTime={beat.at}>{beat.when}</time>
+            {beat.error && <span className="heartbeat-beat-error">{beat.error}</span>}
+            {beat.noticed && <Noticed items={beat.noticed} />}
+            {beat.chat && (
+              <Link to="/chat/$key" params={{ key: beat.chat }}>
+                Open chat
+              </Link>
+            )}
+          </div>
+        </li>
+      ))}
+    </ul>
+  </section>
+);
 
 const ROW_BONES = [
   { label: 'Checks', widths: [130] },
@@ -619,20 +617,18 @@ export const HeartbeatPanel: FC = () => {
       {heartbeat.error && <ErrorNotice>{errorText(heartbeat.error)}</ErrorNotice>}
       {heartbeat.isPending && <HeartbeatSkeleton />}
       {heartbeat.data && (
-        <>
-          <HeartbeatEditor
-            key={key}
-            saved={heartbeat.data}
-            onSaved={keep}
-            save={save}
-            check={check}
-            defaultPreview={
-              save.isIdle &&
-              heartbeat.data.revision === opened &&
-              Boolean(heartbeat.data.settings.instructions.trim())
-            }
-          />
-        </>
+        <HeartbeatEditor
+          key={key}
+          saved={heartbeat.data}
+          onSaved={keep}
+          save={save}
+          check={check}
+          defaultPreview={
+            save.isIdle &&
+            heartbeat.data.revision === opened &&
+            Boolean(heartbeat.data.settings.instructions.trim())
+          }
+        />
       )}
     </section>
   );

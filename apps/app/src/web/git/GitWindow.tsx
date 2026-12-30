@@ -333,30 +333,15 @@ export const GitWindow: FC<GitWindowProps> = ({
 type GitModalProps = {
   ticketKey: string;
   file?: string;
+  commit?: string;
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
 };
 
-type CommitModalProps = { ticketKey: string; id: string; onClose: () => void };
-
-export const CommitModal: FC<CommitModalProps> = ({ ticketKey, id, onClose }) => {
-  const [view, setView] = useState<ChatGitView>({ kind: 'commit', id });
-
-  return (
-    <GitWindow
-      ticketKey={ticketKey}
-      isOpen
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-      view={view}
-      onView={setView}
-    />
+export const GitModal: FC<GitModalProps> = ({ ticketKey, file, commit, isOpen, onOpenChange }) => {
+  const [view, setView] = useState<ChatGitView>(
+    commit ? { kind: 'commit', id: commit } : { kind: 'diff', scope: DEFAULT_SCOPE, file },
   );
-};
-
-export const GitModal: FC<GitModalProps> = ({ ticketKey, file, isOpen, onOpenChange }) => {
-  const [view, setView] = useState<ChatGitView>({ kind: 'diff', scope: DEFAULT_SCOPE, file });
 
   return (
     <GitWindow

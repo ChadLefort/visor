@@ -23,24 +23,16 @@ type StartButtonProps = {
   refusal?: string;
   pending: boolean;
   onPress: () => void;
-  prominent?: boolean;
-  iconOnly?: boolean;
+  inRow?: boolean;
 };
 
-export const StartButton: FC<StartButtonProps> = ({
-  label,
-  refusal,
-  pending,
-  onPress,
-  prominent,
-  iconOnly,
-}) => {
+export const StartButton: FC<StartButtonProps> = ({ label, refusal, pending, onPress, inRow }) => {
   const reason = useId();
   const blocked = Boolean(refusal) || pending;
 
   const button = (
     <Button
-      className={`button ${prominent && !refusal ? 'button-approve' : ''} todo-start`}
+      className={`button ${inRow && !refusal ? 'button-approve' : ''} todo-start`}
       aria-disabled={blocked || undefined}
       aria-describedby={refusal ? reason : undefined}
       onPress={() => {
@@ -54,7 +46,7 @@ export const StartButton: FC<StartButtonProps> = ({
 
   return (
     <>
-      {iconOnly ? (
+      {inRow ? (
         <TooltipTrigger>
           {button}
           <Tooltip>{label}</Tooltip>
@@ -185,8 +177,7 @@ const OpenRowStart: FC<RowStartProps> = ({ todo, state, conversations, onSelect 
           refusal={plan.refusal}
           pending={start.pending}
           onPress={() => void start.press()}
-          prominent
-          iconOnly
+          inRow
         />
       )}
       {start.question}

@@ -525,14 +525,8 @@ const addPage = async (href: string, place: (id: string) => Place) => {
   if (await add(id, place(id), () => ({ kind: 'empty' }))) await fill(id, { href });
 };
 
-export const openBeside = (href: string, side?: PaneSide) =>
-  addPage(
-    href,
-    (id) => (layout, room) =>
-      side
-        ? splitPane(layout, layout.focused, side, id, room)
-        : fitPane(layout, id, beside(layout.focused), room),
-  );
+export const openBeside = (href: string) =>
+  addPage(href, (id) => (layout, room) => fitPane(layout, id, beside(layout.focused), room));
 
 const leave = (change: Partial<SplitState>, said: string) => {
   const before = state().split;

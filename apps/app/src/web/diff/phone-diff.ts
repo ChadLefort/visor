@@ -25,34 +25,18 @@ import type {
   PhoneMethods,
 } from '~/web/code/phone-protocol';
 import { refreshDashboard } from '~/web/data/update-dashboard';
+import { phoneFile } from '~/web/git/phone-git';
 import { createPhoneHost, held } from '~/web/phone-host/phone-host';
 import type { PhoneHost } from '~/web/phone-host/phone-host';
 
 import type { DiffComments } from './comment-diff-threads';
 import type { DiffSurface } from './DiffBrowser';
+import { asChange } from './parse-patch';
 
 type Changes = Omit<Extract<PhoneMessage, { type: 'changes' }>, 'type'>;
 
-type ChangedFile = Changes['files'][number];
-
-const CHANGE: Record<FileDiffMetadata['type'], ChangedFile['change']> = {
-  new: 'added',
-  deleted: 'deleted',
-  change: 'modified',
-  'rename-pure': 'renamed',
-  'rename-changed': 'renamed',
-};
-
 const scopeChoices = (scope: DiffScope) =>
   scopeOptions(scope).map((id) => ({ id, label: scopeLabels(id).full }));
-
-const changedFile = (file: FileDiffMetadata): ChangedFile => ({
-  path: file.name,
-  from: file.prevName === file.name ? undefined : file.prevName,
-  change: CHANGE[file.type],
-  added: file.hunks.reduce((sum, hunk) => sum + hunk.additionLines, 0),
-  removed: file.hunks.reduce((sum, hunk) => sum + hunk.deletionLines, 0),
-});
 
 type DiffActions = {
   showFile: (path: string) => void;
@@ -116,7 +100,7 @@ export const phoneDiff = (
       showChanges({
         scope,
         scopes: scopeChoices(scope),
-        files: files.map(changedFile),
+        files: files.map((file) => phoneFile(asChange(file))),
         unavailable,
       }),
     showComments: (directory: string, { sent, agent }: DiffComments) => {

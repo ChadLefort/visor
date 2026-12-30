@@ -5,8 +5,8 @@ import type { FC } from 'react';
 
 import { useAuthenticated } from '~/web/auth/queries';
 
-import { applyErrorReports } from './apply';
 import { errorReportsOptions } from './data';
+import { startReports } from './reporter';
 
 export const ErrorReports: FC = () => {
   const authenticated = useAuthenticated();
@@ -14,16 +14,7 @@ export const ErrorReports: FC = () => {
   const router = useRouter();
   const { data } = useQuery({ ...errorReportsOptions, enabled: authenticated });
 
-  useEffect(() => {
-    void applyErrorReports(data, client, router);
-  }, [data, client, router]);
-
-  useEffect(
-    () => () => {
-      void applyErrorReports(undefined, client, router);
-    },
-    [client, router],
-  );
+  useEffect(() => startReports(data, client, router), [data, client, router]);
 
   return null;
 };

@@ -10,7 +10,7 @@ import { RefreshButton } from '@visor/ui/controls/controls';
 import { BarBone, Bone, range as indices, TextBone, wave } from '@visor/ui/feedback/Skeleton';
 import { persistedStore } from '@visor/ui/state/persisted';
 import { ChevronRight } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import type { FC } from 'react';
 import * as z from 'zod/mini';
 import { useStore } from 'zustand';
@@ -65,22 +65,17 @@ type Card = {
 };
 
 const useRememberCards = (cards: readonly Card[], reading: boolean) => {
-  const shape = reading
-    ? undefined
-    : JSON.stringify(
-        cards.map(({ usage, spend }) => ({
-          windows: usage?.account?.limits.length ?? 0,
-          banked: Boolean(usage?.account?.banked),
-          spend: Boolean(spend),
-        })),
-      );
+  const shapes = cards.map(({ usage, spend }) => ({
+    windows: usage?.account?.limits.length ?? 0,
+    banked: Boolean(usage?.account?.banked),
+    spend: Boolean(spend),
+  }));
+
+  const shape = reading ? undefined : JSON.stringify(shapes);
+  const remember = useEffectEvent(() => usageShape.setState({ cards: shapes }));
 
   useEffect(() => {
-    if (shape === undefined || shape === JSON.stringify(usageShape.getState().cards)) return;
-
-    const parsed = z.safeParse(CardsSchema, JSON.parse(shape));
-
-    if (parsed.success) usageShape.setState({ cards: parsed.data });
+    if (shape !== undefined && shape !== JSON.stringify(usageShape.getState().cards)) remember();
   }, [shape]);
 };
 

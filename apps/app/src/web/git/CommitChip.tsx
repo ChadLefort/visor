@@ -5,8 +5,8 @@ import { Button } from 'react-aria-components';
 
 import { commitRefQuery } from './commit-refs';
 
-const CommitModal = lazy(() =>
-  import('~/web/git/GitWindow').then((module) => ({ default: module.CommitModal })),
+const GitModal = lazy(() =>
+  import('~/web/git/GitWindow').then((module) => ({ default: module.GitModal })),
 );
 
 type CommitChipProps = { conversation: string; hash: string; children?: ReactNode };
@@ -29,7 +29,7 @@ export const CommitChip: FC<CommitChipProps> = ({ conversation, hash, children }
       </Button>
       {open && (
         <Suspense>
-          <CommitModal ticketKey={conversation} id={resolved.id} onClose={() => setOpen(false)} />
+          <GitModal ticketKey={conversation} commit={resolved.id} isOpen onOpenChange={setOpen} />
         </Suspense>
       )}
     </>

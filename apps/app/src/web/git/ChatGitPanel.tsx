@@ -1,13 +1,13 @@
-import type { FileDiffMetadata } from '@pierre/diffs';
 import { useQueryClient } from '@tanstack/react-query';
 import { scopeLabels } from '@visor/shared/git/diff-scopes';
 import type { DiffScope } from '@visor/shared/git/diff-scopes';
-import type { GitFileChange, GitGraphRow } from '@visor/shared/git/git';
+import type { GitGraphRow } from '@visor/shared/git/git';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { GitCommitHorizontal } from 'lucide-react';
 import type { FC } from 'react';
 
+import { asChange } from '~/web/diff/parse-patch';
 import { useWorkspaceDiff } from '~/web/diff/useWorkspaceDiff';
 
 import { ScopeChanges } from './ChangesTab';
@@ -24,25 +24,6 @@ import { ScopePicker } from './ScopePicker';
 export type ChatGitView = { kind: 'diff'; scope: DiffScope; file?: string } | GitView;
 
 type ScopeFilesProps = { ticketKey: string; scope: DiffScope; onOpen: (file: string) => void };
-
-const CHANGES: Record<FileDiffMetadata['type'], GitFileChange['change']> = {
-  new: 'added',
-  deleted: 'deleted',
-  change: 'modified',
-  'rename-pure': 'renamed',
-  'rename-changed': 'renamed',
-};
-
-const sum = (file: FileDiffMetadata, lines: 'additionLines' | 'deletionLines') =>
-  file.hunks.reduce((total, hunk) => total + hunk[lines], 0);
-
-const asChange = (file: FileDiffMetadata): GitFileChange => ({
-  path: file.name,
-  oldPath: file.prevName,
-  change: CHANGES[file.type],
-  added: sum(file, 'additionLines'),
-  removed: sum(file, 'deletionLines'),
-});
 
 const ScopeFiles: FC<ScopeFilesProps> = ({ ticketKey, scope, onOpen }) => {
   const diff = useWorkspaceDiff(ticketKey, scope);

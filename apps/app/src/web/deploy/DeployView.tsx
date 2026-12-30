@@ -447,7 +447,6 @@ const DispatchList: FC<DispatchListProps> = ({ dispatches, dispatching, running,
 type ConfirmProps = {
   repo: string;
   starting: boolean;
-  isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   selection: DeploySelection;
   count: number;
@@ -459,7 +458,6 @@ type ConfirmProps = {
 const ConfirmDeploy: FC<ConfirmProps> = ({
   repo,
   starting,
-  isOpen,
   onOpenChange,
   selection,
   count,
@@ -472,7 +470,7 @@ const ConfirmDeploy: FC<ConfirmProps> = ({
 
   return (
     <ConfirmDialog
-      isOpen={isOpen}
+      isOpen
       onOpenChange={onOpenChange}
       title={`Deploy ${LIST.format(tags)} to ${LIST.format(selection.envs)}?`}
       confirmLabel={`Start ${plural(count, 'workflow')}`}
@@ -742,7 +740,6 @@ const DeployForm: FC<{ options: DeployOptions }> = ({ options }) => {
       {confirming && plan && (
         <ConfirmDeploy
           repo={options.repo}
-          isOpen
           onOpenChange={setConfirming}
           selection={form.selection}
           count={plan.dispatches.length}

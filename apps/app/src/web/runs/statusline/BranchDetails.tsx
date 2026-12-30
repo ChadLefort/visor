@@ -1,4 +1,3 @@
-import type { FileDiffMetadata } from '@pierre/diffs';
 import { pathInVm } from '@visor/shared/vms/in-vm';
 import { errorText } from '@visor/ui/api';
 import {
@@ -11,6 +10,7 @@ import {
   GitBranch,
 } from 'lucide-react';
 
+import { FILE_CHANGES } from '~/web/diff/parse-patch';
 import { useWorkspaceDiff } from '~/web/diff/useWorkspaceDiff';
 
 import { DetailRow } from './StatusDetailRow';
@@ -25,14 +25,6 @@ const KINDS = [
 
 type ChangeKind = (typeof KINDS)[number]['kind'];
 
-const KIND_OF: Record<FileDiffMetadata['type'], ChangeKind> = {
-  new: 'added',
-  change: 'modified',
-  'rename-pure': 'renamed',
-  'rename-changed': 'renamed',
-  deleted: 'deleted',
-};
-
 const ChangeCounts = ({ diff }: { diff: ReturnType<typeof useWorkspaceDiff> }) => {
   if (diff.isPending) return <span className="status-muted">Checking…</span>;
 
@@ -45,7 +37,9 @@ const ChangeCounts = ({ diff }: { diff: ReturnType<typeof useWorkspaceDiff> }) =
   const counts = new Map<ChangeKind, number>([['untracked', snapshot.untracked.length]]);
 
   for (const file of files) {
-    counts.set(KIND_OF[file.type], (counts.get(KIND_OF[file.type]) ?? 0) + 1);
+    const kind = FILE_CHANGES[file.type];
+
+    counts.set(kind, (counts.get(kind) ?? 0) + 1);
   }
 
   const shown = KINDS.filter(({ kind }) => counts.get(kind));

@@ -1,17 +1,10 @@
 import type { FileDiffMetadata } from '@pierre/diffs';
-import type { GitStatus } from '@pierre/trees';
 import { FileTree, useFileTree } from '@pierre/trees/react';
 import { TREE_CSS } from '@visor/editor/tree/tree-css';
 import { useEffect, useRef } from 'react';
 import type { FC } from 'react';
 
-const STATUS: Record<FileDiffMetadata['type'], GitStatus> = {
-  new: 'added',
-  deleted: 'deleted',
-  change: 'modified',
-  'rename-pure': 'renamed',
-  'rename-changed': 'renamed',
-};
+import { FILE_CHANGES } from './parse-patch';
 
 type ChangedFileTreeProps = {
   files: FileDiffMetadata[];
@@ -33,7 +26,7 @@ export const ChangedFileTree: FC<ChangedFileTreeProps> = ({
 
   const { model } = useFileTree({
     paths: files.map((file) => file.name),
-    gitStatus: files.map((file) => ({ path: file.name, status: STATUS[file.type] })),
+    gitStatus: files.map((file) => ({ path: file.name, status: FILE_CHANGES[file.type] })),
     initialExpansion: 'open',
     initialSelectedPaths: [selected],
     flattenEmptyDirectories: true,
