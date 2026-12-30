@@ -186,8 +186,6 @@ struct PullRing: View {
     func updateNSView(_ view: Probe, context: Context) { view.allowElastic() }
 
     final class Probe: NSView {
-      private weak var scroll: NSScrollView?
-
       override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         allowElastic()
@@ -198,11 +196,7 @@ struct PullRing: View {
         allowElastic()
       }
 
-      func allowElastic() {
-        if scroll?.window == nil { scroll = scrollViewBehind() }
-
-        scroll?.verticalScrollElasticity = .allowed
-      }
+      func allowElastic() { scrollViewBehind()?.verticalScrollElasticity = .allowed }
     }
   }
 #endif

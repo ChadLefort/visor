@@ -52,49 +52,26 @@ struct FileViewer: View {
     case .document:
       if opened.url.pathExtension.lowercased() == "pdf" {
         PDFFileView(url: opened.url)
-      } else {
-        TextFileView(name: opened.file.name, url: opened.url)
-      }
-    }
-  }
-}
-
-private struct TextFileView: View {
-  let name: String
-  let url: URL
-  @State private var text: String?
-  @State private var read = false
-
-  var body: some View {
-    Group {
-      if let text {
+      } else if let text = Self.text(opened.url) {
         ScrollView([.vertical, .horizontal]) {
-          ShikiCodeText(text: text, path: name, fontSize: 14)
+          ShikiCodeText(text: text, path: opened.file.name, fontSize: 14)
             .textSelection(.enabled)
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollEdgeFades([.vertical, .horizontal])
-      } else if read {
-        QuickLookFile(url: url)
       } else {
-        Color.clear
+        QuickLookFile(url: opened.url)
       }
-    }
-    .task(id: url) {
-      text = await Self.text(url)
-      read = true
     }
   }
 
-  private nonisolated static func text(_ url: URL) async -> String? {
-    await Task.detached {
-      guard let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size <= 1_000_000,
-        let data = try? Data(contentsOf: url), !data.contains(0)
-      else { return nil }
+  private static func text(_ url: URL) -> String? {
+    guard let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size <= 1_000_000,
+      let data = try? Data(contentsOf: url), !data.contains(0)
+    else { return nil }
 
-      return String(data: data, encoding: .utf8)
-    }.value
+    return String(data: data, encoding: .utf8)
   }
 }
 
