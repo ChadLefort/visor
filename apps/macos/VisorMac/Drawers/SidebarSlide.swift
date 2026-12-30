@@ -36,6 +36,10 @@ final class SidebarSlide {
   @ObservationIgnored private var animatedToolbarViewers: [Weak<NSView>] = []
   @ObservationIgnored private var lastOpenWidth = CGFloat(SidebarLimits.shared.navigation.default)
   @ObservationIgnored var fold: (Double?) -> Void = { _ in }
+  @ObservationIgnored private var focused = false
+  @ObservationIgnored private var focusAwaitsLayout: (() -> Double)?
+  @ObservationIgnored private var focusTurn: UInt64 = 0
+  @ObservationIgnored private weak var hiddenBar: NSView?
 
   private var rail: CGFloat { SidebarPanel.railColumn }
 
@@ -87,6 +91,8 @@ final class SidebarSlide {
     if !isMoving, !columnOpen {
       applyStaticClosedMask()
     }
+
+    if focused { restFocus() }
   }
 
   func detach(from view: NSView) {
@@ -95,6 +101,8 @@ final class SidebarSlide {
     anchorView = nil
     displayHook?.removeFromSuperview()
     displayHook = nil
+    hiddenBar?.alphaValue = 1
+    hiddenBar?.isHidden = false
 
     removeObservers()
   }
@@ -102,6 +110,8 @@ final class SidebarSlide {
   func attachHost(_ view: NSView) {
     sidebarHost = view
     if !view.wantsLayer { view.wantsLayer = true }
+
+    if focused { restFocus() }
 
     if let sidebarWrapper, sidebarWrapper.alphaValue != 0 {
       sidebarWrapper.alphaValue = 0
@@ -138,6 +148,8 @@ final class SidebarSlide {
   }
 
   func checkLayoutPhase() {
+    startFocusSlide()
+
     switch phase {
     case .awaitingCollapseLayout, .awaitingExpandCleanup:
       handleDisplayPhase()
@@ -254,6 +266,8 @@ final class SidebarSlide {
   }
 
   private func handleDisplayPhase() {
+    startFocusSlide()
+
     guard let window = splitView?.window else { return }
 
     switch phase {
@@ -396,6 +410,96 @@ final class SidebarSlide {
     var transaction = Transaction(animation: nil)
     transaction.disablesAnimations = true
     withTransaction(transaction) { columnOpen = next }
+  }
+}
+
+// MARK: Focus
+
+extension SidebarSlide {
+  private static let focusSidebarKey = "focusSlide.sidebarX"
+  private static let focusBarKey = "focusSlide.bar"
+
+  private var titleBar: NSView? { splitView?.window.flatMap(WindowLights.bar) }
+  private var columnWidth: CGFloat { columnOpen ? lastOpenWidth : rail }
+
+  // oxlint-disable-next-line visor/comments -- the page is laid out once, at the width it ends on, and only its layers move, so a long chat never lays out again mid-slide
+  func focus(_ on: Bool, open: Bool, openWidth: CGFloat, still: Bool, travel: @escaping () -> Double) {
+    let page = pageOffset
+
+    sync(open: open, openWidth: openWidth)
+    focused = on
+    focusTurn &+= 1
+
+    guard !still, sidebarHost != nil, detailWrapper != nil, let window = splitView?.window else { return restFocus() }
+
+    focusAwaitsLayout = { page + travel() }
+
+    if !on, sidebarHost?.isHidden == true { placeSidebar(at: -columnWidth) }
+
+    sidebarHost?.isHidden = false
+    titleBar?.isHidden = false
+    scheduleDisplayHook(in: window)
+  }
+
+  private var pageOffset: CGFloat {
+    detailWrapper?.layer?.drawn(during: Self.detailAnimationKey).sublayerTransform.m41 ?? 0
+  }
+
+  private func startFocusSlide() {
+    guard let start = focusAwaitsLayout, let sidebarWrapper, let sidebar = sidebarHost?.layer else { return }
+    guard abs(sidebarWrapper.frame.width - (focused ? 0 : columnWidth)) < 2 else { return }
+
+    focusAwaitsLayout = nil
+
+    let turn = focusTurn
+    let sidebarFrom = sidebar.drawn(during: Self.focusSidebarKey).sublayerTransform.m41
+    let sidebarTo = focused ? -columnWidth : 0
+    let pages = [detailWrapper?.layer, PaneStore.shared.chrome ? PaneStore.shared.canvas?.layer : nil].compactMap(
+      \.self)
+
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    CATransaction.setCompletionBlock { [weak self] in
+      MainActor.assumeIsolated {
+        guard let self, self.focusTurn == turn else { return }
+
+        self.restFocus()
+      }
+    }
+
+    placeSidebar(at: sidebarTo)
+    sidebar.slide("sublayerTransform.translation.x", from: sidebarFrom, to: sidebarTo, key: Self.focusSidebarKey)
+    sidebarMask.slide("position.x", from: sidebarFrom, to: sidebarTo, key: Self.focusSidebarKey)
+
+    for page in pages {
+      page.slide("sublayerTransform.translation.x", from: start(), to: 0, key: Self.detailAnimationKey)
+    }
+
+    if let titleBar, let layer = titleBar.layer {
+      let from = CGFloat(layer.drawn(during: Self.focusBarKey).opacity)
+
+      titleBar.alphaValue = focused ? 0 : 1
+      layer.slide("opacity", from: from, to: titleBar.alphaValue, key: Self.focusBarKey)
+    }
+
+    CATransaction.commit()
+  }
+
+  private func restFocus() {
+    focusAwaitsLayout = nil
+    placeSidebar(at: focused ? -columnWidth : 0)
+    sidebarHost?.isHidden = focused
+    titleBar?.alphaValue = focused ? 0 : 1
+    titleBar?.isHidden = focused
+    hiddenBar = focused ? titleBar : nil
+  }
+
+  private func placeSidebar(at x: CGFloat) {
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    sidebarHost?.layer?.sublayerTransform = CATransform3DMakeTranslation(x, 0, 0)
+    sidebarMask.position.x = x
+    CATransaction.commit()
   }
 }
 
@@ -566,6 +670,8 @@ extension SidebarSlide {
     ) { [weak self] _ in
       MainActor.assumeIsolated {
         guard let self else { return }
+
+        if self.focused, self.focusAwaitsLayout == nil { self.restFocus() }
 
         if self.isMoving {
           self.sync(open: self.targetOpen, openWidth: self.lastOpenWidth)

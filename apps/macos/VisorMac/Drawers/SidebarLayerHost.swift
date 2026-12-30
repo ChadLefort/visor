@@ -45,14 +45,12 @@ struct SidebarLayerHost<Content: View>: NSViewRepresentable {
   let slide: SidebarSlide
   let openWidth: CGFloat
   let wingInteractive: Bool
-  let hidden: Bool
   @ViewBuilder let content: () -> Content
 
   func makeNSView(context: Context) -> SidebarLayerContainer<Content> {
     SidebarLayerContainer(
       slide: slide, rootView: HostedRoot(content: content(), environment: context.environment),
-      environment: context.environment, openWidth: openWidth, wingInteractive: wingInteractive,
-      hidden: hidden)
+      environment: context.environment, openWidth: openWidth, wingInteractive: wingInteractive)
   }
 
   func updateNSView(_ container: SidebarLayerContainer<Content>, context: Context) {
@@ -62,7 +60,7 @@ struct SidebarLayerHost<Content: View>: NSViewRepresentable {
     container.update(
       slide: slide,
       rootView: needsRoot ? HostedRoot(content: content(), environment: environment) : nil,
-      openWidth: openWidth, wingInteractive: wingInteractive, hidden: hidden)
+      openWidth: openWidth, wingInteractive: wingInteractive)
   }
 
   // oxlint-disable-next-line visor/comments -- without an answer AppKit adds up the constraints of every row for the sidebar's own size on every frame it scrolls
@@ -82,7 +80,7 @@ final class SidebarLayerContainer<Content: View>: NSView, WindowPart {
 
   fileprivate init(
     slide: SidebarSlide, rootView: HostedRoot<Content>, environment: EnvironmentValues,
-    openWidth: CGFloat, wingInteractive: Bool, hidden: Bool
+    openWidth: CGFloat, wingInteractive: Bool
   ) {
     self.slide = slide
     host = NSHostingView(rootView: rootView)
@@ -94,7 +92,6 @@ final class SidebarLayerContainer<Content: View>: NSView, WindowPart {
     wantsLayer = true
     clipsToBounds = false
     layerContentsRedrawPolicy = .never
-    isHidden = hidden
 
     host.wantsLayer = true
     host.layerContentsRedrawPolicy = .never
@@ -146,12 +143,10 @@ final class SidebarLayerContainer<Content: View>: NSView, WindowPart {
 
   fileprivate func update(
     slide: SidebarSlide, rootView: HostedRoot<Content>?,
-    openWidth: CGFloat, wingInteractive: Bool, hidden: Bool
+    openWidth: CGFloat, wingInteractive: Bool
   ) {
     self.slide = slide
     self.wingInteractive = wingInteractive
-
-    if isHidden != hidden { isHidden = hidden }
 
     if let rootView { host.rootView = rootView }
 

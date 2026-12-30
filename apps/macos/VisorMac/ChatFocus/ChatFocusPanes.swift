@@ -13,7 +13,6 @@ struct ChatFocusPanes: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .toolbar(keyboard.focusing ? .hidden : .automatic, for: .windowToolbar)
       .onChange(of: keyboard.focusing) { _, on in
         if on { maximize(store) } else { restore(store) }
       }

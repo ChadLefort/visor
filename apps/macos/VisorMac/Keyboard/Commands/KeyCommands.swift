@@ -201,11 +201,11 @@ struct KeyCommands {
           if let item = conversation { app.perform(.archive(item.key, !item.isArchived)) }
         }, enabled: conversation != nil)
     case "leader.go-rail":
-      KeyCommand(doing: .run { PaneFocus.focus(.rail) }, enabled: keyboard.columns != .detailOnly)
+      KeyCommand(doing: .run { PaneFocus.focus(.rail) }, enabled: !keyboard.focusing)
     case "leader.go-sidebar":
       KeyCommand(
         doing: .run { PaneFocus.focus(keyboard.sidebarShown ? .sidebar : .rail) },
-        enabled: keyboard.columns != .detailOnly)
+        enabled: !keyboard.focusing)
     case "leader.go-conversation": KeyCommand(doing: .run { PaneFocus.focus(.content) })
     case "leader.go-details": KeyCommand(doing: .run { PaneFocus.focus(.inspector) }, enabled: conversation != nil)
     case "nav.pane-left": KeyCommand(doing: .run { PaneFocus.step(-1) })

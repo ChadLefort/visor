@@ -3,8 +3,8 @@ import QuartzCore
 import SwiftUI
 
 extension View {
-  func windowChrome(sidebar: Bool) -> some View {
-    background { WindowChromeObserver(sidebar: sidebar) }
+  func windowChrome() -> some View {
+    background { WindowChromeObserver() }
   }
 
   func windowLightsClearance(forBack: Bool = false) -> some View {
@@ -30,6 +30,9 @@ enum WindowLights {
       window.standardWindowButton($0)
     }
   }
+
+  @MainActor
+  static func bar(in window: NSWindow) -> NSView? { buttons(in: window).first?.superview?.superview }
 
   @MainActor
   static func leadingToolbar(in window: NSWindow) -> LeadingToolbar? {
@@ -87,11 +90,10 @@ private struct WindowLightsClearance: ViewModifier {
   @Environment(\.paneModel) private var pane
   @Environment(AppModel.self) private var app
   @Environment(DrawerWidths.self) private var drawers
-  @Environment(Keyboard.self) private var keyboard
   @Environment(PaneStore.self) private var paneStore
 
   func body(content: Content) -> some View {
-    let needed = pane == nil && !drawers.slide.columnOpen && !keyboard.focusing
+    let needed = pane == nil && !drawers.slide.columnOpen
     let takes = needed && (forBack || !hasBackButton)
 
     content.padding(.leading, takes ? WindowLights.span : 0)
@@ -114,22 +116,19 @@ private struct WindowLightsClearance: ViewModifier {
 }
 
 private struct WindowChromeObserver: View {
-  let sidebar: Bool
   @Environment(DrawerWidths.self) private var drawers
 
   var body: some View {
-    WindowChrome(sidebar: sidebar, expanded: drawers.slide.columnOpen)
+    WindowChrome(expanded: drawers.slide.columnOpen)
   }
 }
 
 private struct WindowChrome: NSViewRepresentable {
-  let sidebar: Bool
   let expanded: Bool
 
   func makeNSView(context: Context) -> ChromeView { ChromeView() }
 
   func updateNSView(_ view: ChromeView, context: Context) {
-    view.sidebar = sidebar
     view.expanded = expanded
     view.apply()
     view.scheduleDisplaySync()
@@ -140,7 +139,6 @@ private final class ChromeView: NSView {
   // oxlint-disable-next-line visor/comments -- macOS standard window buttons sit 20 pt apart center-to-center
   private static let defaultStep: CGFloat = 20
 
-  var sidebar = true
   var expanded = true
   private var placing = false
   private var step: CGFloat = 0
@@ -207,7 +205,7 @@ private final class ChromeView: NSView {
   }
 
   @objc private func buttonFrameChanged(_ notification: Notification) {
-    guard !placing, sidebar, let window, !window.styleMask.contains(.fullScreen) else { return }
+    guard !placing, let window, !window.styleMask.contains(.fullScreen) else { return }
 
     if let bar = WindowLights.buttons(in: window).first?.superview, displayHook?.superview !== bar {
       attachHook(to: bar)
@@ -218,7 +216,7 @@ private final class ChromeView: NSView {
   }
 
   func scheduleDisplaySync() {
-    guard sidebar, let hook = displayHook else { return }
+    guard let hook = displayHook else { return }
 
     hook.needsLayout = true
     hook.needsDisplay = true
@@ -284,8 +282,6 @@ private final class ChromeView: NSView {
     for split in splits.allObjects where split.window === window { Self.hideSeams(of: split) }
 
     if window.styleMask.contains(.fullScreen) { return Self.clearSidebarBar(in: window) }
-
-    guard sidebar else { return }
 
     let buttons = WindowLights.buttons(in: window)
 

@@ -16,17 +16,12 @@ final class TranscriptRowHeights {
 final class TranscriptRowFrames {
   private typealias Key = TranscriptRowHeights.Key
 
-  private let widest: @MainActor (CGFloat) -> CGFloat
+  var widest: @MainActor (CGFloat) -> CGFloat = { $0 }
   private let kept: TranscriptRowHeights
   private(set) var frames: [CGRect] = []
   private(set) var height: CGFloat = 0
 
-  init(
-    kept: TranscriptRowHeights = TranscriptRowHeights(), widest: @escaping @MainActor (CGFloat) -> CGFloat = { $0 }
-  ) {
-    self.widest = widest
-    self.kept = kept
-  }
+  init(kept: TranscriptRowHeights = TranscriptRowHeights()) { self.kept = kept }
 
   private var estimate: CGFloat { kept.measured.count == 0 ? 96 : kept.measured.total / CGFloat(kept.measured.count) }
 

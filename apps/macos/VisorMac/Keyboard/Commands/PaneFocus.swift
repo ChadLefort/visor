@@ -123,7 +123,7 @@ enum PaneFocus {
 
     var order: [Pane] = []
 
-    if Keyboard.shared.columns != .detailOnly {
+    if !Keyboard.shared.focusing {
       order.append(.rail)
 
       if Keyboard.shared.sidebarShown { order.append(.sidebar) }

@@ -4,14 +4,13 @@ import VisorKit
 struct ConversationContents: View {
   @Bindable var visit: ConversationVisit
   let title: String
-  let subtitle: String
+  let place: String
   let links: Cached<TicketLinks>?
   let layout: DiffLayout
   let pane: PaneID?
   var composing: FocusState<Bool>.Binding
   let showChanges: () -> Void
   @Environment(\.accessibilityReduceMotion) private var still
-  @Environment(Keyboard.self) private var keyboard
 
   private var model: ConversationModel { visit.model }
   private var git: GitModel { visit.git }
@@ -37,9 +36,10 @@ struct ConversationContents: View {
     }
     .safeAreaBar(edge: .top, spacing: 0) {
       VStack(spacing: 0) {
-        if keyboard.focusing, !showsDiff { ChatFocusTitle(title: title, subtitle: subtitle) }
-
-        if !showsDiff { ConversationHeader(external: links?.value).vimControls(.runHeader) }
+        if !showsDiff {
+          ConversationHeader(external: links?.value) { ChatFocusTitle(title: title, place: place) }
+            .vimControls(.runHeader)
+        }
       }
     }
     .overlay(alignment: .topLeading) { ChecklistOverlay(visit: visit, composing: composing) }

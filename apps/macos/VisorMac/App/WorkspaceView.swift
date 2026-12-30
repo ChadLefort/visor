@@ -72,7 +72,6 @@ private struct Workspace: View {
   @State private var kept = KeptPages()
   @State private var narrow = false
   @State private var roomy = false
-  @Environment(\.accessibilityReduceMotion) private var still
 
   var body: some View {
     #if DEBUG
@@ -80,7 +79,7 @@ private struct Workspace: View {
     #endif
     NavigationSplitView(
       columnVisibility: Binding {
-        keyboard.columns
+        .all
       } set: {
         keyboard.show($0)
       }
@@ -100,12 +99,10 @@ private struct Workspace: View {
     .overlay(alignment: .topLeading) {
       SidebarLayerOverlay()
     }
-    // oxlint-disable-next-line visor/comments -- AppKit times the sidebar's slide itself, about 230 ms easing in and out, whatever animation SwiftUI passes
-    .animation(still ? nil : DeskMotion.panel, value: keyboard.columns)
     .followsDockedHistorySwipe()
     .paneOverlay()
     .environment(settings)
-    .windowChrome(sidebar: keyboard.columns != .detailOnly)
+    .windowChrome()
     .receivesExtensionPicks()
     .overlay { TodoComposer().mounted(at: .overlays) }
     .overlay { MarkdownFocusLayer().mounted(at: .overlays) }
@@ -246,7 +243,7 @@ private struct SidebarLayerOverlay: View {
     let shown = keyboard.sidebarShown
 
     SidebarLayerHost(
-      slide: slide, openWidth: openWidth, wingInteractive: shown, hidden: focusing
+      slide: slide, openWidth: openWidth, wingInteractive: shown
     ) {
       SidebarView().mounted(at: .sidebar)
     }
@@ -272,7 +269,6 @@ extension View {
 private struct WindowItems: ViewModifier {
   let app: AppModel
   @Environment(PaneStore.self) private var paneStore
-  @Environment(Keyboard.self) private var keyboard
   @Environment(\.toolbarRoomy) private var roomy
 
   func body(content: Content) -> some View {
@@ -288,19 +284,6 @@ private struct WindowItems: ViewModifier {
               let docked = paneStore.docked.navigation
               let place = docked.shown(among: app.tabs)
               let path = docked.paths[place] ?? []
-
-              if keyboard.columns == .detailOnly {
-                ToolbarItem(placement: .navigation) {
-                  Button("Show sidebar", systemImage: "sidebar.left") { keyboard.toggleSidebar() }
-                    .labelStyle(QuietIconLabel())
-                    .buttonStyle(QuietButtonStyle())
-                    .font(.desk(.title))
-                    .underPaneMap()
-                    .vimLandingDim(.toolbar)
-                    .hint("Show sidebar", action: "app.sidebar")
-                }
-                .sharedBackgroundVisibility(.hidden)
-              }
 
               if path.last != .settings, !paneStore.chrome {
                 // oxlint-disable-next-line visor/comments -- AppKit keeps the size it measured for an overflowed item, so one that shrinks would stay in the overflow menu after a resize
@@ -368,12 +351,11 @@ private struct WindowBackButton: ViewModifier {
 
 private struct TrailingWindowTools: View {
   @Environment(DrawerWidths.self) private var drawers
-  @Environment(Keyboard.self) private var keyboard
   @Environment(PaneStore.self) private var paneStore
 
   var body: some View {
     let showBell =
-      keyboard.focusing || !drawers.slide.columnOpen
+      !drawers.slide.columnOpen
       || paneStore.sidebar.place == .code || DiffSidebarStore.shared.current != nil
 
     HStack(spacing: 0) {

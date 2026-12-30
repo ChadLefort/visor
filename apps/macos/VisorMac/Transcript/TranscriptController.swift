@@ -53,12 +53,11 @@ final class TranscriptController: NSViewController, TranscriptScrolling {
     slideUntil: @escaping () -> CFTimeInterval
   ) {
     self.scroll = scroll
-    self.rows = TranscriptRowFrames(
-      kept: heights,
-      widest: { ReadingColumn.width(in: $0, widening: WindowLook.shared.readingWidth) })
+    self.rows = TranscriptRowFrames(kept: heights)
     self.pool = pool
     self.glide = TranscriptGlide(slideUntil: slideUntil)
     super.init(nibName: nil, bundle: nil)
+    setWidest()
     scroll.owner = self
 
     if !scroll.atLatest { scroll.atLatest = true }
@@ -109,10 +108,15 @@ final class TranscriptController: NSViewController, TranscriptScrolling {
     view = list
   }
 
+  private func setWidest() {
+    rows.widest = { [widening] in ReadingColumn.width(in: $0, widening: widening) }
+  }
+
   func widen(to next: Double) {
     guard next != widening else { return }
 
     widening = next
+    setWidest()
 
     for id in ids where pool.hasActive(id) { stale.insert(id) }
 

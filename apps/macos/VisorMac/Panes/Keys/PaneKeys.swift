@@ -168,7 +168,7 @@ enum PaneKeys {
       }
     }
 
-    if side == .left, Keyboard.shared.columns != .detailOnly, Keyboard.shared.preferences.vim {
+    if side == .left, !Keyboard.shared.focusing, Keyboard.shared.preferences.vim {
       return {
         store.canvas?.rememberKeys()
         PaneFocus.focus(Keyboard.shared.sidebarShown ? .sidebar : .rail, in: window)

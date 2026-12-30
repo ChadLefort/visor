@@ -64,6 +64,8 @@ final class DrawerWidths {
   @ObservationIgnored private(set) var slideHeldUntil: CFTimeInterval = 0
   private(set) var navigationShown: Double
   private(set) var detailsShown: Double
+  // oxlint-disable-next-line visor/comments -- how far the sidebar and details push the page off the window's middle, each kept while the other is on screen
+  @ObservationIgnored private var pageShift = (outside: 0.0, focused: 0.0)
   var window = Double.infinity {
     didSet { if oldValue != window { recompute() } }
   }
@@ -118,7 +120,11 @@ final class DrawerWidths {
     recompute()
   }
 
-  private func recompute() {
+  fileprivate func focusTravel(_ on: Bool) -> Double {
+    on ? pageShift.outside - pageShift.focused : pageShift.focused - pageShift.outside
+  }
+
+  fileprivate func recompute() {
     let nav: Double
     let det: Double
 
@@ -134,6 +140,12 @@ final class DrawerWidths {
 
     if nav != navigationShown { navigationShown = nav }
     if det != detailsShown { detailsShown = det }
+
+    if Keyboard.shared.focusing {
+      pageShift.focused = -detailsTaken / 2
+    } else {
+      pageShift.outside = ((folded ?? nav) - detailsTaken) / 2
+    }
   }
 }
 
@@ -158,10 +170,10 @@ private struct NavigationDrawer: ViewModifier {
     let focusing = Keyboard.shared.focusing
 
     content
-      .navigationSplitViewColumnWidth(slide.columnOpen ? shown : SidebarPanel.railColumn)
+      .navigationSplitViewColumnWidth(focusing ? 0 : slide.columnOpen ? shown : SidebarPanel.railColumn)
       .background { SidebarSlideAnchor(slide: slide) }
       .onAppear {
-        slide.sync(open: open, openWidth: shown)
+        slide.focus(focusing, open: open, openWidth: shown, still: true, travel: { 0 })
         slide.clearSplitAutosave()
         DispatchQueue.main.async { slide.clearSplitAutosave() }
       }
@@ -171,18 +183,25 @@ private struct NavigationDrawer: ViewModifier {
         slide.move(open: next, openWidth: drawers.navigationShown, still: still || Keyboard.shared.focusing)
       }
       .onChange(of: focusing) { _, next in
-        if next || slide.isMoving {
-          slide.sync(open: Keyboard.shared.sidebarShown, openWidth: drawers.navigationShown)
-        }
+        drawers.recompute()
+        slide.focus(
+          next, open: Keyboard.shared.sidebarShown, openWidth: drawers.navigationShown, still: still,
+          travel: { drawers.focusTravel(next) })
       }
   }
 }
 
 private struct SlidingDetailsDrawer<DrawerContent: View>: ViewModifier {
+  private struct Shown: Equatable {
+    let open: Bool
+    let focusing: Bool
+  }
+
   let isPresented: Bool
   let covering: Bool
   let drawerContent: () -> DrawerContent
   @Environment(DrawerWidths.self) private var drawers
+  @Environment(Keyboard.self) private var keyboard
   @Environment(\.accessibilityReduceMotion) private var still
   @State private var mounted: Bool
   @State private var reserved: Bool
@@ -262,11 +281,17 @@ private struct SlidingDetailsDrawer<DrawerContent: View>: ViewModifier {
         setReserved(isPresented)
         syncOpenCount(false)
       }
-      .onChange(of: isPresented) { _, next in
-        syncOpenCount(next)
-        drawers.holdSlide()
+      .onChange(of: Shown(open: isPresented, focusing: keyboard.focusing)) { last, next in
+        guard last.open != next.open else { return }
 
-        if next {
+        syncOpenCount(next.open)
+
+        if last.focusing == next.focusing { drawers.holdSlide() }
+
+        if next.open {
+          // oxlint-disable-next-line visor/comments -- leaving Focus slides the page to where it ends, so the drawer's room is taken from the start
+          if last.focusing { setReserved(true) }
+
           if !mounted {
             mounted = true
           } else {

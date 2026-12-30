@@ -1,10 +1,12 @@
 import SwiftUI
 import VisorKit
 
-struct ConversationHeader: View {
+struct ConversationHeader<FocusTitle: View>: View {
   @Environment(AppModel.self) private var app
   @Environment(ConversationModel.self) private var model
+  @Environment(Keyboard.self) private var keyboard
   let external: TicketLinks?
+  @ViewBuilder let focusTitle: () -> FocusTitle
 
   var body: some View {
     row.task(id: model.ticket?.updatedAt) { await planned?.load() }
@@ -18,30 +20,37 @@ struct ConversationHeader: View {
 
   private var hasPlanning: Bool { planned?.value.map { !$0.todos.isEmpty || !$0.events.isEmpty } ?? false }
 
+  private func hasLinks(_ ticket: Ticket) -> Bool {
+    (model.instance == nil && ticket.vmFolder != nil) || !ticket.pulls.isEmpty || !ticket.chatTickets.isEmpty
+      || hasPlanning || model.starting != nil
+      || (!ticket.isChat && (external?.jira.available != nil || ticket.source == "jira"))
+  }
+
   @ViewBuilder private var row: some View {
-    if let ticket = model.ticket {
-      let hasLinks =
-        (model.instance == nil && ticket.vmFolder != nil) || !ticket.pulls.isEmpty || !ticket.chatTickets.isEmpty
-        || hasPlanning || model.starting != nil
-        || (!ticket.isChat && (external?.jira.available != nil || ticket.source == "jira"))
-      let hasStages = ticket.kind.hasStages
+    let linked = model.ticket.flatMap { hasLinks($0) ? $0 : nil }
+    let staged = model.ticket.flatMap { $0.kind.hasStages ? $0 : nil }
 
-      if hasLinks || hasStages {
-        VStack(alignment: .leading, spacing: 0) {
-          HStack(spacing: Space.xs) {
-            connectedTab.layoutPriority(1)
-
-            if hasLinks { HeaderLinks(ticket: ticket, external: external, planning: planned?.value) }
+    if linked != nil || staged != nil || keyboard.focusing {
+      VStack(alignment: .leading, spacing: 0) {
+        HStack(spacing: Space.xs) {
+          if keyboard.focusing {
+            focusTitle().frame(maxWidth: .infinity, minHeight: HeaderLinks.height, alignment: .leading)
           }
 
-          if hasStages { StageBar(ticket: ticket).padding(.top, hasLinks ? Space.sm : 0) }
+          connectedTab.layoutPriority(1)
+
+          if let linked { HeaderLinks(ticket: linked, external: external, planning: planned?.value) }
         }
-        .readingColumn()
-        .padding(.top, Space.sm)
-        .padding(.bottom, Space.sm)
-      } else {
-        connectedTab.readingColumn()
+
+        if let staged {
+          StageBar(ticket: staged).padding(.top, linked != nil || keyboard.focusing ? Space.sm : 0)
+        }
       }
+      .readingColumn()
+      .padding(.top, Space.sm)
+      .padding(.bottom, Space.sm)
+    } else if model.ticket != nil {
+      connectedTab.readingColumn()
     }
   }
 
@@ -54,6 +63,7 @@ nonisolated private enum ChipFit: Equatable, Sendable {
   case full
   case short
   case dots
+  case plain
 }
 
 private struct HeaderLinks: View {
@@ -61,6 +71,7 @@ private struct HeaderLinks: View {
 
   @Environment(AppModel.self) private var app
   @Environment(ConversationModel.self) private var model
+  @Environment(Keyboard.self) private var keyboard
   @Environment(\.openURL) private var openURL
   let ticket: Ticket
   let external: TicketLinks?
@@ -71,19 +82,31 @@ private struct HeaderLinks: View {
 
   // oxlint-disable-next-line visor/comments -- a stack asks for its content's least width, where a ViewThatFits fits no choice and builds them all; an overlay asks the real width
   var body: some View {
-    Color.clear
-      .frame(height: Self.height)
-      .overlay(alignment: .trailing) {
-        ViewThatFits(in: .horizontal) {
-          chips(.full)
-          chips(.short)
-          chips(.dots)
-          ScrollView(.horizontal) { chips(.dots) }.scrollIndicators(.hidden).scrollEdgeFades(.horizontal)
-        }
-      }
+    row
       .animation(Motion.handover, value: ticket.vmFolder)
       .buttonStyle(.plain)
       .task(id: "\(ticket.key) \(jiraKeys) \(ticket.pulls.map(\.url)) \(ticket.updatedAt)") { await load() }
+  }
+
+  @ViewBuilder private var row: some View {
+    if keyboard.focusing {
+      ViewThatFits(in: .horizontal) {
+        chips(.plain)
+        ScrollView(.horizontal) { chips(.plain) }.scrollIndicators(.hidden).scrollEdgeFades(.horizontal)
+      }
+      .frame(height: Self.height)
+    } else {
+      Color.clear
+        .frame(height: Self.height)
+        .overlay(alignment: .trailing) {
+          ViewThatFits(in: .horizontal) {
+            chips(.full)
+            chips(.short)
+            chips(.dots)
+            ScrollView(.horizontal) { chips(.dots) }.scrollIndicators(.hidden).scrollEdgeFades(.horizontal)
+          }
+        }
+    }
   }
 
   private func chips(_ fit: ChipFit) -> some View {
@@ -113,18 +136,22 @@ private struct HeaderLinks: View {
           planningChip("calendar", event.title, fit: fit) { app.path.append(.calendar) }
         }
 
-        Button {
-          linking = true
-        } label: {
-          Label("Link", systemImage: "plus").labelStyle(HeaderChipLabelStyle())
-        }
-        .headerChip(open: linking)
-        .disabled(model.opener != nil)
-        .help("Link a ticket, pull request, todo or event")
-        .anchoredPopover(isPresented: $linking, arrowEdge: .bottom) { ChatLinkPicker().environment(model) }
+        if fit != .plain { linkButton }
       }
     }
     .fixedSize()
+  }
+
+  private var linkButton: some View {
+    Button {
+      linking = true
+    } label: {
+      Label("Link", systemImage: "plus").labelStyle(HeaderChipLabelStyle())
+    }
+    .headerChip(open: linking)
+    .disabled(model.opener != nil)
+    .help("Link a ticket, pull request, todo or event")
+    .anchoredPopover(isPresented: $linking, arrowEdge: .bottom) { ChatLinkPicker().environment(model) }
   }
 
   private func cell<Value>(_ query: Query<Value>) -> Cached<Value>? {
@@ -190,7 +217,7 @@ private struct HeaderLinks: View {
       open(pull)
     } label: {
       HeaderChipLabel(
-        mark: .github, title: fit == .dots ? pull.number.issueReference : Self.label(pull),
+        mark: .github, title: fit == .dots || fit == .plain ? pull.number.issueReference : Self.label(pull),
         status: detail.map { ($0.statusLabel, $0.stage) }, fit: fit)
     }
     .help(detail.map { "Open the pull request · \($0.statusLabel)" } ?? "Open the pull request")
@@ -289,7 +316,9 @@ private struct HeaderChipLabel: View {
       }
       .padding(.horizontal, 10)
 
-      if let status {
+      if let status, fit == .plain {
+        Circle().fill(Palette.stage(status.stage)).frame(width: 7, height: 7).padding(.trailing, 10)
+      } else if let status {
         Rectangle().fill(Palette.text.opacity(0.1)).frame(width: 1)
 
         HStack(spacing: 6) {
@@ -322,13 +351,26 @@ private struct HeaderChipLabelStyle: LabelStyle {
 }
 
 extension View {
-  func headerChip(open: Bool = false) -> some View {
-    let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+  func headerChip(open: Bool = false) -> some View { modifier(HeaderChip(open: open)) }
+}
 
-    return frame(height: HeaderLinks.height)
-      .clipShape(shape)
-      .controlGlass(in: shape, tint: open ? Palette.accent.opacity(0.3) : nil)
-      .contentShape(shape)
-      .fixedSize()
+private struct HeaderChip: ViewModifier {
+  let open: Bool
+  @Environment(Keyboard.self) private var keyboard
+  @State private var hovering = false
+
+  func body(content: Content) -> some View {
+    let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+    let sized = content.frame(height: HeaderLinks.height).clipShape(shape)
+
+    Group {
+      if keyboard.focusing {
+        sized.background(Palette.text.opacity(hovering || open ? 0.08 : 0), in: shape).onHover { hovering = $0 }
+      } else {
+        sized.controlGlass(in: shape, tint: open ? Palette.accent.opacity(0.3) : nil)
+      }
+    }
+    .contentShape(shape)
+    .fixedSize()
   }
 }

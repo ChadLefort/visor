@@ -56,7 +56,7 @@ private struct ConversationPage: View {
       let _ = HitchMeter.body("ConversationView")
     #endif
     ConversationContents(
-      visit: visit, title: summary, subtitle: subtitle, links: links, layout: layout, pane: paneModel?.id,
+      visit: visit, title: summary, place: focusPlace, links: links, layout: layout, pane: paneModel?.id,
       composing: $composing, showChanges: { open(.changes) }
     )
     .id(visit.id)
@@ -144,6 +144,11 @@ private struct ConversationPage: View {
       app.project(at: ticket.repository)?.name,
     ]
     .compactMap(\.self).joined(separator: " · ")
+  }
+
+  private var focusPlace: String {
+    [model.instance?.name, app.project(at: model.ticket?.repository)?.name].compactMap(\.self)
+      .joined(separator: " · ")
   }
 
   private var reviewSummary: String {
