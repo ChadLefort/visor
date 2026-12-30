@@ -368,7 +368,7 @@ test('@ suggests people, and Enter puts the chosen one in', async ({ page }) => 
   await value(page, 'Some notes @alan ');
 });
 
-test('with Vim on, Esc closes the @ list while the next letter is still searching', async ({
+test('with Vim on, Enter waits and Esc closes the @ list while the next letter is searching', async ({
   page,
 }) => {
   await page.evaluate('setVimMode(true)');
@@ -379,6 +379,8 @@ test('with Vim on, Esc closes the @ list while the next letter is still searchin
   await page.evaluate('holdMentions()');
   await page.keyboard.type('l');
   await expect(page.locator('.mention-option')).toHaveText(['Ada', 'Alan']);
+  await page.keyboard.press('Enter');
+  await value(page, 'Some notes @al');
   await page.keyboard.press('Escape');
   await expect(page.locator('.mention-option')).toHaveCount(0);
   await expect(page.locator('.markdown-editor')).toHaveAttribute('data-vim', 'insert');

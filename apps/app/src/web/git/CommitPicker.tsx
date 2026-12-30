@@ -111,7 +111,7 @@ export const CommitPicker: FC<CommitPickerProps> = ({
             <ListBoxLoadMoreItem
               onLoadMore={
                 commits.hasNextPage && (!found || unread)
-                  ? () => void commits.fetchNextPage()
+                  ? () => void commits.fetchNextPage({ cancelRefetch: false })
                   : undefined
               }
               isLoading={commits.isFetchingNextPage}

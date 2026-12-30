@@ -164,7 +164,7 @@ const findMention = (view: EditorView, show: (mention: Mention | undefined) => v
 
 const useMentions = (mentions: MarkdownEditorProps['mentions'], editor: EditorText) => {
   const [mention, setMention] = useState<Mention>();
-  const [active, setActive] = useState(0);
+  const [moved, setActive] = useState(0);
   const listId = useId();
 
   const suggestions = useQuery({
@@ -176,6 +176,7 @@ const useMentions = (mentions: MarkdownEditorProps['mentions'], editor: EditorTe
   });
 
   const choices = mention ? (suggestions.data ?? []) : [];
+  const active = Math.min(moved, Math.max(0, choices.length - 1));
 
   const trackMention = (view: EditorView, typing: boolean) => {
     if (!mentions) return;
@@ -194,7 +195,7 @@ const useMentions = (mentions: MarkdownEditorProps['mentions'], editor: EditorTe
   };
 
   const choose = (choice: MentionSuggestion) => {
-    if (!mention) return;
+    if (!mention || suggestions.isPlaceholderData) return;
 
     const inserted = `${choice.markdown} `;
     const caret = mention.start + inserted.length;

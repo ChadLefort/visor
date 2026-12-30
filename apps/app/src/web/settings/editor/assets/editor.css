@@ -50,10 +50,6 @@
   flex-basis: 100%;
 }
 
-.settings-language input {
-  width: 6em;
-}
-
 .settings-vim-mapping {
   display: flex;
   flex-wrap: wrap;
