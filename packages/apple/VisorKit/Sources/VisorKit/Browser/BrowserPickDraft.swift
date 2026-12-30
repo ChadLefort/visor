@@ -129,15 +129,11 @@ public enum ExtensionReceiverPolicy {
 }
 
 extension VisorClient {
-  public func registerReceiver(_ receiver: UUID, open key: String?) async throws {
-    try await send(
-      "/api/browser-extension/receiver/register",
-      ReceiverRegistration(id: receiver.uuidString.lowercased(), key: key))
-  }
-
-  public func receiveCaptures(receiver: UUID) async throws -> [Result<ExtensionCapture, CaptureRefusal>] {
+  public func receiveCaptures(
+    _ receiver: UUID, open: String?
+  ) async throws -> [Result<ExtensionCapture, CaptureRefusal>] {
     let inbox: Inbox = try await post(
-      "/api/browser-extension/receiver/poll", ReceiverID(receiverId: receiver.uuidString.lowercased()))
+      "/api/browser-extension/receiver/poll", Receiver(id: receiver.uuidString.lowercased(), key: open))
 
     return inbox.captures.map { raw in
       guard
@@ -169,7 +165,7 @@ public struct CaptureRefusal: Error, Sendable {
   public let id: String?
 }
 
-nonisolated private struct ReceiverRegistration: Encodable {
+nonisolated private struct Receiver: Encodable {
   let id: String
   let key: String?
 

@@ -109,15 +109,9 @@ private struct ExtensionReceiver: ViewModifier {
   }
 
   private func receive(_ client: VisorClient) async {
-    var registered = false
-
     while !Task.isCancelled {
       do {
-        if !registered { try await client.registerReceiver(receiver, open: open) }
-
-        registered = true
-
-        for capture in try await client.receiveCaptures(receiver: receiver) {
+        for capture in try await client.receiveCaptures(receiver, open: open) {
           switch capture {
           case .success(let capture):
             let refusal = PendingPicks.shared.accept(capture)
@@ -129,9 +123,7 @@ private struct ExtensionReceiver: ViewModifier {
             }
           }
         }
-      } catch {
-        registered = false
-      }
+      } catch {}
 
       do { try await Task.sleep(for: ExtensionReceiverPolicy.poll) } catch { return }
     }
