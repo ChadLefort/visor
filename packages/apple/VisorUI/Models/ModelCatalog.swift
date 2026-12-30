@@ -5,19 +5,16 @@ import VisorKit
 @Observable
 final class ModelCatalog {
   private struct Snapshot {
-    let models: [ModelOption]
-    let hidden: [ModelOption]
-    let defaultModel: ModelOption?
-    let favorites: Set<ModelReference>
-    let runnable: Set<String>?
+    let choice: ModelChoice?
     let usage: [ProviderUsage]?
   }
 
-  private(set) var models: [ModelOption] = []
-  private(set) var hidden: [ModelOption] = []
-  private(set) var defaultModel: ModelOption?
-  private(set) var favorites: Set<ModelReference> = []
-  private(set) var runnable: Set<String>?
+  private var choice: ModelChoice?
+  var models: [ModelOption] { choice?.models ?? [] }
+  var hidden: [ModelOption] { choice?.hidden ?? [] }
+  var defaultModel: ModelOption? { choice?.defaultModel }
+  var favorites: Set<ModelReference> { choice?.favorites ?? [] }
+  var runnable: Set<String>? { choice?.runnable }
   private(set) var problem: String?
   var signedOut: Bool { runnable?.isEmpty == true }
   var whyEmpty: String {
@@ -33,46 +30,22 @@ final class ModelCatalog {
   @ObservationIgnored private var cache: [URL: Snapshot] = [:]
 
   func attach(_ client: VisorClient?) {
-    if let previous = self.client, previous.server.origin != client?.server.origin,
-      !models.isEmpty || usage.value != nil
-    {
-      cache[previous.server.origin] = Snapshot(
-        models: models, hidden: hidden, defaultModel: defaultModel, favorites: favorites,
-        runnable: runnable, usage: usage.value)
+    if let previous = self.client, previous.server.origin != client?.server.origin {
+      cache[previous.server.origin] = Snapshot(choice: choice, usage: usage.value)
     }
 
     self.client = client
     problem = nil
     loading = false
 
-    guard let client else {
-      cache = [:]
-      models = []
-      hidden = []
-      defaultModel = nil
-      favorites = []
-      runnable = nil
-      usage = Resource()
+    if client == nil { cache = [:] }
 
-      return
-    }
+    let kept = client.flatMap { cache[$0.server.origin] }
 
-    if let cached = cache[client.server.origin] {
-      models = cached.models
-      hidden = cached.hidden
-      defaultModel = cached.defaultModel
-      favorites = cached.favorites
-      runnable = cached.runnable
-      usage = Resource()
-      if let cachedUsage = cached.usage { usage.set(cachedUsage) }
-    } else {
-      models = []
-      hidden = []
-      defaultModel = nil
-      favorites = []
-      runnable = nil
-      usage = Resource()
-    }
+    choice = kept?.choice
+    usage = Resource()
+
+    if let known = kept?.usage { usage.set(known) }
   }
 
   func load() async {
@@ -82,32 +55,22 @@ final class ModelCatalog {
 
     defer { if self.client === client { loading = false } }
 
-    let choice: ModelChoice
-
     do {
-      choice = try await ModelChoice.load(client)
+      let loaded = try await ModelChoice.load(client)
+
       guard self.client === client else { return }
 
+      choice = loaded
       problem = nil
     } catch let error as DecodingError {
       if self.client === client {
         problem = "This version of the app can't read Visor's models (\(error.summary))."
       }
-
-      return
     } catch {
       if self.client === client {
         problem = "Couldn't load models: \(error.localizedDescription)"
       }
-
-      return
     }
-
-    models = choice.models
-    hidden = choice.hidden
-    defaultModel = choice.defaultModel
-    favorites = Set(choice.favorites)
-    runnable = choice.runnable
   }
 
   func option(for reference: ModelReference?) -> ModelOption? {
@@ -122,14 +85,14 @@ final class ModelCatalog {
     let reference = ModelReference(model)
     let before = favorites
 
-    if favorite { favorites.insert(reference) } else { favorites.remove(reference) }
+    if favorite { choice?.favorites.insert(reference) } else { choice?.favorites.remove(reference) }
 
     do {
-      let next = Set(try await client.favor(reference, favorite))
+      let next = try await client.favor(reference, favorite)
 
-      if self.client === client { favorites = next }
+      if self.client === client { choice?.favorites = next }
     } catch {
-      if self.client === client { favorites = before }
+      if self.client === client { choice?.favorites = before }
 
       throw error
     }

@@ -61,40 +61,63 @@ struct StaleReadings: View {
   }
 }
 
-struct NoSystems: View {
+struct BeszelEmpty: View {
   @Environment(\.openURL) private var openURL
-  let overview: ServersOverview
+  let symbol: String
+  let subject: String
+  let none: String
+  let connected: Bool
+  let error: String?
+  let url: String?
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var connecting = false
+
+  init(_ overview: ServersOverview) {
+    symbol = "server.rack"
+    subject = "systems"
+    none = "Beszel is connected but has no systems. Add an agent in Beszel and it shows here."
+    connected = overview.connected
+    error = overview.error
+    url = overview.url
+  }
+
+  init(_ fleet: ContainersOverview) {
+    symbol = "shippingbox"
+    subject = "containers"
+    none = "Beszel reports no containers across your systems right now."
+    connected = fleet.connected
+    error = fleet.error
+    url = fleet.url
+  }
 
   var body: some View {
     states.connectsBeszel($connecting)
   }
 
   @ViewBuilder private var states: some View {
-    if let error = overview.error {
+    if let error {
       ContentUnavailableView {
-        Label("Visor can't read Beszel", systemImage: "server.rack")
+        Label("Visor can't read Beszel", systemImage: symbol)
       } description: {
         Text(error)
       } actions: {
         BeszelButton(title: "Check Beszel", connecting: $connecting)
       }
-    } else if !overview.connected {
+    } else if !connected {
       ContentUnavailableView {
-        Label("Connect Beszel", systemImage: "server.rack")
+        Label("Connect Beszel", systemImage: symbol)
       } description: {
-        Text("Add your Beszel hub and an API token, and its systems show here.")
+        Text("Add your Beszel hub and an API token, and its \(subject) show here.")
       } actions: {
         BeszelButton(title: "Connect Beszel", connecting: $connecting)
       }
     } else {
       ContentUnavailableView {
-        Label("No systems yet", systemImage: "server.rack")
+        Label("No \(subject) yet", systemImage: symbol)
       } description: {
-        Text("Beszel is connected but has no systems. Add an agent in Beszel and it shows here.")
+        Text(none)
       } actions: {
-        if let url = overview.url.flatMap(URL.init(string:)) {
+        if let url = url.flatMap(URL.init(string:)) {
           Button("Open Beszel", systemImage: "safari") { openURL(url) }
             .serversButton()
         }
@@ -128,48 +151,6 @@ extension View {
     #else
       sheet(isPresented: connecting) { ConnectorSheet(connector: .beszel) }
     #endif
-  }
-}
-
-struct NoContainers: View {
-  @Environment(\.openURL) private var openURL
-  let fleet: ContainersOverview
-  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
-  @State private var connecting = false
-
-  var body: some View {
-    states.connectsBeszel($connecting)
-  }
-
-  @ViewBuilder private var states: some View {
-    if let error = fleet.error {
-      ContentUnavailableView {
-        Label("Visor can't read Beszel", systemImage: "shippingbox")
-      } description: {
-        Text(error)
-      } actions: {
-        BeszelButton(title: "Check Beszel", connecting: $connecting)
-      }
-    } else if !fleet.connected {
-      ContentUnavailableView {
-        Label("Connect Beszel", systemImage: "shippingbox")
-      } description: {
-        Text("Add your Beszel hub and an API token, and its containers show here.")
-      } actions: {
-        BeszelButton(title: "Connect Beszel", connecting: $connecting)
-      }
-    } else {
-      ContentUnavailableView {
-        Label("No containers yet", systemImage: "shippingbox")
-      } description: {
-        Text("Beszel reports no containers across your systems right now.")
-      } actions: {
-        if let url = fleet.url.flatMap(URL.init(string:)) {
-          Button("Open Beszel", systemImage: "safari") { openURL(url) }
-            .serversButton()
-        }
-      }
-    }
   }
 }
 

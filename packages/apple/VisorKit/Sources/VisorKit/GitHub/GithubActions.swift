@@ -126,3 +126,9 @@ public enum GithubPullStatusAction: String, Sendable, Identifiable {
     }
   }
 }
+
+extension GithubPull {
+  public var statusActions: [GithubPullStatusAction] {
+    GithubPullStatusAction.offered(state: state, draft: draft, editable: editable == true)
+  }
+}

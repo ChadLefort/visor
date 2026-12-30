@@ -76,11 +76,11 @@ struct ServersView: View {
         ResourceStatus(resource: vms, failure: "Can't read the VMs", ghosted: true)
       }
     }
-    .task(id: feed.range) { await feed.followSystems(app) }
+    .task(id: feed.range) { await feed.systems(app).watch() }
     .task(id: mode) {
       switch mode {
       case .systems: break
-      case .containers: await feed.followFleet(app)
+      case .containers: await feed.fleet(app).watch()
       case .vms: await vms.watch()
       }
     }
@@ -134,7 +134,7 @@ struct ServersView: View {
   @ViewBuilder
   private func fleetContent(_ fleet: ContainersOverview) -> some View {
     if fleet.containers.isEmpty {
-      NoContainers(fleet: fleet).listRowBackground(Color.clear)
+      BeszelEmpty(fleet).listRowBackground(Color.clear)
     } else {
       if let error = fleet.error {
         Section { StaleReadings(error: error, retry: refresh) }.listRowBackground(Palette.panel)
@@ -171,7 +171,7 @@ struct ServersView: View {
   @ViewBuilder
   private func overviewContent(_ overview: ServersOverview) -> some View {
     if overview.systems.isEmpty {
-      NoSystems(overview: overview).listRowBackground(Color.clear)
+      BeszelEmpty(overview).listRowBackground(Color.clear)
     } else {
       if let error = overview.error {
         Section { StaleReadings(error: error, retry: refresh) }.listRowBackground(Palette.panel)
@@ -209,8 +209,8 @@ struct ServersView: View {
 
   private func refresh() async {
     switch mode {
-    case .systems: await feed.loadSystems(app)
-    case .containers: await feed.loadFleet(app)
+    case .systems: await feed.systems(app).refresh()
+    case .containers: await feed.fleet(app).refresh()
     case .vms: await vms.refresh()
     }
   }

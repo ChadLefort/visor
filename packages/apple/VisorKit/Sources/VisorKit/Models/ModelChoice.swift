@@ -4,7 +4,7 @@ public struct ModelChoice: Sendable {
   public let models: [ModelOption]
   public let hidden: [ModelOption]
   public let defaultModel: ModelOption?
-  public let favorites: [ModelReference]
+  public var favorites: Set<ModelReference>
   public let runnable: Set<String>?
 
   public static func load(_ client: VisorClient) async throws -> ModelChoice {
@@ -23,7 +23,7 @@ public struct ModelChoice: Sendable {
         $0.provider == settings?[SettingKey.provider.rawValue]?.string
           && $0.id == settings?[SettingKey.model.rawValue]?.string
       } ?? models.first,
-      favorites: (catalog.preferences?.favorites ?? []).compactMap(ModelReference.init(rawValue:)),
+      favorites: Set((catalog.preferences?.favorites ?? []).compactMap(ModelReference.init(rawValue:))),
       runnable: catalog.runnable)
   }
 
@@ -40,15 +40,16 @@ public struct ModelChoice: Sendable {
 }
 
 extension VisorClient {
-  public func favor(_ model: ModelReference, _ favorite: Bool) async throws -> [ModelReference] {
+  public func favor(_ model: ModelReference, _ favorite: Bool) async throws -> Set<ModelReference> {
     nonisolated struct Favorites: Decodable { let favorites: [String] }
 
     let change: [String: JSONValue] = [
       "provider": .string(model.provider), "modelId": .string(model.modelId), "favorite": .bool(favorite),
     ]
 
-    return try await post("/api/model-favorites", change, as: Favorites.self).favorites
-      .compactMap(ModelReference.init(rawValue:))
+    return Set(
+      try await post("/api/model-favorites", change, as: Favorites.self).favorites
+        .compactMap(ModelReference.init(rawValue:)))
   }
 }
 

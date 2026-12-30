@@ -60,15 +60,15 @@ private struct ServersBoard: View {
     .onAppear { if chosen != nil { mode = .systems } }
     .containerInspector($inspected)
     .pageTitle("Servers")
-    .task(id: feed.range) { await feed.followSystems(app, in: window) }
+    .task(id: feed.range) { await feed.systems(app).watch(seen: window.seen) }
     .onChange(of: feed.range) { detailRange = feed.range }
-    .task(id: mode) { if mode == .containers { await feed.followFleet(app, in: window) } }
+    .task(id: mode) { if mode == .containers { await feed.fleet(app).watch(seen: window.seen) } }
   }
 
   @ViewBuilder private var systems: some View {
     if let overview = feed.overview(app) {
       if overview.systems.isEmpty {
-        NoSystems(overview: overview)
+        BeszelEmpty(overview)
       } else {
         GeometryReader { space in
           let width = space.size.width
@@ -126,10 +126,10 @@ private struct ServersBoard: View {
   @ViewBuilder private var containers: some View {
     if let fleet = feed.fleet(app).value {
       if fleet.containers.isEmpty {
-        NoContainers(fleet: fleet)
+        BeszelEmpty(fleet)
       } else {
         ContainerTable(
-          fleet: fleet, retry: { await feed.loadFleet(app) }, inspect: { inspected = $0 },
+          fleet: fleet, retry: { await feed.fleet(app).refresh() }, inspect: { inspected = $0 },
           openHost: { host in
             chosen = host
             mode = .systems
@@ -336,10 +336,10 @@ private struct SystemsGrid: View {
   @State private var width: CGFloat = 0
 
   var body: some View {
-    PageScroll(refresh: { await feed.loadSystems(app) }) {
+    PageScroll(refresh: { await feed.systems(app).refresh() }) {
       VStack(alignment: .leading, spacing: Space.md) {
         if let error = overview.error {
-          StaleReadings(error: error) { await feed.loadSystems(app) }.padding(Space.md).panel()
+          StaleReadings(error: error) { await feed.systems(app).refresh() }.padding(Space.md).panel()
         }
 
         ForEach(overview.notices ?? []) { notice in

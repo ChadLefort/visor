@@ -216,57 +216,39 @@ struct ServerDetailCharts: View {
     let networkTop = ServerText.niceBytes(max(series.recv.max() ?? 0, series.sent.max() ?? 0))
     let diskTop = ServerText.niceBytes(max(series.read.max() ?? 0, series.write.max() ?? 0))
 
-    Section {
-      ServerLineChart(
-        title: "CPU",
-        now: ServerText.percent(detail.system.cpu),
-        timestamps: series.at,
-        series: [ServerChartSeries(name: "CPU", color: ServerState.seriesFirst, values: series.cpu)],
-        ceiling: 100,
-        shortRange: shortRange,
-        format: ServerText.percent)
-    }
-    .listRowBackground(Palette.panel)
+    ServerChartSection(
+      title: "CPU",
+      now: ServerText.percent(detail.system.cpu),
+      timestamps: series.at,
+      series: [("CPU", series.cpu)],
+      ceiling: 100,
+      shortRange: shortRange,
+      format: ServerText.percent)
 
-    Section {
-      ServerLineChart(
-        title: "Memory",
-        now: detail.system.memory.map(ServerText.usage),
-        timestamps: series.at,
-        series: [ServerChartSeries(name: "Memory", color: ServerState.seriesFirst, values: series.memory)],
-        ceiling: memoryTop,
-        shortRange: shortRange,
-        format: ServerText.bytes)
-    }
-    .listRowBackground(Palette.panel)
+    ServerChartSection(
+      title: "Memory",
+      now: detail.system.memory.map(ServerText.usage),
+      timestamps: series.at,
+      series: [("Memory", series.memory)],
+      ceiling: memoryTop,
+      shortRange: shortRange,
+      format: ServerText.bytes)
 
-    Section {
-      ServerLineChart(
-        title: "Network",
-        timestamps: series.at,
-        series: [
-          ServerChartSeries(name: "Received", color: ServerState.seriesFirst, values: series.recv),
-          ServerChartSeries(name: "Sent", color: ServerState.seriesSecond, values: series.sent),
-        ],
-        ceiling: networkTop,
-        shortRange: shortRange,
-        format: ServerText.rate)
-    }
-    .listRowBackground(Palette.panel)
+    ServerChartSection(
+      title: "Network",
+      timestamps: series.at,
+      series: [("Received", series.recv), ("Sent", series.sent)],
+      ceiling: networkTop,
+      shortRange: shortRange,
+      format: ServerText.rate)
 
-    Section {
-      ServerLineChart(
-        title: "Disk I/O",
-        timestamps: series.at,
-        series: [
-          ServerChartSeries(name: "Read", color: ServerState.seriesFirst, values: series.read),
-          ServerChartSeries(name: "Write", color: ServerState.seriesSecond, values: series.write),
-        ],
-        ceiling: diskTop,
-        shortRange: shortRange,
-        format: ServerText.rate)
-    }
-    .listRowBackground(Palette.panel)
+    ServerChartSection(
+      title: "Disk I/O",
+      timestamps: series.at,
+      series: [("Read", series.read), ("Write", series.write)],
+      ceiling: diskTop,
+      shortRange: shortRange,
+      format: ServerText.rate)
 
     extraCharts(series: series, shortRange: shortRange)
   }
@@ -277,51 +259,60 @@ struct ServerDetailCharts: View {
       system: detail.system, values: series.temperature, timestamps: series.at, shortRange: shortRange)
 
     if let gpu = series.gpu, !gpu.isEmpty {
-      Section {
-        ServerLineChart(
-          title: "GPU",
-          now: ServerText.percent(detail.system.gpus?.first?.usage ?? gpu.last ?? 0),
-          timestamps: series.at,
-          series: [ServerChartSeries(name: "GPU", color: ServerState.seriesFirst, values: gpu)],
-          ceiling: 100,
-          shortRange: shortRange,
-          format: ServerText.percent)
-      }
-      .listRowBackground(Palette.panel)
+      ServerChartSection(
+        title: "GPU",
+        now: ServerText.percent(detail.system.gpus?.first?.usage ?? gpu.last ?? 0),
+        timestamps: series.at,
+        series: [("GPU", gpu)],
+        ceiling: 100,
+        shortRange: shortRange,
+        format: ServerText.percent)
     }
 
     if let history = detail.containerSeries, !history.at.isEmpty, !history.items.isEmpty {
-      let palette = ServerState.seriesColors
-      let cpuPeak = max(10, history.items.flatMap(\.cpu).max() ?? 0)
-      let cpuTop: Double =
-        cpuPeak <= 10 ? 10 : cpuPeak <= 25 ? 25 : cpuPeak <= 50 ? 50 : ceil(cpuPeak / 20) * 20
-      let memTop = ServerText.niceBytes(history.items.flatMap(\.memory).max() ?? 0)
+      ServerChartSection(
+        title: "CPU by container",
+        timestamps: history.at,
+        series: history.items.map { ($0.name, $0.cpu) },
+        ceiling: ServerText.containerCPUCeiling(history.items.flatMap(\.cpu)),
+        shortRange: shortRange,
+        format: ServerText.percent)
 
-      Section {
-        ServerLineChart(
-          title: "CPU by container",
-          timestamps: history.at,
-          series: history.items.enumerated().map { index, item in
-            ServerChartSeries(name: item.name, color: palette[index % palette.count], values: item.cpu)
-          },
-          ceiling: cpuTop,
-          shortRange: shortRange,
-          format: ServerText.percent)
-      }
-      .listRowBackground(Palette.panel)
-
-      Section {
-        ServerLineChart(
-          title: "Memory by container",
-          timestamps: history.at,
-          series: history.items.enumerated().map { index, item in
-            ServerChartSeries(name: item.name, color: palette[index % palette.count], values: item.memory)
-          },
-          ceiling: memTop,
-          shortRange: shortRange,
-          format: ServerText.bytes)
-      }
-      .listRowBackground(Palette.panel)
+      ServerChartSection(
+        title: "Memory by container",
+        timestamps: history.at,
+        series: history.items.map { ($0.name, $0.memory) },
+        ceiling: ServerText.niceBytes(history.items.flatMap(\.memory).max() ?? 0),
+        shortRange: shortRange,
+        format: ServerText.bytes)
     }
+  }
+}
+
+struct ServerChartSection: View {
+  let title: String
+  var now: String?
+  let timestamps: [Double]
+  let series: [(name: String, values: [Double])]
+  let ceiling: Double
+  let shortRange: Bool
+  let format: (Double) -> String
+
+  var body: some View {
+    let colors = ServerState.seriesColors
+
+    Section {
+      ServerLineChart(
+        title: title,
+        now: now,
+        timestamps: timestamps,
+        series: series.enumerated().map { index, line in
+          ServerChartSeries(name: line.name, color: colors[index % colors.count], values: line.values)
+        },
+        ceiling: ceiling,
+        shortRange: shortRange,
+        format: format)
+    }
+    .listRowBackground(Palette.panel)
   }
 }

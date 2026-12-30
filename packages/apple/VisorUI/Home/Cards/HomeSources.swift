@@ -10,18 +10,19 @@ final class HomeSources {
     fileprivate let forecasts: Bool
   }
 
-  private var saved: [HomeCard]?
-  @ObservationIgnored private var savedLanded = false
-  private var savedCorner: HomeUsageCorner?
-  @ObservationIgnored private var cornerLanded = false
+  private struct Held<Value> {
+    let value: Value
+    var landed = false
+  }
+
+  private var heldCards: Held<[HomeCard]>?
+  private var heldCorner: Held<HomeUsageCorner>?
   private var queries: QueryStore?
 
   func attach(_ queries: QueryStore) {
     if queries !== self.queries {
-      saved = nil
-      savedLanded = false
-      savedCorner = nil
-      cornerLanded = false
+      heldCards = nil
+      heldCorner = nil
     }
 
     self.queries = queries
@@ -39,53 +40,41 @@ final class HomeSources {
       calendars: queries?[CalendarService.calendars].value?.calendars ?? [], now: now)
   }
 
-  func cards(_ dashboard: Dashboard?) -> [HomeCard] { saved ?? HomeCard.cards(dashboard?.home?.cards) }
+  func cards(_ dashboard: Dashboard?) -> [HomeCard] { heldCards?.value ?? HomeCard.cards(dashboard?.home?.cards) }
 
   func dashboardArrived() {
-    if savedLanded { saved = nil }
-    if cornerLanded { savedCorner = nil }
+    if heldCards?.landed == true { heldCards = nil }
+    if heldCorner?.landed == true { heldCorner = nil }
   }
 
   func usageCorner(_ dashboard: Dashboard?) -> HomeUsageCorner {
-    savedCorner ?? HomeUsageCorner(saved: dashboard?.home?.usage)
+    heldCorner?.value ?? HomeUsageCorner(saved: dashboard?.home?.usage)
   }
 
   func save(_ corner: HomeUsageCorner) async throws {
-    guard queries != nil else { return }
-
-    savedCorner = corner
-    cornerLanded = false
-
-    do {
-      try await write(.homeUsage, corner == .standard ? nil : .string(corner.rawValue))
-      cornerLanded = true
-    } catch {
-      savedCorner = nil
-
-      throw error
-    }
+    try await save(\.heldCorner, corner, .homeUsage, corner == .standard ? nil : .string(corner.rawValue))
   }
 
   func save(_ cards: [HomeCard]?) async throws {
-    guard queries != nil else { return }
+    try await save(
+      \.heldCards, cards ?? HomeCard.defaults, .homeCards, cards.map { .array($0.map(\.json)) })
+  }
 
-    saved = cards ?? HomeCard.defaults
-    savedLanded = false
+  private func save<Value>(
+    _ held: ReferenceWritableKeyPath<HomeSources, Held<Value>?>, _ value: Value, _ key: SettingKey, _ json: JSONValue?
+  ) async throws {
+    guard let queries else { return }
+
+    self[keyPath: held] = Held(value: value)
 
     do {
-      try await write(.homeCards, cards.map { .array($0.map(\.json)) })
-      savedLanded = true
+      _ = try await queries.mutate(SettingsService.change([key.rawValue: json]))
+      self[keyPath: held]?.landed = true
     } catch {
-      saved = nil
+      self[keyPath: held] = nil
 
       throw error
     }
-  }
-
-  private func write(_ key: SettingKey, _ value: JSONValue?) async throws {
-    guard let queries else { return }
-
-    _ = try await queries.mutate(SettingsService.change([key.rawValue: value]))
   }
 
   func origin(of cards: [HomeCard], dashboard: Dashboard?) -> Origin {

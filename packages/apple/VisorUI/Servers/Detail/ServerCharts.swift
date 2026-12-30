@@ -4,7 +4,6 @@ import VisorKit
 
 enum ServerState {
   static var seriesFirst: Color { Palette.blue }
-  static var seriesSecond: Color { Palette.orange }
   static var seriesColors: [Color] { [Palette.blue, Palette.orange, Palette.teal, Palette.purple, Palette.yellow] }
 
   static func color(_ status: ServerStatus) -> Color {

@@ -9,14 +9,10 @@ struct PullStatusMenu: View {
 
   private var pull: GithubPull { detail.pull }
 
-  private var actions: [GithubPullStatusAction] {
-    GithubPullStatusAction.offered(state: pull.state, draft: pull.draft, editable: pull.editable == true)
-  }
-
   private var mergeable: Bool { pull.state == .open && detail.merge?.choices.isEmpty == false }
 
   var body: some View {
-    if actions.isEmpty && !mergeable {
+    if pull.statusActions.isEmpty && !mergeable {
       StagePill(label: pull.statusLabel, stage: pull.stage)
     } else {
       Menu {
@@ -25,11 +21,7 @@ struct PullStatusMenu: View {
           Divider()
         }
 
-        ForEach(actions) { action in
-          Button(Self.label(action), systemImage: Self.symbol(action), role: action == .close ? .destructive : nil) {
-            change(action)
-          }
-        }
+        PullStatusButtons(pull: pull, change: change)
       } label: {
         StagePill(label: pull.statusLabel, stage: pull.stage, chevron: true)
       }
@@ -73,6 +65,22 @@ struct PullStatusMenu: View {
     case .draft: "pencil.circle"
     case .close: "xmark.circle"
     case .reopen: "arrow.uturn.backward.circle"
+    }
+  }
+}
+
+struct PullStatusButtons: View {
+  let pull: GithubPull
+  let change: (GithubPullStatusAction) -> Void
+
+  var body: some View {
+    ForEach(pull.statusActions) { action in
+      Button(
+        PullStatusMenu.label(action), systemImage: PullStatusMenu.symbol(action),
+        role: action == .close ? .destructive : nil
+      ) {
+        change(action)
+      }
     }
   }
 }

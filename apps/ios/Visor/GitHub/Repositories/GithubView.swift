@@ -171,9 +171,7 @@ private struct PullLink: View {
   let changed: () async -> Void
   @State private var closing = false
 
-  private var offered: [GithubPullStatusAction] {
-    GithubPullStatusAction.offered(state: pull.state, draft: pull.draft, editable: pull.editable == true)
-  }
+  private var offered: [GithubPullStatusAction] { pull.statusActions }
 
   var body: some View {
     NavigationLink(value: Route.pull(pull.repository, pull.number)) {
@@ -205,13 +203,8 @@ private struct PullLink: View {
       }
     }
     .pointerMenu {
-      ForEach(offered) { action in
-        Button(
-          PullStatusMenu.label(action), systemImage: PullStatusMenu.symbol(action),
-          role: action == .close ? .destructive : nil
-        ) {
-          if action == .close { closing = true } else { change(action) }
-        }
+      PullStatusButtons(pull: pull) { action in
+        if action == .close { closing = true } else { change(action) }
       }
 
       if let link = URL(string: pull.url) {

@@ -282,66 +282,72 @@ private struct ContainerMetricsSections: View {
     if let detail = detailRead.value {
       let series = detail.series
       let shortRange = ServerRanges.isShort(detail.range ?? range)
-      let cpuPeak = max(10, series.cpu.max() ?? 0)
-      let cpuCeiling: Double =
-        cpuPeak <= 10 ? 10 : cpuPeak <= 25 ? 25 : cpuPeak <= 50 ? 50 : ceil(cpuPeak / 20) * 20
       let memCeiling = ServerText.niceBytes(max(detail.container.memory, series.memory.max() ?? 0))
       let netCeiling = ServerText.niceBytes(
         max(detail.container.recv ?? 0, detail.container.sent ?? 0, series.recv.max() ?? 0, series.sent.max() ?? 0))
 
-      Section {
-        ServerLineChart(
-          title: "CPU",
-          now: ServerText.containerCPU(detail.container.cpu),
-          timestamps: series.at,
-          series: [ServerChartSeries(name: "CPU", color: ServerState.seriesFirst, values: series.cpu)],
-          ceiling: cpuCeiling,
-          shortRange: shortRange,
-          format: ServerText.percent)
-      }
-      .listRowBackground(Palette.panel)
+      ServerChartSection(
+        title: "CPU",
+        now: ServerText.containerCPU(detail.container.cpu),
+        timestamps: series.at,
+        series: [("CPU", series.cpu)],
+        ceiling: ServerText.containerCPUCeiling(series.cpu),
+        shortRange: shortRange,
+        format: ServerText.percent)
 
-      Section {
-        ServerLineChart(
-          title: "Memory",
-          now: ServerText.bytes(detail.container.memory),
-          timestamps: series.at,
-          series: [ServerChartSeries(name: "Memory", color: ServerState.seriesFirst, values: series.memory)],
-          ceiling: memCeiling,
-          shortRange: shortRange,
-          format: ServerText.bytes)
-      }
-      .listRowBackground(Palette.panel)
+      ServerChartSection(
+        title: "Memory",
+        now: ServerText.bytes(detail.container.memory),
+        timestamps: series.at,
+        series: [("Memory", series.memory)],
+        ceiling: memCeiling,
+        shortRange: shortRange,
+        format: ServerText.bytes)
 
-      Section {
-        ServerLineChart(
-          title: "Network",
-          timestamps: series.at,
-          series: [
-            ServerChartSeries(name: "Received", color: ServerState.seriesFirst, values: series.recv),
-            ServerChartSeries(name: "Sent", color: ServerState.seriesSecond, values: series.sent),
-          ],
-          ceiling: netCeiling,
-          shortRange: shortRange,
-          format: ServerText.rate)
-      }
-      .listRowBackground(Palette.panel)
-    } else if let problem = detailRead.problem {
-      Section {
-        Text(problem).foregroundStyle(Palette.red)
-      }
-      .listRowBackground(Palette.panel)
+      ServerChartSection(
+        title: "Network",
+        timestamps: series.at,
+        series: [("Received", series.recv), ("Sent", series.sent)],
+        ceiling: netCeiling,
+        shortRange: shortRange,
+        format: ServerText.rate)
     } else {
-      Section {
+      ContainerPendingSection(problem: detailRead.problem, loading: "Loading metrics…")
+    }
+  }
+}
+
+private struct ContainerPendingSection: View {
+  let problem: String?
+  let loading: String
+
+  var body: some View {
+    Section {
+      if let problem {
+        Text(problem).foregroundStyle(Palette.red)
+      } else {
         HStack(spacing: 10) {
           LoadingRing(size: .small)
-          Text("Loading metrics…").font(ServerType.note).foregroundStyle(Palette.muted)
+          Text(loading).font(ServerType.note).foregroundStyle(Palette.muted)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 20)
       }
-      .listRowBackground(Palette.panel)
     }
+    .listRowBackground(Palette.panel)
+  }
+}
+
+private struct ContainerUnavailableSection: View {
+  let title: String
+  let symbol: String
+  let reason: String
+
+  var body: some View {
+    Section {
+      ContentUnavailableView(title, systemImage: symbol, description: Text(reason))
+    }
+    .listRowBackground(Color.clear)
   }
 }
 
@@ -354,39 +360,20 @@ private struct ContainerLogsSections: View {
 
   var body: some View {
     if !hasId {
-      Section {
-        ContentUnavailableView(
-          "Logs unavailable", systemImage: "doc.text",
-          description: Text("Update your Beszel hub and agent to view container logs."))
-      }
-      .listRowBackground(Color.clear)
+      unavailable("Update your Beszel hub and agent to view container logs.")
     } else if let logs = logsRead.value {
-      if !logs.available {
-        Section {
-          ContentUnavailableView(
-            "Logs unavailable", systemImage: "doc.text",
-            description: Text(logs.reason ?? "Beszel did not return logs for this container."))
-        }
-        .listRowBackground(Color.clear)
-      } else {
+      if logs.available {
         logsContent(logs.logs)
+      } else {
+        unavailable(logs.reason ?? "Beszel did not return logs for this container.")
       }
-    } else if let problem = logsRead.problem {
-      Section {
-        Text(problem).foregroundStyle(Palette.red)
-      }
-      .listRowBackground(Palette.panel)
     } else {
-      Section {
-        HStack(spacing: 10) {
-          LoadingRing(size: .small)
-          Text("Loading logs…").font(ServerType.note).foregroundStyle(Palette.muted)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 20)
-      }
-      .listRowBackground(Palette.panel)
+      ContainerPendingSection(problem: logsRead.problem, loading: "Loading logs…")
     }
+  }
+
+  private func unavailable(_ reason: String) -> some View {
+    ContainerUnavailableSection(title: "Logs unavailable", symbol: "doc.text", reason: reason)
   }
 
   @ViewBuilder
@@ -474,39 +461,20 @@ private struct ContainerInspectSections: View {
 
   var body: some View {
     if !hasId {
-      Section {
-        ContentUnavailableView(
-          "Inspect unavailable", systemImage: "info.circle",
-          description: Text("Update your Beszel hub and agent to inspect containers."))
-      }
-      .listRowBackground(Color.clear)
+      unavailable("Update your Beszel hub and agent to inspect containers.")
     } else if let inspect = inspectRead.value {
-      if !inspect.available || inspect.info == nil {
-        Section {
-          ContentUnavailableView(
-            "Inspect unavailable", systemImage: "info.circle",
-            description: Text(inspect.reason ?? "Beszel did not return inspect details."))
-        }
-        .listRowBackground(Color.clear)
-      } else if let info = inspect.info {
+      if inspect.available, let info = inspect.info {
         infoSections(info)
+      } else {
+        unavailable(inspect.reason ?? "Beszel did not return inspect details.")
       }
-    } else if let problem = inspectRead.problem {
-      Section {
-        Text(problem).foregroundStyle(Palette.red)
-      }
-      .listRowBackground(Palette.panel)
     } else {
-      Section {
-        HStack(spacing: 10) {
-          LoadingRing(size: .small)
-          Text("Loading inspect details…").font(ServerType.note).foregroundStyle(Palette.muted)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 20)
-      }
-      .listRowBackground(Palette.panel)
+      ContainerPendingSection(problem: inspectRead.problem, loading: "Loading inspect details…")
     }
+  }
+
+  private func unavailable(_ reason: String) -> some View {
+    ContainerUnavailableSection(title: "Inspect unavailable", symbol: "info.circle", reason: reason)
   }
 
   @ViewBuilder

@@ -13,9 +13,7 @@ struct PullStatusPopover: View {
 
   private var pull: GithubPull { detail.pull }
 
-  private var actions: [GithubPullStatusAction] {
-    GithubPullStatusAction.offered(state: pull.state, draft: pull.draft, editable: pull.editable == true)
-  }
+  private var actions: [GithubPullStatusAction] { pull.statusActions }
 
   private var mergeable: Bool { pull.state == .open && detail.merge?.choices.isEmpty == false }
 

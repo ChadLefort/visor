@@ -174,6 +174,12 @@ public enum ServerText {
     return max(80, ceil(peak / 10) * 10 + 10)
   }
 
+  public static func containerCPUCeiling(_ values: [Double]) -> Double {
+    let peak = max(10, values.max() ?? 0)
+
+    return peak <= 10 ? 10 : peak <= 25 ? 25 : peak <= 50 ? 50 : ceil(peak / 20) * 20
+  }
+
   public static func cpuDetail(cores: Int?, load: [Double]?) -> String? {
     var parts: [String] = []
 
