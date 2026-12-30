@@ -1,3 +1,5 @@
+import { clip } from '../window/clip';
+
 const GAP = 3;
 const WIDEST = 34;
 
@@ -19,7 +21,7 @@ export const columnWidths = (rows: readonly (readonly string[])[], room: number)
 };
 
 export const inColumn = (text: string, width: number) => {
-  const shown = Bun.stringWidth(text) > width - GAP ? `${text.slice(0, width - GAP - 1)}…` : text;
+  const shown = clip(text, width - GAP);
 
   return shown + ' '.repeat(Math.max(0, width - Bun.stringWidth(shown)));
 };

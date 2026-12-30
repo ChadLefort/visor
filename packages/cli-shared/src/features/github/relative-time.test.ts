@@ -19,7 +19,8 @@ it.each([
   [7 * DAY, '1w ago'],
   [28 * DAY, '4w ago'],
   [60 * DAY, '2mo ago'],
-  [365 * DAY, '12mo ago'],
+  [364 * DAY, '12mo ago'],
+  [800 * DAY, '2y ago'],
 ])('words %d ms ago as %s', (ms, words) => {
   expect(relativeTime(new Date(Date.now() - ms).toISOString())).toBe(words);
 });

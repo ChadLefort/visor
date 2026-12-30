@@ -181,3 +181,14 @@ test('leaves out Jira when its page is off', async () => {
   await sees('Keep the login path');
   expect(await frame()).not.toContain('Login loops on Safari');
 });
+
+test('the Space menu stays inside a small window', async () => {
+  const { press, resize, sees } = await openChat(conversationFixture());
+
+  await sees('Fix the login redirect');
+  await resize(50, 16);
+  await press('ESCAPE');
+  await press(' ');
+  await sees('o → ');
+  await sees('q → ');
+});

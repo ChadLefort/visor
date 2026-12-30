@@ -25,7 +25,8 @@ export const SuggestedReplies = ({ offer, chosen, onSend }: SuggestedRepliesProp
       <box flexDirection="row" justifyContent="space-between" gap={2}>
         <text fg={hex.info} wrapMode="word" flexShrink={1}>
           {`${icons.question}  ${question ?? 'Suggested replies'}`}
-          <span fg={hex.muted}>{'  tab'}</span>
+          <span fg={hex.blue}>{'  tab'}</span>
+          <span fg={hex.muted}> Pick</span>
         </text>
         <text fg={hex.muted} flexShrink={0} onMouseUp={press(dismiss)}>
           <span fg={hex.blue}>ctrl+x</span>

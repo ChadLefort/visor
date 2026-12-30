@@ -37,4 +37,5 @@ test('cuts a cell so the next column still starts where the others do', () => {
     width,
   );
   expect(inColumn('Short', width)).toHaveLength(width);
+  expect(Bun.stringWidth(inColumn('ログイン後のリダイレクト'.repeat(4), width))).toBe(width);
 });

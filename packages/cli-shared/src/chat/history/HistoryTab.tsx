@@ -1,4 +1,5 @@
 import { Line } from '@visor/cli-shared/components/Line';
+import { relativeTime } from '@visor/cli-shared/features/github/relative-time';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { commitScope } from '@visor/shared/git/diff-scopes';
 
@@ -10,18 +11,6 @@ import { PanelList } from '../window/PanelList';
 import type { PanelRow } from '../window/PanelList';
 import type { MoreToRead } from '../window/useScrollRead';
 import { useCommits } from './useCommits';
-
-const MINUTE = 60_000;
-const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
-
-const age = (date: string) => {
-  const passed = Math.max(0, Date.now() - Date.parse(date));
-
-  if (passed < HOUR) return `${Math.floor(passed / MINUTE)}m`;
-
-  return passed < DAY ? `${Math.floor(passed / HOUR)}h` : `${Math.floor(passed / DAY)}d`;
-};
 
 type HistoryProps = { chat: string; git: Git };
 
@@ -81,7 +70,7 @@ export const HistoryTab = ({ chat, git }: HistoryProps) => {
           ),
           end: (
             <text fg={hex.muted} flexShrink={0}>
-              {age(date)}
+              {relativeTime(date).replace(' ago', '')}
             </text>
           ),
           run: () => openDiff({ scope: commitScope(id), commit: id }),

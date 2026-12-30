@@ -10,16 +10,14 @@ export const FileName = ({ path, width, viewed }: FileNameProps) => {
   const name = path.slice(slash + 1);
   const folder = path.slice(0, Math.max(0, slash));
   const mark = viewed ? ` ${icons.eye}` : '';
-  const room = width - name.length - mark.length - 2;
+  const room = width - Bun.stringWidth(name + mark) - 2;
 
   return (
     <Line fg={hex.text}>
       {name}
       <span fg={hex.info}>{mark}</span>
       <span fg={hex.muted}>
-        {folder && room > 3
-          ? `  ${folder.length > room ? `…${folder.slice(folder.length - room + 1)}` : folder}`
-          : ''}
+        {folder && room > 3 ? `  ${Bun.sliceAnsi(folder, -room, undefined, '…')}` : ''}
       </span>
     </Line>
   );

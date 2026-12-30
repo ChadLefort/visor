@@ -24,5 +24,7 @@ export const relativeTime = (iso: string): string => {
 
   if (weeks < 5) return `${weeks}w ago`;
 
-  return `${months}mo ago`;
+  if (days < 365) return `${months}mo ago`;
+
+  return `${Math.floor(days / 365)}y ago`;
 };

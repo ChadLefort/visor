@@ -1,5 +1,6 @@
 import { TextAttributes } from '@opentui/core';
 import { useTerminalDimensions } from '@opentui/react';
+import { Line } from '@visor/cli-shared/components/Line';
 import { press } from '@visor/cli-shared/components/press';
 import type { Command } from '@visor/cli-shared/navigation/moves';
 import { useHex } from '@visor/cli-shared/theme/colors';
@@ -11,9 +12,10 @@ const EDGES = 4;
 
 export const LeaderMenu = ({ items }: { items: readonly Command[] }) => {
   const hex = useHex();
-  const { height } = useTerminalDimensions();
+  const { width, height } = useTerminalDimensions();
   const rows = Math.max(1, Math.min(items.length, height - EDGES));
   const columns = Math.ceil(items.length / rows);
+  const column = Math.min(WIDTH, Math.floor((width - EDGES) / columns));
   const setLeader = useChat((state) => state.setLeader);
 
   return (
@@ -21,7 +23,7 @@ export const LeaderMenu = ({ items }: { items: readonly Command[] }) => {
       position="absolute"
       right={2}
       bottom={1}
-      width={WIDTH * columns}
+      width={column * columns}
       height={rows + 2}
       flexDirection="column"
       flexWrap="wrap"
@@ -33,9 +35,9 @@ export const LeaderMenu = ({ items }: { items: readonly Command[] }) => {
       zIndex={30}
     >
       {items.map(({ key, label, icon, color, run }) => (
-        <text
+        <Line
           key={key}
-          width={WIDTH - EDGES}
+          width={column - EDGES}
           onMouseUp={press(() => {
             setLeader(false);
             run();
@@ -47,7 +49,7 @@ export const LeaderMenu = ({ items }: { items: readonly Command[] }) => {
           <span fg={hex.muted}> → </span>
           <span fg={hex[color]}>{`${icon}  `}</span>
           <span fg={hex.text}>{label}</span>
-        </text>
+        </Line>
       ))}
     </box>
   );

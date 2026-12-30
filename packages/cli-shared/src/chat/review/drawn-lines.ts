@@ -30,20 +30,20 @@ type PaintOptions = {
 const PICKED = 0.22;
 const MARKED = 0.55;
 
-const lineColor = (hex: CliColors, line: DiffLine) => {
-  const { contextBg, addedBg, removedBg } = patchColors(hex);
-
-  if (line.old === undefined) return addedBg;
-
-  return line.new === undefined ? removedBg : contextBg;
-};
-
 export const paintLines = (
   diff: DiffRenderable,
   { hex, lines, picked, commented }: PaintOptions,
 ) => {
+  const { contextBg, addedBg, removedBg } = patchColors(hex);
+
+  const colorOf = (line: DiffLine) => {
+    if (line.old === undefined) return addedBg;
+
+    return line.new === undefined ? removedBg : contextBg;
+  };
+
   const colors = lines.map((line, index) => {
-    const color = lineColor(hex, line);
+    const color = colorOf(line);
     const content = picked(index) ? mix(color, hex.text, PICKED) : color;
 
     const gutter = commented(line)

@@ -1,5 +1,7 @@
 import type { TextareaRenderable } from '@opentui/core';
 
+import { cursorIndex } from './draft-edits';
+
 type VimMoves = {
   insert: () => void;
   leave: () => void;
@@ -9,6 +11,16 @@ const OPERATORS = new Set(['d', 'c', 'g']);
 
 const lineOf = (box: TextareaRenderable) =>
   box.plainText.slice(0, box.cursorOffset).split('\n').length;
+
+const TO_WORD_END =
+  /^.\s*(?:[\p{L}\p{N}_]*(?=[\p{L}\p{N}_])|[^\p{L}\p{N}_\s]*(?=[^\p{L}\p{N}_\s]))/su;
+
+const toWordEnd = (box: TextareaRenderable) => {
+  const at = cursorIndex(box);
+  const [passed = ''] = TO_WORD_END.exec(box.plainText.slice(at)) ?? [];
+
+  box.cursorOffset = box.editBuffer.stringIndexToCellOffset(at + passed.length);
+};
 
 const operated = (operator: string, key: string, box: TextareaRenderable, { insert }: VimMoves) => {
   if (operator === 'g') {
@@ -45,7 +57,7 @@ const normalKeys = (
   j: () => box.moveCursorDown(),
   k: () => (lineOf(box) === 1 ? leave() : box.moveCursorUp()),
   w: () => box.moveWordForward(),
-  e: () => box.moveWordForward(),
+  e: () => toWordEnd(box),
   b: () => box.moveWordBackward(),
   0: () => box.gotoLineHome(),
   $: () => box.gotoLineEnd(),

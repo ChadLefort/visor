@@ -131,3 +131,20 @@ test('refuses a paste that no message could hold, and undoes with ctrl+z', async
   await press('z', { ctrl: true });
   await gone('Fits well');
 });
+
+test("Vim's e stops on the last letter of a word, and w on the next one", async () => {
+  const { press, sees, type } = await open();
+
+  await type('one two three');
+  await press('ESCAPE');
+  await sees('NORMAL');
+  await press('0');
+  await press('e');
+  await press('x');
+  await sees('on two three');
+  await press('0');
+  await press('w');
+  await press('e');
+  await press('x');
+  await sees('on tw three');
+});
