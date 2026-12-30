@@ -188,6 +188,9 @@ private struct Bones: TextRenderer {
 }
 
 private struct Ghost: ViewModifier {
+  private static let breath = 0.8
+  private static let wait = Duration.milliseconds(110)
+
   let wave: Int
   let label: String?
   @Environment(\.self) private var environment
@@ -214,10 +217,16 @@ private struct Ghost: ViewModifier {
         withAnimation(.easeOut(duration: still ? 0 : 0.26).delay(0.15)) { shown = true }
       }
       .task(id: !still && window.visible) {
-        if !still, window.visible {
-          withAnimation(.easeInOut(duration: 0.8).repeatForever().delay(Double(wave) * 0.11)) { bright = true }
-        } else {
-          bright = false
+        bright = false
+
+        guard !still, window.visible else { return }
+
+        // oxlint-disable-next-line visor/comments -- SwiftUI never ends a repeatForever whose view left a lazy stack, so each breath is an animation of its own
+        var next = ContinuousClock.now + Self.wait * wave
+
+        while (try? await Task.sleep(until: next)) != nil {
+          withAnimation(.easeInOut(duration: Self.breath)) { bright.toggle() }
+          next += .seconds(Self.breath)
         }
       }
   }
