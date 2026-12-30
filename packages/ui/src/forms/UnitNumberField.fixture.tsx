@@ -8,7 +8,7 @@ import '../assets/styles/components.css';
 
 import { UnitNumberField } from './UnitNumberField';
 
-export const UnitNumberFields = () => {
+const UnitNumberFields = () => {
   const [minutes, setMinutes] = useState(5);
 
   return (

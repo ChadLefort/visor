@@ -211,7 +211,6 @@
     "packages/editor/src/file-editor/folds.test.ts": 2,
     "packages/editor/src/file-editor/jumps.test.ts": 2,
     "packages/editor/src/file-editor/text-edits.test.ts": 2,
-    "packages/editor/src/file-editor/view-preferences.test.ts": 2,
     "packages/editor/src/finder/replace-apply.test.ts": 2,
     "packages/editor/src/lsp/diagnostics.test.ts": 2,
     "packages/editor/src/lsp/file-editor-lsp.test.ts": 2,
