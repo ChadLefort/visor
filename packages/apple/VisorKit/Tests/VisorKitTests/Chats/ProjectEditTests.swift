@@ -8,11 +8,9 @@ private func sent(_ edit: ProjectEdit) throws -> [String: String?] {
 }
 
 @Test func anEditKeepsTheWorktreeDirectoryAndWorkflow() throws {
-  let project = try JSONDecoder().decode(
-    Project.self,
-    from: Data(
-      #"{"path":"/work/visor","name":"Visor","color":"teal","iconVersion":"3","worktreeFolder":"/work/trees","workflow":"ship"}"#
-        .utf8))
+  let project = try decoded(
+    #"{"path":"/work/visor","name":"Visor","color":"teal","iconVersion":"3","worktreeFolder":"/work/trees","workflow":"ship"}"#,
+    as: Project.self)
   var edit = ProjectEdit(project)
 
   edit.name = "  Visor app  "
@@ -53,8 +51,7 @@ private func sent(_ edit: ProjectEdit) throws -> [String: String?] {
 }
 
 @Test func anEditKeepsTheProjectsOwnMemoryBudget() throws {
-  let project = try JSONDecoder().decode(
-    Project.self, from: Data(#"{"path":"/work/visor","name":"Visor","memoryBudget":12000}"#.utf8))
+  let project = try decoded(#"{"path":"/work/visor","name":"Visor","memoryBudget":12000}"#, as: Project.self)
   var edit = ProjectEdit(project)
 
   edit.name = "Visor app"

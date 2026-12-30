@@ -143,7 +143,7 @@ extension StubbedNetworkTests {
 }
 
 private func jira(_ json: String) throws -> JiraConnection {
-  try JSONDecoder().decode(JiraConnection.self, from: Data(json.utf8))
+  try decoded(json, as: JiraConnection.self)
 }
 
 private func sentToJira() throws -> [String: JSONValue] {
@@ -152,10 +152,5 @@ private func sentToJira() throws -> [String: JSONValue] {
 
 @MainActor
 private func jiraQueries() throws -> QueryStore {
-  StubProtocol.handler = nil
-
-  let server = Server(origin: try #require(URL(string: "https://visor.example.com")))
-
-  return QueryStore(
-    client: VisorClient(server: server, cookie: nil, configuration: stubConfiguration()), disk: nil)
+  QueryStore(client: try stubbed("https://visor.example.com"), disk: nil)
 }

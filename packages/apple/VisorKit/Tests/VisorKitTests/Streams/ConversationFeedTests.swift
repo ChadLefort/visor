@@ -8,15 +8,8 @@ private struct Whole: Decodable {
   let value: [String: JSONValue]
 }
 
-private func demoSnapshot() throws -> String {
-  let line = String(decoding: try fixture("conversation.sse"), as: UTF8.self)
-    .components(separatedBy: "\n").first { $0.hasPrefix("data: ") }
-
-  return String(try #require(line).dropFirst(6))
-}
-
 @Test func patchesReadAsTheWholeValueTheyMake() throws {
-  let snapshot = try demoSnapshot()
+  let snapshot = try demoSnapshot().data
   var raw = try JSONDecoder().decode(Whole.self, from: Data(snapshot.utf8)).value
   var feed = ConversationFeed()
 
@@ -91,7 +84,7 @@ private func demoSnapshot() throws -> String {
 }
 
 @Test func picturesSentByReferenceReadThroughSnapshotsAppendsAndDrops() throws {
-  let snapshot = try demoSnapshot()
+  let snapshot = try demoSnapshot().data
   let raw = try JSONDecoder().decode(Whole.self, from: Data(snapshot.utf8)).value
   let count = try #require(raw["messages"]?.array).count
   var feed = ConversationFeed()
@@ -125,14 +118,12 @@ private func demoSnapshot() throws -> String {
 
 @Test func picturesReadInlineOrByReference() throws {
   let picture = try noisyPicture(width: 90, height: 160)
-  let images = try JSONDecoder().decode(
-    [ImageAttachment].self,
-    from: Data(
-      #"""
-      [{"mimeType":"image/png","data":"\#(picture)"},
-      {"mimeType":"image/jpeg","url":"/api/tickets/TEST-1/images/m/0","width":640,"height":480},
-      {"mimeType":"image/jpeg","url":"/api/tickets/TEST-1/images/m/1"}]
-      """#.utf8))
+  let images = try decoded(
+    #"""
+    [{"mimeType":"image/png","data":"\#(picture)"},
+    {"mimeType":"image/jpeg","url":"/api/tickets/TEST-1/images/m/0","width":640,"height":480},
+    {"mimeType":"image/jpeg","url":"/api/tickets/TEST-1/images/m/1"}]
+    """#, as: [ImageAttachment].self)
 
   #expect(images[0].url == nil)
   #expect(images[0].bytes != nil)
@@ -164,7 +155,7 @@ private func demoSnapshot() throws -> String {
 }
 
 @Test func saysWhereAConversationItCantReadWentWrongRatherThanStartingAgain() throws {
-  let snapshot = try demoSnapshot()
+  let snapshot = try demoSnapshot().data
   let raw = try JSONDecoder().decode(Whole.self, from: Data(snapshot.utf8)).value
   let count = try #require(raw["messages"]?.array).count
   var feed = ConversationFeed()
@@ -191,11 +182,8 @@ extension StubbedNetworkTests {
 
       return (200, ["Content-Type": "text/event-stream"], "")
     }
-    defer { StubProtocol.handler = nil }
 
-    let client = VisorClient(
-      server: Server(origin: try #require(URL(string: "https://glados.aperture.example"))), cookie: nil,
-      configuration: stubConfiguration())
+    let client = try stubbed("https://glados.aperture.example")
     let stream = client.conversationStream("TEST-1")
 
     stream.start { _ in }
@@ -219,11 +207,8 @@ extension StubbedNetworkTests {
 
       return (200, ["Content-Type": "application/json"], body)
     }
-    defer { StubProtocol.handler = nil }
 
-    let client = VisorClient(
-      server: Server(origin: try #require(URL(string: "https://glados.aperture.example"))), cookie: nil,
-      configuration: stubConfiguration())
+    let client = try stubbed("https://glados.aperture.example")
     let page = try await client.earlierMessages("TEST-1", before: "40")
 
     var iterator = heard.makeAsyncIterator()

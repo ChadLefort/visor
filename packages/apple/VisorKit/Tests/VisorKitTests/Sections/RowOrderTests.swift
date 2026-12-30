@@ -61,12 +61,9 @@ private struct PinsFixture: Decodable {
 
 extension StubbedNetworkTests {
   @Test func rowMovesSendTheItemKeysAndWherePinsLandSendItemPins() async throws {
-    StubProtocol.handler = nil
     StubProtocol.answer = (200, [:], #"{"ok":true}"#)
 
-    let client = VisorClient(
-      server: Server(origin: try #require(URL(string: "https://glados.aperture.example"))), cookie: nil,
-      configuration: stubConfiguration())
+    let client = try stubbed("https://glados.aperture.example")
 
     try await client.moveRow("TEST-2", Order.Placement(target: "TEST-1", place: .before))
     #expect(StubProtocol.seen?.url?.path == "/api/sections/move")

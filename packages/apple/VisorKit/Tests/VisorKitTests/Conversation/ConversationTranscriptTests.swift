@@ -3,13 +3,6 @@ import Testing
 
 @testable import VisorKit
 
-private func demoSnapshot() throws -> ServerSentEvent {
-  let line = String(decoding: try fixture("conversation.sse"), as: UTF8.self)
-    .components(separatedBy: "\n").first { $0.hasPrefix("data: ") }
-
-  return ServerSentEvent(event: "snapshot", data: String(try #require(line).dropFirst(6)))
-}
-
 private func update(_ outcome: ConversationTranscript.Outcome?) throws -> ConversationTranscript.Update {
   guard case .updated(let update) = outcome else { throw CancellationError() }
 

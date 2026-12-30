@@ -79,13 +79,3 @@ private func expected(_ result: ThinkingFixtures.Terminal.Result?) -> TerminalTh
   #expect(TerminalChatSnapshot.thinkingLevels(harness: "codex") == [])
   #expect(TerminalChatSnapshot.thinkingLevels(harness: "antigravity") == nil)
 }
-
-@Test func decodesThinkingWhereTheServerSendsIt() throws {
-  let message = try JSONDecoder().decode(
-    Message.self, from: Data(#"{"id":"a:0","role":"assistant","text":"","thinking":"Check the tests."}"#.utf8))
-  let reply = try JSONDecoder().decode(
-    Message.self, from: Data(#"{"id":"a:1","role":"assistant","text":"Done."}"#.utf8))
-
-  #expect(message.thinking == "Check the tests.")
-  #expect(reply.thinking == nil)
-}

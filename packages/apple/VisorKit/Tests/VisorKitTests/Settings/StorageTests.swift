@@ -8,12 +8,8 @@ extension StubbedNetworkTests {
     let left = #"{"used":10,"spare":0,"diskFree":20,"parts":[],"largest":[],"files":[]}"#
 
     StubProtocol.handler = { _ in (200, ["Content-Type": "application/json"], #"{"view":\#(left),"kept":[]}"#) }
-    defer { StubProtocol.handler = nil }
 
-    let store = QueryStore(
-      client: VisorClient(
-        server: Server(origin: try #require(URL(string: "https://glados.aperture.example"))), cookie: nil,
-        configuration: stubConfiguration()), disk: nil)
+    let store = QueryStore(client: try stubbed("https://glados.aperture.example"), disk: nil)
 
     _ = try await store.mutate(StorageService.remove("archived", from: ["chat-a", "chat-b"]))
 

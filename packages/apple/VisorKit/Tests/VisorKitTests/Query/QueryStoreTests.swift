@@ -38,7 +38,7 @@ private actor Reads {
 private struct TimedOut: Error {}
 
 @MainActor
-private func until(_ done: () async -> Bool) async throws {
+func until(_ done: () async -> Bool) async throws {
   for _ in 0..<100_000 {
     if await done() { return }
 
@@ -182,11 +182,11 @@ private func counted(_ key: QueryKey, _ reads: Reads, fresh: Duration = .seconds
   watching.cancel()
 }
 
-private func savedCount(_ key: QueryKey, _ reads: Reads) -> Query<Int> {
+private func savedCount(_ key: QueryKey, _ reads: Reads, from base: Int) -> Query<Int> {
   Query(
     key, fresh: .seconds(30), kept: .seconds(300), every: nil,
     read: { _, _ in
-      let value = await reads.read(41)
+      let value = await reads.read(base)
 
       return .init(value: value, version: .init(tag: nil, data: Data("\(value)".utf8)), saved: true)
     },
@@ -197,7 +197,7 @@ private func savedCount(_ key: QueryKey, _ reads: Reads) -> Query<Int> {
 @Test func aSavedAnswerIsShownByTheNextLaunchBeforeTheNetworkAnswers() async throws {
   let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
   let reads = Reads()
-  let query = savedCount(QueryKey("usage", "30d"), reads)
+  let query = savedCount(QueryKey("usage", "30d"), reads, from: 41)
   let first = store(Clock(), disk: QueryDisk(folder: folder))
 
   #expect(try await first.fetch(query) == 42)
@@ -226,7 +226,7 @@ private func savedCount(_ key: QueryKey, _ reads: Reads) -> Query<Int> {
   #expect(cell.value == nil)
   try await until { saved(in: folder) == 0 }
 
-  let other = savedCount(QueryKey("todos"), reads)
+  let other = savedCount(QueryKey("todos"), reads, from: 41)
 
   _ = try await relaunched.fetch(query)
   _ = try await relaunched.fetch(other)
@@ -319,14 +319,7 @@ private func savedCount(_ key: QueryKey, _ reads: Reads) -> Query<Int> {
 @Test func answersSavedForOneOwnerAreWipedWhenAnotherSignsIn() async throws {
   let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
   let reads = Reads()
-  let query = Query<Int>(
-    QueryKey("todos"), fresh: .seconds(30), kept: .seconds(300), every: nil,
-    read: { _, _ in
-      let value = await reads.read(0)
-
-      return .init(value: value, version: .init(tag: nil, data: Data("\(value)".utf8)), saved: true)
-    },
-    restore: { Int(String(decoding: $0, as: UTF8.self)) ?? -1 })
+  let query = savedCount(QueryKey("todos"), reads, from: 0)
   let chell = store(Clock(), disk: QueryDisk(folder: folder))
 
   await chell.signedIn(as: "chell")
@@ -569,10 +562,7 @@ private func history(_ commits: Commits) -> PagedQuery<CommitPage> {
   let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
   defer { try? FileManager.default.removeItem(at: folder) }
 
-  let query = Query<Int>(
-    QueryKey("needs"), fresh: .seconds(30), kept: .seconds(300), every: nil,
-    read: { _, _ in .init(value: 1, version: .init(tag: nil, data: Data("1".utf8)), saved: true) },
-    restore: { Int(String(decoding: $0, as: UTF8.self)) ?? -1 })
+  let query = savedCount(QueryKey("needs"), Reads(), from: 0)
 
   let first = store(Clock(), disk: QueryDisk(folder: folder))
 

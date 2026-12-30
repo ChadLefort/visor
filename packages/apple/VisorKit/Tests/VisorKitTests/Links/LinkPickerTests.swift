@@ -57,8 +57,7 @@ private struct GroupCases: Decodable {
 
 private func chat() throws -> LinkChoice {
   .chat(
-    try JSONDecoder().decode(
-      LinkChat.self, from: Data(#"{"key":"TEST-1","summary":"One","updatedAt":"2030-04-15T12:00:00.000Z"}"#.utf8)))
+    try decoded(#"{"key":"TEST-1","summary":"One","updatedAt":"2030-04-15T12:00:00.000Z"}"#, as: LinkChat.self))
 }
 private let project = LinkChoice.project(Project(path: "/repos/visor"))
 private let site = LinkChoice.project(Project(path: "/repos/site"))

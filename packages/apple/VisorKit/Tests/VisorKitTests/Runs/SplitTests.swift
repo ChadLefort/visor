@@ -43,21 +43,18 @@ private struct SplitWordsCase: Decodable, Sendable {
 @Test(arguments: try sharedFixture("packages/shared/src/workflow/split-words.fixtures.json", as: [SplitWordsCase].self))
 private func aSplitNamesItselfAndCountsWhatItsStartAdds(_ item: SplitWordsCase) throws {
   let run = #"{"key":"run","title":"Run","state":"working"}"#
-  let split = try JSONDecoder().decode(
-    Split.self,
-    from: Data(#"{"mode":"\#(item.chat ? "chat" : "split")","runs":[\#(item.more ? run : "")]}"#.utf8))
+  let split = try decoded(
+    #"{"mode":"\#(item.chat ? "chat" : "split")","runs":[\#(item.more ? run : "")]}"#, as: Split.self)
 
   #expect(split.heading == item.title)
   #expect(split.startLabel(item.count) == item.start)
 }
 
-private let workflows = try? JSONDecoder().decode(
-  RunWorkflows.self,
-  from: Data(
-    #"""
-    {"workflows":[{"id":"default","name":"Default","stops":[{"id":"research","name":"Research"},{"id":"review","name":"Review"}]},
-    {"id":"quick","name":"Quick","stops":[{"id":"research","name":"Research"}]}]}
-    """#.utf8))
+private let workflows = try? decoded(
+  #"""
+  {"workflows":[{"id":"default","name":"Default","stops":[{"id":"research","name":"Research"},{"id":"review","name":"Review"}]},
+  {"id":"quick","name":"Quick","stops":[{"id":"research","name":"Research"}]}]}
+  """#, as: RunWorkflows.self)
 
 @Test func aRunStopsAfterTheStagesTheServerNamesForItsWorkflow() throws {
   let workflows = try #require(workflows)
@@ -89,11 +86,9 @@ private let workflows = try? JSONDecoder().decode(
 }
 
 @Test func theStopAWorkflowPublishesAtOpensAPullRequest() throws {
-  let workflow = try JSONDecoder().decode(
-    RunWorkflows.Workflow.self,
-    from: Data(
-      #"{"id":"d","name":"D","stops":[{"id":"qa","name":"QA"}],"defaultStop":"qa","pullRequestStops":["publish"]}"#.utf8
-    ))
+  let workflow = try decoded(
+    #"{"id":"d","name":"D","stops":[{"id":"qa","name":"QA"}],"defaultStop":"qa","pullRequestStops":["publish"]}"#,
+    as: RunWorkflows.Workflow.self)
 
   #expect(workflow.defaultStop == "qa")
   #expect(workflow.opensPullRequest("publish"))
@@ -119,11 +114,9 @@ private let workflows = try? JSONDecoder().decode(
 }
 
 @Test func anInstanceSaysWhetherARunCanStartThere() throws {
-  let answer = try JSONDecoder().decode(
-    RunInstances.self,
-    from: Data(
-      #"{"instances":[{"url":"https://a.test","start":{"state":"blocked","text":"No clone."}},{"url":"https://b.test"}]}"#
-        .utf8))
+  let answer = try decoded(
+    #"{"instances":[{"url":"https://a.test","start":{"state":"blocked","text":"No clone."}},{"url":"https://b.test"}]}"#,
+    as: RunInstances.self)
 
   #expect(answer.instances[0].start?.blocked == true)
   #expect(answer.instances[0].start?.text == "No clone.")

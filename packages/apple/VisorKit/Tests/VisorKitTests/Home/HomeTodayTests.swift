@@ -4,8 +4,7 @@ import Testing
 @testable import VisorKit
 
 private func home(_ upcoming: String) throws -> Dashboard {
-  try JSONDecoder().decode(
-    Dashboard.self, from: Data(#"{"archivedCount":0,"tickets":[],"upcoming":\#(upcoming)}"#.utf8))
+  try decoded(#"{"archivedCount":0,"tickets":[],"upcoming":\#(upcoming)}"#, as: Dashboard.self)
 }
 
 private func event(_ title: String, from start: Date, to end: Date) -> String {

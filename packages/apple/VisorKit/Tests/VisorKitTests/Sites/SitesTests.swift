@@ -87,14 +87,12 @@ extension StubbedNetworkTests {
   func localhostInATerminalIsTheComputerItRunsOn(_ visor: String, _ link: String, _ opened: String) async throws {
     let address = "https://visor-mac.local:5173/?ticket=fresh"
 
-    StubProtocol.handler = nil
     StubProtocol.answer = (
       200, [:],
       #"{"sites":[{"id":"localhost-5173","title":"Bookshop","address":"\#(address)","localUrl":"http://localhost:5173/","running":true}]}"#
     )
 
-    let client = VisorClient(
-      server: Server(origin: try #require(URL(string: visor))), cookie: nil, configuration: stubConfiguration())
+    let client = try stubbed(visor)
 
     #expect(
       await SitesService.reachable(try #require(URL(string: link)), from: client).absoluteString == opened)
@@ -125,12 +123,11 @@ extension StubbedNetworkTests {
 @Test func takesTheGroupAuthorityOnlyWhenItMatchesItsHash() throws {
   let der = Data("visor group authority".utf8)
   let hash = SHA256.hash(data: der).hex
-  let held = try JSONDecoder().decode(
-    SharingAuthority.self,
-    from: Data(#"{"authority":{"der":"\#(der.base64EncodedString())","sha256":"\#(hash)"}}"#.utf8))
-  let forged = try JSONDecoder().decode(
-    SharingAuthority.self,
-    from: Data(#"{"authority":{"der":"\#(Data("another".utf8).base64EncodedString())","sha256":"\#(hash)"}}"#.utf8))
+  let held = try decoded(
+    #"{"authority":{"der":"\#(der.base64EncodedString())","sha256":"\#(hash)"}}"#, as: SharingAuthority.self)
+  let forged = try decoded(
+    #"{"authority":{"der":"\#(Data("another".utf8).base64EncodedString())","sha256":"\#(hash)"}}"#,
+    as: SharingAuthority.self)
   let none = try JSONDecoder().decode(SharingAuthority.self, from: Data(#"{"authority":null}"#.utf8))
 
   #expect(try held.verified() == der)

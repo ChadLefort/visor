@@ -18,8 +18,7 @@ private func at(_ wallClock: String) throws -> Date {
 private func shown(_ date: Date) -> String { CronDraft.wallClock(date, calendar: newYork) }
 
 private func event(time: String) throws -> VisorEvent {
-  try JSONDecoder().decode(
-    VisorEvent.self, from: Data(#"{"id":"ev1","title":"Trip","body":"","time":\#(time),"revision":3}"#.utf8))
+  try decoded(#"{"id":"ev1","title":"Trip","body":"","time":\#(time),"revision":3}"#, as: VisorEvent.self)
 }
 
 @Test func anAllDayEventSavedUntouchedKeepsItsDays() throws {

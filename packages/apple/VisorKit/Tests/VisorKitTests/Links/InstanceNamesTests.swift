@@ -12,11 +12,9 @@ import Testing
 
   let names = InstanceNames(defaults)
   let cake = try #require(Server.parse("https://cake.example.com"))
-  let link = try JSONDecoder().decode(
-    LinkView.self,
-    from: Data(
-      #"{"linked":true,"self":"https://visor.local:3141","members":[{"url":"https://visor.local:3141","name":"Cake"},{"url":"https://m3.example.com","name":"Mac M3"}]}"#
-        .utf8))
+  let link = try decoded(
+    #"{"linked":true,"self":"https://visor.local:3141","members":[{"url":"https://visor.local:3141","name":"Cake"},{"url":"https://m3.example.com","name":"Mac M3"}]}"#,
+    as: LinkView.self)
 
   #expect(names.startCaption(for: cake) == "Connecting to cake.example.com")
 

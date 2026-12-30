@@ -11,19 +11,15 @@ private let group = #"""
   """#
 
 @Test func readsTheLinkedGroupAndWhatsOnThere() throws {
-  let view = try JSONDecoder().decode(
-    LinkView.self,
-    from: Data(
-      ##"{"linked":true,"self":"https://chell.aperture.example","master":"https://chell.aperture.example","members":[{"url":"https://chell.aperture.example","name":"Visor"},{"url":"https://glados.aperture.example","name":"GLaDOS","color":"#ff8800"}],"sync":{"todos":false,"calendar":false}}"##
-        .utf8))
+  let view = try decoded(
+    ##"{"linked":true,"self":"https://chell.aperture.example","master":"https://chell.aperture.example","members":[{"url":"https://chell.aperture.example","name":"Visor"},{"url":"https://glados.aperture.example","name":"GLaDOS","color":"#ff8800"}],"sync":{"todos":false,"calendar":false}}"##,
+    as: LinkView.self)
 
   #expect(view.others.map(\.name) == ["GLaDOS"])
 
-  let now = try JSONDecoder().decode(
-    [LinkedNow].self,
-    from: Data(
-      #"[{"instance":{"url":"https://glados.aperture.example","name":"GLaDOS"},"items":[{"key":"TEST-9","summary":"Audit the migrations","status":"approval","updatedAt":"2026-11-20T10:00:00Z","origin":"someday"}]},{"instance":{"url":"https://wheatley.aperture.example","name":"Wheatley"},"items":[],"error":"Wheatley is busy."}]"#
-        .utf8))
+  let now = try decoded(
+    #"[{"instance":{"url":"https://glados.aperture.example","name":"GLaDOS"},"items":[{"key":"TEST-9","summary":"Audit the migrations","status":"approval","updatedAt":"2026-11-20T10:00:00Z","origin":"someday"}]},{"instance":{"url":"https://wheatley.aperture.example","name":"Wheatley"},"items":[],"error":"Wheatley is busy."}]"#,
+    as: [LinkedNow].self)
 
   #expect(now.first?.items.first?.status == .approval)
   #expect(now.last?.error == "Wheatley is busy.")
@@ -40,11 +36,9 @@ private let group = #"""
 
 @Test func theShownVisorIsNamedOnlyWhenThereIsAnotherToTellItFrom() throws {
   let link = try JSONDecoder().decode(LinkView.self, from: Data(group.utf8))
-  let alone = try JSONDecoder().decode(
-    LinkView.self,
-    from: Data(
-      #"{"linked":true,"self":"https://cake.example.com","members":[{"url":"https://cake.example.com","name":"Cake"}]}"#
-        .utf8))
+  let alone = try decoded(
+    #"{"linked":true,"self":"https://cake.example.com","members":[{"url":"https://cake.example.com","name":"Cake"}]}"#,
+    as: LinkView.self)
 
   #expect(link.shown(viewing: nil)?.name == "Cake")
   #expect(link.shown(viewing: LinkMember(url: "https://m3.example.com", name: "Old M3"))?.name == "Mac M3")

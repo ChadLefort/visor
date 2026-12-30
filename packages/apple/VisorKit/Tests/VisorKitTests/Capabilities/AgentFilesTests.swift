@@ -59,21 +59,18 @@ private struct CouncilSummaryCase: Decodable {
   let looks = try sharedFixture(path, as: [DefinitionFile.Look].self)
 
   for (item, look) in zip(try sharedFixture(path, as: [CouncilSummaryCase].self), looks) {
-    let file = try JSONDecoder().decode(
-      DefinitionFile.self,
-      from: Data(
-        #"{"scope":"\#(item.scope)","folder":"visor","name":"a","path":"/a.md","writable":true,"text":""}"#.utf8))
+    let file = try decoded(
+      #"{"scope":"\#(item.scope)","folder":"visor","name":"a","path":"/a.md","writable":true,"text":""}"#,
+      as: DefinitionFile.self)
 
     #expect(DefinitionKind.council.summary(file, look) == item.summary, "\(item.name)")
   }
 }
 
 @Test func saysHowADefinitionStands() throws {
-  let file = try JSONDecoder().decode(
-    DefinitionFile.self,
-    from: Data(
-      #"{"scope":"project","folder":"pi","name":"Coder","path":"/a.md","writable":true,"text":"","replaced":true}"#.utf8
-    ))
+  let file = try decoded(
+    #"{"scope":"project","folder":"pi","name":"Coder","path":"/a.md","writable":true,"text":"","replaced":true}"#,
+    as: DefinitionFile.self)
 
   #expect(
     file.standing(nil) == [

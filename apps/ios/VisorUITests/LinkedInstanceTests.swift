@@ -49,15 +49,7 @@ final class LinkedInstanceTests: DemoTestCase {
   func testOutsideLinksOpenOnYourOwnVisor() throws {
     app.launchArguments += ["-VisorLinkedServer", Demo.server]
     app.launch()
-    XCTAssertTrue(app.buttons["Sidebar"].firstMatch.waitForExistence(timeout: 30))
-    app.buttons["Sidebar"].firstMatch.tap()
-    XCTAssertTrue(app.buttons["visor-switcher"].waitForExistence(timeout: 10))
-    app.buttons["visor-switcher"].tap()
-
-    let linked = app.buttons.matching(identifier: "linked-instance").firstMatch
-
-    XCTAssertTrue(linked.waitForExistence(timeout: 10))
-    linked.tap()
+    showLinkedVisor()
 
     let showing = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Showing '")).firstMatch
 

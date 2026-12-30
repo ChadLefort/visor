@@ -17,12 +17,8 @@ extension StubbedNetworkTests {
 
       return (200, ["Content-Type": "application/json"], url.hasSuffix("/diff") ? #"{"patch":""}"# : pull)
     }
-    defer { StubProtocol.handler = nil }
 
-    let queries = QueryStore(
-      client: VisorClient(
-        server: Server(origin: try #require(URL(string: "https://glados.aperture.example"))), cookie: nil,
-        configuration: stubConfiguration()), disk: nil)
+    let queries = QueryStore(client: try stubbed("https://glados.aperture.example"), disk: nil)
     let repository = "aperture/test-chambers"
     let diff = GitHubService.diff(repository, 132)
 

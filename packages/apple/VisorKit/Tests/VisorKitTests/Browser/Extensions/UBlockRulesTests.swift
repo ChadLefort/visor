@@ -26,8 +26,8 @@ struct UBlockRulesTests {
     ("shop.test", true), ("www.shop.test", true), ("shop.test.evil", false), ("myshop.test", false), ("test", false),
   ])
   func aSiteTurnedOffTakesItsSubdomainsWithIt(_ host: String, _ off: Bool) throws {
-    let sites = try JSONDecoder().decode(
-      UBlockSites.self, from: Data(#"{"none":["shop.test"],"basic":[],"optimal":["all-urls"],"complete":[]}"#.utf8))
+    let sites = try decoded(
+      #"{"none":["shop.test"],"basic":[],"optimal":["all-urls"],"complete":[]}"#, as: UBlockSites.self)
 
     #expect(sites.isOff(on: host) == off)
   }

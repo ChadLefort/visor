@@ -1,6 +1,8 @@
 import Foundation
 import Testing
 
+@testable import VisorKit
+
 private let sharedFixtureList = "packages/shared/shared-fixtures.json"
 
 private enum SharedFixtureError: Error, CustomStringConvertible {
@@ -43,4 +45,15 @@ func fixture(_ name: String) throws -> Data {
 
 func fixture<T: Decodable>(_ name: String, as type: T.Type = T.self) throws -> T {
   try JSONDecoder().decode(type, from: fixture(name))
+}
+
+func decoded<T: Decodable>(_ json: String, as type: T.Type = T.self) throws -> T {
+  try JSONDecoder().decode(type, from: Data(json.utf8))
+}
+
+func demoSnapshot() throws -> ServerSentEvent {
+  let line = String(decoding: try fixture("conversation.sse"), as: UTF8.self)
+    .components(separatedBy: "\n").first { $0.hasPrefix("data: ") }
+
+  return ServerSentEvent(event: "snapshot", data: String(try #require(line).dropFirst(6)))
 }

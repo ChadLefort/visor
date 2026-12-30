@@ -14,7 +14,7 @@ private let listed = """
   """
 
 private func list(_ json: String = listed) throws -> CalendarList {
-  try JSONDecoder().decode(CalendarList.self, from: Data(json.utf8))
+  try decoded(json, as: CalendarList.self)
 }
 
 @Test func settingsGroupCalendarsBySourceInTheServersOrder() throws {

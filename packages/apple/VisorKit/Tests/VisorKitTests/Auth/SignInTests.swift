@@ -68,7 +68,7 @@ func stubConfiguration() -> URLSessionConfiguration {
   return configuration
 }
 
-private func stubbed(_ origin: String) throws -> VisorClient {
+func stubbed(_ origin: String) throws -> VisorClient {
   VisorClient(
     server: Server(origin: try #require(URL(string: origin))), cookie: nil, configuration: stubConfiguration())
 }
@@ -90,10 +90,14 @@ private func seenJSON() throws -> [String: JSONValue] {
 
 /// Every test that answers through `StubProtocol`, one at a time, since they share its answer.
 @Suite(.serialized) struct StubbedNetworkTests {
+  init() {
+    StubProtocol.answer = (200, [:], "{}")
+    StubProtocol.handler = nil
+    StubProtocol.seen = nil
+    StubProtocol.seenBody = nil
+  }
 
   @Test func writesEscapeEachPartOfTheirRoute() async throws {
-    StubProtocol.handler = nil
-
     let client = try stubbed("https://glados.aperture.example")
 
     StubProtocol.answer = (204, [:], "")
@@ -109,8 +113,6 @@ private func seenJSON() throws -> [String: JSONValue] {
   }
 
   @Test func aServerOlderThanTheAppSaysToUpdateItRatherThanFailingLater() async throws {
-    StubProtocol.handler = nil
-
     let client = try stubbed("https://glados.aperture.example")
 
     StubProtocol.answer = (200, [:], #"{"authenticated":true,"requiresAuth":true,"owner":null}"#)
@@ -127,7 +129,6 @@ private func seenJSON() throws -> [String: JSONValue] {
   }
 
   @Test func anApprovalNamesTheStageTheOwnerSaw() async throws {
-    StubProtocol.handler = nil
     StubProtocol.answer = (200, [:], #"{"ok":true}"#)
 
     try await stubbed("https://glados.aperture.example").approve("TEST/1", stage: "review")
@@ -137,7 +138,6 @@ private func seenJSON() throws -> [String: JSONValue] {
   }
 
   @Test func redeemsALinkedSignInForItsCookieWithoutFollowingIt() async throws {
-    StubProtocol.handler = nil
     StubProtocol.answer = (
       303, ["Location": "/chat/abc", "Set-Cookie": "__Secure-visor.session_token=linked; Path=/; Secure; HttpOnly"], ""
     )
@@ -150,8 +150,6 @@ private func seenJSON() throws -> [String: JSONValue] {
   }
 
   @Test func refusesASignInLinkForAnotherVisor() async throws {
-    StubProtocol.handler = nil
-
     let client = try stubbed("https://glados.aperture.example")
     let elsewhere = try #require(URL(string: "https://elsewhere.example/api/auth/linked?claim=x"))
 
@@ -170,8 +168,6 @@ private func seenJSON() throws -> [String: JSONValue] {
   }
 
   @Test func keepsOnlyTheCertificateTheCodeNamed() async throws {
-    StubProtocol.handler = nil
-
     let certificate = Data("fixture certificate".utf8)
     let hash = SHA256.hash(data: certificate).hex
     let url = try #require(
@@ -193,7 +189,6 @@ private func seenJSON() throws -> [String: JSONValue] {
   }
 
   @Test func signsOutOnTheServer() async throws {
-    StubProtocol.handler = nil
     StubProtocol.answer = (200, [:], #"{"success":true}"#)
 
     let client = VisorClient(
@@ -209,7 +204,6 @@ private func seenJSON() throws -> [String: JSONValue] {
   }
 
   @Test func tellsTheReporterItWasGivenAboutServerFailures() async throws {
-    StubProtocol.handler = nil
     StubProtocol.answer = (502, [:], "")
 
     let heard = Heard()
@@ -222,7 +216,6 @@ private func seenJSON() throws -> [String: JSONValue] {
   }
 
   @Test func readsAuthMethods() async throws {
-    StubProtocol.handler = nil
     StubProtocol.answer = (
       200, [:],
       ##"{"password":true,"passkey":true,"oidc":{"preset":"authentik","displayName":"Authentik","color":"#fd4b2d","ink":"#ffffff"}}"##
@@ -249,7 +242,6 @@ private func seenJSON() throws -> [String: JSONValue] {
   }
 
   @Test func keepsTheSecureSessionCookieAndSendsTheOrigin() async throws {
-    StubProtocol.handler = nil
     StubProtocol.answer = (
       200,
       ["Set-Cookie": "__Secure-visor.session_token=abc.def; Path=/; HttpOnly; Secure; SameSite=Lax"],
@@ -268,7 +260,6 @@ private func seenJSON() throws -> [String: JSONValue] {
   }
 
   @Test func sendsSavedTrustDeviceCookieAndCapturesRotatedCookie() async throws {
-    StubProtocol.handler = nil
     StubProtocol.answer = (
       200,
       [
@@ -291,7 +282,6 @@ private func seenJSON() throws -> [String: JSONValue] {
   }
 
   @Test func returnsTwoFactorChallengeWithPendingCookie() async throws {
-    StubProtocol.handler = nil
     StubProtocol.answer = (
       200,
       ["Set-Cookie": "__Secure-visor.two_factor=pending.2fa; Path=/; HttpOnly; Secure; SameSite=Lax"],
@@ -308,8 +298,6 @@ private func seenJSON() throws -> [String: JSONValue] {
   }
 
   @Test func verifiesTotpAndBackupCodesWithPendingCookie() async throws {
-    StubProtocol.handler = nil
-
     let client = try stubbed("https://visor.example.com")
     let pending = SessionCookie(name: "__Secure-visor.two_factor", value: "pending.2fa")
 
@@ -350,7 +338,6 @@ private func seenJSON() throws -> [String: JSONValue] {
   }
 
   @Test func redeemsMobileClaimWithPkceAndBuildsStartURLs() async throws {
-    StubProtocol.handler = nil
     StubProtocol.answer = (
       200,
       ["Set-Cookie": "__Secure-visor.session_token=oidc.sess; Path=/; HttpOnly; Secure"],
@@ -422,7 +409,6 @@ private func seenJSON() throws -> [String: JSONValue] {
   }
 
   @Test func reportsTheServersError() async throws {
-    StubProtocol.handler = nil
     StubProtocol.answer = (401, [:], #"{"error":"Invalid username or password."}"#)
 
     await #expect(throws: VisorError.self) {
@@ -431,7 +417,6 @@ private func seenJSON() throws -> [String: JSONValue] {
   }
 
   @Test func anUploadSendsTheFileItselfWithItsNameInTheQuery() async throws {
-    StubProtocol.handler = nil
     StubProtocol.answer = (
       200, [:], #"{"id":"0123456789abcdef0123456789abcdef","name":"a & b+c.mov","size":3,"path":"/x"}"#
     )
@@ -455,7 +440,6 @@ private func seenJSON() throws -> [String: JSONValue] {
   }
 
   @Test func redeemsLocalLaunchClaimForSessionCookie() async throws {
-    StubProtocol.handler = nil
     StubProtocol.answer = (
       200,
       ["Set-Cookie": "visor.session_token=local.sess; Path=/; HttpOnly; SameSite=Strict"],

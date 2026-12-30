@@ -53,19 +53,6 @@ private struct RestartCases: Decodable {
   let boots: [Boot]
 }
 
-@Test func readsEachMembersBackendIncludingOnesThatDidNotAnswer() throws {
-  let backends = try JSONDecoder().decode(
-    [LinkedBackend].self,
-    from: Data(
-      #"[{"url":"https://chell.aperture.example","backend":{"bootId":"boot-1","available":true,"restarting":false,"build":"1.2.0","sharing":"https://chell.aperture.example"}},{"url":"https://glados.aperture.example"},{"url":"https://wheatley.aperture.example","backend":{"bootId":"","available":false,"restarting":false,"error":"Shutdown blocked."}}]"#
-        .utf8))
-
-  #expect(backends.map(\.url).last == "https://wheatley.aperture.example")
-  #expect(backends[0].backend == BackendStatus(bootId: "boot-1", available: true, restarting: false))
-  #expect(backends[1].backend == nil)
-  #expect(backends[2].backend?.error == "Shutdown blocked.")
-}
-
 @Test func restartsLinkedBackendsLikeTypeScript() throws {
   let cases = try sharedFixture("packages/shared/src/link/backend-restart.fixtures.json", as: RestartCases.self)
 

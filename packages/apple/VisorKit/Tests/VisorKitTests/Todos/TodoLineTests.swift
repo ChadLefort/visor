@@ -3,19 +3,10 @@ import Testing
 
 @testable import VisorKit
 
-private func todo(_ fields: String) throws -> OwnerTodo {
-  let json = """
-    {"id":"t1","title":"Ship it","notes":"","revision":1,"createdAt":"2026-11-01T00:00:00Z",
-    "updatedAt":"2026-11-01T00:00:00Z"\(fields)}
-    """
-
-  return try JSONDecoder().decode(OwnerTodo.self, from: Data(json.utf8))
-}
-
 private let now = Date(timeIntervalSince1970: 1_797_000_000)
 
 private func due(in seconds: TimeInterval, _ extra: String = "") throws -> OwnerTodo {
-  try todo(#","dueAt":"\#(ISO8601.string(now.addingTimeInterval(seconds)))""# + extra)
+  try ownerTodo(#","dueAt":"\#(ISO8601.string(now.addingTimeInterval(seconds)))""# + extra)
 }
 
 private let done = #","completedAt":"2026-11-02T00:00:00Z""#
@@ -39,7 +30,7 @@ private func cron(_ id: String, todos: [String], next: String? = "2026-12-20T15:
   #expect(soon.dueLine(time: false, now: noon) == "Today")
   #expect(try due(in: noon.timeIntervalSince(now) + 86_400).dueLine(time: false, now: noon) == "Tomorrow")
   #expect(try due(in: 400 * 86_400).dueLine(time: false, now: now)?.contains("2028") == true)
-  #expect(try todo("").dueLine() == nil)
+  #expect(try ownerTodo("").dueLine() == nil)
 }
 
 @Test func aFarMomentNamesItsDateEvenTomorrow() {
@@ -60,9 +51,10 @@ private func cron(_ id: String, todos: [String], next: String? = "2026-12-20T15:
 }
 
 @Test func namesHowItRepeats() throws {
-  #expect(try todo(#","repeat":{"kind":"weekly","days":[1],"times":["09:00"]}"#).repeatLine == "Repeats weekly")
-  #expect(try todo(#","repeat":{"kind":"monthly","day":5,"times":["09:00"]}"#).repeatLine == "Repeats monthly on day 5")
-  #expect(try todo("").repeatLine == nil)
+  #expect(try ownerTodo(#","repeat":{"kind":"weekly","days":[1],"times":["09:00"]}"#).repeatLine == "Repeats weekly")
+  #expect(
+    try ownerTodo(#","repeat":{"kind":"monthly","day":5,"times":["09:00"]}"#).repeatLine == "Repeats monthly on day 5")
+  #expect(try ownerTodo("").repeatLine == nil)
 }
 
 @Test func namesAnUpcomingDay() {
@@ -86,7 +78,7 @@ private func cron(_ id: String, todos: [String], next: String? = "2026-12-20T15:
   let first = try demoTicket(["key": "chat-1", "status": "waiting"])
   let second = try demoTicket(["key": "chat-2", "status": "completed"])
   let other = try demoTicket(["key": "chat-3", "status": "running"])
-  let linked = try todo(#","conversationKeys":["chat-1","chat-2"]"#)
+  let linked = try ownerTodo(#","conversationKeys":["chat-1","chat-2"]"#)
 
   #expect(linked.linkedChats([first, second, other], working: nil).map(\.key) == ["chat-1", "chat-2"])
   #expect(linked.linkedChats([first, second, other], working: "chat-2").map(\.key) == ["chat-1"])
@@ -95,20 +87,20 @@ private func cron(_ id: String, todos: [String], next: String? = "2026-12-20T15:
 @Test func asksIfItsDoneOnceEveryLinkedChatHasAnswered() throws {
   let answered = [try demoTicket(["key": "chat-1", "status": "waiting"])]
   let running = answered + [try demoTicket(["key": "chat-2", "status": "running"])]
-  let open = try todo("")
+  let open = try ownerTodo("")
 
   #expect(open.asksIfDone(linked: answered, working: nil))
   #expect(!open.asksIfDone(linked: running, working: nil))
   #expect(!open.asksIfDone(linked: answered, working: "chat-9"))
   #expect(!open.asksIfDone(linked: [], working: nil))
-  #expect(try !todo(done).asksIfDone(linked: answered, working: nil))
+  #expect(try !ownerTodo(done).asksIfDone(linked: answered, working: nil))
 }
 
 @Test func findsTheCronsThatRunForItsSeries() throws {
   let crons = [try cron("a", todos: ["s1"]), try cron("b", todos: ["t1"]), try cron("c", todos: ["s1"], next: nil)]
   let repeating = #","series":"s1","repeat":{"kind":"weekly","days":[1],"times":["09:00"]}"#
 
-  #expect(try todo(#","series":"s1""#).nextRuns(crons).map(\.id) == ["a"])
-  #expect(try todo("").nextRuns(crons).map(\.id) == ["b"])
-  #expect(try todo(repeating + done).nextRuns(crons).isEmpty)
+  #expect(try ownerTodo(#","series":"s1""#).nextRuns(crons).map(\.id) == ["a"])
+  #expect(try ownerTodo("").nextRuns(crons).map(\.id) == ["b"])
+  #expect(try ownerTodo(repeating + done).nextRuns(crons).isEmpty)
 }

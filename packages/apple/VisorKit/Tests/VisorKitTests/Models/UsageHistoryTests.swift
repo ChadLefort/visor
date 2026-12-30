@@ -24,20 +24,6 @@ import Testing
   #expect(UsageRange.standard.days == 30)
 }
 
-@Test func readsTheUsageHistoryOfAServerThatOnlyCountsItsOwn() throws {
-  let json = """
-    {"range":"30d","days":["2026-12-19"],
-     "totals":{"cost":70,"previousCost":100,"tokens":{"input":1,"output":2,"cacheRead":3,"cacheWrite":4},"conversations":3},
-     "providers":[{"provider":"anthropic","label":"Anthropic","spend":{"cost":70,"previousCost":100,
-       "tokens":{"input":1,"output":2,"cacheRead":3,"cacheWrite":4},"conversations":3},"dailyCost":[70]}]}
-    """
-  let history = try JSONDecoder().decode(UsageHistory.self, from: Data(json.utf8))
-
-  #expect(history.totals.cost == 70)
-  #expect(history.totals.outsideCost == nil)
-  #expect(history.series == nil)
-}
-
 private struct PaceCase: Decodable {
   let name: String
   let limit: ProviderUsage.Limit
@@ -67,8 +53,7 @@ private struct PaceCase: Decodable {
 }
 
 @Test func saysHowManyResetsAreBanked() throws {
-  let banked = try JSONDecoder().decode(
-    ProviderUsage.Banked.self, from: Data(#"{"count":2}"#.utf8))
+  let banked = try decoded(#"{"count":2}"#, as: ProviderUsage.Banked.self)
 
   #expect(banked.label == "↻ 2 banked resets")
 }

@@ -4,7 +4,7 @@ import Testing
 @testable import VisorKit
 
 private func keys(_ json: String) throws -> WebKeys {
-  try JSONDecoder().decode(WebKeysAnswer.self, from: Data(json.utf8)).keys
+  try decoded(json, as: WebKeysAnswer.self).keys
 }
 
 @Test func saysWhichWebKeysTheMacHas() throws {

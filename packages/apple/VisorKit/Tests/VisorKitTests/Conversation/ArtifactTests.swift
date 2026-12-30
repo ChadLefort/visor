@@ -42,11 +42,9 @@ private func saved(_ text: String, error: Bool = false) throws -> SavedArtifact?
 @Test func findsTheArtifactOnlyWhileTheSavedVersionIsThere() throws {
   let artifact = try #require(try saved(#"Saved artifact "Usage" (id usage, version 1), shown inline."#))
   let listed = { (id: String, versions: String) in
-    try JSONDecoder().decode(
-      [ArtifactSummary].self,
-      from: Data(
-        #"[{"id":"\#(id)","title":"Usage","kind":"markdown","versions":\#(versions),"updatedAt":"2026-10-21T00:00:00.000Z"}]"#
-          .utf8))
+    try decoded(
+      #"[{"id":"\#(id)","title":"Usage","kind":"markdown","versions":\#(versions),"updatedAt":"2026-10-21T00:00:00.000Z"}]"#,
+      as: [ArtifactSummary].self)
   }
 
   #expect(artifact.summary(in: try listed("usage", "[2,1]"))?.id == "usage")
@@ -60,11 +58,9 @@ private func saved(_ text: String, error: Bool = false) throws -> SavedArtifact?
 }
 
 @Test func readsArtifactsOfAKindItDoesNotKnow() throws {
-  let artifact = try JSONDecoder().decode(
-    ArtifactSummary.self,
-    from: Data(
-      #"{"id":"flow","title":"Flow","kind":"slides","versions":[2,1],"updatedAt":"2026-10-21T00:00:00.000Z","bytes":1}"#
-        .utf8))
+  let artifact = try decoded(
+    #"{"id":"flow","title":"Flow","kind":"slides","versions":[2,1],"updatedAt":"2026-10-21T00:00:00.000Z","bytes":1}"#,
+    as: ArtifactSummary.self)
 
   #expect(artifact.kind == .other)
   #expect(artifact.kindLabel == "Artifact")

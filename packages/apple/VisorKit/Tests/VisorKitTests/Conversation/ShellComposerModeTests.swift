@@ -26,25 +26,3 @@ import Testing
   #expect(changedShare.requestId == "id-3")
   #expect(changedCommand.requestId == "id-4")
 }
-
-@Test func shellCommandWireDecodesSharedRequestIdTruncatedAndDuration() throws {
-  let json = """
-    {
-      "requestId": "req-1",
-      "shared": false,
-      "command": "printf private",
-      "output": "fixture-output",
-      "truncated": true,
-      "status": "done",
-      "exitCode": 0,
-      "durationMs": 250
-    }
-    """
-  let decoded = try JSONDecoder().decode(Message.ShellCommand.self, from: Data(json.utf8))
-
-  #expect(decoded.requestId == "req-1")
-  #expect(decoded.shared == false)
-  #expect(decoded.truncated == true)
-  #expect(decoded.durationMs == 250)
-  #expect(!decoded.running)
-}

@@ -19,8 +19,7 @@ import Testing
 }
 
 @Test func aNewChatAsksForTheWorktreeItsPlaceNames() throws {
-  let worktree = try JSONDecoder().decode(
-    Worktree.self, from: Data(#"{"path":"/repos/site.worktrees/spike","branch":"spike"}"#.utf8))
+  let worktree = try decoded(#"{"path":"/repos/site.worktrees/spike","branch":"spike"}"#, as: Worktree.self)
 
   func sent(_ place: NewChatPlace) throws -> [String: JSONValue] {
     var chat = NewChat(content: "Hi", folder: "/repos/site")

@@ -40,7 +40,7 @@ private let linked = """
 }
 
 private func calendars(_ json: String) throws -> [CalendarInfo] {
-  try JSONDecoder().decode(CalendarList.self, from: Data(json.utf8)).calendars
+  try decoded(json, as: CalendarList.self).calendars
 }
 
 @Test func aNewEventGoesToAPickedCalendarOnlyWhenThereIsAChoice() throws {

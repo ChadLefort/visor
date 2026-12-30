@@ -115,16 +115,6 @@ struct SettingsChangeTests {
   private func turn(_ key: String, in queries: QueryStore) async throws {
     _ = try await queries.mutate(SettingsService.change([key: .bool(true)]))
   }
-
-  private func until(_ done: () -> Bool) async throws {
-    for _ in 0..<1000 {
-      if done() { return }
-
-      await Task.yield()
-    }
-
-    Issue.record("What the test waited for never showed.")
-  }
 }
 
 private final class SettingsServer: Sendable {

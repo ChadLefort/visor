@@ -192,8 +192,8 @@ private func namesAndJudgesRunsAsTheWebDoes(_ test: RunCase) {
 
   #expect(draft.body(for: nil)["model"] == nil && draft.body(for: nil)["inVm"] == nil)
 
-  let model = try JSONDecoder().decode(
-    ModelOption.self, from: Data(#"{"provider":"anthropic","id":"m","name":"M","thinkingLevels":["low","high"]}"#.utf8))
+  let model = try decoded(
+    #"{"provider":"anthropic","id":"m","name":"M","thinkingLevels":["low","high"]}"#, as: ModelOption.self)
 
   draft.model = ChosenModel(model, thinking: .off)
   draft.inVm = false
@@ -209,8 +209,7 @@ private func namesAndJudgesRunsAsTheWebDoes(_ test: RunCase) {
 
 @Test func aCronKeepsItsThinkingOnANewModelAndOtherwiseFallsBackToOff() throws {
   let option = { (levels: String) in
-    try JSONDecoder().decode(
-      ModelOption.self, from: Data(#"{"provider":"anthropic","id":"m","name":"M","thinkingLevels":\#(levels)}"#.utf8))
+    try decoded(#"{"provider":"anthropic","id":"m","name":"M","thinkingLevels":\#(levels)}"#, as: ModelOption.self)
   }
   var draft = CronDraft(nil)
 
@@ -296,11 +295,8 @@ extension StubbedNetworkTests {
       (#","scriptTimeoutMinutes":20"#, 20.0 * 60), (#","scriptTimeoutMinutes":20,"inVm":true"#, 20.0 * 60 + vm),
     ] {
       StubProtocol.handler = { _ in (200, ["Content-Type": "application/json"], answer) }
-      defer { StubProtocol.handler = nil }
 
-      let client = VisorClient(
-        server: Server(origin: try #require(URL(string: "https://glados.aperture.example"))), cookie: nil,
-        configuration: stubConfiguration())
+      let client = try stubbed("https://glados.aperture.example")
 
       #expect(try await client.runCron(try cron(fields))?.chat == "chat-1")
       #expect(try #require(StubProtocol.seen).timeoutInterval > limit)

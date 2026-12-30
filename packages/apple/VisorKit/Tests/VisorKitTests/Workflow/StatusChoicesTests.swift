@@ -7,15 +7,13 @@ struct StatusChoicesTests {
   private func board(id: Int?) throws -> JiraBoard {
     let id = id.map { "\"id\": \($0)," } ?? ""
 
-    return try JSONDecoder().decode(
-      JiraBoard.self,
-      from: Data(
-        """
-        {\(id) "name": "Board", "projectKeys": [], "columns": [
-          {"name": "Open", "statuses": [{"id": "1", "name": "To Do"}, {"id": "2", "name": "In Review"}]},
-          {"name": "Done", "statuses": [{"id": "3", "name": "in review"}, {"id": "4", "name": "Done"}]}],
-          "stages": {}, "backlog": "todo"}
-        """.utf8))
+    return try decoded(
+      """
+      {\(id) "name": "Board", "projectKeys": [], "columns": [
+        {"name": "Open", "statuses": [{"id": "1", "name": "To Do"}, {"id": "2", "name": "In Review"}]},
+        {"name": "Done", "statuses": [{"id": "3", "name": "in review"}, {"id": "4", "name": "Done"}]}],
+        "stages": {}, "backlog": "todo"}
+      """, as: JiraBoard.self)
   }
 
   @Test func listsTheBoardsStatusesOnceThenSavedOnesItLacks() throws {

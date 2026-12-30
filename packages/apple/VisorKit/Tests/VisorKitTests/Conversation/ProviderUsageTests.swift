@@ -5,11 +5,7 @@ import Testing
 
 extension StubbedNetworkTests {
   @Test func aUsageRefreshAsksTheServerToReadAgainAndSaysWhichReadsAreStillLoading() async throws {
-    StubProtocol.handler = nil
-
-    let client = VisorClient(
-      server: Server(origin: try #require(URL(string: "https://visor.example.com"))), cookie: nil,
-      configuration: stubConfiguration())
+    let client = try stubbed("https://visor.example.com")
 
     StubProtocol.answer = (
       200, [:],

@@ -5,7 +5,7 @@ import Testing
 
 struct ModelPickerListTests {
   private func decode(_ json: String) throws -> [ModelOption] {
-    try JSONDecoder().decode([ModelOption].self, from: Data(json.utf8))
+    try decoded(json, as: [ModelOption].self)
   }
 
   private let sampleJSON = """

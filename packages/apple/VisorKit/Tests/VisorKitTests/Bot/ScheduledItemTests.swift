@@ -3,10 +3,6 @@ import Testing
 
 @testable import VisorKit
 
-private func decoded<Value: Decodable>(_ json: String) throws -> Value {
-  try JSONDecoder().decode(Value.self, from: Data(json.utf8))
-}
-
 private func todo(_ fields: String = "") throws -> OwnerTodo {
   try decoded(
     #"{"id":"todo-1","title":"Water the potato","notes":"","revision":1,"createdAt":"2026-11-01T00:00:00Z","#

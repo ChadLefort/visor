@@ -4,7 +4,7 @@ import Testing
 @testable import VisorKit
 
 private func state(_ json: String) throws -> ModelLoginState {
-  try JSONDecoder().decode(ModelLoginState.self, from: Data(json.utf8))
+  try decoded(json, as: ModelLoginState.self)
 }
 
 @Test func readsTheDemosProviders() throws {
@@ -130,21 +130,13 @@ private struct ImplicitCase: Decodable {
   #expect(elsewhere.browser == nil)
 }
 
-private func stubbedClient() throws -> VisorClient {
-  VisorClient(
-    server: Server(origin: try #require(URL(string: "https://visor.example.com"))), cookie: nil,
-    configuration: stubConfiguration())
-}
-
 private func sentJSON() throws -> [String: JSONValue] {
   try JSONDecoder().decode([String: JSONValue].self, from: try #require(StubProtocol.seenBody))
 }
 
 extension StubbedNetworkTests {
   @Test func signsInAndOutOfAModelProvider() async throws {
-    StubProtocol.handler = nil
-
-    let client = try stubbedClient()
+    let client = try stubbed("https://visor.example.com")
 
     StubProtocol.answer = (200, [:], String(decoding: try fixture("model-logins.json"), as: UTF8.self))
     #expect(try await client.modelLogins().providers.isEmpty == false)

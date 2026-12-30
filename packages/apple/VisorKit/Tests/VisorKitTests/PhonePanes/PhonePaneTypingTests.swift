@@ -3,28 +3,8 @@ import Testing
 
 @testable import VisorKit
 
-struct PhonePaneTypingTests {
-  private let a = PaneID("a")
-  private let b = PaneID("b")
-  private let c = PaneID("c")
-  private let d = PaneID("d")
-
-  private let iphone = PhoneWindow(size: CGSize(width: 402, height: 874), top: 62, bottom: 34)
-  private let closed = PhoneWindow(size: CGSize(width: 466, height: 678), bottom: 21, trailing: 84)
-  private let open = PhoneWindow(
-    size: CGSize(width: 951, height: 669), bottom: 21, trailing: 84,
-    fold: PhoneFold(middle: 475.5, clearance: 20, bent: false))
-  private let portrait = PhoneWindow(
-    size: CGSize(width: 669, height: 951), top: 82, bottom: 21,
-    fold: PhoneFold(middle: 475.5, clearance: 20, bent: true))
-
-  private func layout(_ panes: PaneID...) -> PhonePaneLayout {
-    var layout = PhonePaneLayout(pane: panes[0])
-
-    for pane in panes.dropFirst() { layout.add(pane) }
-
-    return layout
-  }
+struct PhonePaneTypingTests: PhonePaneFixtures {
+  private var portrait: PhoneWindow { portrait(bent: true) }
 
   @Test func theBottomPaneSitsOnTheKeyboardUnderAStripOfTheOther() {
     let two = layout(a, b).frames(in: iphone)

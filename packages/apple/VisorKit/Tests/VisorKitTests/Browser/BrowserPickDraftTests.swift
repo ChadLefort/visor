@@ -5,7 +5,7 @@ import Testing
 
 struct BrowserPickDraftTests {
   private func pick(_ json: String) throws -> BrowserPick {
-    try JSONDecoder().decode(BrowserPick.self, from: Data(json.utf8))
+    try decoded(json, as: BrowserPick.self)
   }
 
   @Test func elementBlockReadsBackAsTheSamePick() throws {

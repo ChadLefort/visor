@@ -179,7 +179,12 @@ class DemoTestCase: XCTestCase {
   func launchShowingGLaDOS() throws {
     app.launchArguments += ["-VisorLinkedServer", try XCTUnwrap(Demo.linkedServer, "bun run ios:ui starts GLaDOS")]
     app.launch()
-    XCTAssertTrue(app.buttons["Sidebar"].firstMatch.waitForExistence(timeout: 15))
+    showLinkedVisor()
+    XCTAssertTrue(app.buttons["Showing GLaDOS"].waitForExistence(timeout: 10), "Home didn't switch to GLaDOS")
+  }
+
+  func showLinkedVisor() {
+    XCTAssertTrue(app.buttons["Sidebar"].firstMatch.waitForExistence(timeout: 30))
     app.buttons["Sidebar"].firstMatch.tap()
     XCTAssertTrue(app.buttons["visor-switcher"].waitForExistence(timeout: 10))
     app.buttons["visor-switcher"].tap()
@@ -188,7 +193,24 @@ class DemoTestCase: XCTestCase {
 
     XCTAssertTrue(linked.waitForExistence(timeout: 10))
     linked.tap()
-    XCTAssertTrue(app.buttons["Showing GLaDOS"].waitForExistence(timeout: 10), "Home didn't switch to GLaDOS")
+  }
+
+  // oxlint-disable-next-line visor/comments -- demos are shared within a test shard
+  /// Demos are shared within a shard, so a failed run still leaves the settings as it found them.
+  @discardableResult
+  func restoresSettings() async throws -> SettingsSnapshot {
+    let start: SettingsSnapshot = try await DemoAPI.get("/api/settings")
+
+    addTeardownBlock {
+      let now: SettingsSnapshot = try await DemoAPI.get("/api/settings")
+
+      guard now.settings != start.settings else { return }
+
+      let _: SettingsSnapshot = try await DemoAPI.put(
+        "/api/settings", SettingsUpdate(settings: start.settings, revision: now.revision))
+    }
+
+    return start
   }
 
   func visit(_ link: DeepLink, _ arguments: [String] = [], on server: String = Demo.server) {

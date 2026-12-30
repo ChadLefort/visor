@@ -10,9 +10,9 @@ private func demoServers() throws -> [McpServer] {
 }
 
 private func server(_ status: String, tools: Int = 0) throws -> McpServer {
-  try JSONDecoder().decode(
-    McpServer.self,
-    from: Data(#"{"name":"docs","description":"","transport":"stdio","status":"\#(status)","tools":\#(tools)}"#.utf8))
+  try decoded(
+    #"{"name":"docs","description":"","transport":"stdio","status":"\#(status)","tools":\#(tools)}"#, as: McpServer.self
+  )
 }
 
 @Test func readsTheDemosBrokenServerAndItsWorkingOne() throws {

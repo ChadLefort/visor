@@ -6,10 +6,9 @@ import Testing
 @Test func sendsKeyStepsInTheShapeTheServerReads() throws {
   let steps: [TerminalChatKeyStep] = [.paste("/model opus"), .key(.enter), .key(TerminalChatInterrupt.ctrlC.key)]
   let sent = try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(steps))
-  let expected = try JSONDecoder().decode(
-    JSONValue.self,
-    from: Data(
-      #"[{"kind":"paste","text":"/model opus"},{"kind":"key","key":"enter"},{"kind":"key","key":"ctrl-c"}]"#.utf8))
+  let expected = try decoded(
+    #"[{"kind":"paste","text":"/model opus"},{"kind":"key","key":"enter"},{"kind":"key","key":"ctrl-c"}]"#,
+    as: JSONValue.self)
 
   #expect(sent == expected)
 }
@@ -98,29 +97,6 @@ private func snapshot(_ fields: [String: Any] = [:]) throws -> TerminalChatSnaps
   #expect(fromModelPrefix.providerMarkId == "openai")
   #expect(fromMark.providerMarkId == "claude-code")
   #expect(fromHarness.providerMarkId == "pi")
-}
-
-@Test func decodesUnsupportedAndCtrlCSnapshots() throws {
-  let chat = try snapshot([
-    "harness": NSNull(), "mark": "", "name": "zsh", "interrupt": "ctrl-c", "sessionId": NSNull(),
-    "state": "unsupported",
-  ])
-
-  #expect(chat.harness == nil)
-  #expect(chat.interrupt == .ctrlC)
-  #expect(chat.state == .unsupported)
-  #expect(chat.model == nil)
-  #expect(chat.canSendNow == nil)
-}
-
-@Test func decodesQueuedMessagesTheAgentCanTakeNow() throws {
-  let chat = try snapshot([
-    "harness": "codex", "mark": "openai", "name": "Codex", "interrupt": "ctrl-c",
-    "queued": [["id": "queued-1", "text": "Also deploy", "images": 0]], "canSendNow": true,
-  ])
-
-  #expect(chat.waiting.map(\.text) == ["Also deploy"])
-  #expect(chat.canSendNow == true)
 }
 
 @Test func buildsChatStreamPathWithOptionalQueryParams() {

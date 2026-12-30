@@ -3,14 +3,7 @@ import Testing
 
 @testable import VisorKit
 
-private func todo(_ fields: String) throws -> OwnerTodo {
-  let json = """
-    {"id":"t1","title":"Old","notes":"","revision":4,"createdAt":"2026-11-01T00:00:00Z",
-    "updatedAt":"2026-11-01T00:00:00Z"\(fields)}
-    """
-
-  return try JSONDecoder().decode(OwnerTodo.self, from: Data(json.utf8))
-}
+private func todo(_ fields: String) throws -> OwnerTodo { try ownerTodo(title: "Old", revision: 4, fields) }
 
 @Test func anEditSendsBackWhatThePhoneDoesntChange() throws {
   let linked = try todo(
@@ -102,8 +95,7 @@ private func todo(_ fields: String) throws -> OwnerTodo {
   let links = TodoLinks(
     ticket: "TEST-1", project: "/repos/visor", conversationKeys: ["TEST-2"], urls: ["https://example.com"])
   let project = try JSONDecoder().decode(Project.self, from: Data(#"{"path":"/repos/visor","name":"Visor app"}"#.utf8))
-  let chat = try JSONDecoder().decode(
-    LinkChat.self, from: Data(#"{"key":"TEST-2","summary":"Fix sign-in","updatedAt":""}"#.utf8))
+  let chat = try decoded(#"{"key":"TEST-2","summary":"Fix sign-in","updatedAt":""}"#, as: LinkChat.self)
   let choices = links.choices(projects: [project], chats: [chat])
 
   #expect(choices.map(\.id) == ["ticket:TEST-1", "project:/repos/visor", "chat:TEST-2", "url:https://example.com"])
@@ -182,11 +174,9 @@ struct PlanningLinks: Decodable {
 }
 
 @Test func readsTheDashboardsTodos() throws {
-  let todo = try JSONDecoder().decode(
-    OwnerTodo.self,
-    from: Data(
-      #"{"title":"Weekly dependency review","notes":"","dueAt":"2026-11-21T15:00:00.000Z","timeZone":"America/Chicago","repeat":{"kind":"weekly","days":[6],"times":["09:00"]},"id":"todo-1","revision":0,"createdAt":"x","updatedAt":"x"}"#
-        .utf8))
+  let todo = try decoded(
+    #"{"title":"Weekly dependency review","notes":"","dueAt":"2026-11-21T15:00:00.000Z","timeZone":"America/Chicago","repeat":{"kind":"weekly","days":[6],"times":["09:00"]},"id":"todo-1","revision":0,"createdAt":"x","updatedAt":"x"}"#,
+    as: OwnerTodo.self)
 
   #expect(todo.repeats)
   #expect(todo.due != nil)

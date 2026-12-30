@@ -7,15 +7,8 @@ private let home = Server(origin: URL(string: "https://visor.aperture.example")!
 private let linked = Server(origin: URL(string: "https://glados.aperture.example")!)
 private let ended = VisorError(status: 401, message: "The stream closed.")
 
-private func snapshot() throws -> ServerSentEvent {
-  let line = String(decoding: try fixture("conversation.sse"), as: UTF8.self)
-    .components(separatedBy: "\n").first { $0.hasPrefix("data: ") }
-
-  return ServerSentEvent(event: "snapshot", data: String(try #require(line).dropFirst(6)))
-}
-
 private func open(on client: VisorClient, renewingTo renewed: VisorClient) async throws -> ConversationSnapshot? {
-  let event = try snapshot()
+  let event = try demoSnapshot()
   let refused = LiveStream(events: { AsyncThrowingStream { $0.finish(throwing: ended) } }, wait: { _ in })
   let error = await withCheckedContinuation { done in
     refused.start(refused: { done.resume(returning: $0) }, handle: { _ in })

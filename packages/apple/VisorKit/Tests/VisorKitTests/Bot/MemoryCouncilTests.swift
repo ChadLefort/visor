@@ -3,10 +3,6 @@ import Testing
 
 @testable import VisorKit
 
-private func decoded<T: Decodable>(_ type: T.Type, _ json: String) throws -> T {
-  try JSONDecoder().decode(type, from: Data(json.utf8))
-}
-
 private let overview = """
   {"enabled":true,"folder":"/m","memories":[{"id":"/code/app","kind":"project","name":"app","file":"/m/app.md",
   "limit":2000,"enabled":true,"entries":[{"text":"Two","verdict":"outdated","reason":"Gone","flagged":true},
@@ -17,7 +13,7 @@ private let overview = """
   """
 
 @Test func narrowsMemoryEntriesToTheFlaggedOnes() throws {
-  let memory = try #require(try decoded(MemoryOverview.self, overview).memory("/code/app"))
+  let memory = try #require(try decoded(overview, as: MemoryOverview.self).memory("/code/app"))
 
   #expect(memory.shown(flaggedOnly: false).map(\.text) == ["Two", "One", "Three", "Four"])
   #expect(memory.shown(flaggedOnly: true).map(\.text) == ["Two"])
@@ -25,11 +21,10 @@ private let overview = """
 }
 
 @Test func countsAMemorysSizeAsTheServerDoes() throws {
-  let memory = try #require(try decoded(MemoryOverview.self, overview).memory("/code/app"))
+  let memory = try #require(try decoded(overview, as: MemoryOverview.self).memory("/code/app"))
   let emoji = try decoded(
-    MemorySummary.self,
-    #"{"id":"user","kind":"bot","name":"You","file":"/m/USER.md","limit":4,"enabled":true,"entries":[{"text":"a😀","flagged":false},{"text":"b","flagged":false}]}"#
-  )
+    #"{"id":"user","kind":"bot","name":"You","file":"/m/USER.md","limit":4,"enabled":true,"entries":[{"text":"a😀","flagged":false},{"text":"b","flagged":false}]}"#,
+    as: MemorySummary.self)
 
   #expect(memory.used == 21)
   #expect(!memory.nearlyFull)
@@ -40,7 +35,7 @@ private let overview = """
 }
 
 @Test func savesTheReviewWithWhatThePhoneDoesNotEdit() throws {
-  let review = try decoded(MemoryOverview.self, overview).review
+  let review = try decoded(overview, as: MemoryOverview.self).review
 
   #expect(review.days == Set(0..<7))
 
@@ -67,7 +62,7 @@ private let council = """
   """
 
 @Test func readsACouncilRun() throws {
-  let read = try decoded(Council.self, council)
+  let read = try decoded(council, as: Council.self)
   let run = try #require(read.runs.first)
 
   #expect(read.proposal?.lineup.total(.workers) == 3)
@@ -77,12 +72,11 @@ private let council = """
 }
 
 @Test func startsACouncilWithItsLineupAsRead() throws {
-  let proposal = try #require(try decoded(Council.self, council).proposal)
+  let proposal = try #require(try decoded(council, as: Council.self).proposal)
   let sent = try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(proposal.lineup))
   let original = try decoded(
-    JSONValue.self,
-    #"{"mode":"review","workers":[{"id":"w1","count":2},{"id":"w2","count":1}],"reviewers":[{"id":"r1","count":1}],"digest":true}"#
-  )
+    #"{"mode":"review","workers":[{"id":"w1","count":2},{"id":"w2","count":1}],"reviewers":[{"id":"r1","count":1}],"digest":true}"#,
+    as: JSONValue.self)
 
   #expect(sent == original)
   #expect(String(decoding: try JSONEncoder().encode(proposal.lineup), as: UTF8.self).contains(#""count":2"#))

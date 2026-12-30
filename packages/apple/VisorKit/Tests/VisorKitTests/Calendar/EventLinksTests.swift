@@ -4,7 +4,7 @@ import Testing
 @testable import VisorKit
 
 private func todos(_ json: String) throws -> [OwnerTodo] {
-  try JSONDecoder().decode([OwnerTodo].self, from: Data(json.utf8))
+  try decoded(json, as: [OwnerTodo].self)
 }
 
 private let repeating = """

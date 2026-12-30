@@ -91,11 +91,9 @@ private func aCouncilNeedsARequest(_ item: LineupCases.Request) throws {
 
 @Test func aReportSaysWhatAVmChangedOnlyWhereItsTextDoesNot() throws {
   let run = { (reviews: String) in
-    try JSONDecoder().decode(
-      CouncilRun.self,
-      from: Data(
-        #"{"id":"r","council":"c","mode":"review","phase":"done","members":[],"reviews":\#(reviews),"notes":["Left out."]}"#
-          .utf8))
+    try decoded(
+      #"{"id":"r","council":"c","mode":"review","phase":"done","members":[],"reviews":\#(reviews),"notes":["Left out."]}"#,
+      as: CouncilRun.self)
   }
 
   #expect(try run(#"[{"number":1,"text":"Fine."}]"#).reportNotes == ["Left out."])
@@ -120,9 +118,7 @@ private func aCouncilNeedsARequest(_ item: LineupCases.Request) throws {
 private func proposal(lineup: CouncilLineup, more: String = "") throws -> CouncilProposal {
   let lineup = String(decoding: try JSONEncoder().encode(lineup), as: UTF8.self)
 
-  return try JSONDecoder().decode(
-    CouncilProposal.self,
-    from: Data(
-      #"{"id":"p1","council":"co-review","path":"/c.md","request":"Look","lineup":\#(lineup),"problems":[]\#(more)}"#
-        .utf8))
+  return try decoded(
+    #"{"id":"p1","council":"co-review","path":"/c.md","request":"Look","lineup":\#(lineup),"problems":[]\#(more)}"#,
+    as: CouncilProposal.self)
 }

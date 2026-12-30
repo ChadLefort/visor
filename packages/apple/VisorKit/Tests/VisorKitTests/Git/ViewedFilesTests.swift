@@ -33,17 +33,7 @@ struct ViewedFilesTests {
   }
 
   private func loadFixtures() throws -> Fixtures {
-    let url = URL(fileURLWithPath: #filePath)
-      .deletingLastPathComponent()
-      .deletingLastPathComponent()
-      .deletingLastPathComponent()
-      .deletingLastPathComponent()
-      .deletingLastPathComponent()
-      .deletingLastPathComponent()
-      .deletingLastPathComponent()
-      .appendingPathComponent("packages/shared/src/git/viewed-files.fixtures.json")
-
-    return try JSONDecoder().decode(Fixtures.self, from: Data(contentsOf: url))
+    try sharedFixture("packages/shared/src/git/viewed-files.fixtures.json")
   }
 
   @Test func matchesSharedTestFileFixtures() throws {

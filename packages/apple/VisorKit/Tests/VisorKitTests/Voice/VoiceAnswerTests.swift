@@ -12,11 +12,8 @@ extension StubbedNetworkTests {
 
       return (200, ["Content-Type": "application/json"], #"{"speech":"The cake is a lie.","listen":false}"#)
     }
-    defer { StubProtocol.handler = nil }
 
-    let client = VisorClient(
-      server: Server(origin: try #require(URL(string: "https://glados.aperture.example"))), cookie: nil,
-      configuration: stubConfiguration())
+    let client = try stubbed("https://glados.aperture.example")
     let answer = try await client.answerVoice("Is the cake real?")
     var iterator = heard.makeAsyncIterator()
 

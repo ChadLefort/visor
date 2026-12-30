@@ -4,10 +4,9 @@ import Testing
 @testable import VisorKit
 
 private func merge(_ status: String, bypass: Bool = false, methods: String = #"["MERGE"]"#) throws -> GithubMerge {
-  try JSONDecoder().decode(
-    GithubMerge.self,
-    from: Data(
-      #"{"methods":\#(methods),"preferred":"SQUASH","status":"\#(status)","bypass":\#(bypass),"head":"abc"}"#.utf8))
+  try decoded(
+    #"{"methods":\#(methods),"preferred":"SQUASH","status":"\#(status)","bypass":\#(bypass),"head":"abc"}"#,
+    as: GithubMerge.self)
 }
 
 private struct MergeFixtures: Decodable {

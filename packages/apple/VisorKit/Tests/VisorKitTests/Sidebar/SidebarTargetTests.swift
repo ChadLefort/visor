@@ -31,8 +31,7 @@ import Testing
   let pull = try #require(pulls.authored.first)
   let issues: [JiraIssue] = try fixture("jira-board.json")
   let issue = try #require(issues.first)
-  let candidate = try JSONDecoder().decode(
-    Dashboard.JiraState.Candidate.self, from: Data(#"{"key":"TEST-9","summary":"Turret opera"}"#.utf8))
+  let candidate = try decoded(#"{"key":"TEST-9","summary":"Turret opera"}"#, as: Dashboard.JiraState.Candidate.self)
 
   #expect(SidebarTarget.pull(pull).page == .pull(repository: pull.repository, number: pull.number))
   #expect(SidebarTarget.issue(issue, stage: "building").page == .jira(issue.key))
@@ -40,9 +39,9 @@ import Testing
 }
 
 @Test func aRowThatFoldsOrRestoresOpensNoPage() throws {
-  let dismissal = try JSONDecoder().decode(
-    NeedDismissal.self,
-    from: Data(#"{"key":"dismiss:1","mode":"dismiss","kind":"approval","label":"TEST-1","title":"Banner"}"#.utf8))
+  let dismissal = try decoded(
+    #"{"key":"dismiss:1","kind":"approval","title":"Banner","lead":"Approve","status":"Dismissed"}"#,
+    as: NeedDismissal.self)
   let stack = PullStackGroup(
     id: "aperture/test-chambers#3", number: 3, size: 2, pulls: [], checks: .none, attention: false)
 
@@ -52,11 +51,9 @@ import Testing
 }
 
 private func linkedNeed(_ target: String) throws -> NeedRow {
-  try JSONDecoder().decode(
-    NeedRow.self,
-    from: Data(
-      """
-      {"id":"far","kind":"other","title":"Far away","detail":"","actions":[],
-        "instance":{"url":"https://studio.local:3141","name":"Studio"},\(target)}
-      """.utf8))
+  try decoded(
+    """
+    {"id":"far","kind":"other","title":"Far away","detail":"","actions":[],
+      "instance":{"url":"https://studio.local:3141","name":"Studio"},\(target)}
+    """, as: NeedRow.self)
 }

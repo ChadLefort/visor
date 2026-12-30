@@ -4,8 +4,7 @@ import Testing
 @testable import VisorKit
 
 private func settings(_ fields: String) throws -> PushSettings {
-  try JSONDecoder().decode(
-    PushSettings.self, from: Data(#"{"publicKey":"key","devices":[],"apns":false\#(fields)}"#.utf8))
+  try decoded(#"{"publicKey":"key","devices":[],"apns":false\#(fields)}"#, as: PushSettings.self)
 }
 
 @Test func theSwitchWorksOnlyWhereTheServerHasARelayAndForwardsNowhere() throws {

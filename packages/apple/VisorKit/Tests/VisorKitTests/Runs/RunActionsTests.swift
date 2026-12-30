@@ -5,10 +5,9 @@ import Testing
 
 @Test func aRunTargetReadsTheServersVerdictAndCantTellBeforeAnAnswer() throws {
   let member = LinkMember(url: "https://studio.local", name: "Studio")
-  let answer = try JSONDecoder().decode(
-    RunInstances.Instance.self,
-    from: Data(
-      #"{"url":"u","run":{"status":"Will clone it","pickable":true},"todo":{"status":"No","pickable":false}}"#.utf8))
+  let answer = try decoded(
+    #"{"url":"u","run":{"status":"Will clone it","pickable":true},"todo":{"status":"No","pickable":false}}"#,
+    as: RunInstances.Instance.self)
   let unasked = RunTarget(member, answer: nil)
 
   #expect(RunTarget(member, answer: answer).status == "Will clone it")

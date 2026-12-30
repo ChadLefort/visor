@@ -201,16 +201,7 @@ private struct ModelReferenceCases: Decodable {
 
 extension StubbedNetworkTests {
   @Test func requestsAGeneratedCommitMessageWithOptionalModel() async throws {
-    StubProtocol.handler = nil
-    defer { StubProtocol.handler = nil }
-
-    let configuration = URLSessionConfiguration.ephemeral
-
-    configuration.protocolClasses = [StubProtocol.self]
-
-    let client = VisorClient(
-      server: Server(origin: try #require(URL(string: "https://visor.example.com"))),
-      cookie: nil, configuration: configuration)
+    let client = try stubbed("https://visor.example.com")
     let commitFixture = try cases().commitMessage
     let rawRequest = try #require(try raw()["commitMessage"]?["request"])
     let rawAnswer = try #require(try raw()["commitMessage"]?["answer"])

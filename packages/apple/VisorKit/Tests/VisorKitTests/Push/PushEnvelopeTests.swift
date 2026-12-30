@@ -263,11 +263,8 @@ private func actsOnALiveActivityRunOnlyAsTheServerSignedIt(_ test: EnvelopeFixtu
 
 extension StubbedNetworkTests {
   @Test func provesThisPhoneToThePushRelayAndHandsItsCredentialToVisor() async throws {
-    StubProtocol.handler = nil
-    defer { StubProtocol.handler = nil }
-
-    let configuration = stubConfiguration()
-    let relay = PushRelay(origin: try #require(URL(string: "https://relay.example")), configuration: configuration)
+    let relay = PushRelay(
+      origin: try #require(URL(string: "https://relay.example")), configuration: stubConfiguration())
 
     StubProtocol.answer = (200, [:], #"{"challenge":"fixture-challenge"}"#)
     #expect(try await relay.challenge() == "fixture-challenge")
@@ -289,9 +286,7 @@ extension StubbedNetworkTests {
         "environment": "development",
       ])
 
-    let client = VisorClient(
-      server: Server(origin: try #require(URL(string: "https://visor.example.com"))), cookie: nil,
-      configuration: configuration)
+    let client = try stubbed("https://visor.example.com")
 
     StubProtocol.answer = (200, [:], #"{"publicKey":"","devices":[],"apns":true,"relayUrl":"https://relay.example"}"#)
     #expect(try await client.pushRelay() == URL(string: "https://relay.example"))
@@ -312,17 +307,12 @@ extension StubbedNetworkTests {
   @Test func registersTheKeptCredentialWhenRenewingItFails() async throws {
     struct Refused: Error {}
 
-    StubProtocol.handler = nil
-    defer { StubProtocol.handler = nil }
-
     let relay = try #require(URL(string: "https://relay.example"))
     let issued = Date(timeIntervalSince1970: 1_795_000_000)
     let due = issued.addingTimeInterval(TimeInterval(NotificationButtons.server.relay.renewAfterS))
     var stored: Data?
     let credentials = RelayCredentials(read: { stored }, write: { stored = $0 })
-    let client = VisorClient(
-      server: Server(origin: try #require(URL(string: "https://visor.example.com"))), cookie: nil,
-      configuration: stubConfiguration())
+    let client = try stubbed("https://visor.example.com")
 
     _ = try await credentials.credential(
       relay: relay, token: "ab12", environment: "production", renew: false, now: issued
@@ -358,11 +348,8 @@ extension StubbedNetworkTests {
         ? (200, [:], #"{"pushKey":"fixture-push-key","device":"fixture-device","attest":true}"#)
         : (200, [:], #"{"pushKey":"fixture-push-key","device":"fixture-device"}"#)
     }
-    defer { StubProtocol.handler = nil }
 
-    let client = VisorClient(
-      server: Server(origin: try #require(URL(string: "https://visor.example.com"))), cookie: nil,
-      configuration: stubConfiguration())
+    let client = try stubbed("https://visor.example.com")
 
     let registered = try await client.registerPush("ab12", environment: "production") { renew in
       renew ? "renewed-credential" : "kept-credential"

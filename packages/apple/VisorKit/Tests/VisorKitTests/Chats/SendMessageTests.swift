@@ -9,12 +9,9 @@ private func sentBody() throws -> [String: JSONValue] {
 
 extension StubbedNetworkTests {
   @Test func onlyATypedMessageAsksTheServerToReadItsMentions() async throws {
-    StubProtocol.handler = nil
     StubProtocol.answer = (200, [:], #"{"ok":true}"#)
 
-    let client = VisorClient(
-      server: Server(origin: try #require(URL(string: "https://glados.aperture.example"))), cookie: nil,
-      configuration: stubConfiguration())
+    let client = try stubbed("https://glados.aperture.example")
 
     try await client.sendMessage("@openai-codex/gpt-5.5-codex review it", readMentions: true, to: "TEST-1")
     #expect(StubProtocol.seen?.url?.path == "/api/tickets/TEST-1/messages")

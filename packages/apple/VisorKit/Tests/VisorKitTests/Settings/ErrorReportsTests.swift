@@ -4,7 +4,7 @@ import Testing
 @testable import VisorKit
 
 private func status(_ json: String) throws -> ErrorReportsStatus {
-  try JSONDecoder().decode(ErrorReportsStatus.self, from: Data(json.utf8))
+  try decoded(json, as: ErrorReportsStatus.self)
 }
 
 @Test func eachAppSendsToItsOwnAddress() throws {

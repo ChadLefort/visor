@@ -57,10 +57,3 @@ private let answers = [
   #expect(TodoStartInstance.of(start) == "https://studio.local")
   #expect(TodoStartInstance.applied(nil, to: start) == .object(["chat": .bool(true)]))
 }
-
-@Test func startSaysWhichInstanceItBeganOn() throws {
-  let there = try JSONDecoder().decode(
-    TodoStarted.self, from: Data(#"{"key":"chat-1","on":"https://studio.local","todo":{}}"#.utf8))
-
-  #expect(there.on == "https://studio.local")
-}

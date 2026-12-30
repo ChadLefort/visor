@@ -115,9 +115,8 @@ private func tree(_ paths: [String], changed: [String: String] = [:], directorie
 }
 
 @Test func readsTheEmptyDirectoriesTheServerLists() throws {
-  let read = try JSONDecoder().decode(
-    CodeTree.self,
-    from: Data(#"{"files":[{"path":"a/b.ts","status":"added"}],"folders":["empty"],"truncated":false}"#.utf8))
+  let read = try decoded(
+    #"{"files":[{"path":"a/b.ts","status":"added"}],"folders":["empty"],"truncated":false}"#, as: CodeTree.self)
 
   #expect(FileTree(read).rows(FileTree.Browsing()).map(\.path) == ["a", "empty"])
 }

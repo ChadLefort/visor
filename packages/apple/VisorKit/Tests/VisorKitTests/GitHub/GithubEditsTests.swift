@@ -36,11 +36,9 @@ private func offersBackOnlyPeopleStillAskedToReview(_ item: ReviewerCase) {
 
 @Test func placesAThreadOnTheSideItWasWrittenOn() throws {
   func thread(_ side: String, _ line: Int) throws -> GithubThread {
-    try JSONDecoder().decode(
-      GithubThread.self,
-      from: Data(
-        #"{"id":"t","path":"a.ts","side":"\#(side)","line":\#(line),"resolved":false,"outdated":false,"comments":[]}"#
-          .utf8))
+    try decoded(
+      #"{"id":"t","path":"a.ts","side":"\#(side)","line":\#(line),"resolved":false,"outdated":false,"comments":[]}"#,
+      as: GithubThread.self)
   }
   let removed = PatchFile.Line(kind: .removed, text: "x", old: 9, new: nil)
   let kept = PatchFile.Line(kind: .context, text: "y", old: 9, new: 12)
