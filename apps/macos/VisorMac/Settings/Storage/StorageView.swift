@@ -10,7 +10,6 @@ struct StorageView: View {
   }
 
   @Environment(AppModel.self) private var app
-  @Environment(\.desktopLayout) private var desktopLayout
   let store: SettingsStore
   @State private var choice: Choice?
   @State private var removing = false
@@ -44,13 +43,7 @@ struct StorageView: View {
       Text("It frees \(Self.size(choice.part.bytes)). \(choice.removal.body)")
     }
     .conversationPromptHost(prompts)
-    .safeAreaInset(edge: .bottom, spacing: 0) {
-      if !store.pending.isEmpty {
-        SaveBar(count: store.pending.count, discard: store.discard) { await store.save(app.queries) }
-          .padding(.bottom, Space.md)
-          .frame(maxWidth: desktopLayout.pageWidth)
-      }
-    }
+    .savesStaged(store)
     .task(id: app.client?.server.origin) { await view.watch() }
   }
 
@@ -96,17 +89,10 @@ struct StorageView: View {
 
   private func chats(_ largest: [StorageChat]) -> some View {
     Section {
-      LabeledContent {
-        NumberStepper(
-          "Keep screenshots",
-          value: Binding(
-            get: { store.value(.screenshotRetentionDays)?.integer ?? 0 },
-            set: { store.stage(.screenshotRetentionDays, .number(Double($0))) }
-          ), unit: "days")
-      } label: {
-        Text("Keep screenshots")
-        Text("Older ones leave every chat, pinned and archived too. The words stay. 0 keeps them.")
-      }
+      RetentionRow(
+        title: "Keep screenshots",
+        about: "Older ones leave every chat, pinned and archived too. The words stay. 0 keeps them.",
+        key: .screenshotRetentionDays, store: store)
 
       ForEach(largest) { chat in
         if let item = app.conversation(chat.key) {

@@ -85,8 +85,7 @@ private struct NewMcpClient: View {
   @State private var name = ""
   @State private var tier = McpClient.Tier.act
   @State private var password = ""
-  @State private var creating = false
-  @State private var problem: String?
+  @State private var submission = Submission()
   @State private var created: CreatedMcpClient?
 
   var body: some View {
@@ -108,13 +107,13 @@ private struct NewMcpClient: View {
           .boardField()
       }
 
-      SheetNote("A token skips sign-in, so this needs your password.", problem: problem)
+      SheetNote("A token skips sign-in, so this needs your password.", problem: submission.problem)
     } actions: {
       Button("Cancel") { dismiss() }
-      Button(creating ? "Creating…" : "Create token") { Task { await create() } }
+      Button(submission.sending ? "Creating…" : "Create token", action: create)
         .buttonStyle(BoardButtonStyle(prominent: true))
         .keyboardShortcut(.defaultAction)
-        .disabled(creating || name.trimmingCharacters(in: .whitespaces).isEmpty || password.isEmpty)
+        .disabled(submission.sending || name.trimmingCharacters(in: .whitespaces).isEmpty || password.isEmpty)
     }
   }
 
@@ -150,21 +149,14 @@ private struct NewMcpClient: View {
     }
   }
 
-  private func create() async {
+  private func create() {
     guard let client = app.client else { return }
 
-    creating = true
-    problem = nil
-
-    defer { creating = false }
-
-    do {
+    submission.run {
       created = try await client.createMcpClient(
         name.trimmingCharacters(in: .whitespaces), tier: tier, password: password)
       password = ""
       await added()
-    } catch {
-      problem = error.localizedDescription
     }
   }
 }

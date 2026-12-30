@@ -49,8 +49,7 @@ struct DefinitionNameSheet: View {
   let save: (String) async throws -> Void
   @Environment(\.dismiss) private var dismiss
   @State private var name = ""
-  @State private var problem: String?
-  @State private var busy = false
+  @State private var submission = Submission()
   @FocusState private var typing: Bool
 
   var body: some View {
@@ -61,16 +60,16 @@ struct DefinitionNameSheet: View {
           .boardField(mono: true)
           .focused($typing)
           .onSubmit(submit)
-          .onChange(of: name) { problem = nil }
+          .onChange(of: name) { submission.problem = nil }
       }
 
-      SheetNote(naming.kind.words.renameNote, problem: problem)
+      SheetNote(naming.kind.words.renameNote, problem: submission.problem)
     } actions: {
       Button("Cancel") { dismiss() }
-      Button(busy ? "Saving…" : naming.action, action: submit)
+      Button(submission.sending ? "Saving…" : naming.action, action: submit)
         .buttonStyle(BoardButtonStyle(prominent: true))
         .keyboardShortcut(.defaultAction)
-        .disabled(!ready || busy)
+        .disabled(!ready || submission.sending)
     }
     .onAppear {
       name = naming.initial
@@ -82,19 +81,11 @@ struct DefinitionNameSheet: View {
   private var ready: Bool { !trimmed.isEmpty && trimmed != naming.current }
 
   private func submit() {
-    guard ready, !busy else { return }
+    guard ready, !submission.sending else { return }
 
-    busy = true
-
-    Task {
-      defer { busy = false }
-
-      do {
-        try await save(trimmed)
-        dismiss()
-      } catch {
-        problem = error.localizedDescription
-      }
+    submission.run {
+      try await save(trimmed)
+      dismiss()
     }
   }
 }

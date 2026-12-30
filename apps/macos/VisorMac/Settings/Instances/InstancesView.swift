@@ -111,43 +111,32 @@ struct InstancesView: View {
   }
 
   private func take(_ change: AuthorityChange) {
-    guard let client = app.homeClient else { return }
-
-    Task {
-      if let next = await app.attempt(
-        "Couldn't take the group's new certificates", on: client, { try await $0.confirm(change) })
-      {
-        app.queries(for: client).set(SharingService.view, next)
-      }
-    }
+    Task { await send("Couldn't take the group's new certificates") { try await $0.confirm(change) } }
   }
 
   private func share(_ on: Bool) {
-    guard let client = app.homeClient else { return }
-
-    Task {
-      if let next = await app.attempt(
-        on ? "Couldn't share Visor" : "Couldn't stop sharing", on: client, { try await $0.share(on) })
-      {
-        app.queries(for: client).set(SharingService.view, next)
-      }
-    }
+    Task { await send(on ? "Couldn't share Visor" : "Couldn't stop sharing") { try await $0.share(on) } }
   }
 
   private func rename() {
     let typed = name.trimmingCharacters(in: .whitespaces)
 
-    guard let client = app.homeClient, !typed.isEmpty, typed != sharing?.value?.name else { return }
+    guard app.homeClient != nil, !typed.isEmpty, typed != sharing?.value?.name else { return }
 
     Task {
-      if let next = await app.attempt(
-        "Couldn't rename Visor on the network", on: client, { try await $0.renameOnNetwork(typed) })
-      {
-        app.queries(for: client).set(SharingService.view, next)
-      } else {
+      if !(await send("Couldn't rename Visor on the network") { try await $0.renameOnNetwork(typed) }) {
         name = sharing?.value?.name ?? ""
       }
     }
+  }
+
+  @discardableResult
+  private func send(_ failed: String, _ action: (VisorClient) async throws -> SharingView) async -> Bool {
+    guard let client = app.homeClient, let next = await app.attempt(failed, on: client, action) else { return false }
+
+    app.queries(for: client).set(SharingService.view, next)
+
+    return true
   }
 
   private static func state(_ state: String) -> String {

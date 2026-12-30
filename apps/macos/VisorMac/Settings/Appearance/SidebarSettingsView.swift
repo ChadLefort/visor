@@ -141,6 +141,8 @@ struct SidebarSettingsView: View {
 }
 
 struct DragHandle: View {
+  var color = Palette.dim
+
   var body: some View {
     VStack(spacing: 2.5) {
       ForEach(0..<3, id: \.self) { _ in
@@ -150,7 +152,7 @@ struct DragHandle: View {
         }
       }
     }
-    .foregroundStyle(Palette.dim)
+    .foregroundStyle(color)
     .frame(width: 16)
     .accessibilityHidden(true)
   }

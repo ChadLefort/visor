@@ -3,7 +3,6 @@ import VisorKit
 
 struct WorkflowView: View {
   @Environment(AppModel.self) private var app
-  @Environment(\.desktopLayout) private var desktopLayout
   let store: SettingsStore
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var askingJira = false
@@ -70,19 +69,17 @@ struct WorkflowView: View {
       }
 
       Section {
-        days("Keep bot chats", "Crons, Discord and voice. 0 keeps them.", .botChatRetentionDays)
-        days("Keep project chats", "Busy or unsaved chats stay. 0 keeps them.", .projectChatRetentionDays)
+        RetentionRow(
+          title: "Keep bot chats", about: "Crons, Discord and voice. 0 keeps them.", key: .botChatRetentionDays,
+          store: store)
+        RetentionRow(
+          title: "Keep project chats", about: "Busy or unsaved chats stay. 0 keeps them.",
+          key: .projectChatRetentionDays, store: store)
       } header: {
         Text("Clean up chats")
       }
     }
-    .safeAreaInset(edge: .bottom, spacing: 0) {
-      if !store.pending.isEmpty {
-        SaveBar(count: store.pending.count, discard: store.discard) { await store.save(app.queries) }
-          .padding(.bottom, Space.md)
-          .frame(maxWidth: desktopLayout.pageWidth)
-      }
-    }
+    .savesStaged(store)
     .asksBefore(jira)
   }
 
@@ -120,19 +117,5 @@ struct WorkflowView: View {
       get: { store.value(.automaticSpendCap)?.number },
       set: { store.stage(.automaticSpendCap, $0.map(JSONValue.number) ?? .null) }
     )
-  }
-
-  private func days(_ title: String, _ about: String, _ key: SettingKey) -> some View {
-    LabeledContent {
-      NumberStepper(
-        title,
-        value: Binding(
-          get: { store.value(key)?.integer ?? 0 },
-          set: { store.stage(key, .number(Double($0))) }
-        ), unit: "days")
-    } label: {
-      Text(title)
-      Text(about)
-    }
   }
 }

@@ -23,7 +23,8 @@ struct StatusCardSurface: View {
 
   var body: some View {
     HStack(alignment: .top, spacing: 6) {
-      JiraStatusGrip(color: gripColor)
+      DragHandle(color: gripColor)
+        .frame(width: 10, height: 14)
         .padding(.top, 2)
 
       VStack(alignment: .leading, spacing: 1) {

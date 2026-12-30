@@ -7,8 +7,6 @@ struct FrameIconPicker: View {
   var hint: String?
   let onChange: (String?) -> Void
   @State private var open = false
-  @State private var query = ""
-  @State private var highlighted: String?
 
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
@@ -18,8 +16,6 @@ struct FrameIconPicker: View {
 
       HStack(spacing: Space.xs) {
         Button {
-          query = ""
-          highlighted = value ?? FrameEditor.findIcons("").first?.name
           open.toggle()
         } label: {
           PopUpLabel {
@@ -40,16 +36,7 @@ struct FrameIconPicker: View {
         }
         .buttonStyle(.plain)
         .anchoredPopover(isPresented: $open, arrowEdge: .bottom) {
-          FrameIconSearchPopover(
-            selected: value,
-            query: $query,
-            highlighted: $highlighted,
-            onPick: { picked in
-              open = false
-              if picked != value { onChange(picked) }
-            },
-            onClose: { open = false }
-          )
+          FrameIconSearchPopover(selected: value, open: $open, onChange: onChange)
         }
 
         if value != nil {
@@ -80,13 +67,9 @@ struct FrameRoomIconButton: View {
   let customIcon: String?
   let onChange: (String?) -> Void
   @State private var open = false
-  @State private var query = ""
-  @State private var highlighted: String?
 
   var body: some View {
     Button {
-      query = ""
-      highlighted = customIcon ?? FrameEditor.findIcons("").first?.name
       open.toggle()
     } label: {
       Group {
@@ -101,26 +84,24 @@ struct FrameRoomIconButton: View {
     .buttonStyle(QuietButtonStyle(selected: open))
     .accessibilityLabel("Icon for \(roomName)")
     .anchoredPopover(isPresented: $open, arrowEdge: .bottom) {
-      FrameIconSearchPopover(
-        selected: customIcon,
-        query: $query,
-        highlighted: $highlighted,
-        onPick: { picked in
-          open = false
-          if picked != customIcon { onChange(picked) }
-        },
-        onClose: { open = false }
-      )
+      FrameIconSearchPopover(selected: customIcon, open: $open, onChange: onChange)
     }
   }
 }
 
 private struct FrameIconSearchPopover: View {
   let selected: String?
-  @Binding var query: String
-  @Binding var highlighted: String?
-  let onPick: (String) -> Void
-  let onClose: () -> Void
+  @Binding var open: Bool
+  let onChange: (String?) -> Void
+  @State private var query = ""
+  @State private var highlighted: String?
+
+  init(selected: String?, open: Binding<Bool>, onChange: @escaping (String?) -> Void) {
+    self.selected = selected
+    _open = open
+    self.onChange = onChange
+    _highlighted = State(initialValue: selected ?? FrameEditor.findIcons("").first?.name)
+  }
 
   var body: some View {
     let found = FrameEditor.findIcons(query)
@@ -140,10 +121,16 @@ private struct FrameIconSearchPopover: View {
         }
       }
     }
-    .popoverKeys(ids, highlighted: $highlighted, close: onClose, choose: onPick)
+    .popoverKeys(ids, highlighted: $highlighted, close: { open = false }, choose: pick)
     .onChange(of: query) { _, next in
       highlighted = FrameEditor.findIcons(next).first?.name
     }
+  }
+
+  private func pick(_ icon: String) {
+    open = false
+
+    if icon != selected { onChange(icon) }
   }
 
   private func iconRow(_ icon: FrameIconSpec) -> some View {
@@ -151,7 +138,7 @@ private struct FrameIconSearchPopover: View {
       icon.label,
       selected: icon.name == selected,
       highlighted: icon.name == highlighted,
-      action: { onPick(icon.name) },
+      action: { pick(icon.name) },
       lead: { FrameIconView(name: icon.name, size: 16).foregroundStyle(Palette.muted) }
     )
   }

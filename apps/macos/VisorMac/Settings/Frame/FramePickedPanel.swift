@@ -142,17 +142,13 @@ private struct FrameCardInspector: View {
         value: card.icon,
         hint: "Type part of a name, like \"garage\" or \"car\"."
       ) { icon in
-        var next = card
-        next.icon = icon
-        saveCard(next, text: "Changed \(shown)'s icon.")
+        edit("Changed \(shown)'s icon.") { $0.icon = icon }
       }
       .id(card.id)
 
       if FrameEditor.entityDomain(card.entity ?? "") == "light" {
         FrameStepsField(value: card.steps) { steps in
-          var next = card
-          next.steps = steps
-          saveCard(next, text: "Changed \(shown)'s quick brightness.")
+          edit("Changed \(shown)'s quick brightness.") { $0.steps = steps }
         }
       }
 
@@ -185,9 +181,7 @@ private struct FrameCardInspector: View {
         value: shown,
         maxLength: FrameRules.server.limits.titleMax
       ) { nextTitle in
-        var next = card
-        next.title = nextTitle == named ? nil : nextTitle
-        saveCard(next, text: "Renamed the card \(nextTitle).")
+        edit("Renamed the card \(nextTitle).") { $0.title = nextTitle == named ? nil : nextTitle }
       }
 
       if let entityName, shown != entityName {
@@ -196,9 +190,9 @@ private struct FrameCardInspector: View {
             .font(.desk(.caption))
             .foregroundStyle(Palette.dim)
           Button("Use that") {
-            var next = card
-            next.title = entityName == named ? nil : String(entityName.prefix(FrameRules.server.limits.titleMax))
-            saveCard(next, text: "Renamed the card \(entityName).")
+            edit("Renamed the card \(entityName).") {
+              $0.title = entityName == named ? nil : String(entityName.prefix(FrameRules.server.limits.titleMax))
+            }
           }
           .buttonStyle(.plain)
           .font(.desk(.caption))
@@ -222,10 +216,10 @@ private struct FrameCardInspector: View {
           get: { matched },
           set: { (id: String) in
             guard let preset = presets.first(where: { $0.id == id }) else { return }
-            var next = card
-            next.w = preset.w
-            next.h = preset.h
-            saveCard(next, text: "Made \(shown) \(preset.label.lowercased()).")
+            edit("Made \(shown) \(preset.label.lowercased()).") {
+              $0.w = preset.w
+              $0.h = preset.h
+            }
           }
         ),
         choices: presets.map { ($0.id, $0.label) }
@@ -250,9 +244,9 @@ private struct FrameCardInspector: View {
           selection: Binding(
             get: { card.controls == true },
             set: { controls in
-              var next = card
-              next.controls = controls ? true : nil
-              saveCard(next, text: controls ? "\(shown) shows its buttons." : "\(shown) shows its routines.")
+              edit(controls ? "\(shown) shows its buttons." : "\(shown) shows its routines.") {
+                $0.controls = controls ? true : nil
+              }
             }
           ),
           choices: Self.vacuumChoices
@@ -267,9 +261,7 @@ private struct FrameCardInspector: View {
             get: { card.kind },
             set: { nextKind in
               guard nextKind != card.kind else { return }
-              var next = card
-              next.kind = nextKind
-              saveCard(next, text: "\(shown) shows \(nextKind.dropFirst(8)) now.")
+              edit("\(shown) shows \(nextKind.dropFirst(8)) now.") { $0.kind = nextKind }
             }
           ),
           choices: Self.weatherKinds
@@ -281,12 +273,7 @@ private struct FrameCardInspector: View {
         isOn: Binding(
           get: { card.ring != false },
           set: { ring in
-            var next = card
-            next.ring = ring
-            saveCard(
-              next,
-              text: ring ? "\(shown) fills the frame when it rings." : "\(shown) stays in its card."
-            )
+            edit(ring ? "\(shown) fills the frame when it rings." : "\(shown) stays in its card.") { $0.ring = ring }
           }
         )
       )
@@ -305,9 +292,7 @@ private struct FrameCardInspector: View {
           get: { card.system ?? "" },
           set: { nextId in
             guard nextId != card.system, let system = systems.first(where: { $0.id == nextId }) else { return }
-            var next = card
-            next.system = system.id
-            saveCard(next, text: "The card shows \(system.name) now.")
+            edit("The card shows \(system.name) now.") { $0.system = system.id }
           }
         ),
         choices: systems.map { ($0.id, $0.name) }
@@ -315,7 +300,9 @@ private struct FrameCardInspector: View {
     }
   }
 
-  private func saveCard(_ next: FrameCard, text: String) {
+  private func edit(_ text: String, _ change: (inout FrameCard) -> Void) {
+    var next = card
+    change(&next)
     onLayout(FrameEditor.changeCard(layout, screen: screen, card: next, page: page), text)
   }
 }

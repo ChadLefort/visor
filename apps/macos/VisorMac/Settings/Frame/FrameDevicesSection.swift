@@ -201,14 +201,14 @@ struct FrameWhereItShows: View {
     .padding(.vertical, 14)
     .boardCard()
   }
+}
 
-  private func rowIcon(_ symbol: String) -> some View {
-    Image(systemName: symbol)
-      .font(.system(size: 18))
-      .foregroundStyle(Palette.muted)
-      .frame(width: 40, height: 40)
-      .background(Palette.text.opacity(0.06), in: .rect(cornerRadius: 10))
-  }
+private func rowIcon(_ symbol: String) -> some View {
+  Image(systemName: symbol)
+    .font(.system(size: 18))
+    .foregroundStyle(Palette.muted)
+    .frame(width: 40, height: 40)
+    .background(Palette.text.opacity(0.06), in: .rect(cornerRadius: 10))
 }
 
 private struct PairedFrameRow: View {
@@ -225,11 +225,7 @@ private struct PairedFrameRow: View {
 
   var body: some View {
     HStack(spacing: 14) {
-      Image(systemName: "display")
-        .font(.system(size: 18))
-        .foregroundStyle(Palette.muted)
-        .frame(width: 40, height: 40)
-        .background(Palette.text.opacity(0.06), in: .rect(cornerRadius: 10))
+      rowIcon("display")
 
       VStack(alignment: .leading, spacing: 3) {
         nameRow

@@ -21,21 +21,9 @@ struct FrameScreenStrip: View {
   var body: some View {
     ScrollView(.horizontal, showsIndicators: false) {
       HStack(alignment: .top, spacing: compact ? 8 : 12) {
-        otherScreenButton(
-          selected: screen == FrameEditor.idleScreen,
-          label: "Photos",
-          action: { onScreen(FrameEditor.idleScreen, 0) }
-        ) {
-          shotView(
-            selected: screen == FrameEditor.idleScreen,
-            thumb: FrameScreenThumb(cards: layout.idle, header: false, kind: .photos, photo: photo),
-            name: HStack(spacing: 5) {
-              Image(systemName: "photo").font(.system(size: 12))
-              Text("Photos")
-            }
-          )
+        otherScreen(FrameEditor.idleScreen, "Photos", symbol: "photo") {
+          FrameScreenThumb(cards: layout.idle, header: false, kind: .photos, photo: photo)
         }
-        .padding(.top, 7)
 
         pill("Tap").padding(.top, pillTopOffset)
 
@@ -52,32 +40,16 @@ struct FrameScreenStrip: View {
         )
         .padding(.top, pillTopOffset)
 
-        otherScreenButton(
-          selected: screen == FrameEditor.nightScreen,
-          label: "Night",
-          action: { onScreen(FrameEditor.nightScreen, 0) }
-        ) {
-          shotView(
-            selected: screen == FrameEditor.nightScreen,
-            thumb: FrameScreenThumb(cards: [], header: false, kind: .night),
-            name: HStack(spacing: 5) {
-              Image(systemName: "moon").font(.system(size: 12))
-              Text("Night")
-            }
-          )
+        otherScreen(FrameEditor.nightScreen, "Night", symbol: "moon") {
+          FrameScreenThumb(cards: [], header: false, kind: .night)
         }
-        .padding(.top, 7)
       }
       .padding(.horizontal, compact ? 14 : 20)
       .padding(.vertical, 8)
       .frame(minWidth: max(0, stripWidth), alignment: .leading)
     }
     .frame(height: compact ? 128 : 146)
-    .onGeometryChange(for: CGFloat.self) {
-      $0.size.width
-    } action: {
-      stripWidth = $0
-    }
+    .onGeometryChange(for: CGFloat.self, of: \.size.width) { stripWidth = $0 }
     .overlay(alignment: .bottom) {
       Rectangle().fill(Palette.borderSubtle).frame(height: 1)
     }
@@ -112,7 +84,6 @@ struct FrameScreenStrip: View {
       selected: tab.id == screen,
       page: page,
       thumbWidth: thumbWidth,
-      thumbHeight: thumbHeight,
       onSelect: { onScreen(tab.id, 0) },
       onSelectPage: { at in onScreen(tab.id, at) },
       onAddPage: {
@@ -213,35 +184,50 @@ struct FrameScreenStrip: View {
       .fixedSize()
   }
 
-  private func otherScreenButton<Content: View>(
-    selected: Bool,
-    label: String,
-    action: @escaping () -> Void,
-    @ViewBuilder content: () -> Content
+  private func otherScreen(
+    _ id: String, _ label: String, symbol: String, @ViewBuilder thumb: () -> some View
   ) -> some View {
-    Button(action: action) {
-      content().contentShape(.rect)
+    Button {
+      onScreen(id, 0)
+    } label: {
+      FrameShot(selected: screen == id, width: thumbWidth) {
+        thumb()
+      } caption: {
+        HStack(spacing: 5) {
+          Image(systemName: symbol).font(.system(size: 12))
+          Text(label)
+        }
+      }
     }
     .buttonStyle(.plain)
     .accessibilityLabel(label)
-    .accessibilityAddTraits(selected ? .isSelected : [])
+    .accessibilityAddTraits(screen == id ? .isSelected : [])
+    .padding(.top, 7)
   }
+}
 
-  private func shotView<Thumb: View, Name: View>(selected: Bool, thumb: Thumb, name: Name) -> some View {
+private struct FrameShot<Thumb: View, Caption: View>: View {
+  let selected: Bool
+  let width: CGFloat
+  @ViewBuilder let thumb: Thumb
+  @ViewBuilder let caption: Caption
+
+  var body: some View {
     VStack(alignment: .leading, spacing: 5) {
       thumb
-        .frame(width: thumbWidth, height: thumbHeight)
+        .frame(width: width, height: width * 10 / 16)
         .overlay(
           RoundedRectangle(cornerRadius: 8)
             .strokeBorder(selected ? Palette.accent : Palette.border, lineWidth: selected ? 2 : 1)
         )
 
-      name
+      caption
         .font(.desk(.caption, weight: selected ? .medium : .regular))
         .foregroundStyle(selected ? Palette.text : Palette.muted)
         .lineLimit(1)
     }
-    .frame(width: thumbWidth, alignment: .leading)
+    .frame(width: width, alignment: .leading)
+    .contentShape(.rect)
   }
 }
 
@@ -250,7 +236,6 @@ private struct FrameStripTabItem: View {
   let selected: Bool
   let page: Int
   let thumbWidth: CGFloat
-  let thumbHeight: CGFloat
   let onSelect: () -> Void
   let onSelectPage: (Int) -> Void
   let onAddPage: () -> Void
@@ -259,39 +244,26 @@ private struct FrameStripTabItem: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 4) {
       Button(action: onSelect) {
-        VStack(alignment: .leading, spacing: 5) {
-          ZStack(alignment: .topTrailing) {
-            FrameScreenThumb(
-              cards: tab.pages.first?.cards ?? [], header: true, kind: .tab, center: tab.center == true
-            )
-            .frame(width: thumbWidth, height: thumbHeight)
-            .overlay(
-              RoundedRectangle(cornerRadius: 8)
-                .strokeBorder(selected ? Palette.accent : Palette.border, lineWidth: selected ? 2 : 1)
-            )
-
-            Image(systemName: "line.3.horizontal")
-              .font(.system(size: 10, weight: .semibold))
-              .foregroundStyle(Palette.muted)
-              .frame(width: 20, height: 20)
-              .background(Palette.bg.opacity(0.75), in: .rect(cornerRadius: 5))
-              .padding(4)
-              .opacity(hovering ? 1 : 0)
-          }
-
+        FrameShot(selected: selected, width: thumbWidth) {
+          FrameScreenThumb(cards: tab.pages.first?.cards ?? [], header: true, kind: .tab, center: tab.center == true)
+            .overlay(alignment: .topTrailing) {
+              Image(systemName: "line.3.horizontal")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(Palette.muted)
+                .frame(width: 20, height: 20)
+                .background(Palette.bg.opacity(0.75), in: .rect(cornerRadius: 5))
+                .padding(4)
+                .opacity(hovering ? 1 : 0)
+            }
+        } caption: {
           HStack(spacing: 5) {
             if let icon = tab.icon {
               FrameIconView(name: icon, size: 12.5)
                 .foregroundStyle(selected ? Palette.accent : Palette.muted)
             }
             Text(tab.title)
-              .font(.desk(.caption, weight: selected ? .medium : .regular))
-              .foregroundStyle(selected ? Palette.text : Palette.muted)
-              .lineLimit(1)
           }
         }
-        .frame(width: thumbWidth, alignment: .leading)
-        .contentShape(.rect)
       }
       .buttonStyle(.plain)
       .accessibilityAddTraits(selected ? .isSelected : [])

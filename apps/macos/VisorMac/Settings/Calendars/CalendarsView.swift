@@ -132,11 +132,15 @@ private struct CalendarStylePicker: View {
     .buttonStyle(QuietButtonStyle(selected: pickingColor))
     .hint("Color for \(calendar.name): \(chosen)")
     .anchoredPopover(isPresented: $pickingColor, arrowEdge: .bottom) {
-      CalendarColorPopover(
-        calendar: calendar, selected: style?.color, defaultTint: calendar.defaultTint
+      StyleOptions(
+        title: "Color for \(calendar.name)", options: CalendarTint.allColors, selected: style?.color,
+        label: \.capitalized
       ) { color in
         onChange(CalendarInfo.Style(color: color, icon: style?.icon))
         pickingColor = false
+      } mark: { color in
+        Circle().fill(Palette.calendar(color.map(CalendarTint.named) ?? calendar.defaultTint))
+          .frame(width: 18, height: 18)
       }
     }
   }
@@ -154,76 +158,44 @@ private struct CalendarStylePicker: View {
     .buttonStyle(QuietButtonStyle(selected: pickingIcon))
     .hint("Icon for \(calendar.name): \(chosen)")
     .anchoredPopover(isPresented: $pickingIcon, arrowEdge: .bottom) {
-      CalendarIconPopover(
-        calendar: calendar, selected: style?.mark, defaultIcon: calendar.defaultIcon, tint: lookColor
+      StyleOptions(
+        title: "Icon for \(calendar.name)", options: CalendarIcon.allCases, selected: style?.mark, label: \.label
       ) { icon in
         onChange(CalendarInfo.Style(color: style?.color, icon: icon?.rawValue))
         pickingIcon = false
+      } mark: { icon in
+        Image(systemName: (icon ?? calendar.defaultIcon).symbol).font(.system(size: 16, weight: .medium))
+          .foregroundStyle(lookColor)
       }
     }
   }
 }
 
-private struct CalendarColorPopover: View {
-  let calendar: CalendarInfo
-  let selected: String?
-  let defaultTint: CalendarTint
-  let choose: (String?) -> Void
-
-  private let columns = Array(repeating: GridItem(.fixed(36), spacing: Space.xxs), count: 5)
+private struct StyleOptions<Option: Hashable, Mark: View>: View {
+  let title: String
+  let options: [Option]
+  let selected: Option?
+  let label: (Option) -> String
+  let choose: (Option?) -> Void
+  @ViewBuilder let mark: (Option?) -> Mark
 
   var body: some View {
     PopoverPanel(width: 216) {
-      LazyVGrid(columns: columns, spacing: Space.xxs) {
-        StyleOptionCell(selected: selected == nil, label: "Default") {
-          choose(nil)
-        } content: {
-          Circle().fill(Palette.calendar(defaultTint)).frame(width: 18, height: 18)
-        }
-
-        ForEach(CalendarTint.allColors, id: \.self) { name in
-          StyleOptionCell(selected: selected == name, label: name.capitalized) {
-            choose(name)
-          } content: {
-            Circle().fill(Palette.calendar(.named(name))).frame(width: 18, height: 18)
-          }
-        }
+      LazyVGrid(columns: Array(repeating: GridItem(.fixed(36), spacing: Space.xxs), count: 5), spacing: Space.xxs) {
+        cell(nil)
+        ForEach(options, id: \.self) { cell($0) }
       }
       .padding(Space.xxs)
     }
-    .accessibilityLabel("Color for \(calendar.name)")
+    .accessibilityLabel(title)
   }
-}
 
-private struct CalendarIconPopover: View {
-  let calendar: CalendarInfo
-  let selected: CalendarIcon?
-  let defaultIcon: CalendarIcon
-  let tint: Color
-  let choose: (CalendarIcon?) -> Void
-
-  private let columns = Array(repeating: GridItem(.fixed(36), spacing: Space.xxs), count: 5)
-
-  var body: some View {
-    PopoverPanel(width: 216) {
-      LazyVGrid(columns: columns, spacing: Space.xxs) {
-        StyleOptionCell(selected: selected == nil, label: "Default") {
-          choose(nil)
-        } content: {
-          Image(systemName: defaultIcon.symbol).font(.system(size: 16, weight: .medium)).foregroundStyle(tint)
-        }
-
-        ForEach(CalendarIcon.allCases, id: \.self) { icon in
-          StyleOptionCell(selected: selected == icon, label: icon.label) {
-            choose(icon)
-          } content: {
-            Image(systemName: icon.symbol).font(.system(size: 16, weight: .medium)).foregroundStyle(tint)
-          }
-        }
-      }
-      .padding(Space.xxs)
+  private func cell(_ option: Option?) -> some View {
+    StyleOptionCell(selected: selected == option, label: option.map(label) ?? "Default") {
+      choose(option)
+    } content: {
+      mark(option)
     }
-    .accessibilityLabel("Icon for \(calendar.name)")
   }
 }
 

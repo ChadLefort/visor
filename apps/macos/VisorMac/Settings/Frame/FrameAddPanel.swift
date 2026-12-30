@@ -62,7 +62,12 @@ struct FrameAddPanel: View {
       ScrollView {
         VStack(alignment: .leading, spacing: 2) {
           ForEach(items, id: \.kind) { item in
-            FrameLibraryRow(item: item) { onAdd(item.kind, nil) }
+            FrameAddRow(
+              icon: FrameCardIconView(kind: item.kind, size: 15), title: item.label, subtitle: item.hint
+            ) {
+              onAdd(item.kind, nil)
+            }
+            .draggable(item.kind)
           }
         }
       }
@@ -96,7 +101,7 @@ struct FrameAddPanel: View {
       let groups = deviceGroups(catalog: catalog, placed: Set(placedMap.keys))
       let kinds = Array(Set(catalog.entities.map(\.kind))).sorted()
 
-      searchBox
+      DeskSearchField(prompt: "Search devices", text: $query, width: nil)
 
       HStack(spacing: 8) {
         filterMenu(
@@ -131,23 +136,25 @@ struct FrameAddPanel: View {
                 .padding(.bottom, 2)
 
               ForEach(group.options) { option in
-                FrameDeviceRow(option: option, placed: placedMap[option.id] != nil) {
+                FrameAddRow(
+                  icon: FrameCardIconView(
+                    kind: option.kind == "camera" ? "camera" : "entity", entityKind: option.kind, size: 15),
+                  title: option.shortName ?? option.name, subtitle: deviceNote(option),
+                  placed: placedMap[option.id] != nil
+                ) {
                   if let cardId = placedMap[option.id] {
                     onPick(cardId)
                   } else {
                     onAdd(option.kind == "camera" ? "camera" : "entity", option.id)
                   }
                 }
+                .help(option.name)
               }
             }
           }
         }
       }
     }
-  }
-
-  private var searchBox: some View {
-    DeskSearchField(prompt: "Search devices", text: $query, width: nil)
   }
 
   private func filterMenu(
@@ -216,69 +223,36 @@ struct FrameAddPanel: View {
 
     return all.filter { !$0.options.isEmpty }
   }
-}
 
-private struct FrameLibraryRow: View {
-  let item: FrameLibraryEntry
-  let onAdd: () -> Void
+  private func deviceNote(_ option: FrameEntityOption) -> String {
+    if option.kind == "camera" { return "Camera" }
 
-  var body: some View {
-    Button(action: onAdd) {
-      HStack(spacing: 12) {
-        FrameCardIconView(kind: item.kind, size: 15)
-          .foregroundStyle(Palette.muted)
-          .frame(width: 32, height: 32)
-          .background(Palette.text.opacity(0.06), in: .rect(cornerRadius: 8))
-
-        VStack(alignment: .leading, spacing: 1) {
-          Text(item.label).font(.desk(.row)).foregroundStyle(Palette.text).lineLimit(1)
-          Text(item.hint).font(.desk(.caption)).foregroundStyle(Palette.dim).lineLimit(1)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-
-        Image(systemName: "plus")
-          .font(.desk(.body))
-          .foregroundStyle(Palette.dim)
-      }
-      .padding(.horizontal, 8)
-      .padding(.vertical, 6)
+    if let state = option.state {
+      return FrameCardMetrics.stateWords(kind: option.kind, state: state, unit: option.unit)
     }
-    .buttonStyle(QuietButtonStyle())
-    .draggable(item.kind)
+
+    return FrameRules.server.entityKindLabels[option.kind] ?? option.kind
   }
 }
 
-private struct FrameDeviceRow: View {
-  let option: FrameEntityOption
-  let placed: Bool
+private struct FrameAddRow: View {
+  let icon: FrameCardIconView
+  let title: String
+  let subtitle: String
+  var placed = false
   let action: () -> Void
 
   var body: some View {
-    let subtitle: String =
-      if option.kind == "camera" {
-        "Camera"
-      } else if let state = option.state {
-        FrameCardMetrics.stateWords(kind: option.kind, state: state, unit: option.unit)
-      } else {
-        FrameRules.server.entityKindLabels[option.kind] ?? option.kind
-      }
-
     Button(action: action) {
-      HStack(spacing: 10) {
-        FrameCardIconView(kind: option.kind == "camera" ? "camera" : "entity", entityKind: option.kind, size: 15)
+      HStack(spacing: 12) {
+        icon
           .foregroundStyle(Palette.muted)
           .frame(width: 32, height: 32)
           .background(Palette.text.opacity(0.06), in: .rect(cornerRadius: 8))
 
         VStack(alignment: .leading, spacing: 1) {
-          Text(option.shortName ?? option.name)
-            .font(.desk(.row))
-            .foregroundStyle(Palette.text)
-            .lineLimit(1)
-          Text(subtitle)
-            .font(.desk(.caption))
-            .foregroundStyle(Palette.dim)
-            .lineLimit(1)
+          Text(title).font(.desk(.row)).foregroundStyle(Palette.text).lineLimit(1)
+          Text(subtitle).font(.desk(.caption)).foregroundStyle(Palette.dim).lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -290,6 +264,5 @@ private struct FrameDeviceRow: View {
       .padding(.vertical, 6)
     }
     .buttonStyle(QuietButtonStyle())
-    .help(option.name)
   }
 }

@@ -15,8 +15,7 @@ struct PasswordSheet: View {
   @State private var current = ""
   @State private var new = ""
   @State private var again = ""
-  @State private var problem: String?
-  @State private var busy = false
+  @State private var submission = Submission()
 
   var body: some View {
     let action = kind == .change ? "Change password" : "Set password"
@@ -39,15 +38,15 @@ struct PasswordSheet: View {
           .boardField()
       }
 
-      SheetNote(note, problem: problem ?? NewPassword.problem(new, again: again))
+      SheetNote(note, problem: submission.problem ?? NewPassword.problem(new, again: again))
     } actions: {
       Button("Cancel") { dismiss() }
-      Button(action) { Task { await save() } }
+      Button(action) { save() }
         .buttonStyle(BoardButtonStyle(prominent: true))
         .keyboardShortcut(.defaultAction)
         .disabled(!ready)
     }
-    .disabled(busy)
+    .disabled(submission.sending)
   }
 
   private var ready: Bool { NewPassword.accepts(new) && new == again && (kind == .set || !current.isEmpty) }
@@ -61,13 +60,10 @@ struct PasswordSheet: View {
 
   private func usernameNote(_ owner: Owner) -> String { Sentences.shared.ownerPassword.note(for: owner.username) }
 
-  private func save() async {
+  private func save() {
     guard let client = app.homeClient else { return }
 
-    busy = true
-    defer { busy = false }
-
-    do {
+    submission.run {
       switch kind {
       case .set: try await client.setPassword(new)
       case .change: try await client.changePassword(current: current, new: new)
@@ -75,8 +71,6 @@ struct PasswordSheet: View {
 
       await saved()
       dismiss()
-    } catch {
-      problem = VisorError.reaching(client.host, failed: error)?.message
     }
   }
 }
@@ -86,8 +80,7 @@ struct BackupCodesSheet: View {
   @Environment(\.dismiss) private var dismiss
   @State private var password = ""
   @State private var codes: [String] = []
-  @State private var problem: String?
-  @State private var busy = false
+  @State private var submission = Submission()
 
   var body: some View {
     DeskSheet("New backup codes") {
@@ -96,7 +89,7 @@ struct BackupCodesSheet: View {
           SecureField("Password", text: $password, prompt: Text(verbatim: ""))
             .textContentType(.password)
             .boardField()
-            .onSubmit { Task { await make() } }
+            .onSubmit { make() }
         }
       } else {
         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: Space.sm) {
@@ -110,11 +103,11 @@ struct BackupCodesSheet: View {
         codes.isEmpty
           ? "Your old codes stop working once you make new ones."
           : "Keep these somewhere safe. Each one works once, and Visor won't show them again.",
-        problem: problem)
+        problem: submission.problem)
     } actions: {
       if codes.isEmpty {
         Button("Cancel") { dismiss() }
-        Button("Make new codes") { Task { await make() } }
+        Button("Make new codes") { make() }
           .buttonStyle(BoardButtonStyle(prominent: true))
           .keyboardShortcut(.defaultAction)
           .disabled(password.isEmpty)
@@ -125,20 +118,12 @@ struct BackupCodesSheet: View {
           .keyboardShortcut(.defaultAction)
       }
     }
-    .disabled(busy)
+    .disabled(submission.sending)
   }
 
-  private func make() async {
+  private func make() {
     guard let client = app.homeClient, !password.isEmpty else { return }
 
-    busy = true
-    defer { busy = false }
-
-    do {
-      codes = try await client.newBackupCodes(password: password)
-      problem = nil
-    } catch {
-      problem = VisorError.reaching(client.host, failed: error)?.message
-    }
+    submission.run { codes = try await client.newBackupCodes(password: password) }
   }
 }

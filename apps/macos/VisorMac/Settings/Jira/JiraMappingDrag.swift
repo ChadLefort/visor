@@ -171,24 +171,6 @@ nonisolated struct LanePlace: LayoutValueKey {
   static let defaultValue = LanePlace()
 }
 
-struct JiraStatusGrip: View {
-  let color: Color
-
-  var body: some View {
-    VStack(spacing: 2) {
-      ForEach(0..<3, id: \.self) { _ in
-        HStack(spacing: 2) {
-          Circle().frame(width: 2.2, height: 2.2)
-          Circle().frame(width: 2.2, height: 2.2)
-        }
-      }
-    }
-    .foregroundStyle(color)
-    .frame(width: 10, height: 14)
-    .accessibilityHidden(true)
-  }
-}
-
 struct JiraStageDot: View {
   let place: String
 

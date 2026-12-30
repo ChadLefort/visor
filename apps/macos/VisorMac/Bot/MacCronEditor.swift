@@ -6,8 +6,7 @@ struct MacCronEditor: View {
   @Environment(\.dismiss) private var dismiss
   let cron: Cron?
   @State private var draft: CronDraft
-  @State private var saving = false
-  @State private var saveError: String?
+  @State private var submission = Submission()
   @State private var confirmingDelete = false
   @State private var discord = Resource<DiscordSettings>()
   @State private var size = Self.size(in: NSApp.keyWindow ?? PaneWindows.main)
@@ -47,7 +46,7 @@ struct MacCronEditor: View {
     .onAppear {
       if cron == nil { nameFocused = true }
     }
-    .onChange(of: draft) { saveError = nil }
+    .onChange(of: draft) { submission.problem = nil }
   }
 
   private static func size(in window: NSWindow?) -> CGSize {
@@ -57,6 +56,8 @@ struct MacCronEditor: View {
   }
 
   private var inVm: Bool { draft.runsInVm(among: app.dashboard?.projects) }
+
+  private var saving: Bool { submission.sending }
 
   private var hasContext: Bool { draft.context != nil }
 
@@ -219,7 +220,7 @@ struct MacCronEditor: View {
 
       Spacer(minLength: Space.md)
 
-      if let saveError {
+      if let saveError = submission.problem {
         Text(saveError)
           .font(.desk(.caption))
           .foregroundStyle(Palette.red)
@@ -258,28 +259,20 @@ struct MacCronEditor: View {
   }
 
   private func save() {
-    guard problem == nil, !saving else { return }
+    guard problem == nil, !submission.sending else { return }
+
+    guard let client = app.client else {
+      submission.problem = "Not connected to Visor."
+
+      return
+    }
 
     let body = draft.body(for: cron)
 
-    saving = true
-    saveError = nil
-
-    Task {
-      defer { saving = false }
-
-      guard let client = app.client else {
-        saveError = "Not connected to Visor."
-        return
-      }
-
-      do {
-        try await client.saveCron(cron, body)
-        await app.refresh()
-        dismiss()
-      } catch {
-        saveError = error.localizedDescription
-      }
+    submission.run {
+      try await client.saveCron(cron, body)
+      await app.refresh()
+      dismiss()
     }
   }
 }

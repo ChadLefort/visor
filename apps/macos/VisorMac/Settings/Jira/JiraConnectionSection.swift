@@ -15,7 +15,14 @@ struct JiraConnectionSection: View {
           JiraSettingsNotice(text: problem, isError: true, actionTitle: "Try again", action: onRetry)
         } else if let connection {
           if connection.loggedIn {
-            connectionRows(connection)
+            rows(
+              site: connection.host ?? "Not set", name: connection.account?.name, email: connection.account?.email,
+              status: connection.text, connected: connection.connected
+            ) {
+              if let account = connection.account {
+                PersonPhoto(name: account.name, photo: account.avatar, source: .jira, size: 36)
+              }
+            }
 
             if let error = connection.error, !error.isEmpty {
               JiraSettingsNotice(text: error)
@@ -30,7 +37,15 @@ struct JiraConnectionSection: View {
           JiraLoginFields(connection: connection)
             .padding(.top, Space.sm)
         } else {
-          loadingRows
+          VStack(alignment: .leading, spacing: Space.sm) {
+            rows(
+              site: "jira.aperture.example", name: "Chell Johnson", email: "chell@aperture.example",
+              status: "Connected", connected: false, selectable: false
+            ) {
+              AvatarBone(size: 36)
+            }
+          }
+          .ghost(0, label: "Loading the Jira connection")
         }
       }
       .padding(.vertical, Space.xxs)
@@ -51,42 +66,39 @@ struct JiraConnectionSection: View {
   }
 
   @ViewBuilder
-  private func connectionRows(_ connection: JiraConnection) -> some View {
+  private func rows(
+    site: String, name: String?, email: String?, status: String, connected: Bool, selectable: Bool = true,
+    @ViewBuilder avatar: () -> some View
+  ) -> some View {
     HStack(alignment: .center, spacing: Space.sm) {
-      Text("Site")
-        .font(.desk(.row, weight: .medium))
-        .foregroundStyle(Palette.text)
-        .frame(width: Self.labelWidth, alignment: .leading)
+      label("Site")
 
-      Text(connection.host ?? "Not set")
+      Text(site)
         .font(.mono(.body))
         .foregroundStyle(Palette.text)
-        .textSelection(.enabled)
+        .selectable(selectable)
 
       Spacer(minLength: 0)
     }
     .frame(minHeight: 28)
 
     HStack(alignment: .center, spacing: Space.sm) {
-      Text("Account")
-        .font(.desk(.row, weight: .medium))
-        .foregroundStyle(Palette.text)
-        .frame(width: Self.labelWidth, alignment: .leading)
+      label("Account")
 
-      if let account = connection.account {
+      if let name {
         HStack(spacing: Space.sm) {
-          PersonPhoto(name: account.name, photo: account.avatar, source: .jira, size: 36)
+          avatar()
 
           VStack(alignment: .leading, spacing: 2) {
-            Text(account.name)
+            Text(name)
               .font(.desk(.row, weight: .semibold))
               .foregroundStyle(Palette.text)
 
-            if let email = account.email, !email.isEmpty {
+            if let email, !email.isEmpty {
               Text(email)
                 .font(.desk(.body))
                 .foregroundStyle(Palette.muted)
-                .textSelection(.enabled)
+                .selectable(selectable)
             }
           }
         }
@@ -96,69 +108,28 @@ struct JiraConnectionSection: View {
 
       HStack(spacing: 6) {
         Circle()
-          .fill(connection.connected ? Palette.green : Palette.dim)
+          .fill(connected ? Palette.green : Palette.dim)
           .frame(width: 8, height: 8)
-        Text(connection.text)
+        Text(status)
           .font(.desk(.row, weight: .medium))
-          .foregroundStyle(
-            connection.connected ? Palette.green.mix(with: Palette.text, by: 0.3) : Palette.muted
-          )
+          .foregroundStyle(connected ? Palette.green.mix(with: Palette.text, by: 0.3) : Palette.muted)
       }
     }
     .frame(minHeight: 36)
   }
 
+  private func label(_ text: String) -> some View {
+    Text(text)
+      .font(.desk(.row, weight: .medium))
+      .foregroundStyle(Palette.text)
+      .frame(width: Self.labelWidth, alignment: .leading)
+  }
+}
+
+extension View {
   @ViewBuilder
-  private var loadingRows: some View {
-    HStack(alignment: .center, spacing: Space.sm) {
-      Text("Site")
-        .font(.desk(.row, weight: .medium))
-        .foregroundStyle(Palette.text)
-        .frame(width: Self.labelWidth, alignment: .leading)
-
-      Text("jira.aperture.example")
-        .font(.mono(.body))
-        .ghost(0, label: "Loading the Jira connection")
-
-      Spacer(minLength: 0)
-    }
-    .frame(minHeight: 28)
-
-    HStack(alignment: .center, spacing: Space.sm) {
-      Text("Account")
-        .font(.desk(.row, weight: .medium))
-        .foregroundStyle(Palette.text)
-        .frame(width: Self.labelWidth, alignment: .leading)
-
-      HStack(spacing: Space.sm) {
-        Circle()
-          .fill(Palette.border)
-          .frame(width: 36, height: 36)
-          .ghost(1)
-
-        VStack(alignment: .leading, spacing: 2) {
-          Text("Chell Johnson")
-            .font(.desk(.row, weight: .semibold))
-            .ghost(1)
-          Text("chell@aperture.example")
-            .font(.desk(.body))
-            .ghost(2)
-        }
-      }
-
-      Spacer(minLength: Space.sm)
-
-      HStack(spacing: 6) {
-        Circle()
-          .fill(Palette.dim)
-          .frame(width: 8, height: 8)
-          .ghost(2)
-        Text("Connected")
-          .font(.desk(.row, weight: .medium))
-          .ghost(2)
-      }
-    }
-    .frame(minHeight: 36)
+  fileprivate func selectable(_ on: Bool) -> some View {
+    if on { textSelection(.enabled) } else { self }
   }
 }
 

@@ -172,18 +172,9 @@ struct TodoListRow: View {
   // oxlint-disable-next-line visor/comments -- SwiftUI List onMove takes the drag from the whole row
   // The List takes the drag itself, from anywhere on the row; the grip only shows where to hold.
   private var grip: some View {
-    Grid(horizontalSpacing: 2.5, verticalSpacing: 2.5) {
-      ForEach(0..<3, id: \.self) { _ in
-        GridRow {
-          Circle().frame(width: 2.5, height: 2.5)
-          Circle().frame(width: 2.5, height: 2.5)
-        }
-      }
-    }
-    .foregroundStyle(Palette.dim)
-    .frame(width: Self.lead)
-    .allowsHitTesting(false)
-    .accessibilityHidden(true)
+    DragHandle()
+      .frame(width: Self.lead)
+      .allowsHitTesting(false)
   }
 
   private var title: some View {

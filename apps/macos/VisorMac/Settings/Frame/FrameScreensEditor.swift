@@ -30,11 +30,7 @@ struct FrameScreensEditor: View {
       }
     }
     .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
-    .onGeometryChange(for: CGFloat.self) {
-      $0.size.width
-    } action: {
-      editorWidth = $0
-    }
+    .onGeometryChange(for: CGFloat.self, of: \.size.width) { editorWidth = $0 }
   }
 
   private var topBar: some View {

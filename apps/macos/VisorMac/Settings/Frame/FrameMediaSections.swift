@@ -16,28 +16,7 @@ struct FramePhotosCard: View {
     let store = app.homeClient.map { app.queries(for: $0) }
     let immich = app.read(.immich, in: store)
 
-    VStack(alignment: .leading, spacing: 16) {
-      HStack(spacing: 10) {
-        Image(systemName: "photo").font(.system(size: 17)).foregroundStyle(Palette.muted)
-        Text("Photos")
-          .font(.desk(.cardTitle, weight: .semibold))
-          .foregroundStyle(Palette.text)
-          .accessibilityAddTraits(.isHeader)
-        Spacer(minLength: 8)
-
-        if view.immich.configured {
-          Button {
-            connecting = true
-          } label: {
-            HStack(spacing: Space.xs) {
-              if let settings = immich.value { ConnectorStatus(connection: settings.connection) }
-              Text("Immich")
-            }
-          }
-          .buttonStyle(BoardButtonStyle(small: true))
-        }
-      }
-
+    FrameSettingsCard(symbol: "photo", title: "Photos", fills: true) {
       if let problem = immich.value?.problem ?? immich.problem {
         ConnectorNotice(problem: problem) { connecting = true }
       }
@@ -80,11 +59,19 @@ struct FramePhotosCard: View {
       }
 
       Spacer(minLength: 0)
+    } trailing: {
+      if view.immich.configured {
+        Button {
+          connecting = true
+        } label: {
+          HStack(spacing: Space.xs) {
+            if let settings = immich.value { ConnectorStatus(connection: settings.connection) }
+            Text("Immich")
+          }
+        }
+        .buttonStyle(BoardButtonStyle(small: true))
+      }
     }
-    .padding(.horizontal, 22)
-    .padding(.vertical, 20)
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    .boardCard()
     .readsConnectors([.immich])
     .sheet(isPresented: $connecting) {
       Task { await model.load(app) }
@@ -317,15 +304,7 @@ struct FrameScreensCard: View {
     let columnCount = cardWidth < 380 ? 2 : cardWidth >= 760 ? 4 : 3
     let columns = Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: columnCount)
 
-    VStack(alignment: .leading, spacing: 16) {
-      HStack(spacing: 10) {
-        Image(systemName: "square.grid.2x2").font(.system(size: 17)).foregroundStyle(Palette.muted)
-        Text("Screens")
-          .font(.desk(.cardTitle, weight: .semibold))
-          .foregroundStyle(Palette.text)
-          .accessibilityAddTraits(.isHeader)
-      }
-
+    FrameSettingsCard(symbol: "square.grid.2x2", title: "Screens", fills: true) {
       LazyVGrid(columns: columns, alignment: .leading, spacing: 12) {
         screenButton(screen: FrameEditor.idleScreen, name: "Photos, idle") {
           FrameScreenThumb(cards: layout.idle, header: false, kind: .photos, photo: photo)
@@ -375,15 +354,7 @@ struct FrameScreensCard: View {
         }
       }
     }
-    .padding(.horizontal, 22)
-    .padding(.vertical, 20)
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    .boardCard()
-    .onGeometryChange(for: CGFloat.self) {
-      $0.size.width
-    } action: {
-      cardWidth = $0
-    }
+    .onGeometryChange(for: CGFloat.self, of: \.size.width) { cardWidth = $0 }
   }
 
   private func screenButton<Thumb: View>(screen: String, name: String, @ViewBuilder thumb: () -> Thumb) -> some View {

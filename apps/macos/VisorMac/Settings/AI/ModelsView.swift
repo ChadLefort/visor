@@ -3,7 +3,6 @@ import VisorKit
 
 struct ModelsView: View {
   @Environment(AppModel.self) private var app
-  @Environment(\.desktopLayout) private var desktopLayout
   let store: SettingsStore
   @State private var picker = PickerModels()
 
@@ -57,13 +56,7 @@ struct ModelsView: View {
 
       pickerModels
     }
-    .safeAreaInset(edge: .bottom, spacing: 0) {
-      if !store.pending.isEmpty {
-        SaveBar(count: store.pending.count, discard: store.discard) { await store.save(app.queries) }
-          .padding(.bottom, Space.md)
-          .frame(maxWidth: desktopLayout.pageWidth)
-      }
-    }
+    .savesStaged(store)
     .task {
       async let catalog: Void = app.catalog.load()
       async let shown: Void = picker.load(app.client)

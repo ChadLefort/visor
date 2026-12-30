@@ -261,26 +261,25 @@ private struct MappingLaneView: View {
   private var laneHeader: some View {
     ViewThatFits(in: .horizontal) {
       HStack(spacing: 5) {
-        JiraStageDot(place: place)
-        Text(copy.name)
-          .font(.desk(.body, weight: .semibold))
-          .foregroundStyle(place == "ignore" ? Palette.muted : Palette.stageText(place))
-          .fixedSize()
+        laneName.fixedSize()
 
         if isOptional { JiraOptionalTag() }
       }
 
       VStack(alignment: .leading, spacing: 3) {
-        HStack(spacing: 5) {
-          JiraStageDot(place: place)
-          Text(copy.name)
-            .font(.desk(.body, weight: .semibold))
-            .foregroundStyle(place == "ignore" ? Palette.muted : Palette.stageText(place))
-            .lineLimit(1)
-        }
+        laneName.lineLimit(1)
 
         if isOptional { JiraOptionalTag() }
       }
+    }
+  }
+
+  private var laneName: some View {
+    HStack(spacing: 5) {
+      JiraStageDot(place: place)
+      Text(copy.name)
+        .font(.desk(.body, weight: .semibold))
+        .foregroundStyle(place == "ignore" ? Palette.muted : Palette.stageText(place))
     }
   }
 

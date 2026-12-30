@@ -25,14 +25,6 @@ struct JiraBoardSection: View {
   let onDismissError: () -> Void
   let onMapUnmapped: () -> Void
 
-  private static let relativeFormatter: RelativeDateTimeFormatter = {
-    let formatter = RelativeDateTimeFormatter()
-
-    formatter.unitsStyle = .short
-    formatter.dateTimeStyle = .named
-    return formatter
-  }()
-
   var body: some View {
     Section {
       VStack(alignment: .leading, spacing: Space.sm) {
@@ -125,28 +117,16 @@ struct JiraBoardSection: View {
         HStack(spacing: 0) {
           if !connected {
             Text("Connect Jira to read its boards.")
-              .font(.desk(.row))
-              .foregroundStyle(Palette.muted)
-          } else if let readDate = boardList?.readDate {
-            Text("Boards and columns read \(Self.relativeTime(for: readDate)).")
-              .font(.desk(.row))
-              .foregroundStyle(Palette.muted)
-          } else if boardList != nil {
-            Text("Boards and columns read Unknown time.")
-              .font(.desk(.row))
-              .foregroundStyle(Palette.muted)
+          } else if let boardList {
+            Text("Boards and columns read \(boardList.readDate?.compactAgo ?? "Unknown time").")
           } else {
             Text("Boards and columns read ")
-              .font(.desk(.row))
-              .foregroundStyle(Palette.muted)
-            Text("several min. ago")
-              .font(.desk(.row))
-              .ghost(label: "Loading boards")
+            Text("several min. ago").ghost(label: "Loading boards")
             Text(".")
-              .font(.desk(.row))
-              .foregroundStyle(Palette.muted)
           }
         }
+        .font(.desk(.row))
+        .foregroundStyle(Palette.muted)
 
         if unsaved {
           Text("Save or discard your changes to refresh the boards.")
@@ -174,10 +154,6 @@ struct JiraBoardSection: View {
     }
   }
 
-  private static func relativeTime(for date: Date) -> String {
-    if abs(date.timeIntervalSinceNow) < 60 { return "just now" }
-    return relativeFormatter.localizedString(for: date, relativeTo: .now)
-  }
   private var defaultBoardMenu: some View {
     let boards = boardList?.boards ?? []
     let selectedSummary = defaultBoard.id.flatMap { id in boards.first { $0.id == id } }

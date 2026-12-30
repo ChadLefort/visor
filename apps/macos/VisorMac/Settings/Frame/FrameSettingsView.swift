@@ -56,11 +56,7 @@ struct FrameSettingsPage: View {
       .padding(.top, heading == nil ? Space.lg : 0)
       .padding(.bottom, Space.xxxl)
       .pageColumnWidth(1680, side: Space.xxxl)
-      .onGeometryChange(for: CGFloat.self) {
-        $0.size.width
-      } action: {
-        paneWidth = $0
-      }
+      .onGeometryChange(for: CGFloat.self, of: \.size.width) { paneWidth = $0 }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .scrollContentBackground(.hidden)

@@ -14,25 +14,7 @@ struct FrameNightCard: View {
   var body: some View {
     let night = moving ?? view.night
 
-    VStack(alignment: .leading, spacing: 16) {
-      HStack(spacing: 10) {
-        Image(systemName: "moon").font(.system(size: 17)).foregroundStyle(Palette.muted)
-        Text("Night")
-          .font(.desk(.cardTitle, weight: .semibold))
-          .foregroundStyle(Palette.text)
-          .accessibilityAddTraits(.isHeader)
-
-        Spacer(minLength: 12)
-
-        HStack(spacing: 10) {
-          Text("From").font(.desk(.body)).foregroundStyle(Palette.dim)
-          ClockField(label: "Night starts", time: startTime)
-
-          Text("until").font(.desk(.body)).foregroundStyle(Palette.dim)
-          ClockField(label: "Night ends", time: endTime)
-        }
-      }
-
+    FrameSettingsCard(symbol: "moon", title: "Night") {
       nightBand(night)
 
       Text(
@@ -43,11 +25,15 @@ struct FrameNightCard: View {
       .font(.desk(.body))
       .foregroundStyle(Palette.muted)
       .fixedSize(horizontal: false, vertical: true)
+    } trailing: {
+      HStack(spacing: 10) {
+        Text("From").font(.desk(.body)).foregroundStyle(Palette.dim)
+        ClockField(label: "Night starts", time: startTime)
+
+        Text("until").font(.desk(.body)).foregroundStyle(Palette.dim)
+        ClockField(label: "Night ends", time: endTime)
+      }
     }
-    .padding(.horizontal, 22)
-    .padding(.vertical, 20)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .boardCard()
   }
 
   private func nightBand(_ night: FrameNight) -> some View {
@@ -168,15 +154,15 @@ struct FrameNightCard: View {
 
   private var startTime: Binding<Date> {
     Binding(
-      get: { Self.dateFor(view.night.start) },
-      set: { date in commit(FrameNight(start: Self.clockString(date), end: view.night.end)) }
+      get: { WallClock.date(view.night.start) },
+      set: { date in commit(FrameNight(start: WallClock.text(date), end: view.night.end)) }
     )
   }
 
   private var endTime: Binding<Date> {
     Binding(
-      get: { Self.dateFor(view.night.end) },
-      set: { date in commit(FrameNight(start: view.night.start, end: Self.clockString(date))) }
+      get: { WallClock.date(view.night.end) },
+      set: { date in commit(FrameNight(start: view.night.start, end: WallClock.text(date))) }
     )
   }
 
@@ -189,16 +175,6 @@ struct FrameNightCard: View {
     if hour == 0 || hour == 24 { return "12 AM" }
     if hour == 12 { return "12 PM" }
     return "\(hour % 12)"
-  }
-
-  private static func dateFor(_ clock: String) -> Date {
-    let minutes = FrameFormatting.clockMinutes(clock)
-    return Calendar.current.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: .now) ?? .now
-  }
-
-  private static func clockString(_ date: Date) -> String {
-    let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
-    return String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0)
   }
 }
 
@@ -277,15 +253,7 @@ struct FrameAppCard: View {
   private static let apkType = UTType(filenameExtension: "apk") ?? .data
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 16) {
-      HStack(spacing: 10) {
-        Image(systemName: "iphone").font(.system(size: 17)).foregroundStyle(Palette.muted)
-        Text("Frame app")
-          .font(.desk(.cardTitle, weight: .semibold))
-          .foregroundStyle(Palette.text)
-          .accessibilityAddTraits(.isHeader)
-      }
-
+    FrameSettingsCard(symbol: "iphone", title: "Frame app") {
       Text("Android installs it after one tap on the frame, or by itself when the app is device owner.")
         .font(.desk(.body))
         .foregroundStyle(Palette.muted)
@@ -319,10 +287,6 @@ struct FrameAppCard: View {
         }
       }
     }
-    .padding(.horizontal, 22)
-    .padding(.vertical, 20)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .boardCard()
     .fileImporter(isPresented: $pickingApk, allowedContentTypes: [Self.apkType]) { result in
       if case .success(let url) = result {
         Task { await model.uploadApp(url, app) }
