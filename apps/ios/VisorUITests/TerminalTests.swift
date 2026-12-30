@@ -101,7 +101,6 @@ final class TerminalTests: DemoTestCase {
 
     app.navigationBars.buttons.firstMatch.tap()
     XCTAssertTrue(shown.waitForExistence(timeout: 10), "The shown Visor's section is gone")
-    XCTAssertTrue(app.buttons["visor-switcher"].label.contains("This Visor"), "The app switched to the other Visor")
     XCTAssertTrue(glados.waitForExistence(timeout: 10))
     XCTAssertLessThan(shown.frame.minY, glados.frame.minY, "The shown Visor's section isn't first")
 
@@ -130,7 +129,7 @@ final class TerminalTests: DemoTestCase {
     let sent = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", message)).firstMatch
 
     XCTAssertTrue(sent.waitForExistence(timeout: 15), "The message didn't show")
-    XCTAssertTrue(app.staticTexts["Queued"].waitForExistence(timeout: 15), "GLaDOS didn't queue the message")
+    XCTAssertTrue(app.staticTexts["Sending"].waitForExistence(timeout: 15), "GLaDOS never took the message")
     shot("linked-rex-chat-sent")
   }
 

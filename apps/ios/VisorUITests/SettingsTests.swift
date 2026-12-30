@@ -13,12 +13,18 @@ final class SettingsTests: DemoTestCase {
     XCTAssertTrue(app.navigationBars["Connectors"].waitForExistence(timeout: 5))
     XCTAssertTrue(labelled("Loading").waitForNonExistence(timeout: 15), "Connectors never loaded")
 
+    let jira = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Jira' AND label CONTAINS 'Connected'"))
+      .firstMatch
+
+    XCTAssertTrue(jira.waitForExistence(timeout: 15), "Connectors doesn't say Jira is connected")
+    shot("settings-connectors")
+    jira.tap()
+
     let site = app.descendants(matching: .any).matching(
       NSPredicate(format: "label CONTAINS 'jira.aperture.example' OR value CONTAINS 'jira.aperture.example'")
     ).firstMatch
 
-    XCTAssertTrue(reveal(site), "Connectors shows no Jira site")
-    shot("settings-connectors")
+    XCTAssertTrue(reveal(site), "Jira's page shows no site")
   }
 
   func testIPhoneNotificationsSwitchSavesOnVisor() async throws {
@@ -201,6 +207,14 @@ final class SettingsTests: DemoTestCase {
 
     XCTAssertTrue(waitUntil(jira, "value == '\(on ? 1 : 0)'", timeout: 15), "Workflow never read Jira intake")
     jira.switches.firstMatch.tap()
+
+    if !on {
+      let turnOn = app.buttons["Turn on"].firstMatch
+
+      XCTAssertTrue(turnOn.waitForExistence(timeout: 5), "Turning Jira intake on didn't ask first")
+      turnOn.tap()
+    }
+
     XCTAssertTrue(waitUntil(jira, "value == '\(on ? 0 : 1)'", timeout: 10), "The Jira switch never settled")
   }
 }
