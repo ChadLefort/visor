@@ -143,6 +143,8 @@ final class FrameSettingsModel {
   func prefetchPhotos(_ client: VisorClient) {
     let ids = Array((live.photos?.photos ?? []).prefix(24).map(\.id))
 
+    photoImages = photoImages.filter { ids.contains($0.key) }
+
     for id in ids where photoImages[id] == nil && !loadingPhotos.contains(id) {
       loadingPhotos.insert(id)
       Task {

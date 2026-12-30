@@ -15,11 +15,13 @@ struct WorkListing {
     let board = { (keep: (Ticket) -> Bool) in
       WorkBoard(dashboard, keeping: keep, waiting: waiting, order: order, narrowed: narrowed)
     }
-    let options = ConversationFilters.work.options(
-      board { _ in true }.items, chosen: chosen, projects: dashboard.projects ?? [])
+    let all = board { _ in true }
+    let items = all.items
+    let options = ConversationFilters.work.options(items, chosen: chosen, projects: dashboard.projects ?? [])
 
-    self.board = board { searched($0) && options.keeps($0, chosen: chosen, waiting: waitingSet) }
-    menu = options.menu(board(searched).items, chosen: chosen, waiting: waitingSet)
+    self.board =
+      narrowed ? board { searched($0) && options.keeps($0, chosen: chosen, waiting: waitingSet) } : all
+    menu = options.menu(items.filter(searched), chosen: chosen, waiting: waitingSet)
   }
 
   static func searching(query: String, chosen: Set<String>) -> Bool {
