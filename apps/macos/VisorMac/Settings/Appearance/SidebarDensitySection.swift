@@ -26,18 +26,10 @@ struct SidebarDensitySection: View {
   }
 
   private func save(_ compact: Bool) {
-    guard let client = app.client else { return }
-
     saving = compact
 
     Task {
-      do {
-        try await client.saveAppearance("sidebarDensity", .string(compact ? "compact" : "comfortable"))
-        await app.live.refresh()
-      } catch {
-        store.failure = error.localizedDescription
-      }
-
+      await store.saveAppearance(app, "sidebarDensity", .string(compact ? "compact" : "comfortable"))
       saving = nil
     }
   }

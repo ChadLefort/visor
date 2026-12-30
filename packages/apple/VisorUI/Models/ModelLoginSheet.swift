@@ -101,24 +101,25 @@ struct LoginSteps: View {
   }
 
   var body: some View {
-    if let login {
-      steps(login)
-    } else if elsewhere && !starting {
-      Section {
-        Text("Visor started signing in to another provider. Try again to sign in to \(provider.name) instead.")
-          .foregroundStyle(Palette.muted)
-        Button("Try again", systemImage: "arrow.counterclockwise") { Task { await start(provider.method) } }
-      }
-      .listRowBackground(Palette.panel)
-    } else {
-      Section {
-        HStack(spacing: 10) {
-          LoadingRing()
-          Text("Starting…").foregroundStyle(Palette.muted)
+    Group {
+      if let login {
+        steps(login)
+      } else if elsewhere && !starting {
+        Section {
+          Text("Visor started signing in to another provider. Try again to sign in to \(provider.name) instead.")
+            .foregroundStyle(Palette.muted)
+          Button("Try again", systemImage: "arrow.counterclockwise") { Task { await start(provider.method) } }
+        }
+      } else {
+        Section {
+          HStack(spacing: 10) {
+            LoadingRing()
+            Text("Starting…").foregroundStyle(Palette.muted)
+          }
         }
       }
-      .listRowBackground(Palette.panel)
     }
+    .listRowBackground(Palette.panel)
   }
 
   @ViewBuilder
@@ -132,13 +133,11 @@ struct LoginSteps: View {
         )
         .foregroundStyle(Palette.green)
       }
-      .listRowBackground(Palette.panel)
     case .failed:
       Section {
         Text(login.error ?? "Sign-in failed.").foregroundStyle(Palette.red)
         Button("Try again", systemImage: "arrow.counterclockwise") { Task { await start(login.method) } }
       }
-      .listRowBackground(Palette.panel)
     default:
       waiting(login)
     }
@@ -147,7 +146,6 @@ struct LoginSteps: View {
       Section {
         Button("Use an API key instead") { Task { await start(.apiKey) } }
       }
-      .listRowBackground(Palette.panel)
     }
   }
 
@@ -159,7 +157,6 @@ struct LoginSteps: View {
         Text(login.message ?? "Waiting for \(provider.name)…").foregroundStyle(Palette.muted)
       }
     }
-    .listRowBackground(Palette.panel)
 
     if login.url != nil, let browser = login.browser {
       Section {
@@ -170,7 +167,6 @@ struct LoginSteps: View {
           Text("It opens in Safari. When the page after signing in doesn't load, copy its address and paste it below.")
         }
       }
-      .listRowBackground(Palette.panel)
     }
 
     if let code = login.code {
@@ -184,7 +180,6 @@ struct LoginSteps: View {
             Button(option.label) { Task { await answer(option.id) } }
           }
         }
-        .listRowBackground(Palette.panel)
       } else {
         AnswerField(prompt: prompt, answer: answer).id(prompt.message)
       }
@@ -221,7 +216,6 @@ private struct DeviceCodeSection: View {
     } footer: {
       Text("Opening it copies the code too.")
     }
-    .listRowBackground(Palette.panel)
   }
 }
 
@@ -268,7 +262,6 @@ private struct AnswerField: View {
     } header: {
       Text(prompt.message).textCase(nil)
     }
-    .listRowBackground(Palette.panel)
   }
 
   private var typed: String { value.trimmingCharacters(in: .whitespacesAndNewlines) }

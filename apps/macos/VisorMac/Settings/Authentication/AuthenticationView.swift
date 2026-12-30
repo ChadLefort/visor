@@ -86,7 +86,6 @@ struct AuthenticationView: View {
     } header: {
       Text("Password")
     }
-    .listRowBackground(Palette.panel)
   }
 
   private func twoFactorSection(_ details: AuthenticationDetails) -> some View {
@@ -106,7 +105,6 @@ struct AuthenticationView: View {
           : details.passwordConfigured
             ? "Asks for a code from your authenticator app after your password." : "Set a password first.")
     }
-    .listRowBackground(Palette.panel)
   }
 
   @ViewBuilder
@@ -131,7 +129,6 @@ struct AuthenticationView: View {
           ? "Passkeys need Visor at an HTTPS address."
           : "A passkey belongs to the address it's made at, so a browser makes it at Visor's own.")
     }
-    .listRowBackground(Palette.panel)
   }
 
   private func passkeyRow(_ passkey: PasskeySummary) -> some View {
@@ -180,7 +177,6 @@ struct AuthenticationView: View {
     } footer: {
       Text("Sign in through your identity provider, like Authentik or Google.")
     }
-    .listRowBackground(Palette.panel)
   }
 
   private func localSection(_ details: AuthenticationDetails) -> some View {
@@ -193,7 +189,6 @@ struct AuthenticationView: View {
     } footer: {
       Text("Visor's own app on that computer can sign in as you without a password.")
     }
-    .listRowBackground(Palette.panel)
   }
 
   private func browser(_ title: String) -> some View {

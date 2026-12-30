@@ -21,7 +21,6 @@ struct MemoryView: View {
         } header: {
           Text(MemoryWords.shared.intro).textCase(nil).font(.subheadline).foregroundStyle(Palette.muted)
         }
-        .listRowBackground(Palette.panel)
 
         MemoryReviewSection(overview: overview)
 
@@ -33,7 +32,6 @@ struct MemoryView: View {
             Section(group.title) {
               ForEach(listed) { memory in MemoryRow(memory: memory, overview: overview) { opened = memory.id } }
             }
-            .listRowBackground(Palette.panel)
           }
         }
 
@@ -146,7 +144,6 @@ private struct MemoryReviewSection: View {
         }
         .glassButton()
       }
-      .listRowBackground(Palette.panel)
     }
   }
 
@@ -178,7 +175,6 @@ private struct PhoneMemoryBudgetsSection: View {
     } footer: {
       Text(MemoryWords.shared.budgetAbout)
     }
-    .listRowBackground(Palette.panel)
   }
 
   private func save(_ budget: MemoryBudget, _ value: Int?) async {

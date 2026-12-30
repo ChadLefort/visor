@@ -40,7 +40,6 @@ struct PermissionsList: View {
       } footer: {
         Text(footer)
       }
-      .listRowBackground(Palette.panel)
     }
   }
 

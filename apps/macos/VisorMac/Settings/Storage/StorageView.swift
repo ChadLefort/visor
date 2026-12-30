@@ -84,7 +84,6 @@ struct StorageView: View {
         )
       }
     }
-    .listRowBackground(Palette.panel)
   }
 
   private func chats(_ largest: [StorageChat]) -> some View {
@@ -109,7 +108,6 @@ struct StorageView: View {
     } header: {
       Text("Chats")
     }
-    .listRowBackground(Palette.panel)
   }
 
   private func files(_ files: [StorageFiles]) -> some View {
@@ -124,7 +122,6 @@ struct StorageView: View {
     } header: {
       Text("Other files")
     }
-    .listRowBackground(Palette.panel)
   }
 
   private func about(_ name: String, _ detail: String) -> some View {

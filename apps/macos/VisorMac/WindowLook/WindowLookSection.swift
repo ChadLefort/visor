@@ -37,7 +37,6 @@ struct WindowLookSection<More: View>: View {
       Text(plain ? "Reduce Transparency is on in System Settings, so Visor draws solid." : "This Mac only.")
     }
     .disabled(plain)
-    .listRowBackground(Palette.panel)
   }
 }
 

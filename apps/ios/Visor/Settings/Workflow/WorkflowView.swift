@@ -51,7 +51,6 @@ struct WorkflowView: View {
           }
         }
       }
-      .listRowBackground(Palette.panel)
 
       AutomaticRunsSection(store: store)
       ChatCleanupSection(store: store)
@@ -73,7 +72,6 @@ struct WorkflowView: View {
           }
         }
       }
-      .listRowBackground(Palette.panel)
     }
     .pageTitle("Workflow")
     .onDisappear { store.discard() }
@@ -120,7 +118,6 @@ struct AutomaticRunsSection: View {
     } footer: {
       Text("Run now still works while paused or over the cap.")
     }
-    .listRowBackground(Palette.panel)
   }
 
   private var cap: Binding<Double?> {
@@ -146,7 +143,6 @@ struct ChatCleanupSection: View {
     } footer: {
       Text("Days since the last message, and 0 keeps them all.")
     }
-    .listRowBackground(Palette.panel)
   }
 
   private func days(_ title: String, _ key: SettingKey) -> some View {

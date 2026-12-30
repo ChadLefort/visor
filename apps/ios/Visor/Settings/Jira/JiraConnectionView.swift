@@ -34,7 +34,6 @@ struct JiraConnectionSections: View {
     } header: {
       Label("Connection", mark: .jira)
     }
-    .listRowBackground(Palette.panel)
 
     if let connection = read.value { JiraLoginFields(connection: connection) }
   }

@@ -32,7 +32,6 @@ struct NearbySection: View {
     } footer: {
       Text(Linking.nearby.about)
     }
-    .listRowBackground(Palette.panel)
     .task { await nearby?.watch() }
     .sheet(item: $linking) { OutgoingPairing(instance: $0) }
   }

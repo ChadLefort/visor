@@ -37,7 +37,6 @@ struct BrowserExtensionsSection: View {
         "For Visor's own browser. They come from the Chrome Web Store, and new versions arrive the next time Visor starts."
       )
     }
-    .listRowBackground(Palette.panel)
     .asksToAdd(request)
     .onChange(of: request.offer) { if $1 != nil { link = "" } }
   }

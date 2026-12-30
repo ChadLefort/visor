@@ -81,7 +81,6 @@ struct InstancesView: View {
     } footer: {
       Text(footer(shown)).foregroundStyle(shown.problem == nil ? Palette.muted : Palette.red)
     }
-    .listRowBackground(Palette.panel)
   }
 
   private func footer(_ shown: SharingView) -> String {
@@ -107,7 +106,6 @@ struct InstancesView: View {
     } header: {
       Label("New certificates", systemImage: "exclamationmark.shield").foregroundStyle(Palette.yellow)
     }
-    .listRowBackground(Palette.panel)
   }
 
   private func take(_ change: AuthorityChange) {

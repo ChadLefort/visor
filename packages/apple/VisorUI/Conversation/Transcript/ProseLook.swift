@@ -11,7 +11,6 @@ import SwiftUI
 #endif
 
 // oxlint-disable-next-line visor/comments -- macOS text styles run smaller than iOS's
-/// A Mac's text styles run smaller than the design.
 enum ProseLook {
   #if canImport(UIKit)
     static let body = Font.body

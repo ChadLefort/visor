@@ -34,7 +34,6 @@ struct PhoneVmSheet: View {
               .font(.footnote)
               .foregroundStyle(Palette.muted)
           }
-          .listRowBackground(Palette.panel)
         }
       }
       .navigationTitle(RunsIn.label(folder))
@@ -82,7 +81,6 @@ struct PhoneVmSheet: View {
         LabeledContent("Workspace", value: "Clone")
       }
     }
-    .listRowBackground(Palette.panel)
   }
 
   private func actionsSection(_ vm: Vm) -> some View {
@@ -122,7 +120,6 @@ struct PhoneVmSheet: View {
         rebuildButton(vm)
       }
     }
-    .listRowBackground(Palette.panel)
   }
 
   private func rebuildButton(_ vm: Vm) -> some View {
@@ -143,7 +140,6 @@ struct PhoneVmSheet: View {
       Button("Delete VM...", systemImage: "trash", role: .destructive) { deleting = vm }
         .disabled(app.work(on: vm) != nil)
     }
-    .listRowBackground(Palette.panel)
   }
 
   private func openSsh(_ vm: Vm) {

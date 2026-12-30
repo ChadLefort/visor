@@ -55,7 +55,6 @@ struct CalendarsView: View {
         Text("Hidden calendars also skip Needs you and reminders, on every device.")
       }
     }
-    .listRowBackground(Palette.panel)
   }
 
   private func section(_ group: CalendarGroup) -> some View {

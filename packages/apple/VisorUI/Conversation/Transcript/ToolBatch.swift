@@ -142,8 +142,7 @@ extension View {
     padding(.horizontal, ToolBatchView.inset)
       .padding(.vertical, ProseLook.toolPad.batch)
       #if os(macOS)
-        // oxlint-disable-next-line visor/comments -- SwiftUI min-height frames answer a zero proposal with zero
-        // A min-height frame answers a zero-height proposal with zero, so the phone's batch would measure flat.
+        // oxlint-disable-next-line visor/comments -- a min-height frame answers a zero proposal with zero, so the phone's batch would measure flat
         .frame(minHeight: ProseLook.toolHeight)
       #endif
   }

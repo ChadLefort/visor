@@ -29,7 +29,6 @@ struct AdvancedView: View {
       } footer: {
         Text("Splits tickets and local tasks into runs. Any chat can start runs without it.")
       }
-      .listRowBackground(Palette.panel)
 
       Section {
         LabeledContent("Port range") {
@@ -53,7 +52,6 @@ struct AdvancedView: View {
       } footer: {
         Text("Dev servers Visor starts for a workspace take ports from this range. Press Return to save.")
       }
-      .listRowBackground(Palette.panel)
     }
     .onAppear(perform: showRange)
     .onChange(of: store.value(.managedPortRange)) { showRange() }

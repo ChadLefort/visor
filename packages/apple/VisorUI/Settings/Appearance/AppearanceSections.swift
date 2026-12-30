@@ -33,18 +33,10 @@ struct ConversationLookSection: View {
   }
 
   private func saveSides(_ on: Bool) {
-    guard let client = app.client else { return }
-
     sides = on
 
     Task {
-      do {
-        try await client.saveAppearance("messageSides", on ? .bool(true) : nil)
-        await app.live.refresh()
-      } catch {
-        store.failure = error.localizedDescription
-      }
-
+      await store.saveAppearance(app, "messageSides", on ? .bool(true) : nil)
       sides = nil
     }
   }

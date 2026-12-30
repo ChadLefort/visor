@@ -9,7 +9,6 @@ struct ConnectorsView: View {
       } footer: {
         Text("Visor can control your home in chats without a project.")
       }
-      .listRowBackground(Palette.panel)
 
       Section {
         NavigationLink {
@@ -18,16 +17,14 @@ struct ConnectorsView: View {
           Text("Beszel")
         }
       }
-      .listRowBackground(Palette.panel)
 
-      Section { JiraRow() }.listRowBackground(Palette.panel)
+      Section { JiraRow() }
 
       Section {
         ForEach([Connector.discord, .google, .immich, .vault]) { ConnectorStatusRow(connector: $0) }
       } footer: {
         Text("Set these up on the desktop.")
       }
-      .listRowBackground(Palette.panel)
     }
     .paneTitle("Connectors")
   }

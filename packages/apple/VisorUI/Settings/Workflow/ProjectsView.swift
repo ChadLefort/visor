@@ -18,7 +18,6 @@ struct ProjectsView: View {
             }
           }
         }
-        .listRowBackground(Palette.panel)
       }
 
       RefusedProjects()

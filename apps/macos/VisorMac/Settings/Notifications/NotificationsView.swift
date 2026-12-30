@@ -39,7 +39,6 @@ struct NotificationsView: View {
       } footer: {
         Text("This Mac tells you when something new needs you, and clears it once it's answered anywhere.")
       }
-      .listRowBackground(Palette.panel)
 
       Section {
         LabeledContent {
@@ -65,7 +64,6 @@ struct NotificationsView: View {
       } footer: {
         Text(Reminders.footer)
       }
-      .listRowBackground(Palette.panel)
 
       if let settings = push.value {
         iPhone(settings)
@@ -110,7 +108,6 @@ struct NotificationsView: View {
       }
       .disabled(settings.apnsSwitch != .available)
     }
-    .listRowBackground(Palette.panel)
   }
 
   private func iPhoneNote(_ settings: PushSettings) -> String {
@@ -157,6 +154,5 @@ struct NotificationsView: View {
     } footer: {
       if let footer = settings.footer { Text(footer) }
     }
-    .listRowBackground(Palette.panel)
   }
 }

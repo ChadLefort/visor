@@ -13,14 +13,12 @@ struct WebSearchView: View {
       } footer: {
         Text([WebProviders.search.automatic, keys.value?.status ?? ""].filter { !$0.isEmpty }.joined(separator: " "))
       }
-      .listRowBackground(Palette.panel)
 
       Section {
         choice("Reading web pages", .webFetchProvider, WebProviders.fetch.choices)
       } footer: {
         Text(WebProviders.fetch.automatic)
       }
-      .listRowBackground(Palette.panel)
     }
     .pageTitle("Web search")
     .task { await keys.load(app.client) { try await $0.webKeys() } }

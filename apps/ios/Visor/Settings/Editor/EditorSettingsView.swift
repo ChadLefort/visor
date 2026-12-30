@@ -54,7 +54,6 @@ struct EditorSettingsView: View {
       } footer: {
         Text("All devices.")
       }
-      .listRowBackground(Palette.panel)
 
       if editor.current.inApp {
         Section("Display") {
@@ -63,7 +62,6 @@ struct EditorSettingsView: View {
           Toggle("Indent guides", isOn: editor.settings.indentGuides)
           Toggle("Breadcrumbs", isOn: editor.settings.breadcrumbs)
         }
-        .listRowBackground(Palette.panel)
 
         EditorLanguagesSection(languages: editor.settings.languages)
         EditorVimMappingsSection()

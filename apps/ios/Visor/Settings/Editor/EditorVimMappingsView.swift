@@ -25,7 +25,6 @@ struct EditorVimMappingsSection: View {
     } footer: {
       Text("Saved with your keybindings so every device on this Visor follows them.")
     }
-    .listRowBackground(Palette.panel)
     .onChange(of: KeyBindings(app.dashboard), initial: true) { model.follow($1) }
     .sheet(isPresented: $adding) {
       AddVimMappingSheet(model: model)

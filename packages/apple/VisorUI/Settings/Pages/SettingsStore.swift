@@ -57,6 +57,17 @@ final class SettingsStore {
     await attempt(queries) { _ = try await queries.mutate(SettingsService.change(key, item, included: included)) }
   }
 
+  func saveAppearance(_ app: AppModel, _ key: String, _ value: JSONValue?) async {
+    guard let client = app.client else { return }
+
+    do {
+      try await client.saveAppearance(key, value)
+      await app.live.refresh()
+    } catch {
+      failure = error.localizedDescription
+    }
+  }
+
   private func attempt(_ queries: QueryStore, _ save: () async throws -> Void) async {
     failure = nil
 

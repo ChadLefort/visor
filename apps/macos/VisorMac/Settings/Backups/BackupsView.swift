@@ -31,7 +31,6 @@ struct BackupsView: View {
               Text(waiting).foregroundStyle(Palette.muted)
             }
           }
-          .listRowBackground(Palette.panel)
         }
 
         settings(shown)
@@ -90,7 +89,6 @@ struct BackupsView: View {
     } footer: {
       Text(footer(shown)).foregroundStyle(shown.last?.outcome == "failed" ? Palette.red : Palette.muted)
     }
-    .listRowBackground(Palette.panel)
   }
 
   private func footer(_ shown: BackupsSnapshot) -> String {
@@ -119,7 +117,6 @@ struct BackupsView: View {
     } header: {
       Text("Saved")
     }
-    .listRowBackground(Palette.panel)
   }
 
   private func row(_ backup: Backup, available: Bool) -> some View {

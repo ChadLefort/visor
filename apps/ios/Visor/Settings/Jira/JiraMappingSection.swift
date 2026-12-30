@@ -47,13 +47,11 @@ struct JiraMappingSection: View {
     } footer: {
       Text("Assign each Jira status to the Visor stage it means.")
     }
-    .listRowBackground(Palette.panel)
 
     if !unmapped.isEmpty {
       Section("Unmapped") {
         ForEach(unmapped) { card in statusRow(card, currentPlace: nil) }
       }
-      .listRowBackground(Palette.panel)
     }
 
     ForEach(places, id: \.self) { place in
@@ -76,7 +74,6 @@ struct JiraMappingSection: View {
       } footer: {
         if !copy.meaning.isEmpty { Text(copy.meaning) }
       }
-      .listRowBackground(Palette.panel)
     }
   }
 

@@ -12,7 +12,6 @@ struct ImageGenerationView: View {
         Section {
           Label(confirmation, systemImage: "checkmark.circle.fill").foregroundStyle(Palette.green)
         }
-        .listRowBackground(Palette.panel)
       }
 
       if let status = logins.status.value {
@@ -24,18 +23,15 @@ struct ImageGenerationView: View {
           } footer: {
             Text("Uses your ChatGPT plan's image quota, separate from your OpenAI model sign-in.")
           }
-          .listRowBackground(Palette.panel)
         } else {
           Section {
             Text("Image generation sign-in is not available on this Visor.").foregroundStyle(Palette.muted)
           }
-          .listRowBackground(Palette.panel)
         }
       } else if let problem = logins.status.problem {
         Section("Can't read the image sign-in") {
           Text(problem).font(.footnote).foregroundStyle(Palette.muted)
         }
-        .listRowBackground(Palette.panel)
       } else {
         GhostSections(label: "Loading the image sign-in", sections: [GhostSection("Image generation", [.item])])
       }

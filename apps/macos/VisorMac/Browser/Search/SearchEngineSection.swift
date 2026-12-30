@@ -14,7 +14,6 @@ struct SearchEngineSection: View {
     } footer: {
       Text("Searches what you type in the browser's address field. Suggestions come only from it.")
     }
-    .listRowBackground(Palette.panel)
   }
 }
 

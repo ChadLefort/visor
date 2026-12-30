@@ -23,7 +23,6 @@ struct PersonaView: View {
       } footer: {
         Text("Project and ticket work never sees these.")
       }
-      .listRowBackground(Palette.panel)
     }
     .paneTitle("Persona")
     .overlay { ResourceStatus(resource: files, failure: "Couldn't load", ghosted: true) }

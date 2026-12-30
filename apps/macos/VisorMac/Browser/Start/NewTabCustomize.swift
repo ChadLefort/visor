@@ -67,7 +67,6 @@ struct NewTabSettingsSection: View {
     } footer: {
       Text("What a new tab shows, in this order. Drag to reorder, or focus a row and press ⌥↑ or ⌥↓.")
     }
-    .listRowBackground(Palette.panel)
   }
 }
 

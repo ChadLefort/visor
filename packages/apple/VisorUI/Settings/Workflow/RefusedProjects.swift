@@ -28,7 +28,6 @@ struct RefusedProjects: View {
             #endif
             .accessibilityLabel("Remove \(project.name)")
           }
-          .listRowBackground(Palette.panel)
         }
       } header: {
         Text("Not used")

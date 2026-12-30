@@ -154,7 +154,6 @@ struct JiraSettingsView: View {
         "The board the Jira view opens on a device that hasn't picked one. Its columns set the workflow below."
       )
     }
-    .listRowBackground(Palette.panel)
   }
 
   private func projectKeysSection(defaultBoard: JiraBoard) -> some View {
@@ -190,7 +189,6 @@ struct JiraSettingsView: View {
     } footer: {
       Text("A ticket starts in its key's first project and follows its key's workflow.")
     }
-    .listRowBackground(Palette.panel)
   }
 }
 

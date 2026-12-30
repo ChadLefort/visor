@@ -30,7 +30,6 @@ struct BrowserSettingsView: View {
             "For a Chrome that's already running with remote debugging, like http://127.0.0.1:9222 with no path. Press Return to save."
         )
       }
-      .listRowBackground(Palette.panel)
 
       SearchEngineSection(store: store)
 
@@ -79,7 +78,6 @@ struct BrowserExtensionView: View {
       } footer: {
         Text(codeFooter)
       }
-      .listRowBackground(Palette.panel)
 
       Section {
         let connected = pairings?.value?.filter { $0.revokedAt == nil } ?? []
@@ -92,7 +90,6 @@ struct BrowserExtensionView: View {
       } header: {
         Text("Connected extensions")
       }
-      .listRowBackground(Palette.panel)
     }
     .confirmationDialog(
       "Revoke extension access?", isPresented: $revoking.shown(), titleVisibility: .visible, presenting: revoking

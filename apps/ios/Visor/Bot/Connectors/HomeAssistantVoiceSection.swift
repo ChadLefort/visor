@@ -34,7 +34,6 @@ struct HomeAssistantVoiceSection: View {
       Text(note(reachable: reachable))
     }
     .disabled(busy)
-    .listRowBackground(Palette.panel)
   }
 
   private func note(reachable: Bool) -> String {

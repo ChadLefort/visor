@@ -105,7 +105,6 @@ public enum GithubReviewEvent: String, Sendable, CaseIterable, Identifiable {
   public var label: String { Contract.shared.github.reviewEvents[rawValue] ?? rawValue }
 
   // oxlint-disable-next-line visor/comments -- GitHub refuses an empty review unless it approves
-  /// GitHub turns down an empty review unless it approves.
   public func accepts(_ body: String, comments: Int) -> Bool {
     self == .approve || comments > 0 || !body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
   }

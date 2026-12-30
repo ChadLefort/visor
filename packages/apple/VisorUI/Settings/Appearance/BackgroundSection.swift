@@ -35,18 +35,10 @@ struct BackgroundSection: View {
   }
 
   private func save(_ background: PageBackground) {
-    guard let client = app.client else { return }
-
     saving = background
 
     Task {
-      do {
-        try await client.saveAppearance("background", .string(background.rawValue))
-        await app.live.refresh()
-      } catch {
-        store.failure = error.localizedDescription
-      }
-
+      await store.saveAppearance(app, "background", .string(background.rawValue))
       saving = nil
     }
   }

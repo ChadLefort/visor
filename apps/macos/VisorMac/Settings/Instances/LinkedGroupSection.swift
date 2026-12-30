@@ -58,7 +58,6 @@ struct LinkedGroupSection: View {
     } footer: {
       Text(words.about)
     }
-    .listRowBackground(Palette.panel)
     .task(id: watched) { if !updates.running { await backends.watch(seen: window.seen) } }
     .onChange(of: updates.running, initial: true) { if $1 { watchedUpdate = true } }
     .task(id: watched) { await updates.watch(seen: window.seen) }
@@ -87,7 +86,6 @@ struct LinkedGroupSection: View {
       } footer: {
         Text(Linking.sync.note)
       }
-      .listRowBackground(Palette.panel)
     }
   }
 

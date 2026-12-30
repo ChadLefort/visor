@@ -33,7 +33,6 @@ struct AccountView: View {
         }
         .padding(.vertical, 4)
       }
-      .listRowBackground(Palette.panel)
 
       Section {
         SettingsField(title: "Name") {
@@ -43,18 +42,15 @@ struct AccountView: View {
             .onSubmit { Task { await rename() } }
         }
       }
-      .listRowBackground(Palette.panel)
 
       Section {
         LabeledContent("Username", value: app.owner?.username ?? "")
         LabeledContent("Server", value: app.server?.origin.host() ?? "")
       }
-      .listRowBackground(Palette.panel)
 
       Section {
         Button("Sign out", role: .destructive) { app.signOut() }
       }
-      .listRowBackground(Palette.panel)
     }
     .pageTitle("Account")
     .disabled(busy)

@@ -66,7 +66,6 @@ struct ConnectorView: View {
 
       if let error = settings.status?.error { Text(error).font(.footnote).foregroundStyle(Palette.red) }
     }
-    .listRowBackground(Palette.panel)
   }
 
   private func field(_ field: Connector.Field, _ settings: Connector.Settings) -> some View {
@@ -97,7 +96,6 @@ struct ConnectorView: View {
     } footer: {
       Text(LocalizedStringKey(words.note))
     }
-    .listRowBackground(Palette.panel)
   }
 
   private func disconnectSection(_ settings: Connector.Settings) -> some View {
@@ -113,7 +111,6 @@ struct ConnectorView: View {
           Text("Visor forgets the login you saved. Nothing changes in \(connector.name) itself.")
         }
     }
-    .listRowBackground(Palette.panel)
   }
 
   private func send(_ update: [String: JSONValue], _ failed: String) async {

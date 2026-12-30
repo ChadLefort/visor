@@ -38,12 +38,10 @@ struct CustomizeHomeView: View {
       } footer: {
         Text("All devices.")
       }
-      .listRowBackground(Palette.panel)
 
       Section("Usage ring") {
         HomeUsageCornerPicker().labelsHidden()
       }
-      .listRowBackground(Palette.panel)
 
       Section("Add a card") {
         ForEach(HomeCard.Kind.allCases, id: \.self) { kind in
@@ -73,7 +71,6 @@ struct CustomizeHomeView: View {
           .disabled(missing != nil || cards.count >= HomeGrid.most)
         }
       }
-      .listRowBackground(Palette.panel)
 
       Section {
         Button("Put back the default cards", role: .destructive) {
@@ -81,9 +78,8 @@ struct CustomizeHomeView: View {
           save(nil)
         }
       }
-      .listRowBackground(Palette.panel)
     }
-    .alwaysEditing()
+    .environment(\.editMode, .constant(.active))
     .pageTitle("Customize Home")
     .task { await app.homeSources.loadServers() }
   }

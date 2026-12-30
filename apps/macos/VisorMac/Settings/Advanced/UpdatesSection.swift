@@ -46,7 +46,6 @@ struct UpdatesSection: View {
     } header: {
       Text("Updates")
     }
-    .listRowBackground(Palette.panel)
     .onChange(of: app.group.updates.running, initial: true) { if $1 { watchedUpdate = true } }
   }
 

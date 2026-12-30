@@ -25,7 +25,6 @@ struct PhoneFrameSettingsView: View {
           Text(problem).font(.footnote).foregroundStyle(Palette.muted)
           Button("Try again") { Task { await model.load(app) } }
         }
-        .listRowBackground(Palette.panel)
       } else {
         GhostSections(
           label: "Loading Frame settings",
@@ -109,7 +108,6 @@ struct PhoneFrameSettingsView: View {
     } header: {
       Text("On the wall now")
     }
-    .listRowBackground(Palette.panel)
   }
 
   private func devicesSection(_ view: FrameSettingsView) -> some View {
@@ -141,7 +139,6 @@ struct PhoneFrameSettingsView: View {
     } header: {
       Text("Where it shows")
     }
-    .listRowBackground(Palette.panel)
   }
 
   private func deviceRow(_ device: FrameDevice, appInfo: FrameApp?, layout: FrameLayout) -> some View {
@@ -292,7 +289,6 @@ private struct PhoneFramePreferenceSections: View {
         model.change(FrameSettingsUpdate(brightness: next), done: "Night brightness saved.", app)
       }
     }
-    .listRowBackground(Palette.panel)
   }
 
   private var photosSection: some View {
@@ -344,7 +340,6 @@ private struct PhoneFramePreferenceSections: View {
         }
       }
     }
-    .listRowBackground(Palette.panel)
   }
 
   @ViewBuilder
@@ -435,7 +430,6 @@ private struct PhoneFramePreferenceSections: View {
         }
       }
     }
-    .listRowBackground(Palette.panel)
   }
 
   private var nightSection: some View {
@@ -443,7 +437,6 @@ private struct PhoneFramePreferenceSections: View {
       DatePicker("Starts", selection: nightClock(\.start), displayedComponents: .hourAndMinute)
       DatePicker("Ends", selection: nightClock(\.end), displayedComponents: .hourAndMinute)
     }
-    .listRowBackground(Palette.panel)
   }
 
   private var appSection: some View {
@@ -457,7 +450,6 @@ private struct PhoneFramePreferenceSections: View {
           .foregroundStyle(Palette.muted)
       }
     }
-    .listRowBackground(Palette.panel)
   }
 
   private var photoSourceBinding: Binding<String> {

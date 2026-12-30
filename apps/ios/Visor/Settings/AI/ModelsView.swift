@@ -23,7 +23,6 @@ struct ModelsView: View {
           ModelLine(provider: unlisted.provider, name: unlisted.modelId, detail: "Custom model ID", chosen: true)
         }
       }
-      .listRowBackground(Palette.panel)
 
       ModelDefaultsSection(store: store, levels: chosen?.thinkingLevels ?? [])
 
@@ -45,7 +44,6 @@ struct ModelsView: View {
           SettingsField(title: "Model ID") { idField("Model ID", .model) }
         }
       }
-      .listRowBackground(Palette.panel)
 
       Section {
         Button {
@@ -54,7 +52,6 @@ struct ModelsView: View {
           LabeledContent("Commit messages", value: commitModelName).foregroundStyle(Palette.text)
         }
       }
-      .listRowBackground(Palette.panel)
 
       PickerModelsSections(picker: picker)
     }
@@ -163,14 +160,12 @@ private struct PickerModelsSections: View {
         Text(PickerModels.note)
       }
     }
-    .listRowBackground(Palette.panel)
 
     if let providers = picker.providers {
       if providers.isEmpty {
         Section {
           Text(picker.empty).foregroundStyle(Palette.muted)
         }
-        .listRowBackground(Palette.panel)
       }
 
       ForEach(providers) { provider($0) }
@@ -209,7 +204,6 @@ private struct PickerModelsSections: View {
     } footer: {
       Text(provider.rule)
     }
-    .listRowBackground(Palette.panel)
   }
 
   private func label(_ model: ModelOption) -> some View {
@@ -278,7 +272,6 @@ struct ModelDefaultsSection: View {
         "Fast mode costs about twice the usage. Summarizing early costs less on some models, since every reply rereads the whole chat. The full chat stays to scroll back through."
       )
     }
-    .listRowBackground(Palette.panel)
   }
 
   private var saved: String { store.value(.thinkingLevel)?.string ?? "" }

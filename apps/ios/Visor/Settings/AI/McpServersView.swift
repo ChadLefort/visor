@@ -14,7 +14,6 @@ struct McpServersView: View {
         } footer: {
           Text("Add servers on the desktop.")
         }
-        .listRowBackground(Palette.panel)
       }
     }
     .overlay {

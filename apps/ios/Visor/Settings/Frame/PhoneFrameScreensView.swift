@@ -39,7 +39,6 @@ struct PhoneFrameScreensView: View {
             }
           }
         }
-        .listRowBackground(Palette.panel)
 
         Section("Tabs") {
           ForEach(layout.tabs) { tab in
@@ -82,7 +81,6 @@ struct PhoneFrameScreensView: View {
             }
           }
         }
-        .listRowBackground(Palette.panel)
       }
     }
     .pageTitle("Screens")
@@ -119,7 +117,6 @@ struct PhoneFrameScreenDetailView: View {
           PhoneFrameStage(
             model: model, layout: draggedLook(layout), tab: tab, cards: cards, idle: isIdle, night: isNight)
         }
-        .listRowBackground(Palette.panel)
 
         if isIdle {
           idleLookSection(layout)
@@ -218,7 +215,6 @@ struct PhoneFrameScreenDetailView: View {
         model.change(FrameSettingsUpdate(layout: next), done: "Panel blur saved.", app)
       }
     }
-    .listRowBackground(Palette.panel)
   }
 
   private func tabOptionsSection(_ tab: FrameScreen, layout: FrameLayout, safePage: Int) -> some View {
@@ -306,7 +302,6 @@ struct PhoneFrameScreenDetailView: View {
       }
       .buttonStyle(.borderless)
     }
-    .listRowBackground(Palette.panel)
   }
 
   private func cardsSection(cards: [FrameCard], layout: FrameLayout, page: Int) -> some View {
@@ -357,6 +352,5 @@ struct PhoneFrameScreenDetailView: View {
         Button("Add card", systemImage: "plus") { addingCard = true }
       }
     }
-    .listRowBackground(Palette.panel)
   }
 }

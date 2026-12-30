@@ -39,7 +39,6 @@ struct DiagnosticsView: View {
           }
         }
       }
-      .listRowBackground(Palette.panel)
     }
     .pageTitle("Diagnostics")
     .fileExporter(

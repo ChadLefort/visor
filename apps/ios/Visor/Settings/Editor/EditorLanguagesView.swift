@@ -55,7 +55,6 @@ struct EditorLanguagesSection: View {
     } footer: {
       Text("Override indentation, word wrap or format on save for a single language.")
     }
-    .listRowBackground(Palette.panel)
   }
 
   private func summary(for setting: LanguageSetting) -> String {
@@ -99,7 +98,6 @@ private struct EditorLanguageDetailView: View {
         choicePicker("Word wrap", first: "On", second: "Off", value: $setting.wrap)
         choicePicker("Format on save", first: "On", second: "Off", value: $setting.format)
       }
-      .listRowBackground(Palette.panel)
 
       Section {
         Button("Remove settings for \(name)", role: .destructive) {
@@ -107,7 +105,6 @@ private struct EditorLanguageDetailView: View {
           dismiss()
         }
       }
-      .listRowBackground(Palette.panel)
     }
     .pageTitle(name)
   }

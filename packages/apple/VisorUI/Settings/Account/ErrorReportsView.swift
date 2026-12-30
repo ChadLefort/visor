@@ -34,22 +34,18 @@ struct ErrorReportsView: View {
       } footer: {
         Text(note)
       }
-      .listRowBackground(Palette.panel)
 
       Section {
-        ForEach(ErrorReportsStatus.offVariables, id: \.self) { OffLine(line: "export \($0)=1") }
+        ForEach(ErrorReportsStatus.offVariables, id: \.self) { CopyableCommand(command: "export \($0)=1") }
       } header: {
         Text("Force reports off")
       } footer: {
         Text("Add either line to your shell profile and restart Visor.")
       }
-      .listRowBackground(Palette.panel)
 
       Section("A report has") { FactList(facts: ErrorReportFacts.shared.has) }
-        .listRowBackground(Palette.panel)
 
       Section("A report never has") { FactList(facts: ErrorReportFacts.shared.never) }
-        .listRowBackground(Palette.panel)
     }
     .pageTitle("Error reports")
     .task {
@@ -63,22 +59,6 @@ struct ErrorReportsView: View {
     await status.load(app.client) { try await $0.errorReports() }
 
     if let answer = status.value { ErrorReporting.apply(answer) }
-  }
-}
-
-private struct OffLine: View {
-  let line: String
-
-  var body: some View {
-    #if canImport(UIKit)
-      Text(line).font(.mono(13)).textSelection(.enabled)
-    #else
-      HStack(spacing: Space.md) {
-        Text(line).font(.mono(.body)).foregroundStyle(Palette.text).textSelection(.enabled)
-        Spacer(minLength: Space.md)
-        Button("Copy", systemImage: "doc.on.doc") { Clipboard.copy(line) }.buttonStyle(BoardButtonStyle())
-      }
-    #endif
   }
 }
 

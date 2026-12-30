@@ -20,7 +20,6 @@ struct GithubSettingsView: View {
       } footer: {
         Text("Whose pull requests and runs appear on this instance. This instance only.")
       }
-      .listRowBackground(Palette.panel)
     }
     .pageTitle("GitHub")
     .task { await store.load(app.queries) }

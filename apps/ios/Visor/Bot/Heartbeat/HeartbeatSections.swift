@@ -37,7 +37,6 @@ private struct HeartbeatStatusSection: View {
       }
       .disabled(store.dirty || store.saved?.revision == 0)
     }
-    .listRowBackground(Palette.panel)
   }
 }
 
@@ -78,7 +77,6 @@ private struct HeartbeatWhenSection: View {
     } footer: {
       if let problem = store.neverChecks { Text(problem) }
     }
-    .listRowBackground(Palette.panel)
   }
 
   private func pace(_ title: String, key: HeartbeatSetting, options: [Int], fallback: Int) -> some View {
@@ -119,7 +117,6 @@ private struct HeartbeatWatchSection: View {
         Toggle(source.label, isOn: store.watches(source.id))
       }
     }
-    .listRowBackground(Palette.panel)
   }
 }
 
@@ -141,7 +138,6 @@ private struct HeartbeatInstructionsSection: View {
       Text("\(count.formatted()) of \(HeartbeatLimits.server.instructions.formatted()) characters")
         .foregroundStyle(count > HeartbeatLimits.server.instructions ? Palette.red : Palette.dim)
     }
-    .listRowBackground(Palette.panel)
   }
 
   private var count: Int { (store.value(.instructions)?.string ?? "").utf16.count }
@@ -167,7 +163,6 @@ private struct HeartbeatChecksSection: View {
           }
         }
       }
-      .listRowBackground(Palette.panel)
     }
   }
 }

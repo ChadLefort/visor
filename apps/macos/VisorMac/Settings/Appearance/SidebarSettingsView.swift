@@ -43,7 +43,6 @@ struct SidebarSettingsView: View {
           .settingsRowHeight(Place(view: order[at]) == nil ? 54 : 65)
         }
       }
-      .listRowBackground(Palette.panel)
 
       Section {
         HStack(spacing: Space.xs) {

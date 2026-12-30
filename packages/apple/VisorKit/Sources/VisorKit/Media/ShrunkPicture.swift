@@ -44,7 +44,7 @@ extension ImageAttachment {
       ] as CFDictionary)
   }
 
-  private static func jpeg(_ image: CGImage, quality: Double) -> Data? {
+  public static func jpeg(_ image: CGImage, quality: Double) -> Data? {
     let data = NSMutableData()
 
     guard let destination = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else {

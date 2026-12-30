@@ -7,9 +7,14 @@ struct FrameIconView: View {
 
   var body: some View {
     if let spec = FrameRules.server.icon(named: name) {
-      FrameSvgCanvas(elements: spec.elements, viewBox: CGSize(width: 24, height: 24), defaultStroke: nil)
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
+      Canvas { context, canvasSize in
+        let scale = min(canvasSize.width, canvasSize.height) / 24
+        context.scaleBy(x: scale, y: scale)
+
+        for element in spec.elements { FrameSvgDraw.stroke(element, in: &context, with: .foreground) }
+      }
+      .frame(width: size, height: size)
+      .accessibilityHidden(true)
     } else {
       Image(systemName: "square.grid.2x2")
         .font(.system(size: size * 0.85))
@@ -28,27 +33,16 @@ struct FrameWeatherIconView: View {
     let rules = FrameRules.server
     let nodes = rules.weatherGlyphs[spec.icon] ?? []
     let parts = rules.weatherGlyphParts[spec.icon]
-    let mainColor = FrameColorParse.color(rules.weatherColors[spec.tone] ?? "#c9ced6")
 
     Canvas { context, canvasSize in
       let scale = min(canvasSize.width / 24, canvasSize.height / 24)
       context.scaleBy(x: scale, y: scale)
 
-      if let parts, parts.tones.count >= 2 {
-        let firstColor = FrameColorParse.color(rules.weatherColors[parts.tones[0]] ?? "#c9ced6")
-        let secondColor = FrameColorParse.color(rules.weatherColors[parts.tones[1]] ?? "#c9ced6")
-        let split = min(parts.at, nodes.count)
+      for (index, element) in nodes.enumerated() {
+        let tone = parts.flatMap { $0.tones.count >= 2 ? $0.tones[index < $0.at ? 0 : 1] : nil } ?? spec.tone
+        let color = FrameColorParse.color(rules.weatherColors[tone] ?? "#c9ced6")
 
-        for element in nodes[..<split] {
-          FrameSvgDraw.stroke(element, in: &context, color: firstColor)
-        }
-        for element in nodes[split...] {
-          FrameSvgDraw.stroke(element, in: &context, color: secondColor)
-        }
-      } else {
-        for element in nodes {
-          FrameSvgDraw.stroke(element, in: &context, color: mainColor)
-        }
+        FrameSvgDraw.stroke(element, in: &context, with: .color(color))
       }
     }
     .frame(width: size, height: size)
@@ -154,27 +148,6 @@ struct FrameCardIconView: View {
   }
 }
 
-private struct FrameSvgCanvas: View {
-  let elements: [FrameSvgElement]
-  let viewBox: CGSize
-  let defaultStroke: Color?
-
-  var body: some View {
-    Canvas { context, size in
-      let scale = min(size.width / viewBox.width, size.height / viewBox.height)
-      context.scaleBy(x: scale, y: scale)
-
-      for element in elements {
-        if let defaultStroke {
-          FrameSvgDraw.stroke(element, in: &context, color: defaultStroke)
-        } else {
-          FrameSvgDraw.strokeForeground(element, in: &context, shading: .foreground)
-        }
-      }
-    }
-  }
-}
-
 enum FrameColorParse {
   static func color(_ raw: String) -> Color {
     let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -188,29 +161,15 @@ enum FrameColorParse {
       }
     }
 
-    if let rgb = RGB(hex: trimmed) {
-      return Color(
-        red: Double(rgb.red) / 255,
-        green: Double(rgb.green) / 255,
-        blue: Double(rgb.blue) / 255
-      )
-    }
-
-    return Palette.muted
+    return Color(hexString: trimmed) ?? Palette.muted
   }
 }
 
 enum FrameSvgDraw {
   private static let strokeStyle = StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)
 
-  static func stroke(_ element: FrameSvgElement, in context: inout GraphicsContext, color: Color) {
-    guard let path = makePath(element) else { return }
-
-    context.stroke(path, with: .color(color), style: strokeStyle)
-  }
-
-  static func strokeForeground(
-    _ element: FrameSvgElement, in context: inout GraphicsContext, shading: GraphicsContext.Shading
+  static func stroke(
+    _ element: FrameSvgElement, in context: inout GraphicsContext, with shading: GraphicsContext.Shading
   ) {
     guard let path = makePath(element) else { return }
 

@@ -5,7 +5,7 @@ struct SettingsList<Content: View>: View {
 
   var body: some View {
     #if canImport(UIKit)
-      List { content }.listScreen()
+      List { Group { content }.listRowBackground(Palette.panel) }.listScreen()
     #else
       Form { content }
         .formStyle(SettingsCardForm())

@@ -48,7 +48,6 @@ struct CronDetail: View {
       Toggle("On", isOn: enabled)
       LabeledContent("Next run", value: CronRow.next(cron, enabled: enabled.wrappedValue))
     }
-    .listRowBackground(Palette.panel)
 
     Section {
       CronRunButton(cron: cron).cronStartFeedback(cron, in: app.cronStarts)
@@ -57,11 +56,9 @@ struct CronDetail: View {
 
       Button("Edit", systemImage: "pencil") { editing = true }
     }
-    .listRowBackground(Palette.panel)
 
     if let prompt = cron.prompt, !prompt.isEmpty {
       Section("Prompt") { Text(prompt).font(.callout).foregroundStyle(Palette.muted).lineLimit(8) }
-        .listRowBackground(Palette.panel)
     }
 
     Section("Recent runs") {
@@ -71,13 +68,11 @@ struct CronDetail: View {
 
       ForEach(Array(runs.enumerated()), id: \.offset) { _, run in CronRunRow(run: run, open: open) }
     }
-    .listRowBackground(Palette.panel)
 
     Section {
       Button("Delete cron", role: .destructive) { deleting = true }
         .cronDeletion(cron, isPresented: $deleting) { dismiss() }
     }
-    .listRowBackground(Palette.panel)
   }
 
   private func open(_ chat: String) { app.path.append(.conversation(chat)) }

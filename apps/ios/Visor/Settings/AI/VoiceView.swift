@@ -15,7 +15,6 @@ struct VoiceView: View {
       Section {
         testBar
       }
-      .listRowBackground(Palette.panel)
 
       Section {
         ForEach(DictationEngine.allCases) { engine in
@@ -48,7 +47,6 @@ struct VoiceView: View {
           Text("Download a model below to start.")
         }
       }
-      .listRowBackground(Palette.panel)
 
       if let error = speech.error {
         Section {
@@ -56,7 +54,6 @@ struct VoiceView: View {
             .font(.footnote)
             .foregroundStyle(Palette.yellow)
         }
-        .listRowBackground(Palette.panel)
       }
 
       if speech.engine == .whisper {
@@ -91,7 +88,6 @@ struct VoiceView: View {
           }
         }
       }
-      .listRowBackground(Palette.panel)
     }
     .pageTitle("Voice")
     .animation(.snappy, value: speech.engine)
@@ -139,7 +135,6 @@ struct VoiceView: View {
     } footer: {
       Text(footer)
     }
-    .listRowBackground(Palette.panel)
   }
 }
 
