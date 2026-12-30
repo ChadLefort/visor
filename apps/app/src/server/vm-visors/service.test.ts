@@ -19,6 +19,7 @@ import * as z from 'zod/mini';
 
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { gitAt, makeRepo, removeRepos, writeIn } from '~/server/git/repo.fixture';
+import { createApplicationModelCatalog } from '~/server/models/application-model-catalog';
 import { claudeModel } from '~/server/models/claude-model.fixture';
 import { noProjectFiles } from '~/server/project-files/project-files.fixture';
 import type { Unsaved } from '~/server/repositories/unsaved';
@@ -185,6 +186,12 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
     fromPackage: (provider: string) => given.packaged?.includes(provider) === true,
   };
 
+  const { modelsInVm } = createApplicationModelCatalog({
+    state: modelState,
+    favoriteRepository: settings.favorites,
+    chosenModels: settings.chosenModels,
+  } as unknown as Parameters<typeof createApplicationModelCatalog>[0]);
+
   const openVisors = () =>
     createVmVisors({
       profile,
@@ -212,6 +219,7 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
 
             return () => modelsChanging.delete(changed);
           },
+          listed: modelsInVm,
         },
         settings,
         subagents: async () => ({ files: [] }),
@@ -724,6 +732,52 @@ it('runs a new worktree in a VM of its own, and lists its chat under the project
   const snapshot = await visors.forward(new Request(`http://here${CHAT_PATH}`), KEY);
 
   expect(await snapshot.json()).toMatchObject({ repository: PROJECT });
+});
+
+it('lists the models a VM can run with the favorites and hidden models of this computer', async () => {
+  const model = (provider: string, id: string) => ({
+    provider,
+    id,
+    name: id,
+    contextWindow: 1000,
+    thinkingLevels: ['high'],
+  });
+
+  const opus = model('claude-code', 'claude-opus-5-6');
+  const sonnet = model('claude-code', 'claude-sonnet-5-6');
+  const gemini = model('google', 'gemini-4-neon');
+  const runnable = [opus, sonnet, gemini].map(({ provider, id }) => `${provider}/${id}`);
+  const workspace = { path: null, branch: null };
+  const path = apiPath('chatModels', { key: KEY });
+
+  const { visors, settings } = await setup((asked) =>
+    asked === path
+      ? Response.json({
+          models: [gemini, opus],
+          hidden: [sonnet],
+          preferences: { favorites: ['google/gemini-4-neon'] },
+          availability: 'available',
+          runnable,
+          workspace,
+        })
+      : undefined,
+  );
+
+  await settings.favorites.set('claude-code/claude-sonnet-5-6', true);
+  await settings.favorites.set('antigravity/gemini-4-neon-xhigh', true);
+  await settings.chosenModels.write({ google: [] });
+  await begin(visors, start('claude-opus-5-6'));
+
+  const answer = await visors.forward(new Request(`http://here${path}`), KEY);
+
+  expect(await answer.json()).toEqual({
+    models: [sonnet, opus],
+    hidden: [gemini],
+    preferences: { favorites: ['claude-code/claude-sonnet-5-6'] },
+    availability: 'available',
+    runnable,
+    workspace,
+  });
 });
 
 it('keeps a chat that couldn’t start with its message, until it’s tried again or removed', async () => {

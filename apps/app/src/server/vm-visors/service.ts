@@ -542,7 +542,9 @@ export const createVmVisors = (given: Options & Partial<Outside>) => {
 
   const runsIn = createRunsIn({ projects, vms, vmHolding: list.vmHolding, ...options.tickets });
   const known = createKnownChats(parts);
-  const requests = createVmRequests({ list, guests, usage, files, starts, remove });
+
+  const requests = createVmRequests({ ...parts, usage, remove, models: options.owner.models });
+
   const { readAwake, ...turns } = createVmTurns({ ...parts, forward: requests.forward });
 
   return {

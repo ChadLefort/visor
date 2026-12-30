@@ -164,7 +164,6 @@ const ModelGroup = ({
   >
     <ModelPicker
       key={ticketKey}
-      ticketKey={ticketKey}
       models={catalog.data?.models ?? []}
       hidden={catalog.data?.hidden}
       selected={agent.model}

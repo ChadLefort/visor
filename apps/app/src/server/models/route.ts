@@ -21,7 +21,7 @@ export const createModelRoutes = (models: ReturnType<typeof createModelReads>) =
       c.json(await models.chatAgent(c.req.query('provider'), c.req.query('model'))),
     )
     .post('/model-favorites', parsedBody(parseFavoriteInput), async (c) =>
-      c.json(await models.setSettingsModelFavorite(c.req.valid('json'))),
+      c.json(await models.setModelFavorite(c.req.valid('json'))),
     )
     .get('/model-visibility', async (c) => c.json(await models.modelVisibility()))
     .post(

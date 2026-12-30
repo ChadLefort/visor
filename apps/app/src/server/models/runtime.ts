@@ -214,6 +214,7 @@ export const createModelReads = (core: ModelReadDependencies, usage: UsageReader
     modelsForTicket: models.modelsForTicket,
     modelsForSettings: models.modelsForSettings,
     availableModels: models.availableModels,
+    modelsInVm: models.modelsInVm,
     chatAgent: (provider?: string, modelId?: string) =>
       readChatAgent(modelState, usage, provider, modelId),
     usage: () => readUsageView(usage, modelState),
@@ -225,7 +226,6 @@ export const createModelReads = (core: ModelReadDependencies, usage: UsageReader
     copilotUsageSources: usage.copilotSources,
     copilotCredits: usage.copilotCredits,
     setCopilotUsage: usage.setCopilotOrganization,
-    setSettingsModelFavorite: models.setSettingsModelFavorite,
     setModelFavorite: models.setModelFavorite,
     modelVisibility: models.modelVisibility,
     setProviderModels: models.setProviderModels,

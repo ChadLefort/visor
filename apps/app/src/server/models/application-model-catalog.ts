@@ -2,6 +2,7 @@ import type { Context } from '@earendil-works/chord/context';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
 import type { ModelCatalog, ModelVisibility } from '@visor/shared/chats/conversation';
 import { modelReference } from '@visor/shared/models/model-options';
+import type { ModelOption } from '@visor/shared/models/model-options';
 import type {
   ChosenModels,
   ModelFavorite,
@@ -84,27 +85,6 @@ const choiceOf = async ({ chosenModels, startingChoice }: Catalog): Promise<Choi
   return byPi ? { chosen: byPi, source: 'pi' } : { chosen: {}, source: 'none' };
 };
 
-type FavoriteWording = { notListed: string; unknown: string };
-
-const saveFavorite = async (
-  repository: FavoriteRepository,
-  input: ModelFavorite,
-  known: boolean,
-  wording: FavoriteWording,
-): Promise<ModelFavorites> => {
-  if (input.favorite && !known) {
-    throw new RequestError('invalid-request', wording.notListed);
-  }
-
-  const reference = modelReference(input.provider, input.modelId);
-
-  if (!input.favorite && !known && !(await repository.read()).includes(reference)) {
-    throw new RequestError('invalid-request', wording.unknown);
-  }
-
-  return { favorites: await repository.set(reference, input.favorite) };
-};
-
 const listedIn = (models: readonly { provider: string; id: string }[], input: ModelFavorite) =>
   models.some((model) => model.provider === input.provider && model.id === input.modelId);
 
@@ -114,15 +94,12 @@ const knownModels = async (state: ApplicationModelState) => {
   return state.models.getModels();
 };
 
+const pickedHere = async (options: Catalog, models: ModelOption[]) =>
+  pickerCatalog(models, await options.favoriteRepository.read(), (await choiceOf(options)).chosen);
+
 const modelsForSettings = async (options: Catalog): Promise<ModelCatalog> => {
   const models = (await knownModels(options.state)).map(modelOption);
-  const { chosen } = await choiceOf(options);
-
-  const { hidden: _hidden, ...catalog } = pickerCatalog(
-    models,
-    await options.favoriteRepository.read(),
-    chosen,
-  );
+  const { hidden: _hidden, ...catalog } = await pickedHere(options, models);
 
   return {
     ...catalog,
@@ -135,17 +112,25 @@ const modelsForSettings = async (options: Catalog): Promise<ModelCatalog> => {
   };
 };
 
-const setSettingsModelFavorite = async (
-  options: Catalog,
-  input: ModelFavorite,
-): Promise<ModelFavorites> =>
+const setModelFavorite = (options: Catalog, input: ModelFavorite): Promise<ModelFavorites> =>
   options.serialize('model-favorites', async () => {
-    const models = await knownModels(options.state);
+    const { favoriteRepository, state } = options;
+    const known = listedIn(await knownModels(state), input);
 
-    return saveFavorite(options.favoriteRepository, input, listedIn(models, input), {
-      notListed: 'Only known models can be favorited.',
-      unknown: 'Select a known model or an existing favorite reference.',
-    });
+    if (input.favorite && !known) {
+      throw new RequestError('invalid-request', 'Only known models can be favorited.');
+    }
+
+    const reference = modelReference(input.provider, input.modelId);
+
+    if (!known && !(await favoriteRepository.read()).includes(reference)) {
+      throw new RequestError(
+        'invalid-request',
+        'Select a known model or an existing favorite reference.',
+      );
+    }
+
+    return { favorites: await favoriteRepository.set(reference, input.favorite) };
   });
 
 const availableCatalog = async (
@@ -158,7 +143,6 @@ const availableCatalog = async (
   if (!state.initialized) return { models: [] };
 
   const runnable = await state.availableModels();
-  const { chosen } = await choiceOf(options);
 
   const listed = runnable.map((model) => ({
     ...modelOption(model),
@@ -166,7 +150,7 @@ const availableCatalog = async (
   }));
 
   return {
-    ...pickerCatalog(listed, await options.favoriteRepository.read(), chosen),
+    ...(await pickedHere(options, listed)),
     runnable: runnable.map((model) => modelReference(model.provider, model.id)),
   };
 };
@@ -214,26 +198,6 @@ const modelsForTicket = async (options: Catalog, key: string): Promise<ModelCata
   };
 };
 
-const setModelFavorite = async (
-  options: Catalog,
-  key: string,
-  input: ModelFavorite,
-): Promise<ModelFavorites> => {
-  const { state, findConversation } = options;
-
-  return options.serialize('model-favorites', async () => {
-    await findConversation(key);
-    await state.initialize();
-
-    const available = await state.availableModels();
-
-    return saveFavorite(options.favoriteRepository, input, listedIn(available, input), {
-      notListed: 'Only available models can be favorited.',
-      unknown: 'Select an available model or an existing favorite reference.',
-    });
-  });
-};
-
 export const createApplicationModelCatalog = (catalogOptions: ModelCatalogOptions) => {
   const options = { ...catalogOptions, startingChoice: startingChoice(catalogOptions.state) };
 
@@ -245,8 +209,15 @@ export const createApplicationModelCatalog = (catalogOptions: ModelCatalogOption
       availability: 'available',
       workspace: { path: null, branch: null, reason: 'A new chat has no worktree yet.' },
     }),
-    setSettingsModelFavorite: (input: ModelFavorite) => setSettingsModelFavorite(options, input),
-    setModelFavorite: (key: string, input: ModelFavorite) => setModelFavorite(options, key, input),
+    modelsInVm: async ({
+      models,
+      hidden = [],
+      ...catalog
+    }: ModelCatalog): Promise<ModelCatalog> => ({
+      ...catalog,
+      ...(await pickedHere(options, [...models, ...hidden])),
+    }),
+    setModelFavorite: (input: ModelFavorite) => setModelFavorite(options, input),
     modelVisibility: () => modelVisibility(options),
     setProviderModels: (input: ProviderModelsChoice) => setProviderModels(options, input),
   };

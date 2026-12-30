@@ -1521,6 +1521,7 @@ type VmVisorsOptions = {
   core: ApplicationCore;
   projects: ReturnType<typeof projectsOf>;
   usage: ReturnType<typeof createUsageReader>;
+  models: ReturnType<typeof createModelReads>;
   changed: () => void;
   vmsChanged: () => void;
 };
@@ -1528,7 +1529,7 @@ type VmVisorsOptions = {
 const vmsOf = ({ options }: { options: ApplicationOptions }) =>
   vmFolder() ? async () => [] : (options.vmVisors?.vms ?? options.vms?.list ?? listVms);
 
-const vmVisorsOf = ({ core, projects, usage, changed, vmsChanged }: VmVisorsOptions) => {
+const vmVisorsOf = ({ core, projects, usage, models, changed, vmsChanged }: VmVisorsOptions) => {
   const skipHooks = createHookSkipping(
     core.late,
     vmsOf(core),
@@ -1556,6 +1557,7 @@ const vmVisorsOf = ({ core, projects, usage, changed, vmsChanged }: VmVisorsOpti
         requireRunnable: (model) => requireModelForVm(core.modelState, model),
         usual: () => core.modelState.initialAgentSettings(),
         watch: core.modelState.watch,
+        listed: models.modelsInVm,
       },
       settings: core.settings,
       subagents: () => definitionsToGive(subagentFilesOf(core, projects)),
@@ -1593,12 +1595,17 @@ const vmVisorsOf = ({ core, projects, usage, changed, vmsChanged }: VmVisorsOpti
   });
 };
 
+const createModelsFeature = (core: ApplicationCore) => {
+  const usage = createUsageReader(core.config, core.options.modelOptions);
+
+  core.lifecycle.closes(() => usage.close());
+
+  return { usage, models: createModelReads(core, usage) };
+};
+
 const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts>) => {
   const { harness, options, late, lifecycle } = core;
-  const usage = createUsageReader(core.config, options.modelOptions);
-
-  lifecycle.closes(() => usage.close());
-
+  const { usage, models } = createModelsFeature(core);
   const projects = projectsOf(core);
   const commits = countCommits(harness);
 
@@ -1616,6 +1623,7 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
     core,
     projects,
     usage,
+    models,
     changed: commits.settle,
     vmsChanged: () => opened.link?.vmsChanged(),
   });
@@ -1671,7 +1679,7 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
   lifecycle.closes(() => rexNotifications.close());
 
   return {
-    usage,
+    models,
     browser: core.browser,
     ...developer,
     rexNotifications,
@@ -1816,8 +1824,6 @@ const createApplicationReads = (
   jiraSyncSignal: AbortSignal,
 ) => {
   const { harness, root } = core;
-  const { usage } = parts;
-  const models = createModelReads(core, usage);
 
   const code = createCodeView(core, parts.projects, parts.commits.counts);
 
@@ -1844,7 +1850,7 @@ const createApplicationReads = (
     archived: archivedOf(core, parts),
     commits: parts.commits.counts,
     watchCommits: parts.commits.watch,
-    models,
+    models: parts.models,
     usageHistory: core.usageHistory,
     vault: core.vault,
     discord: core.discord,

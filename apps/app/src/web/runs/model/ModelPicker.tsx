@@ -16,7 +16,6 @@ import { ModelPickerContent } from './ModelPickerContent';
 import '../assets/model-picker.css';
 
 type ModelPickerProps = {
-  ticketKey?: string;
   models: ModelOption[];
   hidden?: ModelOption[];
   selected?: Pick<ModelOption, 'provider' | 'id' | 'name'>;
@@ -33,14 +32,10 @@ type ModelPickerProps = {
   onChange: (model: ModelOption) => void;
 };
 
-export const ModelPicker: React.FC<ModelPickerProps> = ({
-  ticketKey,
-  context = 'conversation',
-  ...props
-}) => {
+export const ModelPicker: React.FC<ModelPickerProps> = ({ context = 'conversation', ...props }) => {
   const { selected, purpose, placeholder, label, isDisabled } = props;
   const [open, setOpen] = useState(false);
-  const favorites = useModelFavorites(ticketKey, props.preferences);
+  const favorites = useModelFavorites(props.preferences);
 
   useOfferModelPicker(() => {
     if (isDisabled) return false;
@@ -79,7 +74,7 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
   );
 };
 
-type PickerPartProps = Omit<ModelPickerProps, 'ticketKey' | 'context'> & {
+type PickerPartProps = Omit<ModelPickerProps, 'context'> & {
   context: NonNullable<ModelPickerProps['context']>;
 };
 

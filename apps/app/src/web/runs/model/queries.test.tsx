@@ -45,7 +45,7 @@ const heldStars = () => {
       );
     }
 
-    if (pathname !== '/api/tickets/PROJ-1/model-favorites') return undefined;
+    if (pathname !== '/api/model-favorites') return undefined;
 
     bodies.push(await request.json());
 
@@ -79,7 +79,7 @@ const heldStars = () => {
 
 const Stars = () => {
   const models = useModelCatalog('PROJ-1');
-  const favorites = useModelFavorites('PROJ-1', models.data?.preferences);
+  const favorites = useModelFavorites(models.data?.preferences);
 
   return (
     <>

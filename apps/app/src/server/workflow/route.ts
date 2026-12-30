@@ -26,18 +26,11 @@ import { ShellCommandInputSchema } from '@visor/shared/terminal/shell-command';
 import { Hono } from 'hono';
 import * as z from 'zod';
 
-import {
-  jsonBody,
-  paramOf,
-  parsedBody,
-  queryOf,
-  stillSignedIn,
-} from '~/lib/http/middleware.server';
+import { jsonBody, paramOf, queryOf, stillSignedIn } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { withFileContext } from '~/server/code/message-context';
 import { TICKET } from '~/server/conversations/paths';
 import { createCouncilRoutes } from '~/server/council/route';
-import { parseFavoriteInput } from '~/server/models/settings/model-preferences';
 import { createSplitRoutes } from '~/server/orchestration/route';
 import type { Application } from '~/server/runtime/application.ts';
 import { typedMentions } from '~/server/workflow/message-mentions';
@@ -342,9 +335,6 @@ const createWorkflowRoutes = (app: Conversations) =>
       (await app.conversations.deleteArtifact(c.req.valid('param').key, c.req.valid('param').name))
         ? c.json(ok)
         : c.json({ error: 'Artifact not found.' }, 404),
-    )
-    .post(`${TICKET}/model-favorites`, parsedBody(parseFavoriteInput), async (c) =>
-      c.json(await app.models.setModelFavorite(c.req.param('key'), c.req.valid('json'))),
     )
     .post(
       `${TICKET}/settings`,

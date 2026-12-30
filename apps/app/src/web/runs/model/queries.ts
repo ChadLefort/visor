@@ -196,20 +196,12 @@ const writeFavorites = async (client: QueryClient, favorites: readonly string[])
   }
 };
 
-export const useModelFavorites = (
-  key: string | undefined,
-  preferences?: ModelPickerPreferences,
-) => {
+export const useModelFavorites = (preferences?: ModelPickerPreferences) => {
   const { pending, push } = useOptimisticChanges({
     mutationKey: FAVORITE_CHANGES,
     schema: FavoriteChangeSchema,
-    send: ({ provider, modelId, favorite }: FavoriteChange) => {
-      const json = { provider, modelId, favorite };
-
-      return key
-        ? call(conversation['model-favorites'].$post({ ...keyed(key), json }))
-        : call(models['model-favorites'].$post({ json }));
-    },
+    send: ({ provider, modelId, favorite }: FavoriteChange) =>
+      call(models['model-favorites'].$post({ json: { provider, modelId, favorite } })),
     confirm: async (client, _change, { favorites }) => {
       if (!signedOut(client)) await writeFavorites(client, favorites);
     },

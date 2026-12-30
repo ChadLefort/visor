@@ -152,7 +152,7 @@ const start = async (workspace?: string, integrationCommands?: IntegrationComman
 
 it("reads the model catalog and saves only a known model's favorite", async () => {
   const { app, request, login } = await start();
-  const favorite = spyOn(app.models, 'setSettingsModelFavorite');
+  const favorite = spyOn(app.models, 'setModelFavorite');
   const input = { provider: 'route-fixture', modelId: 'fixture', favorite: true };
   const cookie = await login();
   const response = await request('/api/models', cookie);
@@ -423,40 +423,6 @@ describe('ticket model and settings API', () => {
       404,
     );
     expect((await request('/api/tickets/PROJ-1234/settings', cookie)).status).toBe(404);
-  });
-});
-
-describe('ticket model favorites API', () => {
-  it('validates explicit favorite changes before invoking the app', async () => {
-    const { app, request, login } = await start();
-    const answer = { favorites: ['alpha/fixture'] };
-    const favorite = spyOn(app.models, 'setModelFavorite').mockResolvedValue(answer);
-    const path = '/api/tickets/PROJ-1234/model-favorites';
-    const input = { provider: 'alpha', modelId: 'fixture', favorite: true };
-    const cookie = await login();
-
-    for (const value of [
-      null,
-      {},
-      { ...input, favorite: 'true' },
-      { ...input, toggle: true },
-      { ...input, provider: 'x'.repeat(101) },
-      { ...input, modelId: 'x'.repeat(201) },
-      { ...input, modelId: 'x'.repeat(70_000) },
-    ]) {
-      expect((await request(path, cookie, 'POST', value)).status).toBe(400);
-    }
-
-    expect(favorite).not.toHaveBeenCalled();
-    expect((await request(path, cookie)).status).toBe(404);
-
-    const result = await request(path, cookie, 'POST', input);
-
-    expect(result.status).toBe(200);
-    expect(result.headers.get('Cache-Control')).toBe('no-store');
-    expect(await result.json()).toEqual(answer);
-    expect(favorite).toHaveBeenCalledTimes(1);
-    expect(favorite).toHaveBeenCalledWith('PROJ-1234', input);
   });
 });
 

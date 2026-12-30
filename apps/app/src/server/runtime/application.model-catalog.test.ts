@@ -61,8 +61,8 @@ it('keeps both favorites when two are starred at the same time', async () => {
 
   try {
     await Promise.all([
-      app.models.setSettingsModelFavorite({ provider: 'first', modelId: 'a', favorite: true }),
-      app.models.setSettingsModelFavorite({ provider: 'second', modelId: 'b', favorite: true }),
+      app.models.setModelFavorite({ provider: 'first', modelId: 'a', favorite: true }),
+      app.models.setModelFavorite({ provider: 'second', modelId: 'b', favorite: true }),
     ]);
 
     expect(await repository.favorites.read()).toEqual(['first/a', 'second/b']);
@@ -84,14 +84,14 @@ it('lists known models without starting any work and keeps favorites apart from 
     expect(catalog.models.map(({ id }) => id)).toEqual(['a', 'b', 'c', 'd']);
     expect(catalog.preferences).toEqual({ favorites: [] });
 
-    expect(await app.models.setSettingsModelFavorite(favorite)).toEqual({ favorites: ['first/a'] });
+    expect(await app.models.setModelFavorite(favorite)).toEqual({ favorites: ['first/a'] });
     expect((await app.models.modelsForSettings()).preferences?.favorites).toEqual(['first/a']);
     expect(await repository.favorites.read()).toEqual(['first/a']);
     expect(await repository.read()).toEqual(before);
-    await expect(
-      app.models.setSettingsModelFavorite({ ...favorite, modelId: 'invented' }),
-    ).rejects.toThrow('Only known');
-    await app.models.setSettingsModelFavorite({ ...favorite, favorite: false });
+    await expect(app.models.setModelFavorite({ ...favorite, modelId: 'invented' })).rejects.toThrow(
+      'Only known',
+    );
+    await app.models.setModelFavorite({ ...favorite, favorite: false });
     expect((await app.models.modelsForSettings()).preferences?.favorites).toEqual([]);
 
     const state = await app.harness.inspect(BACKGROUND_CONTEXT);
@@ -116,7 +116,7 @@ it('leaves out the models the owner left out, which can still be starred', async
       'd',
     ]);
     expect(
-      await app.models.setSettingsModelFavorite({
+      await app.models.setModelFavorite({
         provider: 'third',
         modelId: 'c',
         favorite: true,
@@ -248,7 +248,7 @@ it("starts the pickers from Pi's enabledModels until the owner chooses in Visor"
     expect(await repository.chosenModels.read()).toEqual({ third: ['c'] });
 
     await app.models.setProviderModels({ provider: 'first', chosen: [] });
-    await app.models.setSettingsModelFavorite({ provider: 'second', modelId: 'b', favorite: true });
+    await app.models.setModelFavorite({ provider: 'second', modelId: 'b', favorite: true });
 
     const catalog = await app.models.availableModels();
 
@@ -267,7 +267,7 @@ it('offers every model with a working login, favorites first, before any choice'
 
   try {
     expect(await app.models.modelVisibility()).toMatchObject({ chosen: {}, source: 'none' });
-    await app.models.setSettingsModelFavorite({ provider: 'second', modelId: 'b', favorite: true });
+    await app.models.setModelFavorite({ provider: 'second', modelId: 'b', favorite: true });
     expect((await app.models.availableModels()).models.map(({ id }) => id)).toEqual(['b', 'a']);
   } finally {
     await app.close();

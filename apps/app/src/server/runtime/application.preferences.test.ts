@@ -136,14 +136,14 @@ const openWithFavorites = async ({ config, ownerFixture, options, favorites }: F
 
 const expectRejectedFavorites = async (app: Application) => {
   await expect(
-    app.models.setModelFavorite('PROJ-1', {
+    app.models.setModelFavorite({
       provider: 'unknown',
       modelId: 'invented',
       favorite: true,
     }),
-  ).rejects.toThrow('Only available');
+  ).rejects.toThrow('Only known');
   await expect(
-    app.models.setModelFavorite('PROJ-1', {
+    app.models.setModelFavorite({
       provider: 'unknown',
       modelId: 'invented',
       favorite: false,
@@ -167,12 +167,12 @@ test('keeps favorites in Visor, serialized and without model requests, across a 
 
   expect((await app.models.modelsForTicket('PROJ-1')).preferences).toEqual({ favorites: [] });
   await Promise.all([
-    app.models.setModelFavorite('PROJ-1', { provider: 'alpha', modelId: 'a', favorite: true }),
-    app.models.setModelFavorite('PROJ-1', { provider: 'alpha', modelId: 'b', favorite: true }),
-    app.models.setModelFavorite('PROJ-2', { provider: 'beta', modelId: 'c', favorite: true }),
+    app.models.setModelFavorite({ provider: 'alpha', modelId: 'a', favorite: true }),
+    app.models.setModelFavorite({ provider: 'alpha', modelId: 'b', favorite: true }),
+    app.models.setModelFavorite({ provider: 'beta', modelId: 'c', favorite: true }),
   ]);
 
-  const answer = await app.models.setModelFavorite('PROJ-1', {
+  const answer = await app.models.setModelFavorite({
     provider: 'alpha',
     modelId: 'a',
     favorite: false,
@@ -311,7 +311,7 @@ test('models left out leave the pickers while a chat on one keeps it and can sta
   expect(catalog.hidden?.map(({ id }) => id)).toEqual(['a', 'c']);
   expect(catalog.runnable).toContain('alpha/a');
   expect(
-    await app.models.setModelFavorite('PROJ-1', {
+    await app.models.setModelFavorite({
       provider: 'alpha',
       modelId: 'a',
       favorite: true,

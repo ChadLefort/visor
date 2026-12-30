@@ -130,22 +130,6 @@ it("changes a conversation's model settings without reading its transcript", asy
   expect(long.result.bytes).toBe(short.result.bytes);
 });
 
-it('stars a model from a chat without reading its transcript', async () => {
-  const { counted, longer } = await openTwoLengths();
-
-  const { result, work } = await counted.work(() =>
-    counted.request('POST', `/api/tickets/${longer}/model-favorites`, {
-      provider: 'fixture',
-      modelId: 'fixture',
-      favorite: true,
-    }),
-  );
-
-  expect(result.status).toBe(200);
-  expect(work.scans).toBe(0);
-  expect(work.spawned).toEqual([]);
-});
-
 const response = (missed: boolean, turn: number) => ({
   role: 'assistant' as const,
   content: [{ type: 'text' as const, text: `Chamber ${turn} is open.` }],

@@ -1,4 +1,5 @@
 import { API_PATHS, apiPath } from '@visor/shared/api/api-paths';
+import { ModelCatalogSchema } from '@visor/shared/chats/conversation';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { CompletionViewSchema } from '@visor/shared/home/completion-views';
 import { RequestError } from '@visor/shared/responses';
@@ -9,6 +10,7 @@ import type { VmChatList } from './chat-list';
 import type { VmFiles } from './files';
 import { passToVm, ticketIn } from './forward';
 import type { Guests } from './guests';
+import type { OwnerSources } from './owner-profile';
 import type { createVmChatRemoval } from './removal';
 import type { ReadUsage } from './shown-here';
 import type { VmChatStarts } from './start';
@@ -26,9 +28,24 @@ type Options = {
   files: VmFiles;
   starts: Pick<VmChatStarts, 'get' | 'again'>;
   remove: ReturnType<typeof createVmChatRemoval>;
+  models: Pick<OwnerSources['models'], 'listed'>;
 };
 
-export const createVmRequests = ({ list, guests, usage, files, starts, remove }: Options) => {
+export const createVmRequests = ({
+  list,
+  guests,
+  usage,
+  files,
+  starts,
+  remove,
+  models,
+}: Options) => {
+  const modelsHere = async (answer: Response) => {
+    const catalog = z.parse(ModelCatalogSchema, await answer.json());
+
+    return Response.json(await models.listed(catalog), { headers: answer.headers });
+  };
+
   const seenHere = async (vm: string, chat: Ticket, body: unknown) => {
     const { completion } = z.parse(CompletionViewSchema, body);
     const viewed = chat.completion?.id === completion;
@@ -69,7 +86,11 @@ export const createVmRequests = ({ list, guests, usage, files, starts, remove }:
       try {
         const guest = await guests.to(vm, { wakes });
 
-        return await passToVm(guest, request, { usage, side: list.side(vm), files });
+        const answer = await passToVm(guest, request, { usage, side: list.side(vm), files });
+
+        return answer.ok && pathname === apiPath('chatModels', { key })
+          ? await modelsHere(answer)
+          : answer;
       } catch (error) {
         if (pathname !== API_PATHS.seen || guests.stateOf(vm) !== 'stopped') throw error;
 

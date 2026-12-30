@@ -712,7 +712,6 @@ const GUARDED: (readonly ['GET' | 'POST', string])[] = [
   ['POST', '/api/tickets/PROJ-1/messages'],
   ['GET', '/api/tickets/PROJ-1/models'],
   ['POST', '/api/tickets/PROJ-1/settings'],
-  ['POST', '/api/tickets/PROJ-1/model-favorites'],
   ['GET', '/api/tickets/PROJ-1/diff?scope=invalid'],
   ['POST', '/api/jira/PROJ-1/start'],
   ['GET', '/api/agent-definitions'],

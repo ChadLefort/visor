@@ -1,4 +1,5 @@
 import { getLogger } from '@logtape/logtape';
+import type { ModelCatalog } from '@visor/shared/chats/conversation';
 import type { AgentSettings, ModelChoice } from '@visor/shared/models/model-options';
 import { parseModelReferenceParts } from '@visor/shared/models/model-preferences';
 import type { PortRange } from '@visor/shared/network';
@@ -28,6 +29,7 @@ export type OwnerSources = {
     requireRunnable: (model: ModelChoice | undefined) => Promise<void>;
     usual: () => Promise<AgentSettings | undefined>;
     watch: (changed: () => void) => () => void;
+    listed: (inVm: ModelCatalog) => Promise<ModelCatalog>;
   };
   settings: Pick<SettingsRepository, 'read' | 'watch'>;
   subagents: () => Promise<GivenDefinitions>;

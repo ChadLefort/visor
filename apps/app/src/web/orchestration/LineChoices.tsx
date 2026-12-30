@@ -150,7 +150,6 @@ export const ModelChoiceChips: FC<ModelChoiceProps> = ({
   return (
     <span className="model-choice-chip">
       <ModelPicker
-        ticketKey={ticketKey}
         label={`Model for ${line.title}`}
         context="defaults"
         purpose="For this run"
