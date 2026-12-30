@@ -97,6 +97,22 @@ const TIMINGS = '--timings=tooling/test-lanes/test-timings.json';
 
 type Lane = { name: string; args: string[]; script?: string };
 
+// oxlint-disable-next-line visor/comments -- without files, `bun test` would run everything
+const fileLane = (
+  name: string,
+  parallel: number,
+  files: readonly string[],
+  flags: readonly string[] = [],
+): Lane[] =>
+  files.length
+    ? [
+        {
+          name,
+          args: [`--parallel=${parallel}`, TIMINGS, ...flags, ...files.map((file) => `./${file}`)],
+        },
+      ]
+    : [];
+
 export const testLanes = (
   parallel: number,
   flags: readonly string[],
@@ -114,34 +130,8 @@ export const testLanes = (
       ...flags,
     ],
   },
-  // Without files, `bun test` would run everything.
-  ...(components.length
-    ? [
-        {
-          name: 'components',
-          args: [
-            `--parallel=${parallel}`,
-            TIMINGS,
-            '--react-compiler',
-            ...flags,
-            ...components.map((file) => `./${file}`),
-          ],
-        },
-      ]
-    : []),
-  ...(heavy.length
-    ? [
-        {
-          name: 'heavy',
-          args: [
-            `--parallel=${Math.min(parallel, HEAVY_PARALLEL)}`,
-            TIMINGS,
-            ...flags,
-            ...heavy.map((file) => `./${file}`),
-          ],
-        },
-      ]
-    : []),
+  ...fileLane('components', parallel, components, ['--react-compiler', ...flags]),
+  ...fileLane('heavy', Math.min(parallel, HEAVY_PARALLEL), heavy, flags),
 ];
 
 export const lanesOf = (
@@ -153,17 +143,7 @@ export const lanesOf = (
   const main = files.filter((file) => !components.includes(file) && !HEAVY_TESTS.includes(file));
   const [, ...rest] = testLanes(parallel, [], own(components), own(HEAVY_TESTS));
 
-  return [
-    ...(main.length
-      ? [
-          {
-            name: 'main',
-            args: [`--parallel=${parallel}`, TIMINGS, ...main.map((file) => `./${file}`)],
-          },
-        ]
-      : []),
-    ...rest,
-  ];
+  return [...fileLane('main', parallel, main), ...rest];
 };
 
 // oxlint-disable-next-line visor/comments -- bun --changed follows imports only
@@ -279,26 +259,8 @@ export const affectedLanes = (
         ]
       : []),
     ...rest,
-    ...(started.length
-      ? [
-          {
-            name: 'started',
-            args: [
-              `--parallel=${Math.min(parallel, HEAVY_PARALLEL)}`,
-              TIMINGS,
-              ...started.map((file) => `./${file}`),
-            ],
-          },
-        ]
-      : []),
-    ...(repository.length
-      ? [
-          {
-            name: 'repository',
-            args: [`--parallel=${parallel}`, TIMINGS, ...repository.map((file) => `./${file}`)],
-          },
-        ]
-      : []),
+    ...fileLane('started', Math.min(parallel, HEAVY_PARALLEL), started),
+    ...fileLane('repository', parallel, repository),
   ];
 };
 

@@ -806,15 +806,7 @@ export const isolatedHome = (home: string) => ({
 });
 
 export const testEnvironment = (home: string, refusing: string) => ({
-  PATH: [
-    refusing,
-    ownerFreePath(
-      (process.env.PATH ?? '')
-        .split(delimiter)
-        .filter((directory) => basename(directory) !== REFUSING)
-        .join(delimiter),
-    ),
-  ].join(delimiter),
+  PATH: [refusing, ownerFreePath(pathAsSet(process.env.PATH ?? ''))].join(delimiter),
   ...isolatedHome(home),
 });
 

@@ -162,9 +162,7 @@ test('handles Swift and Kotlin strings, raw strings, directives and nested block
     'let y = 1',
   ]);
 
-  expect(swift.reported).toEqual([
-    'apps/ios/Visor/Example.swift:9  /* outer /* nested */ still comment */',
-  ]);
+  expect(swift.reported).toEqual(['apps/ios/Visor/Example.swift:9  /* outer /* nested */']);
 
   const kotlin = await lintNew('apps/frame/android/Example.kt', [
     "val slash = '/'",

@@ -1,61 +1,37 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { isBuiltin } from 'node:module';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join } from 'node:path';
+
+import * as z from 'zod/mini';
 
 /** Lowest first: a package may only import the ones before it, and never an app. */
-const PACKAGE_ORDER = [
-  'shared',
-  'frame-shared',
-  'antigravity',
-  'brand',
-  'ui',
-  'testing',
-  'editor',
-] as const;
-
-const HARNESS = 'testing';
+const PACKAGE_ORDER = ['shared', 'frame-shared', 'antigravity', 'brand', 'ui', 'testing', 'editor'];
 
 const DESIGN_SYSTEM = 'design-system';
+
+const MAY_USE = new Map<string, readonly string[]>([
+  ...PACKAGE_ORDER.map(
+    (name, rank) => [`packages/${name}`, [...PACKAGE_ORDER.slice(0, rank), DESIGN_SYSTEM]] as const,
+  ),
+  ['packages/cli-shared', ['shared', 'brand']],
+  ['apps/cli', ['shared', 'brand', 'cli-shared']],
+  // oxlint-disable-next-line visor/comments -- a slow photo frame's WebView can't afford the UI's CSS and size
+  ['apps/frame', ['shared', 'frame-shared', 'brand', DESIGN_SYSTEM]],
+  ['apps/site', ['shared', 'frame-shared', 'brand', 'ui', DESIGN_SYSTEM]],
+]);
+
+const ANY_PACKAGE = [...PACKAGE_ORDER, DESIGN_SYSTEM];
 
 const IMPORT =
   /((?:\bfrom|\bimport)\s+|\bimport\(\s*|\bmock\.module\(\s*|\brequire\(\s*)(['"])([^'"\n]+)\2/g;
 
-const SOURCES = new Bun.Glob('**/*.{ts,tsx}');
-const SITE_SOURCES = new Bun.Glob('**/*.{ts,tsx,astro}');
-
-const sourceFiles = (directory: string, glob = SOURCES) => {
-  if (!existsSync(directory)) {
-    return [];
-  }
-
-  return [...glob.scanSync({ cwd: directory, dot: true })]
-    .filter(
-      (path) =>
-        !path
-          .split('/')
-          .some((part) => part === 'node_modules' || part === '.astro' || part === 'dist'),
-    )
-    .map((path) => join(directory, path));
-};
+const sourceFiles = (root: string, pattern: string) =>
+  [...new Bun.Glob(pattern).scanSync({ cwd: root, dot: true })].filter(
+    (path) => !/(?:^|\/)(?:node_modules|\.astro|dist)\//.test(path),
+  );
 
 export const importsOf = (source: string) =>
   [...source.matchAll(IMPORT)].flatMap((match) => (match[3] ? [match[3]] : []));
-
-const namesIn = (manifest: unknown, key: 'dependencies' | 'devDependencies') => {
-  const found: unknown =
-    manifest && typeof manifest === 'object' ? Reflect.get(manifest, key) : undefined;
-
-  return found && typeof found === 'object' ? Object.keys(found) : [];
-};
-
-const manifestNames = (path: string) => {
-  const manifest: unknown = JSON.parse(readFileSync(path, 'utf8'));
-
-  return {
-    runtime: namesIn(manifest, 'dependencies'),
-    tests: namesIn(manifest, 'devDependencies'),
-  };
-};
 
 export const TEST_FILE = /\.(test|stories|fixture|browser)\.tsx?$/;
 
@@ -70,193 +46,6 @@ export const packageOf = (specifier: string) => {
   return name === 'bun' ? undefined : name;
 };
 
-const layerViolations = (root: string) => {
-  const violations: string[] = [];
-
-  for (const [rank, name] of PACKAGE_ORDER.entries()) {
-    const directory = join(root, 'packages', name);
-    const names = manifestNames(join(directory, 'package.json'));
-    const declared = new Set(names.runtime);
-    const forTests = new Set(names.tests);
-    const allowed = new Set(PACKAGE_ORDER.slice(0, rank));
-
-    for (const file of sourceFiles(join(directory, 'src'))) {
-      const at = relative(root, file);
-
-      for (const specifier of importsOf(readFileSync(file, 'utf8'))) {
-        const sibling = /^@visor\/([^/]+)/.exec(specifier)?.[1];
-        const npm = packageOf(specifier);
-
-        if (
-          specifier.startsWith('.') &&
-          relative(directory, resolve(dirname(file), specifier)).startsWith('..')
-        ) {
-          violations.push(`${at} reaches out of its package: ${specifier}`);
-        } else if (
-          sibling &&
-          sibling !== DESIGN_SYSTEM &&
-          !(sibling === HARNESS && testOnly(at)) &&
-          !PACKAGE_ORDER.some((item) => item === sibling && allowed.has(item))
-        ) {
-          violations.push(`${at} imports a package above it: ${specifier}`);
-        } else if (npm && !declared.has(npm) && !(TEST_FILE.test(file) && forTests.has(npm))) {
-          violations.push(`${at} imports ${npm}, which packages/${name} doesn't declare`);
-        }
-      }
-    }
-  }
-
-  return violations;
-};
-
-const workspaceViolations = (root: string) => {
-  const violations: string[] = [];
-  const workspaces = workspacesIn(root);
-
-  for (const directory of ['apps', 'packages']) {
-    for (const file of sourceFiles(join(root, directory))) {
-      for (const specifier of importsOf(readFileSync(file, 'utf8'))) {
-        const at = relative(root, file);
-        const target = importTarget(at, specifier, workspaces);
-
-        const violation =
-          workspaceImportViolation(at, specifier, target) ??
-          testAccessViolation(at, specifier) ??
-          harnessViolation(at, specifier, target);
-
-        if (violation) {
-          violations.push(violation);
-        }
-      }
-    }
-  }
-
-  return violations;
-};
-
-// fallow-ignore-next-line unused-export -- the boundary check runs only from its test in the always-run repository lane
-export const packageViolations = (root: string) => [
-  ...layerViolations(root),
-  ...sharedRuntimeViolations(root),
-  ...siteViolations(root),
-  ...frameViolations(root),
-  ...workspaceViolations(root),
-];
-
-const RUNTIME_USE = /\b(?:Buffer|Bun)\./;
-
-const sharedRuntimeViolations = (root: string) =>
-  ['packages/shared/src', 'packages/frame-shared/src', 'packages/brand/src'].flatMap((directory) =>
-    sourceFiles(join(root, directory)).flatMap((file) => {
-      if (file.endsWith('.node.ts') || TEST_FILE.test(file) || file.endsWith('.bench.ts')) {
-        return [];
-      }
-
-      const source = readFileSync(file, 'utf8');
-      const at = relative(root, file);
-      const node = importsOf(source).find((specifier) => specifier.startsWith('node:'));
-
-      if (node) {
-        return [`${at} imports ${node} but isn't named *.node.ts`];
-      }
-
-      return RUNTIME_USE.test(source) ? [`${at} uses Buffer or Bun but isn't named *.node.ts`] : [];
-    }),
-  );
-
-const SITE_PACKAGES = new Set([
-  '@visor/design-system',
-  '@visor/ui',
-  '@visor/brand',
-  '@visor/shared',
-  '@visor/frame-shared',
-  '@visor/testing',
-]);
-
-const SITE = 'apps/site';
-
-const siteImportViolation = (file: string, specifier: string, declared: Set<string>) => {
-  const npm = packageOf(specifier);
-
-  if (specifier.startsWith('.') && !join(dirname(file), specifier).startsWith(`${SITE}/`)) {
-    return `${file} reaches out of ${SITE}: ${specifier}`;
-  }
-
-  if (npm?.startsWith('@visor/') && !SITE_PACKAGES.has(npm)) {
-    return `${file} imports ${npm}; ${SITE} may only use @visor/design-system, @visor/ui, @visor/brand, @visor/shared, @visor/frame-shared and, in tests, @visor/testing`;
-  }
-
-  if (specifier.startsWith('astro:')) {
-    return undefined;
-  }
-
-  if (npm && !npm.startsWith('@visor/') && !declared.has(npm)) {
-    return `${file} imports ${npm}, which ${SITE}/ doesn't declare`;
-  }
-
-  return undefined;
-};
-
-const siteViolations = (root: string) => {
-  const directory = join(root, SITE);
-
-  if (!existsSync(join(directory, 'package.json'))) {
-    return [];
-  }
-
-  const names = manifestNames(join(directory, 'package.json'));
-  const declared = new Set([...names.runtime, ...names.tests]);
-
-  return sourceFiles(directory, SITE_SOURCES).flatMap((file) => {
-    const at = relative(root, file);
-
-    return importsOf(readFileSync(file, 'utf8')).flatMap(
-      (specifier) => siteImportViolation(at, specifier, declared) ?? [],
-    );
-  });
-};
-
-/**
- * The frame's page runs in a slow photo frame's WebView, so it reads only the wire contract, the
- * brand and the design system: no UI, editor or app code, whose CSS and size it can't afford.
- */
-const FRAME_PACKAGES = new Set([
-  '@visor/shared',
-  '@visor/frame-shared',
-  '@visor/brand',
-  '@visor/design-system',
-]);
-
-const FRAME = 'apps/frame';
-
-const frameImportViolation = (file: string, specifier: string) => {
-  const npm = packageOf(specifier);
-
-  if (!npm?.startsWith('@visor/') || npm === '@visor/frame' || FRAME_PACKAGES.has(npm)) {
-    return undefined;
-  }
-
-  if (npm === '@visor/testing' && testOnly(file)) {
-    return undefined;
-  }
-
-  return `${file} imports ${npm}; ${FRAME} may only use @visor/shared, @visor/frame-shared, @visor/brand and @visor/design-system`;
-};
-
-const frameViolations = (root: string) =>
-  sourceFiles(join(root, FRAME)).flatMap((file) => {
-    const at = relative(root, file);
-
-    return importsOf(readFileSync(file, 'utf8')).flatMap(
-      (specifier) => frameImportViolation(at, specifier) ?? [],
-    );
-  });
-
-const testAccessViolation = (file: string, specifier: string) =>
-  specifier.startsWith('@visor/editor/testing/') && !TEST_FILE.test(file)
-    ? `${file} imports the editor's test access: ${specifier}`
-    : undefined;
-
 const TEST_ONLY_NAME = /\.(?:test|browser|fixture|visual|e2e)\.tsx?$/;
 
 const TEST_TOOLING = [
@@ -266,78 +55,136 @@ const TEST_TOOLING = [
   /^apps\/app\/src\/test-setup\.ts$/,
   /^apps\/frame\/shots\.ts$/,
   /^apps\/site\/screenshots\//,
-  /^packages\/testing\//,
 ];
 
 const testOnly = (file: string) =>
   TEST_ONLY_NAME.test(file) || TEST_TOOLING.some((pattern) => pattern.test(file));
 
-const harnessViolation = (file: string, specifier: string, target: string | undefined) =>
-  target !== undefined && workspaceOf(target) === `packages/${HARNESS}` && !testOnly(file)
-    ? `${file} imports the test harness outside a test: ${specifier}`
-    : undefined;
+const NamesSchema = z.optional(z.record(z.string(), z.string()));
+
+const ManifestSchema = z.object({
+  name: z.string(),
+  dependencies: NamesSchema,
+  devDependencies: NamesSchema,
+});
 
 const workspacesIn = (root: string) =>
-  new Map(
-    [...new Bun.Glob('{apps,packages}/*/package.json').scanSync({ cwd: root })].flatMap((path) => {
-      const name: unknown = Reflect.get(JSON.parse(readFileSync(join(root, path), 'utf8')), 'name');
+  [...new Bun.Glob('{apps,packages}/*/package.json').scanSync({ cwd: root })].map((path) => ({
+    directory: dirname(path),
+    ...ManifestSchema.parse(JSON.parse(readFileSync(join(root, path), 'utf8'))),
+  }));
 
-      return typeof name === 'string' ? [[name, dirname(path)] as const] : [];
-    }),
-  );
+type Workspace = ReturnType<typeof workspacesIn>[number];
 
 const workspaceOf = (path: string) => /^(?:apps|packages)\/[^/]+/.exec(path)?.[0];
 
-const importTarget = (file: string, specifier: string, workspaces: Map<string, string>) => {
-  if (specifier.startsWith('.')) {
-    return join(dirname(file), specifier);
+const crossing = (file: string, from: string, target: string) => {
+  if (target.startsWith('apps/')) {
+    const mayLoad = from.startsWith('apps/') && !MAY_USE.has(from) && TEST_FILE.test(file);
+
+    return mayLoad ? undefined : 'imports an app';
   }
 
-  if (specifier.startsWith('~/')) {
-    const workspace = workspaceOf(file);
+  if (target === 'packages/testing') {
+    return testOnly(file) ? undefined : 'imports the test harness outside a test';
+  }
 
-    return workspace && `${workspace}/src/${specifier.slice(2)}`;
+  const allowed = MAY_USE.get(from) ?? ANY_PACKAGE;
+
+  return allowed.includes(target.slice('packages/'.length))
+    ? undefined
+    : `imports ${target}, which ${from} may not use`;
+};
+
+const undeclared = (file: string, npm: string, workspace: Workspace) => {
+  const { directory, name, dependencies, devDependencies } = workspace;
+  const isSite = directory === 'apps/site';
+
+  const isChecked = isSite || (/^packages\/[^/]+\/src\//.test(file) && npm !== name);
+
+  if (!isChecked) return undefined;
+
+  const declared = {
+    ...dependencies,
+    ...(isSite || TEST_FILE.test(file) ? devDependencies : undefined),
+  };
+
+  return Object.hasOwn(declared, npm)
+    ? undefined
+    : `imports ${npm}, which ${directory} doesn't declare`;
+};
+
+const importViolation = (
+  file: string,
+  specifier: string,
+  workspace: Workspace,
+  directories: ReadonlyMap<string, string>,
+) => {
+  const from = workspace.directory;
+
+  if (specifier.startsWith('@visor/editor/testing/') && !TEST_FILE.test(file)) {
+    return "imports the editor's test access";
+  }
+
+  if (specifier.startsWith('.')) {
+    const path = join(dirname(file), specifier);
+    const target = workspaceOf(path);
+
+    if (target === from) return undefined;
+
+    const problem = target && crossing(file, from, target);
+
+    // oxlint-disable-next-line visor/comments -- Hutch's config bundler can't resolve package names
+    return problem ?? (from === 'apps/app' ? undefined : `reaches out of ${from}`);
   }
 
   const npm = packageOf(specifier);
 
-  if (!npm?.startsWith('@visor/')) {
-    return undefined;
-  }
+  if (!npm || npm.startsWith('astro:')) return undefined;
 
-  return workspaces.get(npm);
+  const target = directories.get(npm);
+
+  return (
+    (target && target !== from ? crossing(file, from, target) : undefined) ??
+    undeclared(file, npm, workspace)
+  );
 };
 
-const CLI_CODE = new Set(['apps/cli', 'packages/cli-shared']);
-const CLI_PACKAGES = new Set(['packages/shared', 'packages/brand', 'packages/cli-shared']);
+const importViolations = (root: string) => {
+  const workspaces = workspacesIn(root);
+  const directories = new Map(workspaces.map(({ name, directory }) => [name, directory]));
 
-const workspaceImportViolation = (file: string, specifier: string, target: string | undefined) => {
-  const importer = workspaceOf(file);
-  const workspace = target === undefined ? undefined : workspaceOf(target);
+  return workspaces.flatMap((workspace) =>
+    sourceFiles(root, `${workspace.directory}/**/*.{ts,tsx,astro}`).flatMap((file) =>
+      importsOf(readFileSync(join(root, file), 'utf8')).flatMap((specifier) => {
+        const problem = importViolation(file, specifier, workspace, directories);
 
-  if (!importer || !workspace || workspace === importer) {
-    return undefined;
-  }
+        return problem ? [`${file} ${problem}: ${specifier}`] : [];
+      }),
+    ),
+  );
+};
 
-  if (workspace.startsWith('apps/')) {
-    if (!importer.startsWith('apps/')) {
-      return `${file} imports an app: ${specifier}`;
+const RUNTIME_USE = /\b(?:Buffer|Bun)\./;
+
+const sharedRuntimeViolations = (root: string) =>
+  sourceFiles(root, 'packages/{shared,frame-shared,brand}/src/**/*.{ts,tsx}').flatMap((file) => {
+    if (file.endsWith('.node.ts') || TEST_FILE.test(file) || file.endsWith('.bench.ts')) {
+      return [];
     }
 
-    return TEST_FILE.test(file) ? undefined : `${file} imports another app: ${specifier}`;
-  }
+    const source = readFileSync(join(root, file), 'utf8');
+    const node = importsOf(source).find((specifier) => specifier.startsWith('node:'));
 
-  if (
-    CLI_CODE.has(importer) &&
-    !CLI_PACKAGES.has(workspace) &&
-    !(workspace === 'packages/testing' && TEST_FILE.test(file))
-  ) {
-    return `${file} imports a package the CLI doesn't share, outside packages/shared and packages/brand: ${specifier}`;
-  }
+    if (node) {
+      return [`${file} imports ${node} but isn't named *.node.ts`];
+    }
 
-  if (!CLI_CODE.has(importer) && workspace === 'packages/cli-shared') {
-    return `${file} imports the CLI's code: ${specifier}`;
-  }
+    return RUNTIME_USE.test(source) ? [`${file} uses Buffer or Bun but isn't named *.node.ts`] : [];
+  });
 
-  return undefined;
-};
+// fallow-ignore-next-line unused-export -- the boundary check runs only from its test in the always-run repository lane
+export const packageViolations = (root: string) => [
+  ...sharedRuntimeViolations(root),
+  ...importViolations(root),
+];

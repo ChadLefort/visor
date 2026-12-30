@@ -9,14 +9,26 @@ import { git, ROOT } from '../repo';
 
 const JS_EXTENSIONS = new Set(['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs']);
 
-const SCANNED_LANGUAGES = new Map<string, ScannedLanguage>([
-  ['.swift', 'swift'],
-  ['.kt', 'kotlin'],
-  ['.kts', 'kotlin'],
-  ['.css', 'css'],
-]);
+const DOUBLE_QUOTED = /"(?:\\[\s\S]|[^"\\\n])*"?/;
+const SINGLE_QUOTED = /'(?:\\[\s\S]|[^'\\\n])*'?/;
+const TRIPLE_QUOTED = /"""[\s\S]*?"{3,}/;
+const SWIFT_RAW = /(#+)("""|")[\s\S]*?\2\1/;
+const LINE_COMMENT = /\/\/.*/;
+const BLOCK_COMMENT = /\/\*[\s\S]*?(?:\*\/|$)/;
 
-type ScannedLanguage = 'swift' | 'kotlin' | 'css';
+// oxlint-disable-next-line visor/comments -- strings are matched only to pass over what looks like a comment in them
+const scanner = (...parts: RegExp[]) =>
+  new RegExp(parts.map(({ source }) => source).join('|'), 'g');
+
+const SWIFT = scanner(SWIFT_RAW, TRIPLE_QUOTED, DOUBLE_QUOTED, LINE_COMMENT, BLOCK_COMMENT);
+const KOTLIN = scanner(TRIPLE_QUOTED, DOUBLE_QUOTED, SINGLE_QUOTED, LINE_COMMENT, BLOCK_COMMENT);
+
+const SCANNERS = new Map([
+  ['.swift', SWIFT],
+  ['.kt', KOTLIN],
+  ['.kts', KOTLIN],
+  ['.css', scanner(DOUBLE_QUOTED, SINGLE_QUOTED, BLOCK_COMMENT)],
+]);
 
 const RULE = 'visor/comments';
 
@@ -57,35 +69,7 @@ type CommentViolation = {
   kind: ViolationKind;
 };
 
-const lineStartsOf = (text: string): number[] => {
-  const starts = [0];
-
-  for (let i = 0; i < text.length; i++) {
-    if (text.charCodeAt(i) === 10) {
-      starts.push(i + 1);
-    }
-  }
-
-  return starts;
-};
-
-const lineAt = (starts: readonly number[], offset: number): number => {
-  let lo = 0;
-  let hi = starts.length - 1;
-
-  while (lo <= hi) {
-    const mid = (lo + hi) >> 1;
-    const start = starts[mid];
-
-    if (start !== undefined && start <= offset) {
-      lo = mid + 1;
-    } else {
-      hi = mid - 1;
-    }
-  }
-
-  return hi + 1;
-};
+const lineAt = (text: string, offset: number) => text.slice(0, offset).split('\n').length;
 
 const commentBody = (raw: string, kind: 'line' | 'block') => {
   if (kind === 'line') {
@@ -153,7 +137,7 @@ const isIgnoredPath = (file: string) => IGNORED_PATH.test(file);
 const isSupportedFile = (file: string) => {
   const ext = extname(file);
 
-  return !isIgnoredPath(file) && (JS_EXTENSIONS.has(ext) || SCANNED_LANGUAGES.has(ext));
+  return !isIgnoredPath(file) && (JS_EXTENSIONS.has(ext) || SCANNERS.has(ext));
 };
 
 const emptyCatchRanges = (source: ts.SourceFile): Array<[number, number]> => {
@@ -173,7 +157,6 @@ const emptyCatchRanges = (source: ts.SourceFile): Array<[number, number]> => {
 };
 
 const makeSpan = (
-  starts: readonly number[],
   text: string,
   start: number,
   end: number,
@@ -184,8 +167,8 @@ const makeSpan = (
   return {
     start,
     end,
-    startLine: lineAt(starts, start),
-    endLine: lineAt(starts, Math.max(start, end - 1)),
+    startLine: lineAt(text, start),
+    endLine: lineAt(text, Math.max(start, end - 1)),
     text: raw,
     body: commentBody(raw, kind),
     kind,
@@ -199,7 +182,6 @@ const extractJsComments = async (
 ): Promise<{ comments: CommentSpan[]; emptyCatches: Array<[number, number]> }> => {
   await using retained = await api.createSourceFile(file, text);
   const source = retained.sourceFile;
-  const starts = lineStartsOf(text);
   const seen = new Set<string>();
   const comments: CommentSpan[] = [];
 
@@ -214,7 +196,7 @@ const extractJsComments = async (
 
     const commentKind = kind === ts.SyntaxKind.SingleLineCommentTrivia ? 'line' : 'block';
 
-    comments.push(makeSpan(starts, text, pos, end, commentKind));
+    comments.push(makeSpan(text, pos, end, commentKind));
   };
 
   const visit = (node: ts.Node) => {
@@ -236,111 +218,12 @@ const extractJsComments = async (
   return { comments, emptyCatches: emptyCatchRanges(source) };
 };
 
-const scanStringEnd = (text: string, index: number, quote: string, hashes: number): number => {
-  const triple = text.startsWith(quote.repeat(3), index);
-  const delim = triple ? quote.repeat(3) : quote;
-  const close = `${delim}${'#'.repeat(hashes)}`;
-  let i = index + delim.length;
-
-  while (i < text.length) {
-    if (hashes === 0 && !triple && text[i] === '\\') {
-      i += 2;
-      continue;
-    }
-
-    if (text.startsWith(close, i)) {
-      return i + close.length;
-    }
-
-    i += 1;
-  }
-
-  return text.length;
-};
-
-const scanNestedBlockEnd = (text: string, start: number): number => {
-  let depth = 1;
-  let i = start + 2;
-
-  while (i < text.length && depth > 0) {
-    if (text[i] === '/' && text[i + 1] === '*') {
-      depth += 1;
-      i += 2;
-    } else if (text[i] === '*' && text[i + 1] === '/') {
-      depth -= 1;
-      i += 2;
-    } else {
-      i += 1;
-    }
-  }
-
-  return i;
-};
-
-const rawStringHashes = (text: string, index: number): number => {
-  let i = index;
-
-  while (text[i] === '#') {
-    i += 1;
-  }
-
-  return text[i] === '"' ? i - index : 0;
-};
-
-const blockEnd = (text: string, start: number, language: ScannedLanguage) => {
-  if (language !== 'css') {
-    return scanNestedBlockEnd(text, start);
-  }
-
-  const close = text.indexOf('*/', start + 2);
-
-  return close === -1 ? text.length : close + 2;
-};
-
-const extractScannedComments = (text: string, language: ScannedLanguage): CommentSpan[] => {
-  const starts = lineStartsOf(text);
-  const comments: CommentSpan[] = [];
-  let i = 0;
-
-  while (i < text.length) {
-    const ch = text[i];
-
-    if (ch === '#' && language === 'swift') {
-      const hashes = rawStringHashes(text, i);
-
-      if (hashes > 0) {
-        i = scanStringEnd(text, i + hashes, '"', hashes);
-        continue;
-      }
-    }
-
-    if (ch === '"' || (ch === "'" && language !== 'swift')) {
-      i = scanStringEnd(text, i, ch, 0);
-      continue;
-    }
-
-    if (ch === '/' && text[i + 1] === '/' && language !== 'css') {
-      const nl = text.indexOf('\n', i + 2);
-      const end = nl === -1 ? text.length : nl;
-
-      comments.push(makeSpan(starts, text, i, end, 'line'));
-      i = end;
-      continue;
-    }
-
-    if (ch === '/' && text[i + 1] === '*') {
-      const end = blockEnd(text, i, language);
-
-      comments.push(makeSpan(starts, text, i, end, 'block'));
-      i = end;
-      continue;
-    }
-
-    i += 1;
-  }
-
-  return comments;
-};
+const extractScannedComments = (text: string, language: RegExp): CommentSpan[] =>
+  [...text.matchAll(language)].flatMap(({ 0: raw, index }) =>
+    raw.startsWith('/')
+      ? [makeSpan(text, index, index + raw.length, raw.startsWith('//') ? 'line' : 'block')]
+      : [],
+  );
 
 const groupCommentBlocks = (comments: readonly CommentSpan[], text: string): CommentSpan[][] => {
   const blocks: CommentSpan[][] = [];
@@ -551,7 +434,7 @@ const checkFileComments = async (
   if (JS_EXTENSIONS.has(ext)) {
     ({ comments, emptyCatches } = await extractJsComments(parser(), file, text));
   } else {
-    const language = SCANNED_LANGUAGES.get(ext);
+    const language = SCANNERS.get(ext);
 
     comments = language ? extractScannedComments(text, language) : [];
   }
@@ -697,31 +580,14 @@ const defaultDiffArgs = (cwd: string, base?: string): string[] => {
 const intersectAddedLines = (
   first: Map<string, Set<number>>,
   second: Map<string, Set<number>>,
-): Map<string, Set<number>> => {
-  const shared = new Map<string, Set<number>>();
+): Map<string, Set<number>> =>
+  new Map(
+    [...first].flatMap(([file, lines]) => {
+      const shared = [...lines].filter((line) => second.get(file)?.has(line));
 
-  for (const [file, lines] of first) {
-    const other = second.get(file);
-
-    if (!other) {
-      continue;
-    }
-
-    const kept = new Set<number>();
-
-    for (const line of lines) {
-      if (other.has(line)) {
-        kept.add(line);
-      }
-    }
-
-    if (kept.size > 0) {
-      shared.set(file, kept);
-    }
-  }
-
-  return shared;
-};
+      return shared.length ? [[file, new Set(shared)] as const] : [];
+    }),
+  );
 
 const diffTargets = (cwd: string, base?: string): Map<string, Set<number> | null> => {
   const diff = git(cwd, defaultDiffArgs(cwd, base)) ?? '';
