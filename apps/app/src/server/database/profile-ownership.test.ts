@@ -35,75 +35,6 @@ const stillHolds = (pin: PinnedProfile) =>
     () => false,
   );
 
-it('retains the exact pin and one owner across callback and app initialization', async () => {
-  const f = await fixture();
-  let saved: PinnedProfile | undefined;
-
-  const store = await openOwnedStore({
-    database: f.database,
-    beforeInitialize: async (profile) => {
-      saved = profile;
-
-      const readOnly = new Database(profile.path, { readonly: true });
-
-      try {
-        expect(
-          readOnly
-            .query("SELECT name FROM sqlite_master WHERE name='durable_drizzle_migrations'")
-            .get(),
-        ).toBeNull();
-      } finally {
-        readOnly.close(true);
-      }
-
-      await expect(openOwnedStore({ database: f.database })).rejects.toThrow();
-      await expect(withPinnedProfile({ database: f.database }, async () => {})).rejects.toThrow();
-      await profile.assertCurrent();
-    },
-  });
-
-  try {
-    if (!saved) throw new Error('Missing fixture pin');
-
-    expect(await stillHolds(saved)).toBe(true);
-    expect(store.connection.query('SELECT value FROM legacy').get()).toEqual({
-      value: 'preserved',
-    });
-    expect(
-      store.connection
-        .query("SELECT name FROM sqlite_master WHERE name='durable_drizzle_migrations'")
-        .get(),
-    ).toEqual({ name: 'durable_drizzle_migrations' });
-    await expect(openOwnedStore({ database: f.database })).rejects.toThrow();
-  } finally {
-    await store.close();
-  }
-
-  if (!saved) throw new Error('Missing fixture pin');
-
-  await expect(saved.assertCurrent()).rejects.toThrow('ownership has ended');
-});
-
-type Fault = 'callback' | 'replacement' | 'sidecar' | 'cancel';
-
-const injectFault = async (fault: Fault, database: string, controller: AbortController) => {
-  if (fault === 'callback') throw new Error('fixture callback failure');
-
-  if (fault === 'replacement') {
-    await rename(database, `${database}.original`);
-    await writeFile(database, Buffer.from(await Bun.file(`${database}.original`).arrayBuffer()), {
-      mode: 0o600,
-    });
-  }
-
-  if (fault === 'sidecar') {
-    await writeFile(`${database}-wal`, 'unsafe', { mode: 0o600 });
-    await chmod(`${database}-wal`, 0o644);
-  }
-
-  if (fault === 'cancel') controller.abort();
-};
-
 const migrated = (database: string) => {
   const readOnly = new Database(database, { readonly: true });
 
@@ -118,24 +49,61 @@ const migrated = (database: string) => {
   }
 };
 
-for (const fault of ['callback', 'replacement', 'sidecar', 'cancel'] as const) {
-  it(`closes the pin without opening/migrating SQLite after ${fault}`, async () => {
+it('gives a pinned or open profile one owner, and migrates it only once it opens', async () => {
+  const f = await fixture();
+
+  const expectOwned = async () => {
+    await expect(openOwnedStore({ database: f.database })).rejects.toThrow();
+    await expect(withPinnedProfile({ database: f.database }, async () => {})).rejects.toThrow();
+  };
+
+  await withPinnedProfile({ database: f.database }, async (profile) => {
+    await expectOwned();
+    expect(await stillHolds(profile)).toBe(true);
+  });
+  expect(migrated(f.database)).toBe(false);
+
+  const store = await openOwnedStore({ database: f.database });
+
+  try {
+    expect(store.connection.query('SELECT value FROM legacy').get()).toEqual({
+      value: 'preserved',
+    });
+    await expectOwned();
+  } finally {
+    await store.close();
+  }
+
+  expect(migrated(f.database)).toBe(true);
+});
+
+type Fault = 'callback' | 'replacement' | 'sidecar';
+
+const injectFault = async (fault: Fault, database: string) => {
+  if (fault === 'callback') throw new Error('fixture callback failure');
+
+  if (fault === 'replacement') {
+    await rename(database, `${database}.original`);
+    await writeFile(database, Buffer.from(await Bun.file(`${database}.original`).arrayBuffer()), {
+      mode: 0o600,
+    });
+  }
+
+  if (fault === 'sidecar') {
+    await writeFile(`${database}-wal`, 'unsafe', { mode: 0o600 });
+    await chmod(`${database}-wal`, 0o644);
+  }
+};
+
+for (const fault of ['callback', 'replacement', 'sidecar'] as const) {
+  it(`ends the pin and its lock after ${fault}`, async () => {
     const f = await fixture();
-    const controller = new AbortController();
     let saved: PinnedProfile | undefined;
 
     await expect(
-      openOwnedStore({
-        database: f.database,
-        signal: controller.signal,
-        beforeInitialize: async (profile) => {
-          saved = profile;
-          await injectFault(fault, f.database, controller);
-        },
-      }).then(async (store) => {
-        await store.close();
-
-        return store;
+      withPinnedProfile({ database: f.database }, async (profile) => {
+        saved = profile;
+        await injectFault(fault, f.database);
       }),
     ).rejects.toThrow();
 
@@ -148,15 +116,13 @@ for (const fault of ['callback', 'replacement', 'sidecar', 'cancel'] as const) {
 
     if (fault === 'sidecar') await rm(`${f.database}-wal`);
 
-    expect(migrated(f.database)).toBe(false);
-
     const reopened = await openOwnedStore({ database: f.database });
 
     await reopened.close();
   });
 }
 
-it('refuses an expired pin and never initializes schema for standalone read-only work', async () => {
+it('refuses an expired pin', async () => {
   const f = await fixture();
   let pin: PinnedProfile | undefined;
 
@@ -167,16 +133,4 @@ it('refuses an expired pin and never initializes schema for standalone read-only
   if (!pin) throw new Error('Missing fixture pin');
 
   await expect(pin.assertCurrent()).rejects.toThrow('ownership has ended');
-
-  const readOnly = new Database(f.database, { readonly: true });
-
-  try {
-    expect(
-      readOnly
-        .query("SELECT name FROM sqlite_master WHERE name='durable_drizzle_migrations'")
-        .get(),
-    ).toBeNull();
-  } finally {
-    readOnly.close(true);
-  }
 });

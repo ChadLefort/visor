@@ -50,7 +50,6 @@ export type PinnedProfile = Readonly<{
 type ProfileOwnershipOptions = {
   database: string;
   create?: boolean;
-  signal?: AbortSignal;
   onCompromised?: () => void;
 };
 
@@ -163,15 +162,9 @@ const profileOwnership = (
 });
 
 const acquireProfile = async (input: ProfileOwnershipOptions) => {
-  input.signal?.throwIfAborted();
-
   const path = await canonicalProfilePath(input);
   const compromised = new AbortController();
-
-  const signal = input.signal
-    ? AbortSignal.any([input.signal, compromised.signal])
-    : compromised.signal;
-
+  const { signal } = compromised;
   const state: ProfileState = { published: false, active: true };
   const release = await ownProfile(path, input, compromised, state);
   let file: ProfileFile | undefined;
@@ -253,17 +246,13 @@ export const withProfileLock = async <T>(
 };
 
 export const openOwnedStore = async (
-  input: ProfileOwnershipOptions & {
-    beforeInitialize?: (profile: PinnedProfile) => Promise<void>;
-    allowUpgrade?: boolean;
-  },
+  input: ProfileOwnershipOptions & { allowUpgrade?: boolean },
 ) => {
   const ownership = await acquireProfile(input);
   const { profile } = ownership;
   let connection: Database | undefined;
 
   try {
-    await input.beforeInitialize?.(profile);
     await profile.assertCurrent();
     connection = new Database(profile.path, { create: false, strict: true });
     await profile.assertCurrent();
