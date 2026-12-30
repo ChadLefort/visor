@@ -26,7 +26,8 @@ final class ServersTests: DemoTestCase {
 
     let openWebUI = app.buttons.matching(NSPredicate(format: "label CONTAINS 'open-webui'")).firstMatch
 
-    XCTAssertTrue(openWebUI.waitForExistence(timeout: 10), "Containers tab didn't list open-webui")
+    XCTAssertTrue(labelled("Sort: CPU").waitForExistence(timeout: 10), "Containers didn't load")
+    XCTAssertTrue(reveal(openWebUI), "Containers tab didn't list open-webui")
     openWebUI.tap()
 
     XCTAssertTrue(
@@ -45,7 +46,7 @@ final class ServersTests: DemoTestCase {
 
     inspectTab.tap()
     XCTAssertTrue(
-      app.staticTexts["Docker Compose"].waitForExistence(timeout: 10),
-      "Inspect tab didn't load Docker Compose details")
+      app.staticTexts["Container ID"].waitForExistence(timeout: 10), "Inspect tab didn't load the container's details")
+    XCTAssertTrue(reveal(app.staticTexts["Docker Compose"]), "Inspect tab shows no Docker Compose details")
   }
 }

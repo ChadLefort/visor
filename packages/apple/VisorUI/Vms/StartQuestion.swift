@@ -44,6 +44,11 @@ extension AppModel {
 
     startQuestion?.answer(.cancelled)
 
+    #if os(macOS)
+      // oxlint-disable-next-line visor/comments -- only the main window shows the question, and a floating pane can ask while that window is closed or minimized
+      MainWindowOpener.show()
+    #endif
+
     return await withCheckedContinuation {
       startQuestion = StartQuestion(runsIn, asks: asks, picked: picked, waiting: $0)
     }

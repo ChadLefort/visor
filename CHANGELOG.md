@@ -22,6 +22,7 @@ This release is about doing less, better. Visor is about 65,000 lines smaller, a
 - **Resizing Home's message box keeps up with your hand,** and lists no longer flash macOS's gray bar when you come back to them.
 - **Jira in a tab rests when nothing is happening.** It used to keep about half a processor core busy.
 - **What you type in a new tab stays** when it's the first one you open.
+- **A page in its own window can start work with the main window closed.** Visor brings that window back when it asks where to run.
 
 ### Everywhere
 
@@ -30,6 +31,7 @@ This release is about doing less, better. Visor is about 65,000 lines smaller, a
 - **Your favorite models follow you into a VM.** A chat in a VM lists the same favorites and hidden models as your other chats, and starring one there no longer drops the rest.
 - **A message to a terminal agent no longer hangs when Rex quits,** and Visor can stop while one is being sent.
 - **What failed says so.** Pages that couldn't load, saves that didn't go through and a browser pane that never opened now tell you why and offer to try again.
+- **Compare with working tree** in a chat's History on the iPhone shows the commit you picked, not the last comparison.
 - **Nothing you typed disappears quietly.** The iPhone asks before it drops an edited todo, event, cron, persona or memory, and removing a memory asks first.
 - **Read-only stages run fewer commands.** They refuse every `curl` and `rg` option that could write a file or start a program.
 - **The wall frame reads its controls aloud properly** and names cameras in words.

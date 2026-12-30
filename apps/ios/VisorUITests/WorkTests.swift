@@ -81,6 +81,12 @@ final class WorkTests: DemoTestCase {
     XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
     app.typeText(message)
     app.buttons["Send"].firstMatch.tap()
+
+    let here = labelled("This computer, ")
+
+    XCTAssertTrue(hittable(here, timeout: 10), "The project's first chat didn't ask where to run")
+    here.tap()
+    app.buttons["Start"].firstMatch.tap()
     XCTAssertTrue(chosen.waitForNonExistence(timeout: 20), "The chat didn't start")
 
     struct Listed: Decodable {
