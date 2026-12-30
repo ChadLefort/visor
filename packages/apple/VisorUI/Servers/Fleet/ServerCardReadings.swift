@@ -21,7 +21,7 @@ struct ServerCardReadings: View {
         .font(ServerType.detail)
         .foregroundStyle(Palette.dim)
 
-        Spark(points: system.spark).frame(height: sparkHeight)
+        Spark(points: system.spark ?? []).frame(height: sparkHeight)
       }
 
       VStack(alignment: .leading, spacing: meterSpacing) {

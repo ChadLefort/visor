@@ -172,7 +172,7 @@ struct ServerCard: View {
       HomeMeter(label: "Disk", percent: shown.diskPercent, used: shown.disk?.used)
       Text(facts.joined(separator: ", ")).font(.desk(.caption))
         .foregroundStyle(shown.status == .down ? Palette.red : Palette.muted).lineLimit(1)
-      Spark(points: shown.spark).frame(minHeight: 32)
+      Spark(points: shown.spark ?? []).frame(minHeight: 32)
     }
     .frame(minHeight: 0, alignment: .top)
   }

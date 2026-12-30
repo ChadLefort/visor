@@ -4,7 +4,7 @@ public struct MemoryFiles: Decodable, Sendable, Hashable {
   public let soul: String
   public let memory: String
   public let user: String
-  public let limits: Limits
+  public let limits: Limits?
 
   public struct Limits: Decodable, Sendable, Hashable {
     public let soul: Int
@@ -26,11 +26,11 @@ public struct MemoryFiles: Decodable, Sendable, Hashable {
     }
   }
 
-  public func limit(_ file: File) -> Int {
+  public func limit(_ file: File) -> Int? {
     switch file {
-    case .soul: limits.soul
-    case .memory: limits.memory
-    case .user: limits.user
+    case .soul: limits?.soul
+    case .memory: limits?.memory
+    case .user: limits?.user
     }
   }
 }
