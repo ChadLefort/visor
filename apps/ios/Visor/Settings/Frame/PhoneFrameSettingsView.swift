@@ -386,13 +386,16 @@ private struct PhoneFramePreferenceSections: View {
   }
 
   private var screensSection: some View {
-    Section("Screens") {
+    let tabs = view.layout.tabs.count
+    let photos = view.layout.idle.count
+
+    return Section("Screens") {
       NavigationLink {
         PhoneFrameScreensView(model: model).ignoresOtherPanesKeyboard()
       } label: {
         VStack(alignment: .leading, spacing: 2) {
           Text("Edit screens & cards")
-          Text("\(view.layout.tabs.count) tabs · \(view.layout.idle.count) photo cards")
+          Text("\(tabs) \(tabs == 1 ? "tab" : "tabs") · \(photos) photo \(photos == 1 ? "card" : "cards")")
             .font(.footnote)
             .foregroundStyle(Palette.muted)
         }

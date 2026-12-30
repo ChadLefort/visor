@@ -56,7 +56,7 @@ struct CronEditor: View {
             .disabled(draft.problem() != nil || saving)
         }
       }
-      .interactiveDismissDisabled(saving || changed)
+      .keepsChanges(changed, saving: saving)
     }
     .drawer([.large])
   }
@@ -125,7 +125,7 @@ private struct CronScheduleSection: View {
         Stepper("Day \(draft.day) of the month", value: $draft.day, in: CronDraft.monthDayRange)
         CronTimes(draft: $draft)
       case .interval:
-        Stepper("Every \(draft.every) \(draft.unit.rawValue)", value: $draft.every, in: range)
+        Stepper(every, value: $draft.every, in: range)
         Picker("Unit", selection: $draft.unit) {
           ForEach(CronSchedule.Unit.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
         }
@@ -150,6 +150,12 @@ private struct CronScheduleSection: View {
   }
 
   private var range: ClosedRange<Int> { draft.unit == .minutes ? CronDraft.minuteRange : CronDraft.hourRange }
+
+  private var every: String {
+    let unit = draft.unit.rawValue
+
+    return "Every \(draft.every) \(draft.every == 1 ? String(unit.dropLast()) : unit)"
+  }
 
   private var at: Binding<Date> {
     Binding(

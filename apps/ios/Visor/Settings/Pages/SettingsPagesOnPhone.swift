@@ -38,7 +38,7 @@ extension SettingsPages {
 
   var home: SettingsRow {
     SettingsRow(
-      "Home", "house", value: "\(app.homeCards.count) cards",
+      "Home", "house", value: FrameFormatting.cards(app.homeCards.count),
       terms: ["Customize Home", "cards"]
     ) {
       CustomizeHomeView()

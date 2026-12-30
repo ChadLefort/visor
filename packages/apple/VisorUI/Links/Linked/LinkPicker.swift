@@ -38,7 +38,7 @@ struct LinkPicker: View {
                 Button {
                   tap(choice)
                 } label: {
-                  LinkRow(choice: choice, linked: rules.isLinked(choice))
+                  LinkRow(choice: choice, linked: rules.isLinked(choice), offered: true)
                 }
                 .disabled(rules.isDisabled(choice))
               }
@@ -102,15 +102,18 @@ struct LinkPicker: View {
 struct LinkRow: View {
   let choice: LinkChoice
   let linked: Bool
+  var offered = false
 
   var body: some View {
+    let title = offered ? choice.title : choice.linkedTitle
+
     HStack(spacing: 12) {
       RowIcon(symbol: choice.kind.symbol, mark: choice.kind.mark)
 
       VStack(alignment: .leading, spacing: 3) {
         HStack(spacing: 6) {
           if let code = choice.code { Text(code).font(.mono(13)).foregroundStyle(Palette.muted) }
-          if !choice.title.isEmpty { Text(choice.title).foregroundStyle(Palette.text) }
+          if !title.isEmpty { Text(title).foregroundStyle(Palette.text) }
         }
         .lineLimit(1)
 
@@ -153,6 +156,10 @@ extension LinkChoice {
     case .project(let project): project.name
     case .url(let url): "Link \(url)"
     }
+  }
+
+  var linkedTitle: String {
+    if case .url(let url) = self { url } else { title }
   }
 
   var status: (label: String, stage: String)? {

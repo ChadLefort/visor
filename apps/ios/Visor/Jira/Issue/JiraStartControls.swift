@@ -11,29 +11,40 @@ struct JiraStartControls: View {
   @State private var pick: RunsIn.Pick?
 
   var body: some View {
-    HStack(spacing: 10) {
-      RuntimeChoice(key: key, pick: $pick).disabled(starting)
-
-      Spacer()
-
-      Button {
-        Task {
-          starting = true
-
-          defer { starting = false }
-
-          await app.startWork(on: key, in: pick)
-        }
-      } label: {
-        Label(starting ? "Starting…" : title, systemImage: "play.fill").fontWeight(.semibold)
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: 10) {
+        choice
+        Spacer()
+        start
       }
-      .glassButton(prominent: true)
-      .foregroundStyle(Palette.onAccent)
-      .tint(Palette.accent)
-      .disabled(starting)
-      .accessibilityLabel(label ?? (starting ? "Starting…" : title))
-      .accessibilityIdentifier(identifier)
+
+      VStack(alignment: .leading, spacing: 10) {
+        choice
+        start
+      }
     }
     .task(id: key) { await app.queries[VmsService.runsIn(ticket: key)].load() }
+  }
+
+  private var choice: some View { RuntimeChoice(key: key, pick: $pick).disabled(starting) }
+
+  private var start: some View {
+    Button {
+      Task {
+        starting = true
+
+        defer { starting = false }
+
+        await app.startWork(on: key, in: pick)
+      }
+    } label: {
+      Label(starting ? "Starting…" : title, systemImage: "play.fill").fontWeight(.semibold)
+    }
+    .glassButton(prominent: true)
+    .foregroundStyle(Palette.onAccent)
+    .tint(Palette.accent)
+    .disabled(starting)
+    .accessibilityLabel(label ?? (starting ? "Starting…" : title))
+    .accessibilityIdentifier(identifier)
   }
 }

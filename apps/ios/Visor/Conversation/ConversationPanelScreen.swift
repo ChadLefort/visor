@@ -40,7 +40,7 @@ struct ConversationPanelScreen: View {
       }
     }
     .screenBackground()
-    .pageTitle(tab.title, subtitle: model.ticket?.summary ?? "")
+    .pageTitle(tab.title, subtitle: subtitle)
     .navigationBarTitleDisplayMode(.inline)
     .pinnedBar(.top) {
       if coding {
@@ -125,6 +125,10 @@ struct ConversationPanelScreen: View {
     diff.compareOnceLoaded(DiffChangesReport.commitScope(row.id))
     picked = .changes
   }
+
+  // oxlint-disable-next-line visor/comments -- the navigation bar doesn't cut a leading item short for its buttons
+  // The bar draws a long subtitle under its buttons, and Changes has three.
+  private var subtitle: String? { tab == .changes ? nil : model.ticket?.summary }
 
   private var changesTitle: String {
     git.status.value.map { "Changes \($0.staged.count + $0.unstaged.count)" } ?? "Changes"

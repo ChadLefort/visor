@@ -68,7 +68,7 @@ struct GroupHeader<Icon: View>: View {
       .sensoryFeedback(.success, trigger: landed)
       .overlay { ScrollHold(duration: .milliseconds(500), tapped: fold, changed: hold) }
       .accessibilityElement(children: .ignore)
-      .accessibilityLabel("\(title), \(count) \(counting)")
+      .accessibilityLabel("\(title), \(count) \(count == 1 ? String(counting.dropLast()) : counting)")
       .accessibilityValue(closed ? "Folded" : "Open")
       .accessibilityAddTraits(.isButton)
       .accessibilityAction(.default, fold)

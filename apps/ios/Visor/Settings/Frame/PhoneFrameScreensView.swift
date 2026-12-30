@@ -17,7 +17,7 @@ struct PhoneFrameScreensView: View {
             Label {
               VStack(alignment: .leading, spacing: 2) {
                 Text("Photos")
-                Text("\(layout.idle.count) cards").font(.footnote).foregroundStyle(Palette.muted)
+                Text(FrameFormatting.cards(layout.idle.count)).font(.footnote).foregroundStyle(Palette.muted)
               }
             } icon: {
               RowIcon(symbol: "photo")
@@ -53,9 +53,11 @@ struct PhoneFrameScreensView: View {
                 VStack(alignment: .leading, spacing: 2) {
                   Text(tab.title).foregroundStyle(Palette.text)
                   let cards = tab.pages.reduce(0) { $0 + $1.cards.count }
-                  Text("\(tab.pages.count) \(tab.pages.count == 1 ? "page" : "pages") · \(cards) cards")
-                    .font(.footnote)
-                    .foregroundStyle(Palette.muted)
+                  Text(
+                    "\(tab.pages.count) \(tab.pages.count == 1 ? "page" : "pages") · \(FrameFormatting.cards(cards))"
+                  )
+                  .font(.footnote)
+                  .foregroundStyle(Palette.muted)
                 }
               }
             }
@@ -277,7 +279,7 @@ struct PhoneFrameScreenDetailView: View {
       if tab.pages.count > 1 {
         Picker("Page", selection: $pageIndex) {
           ForEach(0..<tab.pages.count, id: \.self) { index in
-            Text("Page \(index + 1) (\(tab.pages[index].cards.count) cards)").tag(index)
+            Text("Page \(index + 1) (\(FrameFormatting.cards(tab.pages[index].cards.count)))").tag(index)
           }
         }
       }

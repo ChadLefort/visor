@@ -172,6 +172,7 @@ struct ServerContainerRow: View {
           .font(.mono(11))
           .foregroundStyle(Palette.dim)
           .lineLimit(1)
+          .layoutPriority(1)
       }
 
       if let ports = item.ports, !ports.isEmpty {

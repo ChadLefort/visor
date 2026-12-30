@@ -299,6 +299,8 @@ public enum FrameFormatting {
     return minute == 0 ? "\(hour12) \(period)" : String(format: "%d:%02d %@", hour12, minute, period)
   }
 
+  public static func cards(_ count: Int) -> String { count == 1 ? "1 card" : "\(count) cards" }
+
   public static func idleLabel(_ seconds: Int) -> String {
     if seconds == 0 { return "Never" }
 

@@ -46,7 +46,7 @@ struct CronDetail: View {
       .padding(.vertical, 2)
 
       Toggle("On", isOn: enabled)
-      LabeledContent("Next run", value: CronRow.next(cron, enabled: enabled.wrappedValue))
+      LabeledContent("Next run", value: cron.next(enabled: enabled.wrappedValue, BotTime.text))
     }
 
     Section {
