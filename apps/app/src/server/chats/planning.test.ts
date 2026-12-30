@@ -1,4 +1,4 @@
-import { afterEach, expect, mock, test } from 'bun:test';
+import { expect, mock, onTestFinished, test } from 'bun:test';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -18,17 +18,11 @@ import type { AdmissionLink, Engine } from '~/server/workflow/engine';
 
 import { createChatStarter, parseNewChat } from './actions';
 
-const cleanup: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const close of cleanup.splice(0).reverse()) await close();
-});
-
 const fixture = async () => {
   const f = await openPlanningFixture();
   const directory = await mkdtemp(join(tmpdir(), 'pi-planning-chat-'));
 
-  cleanup.push(async () => {
+  onTestFinished(async () => {
     await f.close();
     await rm(directory, { recursive: true, force: true });
   });

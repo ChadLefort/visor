@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from 'bun:test';
+import { expect, it, onTestFinished } from 'bun:test';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -18,12 +18,6 @@ import {
 } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 import { withVmFolder } from '~/server/workflow/subagents/vm-folder.fixture';
-
-const cleanups: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const close of cleanups.splice(0).reverse()) await close();
-});
 
 const GEMINI = 'antigravity/gemini-4-neon:high';
 const HERE = 'fixture/fixture';
@@ -120,7 +114,7 @@ const open = async ({ lineup, vm = true, google, losesGoogle, auto }: Options) =
     }),
   );
 
-  cleanups.push(async () => {
+  onTestFinished(async () => {
     await app.close();
     await rm(root, { recursive: true, force: true });
   });

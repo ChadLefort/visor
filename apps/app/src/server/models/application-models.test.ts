@@ -1,4 +1,4 @@
-import { expect, it, spyOn, vi } from 'bun:test';
+import { expect, it, onTestFinished, spyOn, vi } from 'bun:test';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -13,6 +13,20 @@ import { loadConfig } from '~/server/runtime/config.fixture';
 import { createApplicationModelCatalog } from './application-model-catalog';
 import { createApplicationModelState } from './application-models';
 import { writeSlowPackage } from './settings/slow-package.fixture';
+
+const ownAgentDir = async () => {
+  const agentDir = await mkdtemp(join(tmpdir(), 'visor-pi-agent-'));
+  const testAgentDir = process.env.PI_CODING_AGENT_DIR;
+
+  process.env.PI_CODING_AGENT_DIR = agentDir;
+  onTestFinished(async () => {
+    vi.useRealTimers();
+    process.env.PI_CODING_AGENT_DIR = testAgentDir;
+    await rm(agentDir, { recursive: true, force: true });
+  });
+
+  return agentDir;
+};
 
 it('does not replace the Harness model view on failed initialization and allows a safe retry', async () => {
   const fixture = createFixtureModels();
@@ -136,14 +150,12 @@ it('starts on the first model with a working login when neither Settings nor Pi 
 it("loads Pi's models again once pi install changes Pi's packages, and only then", async () => {
   const fixture = createFixtureModels();
   const config = loadConfig();
-  const agentDir = await mkdtemp(join(tmpdir(), 'visor-pi-agent-'));
-  const testAgentDir = process.env.PI_CODING_AGENT_DIR;
+  const agentDir = await ownAgentDir();
   let loads = 0;
 
   const listPackages = (packages: string[]) =>
     writeFile(join(agentDir, 'settings.json'), JSON.stringify({ packages }));
 
-  process.env.PI_CODING_AGENT_DIR = agentDir;
   await listPackages([]);
 
   const state = createApplicationModelState(
@@ -161,119 +173,89 @@ it("loads Pi's models again once pi install changes Pi's packages, and only then
     async () => config,
   );
 
-  try {
-    await state.whenLoaded();
-    await state.whenLoaded();
-    expect(loads).toBe(1);
+  await state.whenLoaded();
+  await state.whenLoaded();
+  expect(loads).toBe(1);
 
-    await listPackages(['git:github.com/earendil-works/pi-claude-code']);
-    await state.whenLoaded();
-    await state.whenLoaded();
-    expect(loads).toBe(2);
-    expect(state.initialized).toBe(true);
-  } finally {
-    process.env.PI_CODING_AGENT_DIR = testAgentDir;
-    await rm(agentDir, { recursive: true, force: true });
-  }
+  await listPackages(['git:github.com/earendil-works/pi-claude-code']);
+  await state.whenLoaded();
+  await state.whenLoaded();
+  expect(loads).toBe(2);
+  expect(state.initialized).toBe(true);
 });
 
 it("offers a Pi package's models once they load, however long that takes", async () => {
   const config = loadConfig();
-  const agentDir = await mkdtemp(join(tmpdir(), 'visor-pi-agent-'));
-  const testAgentDir = process.env.PI_CODING_AGENT_DIR;
+  const agentDir = await ownAgentDir();
 
-  process.env.PI_CODING_AGENT_DIR = agentDir;
+  const slow = await writeSlowPackage(agentDir);
 
-  try {
-    const slow = await writeSlowPackage(agentDir);
+  vi.useFakeTimers();
 
-    vi.useFakeTimers();
+  const state = createApplicationModelState(config, undefined, async () => config);
 
-    const state = createApplicationModelState(config, undefined, async () => config);
+  await slow.started;
+  vi.advanceTimersByTime(5000);
+  await state.whenLoaded();
+  vi.useRealTimers();
+  expect(state.models.getProvider('subscription')).toBeUndefined();
 
-    await slow.started;
-    vi.advanceTimersByTime(5000);
-    await state.whenLoaded();
-    vi.useRealTimers();
-    expect(state.models.getProvider('subscription')).toBeUndefined();
-
-    slow.finish();
-    await eventually(() => state.models.getProvider('subscription'), {
-      message: 'The late provider never reached the models.',
-    });
-  } finally {
-    vi.useRealTimers();
-    process.env.PI_CODING_AGENT_DIR = testAgentDir;
-    await rm(agentDir, { recursive: true, force: true });
-  }
+  slow.finish();
+  await eventually(() => state.models.getProvider('subscription'), {
+    message: 'The late provider never reached the models.',
+  });
 });
 
 it("offers a Pi package's late models after a retry of the first load", async () => {
   const config = loadConfig();
-  const agentDir = await mkdtemp(join(tmpdir(), 'visor-pi-agent-'));
-  const testAgentDir = process.env.PI_CODING_AGENT_DIR;
+  const agentDir = await ownAgentDir();
   const create = spyOn(ModelRuntime, 'create').mockRejectedValueOnce(new Error('Fixture is busy'));
 
-  process.env.PI_CODING_AGENT_DIR = agentDir;
+  onTestFinished(() => create.mockRestore());
 
-  try {
-    const slow = await writeSlowPackage(agentDir);
-    const state = createApplicationModelState(config, undefined, async () => config);
+  const slow = await writeSlowPackage(agentDir);
+  const state = createApplicationModelState(config, undefined, async () => config);
 
-    await state.whenLoaded();
-    expect(state.initialized).toBe(false);
+  await state.whenLoaded();
+  expect(state.initialized).toBe(false);
 
-    vi.useFakeTimers();
+  vi.useFakeTimers();
 
-    const retried = state.initialize();
+  const retried = state.initialize();
 
-    await slow.started;
-    vi.advanceTimersByTime(5000);
-    await retried;
-    vi.useRealTimers();
-    expect(state.models.getProvider('subscription')).toBeUndefined();
+  await slow.started;
+  vi.advanceTimersByTime(5000);
+  await retried;
+  vi.useRealTimers();
+  expect(state.models.getProvider('subscription')).toBeUndefined();
 
-    slow.finish();
-    await eventually(() => state.models.getProvider('subscription'), {
-      message: 'The late provider never reached the models.',
-    });
-  } finally {
-    vi.useRealTimers();
-    create.mockRestore();
-    process.env.PI_CODING_AGENT_DIR = testAgentDir;
-    await rm(agentDir, { recursive: true, force: true });
-  }
+  slow.finish();
+  await eventually(() => state.models.getProvider('subscription'), {
+    message: 'The late provider never reached the models.',
+  });
 });
 
 it('knows a Pi package’s provider from the ones Visor and Pi bring', async () => {
   const config = loadConfig();
-  const agentDir = await mkdtemp(join(tmpdir(), 'visor-pi-agent-'));
-  const testAgentDir = process.env.PI_CODING_AGENT_DIR;
+  const agentDir = await ownAgentDir();
 
-  process.env.PI_CODING_AGENT_DIR = agentDir;
+  const slow = await writeSlowPackage(agentDir);
+  const own = { baseUrl: 'http://127.0.0.1:1', apiKey: 'key', api: 'openai-completions' };
 
-  try {
-    const slow = await writeSlowPackage(agentDir);
-    const own = { baseUrl: 'http://127.0.0.1:1', apiKey: 'key', api: 'openai-completions' };
+  await writeFile(
+    join(agentDir, 'models.json'),
+    JSON.stringify({ providers: { 'my-own': { ...own, models: [{ id: 'local' }] } } }),
+  );
+  slow.finish();
 
-    await writeFile(
-      join(agentDir, 'models.json'),
-      JSON.stringify({ providers: { 'my-own': { ...own, models: [{ id: 'local' }] } } }),
-    );
-    slow.finish();
+  const state = createApplicationModelState(config, undefined, async () => config);
 
-    const state = createApplicationModelState(config, undefined, async () => config);
-
-    await state.whenLoaded();
-    expect(state.models.getModel('my-own', 'local')).toBeDefined();
-    expect(state.models.getProvider('subscription')).toBeDefined();
-    expect(
-      ['subscription', 'my-own', 'anthropic', 'claude-code'].filter(state.fromPackage),
-    ).toEqual(['subscription']);
-  } finally {
-    process.env.PI_CODING_AGENT_DIR = testAgentDir;
-    await rm(agentDir, { recursive: true, force: true });
-  }
+  await state.whenLoaded();
+  expect(state.models.getModel('my-own', 'local')).toBeDefined();
+  expect(state.models.getProvider('subscription')).toBeDefined();
+  expect(['subscription', 'my-own', 'anthropic', 'claude-code'].filter(state.fromPackage)).toEqual([
+    'subscription',
+  ]);
 });
 
 it('marks the models of a Pi package in the picker, so a VM isn’t offered them', async () => {

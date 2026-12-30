@@ -12,18 +12,6 @@ import { issue, jiraDashboard, needsDependencies, pull, pulls } from './needs.fi
 import { createNeeds } from './service';
 import type { NeedsDependencies } from './service';
 
-const deferred = <T>() => {
-  let resolve: (value: T) => void = () => {};
-  let reject: (error: Error) => void = () => {};
-
-  const promise = new Promise<T>((done, fail) => {
-    resolve = done;
-    reject = fail;
-  });
-
-  return { promise, resolve, reject };
-};
-
 const goneTodoMute: NeedDismissal = {
   key: 'mute:todo:todo-gone',
   mode: 'mute',
@@ -145,7 +133,7 @@ test('asks GitHub only where the rail offers it, and Jira only with a token', as
 });
 
 test("answers while GitHub is still reading, as loading, with everything else's rows", async () => {
-  const reading = deferred<GithubPulls>();
+  const reading = Promise.withResolvers<GithubPulls>();
 
   const needs = createNeeds(
     needsDependencies({
@@ -269,14 +257,14 @@ test('reads the answers a question offers, and removes the mute of a todo that i
 });
 
 test('removes a stale dismissal once while its removal is on the way, and again after it fails', async () => {
-  const removals: ReturnType<typeof deferred<unknown>>[] = [];
+  const removals: ReturnType<typeof Promise.withResolvers<unknown>>[] = [];
   const sent: string[][] = [];
 
   const needs = createNeeds(
     needsDependencies({
       dashboard: async () => jiraDashboard({ needDismissals: [goneTodoMute] }),
       prune: (keys) => {
-        const removal = deferred<unknown>();
+        const removal = Promise.withResolvers<unknown>();
 
         sent.push(keys);
         removals.push(removal);
@@ -299,7 +287,7 @@ test('removes a stale dismissal once while its removal is on the way, and again 
 
 test('answers with the last read at once while a newer one is on its way', async () => {
   let time = NOW;
-  const reading = deferred<GithubPulls>();
+  const reading = Promise.withResolvers<GithubPulls>();
   const answers = [async () => pulls([pull()]), () => reading.promise];
 
   const needs = createNeeds(
@@ -353,7 +341,7 @@ test('a changed Jira login leaves none of the last account’s tickets, even whe
 test('a write in Visor has GitHub and Jira read again before Needs you answers', async () => {
   let open = [pull()];
   let issues = [issue()];
-  const merging = deferred<GithubPulls>();
+  const merging = Promise.withResolvers<GithubPulls>();
   let hold = false;
 
   const needs = createNeeds(
@@ -439,7 +427,7 @@ describe("linked instances' Needs you", () => {
 
           return [{ instance: STUDIO, items: [], needs: [moveToTest] }];
         },
-        pulls: () => deferred<GithubPulls>().promise,
+        pulls: () => Promise.withResolvers<GithubPulls>().promise,
         now: () => NOW,
       }),
     );

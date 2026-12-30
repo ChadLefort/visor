@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from 'bun:test';
+import { expect, it, onTestFinished } from 'bun:test';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -22,12 +22,6 @@ import {
 import { loadConfig } from '~/server/runtime/config.fixture';
 
 import { withVmFolder } from './vm-folder.fixture';
-
-const cleanups: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const close of cleanups.splice(0).reverse()) await close();
-});
 
 const agentOn = (model: string) => `---
 description: Checks things
@@ -112,7 +106,7 @@ const handOff = async ({ saved = ANTIGRAVITY, google, model, vm = true, backgrou
     }),
   );
 
-  cleanups.push(async () => {
+  onTestFinished(async () => {
     await app.close();
     await rm(root, { recursive: true, force: true });
   });

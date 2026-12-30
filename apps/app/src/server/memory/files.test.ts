@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 import { chmod, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -8,15 +8,7 @@ import type { MemoryLimits } from '@visor/shared/agents/memory';
 
 import { createMemoryFiles } from './files';
 
-const directories: string[] = [];
-
 const defaults = async (): Promise<MemoryLimits> => memoryLimits({});
-
-afterEach(async () => {
-  await Promise.all(
-    directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
-  );
-});
 
 test('entries are separated by a blank line, and one never splits on its own', () => {
   expect(entriesOf('Prefers mornings.\n\nLikes short replies.\n\n\nReviews after lunch.')).toEqual([
@@ -34,7 +26,8 @@ test('a link a chat leaves in the memory directory is never followed, to read or
   const directory = await mkdtemp(join(tmpdir(), 'pi-memory-links-'));
   const secret = join(directory, '..', `${directory.split('/').at(-1)}-secret.json`);
 
-  directories.push(directory, secret);
+  onTestFinished(() => rm(directory, { recursive: true, force: true }));
+  onTestFinished(() => rm(secret, { recursive: true, force: true }));
   await writeFile(secret, '{"token":"secret"}');
   await symlink(secret, join(directory, 'SOUL.md'));
   await symlink(secret, join(directory, 'MEMORY.md.tmp'));
@@ -55,7 +48,7 @@ test('a memory file that fails to read is never overwritten, and a missing one s
   const directory = await mkdtemp(join(tmpdir(), 'visor-memory-unreadable-'));
   const memory = join(directory, 'MEMORY.md');
 
-  directories.push(directory);
+  onTestFinished(() => rm(directory, { recursive: true, force: true }));
   await writeFile(memory, 'Has a dog named Fig.\n');
   await chmod(memory, 0o000);
 
@@ -75,7 +68,7 @@ test('a memory file that fails to read is never overwritten, and a missing one s
 test('changes saved at once all land, one after another', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'pi-memory-queue-'));
 
-  directories.push(directory);
+  onTestFinished(() => rm(directory, { recursive: true, force: true }));
 
   const files = createMemoryFiles(directory, defaults);
   const facts = ['Has a dog named Fig.', 'Likes tea.', 'Walks at noon.'];
@@ -97,7 +90,7 @@ test('changes saved at once all land, one after another', async () => {
 test("every project's memory has its own file, apart from the bot's and the shared one", async () => {
   const directory = await mkdtemp(join(tmpdir(), 'pi-memory-projects-'));
 
-  directories.push(directory);
+  onTestFinished(() => rm(directory, { recursive: true, force: true }));
 
   const files = createMemoryFiles(directory, defaults);
 
@@ -128,7 +121,7 @@ test("every project's memory has its own file, apart from the bot's and the shar
 test('a saved budget applies at once, and a file over a lowered one can shrink but not grow', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'pi-memory-budgets-'));
 
-  directories.push(directory);
+  onTestFinished(() => rm(directory, { recursive: true, force: true }));
 
   let limits = memoryLimits({ userMemoryBudget: 3000 });
   const files = createMemoryFiles(directory, async () => limits);
@@ -153,7 +146,7 @@ test('a saved budget applies at once, and a file over a lowered one can shrink b
 test("a project's own budget wins over the global project budget, and only for that project", async () => {
   const directory = await mkdtemp(join(tmpdir(), 'pi-memory-project-budget-'));
 
-  directories.push(directory);
+  onTestFinished(() => rm(directory, { recursive: true, force: true }));
 
   const files = createMemoryFiles(directory, async () =>
     memoryLimits({ projectMemoryBudget: 3000, memoryEntryLength: 600 }, [

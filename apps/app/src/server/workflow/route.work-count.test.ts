@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from 'bun:test';
+import { expect, it, onTestFinished } from 'bun:test';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { CompactionEntry } from '@earendil-works/pi-durable';
@@ -12,16 +12,10 @@ import type { CountedApplication } from '~/server/work-count.fixture';
 
 const PageSchema = z.object({ before: z.string() });
 
-const cleanups: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const close of cleanups.splice(0).reverse()) await close();
-});
-
 const openTwoLengths = async () => {
   const counted = await openCountedApplication({ config: loadConfig() });
 
-  cleanups.push(counted.close);
+  onTestFinished(counted.close);
 
   const [shorter, longer] = await seedChats(counted, 2);
 
@@ -74,7 +68,7 @@ it('reads one more page for Show earlier, not the whole history', async () => {
 it('reads as much for the eighth page back as for the first', async () => {
   const counted = await openCountedApplication({ config: loadConfig() });
 
-  cleanups.push(counted.close);
+  onTestFinished(counted.close);
 
   const [key] = await seedChats(counted, 1);
 

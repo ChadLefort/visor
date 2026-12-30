@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -6,16 +6,10 @@ import { dirname, join } from 'node:path';
 import { loadCouncilCatalog } from './catalog';
 import { CO_REVIEW } from './co-review.fixture';
 
-const cleanup: string[] = [];
-
-afterEach(async () => {
-  for (const directory of cleanup.splice(0)) await rm(directory, { recursive: true, force: true });
-});
-
 const directories = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-councils-'));
 
-  cleanup.push(root);
+  onTestFinished(() => rm(root, { recursive: true, force: true }));
 
   return {
     root,

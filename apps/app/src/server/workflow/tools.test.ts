@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 import { chmod, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -24,21 +24,14 @@ import type { ManagedCli } from '~/server/workspaces/managed-cli';
 import { ItemDoc, requireItem } from './documents';
 import { createWorkspaceTools } from './tools';
 
-const cleanup: (() => Promise<void>)[] = [];
-
 const noVm = async () => undefined;
 const noCouncil = async () => undefined;
-
-afterEach(async () => {
-  for (const close of cleanup.splice(0).reverse()) await close();
-});
 
 type Link = { kind: string; target: string; title?: string; remove?: boolean };
 
 const linked = async (calls: Link[]) => {
   const root = await mkdtemp(join(tmpdir(), 'pi-links-'));
 
-  cleanup.push(() => rm(root, { recursive: true, force: true }));
   await Bun.spawn(['git', 'init', '--quiet', root], { env: process.env }).exited;
 
   const { options, faux } = createFixtureModels();
@@ -60,7 +53,10 @@ const linked = async (calls: Link[]) => {
     modelOptions: options,
   });
 
-  cleanup.push(() => app.close());
+  onTestFinished(async () => {
+    await app.close();
+    await rm(root, { recursive: true, force: true });
+  });
   await seedProjects(app, [root]);
 
   const chat = await app.chats.createChat(
@@ -287,8 +283,6 @@ test('a ticket whose key links several projects starts in the first, and its age
   const vault = join(root, 'vault');
   const results: string[] = [];
 
-  cleanup.push(() => rm(root, { recursive: true, force: true }));
-
   for (const folder of [site, api, vault]) {
     await Bun.spawn(['git', 'init', '--quiet', folder], { env: process.env }).exited;
   }
@@ -307,7 +301,10 @@ test('a ticket whose key links several projects starts in the first, and its age
     modelOptions: options,
   });
 
-  cleanup.push(() => app.close());
+  onTestFinished(async () => {
+    await app.close();
+    await rm(root, { recursive: true, force: true });
+  });
 
   await app.projects.editProject({
     path: vault,
@@ -419,7 +416,6 @@ test.each([
   const executable = join(root, 'visor');
   const { options, faux } = createFixtureModels();
 
-  cleanup.push(() => rm(root, { recursive: true, force: true }));
   await writeFile(executable, '#!/bin/sh\nprintf "fixture restart: "\ncat\n', { mode: 0o755 });
   faux.setResponses([fauxAssistantMessage('Ready.')]);
 
@@ -433,7 +429,10 @@ test.each([
     modelOptions: options,
   });
 
-  cleanup.push(() => app.close());
+  onTestFinished(async () => {
+    await app.close();
+    await rm(root, { recursive: true, force: true });
+  });
   await app.jira.createTicket({ key: 'PROJ-1', summary: 'Recover a service.', description: '' });
 
   const id = await app.conversations.conversationId('PROJ-1');
@@ -483,10 +482,6 @@ test.each([
   let prepares = 0;
   const results: string[] = [];
 
-  cleanup.push(
-    () => rm(root, { recursive: true, force: true }),
-    () => rm(`${root}.worktrees`, { recursive: true, force: true }),
-  );
   await Bun.spawn(['git', 'init', '--quiet', root], { env: process.env }).exited;
 
   await Bun.write(join(root, 'package.json'), JSON.stringify({ name: 'site' }));
@@ -496,10 +491,6 @@ test.each([
 
   await Bun.write(executable, '#!/bin/sh\n');
   await chmod(executable, 0o755);
-  cleanup.push(async () => {
-    if (named === undefined) delete process.env.VISOR_CLI_PATH;
-    else process.env.VISOR_CLI_PATH = named;
-  });
   process.env.VISOR_CLI_PATH = executable;
 
   const cli: ManagedCli = {
@@ -578,7 +569,14 @@ test.each([
     managedCli: () => cli,
   });
 
-  cleanup.push(() => app.close());
+  onTestFinished(async () => {
+    await app.close();
+    await rm(root, { recursive: true, force: true });
+    await rm(`${root}.worktrees`, { recursive: true, force: true });
+
+    if (named === undefined) delete process.env.VISOR_CLI_PATH;
+    else process.env.VISOR_CLI_PATH = named;
+  });
   await seedProjects(app, [root]);
 
   const chat = await app.chats.createChat(

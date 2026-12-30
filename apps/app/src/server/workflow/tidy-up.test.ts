@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { TranscriptContext } from '@earendil-works/pi-ai';
@@ -12,11 +12,6 @@ import { BoardDoc, TodosDoc } from './documents';
 import { AgentsDoc } from './subagents/documents';
 
 const OWNER = { id: 'owner', username: 'owner', name: 'Owner' };
-const cleanup: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const close of cleanup.splice(0).reverse()) await close();
-});
 
 const tidyAgent = (results: string[]) => (transcript: TranscriptContext) => {
   const last = transcript.messages.findLast((message) => message.role !== 'system');
@@ -63,7 +58,7 @@ test('tidy_up clears done checklist items and finished subagents, and keeps the 
 
   const { app, close } = await openTemporaryApplication({ modelOptions: options });
 
-  cleanup.push(close);
+  onTestFinished(close);
 
   const { key } = await app.chats.createChat({ content: 'Hello.', mode: 'folder' }, OWNER);
   const id = (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets[key];

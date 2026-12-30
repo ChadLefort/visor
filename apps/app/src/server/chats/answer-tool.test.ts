@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { AssistantMessage } from '@earendil-works/pi-ai';
@@ -20,12 +20,6 @@ import type { ApplicationOptions } from '~/server/runtime/options';
 import { openTemporaryApplication } from '~/server/runtime/temporary-application.fixture';
 
 import { RemoteChatsDoc } from './remote-chats';
-
-const cleanup: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const close of cleanup.splice(0).reverse()) await close();
-});
 
 const ResultSchema = z.object({
   content: z.tuple([z.object({ text: z.string() })]),
@@ -50,8 +44,6 @@ const openAgent = async (replies: Reply[], vmVisors?: ApplicationOptions['vmViso
     ...(vmVisors ? { vmVisors } : {}),
   });
 
-  cleanup.push(close);
-
   const { client: made, token } = await app.mcpTokens.clients.create({
     name: 'Codex',
     tier: 'automation',
@@ -73,7 +65,10 @@ const openAgent = async (replies: Reply[], vmVisors?: ApplicationOptions['vmViso
       },
     }),
   );
-  cleanup.push(() => agent.close());
+  onTestFinished(async () => {
+    await agent.close();
+    await close();
+  });
 
   const call = async (name: string, input: Record<string, unknown>) => {
     const { content, isError = false } = ResultSchema.parse(

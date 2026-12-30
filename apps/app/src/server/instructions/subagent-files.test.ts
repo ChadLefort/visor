@@ -1,17 +1,9 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 import { lstat, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { checkSubagent, createSubagentFiles } from './subagent-files';
-
-const directories: string[] = [];
-
-afterEach(async () => {
-  await Promise.all(
-    directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
-  );
-});
 
 const agent = (description: string) => `---\ndescription: ${description}\n---\nHelp.`;
 
@@ -24,7 +16,7 @@ const fixture = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-subagent-files-'));
   const project = join(root, 'project');
 
-  directories.push(root);
+  onTestFinished(() => rm(root, { recursive: true, force: true }));
   await mkdir(project);
 
   const places = {

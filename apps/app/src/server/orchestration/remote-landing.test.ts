@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -18,18 +18,13 @@ import type { LandingDependencies } from './remote-landing';
 import { bundleReply } from './run-bundle';
 import type { RunLook } from './run-report';
 
-const cleanup: string[] = [];
-
-afterEach(async () => {
-  for (const directory of cleanup.splice(0)) await rm(directory, { recursive: true, force: true });
-});
 
 const repositories = async () => {
   const directory = await mkdtemp(join(tmpdir(), 'visor-landing-'));
   const run = join(directory, 'run');
   const home = join(directory, 'home');
 
-  cleanup.push(directory);
+  onTestFinished(() => rm(directory, { recursive: true, force: true }));
 
   for (const repository of [run, home]) {
     Bun.spawnSync(['mkdir', '-p', repository]);

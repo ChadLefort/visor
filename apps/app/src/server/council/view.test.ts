@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 import { mkdtemp, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -15,12 +15,6 @@ Object.assign(process.env, {
   GIT_AUTHOR_EMAIL: 'owner@example.com',
   GIT_COMMITTER_NAME: 'Owner',
   GIT_COMMITTER_EMAIL: 'owner@example.com',
-});
-
-const cleanup: string[] = [];
-
-afterEach(async () => {
-  for (const directory of cleanup.splice(0)) await rm(directory, { recursive: true, force: true });
 });
 
 const run = (change: Partial<StoredCouncilRun>): StoredCouncilRun => ({
@@ -66,7 +60,7 @@ test("a run whose coordinator faulted shows as failed, and its workers' worktree
   const root = await mkdtemp(join(tmpdir(), 'visor-council-faulted-'));
   const primary = join(root, 'repo');
 
-  cleanup.push(root);
+  onTestFinished(() => rm(root, { recursive: true, force: true }));
   Bun.spawnSync(['git', 'init', '--quiet', primary]);
   await writeFile(join(primary, 'a.txt'), 'one\n');
   Bun.spawnSync(['git', '-C', primary, 'add', '-A']);

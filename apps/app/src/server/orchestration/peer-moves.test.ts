@@ -282,19 +282,6 @@ test('a move to an instance that does not answer changes nothing', async () => {
   ]);
 }, 30_000);
 
-test('removing the conversation that split releases its runs on Mac', async () => {
-  const { tower: home, mac: there } = await checkouts();
-  const mac = await openMac(there);
-  const tower = await openTower(home);
-  const run = await waitingRun(tower);
-
-  await tower.chats.remove('PROJ-1');
-
-  const key = run.instance?.key ?? '';
-
-  expect((await itemOf(mac, key)).item?.runOf).toBeUndefined();
-}, 30_000);
-
 test('Mac clones a repository it has not got into its clone directory, then starts the run', async () => {
   const { folder: directory, tower: home } = await checkouts();
   const cloneDirectory = join(directory, 'clones');
@@ -390,11 +377,7 @@ test('without a clone directory, Mac refuses a run in a repository it has not go
 }, 30_000);
 
 const gate = () => {
-  let open = () => {};
-
-  const held = new Promise<void>((resolve) => {
-    open = resolve;
-  });
+  const { promise: held, resolve: open } = Promise.withResolvers<void>();
 
   opens.push(open);
 

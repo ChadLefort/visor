@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -12,18 +12,11 @@ import { createTargets } from './linked-targets';
 const TOWER = { url: 'https://visor-tower.example.test', name: 'Tower' };
 const STUDIO = { url: 'https://visor-studio.example.test', name: 'Studio' };
 const ATTIC = { url: 'https://visor-attic.example.test', name: 'Attic' };
-const directories: string[] = [];
-
-afterEach(async () => {
-  for (const directory of directories.splice(0)) {
-    await rm(directory, { recursive: true, force: true });
-  }
-});
 
 const checkout = async () => {
   const directory = await mkdtemp(join(tmpdir(), 'visor-targets-'));
 
-  directories.push(directory);
+  onTestFinished(() => rm(directory, { recursive: true, force: true }));
   Bun.spawnSync(['git', 'init', '-q', directory]);
   Bun.spawnSync([
     'git',

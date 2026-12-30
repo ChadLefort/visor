@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from 'bun:test';
+import { expect, it, onTestFinished } from 'bun:test';
 import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -8,18 +8,10 @@ import { fauxProvider } from '@earendil-works/pi-ai/providers/faux';
 
 import { loadAgentCatalog, parseAgentDefinition, resolveAgentModel } from './agent-catalog';
 
-const directories: string[] = [];
-
-afterEach(async () => {
-  for (const directory of directories.splice(0)) {
-    await rm(directory, { recursive: true, force: true });
-  }
-});
-
 const temporary = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-agent-catalog-'));
 
-  directories.push(root);
+  onTestFinished(() => rm(root, { recursive: true, force: true }));
 
   return root;
 };

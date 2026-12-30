@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -12,12 +12,6 @@ import { loadConfig } from '~/server/runtime/config.fixture';
 
 import { BoardDoc, requireItem, WorkspaceDoc } from './documents';
 import type { StoredItem } from './documents';
-
-const cleanup: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const close of cleanup.splice(0).reverse()) await close();
-});
 
 type Transcript = { messages: { role: string; content: unknown; toolName?: string }[] };
 
@@ -66,7 +60,7 @@ const openApp = async (args: Parameters<typeof fauxToolCall>[1]) => {
 
   const app = await openFixtureApplication({ config, modelOptions: options });
 
-  cleanup.push(async () => {
+  onTestFinished(async () => {
     await app.close();
     await rm(root, { recursive: true, force: true });
   });

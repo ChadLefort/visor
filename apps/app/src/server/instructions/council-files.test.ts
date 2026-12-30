@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 import {
   lstat,
   mkdir,
@@ -19,14 +19,6 @@ import { CO_REVIEW } from '~/server/council/co-review.fixture';
 
 import { checkCouncil, createCouncilFiles } from './council-files';
 
-const directories: string[] = [];
-
-afterEach(async () => {
-  await Promise.all(
-    directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
-  );
-});
-
 const council = (description: string) =>
   `---\ndescription: ${description}\nbestOfN:\n  workers:\n    - model: anthropic/opus\n      count: 2\n---\n\nReview $@\n`;
 
@@ -39,7 +31,7 @@ const fixture = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-council-files-'));
   const project = join(root, 'project');
 
-  directories.push(root);
+  onTestFinished(() => rm(root, { recursive: true, force: true }));
   await mkdir(project);
 
   const places = {

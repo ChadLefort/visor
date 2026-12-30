@@ -1,4 +1,4 @@
-import { afterEach, expect, mock, test } from 'bun:test';
+import { expect, mock, onTestFinished, test } from 'bun:test';
 import { mkdtemp, rm, utimes } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -28,11 +28,6 @@ import type { ChatTurn } from './turn';
 const OWNER = { id: 'owner', username: 'owner', name: 'Owner' };
 const DAY = 86_400_000;
 const NOW = Date.parse('2026-06-01T12:00:00Z');
-const cleanup: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const close of cleanup.splice(0).reverse()) await close();
-});
 
 const captureLogs = async () => {
   const logging = getConfig();
@@ -46,7 +41,7 @@ const captureLogs = async () => {
     ],
     reset: true,
   });
-  cleanup.push(async () => {
+  onTestFinished(async () => {
     if (logging) await configure({ ...logging, reset: true });
   });
 
@@ -56,7 +51,7 @@ const captureLogs = async () => {
 const openApp = async () => {
   const { app, close } = await openTemporaryApplication();
 
-  cleanup.push(close);
+  onTestFinished(close);
 
   return app;
 };
@@ -169,7 +164,7 @@ test('a chat waiting on an answer, or with uncommitted work, stays; 0 keeps ever
   const asking = await chat(app, 5);
   const { path: worktree } = await makeRepo();
 
-  cleanup.push(removeRepos);
+  onTestFinished(removeRepos);
   await writeIn(worktree, 'notes.md', 'Draft.\n');
 
   const inWorktree = await chat(app, 60, { sourceRepo: '/projects/site', workspace: worktree });
@@ -224,7 +219,7 @@ test("a chat stays while Git can't read its worktree, and goes once the worktree
   const app = await openApp();
   const directory = await mkdtemp(join(tmpdir(), 'visor-prune-unreadable-'));
 
-  cleanup.push(() => rm(directory, { recursive: true, force: true }));
+  onTestFinished(() => rm(directory, { recursive: true, force: true }));
 
   const project = { sourceRepo: '/projects/site' };
   const unreadable = await chat(app, 60, { ...project, workspace: directory });
@@ -422,7 +417,7 @@ test('a Visor in a VM leaves cleanup to the computer that made it', async () => 
   expect(await pruner(await openApp())).toBeDefined();
 
   process.env.VISOR_VM_FOLDER = '/work/shop';
-  cleanup.push(async () => {
+  onTestFinished(async () => {
     delete process.env.VISOR_VM_FOLDER;
   });
 
@@ -462,7 +457,7 @@ test("the app's hourly pass closes a pruned chat's browser pane too", async () =
 
   const app = await open();
 
-  cleanup.push(async () => {
+  onTestFinished(async () => {
     await app.close();
     await rm(root, { recursive: true, force: true });
   });
@@ -483,7 +478,7 @@ test('pruning never runs a clean filter configured in the worktree', async () =>
   const marker = join(root, 'prune-filter-ran');
   const later = new Date(Date.now() + 60_000);
 
-  cleanup.push(removeRepos);
+  onTestFinished(removeRepos);
   gitAt(worktree, 'config', 'filter.a=b.clean', `touch '${marker}' && cat`);
   await utimes(join(worktree, 'a.txt'), later, later);
 

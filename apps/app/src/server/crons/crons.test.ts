@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, onTestFinished, test } from 'bun:test';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -28,11 +28,6 @@ import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
-const cleanup: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const close of cleanup.splice(0).reverse()) await close();
-});
 
 const openCronApp = async ({ settings }: { settings?: Partial<Config> } = {}) => {
   const { options } = createFixtureModels();
@@ -44,7 +39,7 @@ const openCronApp = async ({ settings }: { settings?: Partial<Config> } = {}) =>
     now: () => Date.now() + clock.offset,
   });
 
-  cleanup.push(close);
+  onTestFinished(close);
 
   return { app, clock, root };
 };
@@ -196,8 +191,6 @@ describe('cron schedule', () => {
       const open = () =>
         openFixtureApplication({ config, modelOptions: createFixtureModels().options });
 
-      cleanup.push(() => rm(root, { recursive: true, force: true }));
-
       const first = await open();
       const cron = await first.crons.createCron(dueSoon({ offset: 0 }));
 
@@ -214,7 +207,10 @@ describe('cron schedule', () => {
 
       const second = await open();
 
-      cleanup.push(() => second.close());
+      onTestFinished(async () => {
+        await second.close();
+        await rm(root, { recursive: true, force: true });
+      });
 
       const revived = await eventually(async () => {
         const task = await taskOf(second);
@@ -865,7 +861,7 @@ const openToolApp = async (steps: Step[], projectStep?: Step) => {
     modelOptions: options,
   });
 
-  cleanup.push(async () => {
+  onTestFinished(async () => {
     await app.close();
     await rm(root, { recursive: true, force: true });
   });

@@ -42,6 +42,8 @@ const starting = (home: string, overrides: Partial<StartupBackups> = {}): Startu
   };
 };
 
+const at = (minute: number) => () => new Date(2026, 10, 20, 9, minute, 0);
+
 const minutesFrom = (minutes: number) =>
   new Date(new Date(2026, 10, 20, 9, 0, 0).getTime() + minutes * 60_000).toISOString();
 
@@ -218,9 +220,7 @@ test('a new known build backs up first and keeps only the newest automatic backu
 
   for (const build of ['0.2.0 (bbbbbbb)', 'ccccccccc']) {
     minute += 1;
-    await backUpAtStart(
-      starting(home.path, { build, now: () => new Date(2026, 10, 20, 9, minute, 0) }),
-    );
+    await backUpAtStart(starting(home.path, { build, now: at(minute) }));
   }
 
   expect((await readBackups(home.path)).map(({ made, build }) => [made, build])).toEqual([
@@ -329,9 +329,7 @@ test('a pending Pi Durable upgrade backs up as upgrade even with beforeUpdates o
 
   for (const build of ['0.2.0 (bbbbbbb)', '0.3.0 (ccccccc)']) {
     minute += 1;
-    await backUpAtStart(
-      starting(home.path, { build, now: () => new Date(2026, 10, 20, 9, minute, 0) }),
-    );
+    await backUpAtStart(starting(home.path, { build, now: at(minute) }));
   }
 
   expect((await readBackups(home.path)).map(({ made, build }) => [made, build])).toEqual([
@@ -453,7 +451,7 @@ test('a cleanly closed WAL database triggers the pinned upgrade backup', async (
   await rm(`${path}-shm`, { force: true });
 
   await writeSettings(home.path, { beforeUpdates: false, keep: 3 });
-  await backUpAtStart(starting(home.path, { build: '0.2.0 (bbbbbbb)' }));
+  await backUpAtStart(starting(home.path));
 
   expect((await readBackups(home.path)).map(({ made }) => made)).toEqual(['upgrade']);
 });
@@ -464,12 +462,7 @@ test('repeated failed starts on the same build do not accumulate duplicate pinne
   await withDatabase(home.path, CURRENT_SQLITE_SCHEMA_VERSION - 1);
   await writeSettings(home.path, { beforeUpdates: true, keep: 3 });
 
-  await backUpAtStart(
-    starting(home.path, {
-      build: '0.2.0 (bbbbbbb)',
-      now: () => new Date(2026, 10, 20, 9, 0, 0),
-    }),
-  );
+  await backUpAtStart(starting(home.path, { now: at(0) }));
 
   const [first] = await backupNames(home.path);
 
@@ -479,32 +472,17 @@ test('repeated failed starts on the same build do not accumulate duplicate pinne
     build: '0.2.0 (bbbbbbb)',
   });
 
-  await backUpAtStart(
-    starting(home.path, {
-      build: '0.2.0 (bbbbbbb)',
-      now: () => new Date(2026, 10, 20, 9, 1, 0),
-    }),
-  );
+  await backUpAtStart(starting(home.path, { now: at(1) }));
   expect(await backupNames(home.path)).toEqual([first]);
 
   await clearPinnedUpgrade(home.path);
-  await backUpAtStart(
-    starting(home.path, {
-      build: '0.2.0 (bbbbbbb)',
-      now: () => new Date(2026, 10, 20, 9, 2, 0),
-    }),
-  );
+  await backUpAtStart(starting(home.path, { now: at(2) }));
   expect(await backupNames(home.path)).toHaveLength(2);
 
   const second = (await backupNames(home.path))[1] ?? '';
 
   await deleteBackup(home.path, second);
-  await backUpAtStart(
-    starting(home.path, {
-      build: '0.2.0 (bbbbbbb)',
-      now: () => new Date(2026, 10, 20, 9, 3, 0),
-    }),
-  );
+  await backUpAtStart(starting(home.path, { now: at(3) }));
   expect(await backupNames(home.path)).toHaveLength(2);
 });
 
@@ -524,7 +502,7 @@ test('newestCompatibleUpgradeBackup skips pins from newer storage formats', asyn
   await withDatabase(home.path, CURRENT_SQLITE_SCHEMA_VERSION);
 
   const compatible = await createBackup(
-    { ...pretendPlace(home.path), now: () => new Date(2026, 10, 20, 9, 0, 0) },
+    { ...pretendPlace(home.path), now: at(0) },
     'upgrade',
     '0.2.0 (bbbbbbb)',
   );
@@ -545,7 +523,7 @@ test('records missedUpgradeBackup when startup fails before inspecting', async (
   await chmod(partial, 0o500);
 
   try {
-    await backUpAtStart(starting(home.path, { build: '0.2.0 (bbbbbbb)' }));
+    await backUpAtStart(starting(home.path));
   } finally {
     await chmod(partial, 0o700);
   }
@@ -562,23 +540,14 @@ test('pruning moves doomed update backups aside before finishPrune deletes them,
   await withProfile(home.path);
   await writeSettings(home.path, { beforeUpdates: true, keep: 1 });
 
-  await createBackup(
-    { ...pretendPlace(home.path), now: () => new Date(2026, 10, 20, 9, 0, 0) },
-    'update',
-    '0.1.0 (aaaaaaa)',
-  );
+  await createBackup({ ...pretendPlace(home.path), now: at(0) }, 'update', '0.1.0 (aaaaaaa)');
 
   await writeState(home.path, { build: '0.1.0 (aaaaaaa)' });
 
   const backupFolders = async () =>
     (await readdir(backupsDirectory(home.path))).filter((entry) => !entry.endsWith('.json'));
 
-  const second = await backUpAtStart(
-    starting(home.path, {
-      build: '0.2.0 (bbbbbbb)',
-      now: () => new Date(2026, 10, 20, 9, 1, 0),
-    }),
-  );
+  const second = await backUpAtStart(starting(home.path, { now: at(1) }));
 
   expect((await readBackups(home.path)).map(({ build }) => build)).toEqual(['0.2.0 (bbbbbbb)']);
   expect(second.finishPrune).toBeFunction();
@@ -590,7 +559,7 @@ test('pruning moves doomed update backups aside before finishPrune deletes them,
   await backUpAtStart(
     starting(home.path, {
       build: '0.3.0 (ccccccc)',
-      now: () => new Date(2026, 10, 20, 9, 2, 0),
+      now: at(2),
     }),
   );
 
@@ -600,7 +569,7 @@ test('pruning moves doomed update backups aside before finishPrune deletes them,
   const settled = await backUpAtStart(
     starting(home.path, {
       build: '0.3.0 (ccccccc)',
-      now: () => new Date(2026, 10, 20, 9, 3, 0),
+      now: at(3),
     }),
   );
 

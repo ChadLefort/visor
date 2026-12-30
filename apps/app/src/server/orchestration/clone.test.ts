@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 import { mkdir, mkdtemp, readdir, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -7,12 +7,6 @@ import { gitAt } from '~/server/git/repo.fixture';
 
 import { createCloner, repositoryAddress } from './clone';
 import type { CloneRepository } from './clone';
-
-const cleanup: string[] = [];
-
-afterEach(async () => {
-  for (const directory of cleanup.splice(0)) await rm(directory, { recursive: true, force: true });
-});
 
 test('only a host and a path of plain parts make an address Visor clones', () => {
   expect(repositoryAddress('github.com/acme/site')).toEqual({
@@ -49,7 +43,7 @@ const localHost = async (origin: string) => {
   const source = join(directory, 'source');
   const bare = join(directory, 'bare.git');
 
-  cleanup.push(directory);
+  onTestFinished(() => rm(directory, { recursive: true, force: true }));
   Bun.spawnSync(['mkdir', '-p', source, join(directory, 'clones')]);
   gitAt(source, 'init', '-q', '-b', 'main');
   gitAt(source, 'commit', '-q', '--allow-empty', '-m', 'Start');

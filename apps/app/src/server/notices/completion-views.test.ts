@@ -71,6 +71,7 @@ const open = async (models = createFixtureModels()) => {
       return app;
     },
     settle,
+    chat: (content: string) => app.chats.createChat({ content, mode: 'folder' }, FIXTURE_OWNER),
     restart: async () => {
       await app.close();
       app = await openFixtureApplication({ config, modelOptions: createFixtureModels().options });
@@ -116,12 +117,7 @@ const open = async (models = createFixtureModels()) => {
 
 test('finished chat stays in Needs you until viewed, persists, and each later answer is unseen again', async () => {
   const fixture = await open();
-
-  const chat = await fixture.app.chats.createChat(
-    { content: 'Say hello.', mode: 'folder' },
-    FIXTURE_OWNER,
-  );
-
+  const chat = await fixture.chat('Say hello.');
   const finished = await fixture.settle(chat.key);
   const view = { key: chat.key, completion: finished.completion.id };
 
@@ -172,12 +168,7 @@ test('finished chat stays in Needs you until viewed, persists, and each later an
 
 test("a conversation's own snapshot says its answer is unseen until viewed, and a second view stores nothing", async () => {
   const fixture = await open();
-
-  const chat = await fixture.app.chats.createChat(
-    { content: 'Say hello.', mode: 'folder' },
-    FIXTURE_OWNER,
-  );
-
+  const chat = await fixture.chat('Say hello.');
   const finished = await fixture.settle(chat.key);
   const view = { key: chat.key, completion: finished.completion.id };
 
@@ -196,12 +187,7 @@ test("a conversation's own snapshot says its answer is unseen until viewed, and 
 
 test('completed tickets retain presentation separately; blocked and approval cannot be dismissed by viewing', async () => {
   const fixture = await open();
-
-  const chat = await fixture.app.chats.createChat(
-    { content: 'A report.', mode: 'folder' },
-    FIXTURE_OWNER,
-  );
-
+  const chat = await fixture.chat('A report.');
   const finished = await fixture.settle(chat.key);
 
   await fixture.status(finished, 'completed', 'coding');
@@ -246,10 +232,7 @@ test('a tool round is not a finished response while the primary continues workin
 
   cleanup.push(async () => answer.resolve());
 
-  const chat = await fixture.app.chats.createChat(
-    { content: 'Check something.', mode: 'folder' },
-    FIXTURE_OWNER,
-  );
+  const chat = await fixture.chat('Check something.');
 
   await asked.promise;
 
@@ -264,12 +247,7 @@ test('a tool round is not a finished response while the primary continues workin
 
 test('snooze persists on the owner, leaves workflow and unseen state alone, and can be removed or expire', async () => {
   const fixture = await open();
-
-  const chat = await fixture.app.chats.createChat(
-    { content: 'A snoozed answer.', mode: 'folder' },
-    FIXTURE_OWNER,
-  );
-
+  const chat = await fixture.chat('A snoozed answer.');
   const finished = await fixture.settle(chat.key);
 
   const answer = await snoozeConversation(fixture.app.context, {
@@ -316,12 +294,7 @@ test('snooze persists on the owner, leaves workflow and unseen state alone, and 
 
 test('new attention permanently breaks snooze, but the owner can snooze current attention', async () => {
   const fixture = await open();
-
-  const chat = await fixture.app.chats.createChat(
-    { content: 'Later please.', mode: 'folder' },
-    FIXTURE_OWNER,
-  );
-
+  const chat = await fixture.chat('Later please.');
   const finished = await fixture.settle(chat.key);
 
   for (const status of ['blocked', 'approval'] as const) {
@@ -345,11 +318,7 @@ test('new attention permanently breaks snooze, but the owner can snooze current 
 test('snooze validates times and never mutates a conversation owned by another instance', async () => {
   const owner = await open();
   const other = await open();
-
-  const chat = await other.app.chats.createChat(
-    { content: 'Remote work.', mode: 'folder' },
-    FIXTURE_OWNER,
-  );
+  const chat = await other.chat('Remote work.');
 
   await other.settle(chat.key);
   await expect(
@@ -371,12 +340,7 @@ test('snooze validates times and never mutates a conversation owned by another i
 test('view requests cannot acknowledge another instance conversation', async () => {
   const owner = await open();
   const other = await open();
-
-  const chat = await other.app.chats.createChat(
-    { content: 'Owned elsewhere.', mode: 'folder' },
-    FIXTURE_OWNER,
-  );
-
+  const chat = await other.chat('Owned elsewhere.');
   const finished = await other.settle(chat.key);
 
   await expect(
@@ -398,11 +362,7 @@ test('a response the provider refused shows its error until a later answer succe
   ]);
 
   const fixture = await open(models);
-
-  const chat = await fixture.app.chats.createChat(
-    { content: 'Look at this.', mode: 'folder' },
-    FIXTURE_OWNER,
-  );
+  const chat = await fixture.chat('Look at this.');
 
   await settleChat(fixture.app, chat.key);
   expect(
@@ -438,12 +398,7 @@ test('a chat that ends asking the owner needs them until they answer, not until 
   ]);
 
   const fixture = await open(models);
-
-  const chat = await fixture.app.chats.createChat(
-    { content: 'Push it?', mode: 'folder' },
-    FIXTURE_OWNER,
-  );
-
+  const chat = await fixture.chat('Push it?');
   const asked = await fixture.settle(chat.key);
 
   expect(asked.question).toBe('Force push now?');

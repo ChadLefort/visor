@@ -1,4 +1,4 @@
-import { afterEach, expect, mock, test } from 'bun:test';
+import { expect, mock, onTestFinished, test } from 'bun:test';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
@@ -22,7 +22,6 @@ import { createCronTask } from './task';
 import type { StartCronChat } from './task';
 import { createCronToolsExtension } from './tools';
 
-const cleanup: (() => Promise<void>)[] = [];
 const context = BACKGROUND_CONTEXT;
 const owner = { id: 'owner', username: 'owner', name: 'Owner' };
 
@@ -33,10 +32,6 @@ const draft: CronInput = {
   timeZone: 'UTC',
   enabled: false,
 };
-
-afterEach(async () => {
-  for (const close of cleanup.splice(0).reverse()) await close();
-});
 
 const apiFor = (sandboxed: boolean, child = false) =>
   ({
@@ -76,7 +71,7 @@ const fixture = async (
 
   const root = await harness.root(context);
 
-  cleanup.push(() => harness.close(context));
+  onTestFinished(() => harness.close(context));
 
   const actions = createCronActions({
     requireModelForVm: (model) =>

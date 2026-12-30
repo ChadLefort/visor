@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from 'bun:test';
+import { expect, it, onTestFinished } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -17,19 +17,12 @@ import type { StartCronChat } from './task';
 
 const HOUR = 60 * 60_000;
 const context = BACKGROUND_CONTEXT;
-const cleanup: (() => Promise<unknown>)[] = [];
-
-afterEach(async () => {
-  for (const close of cleanup.splice(0).reverse()) await close();
-});
 
 it('drops the chat of a run that was cut off once the run is missed', async () => {
   const profile = await mkdtemp(join(tmpdir(), 'visor-cron-task-'));
   const started: string[] = [];
   const dropped: string[] = [];
   let ahead = 0;
-
-  cleanup.push(() => rm(profile, { recursive: true, force: true }));
 
   const now = () => Date.now() + ahead;
 
@@ -100,7 +93,10 @@ it('drops the chat of a run that was cut off once the run is missed', async () =
 
   const second = await open();
 
-  cleanup.push(() => second.harness.close(context));
+  onTestFinished(async () => {
+    await second.harness.close(context);
+    await rm(profile, { recursive: true, force: true });
+  });
 
   second.harness.resume();
 

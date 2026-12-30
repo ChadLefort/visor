@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 import { chmod, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -21,12 +21,6 @@ import { WorkspaceDoc } from '~/server/workflow/documents';
 import { createTicketRoutes } from '~/server/workflow/route';
 import { managedCli } from '~/server/workspaces/managed-cli';
 
-const cleanups: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const close of cleanups.splice(0).reverse()) await close();
-});
-
 const phoneFixture = async () => {
   const directory = await mkdtemp(join(tmpdir(), 'pi-phone-route-'));
   const executable = join(directory, 'cli');
@@ -48,7 +42,7 @@ const phoneFixture = async () => {
 
   const api = createApiHandler(app, config, owner.auth);
 
-  cleanups.push(async () => {
+  onTestFinished(async () => {
     await api.close();
     await app.close();
     await owner.close();
@@ -208,7 +202,7 @@ test('mentions the server reads from typed text keep their intent through the re
     modelOptions: createFixtureModels().options,
   });
 
-  cleanups.push(() => app.close());
+  onTestFinished(() => app.close());
 
   const chat = await app.chats.createChat({ content: 'Hello', mode: 'folder' });
 

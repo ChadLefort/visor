@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -14,14 +14,6 @@ import {
   createProjectInstructionsExtension,
 } from './project-instructions';
 
-const directories: string[] = [];
-
-afterEach(async () => {
-  await Promise.all(
-    directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
-  );
-});
-
 const write = async (path: string, text: string) => {
   await mkdir(join(path, '..'), { recursive: true });
   await writeFile(path, text);
@@ -33,7 +25,7 @@ const fixture = async () => {
   const repo = join(home, 'dev', 'site');
   const worktree = join(home, 'dev', 'site.worktrees', 'fix');
 
-  directories.push(home);
+  onTestFinished(() => rm(home, { recursive: true, force: true }));
   await mkdir(join(repo, '.git'), { recursive: true });
   await write(join(worktree, '.git'), 'gitdir: elsewhere\n');
   await mkdir(profile, { recursive: true });

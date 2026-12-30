@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 import { mkdir, mkdtemp, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -10,18 +10,10 @@ import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
 import { createConfinement } from '~/server/files/confinement';
 import { createSandboxedCodingTools } from '~/server/sandbox/tools';
 
-const directories: string[] = [];
-
-afterEach(async () => {
-  await Promise.all(
-    directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
-  );
-});
-
 test('the executing environment confines normalized tool paths and resolved links, retaining scratch access', async () => {
   const root = await mkdtemp(join(tmpdir(), 'pi-worktree-files-'));
 
-  directories.push(root);
+  onTestFinished(() => rm(root, { recursive: true, force: true }));
 
   const workspace = join(root, 'workspace');
 
@@ -55,7 +47,7 @@ test('the executing environment confines normalized tool paths and resolved link
 test('a mention copied into a path reaches the file it names, and a real @ name stays', async () => {
   const workspace = await mkdtemp(join(tmpdir(), 'pi-mentioned-files-'));
 
-  directories.push(workspace);
+  onTestFinished(() => rm(workspace, { recursive: true, force: true }));
 
   for (const path of ['src/a.ts', 'types/a.ts', '@types/a.ts']) {
     await Bun.write(join(workspace, path), path);

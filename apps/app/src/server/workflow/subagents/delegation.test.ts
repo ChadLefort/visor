@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -41,12 +41,6 @@ type Transcript = {
   }[];
 };
 
-const cleanup: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const close of cleanup.splice(0).reverse()) await close();
-});
-
 const textOf = (message: Transcript['messages'][number] | undefined) => {
   const content = message?.content;
 
@@ -70,11 +64,7 @@ const call = (name: string, input: Parameters<typeof fauxToolCall>[1]) =>
   fauxAssistantMessage(fauxToolCall(name, input), { stopReason: 'toolUse' });
 
 const gate = () => {
-  let open = () => {};
-
-  const opened = new Promise<void>((resolve) => {
-    open = resolve;
-  });
+  const { promise: opened, resolve: open } = Promise.withResolvers<void>();
 
   const reviewer = (signal?: AbortSignal) =>
     new Promise<ReturnType<typeof reply>>((resolve, reject) => {
@@ -82,7 +72,7 @@ const gate = () => {
       void opened.then(() => resolve(reply('Looks good to me.')));
     });
 
-  return { open: () => open(), reviewer };
+  return { open, reviewer };
 };
 
 const isReviewer = (transcript: Transcript) =>
@@ -109,7 +99,7 @@ const openApp = async (route: Route) => {
   const open = () => openFixtureApplication({ config, modelOptions: options });
   let app: Application = await open();
 
-  cleanup.push(async () => {
+  onTestFinished(async () => {
     await app.close();
     await rm(root, { recursive: true, force: true });
   });
@@ -610,7 +600,7 @@ const openDelegationApp = async () => {
     modelOptions: options,
   });
 
-  cleanup.push(async () => {
+  onTestFinished(async () => {
     await app.close();
     await rm(root, { recursive: true, force: true });
   });
@@ -1515,8 +1505,6 @@ test('resuming a subagent refreshes cwd, workplace, and permission while keeping
   const childInstructionsSeen: string[] = [];
   let scoutId = '';
 
-  cleanup.push(() => rm(worktree, { recursive: true, force: true }));
-
   const { app, root } = await openApp((transcript) => {
     const first = said(transcript.messages.find((message) => message.role === 'user'));
     const last = transcript.messages.findLast((message) => message.role !== 'system');
@@ -1564,6 +1552,8 @@ test('resuming a subagent refreshes cwd, workplace, and permission while keeping
 
     return reply('Unexpected.');
   });
+
+  onTestFinished(() => rm(worktree, { recursive: true, force: true }));
 
   await mkdir(join(root, '.git'));
   await mkdir(join(worktree, '.git'));

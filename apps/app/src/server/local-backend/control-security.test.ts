@@ -1,21 +1,10 @@
 import { afterEach, expect, it } from 'bun:test';
-import {
-  chmod,
-  lstat,
-  mkdir,
-  mkdtemp,
-  readdir,
-  readFile,
-  realpath,
-  rename,
-  rm,
-  writeFile,
-} from 'node:fs/promises';
+import { chmod, lstat, mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { connectBackend, startBackendControl } from './control';
 import { safeStat } from './control-files';
-import { fixtureServices } from './control.fixture';
+import { fixtureServices, temporaryBackend, writeDescriptor } from './control.fixture';
 
 const cleanup: (() => Promise<void>)[] = [];
 
@@ -26,29 +15,21 @@ afterEach(async () => {
 });
 
 const fixture = async () => {
-  const root = await realpath(await mkdtemp('/tmp/pbs-'));
-  const database = join(root, 'state.sqlite');
-  const runtime = join(root, 'runtime');
-  const descriptor = join(runtime, 'backend.json');
+  const backend = await temporaryBackend();
+  const { root, database, origin } = backend;
   const expiresAt = Date.now() + 30_000;
-  const http = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => new Response('fixture') });
-
-  cleanup.push(async () => {
-    await http.stop(true);
-    await rm(root, { recursive: true, force: true });
-  });
 
   const input = {
     ...fixtureServices,
     root,
     database,
-    origin: `http://127.0.0.1:${http.port}`,
+    origin,
     assertOwner: async () => {},
     issueClaim: async () => ({ claim: 'fixture-only', expiresAt }),
     shutdown: async () => {},
   };
 
-  return { root, database, runtime, descriptor, expiresAt, input };
+  return { ...backend, expiresAt, input };
 };
 
 it('refuses foreign UIDs and insecure root/runtime directories', async () => {
@@ -219,18 +200,8 @@ it('cleans up an unpublished endpoint if ownership is lost before publication', 
 it('never removes a stale descriptor when exclusive ownership is denied', async () => {
   const f = await fixture();
 
-  await mkdir(f.runtime, { mode: 0o700 });
+  const text = await writeDescriptor(f);
 
-  const text = JSON.stringify({
-    version: 1,
-    instanceId: 'a'.repeat(64),
-    token: 'b'.repeat(64),
-    pid: process.pid,
-    database: f.database,
-    origin: f.input.origin,
-  });
-
-  await writeFile(f.descriptor, text, { mode: 0o600 });
   await expect(
     startBackendControl({
       ...f.input,
@@ -276,18 +247,7 @@ it('rejects a challenge mismatch or denial from an otherwise matching endpoint',
 
   cleanup.push(() => server.stop(true));
   await chmod(socket, 0o600);
-  await writeFile(
-    f.descriptor,
-    JSON.stringify({
-      version: 1,
-      instanceId,
-      token: 'b'.repeat(64),
-      pid: process.pid,
-      database: f.database,
-      origin: f.input.origin,
-    }),
-    { mode: 0o600 },
-  );
+  await writeDescriptor(f, instanceId);
   await expect(connectBackend(f)).rejects.toThrow('identity');
   denied = true;
   await expect(connectBackend(f)).rejects.toThrow('denied');

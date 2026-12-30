@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 
 import { BACKGROUND_CONTEXT as CONTEXT } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
@@ -23,12 +23,6 @@ import type { Conversation } from '@earendil-works/pi-durable';
 import { bool, obj, opt } from '@earendil-works/pi-schema';
 
 import { BLOCK_LIMIT, repeatedBlocksHook, startsTurn } from './repeated-blocks';
-
-const harnesses: Harness[] = [];
-
-afterEach(async () => {
-  for (const harness of harnesses.splice(0)) await harness.close(CONTEXT);
-});
 
 const poke = defineTool({
   name: 'poke',
@@ -65,7 +59,7 @@ const open = async (script: (ReturnType<typeof call> | undefined)[]) => {
 
   const harness = await Harness.open(new MemoryStorage(), { models, registry }, CONTEXT);
 
-  harnesses.push(harness);
+  onTestFinished(() => harness.close(CONTEXT));
 
   const root = await harness.root(CONTEXT, {
     agent: { model: { provider: 'fixture', modelId: 'fixture' } },

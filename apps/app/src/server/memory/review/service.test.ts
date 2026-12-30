@@ -1,7 +1,7 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
@@ -20,11 +20,6 @@ import { createMemoryReviewService } from './service';
 import { createMemoryReviewTask } from './task';
 
 const context = BACKGROUND_CONTEXT;
-const cleanup: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const close of cleanup.splice(0).reverse()) await close();
-});
 
 const owner = { id: 'owner', username: 'owner', name: 'Owner' };
 const model = { provider: 'fixture', modelId: 'fixture-model', thinkingLevel: 'off' } as const;
@@ -72,15 +67,20 @@ const open = async (database: string, options: { signedIn?: boolean; badModel?: 
 const directory = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-memory-review-'));
 
-  cleanup.push(() => rm(root, { recursive: true, force: true }));
-
   return join(root, 'state.sqlite');
 };
 
-const opened = async (options?: Parameters<typeof open>[1]) => {
-  const app = await open(await directory(), options);
+const closeAfter = (app: Awaited<ReturnType<typeof open>>, database: string) =>
+  onTestFinished(async () => {
+    await app.close();
+    await rm(dirname(database), { recursive: true, force: true });
+  });
 
-  cleanup.push(app.close);
+const opened = async (options?: Parameters<typeof open>[1]) => {
+  const database = await directory();
+  const app = await open(database, options);
+
+  closeAfter(app, database);
 
   return app;
 };
@@ -198,7 +198,7 @@ for (const [when, cut] of [
 
     const second = await open(database);
 
-    cleanup.push(second.close);
+    closeAfter(second, database);
     await reviveCutOffTasks(second.harness, second.service.revive);
     second.harness.resume();
 
@@ -227,7 +227,7 @@ test('a restart leaves a review that’s still going running', async () => {
 
   const second = await open(database);
 
-  cleanup.push(second.close);
+  closeAfter(second, database);
   await second.service.revive();
 
   expect((await second.review())?.running).toBe(1);

@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 import { chmod, lstat, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -10,18 +10,10 @@ import { InstructionsChangeSchema } from '@visor/shared/agents/instructions';
 import { createInstructions, createInstructionsExtension } from './instructions';
 import type { Instructions } from './instructions';
 
-const directories: string[] = [];
-
-afterEach(async () => {
-  await Promise.all(
-    directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
-  );
-});
-
 const directory = async () => {
   const path = await mkdtemp(join(tmpdir(), 'visor-instructions-'));
 
-  directories.push(path);
+  onTestFinished(() => rm(path, { recursive: true, force: true }));
 
   return path;
 };

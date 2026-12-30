@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -20,11 +20,6 @@ import { loadConfig } from '~/server/runtime/config.fixture';
 import { BoardDoc } from './documents';
 
 const OWNER = { id: 'owner', username: 'owner', name: 'Owner' };
-const cleanup: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const close of cleanup.splice(0).reverse()) await close();
-});
 
 const review = (id: string) =>
   `## Code review\n\n### 1. \`src/app.ts:1\`\n${commentIdLine(id)}\n\nWhy?`;
@@ -40,8 +35,6 @@ const openRepository = async () => {
   await writeFile(join(root, '.gitignore'), '.env\n');
   await writeFile(join(root, '.env'), 'SECRET=1\n');
 
-  cleanup.push(() => rm(root, { recursive: true, force: true }));
-
   const config = {
     ...loadConfig({}),
     jiraProjects: { PROJ: [root] },
@@ -50,6 +43,12 @@ const openRepository = async () => {
 
   return { root, config };
 };
+
+const closeAfter = (app: Application, root: string) =>
+  onTestFinished(async () => {
+    await app.close();
+    await rm(root, { recursive: true, force: true });
+  });
 
 const script = (calls: Call[]) => {
   const { options, faux } = createFixtureModels();
@@ -104,7 +103,7 @@ const chatting = async (calls: Call[], content = 'Have a look.') => {
     modelOptions: options,
   });
 
-  cleanup.push(() => app.close());
+  closeAfter(app, root);
   await seedProjects(app, [root]);
 
   const chat = await app.chats.createChat({ content, mode: 'folder', folder: root }, OWNER);
@@ -143,7 +142,7 @@ test('an unknown id is refused, and so is another conversation’s', async () =>
     modelOptions: options,
   });
 
-  cleanup.push(() => app.close());
+  closeAfter(app, root);
   await seedProjects(app, [root]);
 
   const other = await app.chats.createChat(
@@ -204,7 +203,7 @@ test('a comment takes the full path the other file tools use', async () => {
     modelOptions: options,
   });
 
-  cleanup.push(() => app.close());
+  closeAfter(app, root);
   await seedProjects(app, [root]);
 
   const chat = await app.chats.createChat(
@@ -253,7 +252,7 @@ test('a read-only stage lets comments through and still turns down an edit', asy
     modelOptions: options,
   });
 
-  cleanup.push(() => app.close());
+  closeAfter(app, root);
   await app.jira.createTicket({ key: 'PROJ-1', summary: 'Ticket', description: 'Fix it.' });
 
   const ticket = await settle(app, 'PROJ-1');
@@ -281,7 +280,7 @@ test('a sandboxed conversation can’t comment on a file', async () => {
     modelOptions: options,
   });
 
-  cleanup.push(() => app.close());
+  closeAfter(app, root);
   await seedProjects(app, [root]);
 
   const chat = await app.chats.createChat(
@@ -299,7 +298,7 @@ test('a sandboxed conversation can’t comment on a file', async () => {
 });
 
 test('a chat without a project has no comment tools', async () => {
-  const { config } = await openRepository();
+  const { root, config } = await openRepository();
 
   const { options, said } = script([
     ['comment', { action: 'create', path: 'a.ts', line: 1, text: 'No' }],
@@ -311,7 +310,7 @@ test('a chat without a project has no comment tools', async () => {
     modelOptions: options,
   });
 
-  cleanup.push(() => app.close());
+  closeAfter(app, root);
 
   const chat = await app.chats.createChat({ content: 'Hello.', mode: 'folder' }, OWNER);
   const ticket = await settle(app, chat.key);
@@ -343,7 +342,7 @@ test('what’s resolved and left survives a restart, and the owner can then clea
 
   const app = await openFixtureApplication({ config, modelOptions: options });
 
-  cleanup.push(() => app.close());
+  closeAfter(app, root);
 
   const { ticket } = await app.conversations.snapshot(chat.key);
   const id = ticket.agentComments?.[0]?.id ?? '';

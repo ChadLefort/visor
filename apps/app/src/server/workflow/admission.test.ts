@@ -1,4 +1,4 @@
-import { afterEach, expect, spyOn, test } from 'bun:test';
+import { expect, onTestFinished, spyOn, test } from 'bun:test';
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -31,11 +31,6 @@ import { createSendNow } from './send-now';
 
 const context = BACKGROUND_CONTEXT;
 const owner = CALENDAR_OWNER;
-const cleanup: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const close of cleanup.splice(0).reverse()) await close();
-});
 
 const fixture = async (workspaces?: Pick<Workspaces, 'startServices'>) => {
   const directory = await mkdtemp(join(tmpdir(), 'pi-admission-'));
@@ -53,7 +48,7 @@ const fixture = async (workspaces?: Pick<Workspaces, 'startServices'>) => {
   const harness = await Harness.open(new MemoryStorage(), { models, registry }, context);
   const root = await harness.root(context);
 
-  cleanup.push(async () => {
+  onTestFinished(async () => {
     await harness.close(context);
     await rm(directory, { recursive: true, force: true });
   });
@@ -507,15 +502,13 @@ const settledChat = async (
 
 test("opening a working conversation brings its worktree's services back, once, and a stopped one's stay down", async () => {
   let starts = 0;
-  let finish = () => {};
+  const started = Promise.withResolvers<{ services: []; notes: [] }>();
 
   const f = await fixture({
     startServices: () => {
       starts += 1;
 
-      return new Promise((resolve) => {
-        finish = () => resolve({ services: [], notes: [] });
-      });
+      return started.promise;
     },
   });
 
@@ -530,7 +523,7 @@ test("opening a working conversation brings its worktree's services back, once, 
 
   await Promise.all([f.engine.warmServices(key), f.engine.warmServices(key)]);
   expect(starts).toBe(1);
-  finish();
+  started.resolve({ services: [], notes: [] });
 
   const stopped = await settledChat(
     f,

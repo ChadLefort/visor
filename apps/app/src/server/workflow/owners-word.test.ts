@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
@@ -10,11 +10,6 @@ import { hearWord, readWords } from './owners-word';
 import type { SaidBy } from './owners-word';
 
 const context = BACKGROUND_CONTEXT;
-const cleanups: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const close of cleanups.splice(0)) await close();
-});
 
 const fixture = async () => {
   const harness = await Harness.open(
@@ -23,7 +18,7 @@ const fixture = async () => {
     context,
   );
 
-  cleanups.push(() => harness.close(context));
+  onTestFinished(() => harness.close(context));
 
   const { id, submit } = await harness.root(context).then((root) => ({
     id: root.id,

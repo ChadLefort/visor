@@ -3,11 +3,8 @@ import {
   chmod,
   lstat,
   mkdir,
-  mkdtemp,
   readFile,
-  realpath,
   rename,
-  rm,
   symlink,
   unlink,
   writeFile,
@@ -15,7 +12,9 @@ import {
 import { join } from 'node:path';
 
 import { connectBackend, startBackendControl } from './control';
-import { fixtureServices } from './control.fixture';
+import { fixtureServices, temporaryBackend, writeDescriptor } from './control.fixture';
+
+const STALE_ID = 'c'.repeat(64);
 
 const cleanup: (() => Promise<void>)[] = [];
 
@@ -92,12 +91,9 @@ const claimPoster =
   };
 
 const fixture = async () => {
-  const root = await realpath(await mkdtemp('/tmp/pbc-'));
-  const database = join(root, 'state.sqlite');
-  const runtime = join(root, 'runtime');
-  const descriptor = join(runtime, 'backend.json');
+  const backend = await temporaryBackend();
+  const { root, database, runtime, descriptor, origin } = backend;
   const expiresAt = Date.now() + 30_000;
-  const http = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => new Response('fixture') });
 
   const state: FixtureState = {
     owner: true,
@@ -108,12 +104,7 @@ const fixture = async () => {
     claims: 0,
   };
 
-  cleanup.push(async () => {
-    await http.stop(true);
-    await rm(root, { recursive: true, force: true });
-  });
-
-  const input = fixtureInput(root, database, `http://127.0.0.1:${http.port}`, expiresAt, state);
+  const input = fixtureInput(root, database, origin, expiresAt, state);
 
   const start = async () => {
     const control = await startBackendControl(input);
@@ -126,10 +117,7 @@ const fixture = async () => {
   const saved = savedDescriptor(runtime, descriptor);
 
   return {
-    root,
-    database,
-    runtime,
-    descriptor,
+    ...backend,
     expiresAt,
     input,
     start,
@@ -269,21 +257,10 @@ it('keeps proof and control available after a failed drain, then flushes success
 it('cleans only a stale own record after ownership verification, including a missing socket', async () => {
   const f = await fixture();
 
-  await mkdir(f.runtime, { mode: 0o700 });
-
-  const stale = {
-    version: 1,
-    instanceId: 'c'.repeat(64),
-    pid: process.pid,
-    database: f.database,
-    origin: f.input.origin,
-    token: 'd'.repeat(64),
-  };
-
-  await writeFile(f.descriptor, JSON.stringify(stale), { mode: 0o600 });
+  await writeDescriptor(f, STALE_ID);
   expect(await connectBackend(f)).toBeUndefined();
   await f.start();
-  expect((await f.saved()).instanceId).not.toBe(stale.instanceId);
+  expect((await f.saved()).instanceId).not.toBe(STALE_ID);
 });
 
 it('cleans a refused stale socket without killing or adopting a listener', async () => {
@@ -291,26 +268,14 @@ it('cleans a refused stale socket without killing or adopting a listener', async
 
   await mkdir(f.runtime, { mode: 0o700 });
 
-  const instanceId = 'c'.repeat(64);
-  const path = join(f.runtime, `${instanceId.slice(0, 24)}.sock`);
+  const path = join(f.runtime, `${STALE_ID.slice(0, 24)}.sock`);
   const retired = join(f.runtime, 'retired.sock');
   const server = Bun.serve({ unix: retired, fetch: () => new Response('retired') });
 
   await rename(retired, path);
   await server.stop(true);
   await chmod(path, 0o600);
-  await writeFile(
-    f.descriptor,
-    JSON.stringify({
-      version: 1,
-      instanceId,
-      pid: process.pid,
-      database: f.database,
-      origin: f.input.origin,
-      token: 'd'.repeat(64),
-    }),
-    { mode: 0o600 },
-  );
+  await writeDescriptor(f, STALE_ID);
   expect(await connectBackend(f)).toBeUndefined();
   await f.start();
   expect(await lstat(path).catch(() => undefined)).toBeUndefined();
@@ -321,26 +286,13 @@ it('never cleans up a live foreign Unix listener or trusts its HTTP response', a
 
   await mkdir(f.runtime, { mode: 0o700 });
 
-  const instanceId = 'c'.repeat(64);
-  const socket = join(f.runtime, `${instanceId.slice(0, 24)}.sock`);
+  const socket = join(f.runtime, `${STALE_ID.slice(0, 24)}.sock`);
   const foreign = Bun.serve({ unix: socket, fetch: () => Response.json({ ok: true }) });
 
   cleanup.push(() => foreign.stop(true));
   await chmod(socket, 0o600);
-  await writeFile(
-    f.descriptor,
-    JSON.stringify({
-      version: 1,
-      instanceId,
-      pid: process.pid,
-      database: f.database,
-      origin: f.input.origin,
-      token: 'd'.repeat(64),
-    }),
-    { mode: 0o600 },
-  );
 
-  const before = await readFile(f.descriptor, 'utf8');
+  const before = await writeDescriptor(f, STALE_ID);
 
   await expect(connectBackend(f)).rejects.toThrow('identity');
   await expect(startBackendControl(f.input)).rejects.toThrow('identity');

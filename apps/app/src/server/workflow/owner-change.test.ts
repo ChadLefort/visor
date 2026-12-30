@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -18,12 +18,6 @@ import { loadConfig } from '~/server/runtime/config.fixture';
 import { answerAside, openChange } from './owner-change';
 import type { MakeChange } from './owner-change';
 
-const cleanup: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const close of cleanup.splice(0).reverse()) await close();
-});
-
 const COMMENT = 'Comment on PROJ-1: No code change needed.';
 const MADE = { kind: 'comment', key: 'PROJ-1', body: 'No code change needed.' } as const;
 
@@ -36,7 +30,7 @@ const open = async (responses: FauxResponseStep[], makeChange: MakeChange) => {
 
   const app = await openFixtureApplication({ config, modelOptions: models.options, makeChange });
 
-  cleanup.push(async () => {
+  onTestFinished(async () => {
     await app.close();
     await rm(directory, { recursive: true, force: true });
   });

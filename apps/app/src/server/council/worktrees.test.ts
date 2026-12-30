@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 import { exists, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -21,17 +21,12 @@ Object.assign(process.env, {
   GIT_COMMITTER_EMAIL: 'owner@example.com',
 });
 
-const cleanup: string[] = [];
-
-afterEach(async () => {
-  for (const directory of cleanup.splice(0)) await rm(directory, { recursive: true, force: true });
-});
 
 const fixtureRepo = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-council-worktrees-'));
   const repo = join(root, 'repo');
 
-  cleanup.push(root);
+  onTestFinished(() => rm(root, { recursive: true, force: true }));
   gitAt(root, 'init', '--quiet', repo);
   await writeFile(join(repo, 'a.txt'), 'one\n');
   await writeFile(join(repo, '.gitignore'), '.env\n');

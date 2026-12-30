@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -44,11 +44,6 @@ Object.assign(process.env, {
 });
 
 const context = BACKGROUND_CONTEXT;
-const cleanup: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const close of cleanup.splice(0).reverse()) await close();
-});
 
 const REVIEW = '### Findings\n- [ ] **Critical** `src/a.ts:1` It breaks. (Source: Worker 1)';
 const SLOW = 'Never quite finishing.';
@@ -268,7 +263,7 @@ const openCouncilApp = async (tokensPerSecond?: number, jiraProject = false) => 
     managedCli: () => worktreeCli,
   });
 
-  cleanup.push(async () => {
+  onTestFinished(async () => {
     await app.close();
     await rm(root, { recursive: true, force: true });
     await rm(`${root}.worktrees`, { recursive: true, force: true });
@@ -1053,7 +1048,7 @@ const withWorktree = async (app: Application, key: string, guarded = false) => {
   const root = await mkdtemp(join(tmpdir(), 'visor-council-repo-'));
   const repo = join(root, 'repo');
 
-  cleanup.push(() => rm(root, { recursive: true, force: true }));
+  onTestFinished(() => rm(root, { recursive: true, force: true }));
   gitAt(root, 'init', '--quiet', repo);
   await writeFile(join(repo, 'a.txt'), 'one\n');
   gitAt(repo, 'add', '-A');
@@ -1686,7 +1681,7 @@ test("a stage's council that makes changes starts once the stage has made its wo
   const { app, seen } = await openStageCouncil();
   const named = process.env.VISOR_CLI_PATH;
 
-  cleanup.push(async () => {
+  onTestFinished(async () => {
     if (named === undefined) delete process.env.VISOR_CLI_PATH;
     else process.env.VISOR_CLI_PATH = named;
   });
@@ -1722,7 +1717,7 @@ test("a stage's council still starts when Visor restarted between its worktree a
   const { app } = await openStageCouncil();
   const named = process.env.VISOR_CLI_PATH;
 
-  cleanup.push(async () => {
+  onTestFinished(async () => {
     if (named === undefined) delete process.env.VISOR_CLI_PATH;
     else process.env.VISOR_CLI_PATH = named;
   });

@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from 'bun:test';
+import { expect, it, onTestFinished } from 'bun:test';
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -11,12 +11,6 @@ import { loadConfig } from '~/server/runtime/config.fixture';
 
 import { createProjectRoutes } from './project-route';
 
-const cleanup: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const close of cleanup.splice(0).reverse()) await close();
-});
-
 const openProjects = async (names: readonly string[]) => {
   const directory = await realpath(await mkdtemp(join(tmpdir(), 'visor-project-order-')));
   const paths = names.map((name) => join(directory, name));
@@ -26,7 +20,7 @@ const openProjects = async (names: readonly string[]) => {
   const config = { ...loadConfig({}), database: join(directory, 'profile', 'state.sqlite') };
   const app = await openFixtureApplication({ config, modelOptions: createFixtureModels().options });
 
-  cleanup.push(async () => {
+  onTestFinished(async () => {
     await app.close();
     await rm(directory, { recursive: true, force: true });
   });

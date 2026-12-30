@@ -1,22 +1,14 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 import { lstat, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { renameFile } from './definition-files';
 
-const directories: string[] = [];
-
-afterEach(async () => {
-  await Promise.all(
-    directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
-  );
-});
-
 const temporary = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-definition-files-'));
 
-  directories.push(root);
+  onTestFinished(() => rm(root, { recursive: true, force: true }));
 
   return root;
 };

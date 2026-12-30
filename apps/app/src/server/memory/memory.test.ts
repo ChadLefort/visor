@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -20,11 +20,6 @@ import { loadConfig } from '~/server/runtime/config.fixture';
 import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
 
 const OWNER = { id: 'owner', username: 'owner', name: 'Owner' };
-const cleanup: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const close of cleanup.splice(0).reverse()) await close();
-});
 
 const settle = async (app: Application, key: string) => {
   const id = (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets[key];
@@ -84,7 +79,7 @@ const openMemoryApp = async (
     modelOptions: options,
   });
 
-  cleanup.push(async () => {
+  onTestFinished(async () => {
     await app.close();
     await rm(root, { recursive: true, force: true });
   });

@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 import { statSync } from 'node:fs';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
@@ -20,12 +20,6 @@ import { AgentsDoc } from '~/server/workflow/subagents/documents';
 
 import { createRemovedHistory } from './removed-history';
 
-const cleanups: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const close of cleanups.splice(0).reverse()) await close();
-});
-
 const said = (message: Message | undefined) => JSON.stringify(message?.content ?? '');
 
 const answer = ({ messages }: { messages: Message[] }) =>
@@ -42,7 +36,7 @@ const answer = ({ messages }: { messages: Message[] }) =>
       )
     : fauxAssistantMessage('Done.');
 
-const openApp = async (store: OwnedStore, database: string) => {
+const openApp = async (store: OwnedStore, database: string, closeStore: () => Promise<void>) => {
   const { options, faux } = createFixtureModels();
 
   faux.setResponses(Array.from({ length: 20 }, () => answer));
@@ -54,7 +48,10 @@ const openApp = async (store: OwnedStore, database: string) => {
     modelOptions: options,
   });
 
-  cleanups.push(() => app.close());
+  onTestFinished(async () => {
+    await app.close();
+    await closeStore();
+  });
 
   return app;
 };
@@ -62,17 +59,13 @@ const openApp = async (store: OwnedStore, database: string) => {
 const openProfile = async () => {
   const { store, database, close } = await createAuthFixture();
 
-  cleanups.push(close);
-
-  return { store, database, app: await openApp(store, database) };
+  return { store, database, app: await openApp(store, database, close) };
 };
 
 const reopenProfile = async (database: string) => {
   const store = await openOwnedStore({ database });
 
-  cleanups.push(() => store.close());
-
-  return { store, app: await openApp(store, database) };
+  return { store, app: await openApp(store, database, () => store.close()) };
 };
 
 const waitForIdle = async (app: Application, id: ConversationId) =>

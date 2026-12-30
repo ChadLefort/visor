@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -30,11 +30,6 @@ import { runKey, SplitDoc } from './documents';
 import { createSplitRoutes } from './route';
 
 const context = BACKGROUND_CONTEXT;
-const cleanup: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const close of cleanup.splice(0).reverse()) await close();
-});
 
 const textOf = (message: TranscriptContext['messages'][number]) =>
   typeof message.content === 'string'
@@ -264,7 +259,7 @@ const openSplitApp = async (
     orchestrationTimings: { pollMs: 100 },
   });
 
-  cleanup.push(async () => {
+  onTestFinished(async () => {
     await app.close();
     await rm(root, { recursive: true, force: true });
   });
@@ -689,7 +684,7 @@ test('a chat hears it can start runs whether Orchestrator is on or not', async (
       modelOptions: options,
     });
 
-    cleanup.push(close);
+    onTestFinished(close);
 
     const owners = await app.chats.createChat({ content: 'Hi.', mode: 'folder' }, FIXTURE_OWNER);
 

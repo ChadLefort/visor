@@ -33,9 +33,15 @@ const upcoming = (events: CalendarSources['events']): CalendarSources => ({ even
 
 const noAnswers = () => [];
 
+const todayOf = (
+  board: Parameters<typeof buildToday>[0],
+  needs: Parameters<typeof buildToday>[2] = [],
+  clock = CLOCK,
+) => buildToday(board, undefined, needs, clock);
+
 describe("the frame's Today", () => {
   test("lists today's events, all day first, without ones that ended", () => {
-    const today = buildToday(
+    const today = todayOf(
       dashboard({
         upcoming: upcoming([
           event('ev-1', 'Standup', {
@@ -63,9 +69,6 @@ describe("the frame's Today", () => {
           }),
         ]),
       }),
-      undefined,
-      [],
-      CLOCK,
     );
 
     expect(today.events).toEqual([
@@ -128,7 +131,7 @@ describe("the frame's Today", () => {
 
     const clock = { ...CLOCK, timeZone: 'America/New_York' };
 
-    expect(buildToday(board, undefined, [], clock).tomorrow).toMatchObject({
+    expect(todayOf(board, [], clock).tomorrow).toMatchObject({
       id: 'home-assistant:calendar.family|school',
       title: 'School run',
       start: '2026-11-12T13:00:00.000Z',
@@ -147,16 +150,14 @@ describe("the frame's Today", () => {
       ]),
     });
 
-    expect(buildToday(dashboard(), undefined, [], CLOCK)).not.toHaveProperty('tomorrow');
-    expect(
-      buildToday({ ...board, sidebar: { off: ['calendar'] } }, undefined, [], CLOCK),
-    ).not.toHaveProperty('tomorrow');
+    expect(todayOf(dashboard())).not.toHaveProperty('tomorrow');
+    expect(todayOf({ ...board, sidebar: { off: ['calendar'] } })).not.toHaveProperty('tomorrow');
   });
 
   const todoId = (n: number) => `todo-11111111-1111-4111-8111-${String(n).padStart(12, '0')}`;
 
   test('lists every open todo: overdue oldest first, today, upcoming, then undated', () => {
-    const today = buildToday(
+    const today = todayOf(
       dashboard({
         todos: [
           todo({ id: todoId(1) }),
@@ -173,9 +174,6 @@ describe("the frame's Today", () => {
           }),
         ],
       }),
-      undefined,
-      [],
-      CLOCK,
     );
 
     expect(today.todos.map(({ id, due, overdue }) => [Number(id.slice(-2)), due, overdue])).toEqual(
@@ -200,14 +198,11 @@ describe("the frame's Today", () => {
     const board = dashboard({ todos: [tomorrow, late] });
     const owner = { ...CLOCK, timeZone: 'America/New_York' };
 
-    expect(buildToday(board, undefined, [], owner).todos.map(({ due }) => due)).toEqual([
+    expect(todayOf(board, [], owner).todos.map(({ due }) => due)).toEqual([
       '2026-11-11',
       '2026-11-12',
     ]);
-    expect(buildToday(board, undefined, [], CLOCK).todos.map(({ due }) => due)).toEqual([
-      '2026-11-12',
-      '2026-11-12',
-    ]);
+    expect(todayOf(board).todos.map(({ due }) => due)).toEqual(['2026-11-12', '2026-11-12']);
   });
 
   test('shows at most the limit, keeping the most pressing', () => {
@@ -218,7 +213,7 @@ describe("the frame's Today", () => {
       }),
     );
 
-    const listed = buildToday(dashboard({ todos: many }), undefined, [], CLOCK).todos;
+    const listed = todayOf(dashboard({ todos: many })).todos;
 
     expect(listed).toHaveLength(FRAME_LIMITS.todos);
     expect(listed.every((item) => item.due)).toBe(true);
@@ -226,11 +221,8 @@ describe("the frame's Today", () => {
   });
 
   test('todos turned off in the sidebar leave the frame too', () => {
-    const today = buildToday(
+    const today = todayOf(
       dashboard({ todos: [todo({ dueAt: '2026-11-10T09:00:00Z' })], sidebar: { off: ['todos'] } }),
-      undefined,
-      [],
-      CLOCK,
     );
 
     expect(today.todos).toEqual([]);
@@ -287,7 +279,7 @@ describe("the frame's Today", () => {
   });
 
   test("gives each event its calendar, place and notes, Google's HTML as plain text", () => {
-    const today = buildToday(
+    const today = todayOf(
       dashboard({
         upcoming: {
           events: [
@@ -314,9 +306,6 @@ describe("the frame's Today", () => {
           ],
         },
       }),
-      undefined,
-      [],
-      CLOCK,
     );
 
     expect(
@@ -353,7 +342,7 @@ describe("the frame's Today", () => {
   });
 
   test('gives each todo its notes, clipped, and whether it repeats', () => {
-    const today = buildToday(
+    const today = todayOf(
       dashboard({
         todos: [
           todo({ notes: 'x'.repeat(FRAME_LIMITS.notes + 50) }),
@@ -367,9 +356,6 @@ describe("the frame's Today", () => {
           }),
         ],
       }),
-      undefined,
-      [],
-      CLOCK,
     );
 
     expect(today.todos.map(({ notes, repeats }) => ({ length: notes?.length, repeats }))).toEqual([
@@ -525,7 +511,7 @@ describe("the frame's Today", () => {
       },
     ]);
 
-    const today = buildToday(board, undefined, needs, CLOCK);
+    const today = todayOf(board, needs);
 
     expect(
       today.needs.map(({ title, kind, instance, actions }) => ({
@@ -561,7 +547,7 @@ describe("the frame's Today", () => {
       ],
     });
 
-    expect(buildToday(board, undefined, [], CLOCK).todos[0]?.links).toEqual([
+    expect(todayOf(board).todos[0]?.links).toEqual([
       { kind: 'chat', label: 'Porch lights', chat: 'chat-home' },
       { kind: 'chat', label: 'Old plan' },
       { kind: 'chat', label: 'TEST-1 Fix the login' },
@@ -625,7 +611,7 @@ describe("the frame's Today", () => {
     ].filter((key) => frameChat(board, CLOCK.now, key));
 
     expect(keys).toEqual(['chat-home', 'chat-asks']);
-    expect(buildToday(board, undefined, [], CLOCK).working.map(({ chat }) => chat)).toEqual([
+    expect(todayOf(board).working.map(({ chat }) => chat)).toEqual([
       undefined,
       'chat-home',
       undefined,
@@ -642,7 +628,7 @@ describe("the frame's Today", () => {
     );
 
     const board = dashboard({ tickets });
-    const today = buildToday(board, undefined, frameNeeds(board, CLOCK, noAnswers), CLOCK);
+    const today = todayOf(board, frameNeeds(board, CLOCK, noAnswers));
 
     expect(today.needs).toHaveLength(FRAME_LIMITS.needs);
     expect(today.needsCount).toBe(20);

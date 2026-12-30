@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -12,17 +12,12 @@ import { land } from './decide';
 import type { StoredCouncilRun } from './documents';
 import type { CouncilDependencies } from './sources';
 
-const cleanup: string[] = [];
-
-afterEach(async () => {
-  for (const directory of cleanup.splice(0)) await rm(directory, { recursive: true, force: true });
-});
 
 const fixture = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-council-land-'));
   const patch = join(root, 'worker-1.patch');
 
-  cleanup.push(root);
+  onTestFinished(() => rm(root, { recursive: true, force: true }));
   gitAt(root, 'init', '--quiet', 'repo');
 
   const primary = join(root, 'repo');

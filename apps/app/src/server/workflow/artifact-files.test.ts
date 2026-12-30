@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 import { chmod, mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -12,14 +12,6 @@ import { createConfinement } from '~/server/files/confinement';
 
 import { artifactSource } from './artifact-files';
 
-const directories: string[] = [];
-
-afterEach(async () => {
-  await Promise.all(
-    directories.splice(0).map((path) => rm(path, { recursive: true, force: true })),
-  );
-});
-
 const encoded = (text: string) => Buffer.from(text).toString('base64');
 
 const fixture = async () => {
@@ -27,7 +19,7 @@ const fixture = async () => {
   const profile = join(home, '.config', 'visor');
   const pages = join(home, 'work', 'report');
 
-  directories.push(home);
+  onTestFinished(() => rm(home, { recursive: true, force: true }));
   await mkdir(profile, { recursive: true });
   await mkdir(join(pages, 'shots'), { recursive: true });
   await writeFile(join(profile, 'state.sqlite'), 'secret database');

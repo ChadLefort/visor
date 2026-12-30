@@ -1,4 +1,4 @@
-import { afterEach, expect, spyOn, test } from 'bun:test';
+import { expect, onTestFinished, spyOn, test } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -25,11 +25,6 @@ import { BoardDoc } from './documents';
 
 const OWNER = { id: 'owner', username: 'owner', name: 'Owner' };
 const REPLIES = ['Keep it small', 'Refactor the module'];
-const cleanup: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const close of cleanup.splice(0).reverse()) await close();
-});
 
 const offered = (replies: string[]) => replies.map((label) => ({ label }));
 
@@ -56,14 +51,22 @@ const openApp = async (respond: (transcript: TranscriptContext) => ReturnType<ty
 
   faux.setResponses(Array.from({ length: 12 }, () => respond));
 
-  const app = await openFixtureApplication({ config, storage, modelOptions: options });
+  const open = () => openFixtureApplication({ config, storage, modelOptions: options });
+  let app = await open();
 
-  cleanup.push(() => rm(root, { recursive: true, force: true }));
+  onTestFinished(async () => {
+    await app.close();
+    await rm(root, { recursive: true, force: true });
+  });
 
   return {
     app,
     storage,
-    reopen: () => openFixtureApplication({ config, storage, modelOptions: options }),
+    reopen: async () => {
+      app = await open();
+
+      return app;
+    },
   };
 };
 
@@ -118,8 +121,6 @@ test.each([
 
   const reopened = await reopen();
 
-  cleanup.push(() => reopened.close());
-
   expect((await suggestions(reopened, key)).map((message) => message.toolArguments)).toEqual([
     call?.toolArguments,
   ]);
@@ -137,8 +138,6 @@ test('repeated replies are refused and the agent carries on', async () => {
 
     return fauxAssistantMessage('Should I keep it small?');
   });
-
-  cleanup.push(() => app.close());
 
   const key = await settledChat(app);
   const [result] = await suggestions(app, key, 'result');
@@ -169,8 +168,6 @@ test('replies without a written answer are kept while the model writes its answe
     return requests.length === 1 ? unwritten() : fauxAssistantMessage('Keep it small.');
   });
 
-  cleanup.push(() => app.close());
-
   const key = await settledChat(app);
   const kept = JSON.stringify(requests[1]?.messages.at(-1));
   const { messages, ticket } = await app.conversations.snapshot(key);
@@ -197,8 +194,6 @@ test('a second call without an answer ends the turn on its replies, until the ne
 
     return unwritten();
   });
-
-  cleanup.push(() => app.close());
 
   const key = await settledChat(app);
 
@@ -244,8 +239,6 @@ test('a subagent is made without ask, as it answers its primary rather than the 
         );
   });
 
-  cleanup.push(() => app.close());
-
   await settledChat(app);
 
   expect(seen).toEqual([expect.stringContaining('Tool ask is not available')]);
@@ -279,8 +272,6 @@ test.each([
 
     return fauxAssistantMessage('Which way?');
   });
-
-  cleanup.push(() => app.close());
 
   await settledChat(app);
 

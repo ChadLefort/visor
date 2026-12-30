@@ -1,4 +1,4 @@
-import { afterEach, expect, spyOn, test } from 'bun:test';
+import { expect, onTestFinished, spyOn, test } from 'bun:test';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { withFiles } from '@visor/shared/composer/uploads';
@@ -11,16 +11,10 @@ import { FIXTURE_OWNER } from '~/server/runtime/application.fixture';
 import { openTemporaryApplication } from '~/server/runtime/temporary-application.fixture';
 import { createUploads } from '~/server/uploads/uploads';
 
-const cleanup: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const close of cleanup.splice(0).reverse()) await close();
-});
-
 const openApp = async () => {
   const { app, close, config } = await openTemporaryApplication();
 
-  cleanup.push(close);
+  onTestFinished(close);
 
   return { app, uploads: createUploads(profilePaths(config.database).uploads) };
 };

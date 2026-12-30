@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -13,12 +13,6 @@ import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
-
-const cleanup: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const close of cleanup.splice(0).reverse()) await close();
-});
 
 const [research, , , implement] = DEFAULT_WORKFLOW.stages;
 
@@ -89,7 +83,6 @@ test("work moves to another workflow on the owner's word alone, until its first 
   const heard: string[] = [];
   const results: string[] = [];
 
-  cleanup.push(() => rm(root, { recursive: true, force: true }));
   await Bun.spawn(['git', 'init', '--quiet', root], { env: process.env }).exited;
 
   const { options, faux } = createFixtureModels();
@@ -108,7 +101,10 @@ test("work moves to another workflow on the owner's word alone, until its first 
     modelOptions: options,
   });
 
-  cleanup.push(() => app.close());
+  onTestFinished(async () => {
+    await app.close();
+    await rm(root, { recursive: true, force: true });
+  });
 
   const started = await app.jira.createTicket({
     key: 'PROJ-1',

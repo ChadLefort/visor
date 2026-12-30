@@ -1,4 +1,4 @@
-import { afterEach, expect, spyOn, test } from 'bun:test';
+import { expect, onTestFinished, spyOn, test } from 'bun:test';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
@@ -21,11 +21,6 @@ import { createMemoryReviewTask } from './task';
 import type { MemoryReviewDependencies, ReviewMemory } from './task';
 
 const context = BACKGROUND_CONTEXT;
-const cleanup: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const close of cleanup.splice(0).reverse()) await close();
-});
 
 const owner = { id: 'owner', username: 'owner', name: 'Owner' };
 
@@ -158,7 +153,7 @@ const review = async (
   const calls = newCalls();
   const opened = await open(new MemoryStorage(), dependencies(calls, options), options.step);
 
-  cleanup.push(() => close(opened));
+  onTestFinished(() => close(opened));
   await start(opened, seed);
 
   const state = await firstRun(opened);
@@ -296,7 +291,7 @@ test('a review cut short while starting a chat doesn’t start it again', async 
   const after = newCalls(before.chats);
   const second = await open(storage, dependencies(after, { memories: [bot] }));
 
-  cleanup.push(() => close(second));
+  onTestFinished(() => close(second));
 
   const state = await firstRun(second);
 
@@ -320,7 +315,7 @@ test('a review that saving replaced records its run but leaves the schedule alon
     },
   });
 
-  cleanup.push(() => close(opened));
+  onTestFinished(() => close(opened));
   await start(opened);
   await eventually(() => calls.started.length > 0);
 

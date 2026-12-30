@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from 'bun:test';
+import { expect, it, onTestFinished } from 'bun:test';
 import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -26,18 +26,12 @@ import type { Engine } from '~/server/workflow/engine';
 
 import { createChatStarter, parseNewChat } from './actions';
 
-const roots: string[] = [];
-
 const noPlanningLink = () => async () => {};
-
-afterEach(async () => {
-  for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true });
-});
 
 it("opens a chat with a skill's text when its first message is /skill:name, titled as typed", async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-chat-skills-'));
 
-  roots.push(root);
+  onTestFinished(() => rm(root, { recursive: true, force: true }));
   await mkdir(join(root, 'pr-description'));
   await writeFile(
     join(root, 'pr-description', 'SKILL.md'),
@@ -149,7 +143,7 @@ it('starts a directory chat in a worktree on the board, but not in any other dir
   const worktree = await mkdtemp(join(tmpdir(), 'visor-chat-worktree-'));
   const admitted: Parameters<Engine['admit']>[0][] = [];
 
-  roots.push(worktree);
+  onTestFinished(() => rm(worktree, { recursive: true, force: true }));
 
   const engine = {
     admit: async (input: Parameters<Engine['admit']>[0]) => {
@@ -188,7 +182,7 @@ it('has a repository’s own checkout as a worktree only in the VM made for it',
   const project = await realpath(await mkdtemp(join(tmpdir(), 'visor-chat-vm-')));
   const admitted: Parameters<Engine['admit']>[0][] = [];
 
-  roots.push(project);
+  onTestFinished(() => rm(project, { recursive: true, force: true }));
   await Bun.spawn(['git', 'init', '--quiet', '--initial-branch', 'PROJ-1', project]).exited;
 
   const engine = {
@@ -247,7 +241,7 @@ const openWithPull = async () => {
   const models = createFixtureModels();
   const requests: TranscriptContext[] = [];
 
-  roots.push(root);
+  onTestFinished(() => rm(root, { recursive: true, force: true }));
   models.faux.setResponses(
     Array.from({ length: 10 }, () => (transcript: TranscriptContext) => {
       requests.push(transcript);
@@ -527,7 +521,7 @@ const openWithWorktree = async (home?: string) => {
   const models = createFixtureModels();
   const requests: TranscriptContext[] = [];
 
-  roots.push(root);
+  onTestFinished(() => rm(root, { recursive: true, force: true }));
   gitAt(root, 'init', '-q', '-b', 'main', 'site');
   gitAt(repository, 'commit', '-q', '--allow-empty', '-m', 'base');
   gitAt(repository, 'worktree', 'add', '-q', '-b', 'PROJ-12-fix', worktree);
@@ -610,7 +604,7 @@ it("starts the owner's chat in any directory of theirs, plain or a repository, a
   const { app, requests } = await openWithWorktree(home);
   const plain = join(home, 'homelab');
 
-  roots.push(home);
+  onTestFinished(() => rm(home, { recursive: true, force: true }));
 
   await mkdir(plain, { recursive: true });
   await mkdir(join(home, '.ssh'), { recursive: true });
@@ -646,7 +640,7 @@ it("never lets an agent's or a cron's starter work in a directory outside the ow
   const plain = await realpath(await mkdtemp(join(tmpdir(), 'visor-agent-chosen-')));
   const admitted: unknown[] = [];
 
-  roots.push(plain);
+  onTestFinished(() => rm(plain, { recursive: true, force: true }));
 
   const createChat = createChatStarter({
     linkAdmittedChat: noPlanningLink,
@@ -677,7 +671,7 @@ it("never lets an agent's or a cron's starter work in a directory outside the ow
 it('sends literal text word for word: no skill, subagent, workflow or comment is read in it', async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-chat-literal-'));
 
-  roots.push(root);
+  onTestFinished(() => rm(root, { recursive: true, force: true }));
   await mkdir(join(root, 'tidy'));
   await writeFile(
     join(root, 'tidy', 'SKILL.md'),

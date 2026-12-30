@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -20,12 +20,6 @@ import { loadConfig } from '~/server/runtime/config.fixture';
 import { ParentDoc } from './documents';
 import { createHandOffTools } from './hand-off';
 import { AgentsDoc } from './subagents/documents';
-
-const cleanup: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const close of cleanup.splice(0).reverse()) await close();
-});
 
 const BRIEF = 'Find why the checkout test is flaky.';
 
@@ -75,7 +69,7 @@ const openApp = async (calls: Record<string, Parameters<typeof fauxToolCall>[1]>
     modelOptions: options,
   });
 
-  cleanup.push(async () => {
+  onTestFinished(async () => {
     await app.close();
     await rm(root, { recursive: true, force: true });
   });
