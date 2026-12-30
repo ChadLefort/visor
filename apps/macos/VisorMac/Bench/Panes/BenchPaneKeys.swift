@@ -55,8 +55,8 @@
     }
 
     func goUpAfterAnotherPane() async throws -> BenchSample {
-      for key: Character in ["l", "h"] {
-        press(key, control: true)
+      for (key, control): (Character, Bool) in [("\u{1b}", false), ("h", true), ("l", true)] {
+        press(key, control: control)
         try await rest(0.5)
       }
 

@@ -126,7 +126,10 @@
     }
 
     private static func element(under node: AnyObject, where matches: (AnyObject) -> Bool) -> AnyObject? {
-      for case let child as AnyObject in node.accessibilityChildren?() ?? [] {
+      // oxlint-disable-next-line visor/comments -- inside the app, a List's rows can't be reached through its table's accessibility children, so its cell views are read
+      let cells = (node as? NSTableView)?.subviews.flatMap(\.subviews)
+
+      for case let child as AnyObject in cells ?? node.accessibilityChildren?() ?? [] {
         if matches(child) { return child }
 
         if let found = element(under: child, where: matches) { return found }

@@ -66,8 +66,9 @@
         return rows.selectedRow < last && elapsed < 10
       }
 
-      guard rows.selectedRow == last, rows.visibleRect.contains(rows.rect(ofRow: last)) else {
-        throw BenchFailure("The arrow keys stopped at container \(rows.selectedRow + 1) of \(last + 1).")
+      // oxlint-disable-next-line visor/comments -- the rows' view moves with the page only when SwiftUI next lays it out
+      try await frames.until("The arrow keys stopped at container \(rows.selectedRow + 1) of \(last + 1).", within: 1) {
+        rows.selectedRow == last && rows.visibleRect.contains(rows.rect(ofRow: last))
       }
 
       return sample

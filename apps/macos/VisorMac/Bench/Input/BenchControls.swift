@@ -25,7 +25,7 @@
 
       guard let shown = opened() else { throw BenchFailure("\(label) closed what it opened.") }
 
-      escape(in: shown)
+      try await escape(in: shown) { opened() != nil }
       try await frames.until("What \(label) opened stayed open.", within: 5) { opened() == nil }
 
       return sample
@@ -36,10 +36,7 @@
       let before = fields()
       let sample = try await clickOpen(label) { fields() > before }
 
-      for _ in 0..<3 where fields() > before {
-        escape(in: window)
-        try await rest(0.5)
-      }
+      try await escape(in: window) { fields() > before }
 
       guard fields() == before else {
         throw BenchFailure("The form \(label) opened stayed open.")
@@ -66,6 +63,14 @@
       try await frames.until("\(what)'s menu stayed open.", within: 5) { !tracking() }
 
       return sample
+    }
+
+    // oxlint-disable-next-line visor/comments -- with Vim keys on, the first Escape only leaves the text field
+    private func escape(in window: NSWindow, while open: () -> Bool) async throws {
+      for _ in 0..<3 where open() {
+        escape(in: window)
+        try await rest(0.5)
+      }
     }
 
     private func escape(in window: NSWindow) {
