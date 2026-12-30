@@ -4,7 +4,7 @@ Each version's section becomes its GitHub release notes, so write it for the peo
 
 ## 0.5.0
 
-This release is about doing less, better. Visor is about 65,000 lines smaller, a few things almost nobody used are gone, and the time went into the Mac app's keyboard and comments, faster lists and pages, and errors that say what happened.
+This release is about doing less, better. Visor is about 68,000 lines smaller, a few things almost nobody used are gone, and the time went into the Mac app's keyboard and comments, faster lists and pages, and errors that say what happened.
 
 **Update every computer, your iPhone, the wall frame and the Chrome extension together.** From this release on, Visor's apps and servers only talk to their own version. Reload any Visor tab you left open in a browser.
 

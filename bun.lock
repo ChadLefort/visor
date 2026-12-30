@@ -28,7 +28,7 @@
     },
     "apps/app": {
       "name": "@visor/app",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "dependencies": {
         "@better-auth/passkey": "1.7.31",
         "@codemirror/commands": "6.11.2",
@@ -183,7 +183,7 @@
     },
     "apps/cli": {
       "name": "@visor/cli",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "bin": {
         "visor": "./dist/visor",
       },
