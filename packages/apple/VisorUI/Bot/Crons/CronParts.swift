@@ -74,6 +74,7 @@ struct CronRunButton: View {
         if starting { LoadingRing(size: .small) } else { Image(systemName: "play.fill") }
       }
     }
+    .accessibilityLabel(starting ? "Starting \(cron.name)" : "Run \(cron.name) now")
     .disabled(starting)
     .swipe(.run)
   }

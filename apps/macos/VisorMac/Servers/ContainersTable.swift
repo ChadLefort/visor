@@ -36,7 +36,7 @@ struct ContainersTable: View {
     .lineLimit(1)
     .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
     .overlay {
-      if items.isEmpty { Text("No matching containers.").font(.desk(.body)).foregroundStyle(Palette.dim) }
+      if items.isEmpty { Text("No containers.").font(.desk(.body)).foregroundStyle(Palette.dim) }
     }
     .accessibilityElement(children: .contain)
     .accessibilityLabel("Containers")
