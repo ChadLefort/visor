@@ -74,9 +74,8 @@
   }
 
   private final class ListSelectionProbeView: NSView {
-    private weak var found: NSTableView?
-    private weak var held: NSTableView?
-    private var hold: NSKeyValueObservation?
+    private let found = NSHashTable<NSTableView>.weakObjects()
+    private let holds = NSMapTable<NSTableView, NSKeyValueObservation>.weakToStrongObjects()
     private var observers: [NSObjectProtocol] = []
 
     isolated deinit { stopObserving() }
@@ -102,39 +101,42 @@
     }
 
     func apply() {
-      guard let table = enclosingTable() else { return }
-
-      found = table
-      strip(table)
-      keep(table)
+      for table in tables() {
+        found.add(table)
+        strip(table)
+        keep(table)
+      }
     }
 
-    private func enclosingTable() -> NSTableView? {
-      if let found, found.window === window { return found }
+    // oxlint-disable-next-line visor/comments -- SwiftUI keeps the pages behind the shown one in the window, unhidden and just as large
+    /// Every list that fills this view, since which of them is this page's own can't be told apart.
+    private func tables() -> [NSTableView] {
+      let known = found.allObjects
+
+      if !known.isEmpty, known.allSatisfy({ $0.window === window }) { return known }
+
+      found.removeAllObjects()
 
       var ancestor = superview
 
       while let current = ancestor {
-        if let table = current as? NSTableView { return table }
+        if let table = current as? NSTableView { return [table] }
 
         ancestor = current.superview
       }
 
-      guard let root = window?.contentView else { return nil }
+      guard let root = window?.contentView else { return [] }
 
-      var best: (table: NSTableView, gap: CGFloat)?
+      let near = nearTables(in: root)
+      let least = near.map(\.gap).min() ?? 0
 
-      collectTables(in: root, best: &best)
-
-      return best?.table
+      return near.filter { $0.gap <= least + 1 }.map(\.table)
     }
 
-    private func collectTables(in view: NSView, best: inout (table: NSTableView, gap: CGFloat)?) {
-      if let table = view as? NSTableView, let gap = gap(to: table), best.map({ gap < $0.gap }) ?? true {
-        best = (table, gap)
-      }
+    private func nearTables(in view: NSView) -> [(table: NSTableView, gap: CGFloat)] {
+      let own = (view as? NSTableView).flatMap { table in gap(to: table).map { (table: table, gap: $0) } }
 
-      for child in view.subviews where !child.isHidden { collectTables(in: child, best: &best) }
+      return [own].compactMap(\.self) + view.subviews.filter { !$0.isHidden }.flatMap(nearTables)
     }
 
     private func gap(to table: NSTableView) -> CGFloat? {
@@ -154,12 +156,13 @@
     // oxlint-disable-next-line visor/comments -- SwiftUI's List sets its table's style again whenever it likes, as on the way back to a page
     /// Turns the highlight off again each time the List turns it on, also while its page is out of the window.
     private func keep(_ table: NSTableView) {
-      guard table !== held else { return }
+      guard holds.object(forKey: table) == nil else { return }
 
-      held = table
-      hold = table.observe(\.selectionHighlightStyle) { [weak self] table, _ in
+      let hold = table.observe(\.selectionHighlightStyle) { [weak self] table, _ in
         MainActor.assumeIsolated { self?.strip(table) }
       }
+
+      holds.setObject(hold, forKey: table)
     }
 
     private func strip(_ table: NSTableView) {
@@ -188,7 +191,7 @@
           MainActor.assumeIsolated {
             guard let self, let table, table.window === self.window, self.gap(to: table) != nil else { return }
 
-            if table !== self.found { self.found = nil }
+            if !self.found.contains(table) { self.found.removeAllObjects() }
 
             self.apply()
           }
@@ -199,7 +202,7 @@
     private func stopObserving() {
       observers.forEach(NotificationCenter.default.removeObserver)
       observers = []
-      found = nil
+      found.removeAllObjects()
     }
   }
 
