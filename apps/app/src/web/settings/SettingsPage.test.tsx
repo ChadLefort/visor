@@ -1,3 +1,4 @@
+/** @vitest-environment happy-dom */
 import { afterEach, expect, it, mock, spyOn } from 'bun:test';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
