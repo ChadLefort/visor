@@ -3,11 +3,9 @@ import VisorKit
 
 struct ReviewDiffPane: View {
   @Environment(ConversationModel.self) private var model
-  @Environment(Keyboard.self) private var keyboard
   let review: ReviewDiff
   let layout: DiffLayout
   @State private var editorFailure: String?
-  @State private var pickingFile = false
 
   private var patch: PatchReview { review.patch }
 
@@ -16,39 +14,15 @@ struct ReviewDiffPane: View {
       .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
       .clipped()
       .focusSection()
-      .diffSidebar(
-        files: patch.files,
-        folder: model.folder,
-        current: patch.place.file ?? patch.files.first?.path,
-        isViewed: { patch.isViewed($0) },
-        setViewed: { patch.mark($0, viewed: $1) },
-        commentCounts: review.comments?.counts ?? [:],
-        onSelect: { patch.jumpToFile($0) }
-      )
+      .browses(patch, folder: model.folder, commentCounts: review.comments?.counts ?? [:])
       .overlay(alignment: .topLeading) {
-        if !patch.files.isEmpty {
-          Button("Find files") { pickingFile = true }
-            .shortcut("app.find-files", in: keyboard.preferences.keys)
-            .opacity(0)
-            .frame(width: 0, height: 0)
-            .accessibilityHidden(true)
-            .anchoredPopover(isPresented: $pickingFile, arrowEdge: .bottom) {
-              ChangedFilesSheet(files: patch.files, current: patch.place.file) { patch.jumpToFile($0) }
-            }
-        }
+        FindFilesButton(files: patch.files, current: patch.place.file) { patch.jumpToFile($0) }
       }
       .overlay { status }
       .background { if let comments = review.comments { ReviewCommentsPage(comments: comments) } }
       .onChange(of: model.folder, initial: true) { _, folder in
         if let folder { review.openComments(in: folder) }
       }
-      .paneValue(
-        \.diffKeys,
-        DiffKeys(
-          hasFiles: !patch.files.isEmpty,
-          stepFile: { patch.stepFile($0) },
-          stepChange: { patch.stepChange($0) })
-      )
       .alert(
         "Couldn't open the editor",
         isPresented: Binding(get: { editorFailure != nil }, set: { _ in editorFailure = nil })
@@ -68,21 +42,8 @@ struct ReviewDiffPane: View {
             DiffGhost(label: "Loading the changes")
           }
 
-          ForEach(patch.files, id: \.path) { file in
-            Section {
-              if !patch.folded.contains(file.path) {
-                ReviewFileLines(review: review, file: file, layout: layout)
-              }
-            } header: {
-              fileHeader(file)
-                .id(file.path)
-                .onFileVisibilityChange { visible in
-                  patch.place.header(of: file.path, visible: visible, in: patch.files)
-                }
-                .task(id: DiffColors.look(of: file)) { await patch.color(file, client: model.client) }
-            } footer: {
-              Rectangle().fill(Palette.borderSubtle).frame(height: 1)
-            }
+          PatchSections(patch: patch, client: model.client, openInEditor: openInEditor) { file in
+            ReviewFileLines(review: review, file: file, layout: layout)
           }
 
           if let untracked = review.diff.value?.untracked, !untracked.isEmpty {
@@ -103,53 +64,6 @@ struct ReviewDiffPane: View {
       .scrollEdgeFades(pinnedTop: patch.files.isEmpty ? 0 : DiffFileHeader<EmptyView>.height)
       .scrollsDiff(to: patch.place, of: patch.files, with: proxy)
     }
-  }
-
-  private func fileHeader(_ file: PatchFile) -> some View {
-    let open = !patch.folded.contains(file.path)
-    let seen = patch.isViewed(file)
-
-    return DiffFileHeader(
-      file: file,
-      open: open,
-      viewed: Binding(get: { seen }, set: { patch.mark(file, viewed: $0) })
-    ) {
-      patch.toggleFold(file)
-    } actions: {
-      HStack(spacing: Space.xs) {
-        if let openEditor = openInEditor(file) {
-          Button("Open in editor", systemImage: "chevron.left.forwardslash.chevron.right", action: openEditor)
-            .labelStyle(.iconOnly)
-            .buttonStyle(HoverRowStyle(radius: 6))
-            .foregroundStyle(Palette.muted)
-            .hint("Open in editor")
-        }
-
-        Menu("More", systemImage: "ellipsis") { fileActions(file, seen: seen) }
-          .menuIndicator(.hidden)
-          .fixedSize()
-          .hint("More")
-      }
-    }
-    .background(Palette.panel)
-    .overlay(alignment: .bottom) {
-      if open { Rectangle().fill(Palette.borderSubtle).frame(height: 1) }
-    }
-    .itemActions { fileActions(file, seen: seen) }
-  }
-
-  @ViewBuilder
-  private func fileActions(_ file: PatchFile, seen: Bool) -> some View {
-    Button(seen ? "Mark as not viewed" : "Mark as viewed", systemImage: seen ? "eye.slash" : "eye") {
-      patch.mark(file, viewed: !seen)
-    }
-
-    if let openEditor = openInEditor(file) {
-      Button("Open in editor", systemImage: "arrow.up.forward.app", action: openEditor)
-    }
-
-    Divider()
-    Button("Copy path", systemImage: "doc.on.doc") { Clipboard.copy(file.path) }
   }
 
   private func openInEditor(_ file: PatchFile) -> (() -> Void)? {

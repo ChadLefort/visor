@@ -1,45 +1,6 @@
 import SwiftUI
 import VisorKit
 
-struct ProgressPanel: View {
-  #if !os(macOS)
-    @Environment(ConversationModel.self) private var model
-  #endif
-  let close: () -> Void
-  let addRun: () -> Void
-
-  var body: some View {
-    #if os(macOS)
-      MacProgressPanel(close: close, addRun: addRun)
-    #else
-      let todos = model.todos
-
-      ScrollView {
-        VStack(alignment: .leading, spacing: 14) {
-          HStack {
-            Label("Checklist", systemImage: "checklist").font(.subheadline.weight(.semibold)).foregroundStyle(
-              Palette.muted)
-            Text("\(todos.filter(\.done).count)/\(todos.count)").font(.caption.weight(.semibold)).padding(
-              .horizontal, 7
-            )
-            .padding(.vertical, 2)
-            .background(Palette.panelLight, in: .capsule)
-            Spacer()
-            Button("Close", systemImage: "chevron.up", action: close).labelStyle(.iconOnly).foregroundStyle(
-              Palette.muted)
-          }
-
-          ProgressSections(addRun: addRun)
-        }
-        .padding(18)
-      }
-      .frame(maxHeight: 460)
-      .fixedSize(horizontal: false, vertical: true)
-      .controlGlass(in: .rect(cornerRadius: 24), interactive: false)
-    #endif
-  }
-}
-
 extension View {
   func rowMenu(_ label: String) -> some View {
     #if os(macOS)

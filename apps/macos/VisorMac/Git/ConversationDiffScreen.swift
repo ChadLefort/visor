@@ -5,10 +5,8 @@ struct ConversationDiffScreen: View {
   let git: GitModel
   let diff: EditorBridge
   @Environment(ConversationModel.self) private var model
-  @Environment(Keyboard.self) private var keyboard
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var sending = false
-  @State private var pickingFile = false
 
   private var files: [DiffChangesReport.File] { diff.changes?.files ?? [] }
 
@@ -30,16 +28,7 @@ struct ConversationDiffScreen: View {
         onSelect: { diff.showFile($0) }
       )
       .overlay(alignment: .topLeading) {
-        if diff.ready, !files.isEmpty {
-          Button("Find files") { pickingFile = true }
-            .shortcut("app.find-files", in: keyboard.preferences.keys)
-            .opacity(0)
-            .frame(width: 0, height: 0)
-            .accessibilityHidden(true)
-            .anchoredPopover(isPresented: $pickingFile, arrowEdge: .bottom) {
-              ChangedFilesSheet(files: files, current: diff.changes?.active, pick: diff.showFile)
-            }
-        }
+        if diff.ready { FindFilesButton(files: files, current: diff.changes?.active, pick: diff.showFile) }
       }
       .paneValue(
         \.diffKeys,

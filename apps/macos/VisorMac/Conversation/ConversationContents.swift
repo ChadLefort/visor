@@ -86,7 +86,7 @@ private struct ChecklistOverlay: View {
           .onTapGesture { visit.closeChecklist() }
           .accessibilityHidden(true)
 
-        ProgressPanel(close: visit.closeChecklist) {
+        MacProgressPanel(close: visit.closeChecklist) {
           visit.addRun()
           visit.closeChecklist()
           composing.wrappedValue = true

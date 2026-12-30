@@ -6,9 +6,7 @@ struct MacGitCommitView: View {
   let client: VisorClient
   let commit: GitCommitRef
   @State private var model: MacGitCommitModel
-  @State private var pickingFile = false
   @Environment(ConversationModel.self) private var conversation: ConversationModel?
-  @Environment(Keyboard.self) private var keyboard
   @Environment(\.gitPageDrawer) private var drawer
   @AppStorage("review.layout") private var layout = DiffLayout.unified
 
@@ -37,21 +35,7 @@ struct MacGitCommitView: View {
     .screenBackground()
     .gitPageDrawer(drawer)
     .pageTitle(commit.short, subtitle: headerSubtitle)
-    .diffSidebar(
-      files: patch.files,
-      folder: conversation?.folder,
-      current: patch.place.file ?? patch.files.first?.path,
-      isViewed: { patch.isViewed($0) },
-      setViewed: { patch.mark($0, viewed: $1) },
-      onSelect: { patch.jumpToFile($0) }
-    )
-    .paneValue(
-      \.diffKeys,
-      DiffKeys(
-        hasFiles: !patch.files.isEmpty,
-        stepFile: { patch.stepFile($0) },
-        stepChange: { patch.stepChange($0) })
-    )
+    .browses(patch, folder: conversation?.folder)
     .task(id: commit.id) {
       await model.load(client, commitID: commit.id)
     }
@@ -77,18 +61,7 @@ struct MacGitCommitView: View {
         .help("Show changes unified or side by side")
       }
 
-      if !patch.files.isEmpty {
-        Button("Find files") { pickingFile = true }
-          .shortcut("app.find-files", in: keyboard.preferences.keys)
-          .opacity(0)
-          .frame(width: 0, height: 0)
-          .accessibilityHidden(true)
-          .anchoredPopover(isPresented: $pickingFile, arrowEdge: .bottom) {
-            ChangedFilesSheet(files: patch.files, current: patch.place.file) { path in
-              patch.jumpToFile(path)
-            }
-          }
-      }
+      FindFilesButton(files: patch.files, current: patch.place.file) { patch.jumpToFile($0) }
     } actions: {
       Button("Refresh", systemImage: "arrow.clockwise") { Task { await model.load(client, commitID: commit.id) } }
         .buttonStyle(PageIconButtonStyle())
@@ -111,22 +84,9 @@ struct MacGitCommitView: View {
             DiffGhost(label: "Reading the commit")
           }
 
-          ForEach(patch.files, id: \.path) { file in
-            Section {
-              if !patch.folded.contains(file.path) {
-                DiffFileLines(text: patch.text(of: file, layout: layout), colors: patch.colors[file.path]) { _ in
-                  EmptyView()
-                }
-              }
-            } header: {
-              fileHeader(file)
-                .id(file.path)
-                .onFileVisibilityChange { visible in
-                  patch.place.header(of: file.path, visible: visible, in: patch.files)
-                }
-                .task(id: DiffColors.look(of: file)) { await patch.color(file, client: client) }
-            } footer: {
-              Rectangle().fill(Palette.borderSubtle).frame(height: 1)
+          PatchSections(patch: patch, client: client) { file in
+            DiffFileLines(text: patch.text(of: file, layout: layout), colors: patch.colors[file.path]) { _ in
+              EmptyView()
             }
           }
 
@@ -162,41 +122,6 @@ struct MacGitCommitView: View {
         "No file changes", systemImage: "doc", description: Text("This commit changes no files."))
     } else if model.commit.value == nil {
       ResourceStatus(resource: model.commit, failure: "Can't read the commit", ghosted: true)
-    }
-  }
-
-  private func fileHeader(_ file: PatchFile) -> some View {
-    let open = !patch.folded.contains(file.path)
-    let seen = patch.isViewed(file)
-
-    return DiffFileHeader(
-      file: file,
-      open: open,
-      viewed: Binding(get: { seen }, set: { patch.mark(file, viewed: $0) })
-    ) {
-      patch.toggleFold(file)
-    } actions: {
-      Menu("More", systemImage: "ellipsis") {
-        Button(seen ? "Mark as not viewed" : "Mark as viewed", systemImage: seen ? "eye.slash" : "eye") {
-          patch.mark(file, viewed: !seen)
-        }
-        Divider()
-        Button("Copy path", systemImage: "doc.on.doc") { Clipboard.copy(file.path) }
-      }
-      .menuIndicator(.hidden)
-      .fixedSize()
-      .hint("More")
-    }
-    .background(Palette.panel)
-    .overlay(alignment: .bottom) {
-      if open { Rectangle().fill(Palette.borderSubtle).frame(height: 1) }
-    }
-    .itemActions {
-      Button(seen ? "Mark as not viewed" : "Mark as viewed", systemImage: seen ? "eye.slash" : "eye") {
-        patch.mark(file, viewed: !seen)
-      }
-      Divider()
-      Button("Copy path", systemImage: "doc.on.doc") { Clipboard.copy(file.path) }
     }
   }
 }

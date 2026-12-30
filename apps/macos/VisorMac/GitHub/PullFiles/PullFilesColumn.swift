@@ -3,12 +3,10 @@ import VisorKit
 
 struct PullFilesColumn: View {
   @Environment(AppModel.self) private var app
-  @Environment(Keyboard.self) private var keyboard
   let model: PullFilesModel
   let detail: GithubPullDetail
   let layout: DiffLayout
   @State private var place = DiffPlace()
-  @State private var pickingFile = false
 
   private var files: [PatchFile] { model.files ?? [] }
 
@@ -40,16 +38,7 @@ struct PullFilesColumn: View {
         onSelect: { jumpToFile($0) }
       )
       .overlay(alignment: .topLeading) {
-        if !files.isEmpty {
-          Button("Find files") { pickingFile = true }
-            .shortcut("app.find-files", in: keyboard.preferences.keys)
-            .opacity(0)
-            .frame(width: 0, height: 0)
-            .accessibilityHidden(true)
-            .anchoredPopover(isPresented: $pickingFile, arrowEdge: .bottom) {
-              ChangedFilesSheet(files: files, current: place.file) { jumpToFile($0) }
-            }
-        }
+        FindFilesButton(files: files, current: place.file) { jumpToFile($0) }
       }
       .paneValue(
         \.diffKeys,

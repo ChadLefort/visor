@@ -146,10 +146,16 @@ struct MacProgressPanel: View {
   }
 
   private func todoRow(_ todo: ConversationTodo) -> some View {
-    ChecklistDropRow(todo: todo, agents: agents.filter { $0.todo == todo.id }) { agent in
-      openAgent(agent)
-      close()
-    }
+    TodoLine(todo: todo, agents: agents.filter { $0.todo == todo.id })
+      .font(.desk(.row))
+      .buttonStyle(.plain)
+      .itemActions { Button("Copy", systemImage: "doc.on.doc") { Clipboard.copy(todo.subject) } }
+      .environment(
+        \.openAgent,
+        OpenAgent {
+          openAgent($0)
+          close()
+        })
   }
 
   private func sectionHeader(
@@ -258,107 +264,6 @@ struct MacProgressPanel: View {
       .padding(.horizontal, 8)
       .padding(.vertical, 3)
       .background(Palette.panelDark, in: .capsule)
-  }
-}
-
-private struct ChecklistDropRow: View {
-  let todo: ConversationTodo
-  let agents: [StageAgent]
-  let onOpenAgent: (StageAgent) -> Void
-  @State private var expanded = false
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 4) {
-      if todo.detail != nil {
-        Button {
-          DeskMotion.panel { expanded.toggle() }
-        } label: {
-          row.contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityValue(expanded ? "Expanded" : "Collapsed")
-      } else {
-        row
-      }
-
-      if expanded, let detail = todo.detail {
-        Text(InlineMarkdown.read(detail))
-          .font(.desk(.body))
-          .lineSpacing(2)
-          .foregroundStyle(Palette.muted)
-          .textSelection(.enabled)
-          .padding(.leading, 30)
-      }
-
-      if !agents.isEmpty {
-        HStack(spacing: Space.xs) {
-          ForEach(agents) { agent in
-            Button {
-              onOpenAgent(agent)
-            } label: {
-              TodoAgent(agent: agent)
-            }
-            .buttonStyle(.plain)
-            .help("Open \(agent.name)")
-          }
-        }
-        .padding(.leading, 30)
-      }
-    }
-    .padding(.vertical, 7)
-    .itemActions { Button("Copy", systemImage: "doc.on.doc") { Clipboard.copy(todo.subject) } }
-  }
-
-  private var row: some View {
-    HStack(alignment: .top, spacing: 12) {
-      mark.frame(width: 18, height: 21)
-
-      if todo.id.hasPrefix("owner-") {
-        Text("You")
-          .font(.desk(.tag, weight: .semibold))
-          .foregroundStyle(Palette.accent)
-          .padding(.horizontal, 6)
-          .frame(height: 19)
-          .background(Palette.accent.opacity(0.14), in: .capsule)
-      }
-
-      Text(todo.subject)
-        .font(.desk(.reading))
-        .strikethrough(todo.done, color: Palette.dim.opacity(0.6))
-        .foregroundStyle(todo.done ? Palette.muted : Palette.text)
-        .frame(maxWidth: .infinity, alignment: .leading)
-
-      if todo.working {
-        Text("working")
-          .font(.mono(.caption))
-          .foregroundStyle(Palette.dim)
-          .padding(.top, 2)
-      }
-
-      if todo.detail != nil {
-        Image(systemName: "chevron.right")
-          .font(.system(size: 10, weight: .semibold))
-          .foregroundStyle(Palette.dim)
-          .rotationEffect(.degrees(expanded ? 90 : 0))
-          .padding(.top, 5)
-      }
-    }
-    .accessibilityElement(children: .combine)
-    .accessibilityLabel("\(todo.subject): \(todo.status.replacingOccurrences(of: "_", with: " "))")
-  }
-
-  @ViewBuilder private var mark: some View {
-    if todo.done {
-      Image(systemName: "checkmark")
-        .font(.system(size: 13, weight: .bold))
-        .foregroundStyle(Palette.accent)
-    } else if todo.working {
-      LoadingRing(size: .small)
-    } else {
-      RoundedRectangle(cornerRadius: 4, style: .continuous)
-        .strokeBorder(Palette.dim, lineWidth: 1.6)
-        .frame(width: 15, height: 15)
-    }
   }
 }
 
