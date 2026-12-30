@@ -243,7 +243,6 @@ test('a project in a VM picks its files, and allows a blocked host, on a phone t
     clone: true,
     network: 'allowlist',
     image: 'base',
-    desktop: false,
   };
 
   const state = await open(page, openFixture, path, [vm]);

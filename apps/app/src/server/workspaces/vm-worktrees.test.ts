@@ -136,7 +136,7 @@ test('worktrees that tickets already have in a VM stop running hooks when Visor 
 test('a worktree stops running hooks once a VM shares it, also one made while Visor runs', async () => {
   const repository = await setup();
   const { parent, source, worktree, runsHook } = repository;
-  const vm = { name: 'vm', running: false, network: '', image: '', desktop: false };
+  const vm = { name: 'vm', running: false, network: '', image: '' };
   const shared = worktree('shared');
   const copied = worktree('copied');
   const later = worktree('later');

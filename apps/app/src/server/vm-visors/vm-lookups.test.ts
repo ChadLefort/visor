@@ -123,7 +123,6 @@ it('leaves a copy that Visor never used to devvm’s own check, and refuses one 
     clone: true,
     network: 'allowlist',
     image: 'base',
-    desktop: false,
   };
 
   const never = await setup(async () => [copy], []);

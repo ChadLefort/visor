@@ -19,15 +19,12 @@ import {
   requireVm,
   restartVm,
   sendToClone,
-  serveDesktop,
   startVm,
   stopVm,
   tellingWarnings,
   VmError,
   warn,
 } from './devvm';
-
-type Answered = Exclude<VmCommand, 'desktop'>;
 
 const REQUESTS: { [C in VmCommand]: z.core.$ZodType<VmRequest<C>> } = VmRequests;
 
@@ -39,7 +36,7 @@ const giveLogins = async (folder: string, renews = false) => {
   for (const refused of await giveRegistryLogins(folder, logins, { renews }, run)) warn(refused);
 };
 
-const ANSWERS: { [C in Answered]: (input: VmRequest<C>) => Promise<unknown> } = {
+const ANSWERS: { [C in VmCommand]: (input: VmRequest<C>) => Promise<unknown> } = {
   list: (asked) => listVms(run, asked),
   create: async (input) => {
     const made = await createVmOf(input, run);
@@ -94,7 +91,7 @@ const ANSWERS: { [C in Answered]: (input: VmRequest<C>) => Promise<unknown> } = 
 const writeReply = (reply: { ok: true; result: unknown } | { ok: false; error: string }) =>
   process.stdout.write(`${JSON.stringify(reply)}\n`);
 
-const answer = async <C extends Answered>(command: C, input: unknown) => {
+const answer = async <C extends VmCommand>(command: C, input: unknown) => {
   const result = await ANSWERS[command](z.parse(REQUESTS[command], input));
 
   writeReply({ ok: true, result: VmResults[command].parse(result) });
@@ -110,13 +107,7 @@ export const runVm = async ([name = '', inline, ...rest]: string[]) => {
       throw new Error(`Usage: vm <${Object.keys(VmRequests).join('|')}> [json]`);
     }
 
-    const input = await readJsonInput(inline);
-
-    if (command !== 'desktop') return await answer(command, input);
-
-    return await serveDesktop(VmRequests.desktop.parse(input).folder, (desktop) =>
-      writeReply({ ok: true, result: desktop }),
-    );
+    return await answer(command, await readJsonInput(inline));
   } catch (error) {
     writeReply({ ok: false, error: commandError(error) });
 

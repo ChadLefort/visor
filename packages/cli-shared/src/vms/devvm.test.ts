@@ -21,7 +21,6 @@ import {
   requireSharedVm,
   restartVm,
   sendToClone,
-  serveDesktop,
   startVm,
   stopVm,
   tellingWarnings,
@@ -92,7 +91,7 @@ const fakeVm = (vm: FakeVm = {}) =>
     return { stdout: '', output: '', exitCode };
   });
 
-it('lists VMs by the folder each mounts, with a desktop when their image has its layer', async () => {
+it('lists VMs by the folder each mounts', async () => {
   const run = fakeVm({ status: 'Stopped' });
 
   expect(await listVms(run)).toEqual([
@@ -103,7 +102,6 @@ it('lists VMs by the folder each mounts, with a desktop when their image has its
       clone: true,
       network: 'allowlist',
       image: 'docker+desktop',
-      desktop: true,
     },
   ]);
 });
@@ -388,18 +386,6 @@ it('refuses a folder without a VM and a cwd the VM cannot see', async () => {
   await expect(vmExec(folder, tmpdir(), ['true'], {}, run)).rejects.toThrow("isn't inside");
   await expect(requireSharedVm(folder, run)).rejects.toThrow("can't work on the files here");
   expect(run.mock.calls.some(([command]) => command === 'ssh')).toBe(false);
-});
-
-it('says how to give a VM a desktop when its image has none', async () => {
-  const onReady = mock();
-
-  await expect(serveDesktop(folder, onReady, fakeVm({ image: 'docker' }))).rejects.toThrow(
-    'devvm clone off, devvm layer add desktop and devvm clone on',
-  );
-  await expect(
-    serveDesktop(folder, onReady, fakeVm({ image: 'docker', git: 'on' })),
-  ).rejects.toThrow(`Run devvm layer add desktop in ${folder}`);
-  expect(onReady).not.toHaveBeenCalled();
 });
 
 it('finishes the copy of the repo in a VM that already exists', async () => {

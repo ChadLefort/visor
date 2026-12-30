@@ -132,7 +132,6 @@ export const openVmVisor = async (
               clone: true,
               network: 'internet',
               image: 'base',
-              desktop: false,
             },
           ];
     },

@@ -22,7 +22,6 @@ export const VmSchema = z.object({
   clone: z.boolean(),
   network: z.string(),
   image: z.string(),
-  desktop: z.boolean(),
   missing: z.optional(z.boolean()),
 });
 
@@ -57,16 +56,7 @@ export const VmRequests = {
   blocked: VmFolderSchema,
   allow: z.extend(VmFolderSchema, VmHostPortSchema.shape),
   send: z.extend(VmFolderSchema, { from: GitNameSchema, branch: GitNameSchema }),
-  desktop: VmFolderSchema,
 };
-
-export const VmDesktopSchema = z.object({
-  host: z.literal('127.0.0.1'),
-  port: z.int().check(z.minimum(1), z.maximum(65_535)),
-  password: z.string(),
-});
-
-export type VmDesktop = z.infer<typeof VmDesktopSchema>;
 
 export const NEW_VM = 'new';
 
@@ -137,7 +127,6 @@ export const VmResults = {
   }),
   allow: z.object({ allowed: z.literal(true) }),
   send: z.object({ commit: z.string().check(z.regex(OBJECT_ID)) }),
-  desktop: VmDesktopSchema,
 };
 
 export type VmResult<C extends VmCommand> = z.infer<(typeof VmResults)[C]>;

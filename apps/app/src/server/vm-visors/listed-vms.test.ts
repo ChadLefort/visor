@@ -14,7 +14,6 @@ const vm = (folder: string) => ({
   clone: true,
   network: 'internet' as const,
   image: 'base' as const,
-  desktop: false,
 });
 
 const fixture = () => {

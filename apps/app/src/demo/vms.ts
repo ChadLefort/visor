@@ -18,7 +18,6 @@ const initialVms = (home: string): Vm[] => [
     clone: true,
     network: 'allowlist',
     image: 'devvm-ubuntu:24.04',
-    desktop: true,
   },
   {
     name: 'development-vm',
@@ -27,7 +26,6 @@ const initialVms = (home: string): Vm[] => [
     clone: false,
     network: 'internet',
     image: 'devvm-ubuntu:24.04',
-    desktop: false,
   },
   {
     name: 'portal-sandbox',
@@ -36,7 +34,6 @@ const initialVms = (home: string): Vm[] => [
     clone: false,
     network: 'none',
     image: 'devvm-debian:12',
-    desktop: false,
   },
 ];
 
@@ -84,7 +81,6 @@ export const ownVm = (folder: string, clone: boolean): Vm => ({
   clone,
   network: 'allowlist',
   image: 'devvm-ubuntu:24.04',
-  desktop: false,
 });
 
 export const createDemoVms = (home: string, made: Vm[] = []): Vms => {
@@ -101,13 +97,6 @@ export const createDemoVms = (home: string, made: Vm[] = []): Vms => {
 
   return {
     list: async () => places.flat().map((vm) => ({ ...vm })),
-    desktop: async (folder) => {
-      const vm = find(folder);
-
-      if (!vm.desktop) throw new RequestError('invalid-request', `${vm.name} has no desktop.`);
-
-      return { host: '127.0.0.1' as const, port: 5901, password: 'demopass' };
-    },
     blocked: async (folder) =>
       find(folder).network === 'allowlist'
         ? [{ host: 'fonts.example.com', port: 443 }].filter(({ host }) => !allowed.has(host))

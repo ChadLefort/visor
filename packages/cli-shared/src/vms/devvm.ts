@@ -10,7 +10,7 @@ import { contains } from '@visor/shared/profile/paths.node';
 import { singleQuote } from '@visor/shared/terminal/shell-quote';
 import { devvmSshConfig } from '@visor/shared/vms/ssh-config.node';
 import { DEVVM_MISSING, UNREADABLE_VM, VmSchema } from '@visor/shared/vms/vm-protocol';
-import type { Vm, VmDesktop, VmHostPort, VmRequest } from '@visor/shared/vms/vm-protocol';
+import type { Vm, VmHostPort, VmRequest } from '@visor/shared/vms/vm-protocol';
 import { execa } from 'execa';
 import * as z from 'zod/mini';
 
@@ -183,7 +183,6 @@ export const listVms = async (
         clone: vm.git === 'clone',
         network: vm.net ?? '',
         image: vm.image ?? '',
-        desktop: (vm.image ?? '').split('+').includes('desktop'),
         ...(['gone', 'not_connected'].includes(vm.folder_state ?? '') ? { missing: true } : {}),
       }),
     );
@@ -778,64 +777,4 @@ export const openPortRange = async (
   await forwardPorts(folder, [`${min}-${max}`], run);
 
   return { opened: true as const };
-};
-
-// oxlint-disable-next-line visor/comments -- DEVVM_MESSAGES=names makes devvm print message names and values
-// With DEVVM_MESSAGES=names devvm prints this line once its relay listens on this machine.
-const DESKTOP_READY = /desktop_ready address=127\.0\.0\.1:(\d+) password=([a-z2-9]+)/;
-
-export const serveDesktop = async (
-  folder: string,
-  onReady: (desktop: VmDesktop) => void,
-  run: DevvmRun = runDevvm,
-) => {
-  const vm = await requireVm(folder, run);
-
-  if (!vm.desktop) {
-    throw new VmError(
-      vm.clone
-        ? `${vm.name} has no desktop. In a terminal in ${vm.folder}, run devvm clone off, devvm layer add desktop and devvm clone on to make it again with one. The VM keeps only its home folder, so bring its commits back first.`
-        : `${vm.name} has no desktop. Run devvm layer add desktop in ${vm.folder} to make it again with one.`,
-    );
-  }
-
-  const child = execa(executable('devvm'), ['desktop', vm.folder, '--no-open', '--no-input'], {
-    env: { DEVVM_MESSAGES: 'names' },
-    stdin: 'ignore',
-    all: true,
-    buffer: false,
-    reject: false,
-  });
-
-  const stop = () => child.kill('SIGTERM');
-
-  process.stdin.on('end', stop).on('close', stop).resume();
-  process.on('SIGTERM', stop).on('SIGINT', stop);
-
-  let ready = false;
-  const said: string[] = [];
-
-  try {
-    for await (const line of child.iterable({ from: 'all' })) {
-      const found = ready ? null : DESKTOP_READY.exec(line);
-
-      if (found) {
-        ready = true;
-        onReady({ host: '127.0.0.1', port: Number(found[1]), password: found[2] ?? '' });
-      } else if (!line.includes('password=')) {
-        said.push(line);
-      }
-    }
-  } finally {
-    process.off('SIGTERM', stop).off('SIGINT', stop);
-    process.stdin.off('end', stop).off('close', stop).destroy();
-  }
-
-  const { exitCode } = await child;
-
-  if (!ready) {
-    throw new VmError(`devvm desktop failed: ${said.slice(-3).join(' ').slice(-500)}`);
-  }
-
-  return exitCode ?? 0;
 };

@@ -262,10 +262,9 @@ cd ~/development/app
 devvm --parent
 ```
 
-The Mac app opens VMs from the VM chip at the top of a chat, or when you right-click one under **VMs** on the Servers page:
+In the Mac app, click the VM chip at the top of a chat, or right-click a VM under **VMs** on the Servers page. **Open SSH terminal** opens a shell in a terminal pane while the VM is running.
 
-- **Open SSH terminal** opens a shell in a terminal pane while the VM is running.
-- **Open desktop** shows the VM's desktop in a pane. It's there only if the VM has devvm's desktop layer, and it only works when the Mac app runs on the same computer as the Visor server. The clipboard isn't shared either way. See [devvm's desktop docs](https://devvm.dev/docs/using/desktop/).
+To see a VM's desktop, run `devvm desktop` in its folder. It needs devvm's desktop layer. See [devvm's desktop docs](https://devvm.dev/docs/using/desktop/).
 
 To add the desktop layer to a VM that shares your files, run `devvm layer add desktop` in its folder. For a VM with its own copy, bring its commits back, then run these in a terminal in its folder:
 

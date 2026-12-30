@@ -24,7 +24,6 @@ const vmAt = (folder: string, clone: boolean): Vm => ({
   clone,
   network: 'allowlist',
   image: 'base',
-  desktop: false,
 });
 
 const mounted = vmAt(SITE, false);

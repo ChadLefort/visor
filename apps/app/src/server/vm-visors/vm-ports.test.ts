@@ -30,7 +30,6 @@ const open = (names: string[], owners: PortRange, unread: string[] = []) =>
         clone: true,
         network: 'internet',
         image: 'base',
-        desktop: false,
       })),
   });
 

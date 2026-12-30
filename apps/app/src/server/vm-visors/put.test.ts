@@ -20,7 +20,6 @@ const VM: Vm = {
   clone: false,
   network: 'allowlist',
   image: 'base',
-  desktop: false,
 };
 
 let root: string;

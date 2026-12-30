@@ -1,12 +1,6 @@
 import { FileInVmSchema, VmProjectSchema } from '@visor/shared/projects/project-files';
 import { VM_ACTIONS, VmFolderSchema, VmRequests } from '@visor/shared/vms/vm-protocol';
-import type {
-  Vm,
-  VmAction,
-  VmBroughtBack,
-  VmDesktop,
-  VmHostPort,
-} from '@visor/shared/vms/vm-protocol';
+import type { Vm, VmAction, VmBroughtBack, VmHostPort } from '@visor/shared/vms/vm-protocol';
 import { Hono } from 'hono';
 import * as z from 'zod';
 
@@ -20,7 +14,6 @@ import type { actOnVm } from './vm-cli';
 export type Vms = {
   list: () => Promise<Vm[]>;
   act: (action: VmAction, folder: string, confirmed?: boolean) => ReturnType<typeof actOnVm>;
-  desktop: (folder: string) => Promise<VmDesktop>;
   blocked: (folder: string) => Promise<VmHostPort[]>;
   allow: (folder: string, host: VmHostPort) => Promise<VmHostPort[]>;
   files: Pick<ProjectFiles, 'read' | 'both' | 'keepFromVm' | 'keepMine'>;
@@ -40,12 +33,6 @@ export const createVmRoutes = (vms: Vms) =>
   new Hono<ApiEnv>()
     .basePath('/vms')
     .get('/', signedIn, async (c) => c.json(await vms.list()))
-    .post(
-      '/desktop',
-      jsonBody(VmFolderSchema, { message: "Name the VM's folder." }),
-      signedIn,
-      async (c) => c.json(await vms.desktop(c.req.valid('json').folder)),
-    )
     .post(
       '/bring-back',
       jsonBody(VmFolderSchema, { message: "Name the VM's folder." }),

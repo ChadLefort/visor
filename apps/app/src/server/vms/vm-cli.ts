@@ -29,7 +29,7 @@ const logger = getLogger(['visor', 'vms']);
 
 const ACTION_TIMEOUT_MS: Partial<Record<VmAction, number>> = VM_ACTION_LIMITS_MS;
 
-const parseReply = (stdout: string, stderr = '') => {
+const parseReply = (stdout: string, stderr: string) => {
   const reply = readReply(stdout);
 
   if (!reply) {
@@ -114,48 +114,3 @@ const SEND_TIMEOUT_MS = 10 * 60_000;
 
 export const sendToVm = (input: VmRequest<'send'>, signal?: AbortSignal) =>
   call('send', input, SEND_TIMEOUT_MS, signal);
-
-// oxlint-disable-next-line visor/comments -- devvm desktop starts a stopped VM and its desktop first
-// Opening a desktop can start the VM and its desktop first.
-const DESKTOP_TIMEOUT_MS = 5 * 60_000;
-
-const firstLine = async (stream: ReadableStream<Uint8Array>) => {
-  const reader = stream.getReader();
-  const decoder = new TextDecoder();
-  let text = '';
-
-  while (!text.includes('\n')) {
-    const { done, value } = await reader.read();
-
-    if (done) break;
-
-    text += decoder.decode(value, { stream: true });
-  }
-
-  reader.releaseLock();
-
-  return text;
-};
-
-export const startDesktop = async (folder: string) => {
-  const child = Bun.spawn([cliExecutable(), 'vm', 'desktop', JSON.stringify({ folder })], {
-    env: { ...process.env, ...BACKEND_ONLY_ENVIRONMENT },
-    stdin: 'pipe',
-    stdout: 'pipe',
-    stderr: 'ignore',
-  });
-
-  const timer = setTimeout(() => child.kill(), DESKTOP_TIMEOUT_MS);
-
-  try {
-    const desktop = VmResults.desktop.parse(parseReply(await firstLine(child.stdout)));
-
-    return { desktop, exited: child.exited, stop: () => child.kill() };
-  } catch (error) {
-    child.kill();
-
-    throw error;
-  } finally {
-    clearTimeout(timer);
-  }
-};

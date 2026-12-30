@@ -14,7 +14,6 @@ const vm = {
   running: true,
   network: 'allowlist',
   image: 'base',
-  desktop: false,
 };
 
 const open = (folder: string, kind: Ticket['kind'] = 'chat') => {
