@@ -33,31 +33,19 @@ struct CalendarsView: View {
     }
   }
 
-  private var hidden: [String] { store.names(.hiddenCalendars) }
-
-  private var styles: [String: JSONValue] { store.value(.calendarStyles)?.object ?? [:] }
-
-  private var unread: Bool { store.snapshot == nil }
-
-  private func style(for calendar: CalendarInfo) -> CalendarInfo.Style? {
-    if let saved = styles[calendar.key]?.object {
-      return CalendarInfo.Style(color: saved["color"]?.string, icon: saved["icon"]?.string)
-    }
-
-    return calendar.style
-  }
+  private var choices: CalendarChoices { CalendarChoices(queries: app.queries, store: store) }
 
   private func newEvents(_ calendars: CalendarList) -> some View {
-    let choices = calendars.newEventChoices(hidden: Set(hidden))
+    let targets = calendars.newEventChoices(hidden: Set(choices.hidden))
 
     return Section {
       LabeledContent("New events go to") {
         BoardPicker(
           title: "New events go to",
-          selection: Binding<String>(get: { calendars.newEvents ?? "pi" }, set: { key in Task { await choose(key) } }),
-          choices: choices.map { ($0.key, $0.name) }
+          selection: choices.newEvents(calendars),
+          choices: targets.map { ($0.key, $0.name) }
         )
-        .disabled(unread || choices.count < 2)
+        .disabled(choices.unread || targets.count < 2)
       }
     } header: {
       Text("New events")
@@ -72,77 +60,42 @@ struct CalendarsView: View {
 
   private func section(_ group: CalendarGroup) -> some View {
     let source = group.source
-    let sourceOff = source.hideable && hidden.contains(source.id)
+    let sourceOff = source.hideable && choices.hidden.contains(source.id)
 
     return Section {
-      if source.hideable { Toggle("Show \(source.name) calendars", isOn: shows(source.id)).disabled(unread) }
+      if source.hideable {
+        Toggle("Show \(source.name) calendars", isOn: choices.shows(source.id)).disabled(choices.unread)
+      }
 
       ForEach(group.calendars, id: \.key) { calendar in
         HStack(spacing: Space.sm) {
           if source.styled {
             CalendarStylePicker(
-              calendar: calendar, style: style(for: calendar), disabled: unread || sourceOff
+              calendar: calendar, style: choices.style(for: calendar), disabled: choices.unread || sourceOff
             ) { next in
-              Task { await setStyle(calendar.key, style: next) }
+              Task { await choices.setStyle(calendar.key, style: next) }
             }
           }
 
-          Toggle(isOn: shows(calendar.key)) {
+          Toggle(isOn: choices.shows(calendar.key)) {
             Text(calendar.name)
 
             if source.writes == "some" {
               Text(calendar.writable == true ? "Visor can add events" : "Read-only")
             }
           }
-          .disabled(unread || sourceOff)
+          .disabled(choices.unread || sourceOff)
         }
         .opacity(sourceOff ? 0.55 : 1)
       }
     } header: {
       HStack(spacing: Space.xs) {
-        sourceMark(source.id)
+        CalendarSourceMark(id: source.id)
         Text(source.name)
       }
     }.listRowBackground(Palette.panel)
   }
 
-  @ViewBuilder
-  private func sourceMark(_ id: String) -> some View {
-    switch id {
-    case "pi": MascotMark().frame(width: 18, height: 18)
-    case "home-assistant": Image("Brand-HomeAssistant").resizable().scaledToFit().frame(width: 18, height: 18)
-    case "google": Image("Brand-Google").resizable().scaledToFit().frame(width: 18, height: 18)
-    default: EmptyView()
-    }
-  }
-
-  private func shows(_ key: String) -> Binding<Bool> {
-    Binding(
-      get: { !hidden.contains(key) },
-      set: { on in Task { await hide(key, !on) } }
-    )
-  }
-
-  private func hide(_ key: String, _ hidden: Bool) async {
-    await store.save(app.queries, key, in: .hiddenCalendars, included: hidden)
-    app.queries.invalidate(CalendarService.root)
-  }
-
-  private func setStyle(_ key: String, style: CalendarInfo.Style) async {
-    let next = CalendarList.styles(styles, key: key, style: style)
-
-    await store.save(
-      app.queries, now: next.map { [.calendarStyles: .object($0)] } ?? [:],
-      remove: next == nil ? [.calendarStyles] : [])
-    app.queries.invalidate(CalendarService.root)
-  }
-
-  private func choose(_ key: String) async {
-    await store.save(
-      app.queries, now: key == "pi" ? [:] : [.newEventCalendar: .string(key)],
-      remove: key == "pi" ? [.newEventCalendar] : [])
-    app.queries.invalidate(CalendarService.root)
-  }
 }
 
 private struct CalendarStylePicker: View {

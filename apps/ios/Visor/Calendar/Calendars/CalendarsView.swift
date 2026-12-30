@@ -34,25 +34,13 @@ struct CalendarsView: View {
     }
     .ringRefreshable { await refresh() }
     .sheet(item: $styling) { calendar in
-      CalendarStyleSheet(calendar: calendar, style: style(for: calendar)) { next in
-        Task { await setStyle(calendar.key, style: next) }
+      CalendarStyleSheet(calendar: calendar, style: choices.style(for: calendar)) { next in
+        Task { await choices.setStyle(calendar.key, style: next) }
       }
     }
   }
 
-  private var hidden: [String] { store.names(.hiddenCalendars) }
-
-  private var styles: [String: JSONValue] { store.value(.calendarStyles)?.object ?? [:] }
-
-  private func style(for calendar: CalendarInfo) -> CalendarInfo.Style? {
-    if let saved = styles[calendar.key]?.object {
-      return CalendarInfo.Style(color: saved["color"]?.string, icon: saved["icon"]?.string)
-    }
-
-    return calendar.style
-  }
-
-  private var unread: Bool { store.snapshot == nil }
+  private var choices: CalendarChoices { CalendarChoices(queries: app.queries, store: store) }
 
   private func refresh() async {
     async let settings: Void = store.load(app.queries)
@@ -63,23 +51,20 @@ struct CalendarsView: View {
 
   @ViewBuilder
   private func newEvents(_ calendars: CalendarList) -> some View {
-    let choices = calendars.newEventChoices(hidden: Set(hidden))
+    let targets = calendars.newEventChoices(hidden: Set(choices.hidden))
 
     SwipeCard(inset: 16) {
       LabeledContent("New events go to") {
         Picker(
           "New events go to",
-          selection: Binding(
-            get: { calendars.newEvents ?? "pi" },
-            set: { key in Task { await choose(key) } }
-          )
+          selection: choices.newEvents(calendars)
         ) {
-          ForEach(choices, id: \.key) { Text($0.name).tag($0.key) }
+          ForEach(targets, id: \.key) { Text($0.name).tag($0.key) }
         }
         .labelsHidden()
         .accessibilityIdentifier("new-event-calendar")
       }
-      .disabled(unread || choices.count < 2)
+      .disabled(choices.unread || targets.count < 2)
       .cardRowSurface()
     }
 
@@ -88,11 +73,11 @@ struct CalendarsView: View {
   @ViewBuilder
   private func card(_ group: CalendarGroup) -> some View {
     let source = group.source
-    let sourceOff = source.hideable && hidden.contains(source.id)
+    let sourceOff = source.hideable && choices.hidden.contains(source.id)
 
     if source.hideable {
       HStack(spacing: 8) {
-        sourceMark(source.id)
+        CalendarSourceMark(id: source.id)
         Text(source.name)
       }
       .cardTitle()
@@ -100,13 +85,14 @@ struct CalendarsView: View {
 
     SwipeCard(inset: 16) {
       if source.hideable {
-        Toggle("Show \(source.name) calendars", isOn: shows(source.id)).disabled(unread).cardRowSurface()
+        Toggle("Show \(source.name) calendars", isOn: choices.shows(source.id)).disabled(choices.unread)
+          .cardRowSurface()
       }
 
       ForEach(group.calendars, id: \.key) { calendar in
         HStack(spacing: 10) {
           if source.styled {
-            let current = style(for: calendar)
+            let current = choices.style(for: calendar)
             let tint = CalendarTint.of(key: calendar.key, color: calendar.color, style: current)
             let icon = current?.mark ?? calendar.defaultIcon
             let color = Palette.calendar(tint)
@@ -123,11 +109,11 @@ struct CalendarsView: View {
               .background(Palette.panelDark, in: .capsule)
             }
             .buttonStyle(.plain)
-            .disabled(unread || sourceOff)
+            .disabled(choices.unread || sourceOff)
             .accessibilityLabel("Color and icon for \(calendar.name)")
           }
 
-          Toggle(isOn: shows(calendar.key)) {
+          Toggle(isOn: choices.shows(calendar.key)) {
             VStack(alignment: .leading, spacing: 2) {
               Text(calendar.name)
 
@@ -137,49 +123,11 @@ struct CalendarsView: View {
               }
             }
           }
-          .disabled(unread || sourceOff)
+          .disabled(choices.unread || sourceOff)
         }
         .cardRowSurface()
       }
     }
-  }
-
-  @ViewBuilder
-  private func sourceMark(_ id: String) -> some View {
-    switch id {
-    case "pi": MascotMark().frame(width: 18, height: 18)
-    case "home-assistant": Image("Brand-HomeAssistant").resizable().scaledToFit().frame(width: 18, height: 18)
-    case "google": Image("Brand-Google").resizable().scaledToFit().frame(width: 18, height: 18)
-    default: EmptyView()
-    }
-  }
-
-  private func shows(_ key: String) -> Binding<Bool> {
-    Binding(
-      get: { !hidden.contains(key) },
-      set: { on in Task { await hide(key, !on) } }
-    )
-  }
-
-  private func hide(_ key: String, _ hidden: Bool) async {
-    await store.save(app.queries, key, in: .hiddenCalendars, included: hidden)
-    app.queries.invalidate(CalendarService.root)
-  }
-
-  private func choose(_ key: String) async {
-    await store.save(
-      app.queries, now: key == "pi" ? [:] : [.newEventCalendar: .string(key)],
-      remove: key == "pi" ? [.newEventCalendar] : [])
-    app.queries.invalidate(CalendarService.root)
-  }
-
-  private func setStyle(_ key: String, style: CalendarInfo.Style) async {
-    let next = CalendarList.styles(styles, key: key, style: style)
-
-    await store.save(
-      app.queries, now: next.map { [.calendarStyles: .object($0)] } ?? [:],
-      remove: next == nil ? [.calendarStyles] : [])
-    app.queries.invalidate(CalendarService.root)
   }
 }
 

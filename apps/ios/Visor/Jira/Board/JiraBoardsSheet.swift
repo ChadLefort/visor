@@ -8,33 +8,21 @@ struct JiraBoardsSheet: View {
   let saved: JiraBoards?
   let onPick: (Int) async -> Void
   let onChange: () async -> Void
-  @State private var list = Resource<JiraBoardList>()
-  @State private var found = Resource<[JiraBoardSummary]>()
-  @State private var query = ""
-  @State private var busy = false
-  @State private var failed: [String] = []
+  @State private var boards = JiraBoardSearch()
 
-  private var typed: String { query.trimmingCharacters(in: .whitespaces) }
-  private var searches: Bool { list.value?.complete == false && !typed.isEmpty }
   private var defaultId: Int? { saved?.defaultId }
-  private var opened: [JiraBoardSummary] {
-    let ids = Set(saved?.boards.compactMap(\.id) ?? [])
-
-    return typed.isEmpty ? (list.value?.boards ?? []).filter { ids.contains($0.id) } : []
-  }
-  private var shown: [JiraBoardSummary] {
-    ((searches ? found.value : list.value?.boards) ?? []).filter { $0.matches(typed) }
-  }
+  private var opened: [JiraBoardSummary] { boards.opened(saved) }
 
   private static let rowInset: CGFloat = 42
 
   var body: some View {
     NavigationStack {
       CardList {
-        if !failed.isEmpty {
+        if !boards.failed.isEmpty {
           SwipeCard(inset: 16) {
             Label(
-              "Couldn't read \(failed.joined(separator: ", ")) again.", systemImage: "exclamationmark.triangle.fill"
+              "Couldn't read \(boards.failed.joined(separator: ", ")) again.",
+              systemImage: "exclamationmark.triangle.fill"
             )
             .font(.footnote)
             .foregroundStyle(Palette.red)
@@ -50,7 +38,7 @@ struct JiraBoardsSheet: View {
           }
         }
 
-        ForEach(JiraBoardList.grouped(shown)) { group in
+        ForEach(JiraBoardList.grouped(boards.shown)) { group in
           HStack(spacing: 6) {
             Text(group.name)
             Text(group.key).font(.mono(12)).foregroundStyle(Palette.dim)
@@ -62,20 +50,14 @@ struct JiraBoardsSheet: View {
           }
         }
       }
-      .disabled(busy)
+      .disabled(boards.busy)
       .navigationTitle("Boards")
       .inlineBarTitle()
-      .searchBar { SearchField("Find a board", text: $query) }
+      .searchBar { SearchField("Find a board", text: $boards.query) }
       .toolbar { toolbar }
       .overlay { overlay }
-      .task { await list.load(app.client) { _ in try await app.queries.fetch(JiraService.boardList) } }
-      .task(id: searches ? typed : "") {
-        guard searches else { return }
-
-        await found.load(after: LinkSearch.pause, app.client) { _ in
-          try await app.queries.fetch(JiraService.searchBoards(typed))
-        }
-      }
+      .task { await boards.load(app) }
+      .task(id: boards.searches ? boards.typed : "") { await boards.search(app) }
     }
     .drawer()
     .failureAlert()
@@ -108,12 +90,16 @@ struct JiraBoardsSheet: View {
     .buttonStyle(CardRowStyle())
     .iconSwipeActions(edge: .trailing) {
       if board.id != defaultId {
-        Button("Set as default", systemImage: "star") { Task { await makeDefault(board) } }.swipe(.pin)
+        Button("Set as default", systemImage: "star") {
+          Task { await boards.makeDefault(board, app, changed: onChange) }
+        }.swipe(.pin)
       }
     }
     .pointerMenu {
       if board.id != defaultId {
-        Button("Set as default", systemImage: "star") { Task { await makeDefault(board) } }
+        Button("Set as default", systemImage: "star") {
+          Task { await boards.makeDefault(board, app, changed: onChange) }
+        }
       }
     }
     .accessibilityAddTraits(board.id == current ? .isSelected : [])
@@ -123,57 +109,30 @@ struct JiraBoardsSheet: View {
   private var toolbar: some ToolbarContent {
     ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } }
     ToolbarItem(placement: .barTrailing) {
-      Button("Refresh", systemImage: "arrow.clockwise") { Task { await refresh() } }.disabled(busy)
+      Button("Refresh", systemImage: "arrow.clockwise") { Task { await boards.refresh(app, changed: onChange) } }
+        .disabled(boards.busy)
     }
   }
 
   @ViewBuilder
   private var overlay: some View {
-    if list.value?.boards.isEmpty == true {
+    if boards.list.value?.boards.isEmpty == true {
       ContentUnavailableView(
         "No boards", systemImage: "rectangle.stack",
         description: Text("Jira has no boards you can see. Check your Jira access, or make one in Jira."))
-    } else if searches, found.value == nil {
-      ResourceStatus(resource: found, failure: "Can't search boards")
-    } else if list.value == nil {
-      ResourceStatus(resource: list, failure: "Can't read boards")
-    } else if shown.isEmpty {
-      ContentUnavailableView.search(text: typed)
+    } else if boards.searches, boards.found.value == nil {
+      ResourceStatus(resource: boards.found, failure: "Can't search boards")
+    } else if boards.list.value == nil {
+      ResourceStatus(resource: boards.list, failure: "Can't read boards")
+    } else if boards.shown.isEmpty {
+      ContentUnavailableView.search(text: boards.typed)
     }
   }
 
   private func pick(_ board: JiraBoardSummary) async {
-    busy = true
-
-    defer { busy = false }
-
-    let opened: Void? = await app.attempt("Couldn't open \(board.name)", JiraService.openBoard(board.id))
-
-    guard opened != nil else { return }
+    guard await boards.open(board, app) else { return }
 
     dismiss()
     await onPick(board.id)
-  }
-
-  private func makeDefault(_ board: JiraBoardSummary) async {
-    busy = true
-
-    defer { busy = false }
-
-    let made: Void? = await app.attempt("Couldn't make \(board.name) the default", JiraService.defaultBoard(board.id))
-
-    if made != nil { await onChange() }
-  }
-
-  private func refresh() async {
-    busy = true
-
-    defer { busy = false }
-
-    guard let listed = await app.attempt("Couldn't refresh the boards", JiraService.refreshBoards) else { return }
-
-    list.set(listed)
-    failed = listed.failed ?? []
-    await onChange()
   }
 }
