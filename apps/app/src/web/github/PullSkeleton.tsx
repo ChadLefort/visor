@@ -4,7 +4,6 @@ import { ChevronDown } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 
 import {
-  AsideSectionBone,
   ComposerBone,
   DetailHeaderBone,
   FeedCardBone,
@@ -12,7 +11,7 @@ import {
 } from '~/web/panels/PageSkeletons';
 
 import { pullKey, useRememberedPull } from './pull-shape';
-import type { AsideSection, RememberedPull } from './pull-shape';
+import type { RememberedPull } from './pull-shape';
 
 import '~/web/panels/assets/panels.css';
 import './assets/github.css';
@@ -59,136 +58,59 @@ const PullHeaderBone: FC<{ metaHeight?: number }> = ({ metaHeight }) => (
   />
 );
 
-const ReviewerBone: FC<{ width: number }> = ({ width }) => (
-  <li>
-    <Bone width={24} height={24} className="bone-round" />
-    <Bone width={width} />
-    <span className="icon-button reviewer-action" />
-    <Bone width={8} height={8} className="bone-round" />
-  </li>
-);
+type ConversationShape = Required<Pick<RememberedPull, 'sections' | 'feed'>>;
 
-const FirstAsideBone: FC = () => (
-  <aside className="page-aside">
-    <AsideSectionBone title="Reviewers" actions={1} index={0}>
-      <ul className="reviewer-list">
-        <ReviewerBone width={88} />
-        <ReviewerBone width={64} />
-        <ReviewerBone width={76} />
-      </ul>
-    </AsideSectionBone>
-    <AsideSectionBone title="Labels" actions={1} index={1}>
-      <span className="label-list">
-        {[88, 64].map((width) => (
-          <span key={width} className="label-pill">
-            <Bone width={width} />
-          </span>
-        ))}
-      </span>
-    </AsideSectionBone>
-    <AsideSectionBone title="Checks" index={2}>
-      <span className="aside-link">
-        <Bone width={16} height={16} className="bone-round" />
-        <Bone width={96} />
-      </span>
-    </AsideSectionBone>
-    <AsideSectionBone title="Merge" index={3}>
-      <p className="aside-fact">
-        <Bone width={15} height={15} className="bone-round" />
-        <Bone width={150} />
-      </p>
-    </AsideSectionBone>
-    <section className="panel-linked">
-      <div className="aside-heading">
-        <h3>Linked work</h3>
-        <span className="icon-button aside-heading-action" />
-        <ButtonBone label="Link" icon className="button panel-linked-add" />
-      </div>
-      <p className="panel-muted">
-        <Bone width={180} />
-      </p>
-    </section>
-  </aside>
-);
+const FIRST_VISIT: ConversationShape = {
+  sections: [
+    { title: 'Reviewers', height: 181 },
+    { title: 'Labels', height: 88 },
+    { title: 'Checks', height: 72 },
+    { title: 'Merge', height: 72 },
+    { title: 'Linked work', height: 66 },
+  ],
+  feed: [216, 110, 132, 51],
+};
 
 const FIXED_TITLES = new Set(['Reviewers', 'Labels', 'Checks', 'Merge', 'Jira', 'Linked work']);
 
 const linesIn = (height: number) => Math.min(6, Math.max(1, Math.floor((height - 40) / 36)));
 
-const PullAsideBone: FC<{ sections?: AsideSection[] }> = ({ sections }) => {
-  if (!sections) return <FirstAsideBone />;
-
-  return (
-    <aside className="page-aside">
-      {sections.map(({ title, height }, index) => (
-        <section
-          // oxlint-disable-next-line react-doctor/no-array-index-as-key -- Titles can repeat, and bones have nothing else to tell them apart.
-          key={index}
-          className={`${title === 'Linked work' ? 'panel-linked' : 'page-aside-section'} aside-bone`}
-          style={{ ...wave(index + 1), blockSize: height }}
-        >
-          <h2>
-            {FIXED_TITLES.has(title) ? title : <Bone width={Math.min(160, title.length * 8)} />}
-          </h2>
-          <Lines count={linesIn(height)} />
-        </section>
-      ))}
-    </aside>
-  );
-};
-
-const ThreadBone: FC = () => (
-  <article className="feed-card feed-thread" style={wave(4)}>
-    <header className="feed-card-heading">
-      <Bone width={16} height={16} className="bone-icon" />
-      <span className="mono feed-thread-path">
-        <Bone width={140} />
-      </span>
-    </header>
-    <div className="thread-comments">
-      <div className="thread-comment">
-        <div className="thread-comment-heading">
-          <Bone width={24} height={24} className="bone-round" />
-          <Bone width={72} />
-          <Bone width={56} />
-        </div>
-        <div className="markdown-body">
-          <div className="bone-lines">
-            <Bone width="64%" />
-          </div>
-        </div>
-      </div>
-    </div>
-  </article>
+const PullAsideBone: FC<Pick<ConversationShape, 'sections'>> = ({ sections }) => (
+  <aside className="page-aside">
+    {sections.map(({ title, height }, index) => (
+      <section
+        // oxlint-disable-next-line react-doctor/no-array-index-as-key -- Titles can repeat, and bones have nothing else to tell them apart.
+        key={index}
+        className={`${title === 'Linked work' ? 'panel-linked' : 'page-aside-section'} aside-bone`}
+        style={{ ...wave(index + 1), blockSize: height }}
+      >
+        <h2>
+          {FIXED_TITLES.has(title) ? title : <Bone width={Math.min(160, title.length * 8)} />}
+        </h2>
+        <Lines count={linesIn(height)} />
+      </section>
+    ))}
+  </aside>
 );
 
 const feedLines = (height: number) => Math.min(8, Math.max(0, Math.floor((height - 60) / 28)));
 
-const ConversationBone: FC<{ shape?: RememberedPull }> = ({ shape }) => (
+const ConversationBone: FC<{ shape: ConversationShape }> = ({ shape }) => (
   <div className="page-columns">
     <div className="feed">
-      {shape?.feed ? (
-        shape.feed.map((height, index) => (
-          <FeedCardBone
-            // oxlint-disable-next-line react-doctor/no-array-index-as-key -- Bones have nothing else to tell them apart.
-            key={index}
-            lines={feedLines(height)}
-            paragraphs={index === 0}
-            height={height}
-            index={index}
-          />
-        ))
-      ) : (
-        <>
-          <FeedCardBone lines={4} paragraphs index={0} />
-          <FeedCardBone lines={1} index={1} />
-          <ThreadBone />
-          <FeedCardBone lines={0} index={3} />
-        </>
-      )}
+      {shape.feed.map((height, index) => (
+        <FeedCardBone
+          // oxlint-disable-next-line react-doctor/no-array-index-as-key -- Bones have nothing else to tell them apart.
+          key={index}
+          lines={feedLines(height)}
+          paragraphs={index === 0}
+          height={height}
+          index={index}
+        />
+      ))}
       <ComposerBone />
     </div>
-    <PullAsideBone sections={shape?.sections} />
+    <PullAsideBone sections={shape.sections} />
   </div>
 );
 
@@ -206,11 +128,11 @@ export const PullSkeleton: FC<PullSkeletonProps> = ({ tabs, children }) => {
     strict: false,
   });
 
-  const shape = useRememberedPull(pullKey(owner, repo, number));
+  const shape = { ...FIRST_VISIT, ...useRememberedPull(pullKey(owner, repo, number)) };
 
   return (
     <div className="page-skeleton" {...skeleton('Reading the pull request')}>
-      <PullHeaderBone metaHeight={shape?.meta} />
+      <PullHeaderBone metaHeight={shape.meta} />
       {tabs}
       {children ?? <ConversationBone shape={shape} />}
     </div>

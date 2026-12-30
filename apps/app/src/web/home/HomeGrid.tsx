@@ -1,8 +1,9 @@
 import type { HomeCard } from '@visor/shared/home/home-cards';
 import { inReadingOrder, phoneHeight, shownHomeCards } from '@visor/shared/home/home-grid';
 import { HOME_WIDE, HOME_WIDEST } from '@visor/shared/layout/desktop-layout';
-import { useState } from 'react';
 import type { ComponentProps, FC, ReactNode } from 'react';
+
+import { useElementSize } from '~/web/shared/layout/useElementSize';
 
 import { homeCell } from './home-card-size';
 import type { HomeCardSize } from './home-card-size';
@@ -43,30 +44,11 @@ type HomeGridProps = Omit<ComponentProps<'div'>, 'children'> & {
 };
 
 export const HomeGrid: FC<HomeGridProps> = ({ cards, hiddenCards = [], children, ...props }) => {
-  const [width, setWidth] = useState(0);
+  const [{ width }, grid] = useElementSize();
   const layout = homeLayout(cards, hiddenCards, width);
 
-  const measure = (grid: HTMLDivElement) => {
-    const read = () => setWidth(grid.getBoundingClientRect().width);
-
-    read();
-
-    if (typeof ResizeObserver !== 'function') return;
-
-    const observer = new ResizeObserver(read);
-
-    observer.observe(grid);
-
-    return () => observer.disconnect();
-  };
-
   return (
-    <div
-      ref={measure}
-      className="home-cards"
-      data-layout={layout.wide ? 'grid' : 'stack'}
-      {...props}
-    >
+    <div ref={grid} className="home-cards" data-layout={layout.wide ? 'grid' : 'stack'} {...props}>
       {layout.cards.map(({ card, size }) => children(card, size))}
     </div>
   );

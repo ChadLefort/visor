@@ -137,28 +137,13 @@ export const ComposerBone: FC = () => (
 
 type AsideSectionBoneProps = {
   title: string;
-  actions?: number;
   children: ReactNode;
   index: number;
 };
 
-export const AsideSectionBone: FC<AsideSectionBoneProps> = ({
-  title,
-  actions = 0,
-  children,
-  index,
-}) => (
+export const AsideSectionBone: FC<AsideSectionBoneProps> = ({ title, children, index }) => (
   <section className="page-aside-section" style={wave(index + 1)}>
-    {actions ? (
-      <div className="aside-heading">
-        <h2>{title}</h2>
-        {range(actions).map((action) => (
-          <span key={action} className="icon-button aside-heading-action" />
-        ))}
-      </div>
-    ) : (
-      <h2>{title}</h2>
-    )}
+    <h2>{title}</h2>
     {children}
   </section>
 );

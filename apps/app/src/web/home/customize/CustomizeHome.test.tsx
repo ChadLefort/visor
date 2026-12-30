@@ -52,23 +52,27 @@ test("the first edit writes every card's box, in reading order, keeping what a n
 test('a key against the edge of the grid saves nothing, so an untouched Home keeps its layout', async () => {
   const { settings, view, grid } = await openWith(SAVED);
 
-  act(() =>
-    within(grid)
-      .getByRole('button', { name: /^Server/ })
-      .focus(),
-  );
+  const server = within(grid).getByRole('button', { name: /^Server/ });
+
+  act(() => server.focus());
   await view.user.keyboard('{ArrowLeft}{ArrowUp}');
+  act(() => server.blur());
+  act(() => server.focus());
   await view.user.keyboard('{ArrowRight}');
 
   await waitFor(() => expect(settings.saves).toHaveLength(1));
+  expect(settings.saves[0]?.settings.homeCards).toContainEqual({ ...SAVED[0], x: 1 });
 });
 
 test('Reset and then Undo puts back the cards as they were', async () => {
-  const { settings, view } = await openWith(SAVED);
+  const { settings, view, grid } = await openWith(SAVED);
+  const reset = screen.getByRole('button', { name: 'Reset' });
 
-  await view.user.click(screen.getByRole('button', { name: 'Reset' }));
+  await view.user.click(reset);
   await waitFor(() => expect(settings.saves).toHaveLength(1));
   expect(settings.saves[0]?.settings.homeCards).toBeUndefined();
+  await waitFor(() => expect(reset).toHaveProperty('disabled', true));
+  expect(within(grid).queryByRole('button', { name: /^Server/ })).toBeNull();
   await view.user.click(await waitFor(() => screen.getByRole('button', { name: 'Undo' })));
   await waitFor(() => expect(settings.saves).toHaveLength(2));
   expect(settings.saves[1]?.settings.homeCards).toEqual(SAVED);

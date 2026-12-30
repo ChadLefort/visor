@@ -1,4 +1,3 @@
-import { QueryClientProvider } from '@tanstack/react-query';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { HOME_GRID } from '@visor/shared/home/home-cards';
 import { clampHomeBox } from '@visor/shared/home/home-grid';
@@ -17,7 +16,6 @@ import { useElementSize } from '~/web/shared/layout/useElementSize';
 
 import { HOME_CARD_DRAG, presetOf, settle } from './home-edit';
 import type { PlacedCard } from './home-edit';
-import { usePreviewClient } from './preview-data';
 
 const PITCH = homeCell(HOME_WIDEST);
 
@@ -123,7 +121,7 @@ type GridPreviewProps = {
   onDrop: (kind: string, cell: { x: number; y: number }) => void;
 };
 
-const Grid: FC<GridPreviewProps> = (props) => {
+export const GridPreview: FC<GridPreviewProps> = (props) => {
   const { cards, picked, name, hiddenBy, onPick, onRemove, onRest } = props;
   const sources = useHomeSources(props.dashboard);
   const { grid, dragged, handlers, dropProps, isDropTarget } = useHomeGridEdit(props);
@@ -176,15 +174,5 @@ const Grid: FC<GridPreviewProps> = (props) => {
         ))}
       </div>
     </div>
-  );
-};
-
-export const GridPreview: FC<GridPreviewProps> = (props) => {
-  const client = usePreviewClient();
-
-  return (
-    <QueryClientProvider client={client}>
-      <Grid {...props} />
-    </QueryClientProvider>
   );
 };

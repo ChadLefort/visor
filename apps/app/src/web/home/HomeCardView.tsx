@@ -1,13 +1,11 @@
-import type { CardSize } from '@visor/frame-shared/layout/cards';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { HomeCard, HomeCardKind } from '@visor/shared/home/home-cards';
-import { placeHomeCards } from '@visor/shared/home/home-grid';
 import { lazy, Suspense } from 'react';
 import type { FC } from 'react';
 
 import { ClockCard } from './ClockCard';
 import { HOME_CARD_INFO } from './home-card-kinds';
-import { HomeCardSizeContext, sizeOf } from './home-card-size';
+import { HomeCardSizeContext } from './home-card-size';
 import type { HomeCardSize } from './home-card-size';
 import type { HomeSources } from './home-sources';
 import { SkeletonCard } from './HomeSkeleton';
@@ -84,26 +82,15 @@ const CARDS: Record<HomeCardKind, FC<CardProps>> = {
 };
 
 type HomeCardViewProps = CardProps & {
-  size?: CardSize | HomeCardSize;
+  size: HomeCardSize;
   inert?: boolean;
 };
 
-const ownSize = (card: HomeCard): CardSize => {
-  const { w, h } = placeHomeCards([card])[0] ?? { w: 4, h: 6 };
-
-  return { w, h };
-};
-
-// oxlint-disable-next-line visor/comments -- query keys the card modules read inside
-/**
- * A preview seeds the server and containers cards through `serversOptions('1h')` and the forecast
- * cards through `HOME_FORECAST_KEY` in the query cache.
- */
 export const HomeCardView: FC<HomeCardViewProps> = ({ card, size, inert, ...props }) => {
   const Card = CARDS[card.kind];
 
   return (
-    <HomeCardSizeContext value={{ ...sizeOf(size ?? ownSize(card)), inert }}>
+    <HomeCardSizeContext value={{ ...size, inert }}>
       <Suspense fallback={<SkeletonCard card={card} />}>
         <Card card={card} {...props} />
       </Suspense>

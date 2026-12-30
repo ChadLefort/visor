@@ -298,22 +298,6 @@ test.describe('at 1280', () => {
     await expect(card(grid, 'Todos')).toContainText('Hidden while Todos is off');
   });
 
-  test('Reset goes back to the first cards, and Undo brings these back', async ({
-    page,
-    openFixture,
-  }) => {
-    const { settings, grid } = await openCustomize(page, openFixture);
-
-    await page.getByRole('button', { name: 'Reset' }).click();
-    await expect.poll(() => settings.saves.length).toBe(1);
-    expect(lastCards(settings)).toBeUndefined();
-    await expect(page.getByRole('button', { name: 'Reset' })).toBeDisabled();
-    await expect(card(grid, 'Weather')).toHaveCount(0);
-
-    await page.getByRole('button', { name: 'Undo' }).click();
-    await expect.poll(() => lastCards(settings)).toEqual(CARDS);
-  });
-
   test('with Vim on, the panels, Home and the bar are panes, and j and k step through the cards', async ({
     page,
     openFixture,

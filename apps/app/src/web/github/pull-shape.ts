@@ -11,8 +11,6 @@ const AsideSectionSchema = z.object({
   height: z.number(),
 });
 
-export type AsideSection = z.infer<typeof AsideSectionSchema>;
-
 const PullShapeSchema = z.object({
   key: z.string(),
   meta: z.optional(z.number()),

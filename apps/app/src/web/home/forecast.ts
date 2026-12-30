@@ -7,7 +7,7 @@ import type { HomeAssistantApp } from '~/server/home-assistant/route';
 
 const api = hc<HomeAssistantApp>('/api');
 
-export const HOME_FORECAST_KEY = ['home-forecast'] as const;
+const HOME_FORECAST_KEY = ['home-forecast'] as const;
 
 export const useForecast = (connected: boolean) =>
   useQuery({

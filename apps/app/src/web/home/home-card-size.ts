@@ -56,19 +56,3 @@ const WIDEST = homeCell(HOME_WIDEST);
 export const HomeCardSizeContext = createContext<HomeCardSize>({ w: 4, h: 6, cell: WIDEST });
 
 export const useHomeCardSize = () => use(HomeCardSizeContext);
-
-export const sizeOf = ({
-  w,
-  h,
-  cell,
-  area,
-  stacked,
-  remember,
-}: CardSize & Pick<HomeCardSize, 'area' | 'stacked' | 'remember'>): HomeCardSize => ({
-  w,
-  h,
-  cell: cell ?? WIDEST,
-  area,
-  stacked,
-  remember,
-});
