@@ -50,11 +50,7 @@ extension View {
       content
         .padding(.trailing, item != nil && beside ? opening : 0)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onGeometryChange(for: CGFloat.self) {
-          $0.size.width
-        } action: {
-          space = $0
-        }
+        .onGeometryChange(for: CGFloat.self, of: \.size.width) { space = $0 }
         .overlay(alignment: .trailing) {
           if let item {
             details(item)

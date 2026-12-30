@@ -58,19 +58,15 @@ struct PaneCommandRunner {
   }
 
   private func give(_ pane: PaneID) {
-    let floats = store.floats(pane)
+    guard !store.floats(pane) else {
+      windows.focus(pane)
 
-    windows.focus(floats ? pane : nil)
-
-    if floats {
-      store.follow(pane)
-    } else if let workspace = store.workspaces.first(where: { $0.panes.contains(pane) }) {
-      store.follow(nil)
-
-      if workspace.id != store.shownID { store.show(workspace.id) }
-
-      store.focus(pane)
+      return store.follow(pane)
     }
+
+    windows.focus(nil)
+    store.follow(nil)
+    store.focusPane(pane)
   }
 
   private func float(_ pane: PaneID) throws -> PanesAnswer {

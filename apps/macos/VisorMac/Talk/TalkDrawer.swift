@@ -20,11 +20,7 @@ private struct TalkDrawerRoom: ViewModifier {
       .padding(.trailing, takes ? room : 0)
       .animation(still ? nil : DeskMotion.panel, value: takes)
       .overlay(alignment: .trailing) { TalkDrawerHost() }
-      .onGeometryChange(for: CGFloat.self) {
-        $0.size.width
-      } action: {
-        width = $0
-      }
+      .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
   }
 }
 
@@ -197,11 +193,7 @@ private struct TalkDrawer: View {
       .padding(.horizontal, Space.xl)
       .padding(.vertical, 18)
       .frame(maxWidth: .infinity, alignment: .leading)
-      .onGeometryChange(for: CGFloat.self) {
-        $0.size.height
-      } action: {
-        conversationHeight = $0
-      }
+      .onGeometryChange(for: CGFloat.self, of: \.size.height) { conversationHeight = $0 }
     }
     .defaultScrollAnchor(.bottom)
     .scrollIndicators(.automatic)

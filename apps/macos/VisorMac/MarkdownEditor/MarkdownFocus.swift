@@ -46,8 +46,6 @@ private struct MarkdownWritingSurface: View {
   /// The surface keeps its own copy, so Write and Preview always show the same text; each edit is passed back.
   @State private var draft = ""
   @State private var previewing = false
-  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
-  @State private var selectionRange = NSRange(location: 0, length: 0)
   @State private var pendingFormat: MarkdownFormatAction?
   @State private var editorFocused = false
   @State private var focusRequest = 0
@@ -80,9 +78,8 @@ private struct MarkdownWritingSurface: View {
             width: desktopLayout.pageWidth)
         } else {
           MarkdownTextArea(
-            text: $draft, selectionRange: $selectionRange, isFocused: $editorFocused, focusTrigger: $typing,
-            focusRequest: focusRequest, prompt: shown.prompt, inset: Self.inset, limit: shown.limit,
-            formatTrigger: $pendingFormat
+            text: $draft, isFocused: $editorFocused, focusTrigger: $typing, focusRequest: focusRequest,
+            prompt: shown.prompt, inset: Self.inset, limit: shown.limit, formatTrigger: $pendingFormat
           )
           .overlay(alignment: .topTrailing) {
             VimFieldBadge(focused: editorFocused).padding(Space.sm).allowsHitTesting(false)

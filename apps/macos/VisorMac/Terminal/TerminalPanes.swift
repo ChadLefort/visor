@@ -19,13 +19,9 @@ extension PaneStore {
     let anchor =
       source.flatMap { id in workspaces.contains { $0.panes.contains(id) } ? id : nil } ?? shown.focused
 
-    guard
-      let created = open(.right, beside: anchor, focusing: true)
-        ?? open(.down, beside: anchor, focusing: true)
-        ?? open(along: .right)
-    else { return }
+    guard let created = open(near: anchor, focusing: true) else { return }
 
-    models[created]?.show(TerminalPaneModel(in: .vm(folder), vmName: name))
+    models[created]?.show(.terminal(TerminalPaneModel(in: .vm(folder), vmName: name)))
   }
 
   func openTerminal(in pane: PaneID, agent: Bool = false) {
@@ -34,11 +30,11 @@ extension PaneStore {
     let beside = model.origin.flatMap { models[$0.pane] }
 
     if case .terminal(let terminal) = beside?.showing, let shell = terminal.shellID {
-      model.show(TerminalPaneModel(in: .here(from: shell), fontSize: terminal.fontSize, agent: agent))
+      model.show(.terminal(TerminalPaneModel(in: .here(from: shell), fontSize: terminal.fontSize, agent: agent)))
     } else if let beside, beside.isPage, case .conversation(let key) = AppModel.shared.pages(in: beside).last {
-      model.show(TerminalPaneModel(in: AppModel.shared.shellPlace(of: key), agent: agent))
+      model.show(.terminal(TerminalPaneModel(in: AppModel.shared.shellPlace(of: key), agent: agent)))
     } else {
-      model.show(TerminalPaneModel(agent: agent))
+      model.show(.terminal(TerminalPaneModel(agent: agent)))
     }
   }
 

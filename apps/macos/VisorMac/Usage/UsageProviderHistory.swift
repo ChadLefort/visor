@@ -171,10 +171,6 @@ private struct UsagePanels<Main: View, Aside: View>: View {
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .onGeometryChange(for: CGFloat.self) {
-      $0.size.width
-    } action: {
-      width = $0
-    }
+    .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
   }
 }

@@ -106,11 +106,7 @@ private struct MascotGlow: ViewModifier {
     let light = ThemeStore.shared.theme.light
 
     content
-      .onGeometryChange(for: CGFloat.self) {
-        $0.size.width
-      } action: {
-        size = $0
-      }
+      .onGeometryChange(for: CGFloat.self, of: \.size.width) { size = $0 }
       .shadow(color: shade(MascotGlowRules.wide, light: light), radius: size * MascotGlowRules.wide.reach * halo)
       .shadow(color: shade(MascotGlowRules.tight, light: light), radius: size * MascotGlowRules.tight.reach * halo)
   }

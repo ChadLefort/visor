@@ -36,13 +36,11 @@ extension PaneStore {
     }
   }
 
-  func conversationPane(for conversation: String) -> (workspace: String, pane: PaneID)? {
+  func conversationPane(for conversation: String) -> PaneID? {
     let ordered = [shown] + workspaces.filter { $0.id != shownID }
 
     for workspace in ordered {
-      for pane in workspace.panes {
-        if showsConversation(pane, key: conversation) { return (workspace.id, pane) }
-      }
+      if let pane = workspace.panes.first(where: { showsConversation($0, key: conversation) }) { return pane }
     }
 
     return nil
@@ -105,24 +103,25 @@ extension PaneStore {
 
     let anchor =
       source.flatMap { id in workspaces.contains { $0.panes.contains(id) } ? id : nil }
-      ?? conversationPane(for: conversation)?.pane ?? shown.focused
+      ?? conversationPane(for: conversation) ?? shown.focused
 
-    guard
-      let created = open(.right, beside: anchor, focusing: focusing)
-        ?? open(.down, beside: anchor, focusing: focusing)
-        ?? (focusing ? open(along: .right) : nil)
-    else { return nil }
+    guard let created = open(near: anchor, focusing: focusing) else { return nil }
 
     switch kind {
     case .browser:
       let isGeneral = app.conversation(conversation)?.isChat ?? false
-      models[created]?.show(BrowserPaneModel(conversation: conversation, isGeneral: isGeneral))
-    case .device: models[created]?.show(DevicePaneModel(conversation: conversation))
+      models[created]?.show(.browser(BrowserPaneModel(conversation: conversation, isGeneral: isGeneral)))
+    case .device: models[created]?.show(.device(DevicePaneModel(conversation: conversation)))
     }
 
     models[created]?.companion = anchor
 
     return created
+  }
+
+  func open(near anchor: PaneID, focusing: Bool) -> PaneID? {
+    open(.right, beside: anchor, focusing: focusing) ?? open(.down, beside: anchor, focusing: focusing)
+      ?? (focusing ? open(along: .right) : nil)
   }
 
   func step(_ direction: HistoryDirection, from model: PaneModel) -> (pane: PaneModel, move: History.Move)? {
@@ -140,26 +139,15 @@ extension PaneStore {
 
   func companion(of model: PaneModel) -> PaneModel? {
     guard let conversation = model.linkedConversation,
-      let beside = model.companion ?? conversationPane(for: conversation)?.pane, shown.panes.contains(beside)
+      let beside = model.companion ?? conversationPane(for: conversation), shown.panes.contains(beside)
     else { return nil }
 
     return models[beside]
   }
 
   func focusConversation(_ conversation: String, from source: PaneID? = nil) {
-    if let found = conversationPane(for: conversation) {
-      if found.workspace != shownID { show(found.workspace) }
-
-      focus(found.pane)
-
-      return
-    }
-
-    if let floated = floatingConversationPane(for: conversation) {
-      PaneWindows.shared.raise(floated)
-      follow(floated)
-
-      return
+    if let found = conversationPane(for: conversation) ?? floatingConversationPane(for: conversation) {
+      return focusPane(found)
     }
 
     guard app.conversation(conversation) != nil else { return }

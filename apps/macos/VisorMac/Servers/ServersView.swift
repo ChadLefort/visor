@@ -368,11 +368,7 @@ private struct SystemsGrid: View {
           ForEach(overview.systems) { system in card(system) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .onGeometryChange(for: CGFloat.self) {
-          $0.size.width
-        } action: {
-          width = $0
-        }
+        .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
       }
       .frame(maxWidth: ServersLook.widest)
       .padding(.horizontal, ServersLook.side)

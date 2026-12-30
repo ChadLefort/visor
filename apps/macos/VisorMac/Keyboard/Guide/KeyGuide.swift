@@ -23,19 +23,11 @@ struct KeyGuide: View {
         ScrollView {
           columns
             .padding(Space.xxl)
-            .onGeometryChange(for: CGFloat.self) {
-              $0.size.height
-            } action: {
-              contentHeight = $0
-            }
+            .onGeometryChange(for: CGFloat.self, of: \.size.height) { contentHeight = $0 }
         }
         .frame(maxHeight: contentHeight)
         .scrollEdgeFades()
-        .onGeometryChange(for: CGFloat.self) {
-          $0.size.width
-        } action: {
-          width = $0
-        }
+        .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
       }
       .frame(maxWidth: 1200)
       .floatingGlass(Palette.panel, in: .rect(cornerRadius: Space.cardRadius), opaque: true)

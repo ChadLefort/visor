@@ -82,11 +82,7 @@ struct ServerPane: View {
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
-      .onGeometryChange(for: CGFloat.self) {
-        $0.size.width
-      } action: {
-        width = $0
-      }
+      .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
       .padding(.top, Space.pageTop)
       .padding(.bottom, Space.pageBottom)
       .padding(.trailing, ServersLook.side)
@@ -117,11 +113,7 @@ private struct NowCard: View {
           meters
         }
       }
-      .onGeometryChange(for: CGFloat.self) {
-        $0.size.width
-      } action: {
-        width = $0
-      }
+      .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
     }
   }
 }

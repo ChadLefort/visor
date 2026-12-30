@@ -107,11 +107,7 @@ struct PictureViewer: View {
           session: session, copied: copied,
           hovering: $hoveringChrome
         )
-        .onGeometryChange(for: CGSize.self) {
-          $0.size
-        } action: {
-          barSize = $0
-        }
+        .onGeometryChange(for: CGSize.self, of: \.size) { barSize = $0 }
         .position(barCenter)
         .opacity(phase == .open && chromeVisible ? 1 : 0)
         .allowsHitTesting(phase == .open && chromeVisible)

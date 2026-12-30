@@ -34,11 +34,7 @@ struct ContainersTable: View {
     }
     .font(.desk(.body))
     .lineLimit(1)
-    .onGeometryChange(for: CGFloat.self) {
-      $0.size.width
-    } action: {
-      width = $0
-    }
+    .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
     .overlay {
       if items.isEmpty { Text("No matching containers.").font(.desk(.body)).foregroundStyle(Palette.dim) }
     }

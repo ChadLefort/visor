@@ -252,20 +252,13 @@ struct MarkdownTextView: View {
       : min(max(max(contentHeight, singleLineHeight), minHeight), maxHeight ?? .greatestFiniteMagnitude)
 
     MarkdownTextViewRepresentable(
-      text: $text, selectionRange: $selectionRange, isFocused: $isFocused,
-      focusRequest: focusRequest + triggerFocusRequest, blurRequest: blurRequest, mode: mode, theme: theme,
-      baseSize: baseSize, lineSpacing: lineSpacing, inset: inset, maxLength: maxLength,
-      submitsOnReturn: submitsOnReturn, commandToken: commandToken, mentions: mentions,
-      caretRevision: caretRevision, selectionRevision: selectionRevision,
-      accessibilityLabelText: accessibilityLabelText ?? placeholder,
-      accessibilityIdentifierText: accessibilityIdentifierText, placeholder: placeholder, intake: intake,
-      onShellTrigger: onShellTrigger, onCaretAcross: onCaretAcross,
+      text: $text, selectionRange: $selectionRange, formatTrigger: formatTrigger, options: self,
+      focusRequest: focusRequest + triggerFocusRequest, theme: theme, intake: intake,
       onHeightChange: { next in
         if abs(contentHeight - next) > 0.5 {
           Task { @MainActor in contentHeight = next }
         }
       },
-      formatTrigger: formatTrigger, mentionTyping: mentionTyping,
       onMarkedText: { if composing != $0 { composing = $0 } }
     )
     .padding(.horizontal, min(0, inset.leading - ProseLook.codePad))
@@ -307,32 +300,16 @@ struct MarkdownTextView: View {
 }
 
 private struct MarkdownTextViewRepresentable: NSViewRepresentable {
+  // oxlint-disable-next-line visor/comments -- SwiftUI refreshes only the bindings a view declares itself, and updateNSView reads these
   @Binding var text: String
   @Binding var selectionRange: NSRange
-  @Binding var isFocused: Bool
+  var formatTrigger: Binding<MarkdownFormatAction?>?
+  let options: MarkdownTextView
   let focusRequest: Int
-  let blurRequest: Int
-  let mode: MarkdownEditorMode
   // swiftlint:disable:next unused_declaration - SwiftUI redraws the text for a new theme because this value changes
   let theme: VisorTheme
-  let baseSize: CGFloat
-  let lineSpacing: CGFloat
-  let inset: EdgeInsets
-  let maxLength: Int?
-  let submitsOnReturn: Bool
-  let commandToken: Bool
-  let mentions: MentionSources
-  let caretRevision: Int
-  let selectionRevision: Int
-  let accessibilityLabelText: String
-  let accessibilityIdentifierText: String?
-  let placeholder: String
   let intake: ComposerIntake?
-  let onShellTrigger: ((String, Bool) -> Bool)?
-  let onCaretAcross: ((Double) -> Void)?
   let onHeightChange: (CGFloat) -> Void
-  var formatTrigger: Binding<MarkdownFormatAction?>?
-  let mentionTyping: MentionTyping?
   let onMarkedText: (Bool) -> Void
 
   func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -410,52 +387,28 @@ private struct MarkdownTextViewRepresentable: NSViewRepresentable {
 
     guard !textView.hasMarkedText() else { return context.coordinator.measureHeight(textView) }
 
-    let selectionChanged = selectionRevision != context.coordinator.lastSelectionRevision
+    let selectionChanged = options.selectionRevision != context.coordinator.lastSelectionRevision
 
-    if selectionChanged { context.coordinator.lastSelectionRevision = selectionRevision }
+    context.coordinator.lastSelectionRevision = options.selectionRevision
 
     if textView.string != text {
-      let currentEnd = (text as NSString).length
-      let targetSelection: NSRange
-
-      if selectionChanged {
-        let loc = min(max(selectionRange.location, 0), currentEnd)
-        let len = min(max(selectionRange.length, 0), currentEnd - loc)
-
-        targetSelection = NSRange(location: loc, length: len)
-      } else if selectionRange.location <= currentEnd, NSMaxRange(selectionRange) <= currentEnd,
-        selectionRange != textView.selectedRange()
-      {
-        targetSelection = selectionRange
-      } else {
-        targetSelection = NSRange(location: currentEnd, length: 0)
-      }
+      let end = (text as NSString).length
+      let moved = NSMaxRange(selectionRange) <= end && selectionRange != textView.selectedRange()
+      let target = selectionChanged || moved ? selectionRange : NSRange(location: end, length: 0)
 
       context.coordinator.syncingText = true
       textView.string = text
       // oxlint-disable-next-line visor/comments -- NSTextView registers no undo for a set string and keeps the old steps
       // The undo steps name ranges of the text just replaced, and AppKit raises on one past the new end.
       context.coordinator.history.removeAllActions()
-      textView.setSelectedRange(targetSelection)
-      context.coordinator.syncingText = false
+      context.coordinator.select(target, in: textView)
     } else if selectionChanged {
-      let currentEnd = (textView.string as NSString).length
-      let loc = min(max(selectionRange.location, 0), currentEnd)
-      let len = min(max(selectionRange.length, 0), currentEnd - loc)
-
-      context.coordinator.syncingText = true
-      textView.setSelectedRange(NSRange(location: loc, length: len))
-      context.coordinator.syncingText = false
+      context.coordinator.select(selectionRange, in: textView)
     }
 
-    if caretRevision != context.coordinator.lastCaretRevision {
-      context.coordinator.lastCaretRevision = caretRevision
-
-      let end = (textView.string as NSString).length
-
-      context.coordinator.syncingText = true
-      textView.setSelectedRange(NSRange(location: end, length: 0))
-      context.coordinator.syncingText = false
+    if options.caretRevision != context.coordinator.lastCaretRevision {
+      context.coordinator.lastCaretRevision = options.caretRevision
+      context.coordinator.select(NSRange(location: (textView.string as NSString).length, length: 0), in: textView)
     }
 
     if let action = formatTrigger?.wrappedValue {
@@ -467,7 +420,7 @@ private struct MarkdownTextViewRepresentable: NSViewRepresentable {
     }
 
     context.coordinator.restyle(textView)
-    context.coordinator.handleFocusRequests(textView, focus: focusRequest, blur: blurRequest)
+    context.coordinator.handleFocusRequests(textView, focus: focusRequest, blur: options.blurRequest)
     context.coordinator.measureHeight(textView)
   }
 
@@ -496,23 +449,33 @@ private struct MarkdownTextViewRepresentable: NSViewRepresentable {
       takesTyping
     }
 
+    func select(_ range: NSRange, in textView: LiveMarkdownNSTextView) {
+      let end = (textView.string as NSString).length
+      let start = min(max(range.location, 0), end)
+
+      syncingText = true
+      textView.setSelectedRange(NSRange(location: start, length: min(max(range.length, 0), end - start)))
+      syncingText = false
+    }
+
     func configure(_ textView: LiveMarkdownNSTextView, from view: MarkdownTextViewRepresentable) {
+      let options = view.options
       let expectedInset = NSSize(
-        width: max(0, view.inset.leading - ProseLook.codePad), height: view.inset.top)
+        width: max(0, options.inset.leading - ProseLook.codePad), height: options.inset.top)
 
       if textView.textContainerInset != expectedInset { textView.textContainerInset = expectedInset }
 
-      textView.editorMode = view.mode
-      textView.maxLength = view.maxLength
-      textView.submitsOnReturn = view.submitsOnReturn
+      textView.editorMode = options.mode
+      textView.maxLength = options.maxLength
+      textView.submitsOnReturn = options.submitsOnReturn
       textView.insertionPointColor = NSColor(Palette.text)
-      textView.setAccessibilityLabel(view.accessibilityLabelText)
-      textView.setAccessibilityPlaceholderValue(view.placeholder)
+      textView.setAccessibilityLabel(options.accessibilityLabelText ?? options.placeholder)
+      textView.setAccessibilityPlaceholderValue(options.placeholder)
 
-      if let id = view.accessibilityIdentifierText { textView.setAccessibilityIdentifier(id) }
+      if let id = options.accessibilityIdentifierText { textView.setAccessibilityIdentifier(id) }
 
       TextSelectionLook.apply(to: textView)
-      textView.onShellTrigger = view.onShellTrigger
+      textView.onShellTrigger = options.onShellTrigger
       textView.onMarkedText = view.onMarkedText
       textView.onPasteboardAttach = { [weak self] board in
         guard let intake = self?.parent.intake, ComposerPasteBridge.attaches(board, intake) else { return false }
@@ -527,14 +490,16 @@ private struct MarkdownTextViewRepresentable: NSViewRepresentable {
         self.reportedFocus = focused
 
         // oxlint-disable-next-line visor/comments -- a click that closes a popover makes AppKit focus the field and then what was clicked, before the first report has landed
-        Task { @MainActor [weak self] in self?.parent.isFocused = focused }
+        Task { @MainActor [weak self] in self?.parent.options.isFocused = focused }
       }
     }
 
     func restyle(_ textView: LiveMarkdownNSTextView) {
+      let options = parent.options
+
       styler.apply(
-        to: textView, mode: parent.mode, baseSize: parent.baseSize, lineSpacing: parent.lineSpacing,
-        commandToken: parent.commandToken, mentions: parent.mentions)
+        to: textView, mode: options.mode, baseSize: options.baseSize, lineSpacing: options.lineSpacing,
+        commandToken: options.commandToken, mentions: options.mentions)
     }
 
     func handleFocusRequests(_ textView: LiveMarkdownNSTextView, focus: Int, blur: Int) {
@@ -571,7 +536,7 @@ private struct MarkdownTextViewRepresentable: NSViewRepresentable {
       let used = layoutManager.usedRect(for: container)
       let extra = layoutManager.extraLineFragmentRect
       let content = max(used.maxY, extra.maxY)
-      let total = ceil(content + parent.inset.top + parent.inset.bottom)
+      let total = ceil(content + parent.options.inset.top + parent.options.inset.bottom)
 
       parent.onHeightChange(total)
     }
@@ -591,7 +556,7 @@ private struct MarkdownTextViewRepresentable: NSViewRepresentable {
       restyle(textView)
       measureHeight(textView)
       publishCaret(textView, range: range)
-      parent.mentionTyping?.typed(in: textView)
+      parent.options.mentionTyping?.typed(in: textView)
     }
 
     func textViewDidChangeSelection(_ notification: Notification) {
@@ -599,7 +564,7 @@ private struct MarkdownTextViewRepresentable: NSViewRepresentable {
 
       restyle(textView)
       publishSelection(textView)
-      parent.mentionTyping?.moved(in: textView)
+      parent.options.mentionTyping?.moved(in: textView)
     }
 
     func textView(_ textView: NSTextView, shouldSetSpellingState value: Int, range: NSRange) -> Int {
@@ -626,13 +591,13 @@ private struct MarkdownTextViewRepresentable: NSViewRepresentable {
     }
 
     private func publishCaret(_ textView: LiveMarkdownNSTextView, range: NSRange) {
-      if let onCaretAcross = parent.onCaretAcross, reportedFocus {
+      if let onCaretAcross = parent.options.onCaretAcross, reportedFocus {
         let width = textView.bounds.width - (textView.textContainerInset.width + ProseLook.codePad) * 2
 
         if width > 0 {
           let index = String.Index(utf16Offset: min(range.location, textView.string.utf16.count), in: textView.string)
           let across = ComposerCaret.across(
-            textView.string, caret: index, font: NSFont.systemFont(ofSize: parent.baseSize), width: width)
+            textView.string, caret: index, font: NSFont.systemFont(ofSize: parent.options.baseSize), width: width)
 
           onCaretAcross(across)
         }

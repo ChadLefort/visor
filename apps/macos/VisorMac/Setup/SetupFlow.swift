@@ -46,11 +46,7 @@ struct SetupFlow: View {
     }
     .padding(.vertical, Space.xl)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .onGeometryChange(for: CGSize.self) {
-      $0.size
-    } action: {
-      room = $0
-    }
+    .onGeometryChange(for: CGSize.self, of: \.size) { room = $0 }
     .toolbar(removing: .title)
     .disabled(busy)
     .animation(.smooth(duration: 0.25), value: current)

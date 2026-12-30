@@ -2,9 +2,6 @@ import SwiftUI
 import VisorKit
 
 struct NeedsPopover: View {
-  private static let width: CGFloat = 440
-  private static let maxListHeight: CGFloat = 448
-
   @Environment(AppModel.self) private var app
   let rows: [NeedRow]
   let close: () -> Void
@@ -14,82 +11,34 @@ struct NeedsPopover: View {
     let groups = Self.grouped(rows)
     let ordered = groups.flatMap(\.rows)
 
-    VStack(alignment: .leading, spacing: 0) {
-      PopoverHeading("Needs you", note: "\(rows.count)")
-        .padding(.horizontal, Space.xs)
-        .padding(.top, Space.xs)
-        .padding(.bottom, Space.xxs)
+    PopoverListFrame(title: "Needs you", count: rows.count, width: 440, maxHeight: 448, highlighted: highlighted) {
+      ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
+        if index > 0 { DeskDivider() }
 
-      Rectangle().fill(Palette.text.opacity(0.08)).frame(height: 1)
-
-      ScrollViewReader { proxy in
-        ScrollView {
-          VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
-              if index > 0 { DeskDivider() }
-
-              if groups.count > 1 {
-                PopoverHeading(group.title, note: "\(group.rows.count)")
-              }
-
-              ForEach(group.rows) { row in
-                NeedsPopoverRow(
-                  row: row, provider: provider(for: row), highlighted: highlighted == row.id
-                ) {
-                  open(row)
-                }
-                .id(row.id)
-              }
-            }
-          }
+        if groups.count > 1 {
+          PopoverHeading(group.title, note: "\(group.rows.count)")
         }
-        .scrollBounceBehavior(.basedOnSize)
-        .frame(maxHeight: Self.maxListHeight)
-        .fixedSize(horizontal: false, vertical: true)
-        .scrollEdgeFades()
-        .onChange(of: highlighted) { _, target in
-          guard let target else { return }
 
-          withAnimation(DeskMotion.hover) { proxy.scrollTo(target, anchor: .center) }
+        ForEach(group.rows) { row in
+          NeedsPopoverRow(
+            row: row, provider: provider(for: row), highlighted: highlighted == row.id
+          ) {
+            open(row)
+          }
+          .id(row.id)
         }
       }
-
-      Rectangle().fill(Palette.text.opacity(0.08)).frame(height: 1)
-
-      footer
+    } footer: {
+      PopoverFooterRow(symbol: Place.needs.symbol, title: "Open Needs you") {
+        close()
+        app.show(Place.needs.path)
+      }
     }
-    .frame(width: Self.width)
-    .popoverSurface()
-    .vimArea(.popover, dims: false)
     .popoverKeys(
       ordered.map(\.id), highlighted: $highlighted, vim: true, close: close,
       choose: { id in
         if let row = ordered.first(where: { $0.id == id }) { open(row) }
       })
-  }
-
-  private var footer: some View {
-    Button {
-      close()
-      app.show(Place.needs.path)
-    } label: {
-      HStack(spacing: Space.xs) {
-        Image(systemName: Place.needs.symbol)
-          .font(.system(size: 13, weight: .medium))
-          .foregroundStyle(Palette.accent)
-        Text("Open Needs you")
-          .font(.desk(.body, weight: .medium))
-          .foregroundStyle(Palette.accent)
-        Spacer(minLength: 0)
-        Image(systemName: "chevron.right")
-          .font(.system(size: 11, weight: .semibold))
-          .foregroundStyle(Palette.dim)
-      }
-      .padding(.horizontal, Space.md)
-      .frame(height: 40)
-      .rowHighlight()
-    }
-    .buttonStyle(.plain)
   }
 
   private func open(_ row: NeedRow) {

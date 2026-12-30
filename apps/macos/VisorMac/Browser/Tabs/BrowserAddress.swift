@@ -36,11 +36,7 @@ struct BrowserAddress: View {
     .controlGlass(in: .capsule)
     .vimControls(.browserAddress)
     .vimFieldChrome(focused: editing, in: Capsule(), badge: nil, onLeave: cancelEditing)
-    .onGeometryChange(for: CGFloat.self) {
-      $0.size.width
-    } action: {
-      barWidth = $0
-    }
+    .onGeometryChange(for: CGFloat.self, of: \.size.width) { barWidth = $0 }
     .anchoredPopover(
       isPresented: Binding(
         get: { showPopover },

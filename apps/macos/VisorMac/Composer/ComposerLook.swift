@@ -208,11 +208,7 @@ private struct ChipPopover<Popover: View>: ViewModifier {
   func body(content: Content) -> some View {
     content
       .holdsComposer(isPresented)
-      .onGeometryChange(for: CGFloat.self) {
-        $0.size.width
-      } action: {
-        width = $0
-      }
+      .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
       .anchoredPopover(
         isPresented: $isPresented,
         attachmentAnchor: .rect(.rect(CGRect(x: width / 2, y: -lift - Space.xs, width: 1, height: 1))),

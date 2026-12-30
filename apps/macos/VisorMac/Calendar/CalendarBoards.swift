@@ -51,11 +51,7 @@ struct MonthBoard: View {
       }
       .padding(.vertical, Space.xs)
       .accessibilityHidden(true)
-      .onGeometryChange(for: CGFloat.self) {
-        $0.size.width
-      } action: {
-        width = $0
-      }
+      .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
 
       GeometryReader { geometry in
         let height = geometry.size.height / CGFloat(max(weeks.count, 1))

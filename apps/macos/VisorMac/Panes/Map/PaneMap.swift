@@ -47,14 +47,18 @@ final class PaneMap {
 
     let floated = returnedFloating
 
-    returnedFloating = nil
-    open = false
+    dismiss()
 
     if let floated, store.floats(floated) {
       PaneWindows.shared.focus(floated)
     } else {
       keys?.giveBack()
     }
+  }
+
+  private func dismiss() {
+    returnedFloating = nil
+    open = false
   }
 
   func returnKeys() { store.canvas?.giveKeys(to: store.shown.focused) }
@@ -65,8 +69,7 @@ final class PaneMap {
   }
 
   func go(to pane: PaneID) {
-    open = false
-    returnedFloating = nil
+    dismiss()
 
     if store.floats(pane) {
       PaneWindows.shared.raise(pane)
@@ -86,8 +89,7 @@ final class PaneMap {
 
     guard let at = selection.flatMap(panes.firstIndex) else { return }
 
-    picked = panes[(at + by + panes.count) % panes.count]
-    navigated = true
+    select(panes[(at + by + panes.count) % panes.count])
   }
 
   func move(_ side: PaneSide) {
@@ -98,18 +100,15 @@ final class PaneMap {
 
     if let at = floating.firstIndex(of: from) {
       switch side {
-      case .up: picked = workspace.focused
-      case .left: picked = floating[max(at - 1, 0)]
-      case .right: picked = floating[min(at + 1, floating.count - 1)]
-      case .down: break
+      case .up: select(workspace.focused)
+      case .left: select(floating[max(at - 1, 0)])
+      case .right: select(floating[min(at + 1, floating.count - 1)])
+      case .down: navigated = true
       }
-      navigated = true
     } else if let next = workspace.frames(in: store.bounds).neighbor(of: from, side, recent: workspace.focusOrder) {
-      picked = next
-      navigated = true
+      select(next)
     } else if side == .down, let first = floating.first {
-      picked = first
-      navigated = true
+      select(first)
     }
   }
 
@@ -150,27 +149,25 @@ final class PaneMap {
     guard let target = selection else { return }
 
     if store.floats(target) {
-      returnedFloating = nil
-      open = false
+      dismiss()
       PaneWindows.shared.dock(target, splitting: side)
       return
     }
 
     if target != store.shown.focused { store.focus(target, keys: false) }
 
-    returnedFloating = nil
-    open = false
+    dismiss()
 
     if store.canSplit(side) || store.active.origin != nil { store.split(side) }
   }
 
-  private func closeSelected() {
+  func closeSelected() {
     let target = selection ?? store.shown.focused
 
     if store.chrome || store.floats(target) { store.close(target) }
   }
 
-  private func maximizeSelected() {
+  func maximizeSelected() {
     if let target = selection, store.floats(target) {
       close()
       PaneWindows.shared.raise(target)
@@ -185,12 +182,10 @@ final class PaneMap {
     guard let target = selection else { return }
 
     if store.floats(target) {
-      returnedFloating = nil
-      open = false
+      dismiss()
       PaneWindows.shared.dock(target)
     } else if PaneWindows.shared.room {
-      returnedFloating = nil
-      open = false
+      dismiss()
       PaneWindows.shared.float(target)
     }
   }
@@ -211,8 +206,7 @@ final class PaneMap {
   private func openTab() {
     guard store.workspaces.count < PaneLimits.shared.workspaces else { return }
 
-    returnedFloating = nil
-    open = false
+    dismiss()
     _ = store.newTab()
   }
 }

@@ -301,11 +301,7 @@ private struct DrawnTable: View {
           cells.draw(in: drawing, bounds: CGRect(origin: .zero, size: size), widths: widths, heights: heights)
         }
       }
-      .onGeometryChange(for: CGFloat.self) {
-        $0.size.width
-      } action: {
-        width = $0
-      }
+      .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
       .onTapGesture { point in
         if let link = cells.link(at: point, width: width) { openURL(link) }
       }

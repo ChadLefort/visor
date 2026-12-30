@@ -299,11 +299,7 @@ struct TodosGhost: View {
     }
     .environment(\.defaultMinListRowHeight, 0)
     .listPage()
-    .onGeometryChange(for: CGFloat.self) {
-      $0.size.width
-    } action: {
-      width = $0
-    }
+    .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
   }
 }
 

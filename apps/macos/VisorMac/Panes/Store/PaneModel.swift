@@ -190,20 +190,10 @@ final class PaneModel: Identifiable {
     turnToPage()
   }
 
-  func show(_ terminal: TerminalPaneModel) { turn(to: .terminal(terminal)) }
-
-  func show(_ rex: RexWindowPaneModel) { turn(to: .rex(rex)) }
-
-  func show(_ browser: BrowserPaneModel) { turn(to: .browser(browser)) }
-
-  func show(_ tools: BrowserToolsModel) { turn(to: .tools(tools)) }
-
-  func show(_ device: DevicePaneModel) { turn(to: .device(device)) }
-
-  func showPicker() { turn(to: .empty) }
+  func showPicker() { show(.empty) }
 
   func showNewChat() {
-    turn(to: .newChat)
+    show(.newChat)
     composing = NewChatRequest()
   }
 
@@ -299,7 +289,7 @@ final class PaneModel: Identifiable {
     if isPage { arriving = !settled } else { turnToPage() }
   }
 
-  private func turn(to next: Showing) {
+  func show(_ next: Showing) {
     let picked = picking
 
     end()
@@ -344,7 +334,7 @@ final class PaneModel: Identifiable {
   }
 
   private func turnToPage() {
-    if !isPage { turn(to: .page) }
+    if !isPage { show(.page) }
   }
 
   private struct Shown: Equatable {

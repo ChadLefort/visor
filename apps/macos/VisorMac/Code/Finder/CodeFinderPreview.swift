@@ -83,11 +83,7 @@ struct CodeFinderPreview: View {
           .frame(minWidth: width, alignment: .leading)
           .padding(.vertical, Space.sm)
         }
-        .onGeometryChange(for: CGFloat.self) {
-          $0.size.width
-        } action: {
-          width = $0
-        }
+        .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
         .scrollEdgeFades()
         .onChange(of: scrollTick, initial: true) { _, _ in
           guard !preview.lines.isEmpty else { return }

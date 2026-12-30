@@ -27,7 +27,7 @@
           throw BenchFailure("Visor opened no pane for a terminal.")
         }
 
-        model.show(TerminalPaneModel(source: .sample))
+        model.show(.terminal(TerminalPaneModel(source: .sample)))
       }
 
       try await frames.until("The terminal didn't start.") { self.terminal?.status == .live }

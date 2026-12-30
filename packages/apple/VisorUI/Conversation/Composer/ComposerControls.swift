@@ -199,11 +199,7 @@ private struct ComposerTextField: View {
         .foregroundStyle(commandToken ? AnyShapeStyle(Palette.accent) : AnyShapeStyle(.primary))
         .animation(nil) { $0.opacity(revealing == nil ? 1 : 0) }
         .focused(focused)
-        .onGeometryChange(for: CGFloat.self) {
-          $0.size.width
-        } action: {
-          fieldWidth = $0
-        }
+        .onGeometryChange(for: CGFloat.self, of: \.size.width) { fieldWidth = $0 }
 
         if let revealing {
           DictationReveal(heard: revealing, lines: ComposerText.lines) { dictation.revealed(revealing) }

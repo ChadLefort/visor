@@ -5,11 +5,6 @@ import VisorKit
 
 @Observable
 final class RexWindowPaneModel {
-  enum ConnectionState: Equatable {
-    case connecting, live, reconnecting, closed
-    case failed(String)
-  }
-
   let machineURL: String?
   let sessionID: String
   let windowID: String
@@ -91,20 +86,12 @@ final class RexWindowPaneModel {
     followedList?.status(of: pane) ?? pane.status
   }
 
-  var connectionState: ConnectionState {
-    if let failure { return .failed(failure) }
-
-    if closedInRex { return .closed }
-
-    if loading && panes.isEmpty { return .connecting }
-
+  var trouble: String? {
     let activities = panes.values.map(\.activity)
 
-    if activities.contains(.reconnecting) { return .reconnecting }
+    if activities.contains(.reconnecting) { return "Reconnecting to Rex…" }
 
-    if activities.contains(.live) { return .live }
-
-    return .connecting
+    return activities.contains(.live) ? nil : "Connecting to Rex…"
   }
 
   var settled: Bool {
@@ -162,20 +149,20 @@ final class RexWindowPaneModel {
     focusOrder = [block] + focusOrder.filter { $0 != block }
   }
 
-  func canMoveFocus(_ side: PaneSide) -> Bool {
-    guard let window, window.panes.count > 1, let current = focusedBlock ?? window.shown else { return false }
-
-    return window.neighbor(of: current, side, recent: focusOrder) != nil
-  }
+  func canMoveFocus(_ side: PaneSide) -> Bool { neighbor(side) != nil }
 
   func moveFocus(_ side: PaneSide) -> Bool {
-    guard let window, window.panes.count > 1, let current = focusedBlock ?? window.shown,
-      let next = window.neighbor(of: current, side, recent: focusOrder)
-    else { return false }
+    guard let next = neighbor(side) else { return false }
 
     focus(next)
 
     return true
+  }
+
+  private func neighbor(_ side: PaneSide) -> String? {
+    guard let window, window.panes.count > 1, let current = focusedBlock ?? window.shown else { return nil }
+
+    return window.neighbor(of: current, side, recent: focusOrder)
   }
 
   func enter(from edge: PaneSide) {
@@ -253,14 +240,7 @@ final class RexWindowPaneModel {
 
     loading = false
 
-    guard sessions.available else {
-      detachTerminals()
-      closedInRex = true
-
-      return
-    }
-
-    guard let session = sessions.sessions.first(where: { $0.id == sessionID }),
+    guard sessions.available, let session = sessions.sessions.first(where: { $0.id == sessionID }),
       let window = session.windows.first(where: { $0.id == windowID }),
       !window.panes.isEmpty
     else {
@@ -290,15 +270,9 @@ final class RexWindowPaneModel {
 
     focusOrder = focusOrder.filter(liveIDs.contains)
 
-    if let focused = focusedBlock, liveIDs.contains(focused) {
-      if focusOrder.first != focused { focusOrder = [focused] + focusOrder.filter { $0 != focused } }
-    } else {
-      let next = focusOrder.first ?? window.shown
+    focusedBlock = focusedBlock.flatMap { liveIDs.contains($0) ? $0 : nil } ?? focusOrder.first ?? window.shown
 
-      focusedBlock = next
-
-      if let next { focusOrder = [next] + focusOrder.filter { $0 != next } }
-    }
+    if let focusedBlock { focusOrder = [focusedBlock] + focusOrder.filter { $0 != focusedBlock } }
   }
 
   private func detachTerminals() {

@@ -54,11 +54,7 @@ struct StepRow<Step: Identifiable, Head: View, Badge: View>: View {
       .scrollIndicators(.never)
       .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
       .scrollEdgeFades(.horizontal)
-      .onGeometryChange(for: CGFloat.self) {
-        $0.size.width
-      } action: {
-        room = $0
-      }
+      .onGeometryChange(for: CGFloat.self, of: \.size.width) { room = $0 }
       .onChange(of: room) { show(current, in: reader) }
       .onChange(of: current) { _, next in show(next, in: reader) }
       .padding(.horizontal, -Self.inset)

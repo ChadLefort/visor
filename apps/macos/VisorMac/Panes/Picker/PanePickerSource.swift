@@ -122,7 +122,7 @@ struct PanePickerSource {
         kind: TildePath.short(shell.folder), mark: .icon(PanePick.terminal.icon),
         end: { await PaneStore.shared.endShell(shell.id) }
       ) {
-        pane.show(TerminalPaneModel(shell: shell.id))
+        pane.show(.terminal(TerminalPaneModel(shell: shell.id)))
       }
     }
   }
@@ -159,7 +159,7 @@ struct PanePickerSource {
             id: "rex:\(machine.id):\(session.id):\(window.id)", title: name, kind: window.paneCount,
             mark: .icon(PanePick.terminal.icon)
           ) {
-            pane.show(RexWindowPaneModel(machine: machine.member?.url, session: session.id, window: window.id))
+            pane.show(.rex(RexWindowPaneModel(machine: machine.member?.url, session: session.id, window: window.id)))
           }
 
           return RexPickerGroup.SessionGroup.WindowEntry(entry: entry, window: window, name: name)
@@ -189,7 +189,7 @@ struct PanePickerSource {
           id: "terminal:\(project.path)", title: "Terminal in \(project.name)", kind: "Project",
           mark: .icon(PanePick.terminal.icon), offered: app.client != nil
         ) {
-          pane.show(TerminalPaneModel(in: .folder(project.path)))
+          pane.show(.terminal(TerminalPaneModel(in: .folder(project.path))))
         },
       ]
     }
@@ -227,8 +227,8 @@ struct PanePickerSource {
     switch pick {
     case .chat: pane.showNewChat()
     case .terminal: store.openTerminal(in: pane.id)
-    case .sites: pane.show(BrowserPaneModel())
-    case .device: pane.show(DevicePaneModel())
+    case .sites: pane.show(.browser(BrowserPaneModel()))
+    case .device: pane.show(.device(DevicePaneModel()))
     default: store.fill(pane.id, with: pick.place?.path ?? [])
     }
   }

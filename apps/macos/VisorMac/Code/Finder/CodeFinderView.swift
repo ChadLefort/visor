@@ -73,11 +73,7 @@ struct CodeFinderView: View {
     .opacity(state.lifting ? 0 : 1)
     .allowsHitTesting(!state.lifting)
     .animation(DeskMotion.fade, value: state.lifting)
-    .onGeometryChange(for: CGSize.self) {
-      $0.size
-    } action: {
-      room = $0
-    }
+    .onGeometryChange(for: CGSize.self, of: \.size) { room = $0 }
     .ignoresSafeArea()
     .takesWindowFocus { typing = true }
     .onAppear {

@@ -54,11 +54,7 @@ struct PullChecksView: View {
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    .onGeometryChange(for: CGFloat.self) {
-      $0.size.width
-    } action: {
-      width = $0
-    }
+    .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
     .boardCard(flush: expanded?.wrappedValue ?? false)
   }
 

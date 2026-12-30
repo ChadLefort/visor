@@ -44,8 +44,6 @@ struct MarkdownEditor<Preview: View>: View {
   let focused: FocusState<Bool>.Binding?
   let preview: (String) -> Preview
   @State private var previewing: Bool
-  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
-  @State private var selectionRange = NSRange(location: 0, length: 0)
   @State private var pendingFormat: MarkdownFormatAction?
   @State private var editorFocused = false
   @State private var focusRequest = 0
@@ -123,18 +121,14 @@ struct MarkdownEditor<Preview: View>: View {
           .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
           Rectangle().fill(Palette.borderSubtle).frame(height: 1)
           MarkdownTextArea(
-            text: $text, selectionRange: $selectionRange, isFocused: $editorFocused, focusTrigger: focus,
-            focusRequest: focusRequest, prompt: prompt, inset: Space.sm, limit: limit, formatTrigger: $pendingFormat)
+            text: $text, isFocused: $editorFocused, focusTrigger: focus, focusRequest: focusRequest, prompt: prompt,
+            inset: Space.sm, limit: limit, formatTrigger: $pendingFormat)
         }
       }
     }
     .frame(height: fixedHeight)
     .frame(maxWidth: .infinity, maxHeight: fixedHeight == nil ? .infinity : nil, alignment: .topLeading)
-    .onGeometryChange(for: CGFloat.self) {
-      $0.size.width
-    } action: {
-      width = $0
-    }
+    .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
     .fieldChrome(focused: writing, vimMode: vimMode)
     .clipShape(shape)
     .vimFieldChrome(focused: writing, in: shape, multiline: true, badge: .topTrailing)
@@ -209,7 +203,6 @@ struct MarkdownEditorBar: View {
 
 struct MarkdownTextArea: View {
   @Binding var text: String
-  @Binding var selectionRange: NSRange
   @Binding var isFocused: Bool
   var focusTrigger: FocusState<Bool>.Binding? = nil
   var focusRequest = 0
@@ -219,6 +212,8 @@ struct MarkdownTextArea: View {
   var limit: Int? = nil
   var formatTrigger: Binding<MarkdownFormatAction?>? = nil
   @Environment(\.markdownMentions) private var mentions
+  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
+  @State private var selectionRange = NSRange(location: 0, length: 0)
   @State private var mentionTyping = MentionTyping()
 
   var body: some View {

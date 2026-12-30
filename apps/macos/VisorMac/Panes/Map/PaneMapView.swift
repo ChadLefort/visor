@@ -128,9 +128,10 @@ private struct PaneMapView: View {
     PaneLegendFlow(across: Self.gap, down: Self.gap) {
       ForEach(Array(store.floating.enumerated()), id: \.element.pane) { at, floated in
         if let model = store.models[floated.pane] {
-          PaneMapFloatingSlot(
+          PaneMapTileSlot(
             map: map, pane: floated.pane, number: docked + at + 1, face: app.face(of: model),
-            focused: store.keyed == floated.pane, size: Self.floatingTile, settled: settled, pointer: pointer)
+            focused: store.keyed == floated.pane, floating: true, tile: CGRect(origin: .zero, size: Self.floatingTile),
+            from: nil, settled: settled, pointer: pointer)
         }
       }
     }
@@ -171,6 +172,7 @@ private struct PaneMapTileSlot: View {
   let number: Int
   let face: PaneFace
   let focused: Bool
+  var floating = false
   let tile: CGRect
   let from: CGRect?
   let settled: Bool
@@ -188,37 +190,12 @@ private struct PaneMapTileSlot: View {
       ? tile.origin
       : from.map { CGPoint(x: $0.midX - tile.width / 2, y: $0.midY - tile.height / 2) } ?? tile.origin
 
-    PaneMapTile(number: number, face: face, focused: focused, selected: selected) {
+    PaneMapTile(number: number, face: face, focused: focused, selected: selected, floating: floating) {
       map.go(to: pane)
     }
     .frame(width: tile.width, height: tile.height)
     .scaleEffect(scale)
     .offset(x: offset.x, y: offset.y)
-    .animation(DeskMotion.hover, value: selected)
-    .onContinuousHover(coordinateSpace: .global) { pointer.hovered($0, over: pane, settled: settled, map: map) }
-    .zIndex(lifted ? 1 : 0)
-  }
-}
-
-private struct PaneMapFloatingSlot: View {
-  let map: PaneMap
-  let pane: PaneID
-  let number: Int
-  let face: PaneFace
-  let focused: Bool
-  let size: CGSize
-  let settled: Bool
-  let pointer: PointerBox
-
-  var body: some View {
-    let selected = pane == map.selection
-    let lifted = settled && selected && (!focused || map.navigated)
-
-    PaneMapTile(number: number, face: face, focused: focused, selected: selected, floating: true) {
-      map.go(to: pane)
-    }
-    .frame(width: size.width, height: size.height)
-    .scaleEffect(lifted ? 1.02 : 1)
     .animation(DeskMotion.hover, value: selected)
     .onContinuousHover(coordinateSpace: .global) { pointer.hovered($0, over: pane, settled: settled, map: map) }
     .zIndex(lifted ? 1 : 0)

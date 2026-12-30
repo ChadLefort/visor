@@ -227,11 +227,7 @@ private struct VmsTable: View {
     .tableStyle(.inset(alternatesRowBackgrounds: false))
     .scrollContentBackground(.hidden)
     .tableEdgeFades()
-    .onGeometryChange(for: CGFloat.self) {
-      $0.size.width
-    } action: {
-      width = $0
-    }
+    .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
     .contextMenu(forSelectionType: Vm.ID.self) { ids in
       if let vm = items.first(where: { ids.contains($0.id) }) {
         menu(vm).disabled(app.work(on: vm) != nil)

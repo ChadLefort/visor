@@ -157,21 +157,29 @@ enum PaneKeys {
       return false
     }
 
-    if store.chrome, store.outline.shown.maximized == nil, let next = store.neighbor(side) {
-      store.models[next]?.rexWindow?.enter(from: side.opposite)
-      store.jump(next)
+    guard let step = step(side, store, in: window) else { return false }
 
-      return true
+    step()
+
+    return true
+  }
+
+  private static func step(_ side: PaneSide, _ store: PaneStore, in window: NSWindow) -> (() -> Void)? {
+    if store.chrome, store.outline.shown.maximized == nil, let next = store.neighbor(side) {
+      return {
+        store.models[next]?.rexWindow?.enter(from: side.opposite)
+        store.jump(next)
+      }
     }
 
     if side == .left, Keyboard.shared.columns != .detailOnly, Keyboard.shared.preferences.vim {
-      store.canvas?.rememberKeys()
-      PaneFocus.focus(Keyboard.shared.sidebarShown ? .sidebar : .rail, in: window)
-
-      return true
+      return {
+        store.canvas?.rememberKeys()
+        PaneFocus.focus(Keyboard.shared.sidebarShown ? .sidebar : .rail, in: window)
+      }
     }
 
-    return false
+    return nil
   }
 
   // oxlint-disable-next-line visor/comments -- the panes are drawn over the split view, outside its columns
@@ -198,10 +206,8 @@ enum PaneKeys {
       return run {
         if Keyboard.shared.sidebarShown {
           PaneFocus.focus(.sidebar, in: window)
-        } else if store.chrome {
-          store.jump(leftPane(in: store))
         } else {
-          PaneFocus.focus(.content, in: window)
+          enterPanes(store, in: window)
         }
       }
     }
@@ -213,13 +219,7 @@ enum PaneKeys {
 
       guard side == .right else { return nil }
 
-      return run {
-        if store.chrome {
-          store.jump(leftPane(in: store))
-        } else {
-          PaneFocus.focus(.content, in: window)
-        }
-      }
+      return run { enterPanes(store, in: window) }
     }
 
     if PaneFocus.inInspector(window.firstResponder, in: window) {
@@ -232,23 +232,15 @@ enum PaneKeys {
 
     if Keyboard.shared.preferences.vim, let move = BrowserFocus.move(side, in: window) { return run(true, move) }
 
-    if store.chrome, store.outline.shown.maximized == nil, let next = store.neighbor(side) {
-      return run {
-        store.models[next]?.rexWindow?.enter(from: side.opposite)
-        store.jump(next)
-      }
-    }
-
-    if side == .left, Keyboard.shared.columns != .detailOnly, Keyboard.shared.preferences.vim {
-      return run {
-        store.canvas?.rememberKeys()
-        PaneFocus.focus(Keyboard.shared.sidebarShown ? .sidebar : .rail, in: window)
-      }
-    }
+    if let step = step(side, store, in: window) { return run(true, step) }
 
     if BrowserFocus.keys(window.firstResponder) != nil { return nil }
 
     return store.outline.shown.panes.count > 1 || BrowserFocus.editsAddress(in: window) ? run {} : nil
+  }
+
+  private static func enterPanes(_ store: PaneStore, in window: NSWindow) {
+    if store.chrome { store.jump(leftPane(in: store)) } else { PaneFocus.focus(.content, in: window) }
   }
 
   private static func leaveInspector(_ store: PaneStore, in window: NSWindow) {
@@ -309,9 +301,7 @@ enum PaneKeys {
       run(store.canSplit(.down) || store.active.origin != nil) { store.split(.down) }
     case "panes.close", "nav.pane-close", "leader.close-pane":
       run(store.chrome || (PaneMap.shared.open && !store.floating.isEmpty)) {
-        let picked = PaneMap.shared.selection
-
-        if store.chrome || picked.map(store.floats) == true { store.close(picked) }
+        PaneMap.shared.closeSelected()
       }
     case "panes.reopen": run(store.canReopen) { store.reopen() }
     case "panes.previous": run(many) { store.focusStep(-1) }
@@ -319,16 +309,7 @@ enum PaneKeys {
     case "nav.pane-other", "leader.other-pane": run(many) { store.focusOther() }
     case "panes.maximize":
       run(many || (PaneMap.shared.open && !store.floating.isEmpty)) {
-        let picked = PaneMap.shared.selection
-
-        if let picked, store.floats(picked) {
-          PaneMap.shared.close()
-          PaneWindows.shared.raise(picked)
-          PaneWindows.shared.zoom(picked)
-        } else if store.outline.shown.panes.count > 1 {
-          PaneMap.shared.leave()
-          store.toggleMaximized()
-        }
+        PaneMap.shared.maximizeSelected()
       }
     case "panes.float": run(PaneWindows.shared.room) { PaneWindows.shared.float(store.shown.focused) }
     case "panes.even": run(many) { store.evenAll() }

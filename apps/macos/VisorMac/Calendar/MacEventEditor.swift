@@ -128,11 +128,7 @@ struct MacEventEditor: View {
             .accessibilityHidden(true)
         }
       }
-      .onGeometryChange(for: CGFloat.self) {
-        $0.size.width
-      } action: {
-        notesWidth = $0
-      }
+      .onGeometryChange(for: CGFloat.self, of: \.size.width) { notesWidth = $0 }
       .focused($focus, equals: .notes)
       .openField(focused: focus == .notes, multiline: true)
       .alignmentGuide(.firstTextBaseline) { [gap = Space.xxs] in

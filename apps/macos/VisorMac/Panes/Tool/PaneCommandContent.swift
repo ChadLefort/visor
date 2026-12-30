@@ -67,7 +67,7 @@ extension PaneCommandRunner {
     case .picker: break
     case .pages(let pages): store.fill(pane, with: pages)
     case .terminal(let id, let place):
-      store.models[pane]?.show(TerminalPaneModel(shell: id, in: place, agent: true, proven: false))
+      store.models[pane]?.show(.terminal(TerminalPaneModel(shell: id, in: place, agent: true, proven: false)))
     case .chat: store.models[pane]?.showNewChat()
     }
   }

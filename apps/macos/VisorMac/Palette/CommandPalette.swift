@@ -64,11 +64,7 @@ struct CommandPalette: View {
       .conversationPromptHost(promptHost)
     }
     .background { PaletteSourceSync(model: model) }
-    .onGeometryChange(for: CGFloat.self) {
-      $0.size.height
-    } action: {
-      height = $0
-    }
+    .onGeometryChange(for: CGFloat.self, of: \.size.height) { height = $0 }
     .ignoresSafeArea()
     .takesWindowFocus { typing = true }
     .task(id: PaletteSearchKey(query: query, reach: shownScopes)) { await model.search.run(query, app: app) }

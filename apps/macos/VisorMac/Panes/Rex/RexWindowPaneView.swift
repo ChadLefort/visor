@@ -36,7 +36,7 @@ struct RexWindowPaneView: View {
           bodyContent(window)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-          if model.connectionState != .live { RexPaneTrouble(state: model.connectionState) }
+          if let trouble = model.trouble { RexPaneTrouble(text: trouble) }
         }
       } else {
         LoadingRing()
@@ -151,12 +151,12 @@ private struct RexNestedPaneBox: View {
 }
 
 private struct RexPaneTrouble: View {
-  let state: RexWindowPaneModel.ConnectionState
+  let text: String
 
   var body: some View {
     HStack(spacing: 6) {
-      Circle().fill(dotColor).frame(width: 7, height: 7)
-      Text(statusText)
+      Circle().fill(Palette.yellow).frame(width: 7, height: 7)
+      Text(text)
       Spacer(minLength: 0)
     }
     .font(.desk(.caption))
@@ -164,23 +164,5 @@ private struct RexPaneTrouble: View {
     .lineLimit(1)
     .padding(.horizontal, 14)
     .frame(height: 30)
-  }
-
-  private var dotColor: Color {
-    switch state {
-    case .live: Palette.accent
-    case .connecting, .reconnecting: Palette.yellow
-    case .closed, .failed: Palette.red
-    }
-  }
-
-  private var statusText: String {
-    switch state {
-    case .live: "Live from Rex"
-    case .connecting: "Connecting to Rex…"
-    case .reconnecting: "Reconnecting to Rex…"
-    case .closed: "Window closed in Rex"
-    case .failed: "Rex disconnected"
-    }
   }
 }

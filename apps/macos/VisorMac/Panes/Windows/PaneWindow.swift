@@ -24,12 +24,11 @@ final class PaneWindow: NSWindow {
     var moved = false
   }
 
-  init(pane: PaneID, page: NSView, level: NSWindow.Level) {
+  init(pane: PaneID, page: NSView) {
     self.pane = pane
     super.init(
       contentRect: .zero, styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
       backing: .buffered, defer: false)
-    self.level = level
     isReleasedWhenClosed = false
     titlebarAppearsTransparent = true
     titleVisibility = .hidden

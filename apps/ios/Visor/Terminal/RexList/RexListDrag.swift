@@ -231,11 +231,7 @@ private struct RexDropRow: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .onGeometryChange(for: CGSize.self) {
-        $0.size
-      } action: {
-        size = $0
-      }
+      .onGeometryChange(for: CGSize.self, of: \.size) { size = $0 }
       .overlay {
         if let move {
           RexDropMark(move: move, clear: trailing ? .leading : .trailing, cornerRadius: cornerRadius)

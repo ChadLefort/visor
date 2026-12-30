@@ -125,11 +125,7 @@ private struct MentionMenu: View {
           }
       }
     }
-    .onGeometryChange(for: CGFloat.self) {
-      $0.size.height
-    } action: {
-      height = $0
-    }
+    .onGeometryChange(for: CGFloat.self, of: \.size.height) { height = $0 }
     .offset(x: max(0, min(spot.minX, breadth - Self.width - Space.xs)), y: top)
     .task(id: query) {
       guard let mentions else { return }

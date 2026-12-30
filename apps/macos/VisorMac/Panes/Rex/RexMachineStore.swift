@@ -15,7 +15,6 @@ final class MacRexMachines {
   static let shared = MacRexMachines()
 
   private(set) var machines: [MacRexMachine] = []
-  private(set) var loading = false
   @ObservationIgnored private var generation = 0
   @ObservationIgnored private var origin: URL?
 
@@ -61,8 +60,6 @@ final class MacRexMachines {
     if self.origin != origin { machines = [] }
 
     self.origin = origin
-    loading = true
-    defer { if generation == run { loading = false } }
 
     let shown = await readMachine(member: nil, name: Self.shownName(app), app: app, shownOrigin: nil)
 

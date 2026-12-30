@@ -108,8 +108,6 @@ private struct TodoNotes: View {
   @Binding var text: String
   @State private var id = UUID()
   @State private var width: CGFloat = 0
-  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
-  @State private var selection = NSRange(location: 0, length: 0)
   @State private var focused = false
 
   private static let prompt = "Add notes"
@@ -120,15 +118,11 @@ private struct TodoNotes: View {
 
     HStack(alignment: .top, spacing: Space.xs) {
       MarkdownTextArea(
-        text: $text, selectionRange: $selection, isFocused: $focused, prompt: Self.prompt, inset: 0, size: Self.size,
+        text: $text, isFocused: $focused, prompt: Self.prompt, inset: 0, size: Self.size,
         limit: ServerLimits.server.todoNotes
       )
       .frame(height: min(max(height, 48), 280))
-      .onGeometryChange(for: CGFloat.self) {
-        $0.size.width
-      } action: {
-        width = $0
-      }
+      .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
       .openField(focused: focused, multiline: true)
 
       ExpandButton(expanded: expanded).padding(.trailing, -Space.sm)

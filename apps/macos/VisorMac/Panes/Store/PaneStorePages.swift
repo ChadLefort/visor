@@ -14,7 +14,7 @@ extension PaneStore {
     }
 
     if let same = pages.first(where: { $0.pane.navigation.spot(among: app.tabs).page == spot.page }) {
-      return go(to: same.pane, in: same.tab)
+      return focusPane(same.pane.id)
     }
 
     let beside = pages.first { $0.tab == shownID }
@@ -28,12 +28,6 @@ extension PaneStore {
     guard let page = beside ?? pages.first else { return NSSound.beep() }
 
     page.pane.show(spot.place.path + spot.path, among: app.tabs)
-    go(to: page.pane, in: page.tab)
-  }
-
-  private func go(to pane: PaneModel, in tab: String) {
-    if tab != shownID { show(tab) }
-
-    focus(pane.id)
+    focusPane(page.pane.id)
   }
 }

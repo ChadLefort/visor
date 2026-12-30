@@ -143,9 +143,7 @@ final class PaneWindows: NSObject, NSWindowDelegate {
 
     page.settle(floating: true)
 
-    // oxlint-disable-next-line visor/comments -- screenshot runs keep the app's windows below every other app's
-    // A screenshot run keeps the main window below every other app's, and a floating pane's goes where it is.
-    let window = PaneWindow(pane: floated.pane, page: page, level: Self.main?.level ?? .normal)
+    let window = PaneWindow(pane: floated.pane, page: page)
     let frame = origin == nil ? Self.onScreen(floated.frame) : floated.frame
     let animate = origin != nil && !DeskMotion.still
     let startOrigin = origin.map {

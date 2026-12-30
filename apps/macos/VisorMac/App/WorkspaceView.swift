@@ -126,11 +126,7 @@ private struct Workspace: View {
     }
     .task(id: MacRexMachines.asked(app)) { await MacRexMachines.shared.load(app) }
     .modifier(DockedSpot())
-    .onGeometryChange(for: Double.self) {
-      $0.size.width
-    } action: {
-      drawers.window = $0
-    }
+    .onGeometryChange(for: CGFloat.self, of: \.size.width) { drawers.window = $0 }
     .talkDrawer()
     .savesSelection()
   }
@@ -174,11 +170,7 @@ private struct DockedPages: View {
           .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
         }
       }
-      .onGeometryChange(for: CGSize.self) {
-        $0.size
-      } action: {
-        kept.resize(place, to: $0)
-      }
+      .onGeometryChange(for: CGSize.self, of: \.size) { kept.resize(place, to: $0) }
       // oxlint-disable-next-line visor/comments -- SwiftUI asks the root page about the Back button while a push starts
       // While a page is being pushed SwiftUI asks this one, and AppKit crashes over a second Back button in one toolbar.
       .navigationBarBackButtonHidden()

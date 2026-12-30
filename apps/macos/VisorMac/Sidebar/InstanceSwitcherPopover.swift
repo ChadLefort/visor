@@ -2,12 +2,8 @@ import SwiftUI
 import VisorKit
 
 struct InstanceSwitcherPopover: View {
-  private static let width: CGFloat = 340
-  private static let maxListHeight: CGFloat = 380
-
   @Environment(AppModel.self) private var app
   @Environment(SettingsModel.self) private var settings
-  @Environment(VimFocus.self) private var vimFocus
   let members: [LinkMember]
   let shown: LinkMember
   let close: () -> Void
@@ -17,43 +13,19 @@ struct InstanceSwitcherPopover: View {
     let rows = InstanceRowModel.all(members: members, shown: shown, app: app)
     let navigable = rows.filter { !$0.isDisabled }.map(\.rowID) + [.manage]
 
-    VStack(alignment: .leading, spacing: 0) {
-      PopoverHeading("Instances", note: "\(rows.count)")
-        .padding(.horizontal, Space.xs)
-        .padding(.top, Space.xs)
-        .padding(.bottom, Space.xxs)
-
-      Rectangle().fill(Palette.text.opacity(0.08)).frame(height: 1)
-
-      ScrollViewReader { proxy in
-        ScrollView {
-          VStack(alignment: .leading, spacing: 0) {
-            ForEach(rows) { row in
-              InstanceSwitcherRow(row: row, highlighted: highlighted == row.rowID) {
-                pick(row.member)
-              }
-              .id(row.id)
-            }
-          }
+    PopoverListFrame(title: "Instances", count: rows.count, width: 340, maxHeight: 380, highlighted: highlighted) {
+      ForEach(rows) { row in
+        InstanceSwitcherRow(row: row, highlighted: highlighted == row.rowID) {
+          pick(row.member)
         }
-        .scrollBounceBehavior(.basedOnSize)
-        .frame(maxHeight: Self.maxListHeight)
-        .fixedSize(horizontal: false, vertical: true)
-        .scrollEdgeFades()
-        .onChange(of: highlighted) { _, target in
-          guard case .instance(let url)? = target else { return }
-
-          withAnimation(DeskMotion.hover) { proxy.scrollTo(url, anchor: .center) }
-        }
+        .id(row.rowID)
       }
-
-      Rectangle().fill(Palette.text.opacity(0.08)).frame(height: 1)
-
-      footer
+    } footer: {
+      PopoverFooterRow(
+        symbol: "gearshape", title: "Manage instances…", chosen: highlighted == .manage, action: manageInstances
+      )
+      .accessibilityIdentifier("manage-instances")
     }
-    .frame(width: Self.width)
-    .popoverSurface()
-    .vimArea(.popover, dims: false)
     .popoverKeys(
       navigable, highlighted: $highlighted, vim: true, close: close,
       choose: { target in
@@ -64,30 +36,6 @@ struct InstanceSwitcherPopover: View {
           manageInstances()
         }
       })
-  }
-
-  private var footer: some View {
-    let active = highlighted == .manage
-
-    return Button(action: manageInstances) {
-      HStack(spacing: Space.xs) {
-        Image(systemName: "gearshape")
-          .font(.system(size: 13, weight: .medium))
-          .foregroundStyle(Palette.accent)
-        Text("Manage instances…")
-          .font(.desk(.body, weight: .medium))
-          .foregroundStyle(Palette.accent)
-        Spacer(minLength: 0)
-        Image(systemName: "chevron.right")
-          .font(.system(size: 11, weight: .semibold))
-          .foregroundStyle(Palette.dim)
-      }
-      .padding(.horizontal, Space.md)
-      .frame(height: 40)
-      .rowHighlight(chosen: active, focused: active && vimFocus.showsRing)
-    }
-    .buttonStyle(.plain)
-    .accessibilityIdentifier("manage-instances")
   }
 
   private func pick(_ member: LinkMember) {

@@ -274,10 +274,6 @@ private struct UsagePageFrame: ViewModifier {
       .padding(.top, top)
       .padding(.bottom, Space.pageBottom)
       .frame(maxWidth: .infinity)
-      .onGeometryChange(for: CGFloat.self) {
-        $0.size.width
-      } action: {
-        pane = $0
-      }
+      .onGeometryChange(for: CGFloat.self, of: \.size.width) { pane = $0 }
   }
 }

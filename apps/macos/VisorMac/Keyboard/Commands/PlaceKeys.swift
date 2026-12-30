@@ -54,7 +54,7 @@ extension KeyCommands {
 
         guard let pane = store.open(.down, beside: store.shown.focused) else { return NSSound.beep() }
 
-        store.models[pane]?.show(TerminalPaneModel(in: place))
+        store.models[pane]?.show(.terminal(TerminalPaneModel(in: place)))
       }, enabled: store.keyed == nil && !onCode)
   }
 }

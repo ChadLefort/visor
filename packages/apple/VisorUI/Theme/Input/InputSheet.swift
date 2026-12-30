@@ -79,11 +79,7 @@ struct InputSheet: View {
           .background(Palette.panel, in: .rect(cornerRadius: 18))
       }
       .padding(20)
-      .onGeometryChange(for: CGFloat.self) {
-        $0.size.height
-      } action: {
-        height = $0
-      }
+      .onGeometryChange(for: CGFloat.self, of: \.size.height) { height = $0 }
       .drawer(height.map { [.height($0)] } ?? [.medium])
       .onAppear { focused = true }
     }

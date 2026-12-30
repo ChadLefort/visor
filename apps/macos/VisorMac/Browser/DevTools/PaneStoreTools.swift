@@ -40,7 +40,7 @@ extension PaneStore {
           ?? open(.right, beside: anchor)
       else { return NSSound.beep() }
 
-      models[pane]?.show(BrowserToolsModel(session: session, browser: browser))
+      models[pane]?.show(.tools(BrowserToolsModel(session: session, browser: browser)))
       followBrowser(of: pane)
     }
 

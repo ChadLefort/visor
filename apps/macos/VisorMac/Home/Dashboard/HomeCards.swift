@@ -20,11 +20,7 @@ struct HomeCardView: View {
     }
     .environment(\.homeCardRows, card.box?.h ?? 6)
     .environment(\.homeCardRoom, size.height > 0 ? HomeRoom.room(size.height) : HomeRoom.height(card.box?.h ?? 6))
-    .onGeometryChange(for: CGSize.self) {
-      $0.size
-    } action: {
-      size = $0
-    }
+    .onGeometryChange(for: CGSize.self, of: \.size) { size = $0 }
   }
 }
 

@@ -140,11 +140,7 @@ private struct TerminalContent: View {
               TerminalBar(host: host, showsPad: $showsPad)
             }
           }
-          .onGeometryChange(for: CGFloat.self) {
-            $0.size.height
-          } action: {
-            barHeight = $0
-          }
+          .onGeometryChange(for: CGFloat.self, of: \.size.height) { barHeight = $0 }
           // Hidden rather than removed, so a draft and its attachments wait for the next focus.
           .opacity(footShown ? 1 : 0)
           .allowsHitTesting(footShown)

@@ -59,11 +59,7 @@ struct CalendarView: View {
         }
       }
       .animation(DeskMotion.panel(), value: dayPanel)
-      .onGeometryChange(for: CGFloat.self) {
-        $0.size.width
-      } action: {
-        width = $0
-      }
+      .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
     }
     .calendarPage()
     .task(id: feed.window) { await feed.follow(app.queries, in: window) }
@@ -264,11 +260,7 @@ struct CalendarGhost: View {
             .frame(width: CalendarDayList.width(in: width))
         }
       }
-      .onGeometryChange(for: CGFloat.self) {
-        $0.size.width
-      } action: {
-        width = $0
-      }
+      .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
     }
     .calendarPage()
   }

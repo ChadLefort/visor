@@ -79,11 +79,7 @@
       content
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .environment(\.pageListInset, PageColumn.margin(in: pane, width: width, side: side))
-        .onGeometryChange(for: CGFloat.self) {
-          $0.size.width
-        } action: {
-          pane = $0
-        }
+        .onGeometryChange(for: CGFloat.self, of: \.size.width) { pane = $0 }
     }
   }
 

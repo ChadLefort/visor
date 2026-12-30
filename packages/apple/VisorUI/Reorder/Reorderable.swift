@@ -52,11 +52,7 @@ private struct Reorderable: ViewModifier {
 
   func body(content: Content) -> some View {
     lifted(content)
-      .onGeometryChange(for: CGFloat.self) {
-        $0.size.height
-      } action: {
-        height = $0
-      }
+      .onGeometryChange(for: CGFloat.self, of: \.size.height) { height = $0 }
       .overlay(alignment: edge == .bottom ? .bottom : .top) {
         if edge != nil {
           Capsule().fill(Palette.accent).frame(height: 3).padding(.horizontal, 12).allowsHitTesting(false)
