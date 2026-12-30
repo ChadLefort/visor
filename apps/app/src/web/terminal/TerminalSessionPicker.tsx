@@ -3,22 +3,14 @@ import type {
   TerminalChatHarness,
   TerminalChatSession,
 } from '@visor/shared/terminal/terminal-chat';
-import { keepDeleteKeys } from '@visor/ui/controls/autocomplete-keys';
-import { Input, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
-import { Check, ChevronDown, History, Search, X } from 'lucide-react';
+import { Check, ChevronDown, History } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import {
-  Button,
-  DialogTrigger,
-  Group,
-  Heading,
-  ListBox,
-  ListBoxItem,
-  SearchField,
-} from 'react-aria-components';
+import { Button, DialogTrigger, GridList, GridListItem, Heading } from 'react-aria-components';
+
+import { PickerSearch } from '~/web/runs/model/PickerSearch';
 
 const formatUpdatedAt = (iso: string) => {
   const date = new Date(iso);
@@ -41,49 +33,6 @@ const matchesSession = (session: TerminalChatSession, query: string) => {
   return session.label.toLowerCase().includes(needle) || session.id.toLowerCase().includes(needle);
 };
 
-type SessionSearchProps = {
-  query: string;
-  onChange: (value: string) => void;
-  onDismiss: () => void;
-};
-
-const SessionSearch: FC<SessionSearchProps> = ({ query, onChange, onDismiss }) => {
-  const isMobile = useIsMobile();
-
-  return (
-    <SearchField
-      className="model-search-field"
-      aria-label="Search sessions"
-      value={query}
-      onChange={onChange}
-      autoFocus={!isMobile}
-    >
-      <Group className="model-search field-ring">
-        <Search size={17} aria-hidden="true" />
-        <Input
-          noPasswordManager
-          data-sheet-autofocus="false"
-          placeholder="Search sessions…"
-          onKeyDownCapture={(event) => {
-            keepDeleteKeys(event);
-
-            if (event.key === 'Escape') {
-              event.stopPropagation();
-              onDismiss();
-            }
-          }}
-        />
-        <TooltipTrigger>
-          <Button aria-label="Clear session search">
-            <X size={16} />
-          </Button>
-          <Tooltip>Clear session search</Tooltip>
-        </TooltipTrigger>
-      </Group>
-    </SearchField>
-  );
-};
-
 type SessionListProps = {
   items: readonly TerminalChatSession[];
   query: string;
@@ -102,7 +51,7 @@ const SessionList: FC<SessionListProps> = ({ items, query, selectedId, onSelect,
       }
     }}
   >
-    <ListBox
+    <GridList
       className="model-list"
       aria-label="Available sessions"
       items={items}
@@ -129,7 +78,7 @@ const SessionList: FC<SessionListProps> = ({ items, query, selectedId, onSelect,
         const current = session.id === selectedId;
 
         return (
-          <ListBoxItem
+          <GridListItem
             key={session.id}
             id={session.id}
             textValue={label}
@@ -143,10 +92,10 @@ const SessionList: FC<SessionListProps> = ({ items, query, selectedId, onSelect,
             <span className="model-current" aria-hidden="true">
               {current && <Check size={16} />}
             </span>
-          </ListBoxItem>
+          </GridListItem>
         );
       }}
-    </ListBox>
+    </GridList>
   </div>
 );
 
@@ -180,7 +129,7 @@ const SessionPickerContent: FC<SessionPickerContentProps> = ({
         </div>
       )}
       <div className="model-picker-filters">
-        <SessionSearch query={query} onChange={setQuery} onDismiss={onDismiss} />
+        <PickerSearch thing="session" query={query} onChange={setQuery} onDismiss={onDismiss} />
       </div>
       <SessionList
         items={filtered}

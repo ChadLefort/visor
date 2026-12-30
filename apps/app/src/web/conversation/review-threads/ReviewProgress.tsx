@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import type { ReviewFile } from '@visor/shared/comment-threads/open-threads';
+import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronRight, MessageSquareCode } from 'lucide-react';
 import type { FC } from 'react';
 import { Button, Disclosure, DisclosurePanel, Heading } from 'react-aria-components';
@@ -51,7 +52,7 @@ export const ReviewProgress: FC<ReviewProgressProps> = ({ directory, files }) =>
       {folded.length > 0 && (
         <Disclosure className="progress-overflow">
           <Heading level={4}>
-            <Button slot="trigger" className="progress-more">
+            <Button slot="trigger" className="progress-more" {...{ [VIM.stop]: true }}>
               <ChevronRight size={13} />+{folded.length} more
             </Button>
           </Heading>

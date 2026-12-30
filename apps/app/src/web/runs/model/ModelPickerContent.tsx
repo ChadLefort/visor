@@ -11,14 +11,10 @@ import {
   supportsReasoning,
 } from '@visor/shared/models/model-picker';
 import type { ModelPickerPreferences } from '@visor/shared/models/model-preferences';
-import { keepDeleteKeys } from '@visor/ui/controls/autocomplete-keys';
-import { Input, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
 import { sharesProviderIcon } from '@visor/ui/marks/provider-marks';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
-import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { intoResultsPane, usePickerKeys } from '@visor/ui/vim/usePickerKeys';
-import { Brain, Check, Search, Star, X } from 'lucide-react';
+import { Brain, Check, Star } from 'lucide-react';
 import type * as React from 'react';
 import { useState } from 'react';
 import {
@@ -29,10 +25,8 @@ import {
   GridListHeader,
   GridListItem,
   GridListSection,
-  Group,
   Heading,
   ListLayout,
-  SearchField,
   Text,
   ToggleButton,
   ToggleButtonGroup,
@@ -41,6 +35,7 @@ import {
 
 import { ModelPickerAlert } from './ModelPickerAlert';
 import type { AlertIds } from './ModelPickerAlert';
+import { PickerSearch } from './PickerSearch';
 
 const supportsAnyLevel = (model: ModelOption) => model.thinkingLevels.length > 0;
 
@@ -178,7 +173,7 @@ export const ModelPickerContent: React.FC<ModelPickerContentProps> = ({
       <Autocomplete inputValue={filters.query} onInputChange={filters.setQuery} disableVirtualFocus>
         <div className="model-picker-filters">
           <div className="model-search-toolbar">
-            <ModelSearch onDismiss={onDismiss} />
+            <PickerSearch thing="model" onDismiss={onDismiss} />
             <ToggleButton
               className="model-filter-favorites"
               aria-label="Favorites"
@@ -220,49 +215,6 @@ const ModelPickerHeading: React.FC<ModelPickerHeadingProps> = ({
       </span>
     </div>
   ) : null;
-
-type ModelSearchProps = { onDismiss?: () => void };
-
-const ModelSearch: React.FC<ModelSearchProps> = ({ onDismiss }) => {
-  const isMobile = useIsMobile();
-  const keys = usePickerKeys({ onClose: () => onDismiss?.() });
-
-  return (
-    <SearchField
-      className="model-search-field"
-      aria-label="Search models"
-      autoFocus={!isMobile}
-      {...{ [VIM.pane]: true, [VIM.mode]: keys.mode }}
-    >
-      <Group className="model-search field-ring">
-        <Search size={17} aria-hidden="true" />
-        <Input
-          noPasswordManager
-          data-sheet-autofocus="false"
-          placeholder="Search models…"
-          onFocusCapture={keys.onFocusCapture}
-          onKeyDown={intoResultsPane('.model-list [role="row"]')}
-          {...{ [VIM.paneFocus]: true }}
-          onKeyDownCapture={(event) => {
-            keepDeleteKeys(event);
-            keys.onKeyDownCapture(event);
-
-            if (event.key === 'Escape' && !event.isPropagationStopped() && onDismiss) {
-              event.stopPropagation();
-              onDismiss();
-            }
-          }}
-        />
-        <TooltipTrigger>
-          <Button aria-label="Clear model search">
-            <X size={16} />
-          </Button>
-          <Tooltip>Clear model search</Tooltip>
-        </TooltipTrigger>
-      </Group>
-    </SearchField>
-  );
-};
 
 type ProviderChipsProps = { filters: ModelFilters };
 

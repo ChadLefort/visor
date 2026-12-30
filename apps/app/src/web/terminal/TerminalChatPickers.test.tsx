@@ -167,9 +167,9 @@ test('searches prior sessions in the toolbar picker, resumes Claude sessions, an
 
   fireEvent.change(search, { target: { value: 'dotfiles' } });
 
-  expect(screen.queryByRole('option', { name: /Fix email filters/ })).toBeNull();
+  expect(screen.queryByRole('row', { name: /Fix email filters/ })).toBeNull();
 
-  const prevOption = await screen.findByRole('option', { name: /Make Claude dotfiles portable/ });
+  const prevOption = await screen.findByRole('row', { name: /Make Claude dotfiles portable/ });
 
   expect(screen.getByRole('button', { name: 'Open /resume in terminal' })).toBeTruthy();
   fireEvent.click(prevOption);
@@ -222,7 +222,7 @@ test('opens the terminal picker for a harness that cannot resume a session direc
   });
 
   fireEvent.click(await screen.findByRole('button', { name: /Session/i }));
-  fireEvent.click(await screen.findByRole('option', { name: /Older work/ }));
+  fireEvent.click(await screen.findByRole('row', { name: /Older work/ }));
 
   await waitFor(() => expect(inputs).toEqual(['paste:/resume', 'enter']));
   await waitFor(() => expect(screen.queryByRole('region', { name: /chat messages/i })).toBeNull());
