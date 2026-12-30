@@ -8,7 +8,7 @@ final class TranscriptGlide {
   private var seen: CGFloat = 0
   private var settling: DispatchWorkItem?
 
-  init(slideUntil: @escaping () -> CFTimeInterval = { 0 }) {
+  init(slideUntil: @escaping () -> CFTimeInterval) {
     self.slideUntil = slideUntil
   }
 

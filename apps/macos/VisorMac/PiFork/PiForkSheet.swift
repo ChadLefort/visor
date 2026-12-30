@@ -100,14 +100,10 @@ struct PiForkSheet: View {
           .frame(maxWidth: .infinity, alignment: .leading)
           .fixedSize(horizontal: false, vertical: true)
 
-        Button("Copy command", systemImage: fork.copied ? "checkmark" : "doc.on.doc") {
+        HeaderButton(title: "Copy command", symbol: fork.copied ? "checkmark" : "doc.on.doc") {
           Clipboard.copy(command)
           fork.copied = true
         }
-        .labelStyle(.iconOnly)
-        .buttonStyle(HoverRowStyle(radius: 6))
-        .foregroundStyle(Palette.muted)
-        .hint("Copy command")
       }
       .padding(Space.md)
       .deskPanel(Palette.panelDark, radius: Space.rowRadius)

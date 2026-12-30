@@ -507,7 +507,7 @@ final class HistorySwipe {
 
     if !stepping, let stage = stages[pane]?.value, let model = PaneStore.shared.models[pane] {
       if stage.isAnimatingOrActive {
-        stage.cancelImmediately()
+        stage.tearDown()
       } else if model.isPage, webPage(in: pane, on: stage) != nil {
         // oxlint-disable-next-line visor/comments -- the window server takes a picture only asynchronously
         // A web page's picture would come after the page has left, so its older one goes too.

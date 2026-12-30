@@ -215,20 +215,11 @@ final class PictureLightbox {
     session = current
   }
 
-  func zoomIn() {
+  private func zoom(by factor: CGFloat) {
     guard let current = session, phase == .open else { return }
 
     let actual = actualZoom(for: current)
-    let next = PictureFit.clampedZoom(current.zoom * PictureFit.zoomStep, actual: actual)
-
-    applyZoom(next, pan: current.pan, animated: true)
-  }
-
-  func zoomOut() {
-    guard let current = session, phase == .open else { return }
-
-    let actual = actualZoom(for: current)
-    let next = PictureFit.clampedZoom(current.zoom / PictureFit.zoomStep, actual: actual)
+    let next = PictureFit.clampedZoom(current.zoom * factor, actual: actual)
 
     applyZoom(next, pan: current.pan, animated: true)
   }
@@ -415,10 +406,10 @@ final class PictureLightbox {
 
     switch chord.key {
     case "=", "+":
-      zoomIn()
+      zoom(by: PictureFit.zoomStep)
       return true
     case "-", "_":
-      zoomOut()
+      zoom(by: 1 / PictureFit.zoomStep)
       return true
     case "0":
       resetZoom()

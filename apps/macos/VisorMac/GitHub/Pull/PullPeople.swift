@@ -16,11 +16,7 @@ struct PullReviewerList: View {
       chip: detail.pull.review.badge.map { StageChip(label: $0.label, stage: $0.stage) }
     ) {
       if open {
-        Button("Request a reviewer", systemImage: "person.badge.plus") { picking.toggle() }
-          .labelStyle(.iconOnly)
-          .foregroundStyle(Palette.muted)
-          .buttonStyle(HoverRowStyle(radius: 6))
-          .hint("Request a reviewer")
+        HeaderButton(title: "Request a reviewer", symbol: "person.badge.plus") { picking.toggle() }
           .anchoredPopover(isPresented: $picking, arrowEdge: .bottom) {
             ReviewerPicker(detail: detail, changed: changed)
           }
@@ -59,17 +55,11 @@ struct PullReviewerList: View {
 
       if open {
         if reviewer.state == .requested {
-          Button("Remove \(PullReviewers.name(reviewer))", systemImage: "xmark") { removing = reviewer }
-            .labelStyle(.iconOnly)
-            .buttonStyle(HoverRowStyle(radius: 6))
-            .hint("Remove \(PullReviewers.name(reviewer))")
+          HeaderButton(title: "Remove \(PullReviewers.name(reviewer))", symbol: "xmark") { removing = reviewer }
         } else {
-          Button("Ask \(PullReviewers.name(reviewer)) again", systemImage: "arrow.clockwise") {
+          HeaderButton(title: "Ask \(PullReviewers.name(reviewer)) again", symbol: "arrow.clockwise") {
             change(.request, reviewer)
           }
-          .labelStyle(.iconOnly)
-          .buttonStyle(HoverRowStyle(radius: 6))
-          .hint("Ask \(PullReviewers.name(reviewer)) again")
         }
       }
 
@@ -101,11 +91,7 @@ struct PullLabelList: View {
     if !labels.isEmpty || detail.labelable == true {
       BoardCard(symbol: "tag", title: "Labels") {
         if detail.labelable == true {
-          Button("Edit labels", systemImage: "gearshape") { editing.toggle() }
-            .labelStyle(.iconOnly)
-            .foregroundStyle(Palette.muted)
-            .buttonStyle(HoverRowStyle(radius: 6))
-            .hint("Edit labels")
+          HeaderButton(title: "Edit labels", symbol: "gearshape") { editing.toggle() }
             .anchoredPopover(isPresented: $editing, arrowEdge: .bottom) {
               LabelPicker(
                 repository: detail.pull.repository, number: detail.pull.number, labels: labels, changed: changed)

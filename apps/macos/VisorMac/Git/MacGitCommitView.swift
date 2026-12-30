@@ -192,17 +192,8 @@ private struct MacGitCommitHeader: View {
         }
         .buttonStyle(.plain)
 
-        Button("Ask Visor about this commit", systemImage: "sparkles", action: onAsk)
-          .labelStyle(.iconOnly)
-          .buttonStyle(HoverRowStyle(radius: 6))
-          .foregroundStyle(Palette.muted)
-          .hint("Ask Visor about this commit")
-
-        Button("Copy SHA", systemImage: "doc.on.doc") { Clipboard.copy(commit.id) }
-          .labelStyle(.iconOnly)
-          .buttonStyle(HoverRowStyle(radius: 6))
-          .foregroundStyle(Palette.muted)
-          .hint("Copy commit SHA")
+        HeaderButton(title: "Ask Visor about this commit", symbol: "sparkles", action: onAsk)
+        HeaderButton(title: "Copy commit SHA", symbol: "doc.on.doc") { Clipboard.copy(commit.id) }
       }
 
       if expanded {

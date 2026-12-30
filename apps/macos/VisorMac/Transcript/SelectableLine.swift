@@ -81,16 +81,9 @@ struct SelectableLine: NSViewRepresentable {
       view.textContainerInset = .zero
       view.isAutomaticLinkDetectionEnabled = false
       view.isAutomaticDataDetectionEnabled = false
-      view.isAutomaticQuoteSubstitutionEnabled = false
-      view.isAutomaticDashSubstitutionEnabled = false
-      view.isAutomaticTextReplacementEnabled = false
-      view.isAutomaticSpellingCorrectionEnabled = false
       view.isContinuousSpellCheckingEnabled = false
       view.isGrammarCheckingEnabled = false
       view.smartInsertDeleteEnabled = false
-      view.allowsUndo = false
-      view.usesFindBar = false
-      view.usesFindPanel = false
       view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
       view.delegate = self
 

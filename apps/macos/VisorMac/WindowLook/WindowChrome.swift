@@ -188,8 +188,7 @@ private final class ChromeView: NSView {
       self, selector: #selector(reposition), name: NSWindow.willExitFullScreenNotification, object: window)
     center.addObserver(
       self, selector: #selector(reposition), name: NSWindow.didExitFullScreenNotification, object: window)
-    // oxlint-disable-next-line visor/comments -- NSSplitView adds a divider per new column
-    // A column opening, as a details drawer, brings a divider of its own.
+    // oxlint-disable-next-line visor/comments -- NSSplitView adds its divider again when the sidebar column is laid out
     center.addObserver(
       self, selector: #selector(splitResized), name: NSSplitView.didResizeSubviewsNotification, object: nil)
 

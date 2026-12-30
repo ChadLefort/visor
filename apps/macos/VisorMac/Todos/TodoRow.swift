@@ -11,49 +11,16 @@ struct TodoLookup {
   let projectsByPath: [String: Project]
   let cronsBySeriesID: [String: [CronNext]]
 
-  static let empty = TodoLookup(conversationsByKey: [:], projectsByPath: [:], cronsBySeriesID: [:])
-
-  init(
-    conversationsByKey: [String: Ticket], projectsByPath: [String: Project], cronsBySeriesID: [String: [CronNext]]
-  ) {
-    self.conversationsByKey = conversationsByKey
-    self.projectsByPath = projectsByPath
-    self.cronsBySeriesID = cronsBySeriesID
-  }
-
   init(_ dashboard: Dashboard?) {
-    guard let dashboard else {
-      self = .empty
-
-      return
-    }
-
-    let all = dashboard.conversations
-    var byKey: [String: Ticket] = [:]
-    byKey.reserveCapacity(all.count)
-
-    for item in all where byKey[item.key] == nil {
-      byKey[item.key] = item
-    }
-
-    var byPath: [String: Project] = [:]
-
-    if let projects = dashboard.projects {
-      byPath.reserveCapacity(projects.count)
-
-      for project in projects where byPath[project.path] == nil {
-        byPath[project.path] = project
-      }
-    }
+    conversationsByKey = Dictionary((dashboard?.conversations ?? []).map { ($0.key, $0) }) { first, _ in first }
+    projectsByPath = Dictionary((dashboard?.projects ?? []).map { ($0.path, $0) }) { first, _ in first }
 
     var bySeries: [String: [CronNext]] = [:]
 
-    for cron in dashboard.crons ?? [] {
+    for cron in dashboard?.crons ?? [] {
       guard let next = cron.nextRun, let ids = cron.stored["context"]?["todoIds"]?.array else { continue }
 
-      let entry = CronNext(
-        id: cron.id,
-        label: "Next \(TodoDetails.moment(next.formatted(.dateTime.month(.abbreviated).day()), next))")
+      let entry = CronNext(id: cron.id, label: "Next \(OwnerTodo.moment(next, near: false))")
 
       for value in ids {
         guard let seriesID = value.string else { continue }
@@ -62,8 +29,6 @@ struct TodoLookup {
       }
     }
 
-    conversationsByKey = byKey
-    projectsByPath = byPath
     cronsBySeriesID = bySeries
   }
 }
@@ -72,24 +37,9 @@ struct TodoRowsContext {
   let order: [String]
   let work: [String: TodoWork]
   let opened: String?
-  var lookup: TodoLookup = .empty
+  let lookup: TodoLookup
   var narrow = false
   let open: (OwnerTodo) -> Void
-}
-
-private enum TodoRun: Equatable {
-  case working(needsYou: Bool)
-  case unknown
-  case idle
-
-  init(_ work: TodoWork?) {
-    switch work?.state {
-    case TodoFilter.State.inProgress.rawValue: self = .working(needsYou: false)
-    case TodoFilter.State.needsYou.rawValue: self = .working(needsYou: true)
-    case "unknown": self = .unknown
-    default: self = .idle
-    }
-  }
 }
 
 struct TodoListRow: View {
@@ -166,7 +116,7 @@ struct TodoListRow: View {
   }
 
   private func hasStatus(_ run: TodoRun) -> Bool {
-    run != .idle || (todo.dueWords != nil && todo.due != nil)
+    run != .idle || todo.due != nil
   }
 
   // oxlint-disable-next-line visor/comments -- SwiftUI List onMove takes the drag from the whole row
@@ -188,10 +138,10 @@ struct TodoListRow: View {
   }
 
   @ViewBuilder private func due(compact: Bool) -> some View {
-    if let words = todo.dueWords, let at = todo.due {
+    if let due = todo.dueLine() {
       HStack(spacing: Space.xxs) {
         Image(systemName: "calendar").font(.system(size: compact ? 11 : 12)).accessibilityHidden(true)
-        Text(TodoDetails.moment(words, at)).lineLimit(1)
+        Text(due).lineLimit(1)
       }
       .font(.desk(compact ? .body : .row))
       .foregroundStyle(todo.dueTint)
@@ -314,7 +264,6 @@ struct TodoDetails: View {
       return lookup.conversationsByKey[key]
     }
     let links = todo.urls?.count ?? 0
-    let answered = linked.allSatisfy { $0.status == .waiting || $0.status == .completed }
     var items: [TodoDetail] = []
 
     if let ticket = todo.ticket { items.append(TodoDetail(ticket, lead: .jira, mono: true, tint: Palette.blue)) }
@@ -328,7 +277,7 @@ struct TodoDetails: View {
           tint: project?.tint == nil ? nil : Palette.text))
     }
 
-    if let repeating { items.append(TodoDetail(repeating, lead: .symbol("repeat"))) }
+    if let repeating = todo.repeatLine { items.append(TodoDetail(repeating, lead: .symbol("repeat"))) }
 
     items += linked.map { chat in
       TodoDetail(chat.summary, lead: .chat(chat), id: chat.key) {
@@ -344,24 +293,12 @@ struct TodoDetails: View {
 
     if links > 0 { items.append(TodoDetail(links == 1 ? "1 link" : "\(links) links", lead: .symbol("link"))) }
 
-    if !todo.done, working == nil, !linked.isEmpty, answered {
+    if todo.asksIfDone(linked: linked, working: working) {
       items.append(
         TodoDetail("Done? Check it off", lead: .symbol("checkmark"), tint: Palette.accent) { app.toggle(todo) })
     }
 
     return items
-  }
-
-  static func moment(_ day: String, _ at: Date) -> String {
-    "\(day), \(at.formatted(date: .omitted, time: .shortened))"
-  }
-
-  private var repeating: String? {
-    switch TodoRepeat(todo.schedule) {
-    case .never, .custom: nil
-    case .monthly: TodoRepeat.day(todo.schedule).map { "Repeats monthly on day \($0)" } ?? "Repeats monthly"
-    case let kind: "Repeats \(kind.rawValue)"
-    }
   }
 }
 

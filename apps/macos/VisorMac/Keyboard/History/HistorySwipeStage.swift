@@ -106,7 +106,7 @@ final class HistorySwipeStageView: ClickThroughView {
     if window != nil {
       HistorySwipe.shared.register(self, for: pane)
     } else {
-      cancelImmediately()
+      tearDown()
       HistorySwipe.shared.unregister(self, for: pane)
     }
   }
@@ -121,7 +121,7 @@ final class HistorySwipeStageView: ClickThroughView {
   func update(pane nextPane: PaneID) {
     guard pane != nextPane else { return }
 
-    cancelImmediately()
+    tearDown()
     HistorySwipe.shared.unregister(self, for: pane)
     pane = nextPane
 
@@ -295,6 +295,4 @@ final class HistorySwipeStageView: ClickThroughView {
       tearDown()
     }
   }
-
-  func cancelImmediately() { tearDown() }
 }

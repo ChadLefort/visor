@@ -217,19 +217,9 @@ struct RunDetails: View {
           .disabled(url == nil)
           .help("Open the ticket")
 
-        Button("Copy key", systemImage: "doc.on.doc") { Clipboard.copy(key) }
-          .labelStyle(.iconOnly)
-          .foregroundStyle(Palette.muted)
-          .buttonStyle(HoverRowStyle(radius: 6))
-          .hint("Copy ticket key")
+        HeaderButton(title: "Copy ticket key", symbol: "doc.on.doc") { Clipboard.copy(key) }
 
-        if let url {
-          Button("Copy link", systemImage: "link") { Clipboard.copy(url) }
-            .labelStyle(.iconOnly)
-            .foregroundStyle(Palette.muted)
-            .buttonStyle(HoverRowStyle(radius: 6))
-            .hint("Copy ticket link")
-        }
+        if let url { HeaderButton(title: "Copy ticket link", symbol: "link") { Clipboard.copy(url) } }
       }
     }
     .itemActions {

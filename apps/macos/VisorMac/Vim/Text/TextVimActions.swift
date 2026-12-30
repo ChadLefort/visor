@@ -151,17 +151,21 @@ extension TextVim {
 
     guard let target else { return }
 
-    let clamped = max(0, min(target.cursor, (target.text as NSString).length - 1))
+    settle(text: target.text, cursor: target.cursor, in: textView, session: &session, owner: owner)
+  }
 
-    session.cursor = clamped
+  private func settle(
+    text: String, cursor: Int, in textView: NSTextView, session: inout Session, owner: NSObject
+  ) {
+    session.cursor = max(0, min(cursor, text.utf16.count - 1))
     session.mode = .normal
     session.pending = ""
     session.anchor = nil
     sessions[ObjectIdentifier(owner)] = session
-    replaceText(in: textView, with: target.text)
+    replaceText(in: textView, with: text)
     publish(session, owner: owner, editor: textView)
     applySelection(
-      PromptVim.selection(of: PromptState(text: target.text, cursor: clamped, mode: .normal)), to: textView)
+      PromptVim.selection(of: PromptState(text: text, cursor: session.cursor, mode: .normal)), to: textView)
   }
 
   static func keyName(for event: NSEvent) -> String? {
@@ -212,8 +216,7 @@ extension TextVim {
 
     let text = textView.string
     let units = Array(text.utf16)
-    let state = PromptState(
-      text: text, cursor: min(session.cursor, units.count), mode: session.mode, pending: "", anchor: session.anchor)
+    let state = currentState(text: text, textView: textView, session: session)
     let visual =
       session.mode.isVisual
       ? (multiline ? MultilineVim.selection(of: state) : PromptVim.selection(of: state))
@@ -222,26 +225,17 @@ extension TextVim {
     let before = Snapshot(text: text, cursor: state.cursor)
     let nextUnits = Array(units[..<range.from]) + Array(pasted.utf16) + Array(units[range.to...])
     let nextText = String(decoding: nextUnits, as: UTF16.self)
-    let nextCursor = max(0, range.from + pasted.utf16.count - 1)
 
     session.undo.append(before)
     session.redo = []
-    session.mode = .normal
-    session.pending = ""
-    session.anchor = nil
-    session.cursor = min(nextCursor, max(0, nextUnits.count - 1))
-    sessions[ObjectIdentifier(owner)] = session
-    replaceText(in: textView, with: nextText)
-    publish(session, owner: owner, editor: textView)
-    applySelection(
-      PromptVim.selection(of: PromptState(text: nextText, cursor: session.cursor, mode: .normal)), to: textView)
+    settle(
+      text: nextText, cursor: range.from + pasted.utf16.count - 1, in: textView, session: &session, owner: owner)
   }
 
   private func cutVisual(in textView: NSTextView, session: inout Session, owner: NSObject, multiline: Bool) {
     let text = textView.string
     let units = Array(text.utf16)
-    let state = PromptState(
-      text: text, cursor: min(session.cursor, units.count), mode: session.mode, pending: "", anchor: session.anchor)
+    let state = currentState(text: text, textView: textView, session: session)
     let range = multiline ? MultilineVim.selection(of: state) : PromptVim.selection(of: state)
 
     guard range.from < range.to else { return }
@@ -253,15 +247,7 @@ extension TextVim {
     let nextUnits = Array(units[..<range.from]) + Array(units[range.to...])
     let nextText = String(decoding: nextUnits, as: UTF16.self)
 
-    session.mode = .normal
-    session.pending = ""
-    session.anchor = nil
-    session.cursor = max(0, min(range.from, nextUnits.count - 1))
-    sessions[ObjectIdentifier(owner)] = session
-    replaceText(in: textView, with: nextText)
-    publish(session, owner: owner, editor: textView)
-    applySelection(
-      PromptVim.selection(of: PromptState(text: nextText, cursor: session.cursor, mode: .normal)), to: textView)
+    settle(text: nextText, cursor: range.from, in: textView, session: &session, owner: owner)
   }
 }
 

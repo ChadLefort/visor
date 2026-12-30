@@ -284,7 +284,7 @@ private struct HomeTodoRow: View {
         app.show([.todos])
       } leading: {
       } trailing: {
-        if let due = todo.dueWords { Text(due).foregroundStyle(soon ? Palette.yellow : Palette.dim) }
+        if let due = todo.dueLine(time: false) { Text(due).foregroundStyle(soon ? Palette.yellow : Palette.dim) }
       }
       .padding(.leading, Space.xs)
     }

@@ -70,10 +70,9 @@ final class VimWindowOverlay: ClickThroughView {
     guard Keyboard.shared.preferences.vim else { return clear() }
 
     if let textView = TextVim.shared.activeTextView, textView.window === window {
-      guard !TextVim.shared.isStyledBySwiftUI, let container = TextVim.shared.styledContainer(for: textView) else {
-        return clear()
-      }
+      guard !TextVim.shared.isStyledBySwiftUI else { return clear() }
 
+      let container = TextVim.shared.styledContainer(for: textView)
       let raw = visibleRect(of: container)
 
       guard !raw.isEmpty else { return clear() }

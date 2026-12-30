@@ -26,21 +26,10 @@ extension View {
   func settingsCardRow(last: Bool, chosen: Bool? = nil) -> some View {
     frame(maxWidth: .infinity, minHeight: SettingsCard.rowHeight, alignment: .leading)
       .padding(.horizontal, SettingsCard.sides)
-      .settingsHighlight(chosen, last: last)
+      .highlighted(chosen, first: false, last: last)
       .padding(.horizontal, -SettingsCard.tableInset)
       .pageListRowInset()
       .cardSlice(first: false, last: last)
-  }
-
-  @ViewBuilder
-  fileprivate func settingsHighlight(_ chosen: Bool?, last: Bool) -> some View {
-    if let chosen {
-      let shape = CardSlice.shape(first: false, last: last)
-
-      rowHighlight(chosen: chosen, in: shape).clipShape(shape)
-    } else {
-      self
-    }
   }
 
   fileprivate func cardSlice(first: Bool, last: Bool, top: CGFloat = 0) -> some View {

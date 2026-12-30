@@ -65,11 +65,7 @@ struct BrowserExtensionView: View {
           LabeledContent("Connection code") {
             HStack(spacing: Space.sm) {
               Text(code.code).font(.mono(.body)).textSelection(.enabled).lineLimit(1).truncationMode(.middle)
-              Button("Copy", systemImage: "doc.on.doc") { Clipboard.copy(code.code) }
-                .labelStyle(.iconOnly)
-                .buttonStyle(HoverRowStyle(radius: 6))
-                .foregroundStyle(Palette.muted)
-                .hint("Copy code")
+              HeaderButton(title: "Copy code", symbol: "doc.on.doc") { Clipboard.copy(code.code) }
             }
           }
         }

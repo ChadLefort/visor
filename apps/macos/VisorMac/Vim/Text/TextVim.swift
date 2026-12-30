@@ -228,7 +228,7 @@ final class TextVim {
   func registration(for textView: NSTextView) -> TextVimRegistration {
     anchors.removeAll { $0.value == nil }
 
-    let start = styledContainer(for: textView) ?? textView
+    let start = styledContainer(for: textView)
     var node: NSView? = start
 
     while let view = node {
@@ -258,12 +258,10 @@ final class TextVim {
     return TextVimRegistration(multiline: !textView.isFieldEditor, styled: false)
   }
 
-  func styledContainer(for textView: NSTextView) -> NSView? {
+  func styledContainer(for textView: NSTextView) -> NSView {
     if textView.isFieldEditor, let field = textView.delegate as? NSView { return field }
 
-    if let scroll = textView.enclosingScrollView { return scroll }
-
-    return textView
+    return textView.enclosingScrollView ?? textView
   }
 
   static func ownsWindow(_ window: NSWindow) -> Bool {
@@ -289,7 +287,7 @@ final class TextVim {
       return nil
     }
 
-    let anchor = styledContainer(for: textView) ?? textView
+    let anchor = styledContainer(for: textView)
 
     guard Self.hasHostingAncestor(anchor) else { return nil }
 

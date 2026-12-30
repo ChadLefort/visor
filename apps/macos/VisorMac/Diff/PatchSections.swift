@@ -37,11 +37,8 @@ struct PatchSections<Lines: View>: View {
     } actions: {
       HStack(spacing: Space.xs) {
         if let openEditor = openInEditor(file) {
-          Button("Open in editor", systemImage: "chevron.left.forwardslash.chevron.right", action: openEditor)
-            .labelStyle(.iconOnly)
-            .buttonStyle(HoverRowStyle(radius: 6))
-            .foregroundStyle(Palette.muted)
-            .hint("Open in editor")
+          HeaderButton(
+            title: "Open in editor", symbol: "chevron.left.forwardslash.chevron.right", action: openEditor)
         }
 
         Menu("More", systemImage: "ellipsis") { fileActions(file, seen: seen) }

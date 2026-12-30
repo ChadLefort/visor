@@ -10,24 +10,25 @@ final class TranscriptEdgeFade {
   }
 
   func update(
-    _ list: NSScrollView, top topFade: CGFloat, bottom bottomFade: CGFloat, insets: (top: CGFloat, bottom: CGFloat)
+    _ view: NSView, top topFade: CGFloat, bottom bottomFade: CGFloat,
+    insets: (top: CGFloat, bottom: CGFloat) = (0, 0)
   ) {
-    let height = list.bounds.height
+    let height = view.bounds.height
 
     guard height > 0 else { return }
 
-    let current = [list.bounds.width, height, topFade, bottomFade, insets.top, insets.bottom]
+    let current = [view.bounds.width, height, topFade, bottomFade, insets.top, insets.bottom]
 
     guard current != last else { return }
 
     last = current
 
     // oxlint-disable-next-line visor/comments -- Core Animation unit coordinates in unflipped views
-    let top: CGFloat = list.isFlipped ? 0 : 1
+    let top: CGFloat = view.isFlipped ? 0 : 1
 
     CATransaction.begin()
     CATransaction.setDisableActions(true)
-    layer.frame = list.bounds
+    layer.frame = view.bounds
     layer.startPoint = CGPoint(x: 0.5, y: top)
     layer.endPoint = CGPoint(x: 0.5, y: 1 - top)
     layer.colors = [

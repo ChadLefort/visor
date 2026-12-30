@@ -24,16 +24,11 @@ struct GitChangesList: View {
         HStack(spacing: Space.xs) {
           GitBranchRow(git: git, status: status, client: client)
 
-          Button(
-            listed ? "Show as a tree" : "Show as a list", systemImage: listed ? "list.bullet.indent" : "list.bullet"
+          HeaderButton(
+            title: listed ? "Show as a tree" : "Show as a list", symbol: listed ? "list.bullet.indent" : "list.bullet"
           ) {
             DeskMotion.panel { listed.toggle() }
           }
-          .labelStyle(.iconOnly)
-          .buttonStyle(HoverRowStyle(radius: 6))
-          .foregroundStyle(Palette.muted)
-          .fixedSize()
-          .hint(listed ? "Show as a tree" : "Show as a list")
 
           Menu("More", systemImage: "ellipsis") {
             GitMenuItems(git: git, client: client, naming: $naming, deleting: $deleting)

@@ -7,7 +7,7 @@ protocol TranscriptCellManaging: AnyObject {
   func bind(
     id: String, kind: String, ownerWidth: CGFloat?, onResize: @escaping (String, CGFloat) -> Void,
     in parent: NSViewController, document: NSView
-  ) -> NSView
+  )
   func measure(id: String, width: CGFloat) -> CGFloat?
   func frameAll(_ place: (String) -> CGRect?)
   func recycle(_ id: String)
@@ -46,12 +46,10 @@ final class TranscriptCellPool<Cell: View>: TranscriptCellManaging {
   private final class CellHost {
     let kind: String
     let host: NSHostingController<TranscriptCellRoot<Cell>>
-    var representedID: String
     var isParked = false
 
-    init(kind: String, id: String, rootView: TranscriptCellRoot<Cell>) {
+    init(kind: String, rootView: TranscriptCellRoot<Cell>) {
       self.kind = kind
-      self.representedID = id
       host = NSHostingController(rootView: rootView)
       host.sizingOptions = []
       host.safeAreaRegions = []
@@ -82,7 +80,7 @@ final class TranscriptCellPool<Cell: View>: TranscriptCellManaging {
   func bind(
     id: String, kind: String, ownerWidth: CGFloat?, onResize: @escaping (String, CGFloat) -> Void,
     in parent: NSViewController, document: NSView
-  ) -> NSView {
+  ) {
     let root = TranscriptCellRoot(
       id: id, ownerWidth: ownerWidth, content: render(id), seen: seen,
       onResize: { [weak self] rowID, height in
@@ -94,28 +92,25 @@ final class TranscriptCellPool<Cell: View>: TranscriptCellManaging {
     if let existing = active[id] {
       existing.host.rootView = root
 
-      return existing.host.view
+      return
     }
 
     if !nonPoolable.contains(kind), var bucket = parked[kind], let reused = bucket.popLast() {
       parked[kind] = bucket
       parkedCount -= 1
-      reused.representedID = id
       reused.isParked = false
       reused.host.rootView = root
       reused.host.view.isHidden = false
       active[id] = reused
 
-      return reused.host.view
+      return
     }
 
-    let created = CellHost(kind: kind, id: id, rootView: root)
+    let created = CellHost(kind: kind, rootView: root)
 
     parent.addChild(created.host)
     document.addSubview(created.host.view)
     active[id] = created
-
-    return created.host.view
   }
 
   func measure(id: String, width: CGFloat) -> CGFloat? {

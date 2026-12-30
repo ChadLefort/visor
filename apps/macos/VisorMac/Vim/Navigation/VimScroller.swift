@@ -126,10 +126,6 @@ final class VimGlide: NSObject {
   private var link: CADisplayLink?
   private var keyUp: Any?
   private var begin: Task<Void, Never>?
-  #if DEBUG
-    private var frames: [CFTimeInterval] = []
-    private var travelled: CGFloat = 0
-  #endif
 
   // oxlint-disable-next-line visor/comments -- a key let go in another app sends its key up there
   override private init() {
@@ -218,7 +214,6 @@ final class VimGlide: NSObject {
     keyUp = nil
     key = nil
     releasedAt = nil
-    report()
   }
 
   private func speed(of motion: VimMotion, in window: NSWindow?) -> CGFloat? {
@@ -281,27 +276,5 @@ final class VimGlide: NSObject {
     clip.scroll(to: CGPoint(x: clip.bounds.minX, y: y))
     scroll.reflectScrolledClipView(clip)
     scroll.window.map(ScrollRest.shared.scrolled(in:))
-    #if DEBUG
-      frames.append(now)
-      travelled += abs(delta)
-    #endif
-  }
-
-  private func report() {
-    #if DEBUG
-      defer {
-        frames = []
-        travelled = 0
-      }
-
-      guard frames.count > 1, let first = frames.first, let last = frames.last else { return }
-
-      let gaps = zip(frames.dropFirst(), frames).map { ($0 - $1) * 1000 }
-      let line = String(
-        format: "vim-glide frames=%d seconds=%.3f distance=%.0f meanMs=%.2f maxMs=%.2f over12ms=%d\n", frames.count,
-        last - first, travelled, gaps.reduce(0, +) / Double(gaps.count), gaps.max() ?? 0, gaps.filter { $0 > 12 }.count)
-
-      FileHandle.standardError.write(Data(line.utf8))
-    #endif
   }
 }

@@ -92,14 +92,13 @@ final class OutlineTicksView: NSView {
   private var pressedIndex: Int?
   private var pressedHintIndex: Int?
   private var trackingArea: NSTrackingArea?
-  private var lastFade: [CGFloat]?
-  private let fadeLayer = CAGradientLayer()
+  private let edge = TranscriptEdgeFade()
   private let hintAnchor = HintAnchorView()
 
   override init(frame: NSRect) {
     super.init(frame: frame)
     wantsLayer = true
-    layer?.mask = fadeLayer
+    layer?.mask = edge.layer
     addSubview(hintAnchor)
   }
 
@@ -350,37 +349,9 @@ final class OutlineTicksView: NSView {
   }
 
   private func updateFadeMask() {
-    let width = bounds.width
-    let height = bounds.height
+    let lowest = CGFloat(OutlineRailLayoutMath.maxScroll(count: marks.count, viewport: Double(bounds.height)))
 
-    guard width > 0, height > 0 else { return }
-
-    let topFade = ScrollFadeReach.fade(scrollY)
-    let bottomPast = CGFloat(OutlineRailLayoutMath.maxScroll(count: marks.count, viewport: Double(height))) - scrollY
-    let bottomFade = ScrollFadeReach.fade(bottomPast)
-    let current = [width, height, topFade, bottomFade]
-
-    guard current != lastFade else { return }
-
-    lastFade = current
-
-    // oxlint-disable-next-line visor/comments -- Core Animation unit coordinates follow the layer's geometry flip
-    let top: CGFloat = (layer?.isGeometryFlipped ?? isFlipped) ? 0 : 1
-    let stops = [0, topFade, max(height - bottomFade, topFade), height]
-
-    CATransaction.begin()
-    CATransaction.setDisableActions(true)
-    fadeLayer.frame = bounds
-    fadeLayer.startPoint = CGPoint(x: 0.5, y: top)
-    fadeLayer.endPoint = CGPoint(x: 0.5, y: 1 - top)
-    fadeLayer.colors = [
-      (topFade > 0 ? NSColor.clear : NSColor.black).cgColor,
-      NSColor.black.cgColor,
-      NSColor.black.cgColor,
-      (bottomFade > 0 ? NSColor.clear : NSColor.black).cgColor,
-    ]
-    fadeLayer.locations = stops.map { NSNumber(value: min(max($0, 0), height) / height) }
-    CATransaction.commit()
+    edge.update(self, top: ScrollFadeReach.fade(scrollY), bottom: ScrollFadeReach.fade(lowest - scrollY))
   }
 }
 

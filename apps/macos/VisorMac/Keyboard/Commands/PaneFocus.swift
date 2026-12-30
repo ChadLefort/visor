@@ -2,9 +2,9 @@ import AppKit
 import SwiftUI
 import VisorKit
 
-// oxlint-disable-next-line visor/comments -- SwiftUI split view and inspector focus behaviour
-/// SwiftUI keeps each column in an item of the split view behind `NavigationSplitView` and `inspector`, and gives
-/// the first control in one the keys when its view takes them.
+// oxlint-disable-next-line visor/comments -- SwiftUI split view focus behaviour
+/// SwiftUI keeps each column in an item of the split view behind `NavigationSplitView`, and gives the first control in
+/// one the keys when its view takes them.
 enum PaneFocus {
   enum Pane {
     case rail, sidebar, content, inspector

@@ -175,16 +175,6 @@ struct TodosView: View {
     }
   }
 
-  fileprivate static func dayLabel(_ day: Date) -> String {
-    let calendar = Calendar.current
-
-    if calendar.isDateInTomorrow(day) { return "Tomorrow" }
-
-    let format = Date.FormatStyle.dateTime.weekday(.abbreviated).month(.abbreviated).day()
-
-    return day.formatted(calendar.isDate(day, equalTo: .now, toGranularity: .year) ? format : format.year())
-  }
-
   @ViewBuilder
   private func hiddenByFilters(open: Int, shown: Int) -> some View {
     let hidden = open - shown
@@ -377,7 +367,7 @@ private struct TodoDayRow: View {
   let first: Bool
 
   var body: some View {
-    Text(TodosView.dayLabel(day)).font(.desk(.row, weight: .medium)).foregroundStyle(Palette.dim)
+    Text(TodoGroups.dayLabel(day)).font(.desk(.row, weight: .medium)).foregroundStyle(Palette.dim)
       .padding(.leading, TodoListRow.lead)
       .padding(.trailing, Space.sm)
       .padding(.top, Space.sm)

@@ -330,7 +330,7 @@ private struct PictureChromeBar: View {
             .frame(height: 28)
             .contentShape(.capsule)
         }
-        .buttonStyle(ChromePillButtonStyle())
+        .buttonStyle(ChromeButtonStyle())
         .help("Fit to window (⌘0)")
         .accessibilityLabel("Zoom \(Int((session.zoom * 100).rounded())) percent, reset to fit")
       }
@@ -394,29 +394,14 @@ private struct PictureChromeBar: View {
         .frame(width: 28, height: 28)
         .contentShape(.circle)
     }
-    .buttonStyle(ChromeIconButtonStyle())
+    .buttonStyle(ChromeButtonStyle())
     .disabled(disabled)
     .opacity(disabled ? 0.35 : 1)
     .hint(label, keys: keys?.macLabel)
   }
 }
 
-private struct ChromeIconButtonStyle: ButtonStyle {
-  @State private var hovered = false
-
-  func makeBody(configuration: Configuration) -> some View {
-    configuration.label
-      .background(
-        .white.opacity(configuration.isPressed ? 0.2 : hovered ? 0.14 : 0),
-        in: .circle
-      )
-      .animation(DeskMotion.hover, value: hovered)
-      .onHover { hovered = $0 }
-      .vimKeyboardRing(in: Circle())
-  }
-}
-
-private struct ChromePillButtonStyle: ButtonStyle {
+private struct ChromeButtonStyle: ButtonStyle {
   @State private var hovered = false
 
   func makeBody(configuration: Configuration) -> some View {

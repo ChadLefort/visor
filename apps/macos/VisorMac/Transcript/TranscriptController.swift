@@ -50,7 +50,7 @@ final class TranscriptController: NSViewController, TranscriptScrolling {
 
   init(
     scroll: TranscriptScroll, heights: TranscriptRowHeights, pool: any TranscriptCellManaging,
-    slideUntil: @escaping () -> CFTimeInterval = { 0 }
+    slideUntil: @escaping () -> CFTimeInterval
   ) {
     self.scroll = scroll
     self.rows = TranscriptRowFrames(
@@ -593,7 +593,7 @@ extension TranscriptController {
   }
 
   private func bind(_ id: String, owner: CGFloat?) {
-    _ = pool.bind(
+    pool.bind(
       id: id, kind: rowKinds[id] ?? "other", ownerWidth: owner,
       onResize: { [weak self] rowID, height in self?.resized(rowID, to: height) }, in: self, document: document)
   }

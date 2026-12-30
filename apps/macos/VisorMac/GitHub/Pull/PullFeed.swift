@@ -65,14 +65,10 @@ struct PullFeed: View {
         name: detail.pull.author, photo: detail.authorAvatar, source: .github, action: "opened this pull request")
 
       if detail.pull.editable == true, !describing {
-        Button("Edit description", systemImage: "pencil") {
+        HeaderButton(title: "Edit description", symbol: "pencil") {
           draft = detail.body
           describing = true
         }
-        .labelStyle(.iconOnly)
-        .buttonStyle(HoverRowStyle(radius: 6))
-        .foregroundStyle(Palette.muted)
-        .hint("Edit description")
       }
     } content: {
       Group {
@@ -115,11 +111,7 @@ struct PullFeed: View {
       .accessibilityValue(empty ? "" : folded ? "Collapsed" : "Expanded")
 
       if replyable {
-        Button("Quote reply", systemImage: "arrow.turn.up.left") { quote(comment) }
-          .labelStyle(.iconOnly)
-          .buttonStyle(HoverRowStyle(radius: 6))
-          .foregroundStyle(Palette.muted)
-          .hint("Quote reply")
+        HeaderButton(title: "Quote reply", symbol: "arrow.turn.up.left") { quote(comment) }
       }
     } content: {
       if !empty, !folded {

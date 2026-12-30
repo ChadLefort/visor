@@ -40,11 +40,7 @@ struct GroupHeader<Icon: View>: View {
       }
 
       if let edit, hovered {
-        Button("Edit project", systemImage: "slider.horizontal.3", action: edit)
-          .labelStyle(.iconOnly)
-          .foregroundStyle(Palette.dim)
-          .buttonStyle(HoverRowStyle(radius: 6))
-          .hint("Edit project")
+        HeaderButton(title: "Edit project", symbol: "slider.horizontal.3", action: edit)
       }
 
       if let link {

@@ -28,12 +28,9 @@ extension NSSplitView {
 }
 
 // oxlint-disable-next-line visor/comments -- AppKit writes an autosaved window's frame to UserDefaults on every resize step, and SwiftUI redraws every @AppStorage reader on any write
-/// A live resize would write the window's frame and its split view's columns to the defaults on every frame, and each
-/// write redraws every view that reads a stored setting, so they're written once, when the resize ends.
 private final class AutosaveHold: NSView {
   private var observers: [NSObjectProtocol] = []
   private var held: String?
-  private var heldSplits: [(view: NSSplitView, name: NSSplitView.AutosaveName)] = []
 
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()
@@ -61,7 +58,7 @@ private final class AutosaveHold: NSView {
   private func disableSidebarSplitAutosave() {
     guard let root = window?.contentView else { return }
 
-    for (split, _) in Self.splits(under: root) { split.dropSidebarAutosave() }
+    for split in Self.splits(under: root) { split.dropSidebarAutosave() }
   }
 
   private func hold() {
@@ -70,34 +67,13 @@ private final class AutosaveHold: NSView {
     held = window.frameAutosaveName
     window.setFrameAutosaveName("")
     disableSidebarSplitAutosave()
-    heldSplits = (window.contentView.map(Self.splits) ?? []).filter { !$0.name.contains(NSSplitView.sidebarAutosave) }
-
-    for split in heldSplits { split.view.autosaveName = nil }
   }
 
-  private static func splits(under view: NSView) -> [(view: NSSplitView, name: NSSplitView.AutosaveName)] {
-    let own = (view as? NSSplitView).flatMap { split in split.autosaveName.map { [(split, $0)] } } ?? []
-
-    return own + view.subviews.flatMap(splits)
+  private static func splits(under view: NSView) -> [NSSplitView] {
+    [view as? NSSplitView].compactMap(\.self) + view.subviews.flatMap(splits)
   }
 
-  private func restoreSplitsOnly() {
-    guard held == nil else { return }
-
-    let laid = heldSplits.map { $0.view.subviews.map(\.frame) }
-
-    for (split, frames) in zip(heldSplits, laid) {
-      split.view.autosaveName = split.name
-
-      for (subview, frame) in zip(split.view.subviews, frames) where subview.frame != frame { subview.frame = frame }
-    }
-
-    heldSplits = []
-  }
-
-  // oxlint-disable-next-line visor/comments -- naming an autosave applies the frame stored under that name
-  // Saved under the name first, so naming it again keeps the size the resize ended at; the split view's columns are
-  // put back as they were if naming it restored older ones.
+  // oxlint-disable-next-line visor/comments -- naming an autosave applies the frame stored under that name, so the size the resize ended at is saved first
   private func release() {
     guard let window, let name = held else { return }
 
@@ -107,7 +83,5 @@ private final class AutosaveHold: NSView {
       window.saveFrame(usingName: name)
       window.setFrameAutosaveName(name)
     }
-
-    restoreSplitsOnly()
   }
 }

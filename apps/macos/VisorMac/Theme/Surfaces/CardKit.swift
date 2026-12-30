@@ -122,11 +122,13 @@ extension View {
       .listSelectionHidden()
   }
 
+  private func cardListRow() -> some View {
+    pageListRowInset().listRowInsets(CardSlice.flush).listRowSeparator(.hidden)
+  }
+
   func cardPageRow() -> some View {
     frame(maxWidth: .infinity, alignment: .leading)
-      .pageListRowInset()
-      .listRowInsets(CardSlice.flush)
-      .listRowSeparator(.hidden)
+      .cardListRow()
       .listRowBackground(Color.clear)
       .selectionDisabled()
   }
@@ -135,9 +137,7 @@ extension View {
     padding(.horizontal, CardLook.side)
       .frame(maxWidth: .infinity, minHeight: CardLook.header, alignment: .leading)
       .padding(.top, CardLook.gap)
-      .pageListRowInset()
-      .listRowInsets(CardSlice.flush)
-      .listRowSeparator(.hidden)
+      .cardListRow()
       .listSectionSeparator(.hidden)
       .listRowBackground(CardSlice(first: true, last: !open, top: CardLook.gap, wash: wash))
       .selectionDisabled()
@@ -148,9 +148,7 @@ extension View {
       .padding(.horizontal, CardLook.side)
       .highlighted(chosen, first: first, last: last)
       .padding(.top, first ? CardLook.gap : 0)
-      .pageListRowInset()
-      .listRowInsets(CardSlice.flush)
-      .listRowSeparator(.hidden)
+      .cardListRow()
       .listSectionSeparator(.hidden)
       .listRowBackground(CardSlice(first: first, last: last, hairline: hairline, top: first ? CardLook.gap : 0))
   }
@@ -158,9 +156,7 @@ extension View {
   func cardHeading() -> some View {
     padding(.horizontal, PageCard.side)
       .frame(maxWidth: .infinity, minHeight: PageCard.header, alignment: .leading)
-      .pageListRowInset()
-      .listRowInsets(CardSlice.flush)
-      .listRowSeparator(.hidden)
+      .cardListRow()
       .listRowBackground(CardSlice(first: true, last: false, band: true))
       .selectionDisabled()
   }
@@ -179,14 +175,12 @@ extension View {
 
     return rowHighlight(chosen: chosen, focused: focused, in: shape)
       .clipShape(shape)
-      .pageListRowInset()
-      .listRowInsets(CardSlice.flush)
-      .listRowSeparator(.hidden)
+      .cardListRow()
       .listRowBackground(CardSlice(first: first, last: last, hairline: hairline))
   }
 
   @ViewBuilder
-  fileprivate func highlighted(_ chosen: Bool?, first: Bool, last: Bool) -> some View {
+  func highlighted(_ chosen: Bool?, first: Bool, last: Bool) -> some View {
     if let chosen {
       let shape = CardSlice.shape(first: first, last: last)
 

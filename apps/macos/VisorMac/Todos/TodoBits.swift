@@ -192,22 +192,6 @@ private struct TodoPreview: View {
 }
 
 extension OwnerTodo {
-  var dueWords: String? {
-    guard let due else { return nil }
-
-    let calendar = Calendar.current
-    let day =
-      calendar.isDateInToday(due)
-      ? "Today"
-      : calendar.isDateInTomorrow(due)
-        ? "Tomorrow"
-        : due.formatted(
-          calendar.isDate(due, equalTo: .now, toGranularity: .year)
-            ? .dateTime.month(.abbreviated).day() : .dateTime.month(.abbreviated).day().year())
-
-    return overdue ? "Overdue · \(day)" : day
-  }
-
   var dueTint: Color { overdue ? Palette.yellow : Palette.muted }
 }
 

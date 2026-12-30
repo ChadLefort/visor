@@ -160,38 +160,16 @@ final class PictureFileExport {
     if let cached = cache[picture.id], FileManager.default.fileExists(atPath: cached.path()) { return cached }
 
     let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil)
-    let rawBytes: Data? =
-      if case .attached(let attachment) = picture, attachment.url == nil {
-        attachment.bytes
-      } else {
-        nil
-      }
-    let ext = Self.fileExtension(for: picture)
+    let attachment: ImageAttachment? =
+      if case .attached(let attachment) = picture, attachment.url == nil { attachment } else { nil }
+    let ext = attachment.flatMap { UTType(mimeType: $0.mimeType)?.preferredFilenameExtension } ?? "png"
     let digest = abs(picture.id.hashValue)
-    let url = await Self.writeTempImage(cgImage: cgImage, rawBytes: rawBytes, name: "picture-\(digest)", ext: ext)
+    let url = await Self.writeTempImage(
+      cgImage: cgImage, rawBytes: attachment?.bytes, name: "picture-\(digest)", ext: ext)
 
     if let url { cache[picture.id] = url }
 
     return url
-  }
-
-  private static func fileExtension(for picture: Picture) -> String {
-    if case .attached(let attachment) = picture {
-      switch attachment.mimeType.lowercased() {
-      case "image/jpeg", "image/jpg": return "jpg"
-      case "image/webp": return "webp"
-      case "image/gif": return "gif"
-      default: return "png"
-      }
-    }
-
-    if let source = picture.source, let ext = URL(string: source)?.pathExtension.lowercased(),
-      ["png", "jpg", "jpeg", "webp", "gif", "heic"].contains(ext)
-    {
-      return ext
-    }
-
-    return "png"
   }
 
   @concurrent private static func writeTempImage(

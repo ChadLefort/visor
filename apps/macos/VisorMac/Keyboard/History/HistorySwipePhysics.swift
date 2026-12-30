@@ -19,7 +19,6 @@ struct HistorySheetMetrics: Equatable {
   let dimOpacity: Float
   let shadowOpacity: Float
   let edgeOpacity: Float
-  let open: CGFloat
 }
 
 enum HistorySwipePhysics {
@@ -96,7 +95,7 @@ enum HistorySwipePhysics {
   static func metrics(topX: CGFloat, width: CGFloat, hasDestination: Bool) -> HistorySheetMetrics {
     guard width > 0 else {
       return HistorySheetMetrics(
-        topX: 0, underX: 0, underClipWidth: 0, dimOpacity: 0, shadowOpacity: 0, edgeOpacity: 0, open: 0)
+        topX: 0, underX: 0, underClipWidth: 0, dimOpacity: 0, shadowOpacity: 0, edgeOpacity: 0)
     }
 
     guard hasDestination else {
@@ -104,7 +103,7 @@ enum HistorySwipePhysics {
 
       return HistorySheetMetrics(
         topX: topX, underX: 0, underClipWidth: max(0, min(width, topX)), dimOpacity: 0,
-        shadowOpacity: topX > 0 ? edgeFade * 0.75 : 0, edgeOpacity: edgeFade * maxEdgeOpacity, open: 0)
+        shadowOpacity: topX > 0 ? edgeFade * 0.75 : 0, edgeOpacity: edgeFade * maxEdgeOpacity)
     }
 
     let clamped = min(max(topX, 0), width)
@@ -116,7 +115,7 @@ enum HistorySwipePhysics {
 
     return HistorySheetMetrics(
       topX: topX, underX: underX, underClipWidth: clamped, dimOpacity: dimOpacity, shadowOpacity: edgeFade,
-      edgeOpacity: edgeFade * maxEdgeOpacity, open: open)
+      edgeOpacity: edgeFade * maxEdgeOpacity)
   }
 
   static func shouldCommit(
@@ -239,10 +238,10 @@ struct HistorySwipeSpring {
     self.maxDuration = maxDuration
   }
 
-  func evaluate(at elapsed: Double) -> (position: CGFloat, velocity: CGFloat, settled: Bool) {
+  func evaluate(at elapsed: Double) -> (position: CGFloat, settled: Bool) {
     let t = max(0, elapsed)
 
-    guard t < maxDuration else { return (target, 0, true) }
+    guard t < maxDuration else { return (target, true) }
 
     let x0 = Double(start - target)
     let v0 = Double(initialVelocity)
@@ -255,13 +254,13 @@ struct HistorySwipeSpring {
     if let clampBounds {
       let clamped = min(max(position, clampBounds.lowerBound), clampBounds.upperBound)
 
-      if clamped != position { return (target, 0, true) }
+      if clamped != position { return (target, true) }
 
       position = clamped
     }
 
     let settled = abs(position - target) < 1.0 && abs(speed) < 25
 
-    return settled ? (target, 0, true) : (position, CGFloat(speed), false)
+    return settled ? (target, true) : (position, false)
   }
 }

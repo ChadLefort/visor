@@ -14,16 +14,5 @@ struct TranscriptOutlineMarks {
     indices = ids.isEmpty ? [] : rows.indices.filter { ids.contains(rows[$0]) }
   }
 
-  func current(at reading: Int) -> Int? {
-    var low = 0
-    var high = indices.count
-
-    while low < high {
-      let mid = (low + high) / 2
-
-      if indices[mid] <= reading { low = mid + 1 } else { high = mid }
-    }
-
-    return low > 0 ? indices[low - 1] : indices.first
-  }
+  func current(at reading: Int) -> Int? { indices.last { $0 <= reading } ?? indices.first }
 }
