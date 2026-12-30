@@ -140,6 +140,13 @@ test('in the Mac app a diff’s comment is written under its line, sent or kept 
   expect(asks).toHaveLength(1);
 });
 
+const compare = (page: Page, scope: string) =>
+  page.evaluate(
+    (next) =>
+      (window as unknown as { visorPhone: { scope: (id: string) => void } }).visorPhone.scope(next),
+    scope,
+  );
+
 test('in the Mac app a diff’s half-written comment survives scrolling away and moves to another line', async ({
   page,
   openFixture,
@@ -160,6 +167,12 @@ test('in the Mac app a diff’s half-written comment survives scrolling away and
   await expect(box.locator('.cm-content')).toHaveText('Half a thought');
   await expect(box.locator('.cm-content')).toBeFocused();
   await page.keyboard.type(', finished');
+
+  await compare(page, 'branch');
+  await expect(page.locator('.review-comment').filter({ hasText: 'old-elsewhere' })).toBeVisible();
+  await expect(box).toHaveCount(0);
+  await compare(page, 'working');
+  await expect(box.locator('.cm-content')).toHaveText('Half a thought, finished');
 
   await page.locator('[data-column-number="3"]').first().click();
   await expect(box.locator('label').first()).toHaveText('Comment on new line 3');

@@ -49,6 +49,7 @@ struct ChangedFilesSheet<File: ChangedFile>: View {
       }
       .popoverKeys(shown.map(\.0.path), highlighted: $keyed, choose: choose)
       .onAppear { keyed = current }
+      .onChange(of: browsing.query) { keyed = shown.first?.0.path }
     }
 
     private func folder(_ path: String, _ file: File) -> String? {

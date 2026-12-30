@@ -402,6 +402,7 @@ const DiffPanes: FC<DiffBrowserProps> = ({
 }) => {
   const [layout, setLayout] = useState<Layout>('unified');
   const tree = useDiffTree();
+  const commentBox = useCommentBox();
 
   useTreeCommand(fullScreen, tree);
 
@@ -440,6 +441,7 @@ const DiffPanes: FC<DiffBrowserProps> = ({
           layout={layout}
           scope={scope}
           review={review}
+          commentBox={commentBox}
           threads={threads}
           sendNow={sendNow}
           selected={selected}
@@ -527,6 +529,7 @@ type DiffContentProps = Pick<
   | 'layout'
   | 'scope'
   | 'review'
+  | 'commentBox'
   | 'threads'
   | 'sendNow'
   | 'lead'
@@ -612,6 +615,7 @@ type DiffFilesProps = {
   layout: Layout;
   scope: DiffScope;
   review: ReviewDraftState;
+  commentBox: CommentBox;
   threads: DiffThread[];
   sendNow?: DiffSendNow;
   lead?: ReactNode;
@@ -714,23 +718,34 @@ const useDiffScrollKeys = (
   }, [readScrollKey.reset]);
 };
 
+const useCommentBox = () => {
+  const [editing, setEditing] = useState<CodeComment>();
+  const [sending, setSending] = useState(false);
+
+  return { editing, setEditing, sending, setSending };
+};
+
+type CommentBox = ReturnType<typeof useCommentBox>;
+
 const useLineComments = (
   files: FileDiffMetadata[],
   scope: DiffScope,
   review: ReviewDraftState,
+  { editing, setEditing, sending, setSending }: CommentBox,
   surface?: DiffSurface,
   directory?: string,
 ) => {
-  const [editing, setEditing] = useState<CodeComment>();
-  const [sending, setSending] = useState(false);
   const [selection, setSelection] = useState<{ id: string; range: SelectedLineRange } | null>(null);
   const [rangeError, setRangeError] = useState('');
-  const saved = review.draft.comments.filter((comment) => comment.scope === scope);
 
   const unsaved =
-    editing && !saved.some((comment) => comment.id === editing.id) ? editing : undefined;
+    editing && !review.draft.comments.some((comment) => comment.id === editing.id)
+      ? editing
+      : undefined;
 
-  const comments = unsaved ? [...saved, unsaved] : saved;
+  const comments = [...review.draft.comments, ...(unsaved ? [unsaved] : [])].filter(
+    (comment) => comment.scope === scope,
+  );
 
   const startComment = (name: string, range: SelectedLineRange) => {
     const file = files.find((item) => item.name === name);
@@ -780,7 +795,7 @@ const useLineComments = (
       },
       onSend: send,
     },
-    selectedLines: selectedLinesFor(editing, selection),
+    selectedLines: selectedLinesFor(editing?.scope === scope ? editing : undefined, selection),
     setSelection,
     rangeError,
     comments,
@@ -833,6 +848,7 @@ const DiffFiles: FC<DiffFilesProps> = ({
   layout,
   scope,
   review,
+  commentBox,
   threads,
   sendNow,
   lead,
@@ -845,6 +861,7 @@ const DiffFiles: FC<DiffFilesProps> = ({
     files,
     scope,
     review,
+    commentBox,
     surface,
     directory,
   );

@@ -11,6 +11,9 @@ struct GitHistoryList: View {
   let query: String
   let open: (GitGraphRow) -> Void
   @State private var atEnd = false
+  #if os(macOS)
+    @State private var chosen: GitGraphRow.ID?
+  #endif
 
   var body: some View {
     ScrollViewReader { reader in
@@ -46,36 +49,46 @@ struct GitHistoryList: View {
 
   #if os(macOS)
     private var commits: some View {
-      ScrollView {
-        VStack(spacing: 0) {
+      List(selection: $chosen) {
+        Group {
           if let status = git.status.value {
-            GitBranchRow(git: git, status: status, client: client)
-              .padding(.vertical, Space.xs)
+            VStack(spacing: 0) {
+              GitBranchRow(git: git, status: status, client: client)
+                .padding(.vertical, Space.xs)
 
-            if !git.history.isEmpty { DeskDivider() }
+              if !git.history.isEmpty { DeskDivider().padding(.bottom, Space.xs) }
+            }
+            .selectionDisabled()
           }
 
-          if !git.history.isEmpty {
-            LazyVStack(spacing: 0) {
-              ForEach(git.history) { row in
-                commit(row)
-                  .padding(.horizontal, Space.xs)
-                  .background(background(row))
-                  .rowHighlight(chosen: git.opening == .commit(row), radius: Space.sm)
-                  .overlay(alignment: .top) {
-                    if row != git.history.first {
-                      Color.clear.cardHairline()
-                        .padding(.horizontal, Space.xs)
-                        .padding(.leading, GitHistoryRow.textInset(lanes: git.lanes))
-                    }
-                  }
+          ForEach(git.history) { row in
+            commit(row)
+              .padding(.horizontal, Space.xs)
+              .background(background(row))
+              .rowHighlight(chosen: chosen == row.id || git.opening == .commit(row), radius: Space.sm)
+              .overlay(alignment: .top) {
+                if row != git.history.first {
+                  Color.clear.cardHairline()
+                    .padding(.horizontal, Space.xs)
+                    .padding(.leading, GitHistoryRow.textInset(lanes: git.lanes))
+                }
               }
-            }
-            .padding(.top, Space.xs)
           }
         }
+        .listRowInsets(EdgeInsets())
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
       }
-      .scrollEdgeFades()
+      .listStyle(.plain)
+      .listSelectionHidden()
+      .onKeyPress(.return) {
+        guard let row = git.history.first(where: { $0.id == chosen }) else { return .ignored }
+
+        open(row)
+
+        return .handled
+      }
+      .focusSection()
     }
   #else
     private var commits: some View {

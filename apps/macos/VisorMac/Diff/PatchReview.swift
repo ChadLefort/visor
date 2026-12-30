@@ -39,14 +39,19 @@ final class PatchReview {
     DeskMotion.panel {
       viewed = Set(ViewedFiles.mark(fingerprint, viewed: on))
 
-      if on { folded.insert(file.path) } else { folded.remove(file.path) }
+      if on { fold(file) } else { folded.remove(file.path) }
     }
   }
 
   func toggleFold(_ file: PatchFile) {
     DeskMotion.panel {
-      if folded.remove(file.path) == nil { folded.insert(file.path) }
+      if folded.remove(file.path) == nil { fold(file) }
     }
+  }
+
+  private func fold(_ file: PatchFile) {
+    folded.insert(file.path)
+    place.folded(file.path)
   }
 
   func jumpToFile(_ path: String) {

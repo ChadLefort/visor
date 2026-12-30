@@ -63,11 +63,12 @@ markSent(
 );
 
 const mac = new URLSearchParams(location.search).has('mac');
-const { told: toPhone, host } = recordingPhone();
-
-Object.assign(window, { toPhone });
+const { told: toPhone, win, host } = recordingPhone();
 
 const hosted = mac ? { phone: phoneDiff(client, 'DEMO-1', { inlineComments: true, host }) } : {};
+
+hosted.phone?.serve();
+Object.assign(window, { toPhone, visorPhone: win.visorPhone });
 
 const element = document.createElement('main');
 
