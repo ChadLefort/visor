@@ -1,26 +1,21 @@
 import { Database } from 'bun:sqlite';
-import { afterEach, expect, it } from 'bun:test';
-import { mkdtemp, readdir, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { expect, it } from 'bun:test';
+import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { temporaryDirectories } from '@visor/testing/temporary/temporary.fixture';
 
 import { ResultSchema } from './metrics';
 
 const APP = fileURLToPath(new URL('../../..', import.meta.url));
-const directories: string[] = [];
-
-afterEach(async () => {
-  await Promise.all(
-    directories.splice(0).map((path) => rm(path, { recursive: true, force: true })),
-  );
-});
+const PHONE = '00008150-000000000000001E';
+const temporary = temporaryDirectories('bench-cli-');
 
 it('reports an empty SQLite history through the package command', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'bench-report-'));
+  const directory = await temporary();
   const history = join(directory, 'history.sqlite');
 
-  directories.push(directory);
   new Database(history).close();
 
   const child = Bun.spawn(
@@ -49,14 +44,13 @@ const runFixture = async (
     heats?: boolean;
   } = {},
 ) => {
-  const directory = await mkdtemp(join(tmpdir(), 'bench-cli-'));
+  const directory = await temporary();
   const history = join(directory, 'history.sqlite');
 
   const original = ResultSchema.parse(
     await Bun.file(new URL('../../../perf/baseline.json', import.meta.url)).json(),
   );
 
-  directories.push(directory);
   await Bun.write(
     join(directory, 'perf/baseline.json'),
     JSON.stringify({
@@ -96,6 +90,16 @@ const runFixture = async (
   };
 };
 
+const readHistory = <T>(path: string, read: (db: Database) => T) => {
+  const db = new Database(path, { readonly: true });
+
+  try {
+    return read(db);
+  } finally {
+    db.close();
+  }
+};
+
 it('saves and records focused runs even when source changes', async () => {
   const { directory, history, outcome } = await runFixture(
     ['bench', '--only', 'bundle', '--record'],
@@ -106,16 +110,12 @@ it('saves and records focused runs even when source changes', async () => {
   expect(outcome.result.dirty).toBe(true);
   expect(await readdir(join(directory, 'perf/results'))).toHaveLength(1);
 
-  const db = new Database(history, { readonly: true });
-
-  try {
+  readHistory(history, (db) => {
     expect(db.query('SELECT status, dirty FROM runs').get()).toEqual({ status: 'ok', dirty: 1 });
     expect(db.query('SELECT name, value FROM metrics').all()).toEqual([
       { name: 'bundle: total js', value: 5000 },
     ]);
-  } finally {
-    db.close();
-  }
+  });
 });
 
 it('measures mismatched environments and contracts and reports busy regressions', async () => {
@@ -142,16 +142,12 @@ for (const options of [{ fail: true }, { invalid: true }]) {
     expect(outcome.status).toBe('failed');
     expect(await readdir(join(directory, 'perf/results'))).toHaveLength(1);
 
-    const db = new Database(history, { readonly: true });
-
-    try {
+    readHistory(history, (db) => {
       expect(db.query('SELECT status FROM runs').get()).toEqual({ status: 'failed' });
       expect(db.query('SELECT name, value, baseline, regressed FROM metrics').all()).toEqual([
         { name: 'bundle: total js', value: 5000, baseline: 100, regressed: 1 },
       ]);
-    } finally {
-      db.close();
-    }
+    });
   });
 }
 
@@ -250,93 +246,65 @@ it('writes the default baseline from full runs after a focused one', async () =>
   });
 });
 
-it('keeps iPhone runs out of full runs and their baselines, and in a baseline of their own', async () => {
-  const { directory, history, outcome } = await runFixture(['bench', '--only', 'ios', '--record']);
+it.each([
+  {
+    group: 'ios',
+    machine: { platform: 'iphonesimulator', os: 'iOS 27.2 on iPhone 17 simulator' },
+    metric: { name: 'ios: cold launch', value: 400 },
+  },
+  {
+    group: 'mac',
+    machine: { platform: 'macosx', os: 'macOS 27.2 in a 2560x1410 window at 144.0 Hz' },
+    metric: { name: 'mac: cold launch', value: 900 },
+  },
+  {
+    group: 'lighthouse',
+    machine: {},
+    metric: { name: 'lighthouse: / desktop accessibility', value: 0.9 },
+  },
+])(
+  'keeps $group runs out of full runs and their baselines, and in a baseline of their own',
+  async ({ group, machine, metric }) => {
+    const { directory, history, outcome } = await runFixture([
+      'bench',
+      '--only',
+      group,
+      '--record',
+    ]);
 
-  expect(outcome.result.machine).toMatchObject({
-    platform: 'iphonesimulator',
-    os: 'iOS 27.2 on iPhone 17 simulator',
-  });
+    expect(outcome.result.machine).toMatchObject(machine);
+    expect(readHistory(history, (db) => db.query('SELECT platform FROM runs').get())).toEqual({
+      platform: outcome.result.machine.platform,
+    });
+
+    const web = await runCli(directory, ['baseline', '--runs', '1']);
+
+    expect(web.code).toBe(2);
+    expect(web.stderr).toContain('No full runs yet');
+    expect((await runCli(directory, ['baseline', '--only', group, '--runs', '1'])).code).toBe(0);
+    expect(await Bun.file(join(directory, `perf/baseline-${group}.json`)).json()).toMatchObject({
+      machine,
+      metrics: [metric],
+    });
+
+    const compared = await runCli(directory, ['--only', group, '--compare']);
+
+    expect(compared.code).toBe(0);
+    expect(compared.stdout).toContain(`baseline-${group}`);
+    expect(compared.stdout).not.toContain('Warning: platform');
+  },
+);
+
+it.each([
+  ['ios', ['--device', PHONE]],
+  ['mac', []],
+])("doesn't take a run of the %s group for the iPhone's", async (group, device) => {
+  const { directory, outcome } = await runFixture(['bench', '--only', group]);
+  const phone = await runCli(directory, ['baseline', '--only', 'ios', ...device, '--runs', '1']);
+
   expect(outcome.result.focused).toBeUndefined();
-
-  const db = new Database(history, { readonly: true });
-
-  try {
-    expect(db.query('SELECT platform FROM runs').get()).toEqual({ platform: 'iphonesimulator' });
-  } finally {
-    db.close();
-  }
-
-  const web = await runCli(directory, ['baseline', '--runs', '1']);
-
-  expect(web.code).toBe(2);
-  expect(web.stderr).toContain('No full runs yet');
-
-  const phone = await runCli(directory, [
-    'baseline',
-    '--only',
-    'ios',
-    '--device',
-    '00008150-000000000000001E',
-    '--runs',
-    '1',
-  ]);
-
   expect(phone.code).toBe(2);
   expect(phone.stderr).toContain('No iPhone runs yet');
-
-  const baseline = join(directory, 'perf/baseline-ios.json');
-
-  expect((await runCli(directory, ['baseline', '--only', 'ios', '--runs', '1'])).code).toBe(0);
-  expect(await Bun.file(baseline).json()).toMatchObject({
-    machine: { platform: 'iphonesimulator' },
-    metrics: [{ name: 'ios: cold launch', value: 400 }],
-  });
-
-  const compared = await runCli(directory, ['--only', 'ios', '--compare']);
-
-  expect(compared.code).toBe(0);
-  expect(compared.stdout).toContain('baseline-ios');
-  expect(compared.stdout).not.toContain('Warning: platform');
-});
-
-it('keeps Mac app runs out of full runs and their baselines, and in a baseline of their own', async () => {
-  const { directory, history, outcome } = await runFixture(['bench', '--only', 'mac', '--record']);
-
-  expect(outcome.result.machine).toMatchObject({
-    platform: 'macosx',
-    os: 'macOS 27.2 in a 2560x1410 window at 144.0 Hz',
-  });
-  expect(outcome.result.focused).toBeUndefined();
-
-  const db = new Database(history, { readonly: true });
-
-  try {
-    expect(db.query('SELECT platform FROM runs').get()).toEqual({ platform: 'macosx' });
-  } finally {
-    db.close();
-  }
-
-  const web = await runCli(directory, ['baseline', '--runs', '1']);
-
-  expect(web.code).toBe(2);
-  expect(web.stderr).toContain('No full runs yet');
-
-  const phone = await runCli(directory, ['baseline', '--only', 'ios', '--runs', '1']);
-
-  expect(phone.code).toBe(2);
-  expect(phone.stderr).toContain('No iPhone runs yet');
-  expect((await runCli(directory, ['baseline', '--only', 'mac', '--runs', '1'])).code).toBe(0);
-  expect(await Bun.file(join(directory, 'perf/baseline-mac.json')).json()).toMatchObject({
-    machine: { platform: 'macosx' },
-    metrics: [{ name: 'mac: cold launch', value: 900 }],
-  });
-
-  const compared = await runCli(directory, ['--only', 'mac', '--compare']);
-
-  expect(compared.code).toBe(0);
-  expect(compared.stdout).toContain('baseline-mac');
-  expect(compared.stdout).not.toContain('Warning: platform');
 });
 
 it("refuses an app's run on a busy machine, before building or measuring", async () => {
@@ -349,16 +317,12 @@ it("refuses an app's run on a busy machine, before building or measuring", async
     expect(outcome.reason).toContain('the load is 100000.0');
     expect(await Bun.file(join(directory, 'built')).exists()).toBe(false);
 
-    const db = new Database(history, { readonly: true });
-
-    try {
+    readHistory(history, (db) =>
       expect(db.query('SELECT platform, status FROM runs').get()).toEqual({
         platform: app === 'mac' ? 'macosx' : 'iphonesimulator',
         status: 'refused',
-      });
-    } finally {
-      db.close();
-    }
+      }),
+    );
   }
 });
 
@@ -376,7 +340,7 @@ it('warns about a run the machine throttled through, and leaves it out of a base
 });
 
 it('keeps a phone in a baseline apart from the simulator and compares with it', async () => {
-  const phone = ['--only', 'ios', '--device', '00008150-000000000000001E'];
+  const phone = ['--only', 'ios', '--device', PHONE];
   const { directory, outcome } = await runFixture(['bench', ...phone]);
 
   expect(outcome.result.machine.platform).toBe('iphoneos');
@@ -395,36 +359,15 @@ it('keeps a phone in a baseline apart from the simulator and compares with it', 
   expect(compared.stdout).toContain('No regressions past tolerance.');
 });
 
-it('keeps Lighthouse runs out of full runs and in a baseline of their own', async () => {
-  const { directory } = await runFixture(['bench', '--only', 'lighthouse']);
-  const web = await runCli(directory, ['baseline', '--runs', '1']);
-
-  expect(web.code).toBe(2);
-  expect(web.stderr).toContain('No full runs yet');
-  expect((await runCli(directory, ['baseline', '--only', 'lighthouse', '--runs', '1'])).code).toBe(
-    0,
-  );
-  expect(await Bun.file(join(directory, 'perf/baseline-lighthouse.json')).json()).toMatchObject({
-    metrics: [{ name: 'lighthouse: / desktop accessibility', value: 0.9 }],
-  });
-
-  const compared = await runCli(directory, ['--only', 'lighthouse', '--compare']);
-
-  expect(compared.code).toBe(0);
-  expect(compared.stdout).toContain('baseline-lighthouse');
-});
-
 it('runs the iPhone, Mac and Lighthouse groups only on their own, and a device only for the phone', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'bench-cli-'));
-
-  directories.push(directory);
+  const directory = await temporary();
 
   for (const [args, message] of [
     [['--only', 'ios,bundle'], 'The ios group runs on its own.'],
     [['--only', 'mac,bundle'], 'The mac group runs on its own.'],
-    [['--only', 'mac', '--device', '00008150-000000000000001E'], '--device needs --only ios.'],
+    [['--only', 'mac', '--device', PHONE], '--device needs --only ios.'],
     [['--only', 'bundle,lighthouse'], 'The lighthouse group runs on its own.'],
-    [['--only', 'bundle', '--device', '00008150-000000000000001E'], '--device needs --only ios.'],
+    [['--only', 'bundle', '--device', PHONE], '--device needs --only ios.'],
   ] as const) {
     const { stderr, code } = await runCli(directory, [...args]);
 

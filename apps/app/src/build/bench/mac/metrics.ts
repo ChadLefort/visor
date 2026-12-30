@@ -230,6 +230,9 @@ const STEP_READINGS = [
 const mac = (kind: Kind, name: string, values: number[], budget?: number) =>
   measured(kind, `mac: ${name}`, median(values), budget);
 
+const medianOf = <T>(kind: Kind, name: string, items: readonly T[], pick: (item: T) => number) =>
+  mac(kind, name, items.map(pick));
+
 const shown = (metric: Metric): Metric => ({ ...metric, informational: true });
 
 const drawnReadings = (name: string, samples: Sample[]) => {
@@ -239,19 +242,14 @@ const drawnReadings = (name: string, samples: Sample[]) => {
 
   return [
     shown(
-      mac(
+      medianOf(
         'mac render',
         `${name} render server cpu`,
-        drawn.map((each) => each['render server cpu']),
+        drawn,
+        (each) => each['render server cpu'],
       ),
     ),
-    shown(
-      mac(
-        'mac gpu',
-        `${name} gpu use`,
-        drawn.map((each) => each['gpu use']),
-      ),
-    ),
+    shown(medianOf('mac gpu', `${name} gpu use`, drawn, (each) => each['gpu use'])),
   ];
 };
 
@@ -343,64 +341,29 @@ const LAUNCH_READINGS = [
 ] as const satisfies { name: string; kind: Kind; mark: keyof Report['launch'] }[];
 
 const launchReadings = (prefix: string, launches: Report[]) => [
-  mac(
+  medianOf(
     'mac timing',
     prefix ? `${prefix} launch` : 'cold launch',
-    launches.map(({ launch }) => launch.firstFrameMs),
+    launches,
+    ({ launch }) => launch.firstFrameMs,
   ),
   ...LAUNCH_READINGS.map(({ name, kind, mark }) =>
-    mac(
-      kind,
-      prefix ? `${prefix} ${name}` : name,
-      launches.map(({ launch }) => launch[mark]),
-    ),
+    medianOf(kind, prefix ? `${prefix} ${name}` : name, launches, ({ launch }) => launch[mark]),
   ),
 ];
 
 const relaunchReadings = (name: string, launches: Measurements['relaunches']) => [
-  mac(
-    'mac timing',
-    `${name} shown`,
-    launches.map(({ relaunch }) => relaunch.shownMs),
-  ),
-  mac(
-    'mac timing',
-    `${name} to all mounted`,
-    launches.map(({ launch }) => launch.allMountedMs),
-  ),
-  mac(
-    'mac worst',
-    `${name} longest pass`,
-    launches.map(({ launch }) => launch.longestPassMs),
-  ),
+  medianOf('mac timing', `${name} shown`, launches, ({ relaunch }) => relaunch.shownMs),
+  medianOf('mac timing', `${name} to all mounted`, launches, ({ launch }) => launch.allMountedMs),
+  medianOf('mac worst', `${name} longest pass`, launches, ({ launch }) => launch.longestPassMs),
 ];
 
 const idleReadings = ({ idle }: Measurements['idle']) => [
-  mac(
-    'mac cpu',
-    'idle cpu',
-    idle.visible.map(({ cpuMs }) => cpuMs),
-  ),
-  mac(
-    'mac cpu',
-    'cpu beside a working chat',
-    idle.running.map(({ cpuMs }) => cpuMs),
-  ),
-  mac(
-    'mac cpu',
-    'idle cpu occluded',
-    idle.occluded.map(({ cpuMs }) => cpuMs),
-  ),
-  mac(
-    'mac wakeups',
-    'idle wakeups',
-    idle.visible.map(({ wakeups }) => wakeups),
-  ),
-  mac(
-    'mac wakeups',
-    'idle wakeups occluded',
-    idle.occluded.map(({ wakeups }) => wakeups),
-  ),
+  medianOf('mac cpu', 'idle cpu', idle.visible, ({ cpuMs }) => cpuMs),
+  medianOf('mac cpu', 'cpu beside a working chat', idle.running, ({ cpuMs }) => cpuMs),
+  medianOf('mac cpu', 'idle cpu occluded', idle.occluded, ({ cpuMs }) => cpuMs),
+  medianOf('mac wakeups', 'idle wakeups', idle.visible, ({ wakeups }) => wakeups),
+  medianOf('mac wakeups', 'idle wakeups occluded', idle.occluded, ({ wakeups }) => wakeups),
 ];
 
 const readings = (measurements: Measurements, suites: Suites): Metric[] => [
@@ -409,37 +372,33 @@ const readings = (measurements: Measurements, suites: Suites): Metric[] => [
   ...relaunchReadings('relaunch into chat', measurements.relaunches),
   ...relaunchReadings('relaunch into panes', measurements.paneRelaunches),
   ...idleReadings(measurements.idle),
-  mac(
+  medianOf(
     'mac memory',
     'memory after browsing',
-    measurements.browse.map(({ browse }) => browse.footprint),
+    measurements.browse,
+    ({ browse }) => browse.footprint,
   ),
-  mac(
+  medianOf(
     'mac memory',
     'peak memory while browsing',
-    measurements.browse.map(({ browse }) => browse.peak),
+    measurements.browse,
+    ({ browse }) => browse.peak,
   ),
-  mac(
+  medianOf(
     'mac timing',
     'busy layout restore',
-    measurements.busyLaunches.map(({ busy }) => busy.layoutMs),
+    measurements.busyLaunches,
+    ({ busy }) => busy.layoutMs,
   ),
-  mac(
-    'mac cpu',
-    'busy idle cpu',
-    measurements.busyLaunches.map(({ busy }) => busy.cpuMs),
-  ),
-  mac(
-    'mac memory',
-    'busy memory',
-    measurements.busyLaunches.map(({ busy }) => busy.footprint),
-  ),
+  medianOf('mac cpu', 'busy idle cpu', measurements.busyLaunches, ({ busy }) => busy.cpuMs),
+  medianOf('mac memory', 'busy memory', measurements.busyLaunches, ({ busy }) => busy.footprint),
   ...screenReadings(measurements.visits),
   ...navigationReadings('', measurements.navigation),
-  mac(
+  medianOf(
     'mac memory',
     'memory with chats open',
-    measurements.navigation.map(({ footprint }) => footprint),
+    measurements.navigation,
+    ({ footprint }) => footprint,
   ),
   ...navigationReadings('busy ', measurements.busyNavigation),
   ...suiteReadings(suites),
@@ -455,24 +414,15 @@ type Visit = z.infer<typeof VisitSchema>;
 // requests gate.
 const visitReadings = (prefix: string, screen: string, visits: Visit[]) => [
   shown(
-    mac(
+    medianOf(
       'mac visit',
       `${prefix} ${screen} first content`,
-      visits.map(({ contentMs }) => contentMs),
+      visits,
+      ({ contentMs }) => contentMs,
     ),
   ),
-  shown(
-    mac(
-      'mac visit',
-      `${prefix} ${screen} data`,
-      visits.map(({ dataMs }) => dataMs),
-    ),
-  ),
-  mac(
-    'mac requests',
-    `${prefix} ${screen} api requests`,
-    visits.map(({ requests }) => requests),
-  ),
+  shown(medianOf('mac visit', `${prefix} ${screen} data`, visits, ({ dataMs }) => dataMs)),
+  medianOf('mac requests', `${prefix} ${screen} api requests`, visits, ({ requests }) => requests),
 ];
 
 const screenReadings = (launches: Measurements['visits']) =>

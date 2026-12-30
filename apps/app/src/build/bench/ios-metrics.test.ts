@@ -1,12 +1,14 @@
 import { Database } from 'bun:sqlite';
-import { afterEach, expect, it } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { expect, it } from 'bun:test';
 import { join } from 'node:path';
+
+import { temporaryDirectories } from '@visor/testing/temporary/temporary.fixture';
 
 import { recordResult } from './history';
 import { iosMetrics } from './ios-metrics';
 import { ResultSchema } from './metrics';
+
+const temporary = temporaryDirectories('visor-ios-metrics-');
 
 // oxlint-disable-next-line visor/comments -- where the recorded xcresulttool output came from
 // xcresulttool's output from three simulator runs, merged into one of each test, with the scroll
@@ -47,14 +49,6 @@ const without = (identifier: string) =>
       metrics: run.metrics.filter((metric) => metric.identifier !== identifier),
     })),
   }));
-
-const directories: string[] = [];
-
-afterEach(async () => {
-  await Promise.all(
-    directories.splice(0).map((path) => rm(path, { recursive: true, force: true })),
-  );
-});
 
 it("keeps each test's median in the bench's units, with the app's size", () => {
   const { destination: ran, metrics } = iosMetrics(output());
@@ -164,10 +158,8 @@ it('refuses a missing measurement and an unexpected unit', () => {
 });
 
 it('records an iPhone run under its own group, with memory in MB', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'bench-ios-'));
+  const directory = await temporary();
   const path = join(directory, 'history.sqlite');
-
-  directories.push(directory);
 
   const baseline = ResultSchema.parse(
     await Bun.file(new URL('../../../perf/baseline.json', import.meta.url)).json(),

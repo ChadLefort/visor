@@ -112,7 +112,6 @@ const parseValues = (args: string[]) => {
 
 const readFlags = (args: string[]) => {
   // oxlint-disable-next-line visor/comments -- node:util's parseArgs has no optional values
-  // parseArgs has no option whose value may be left out, as --compare's may.
   const { only, baseline, history, last, runs, ...flags } = parseValues(
     args.map((arg, index) =>
       arg === '--compare' && (args[index + 1] ?? '--').startsWith('--') ? '--compare=' : arg,
@@ -343,69 +342,35 @@ const measureMacGroup = async (
 
 type Demo = Awaited<ReturnType<typeof startDemo>>;
 
-type Wants = (...names: Group[]) => boolean;
+type Bench = {
+  metrics: Metric[];
+  wants: (...names: Group[]) => boolean;
+  step: Step;
+  run: (group: Group, name: string, measure: () => Promise<Metric[]>) => Promise<void>;
+};
 
 type Reports = { path: string; progress: (message: string) => void };
 
-const measureSeededDemo = async (demo: Demo, metrics: Metric[], wants: Wants, step: Step) => {
-  if (wants('server')) {
-    metrics.push(
-      measured('rss', 'server: demo rss after seeding', await demo.rss()),
-      ...(await step('server', () => measureServer(demo.origin))),
-      ...(await step('render', () => measureRender(demo.origin))),
-    );
-  }
-
-  if (wants('loads')) {
-    metrics.push(
-      ...(await step('cold loads', () => measureLoads(demo.origin))),
-      ...(await step('growth', () => measureGrowth(demo.origin))),
-    );
-  }
-};
-
 const measureSettledDemo = async (
   demo: Demo,
-  metrics: Metric[],
-  wants: Wants,
-  step: Step,
-  reports: Reports,
+  { metrics, wants, run }: Bench,
+  { path, progress }: Reports,
 ) => {
-  if (wants('lighthouse')) {
-    metrics.push(
-      ...(await step('lighthouse', () =>
-        measureLighthouse(demo.origin, reports.path, reports.progress),
-      )),
-    );
-  }
-
-  if (wants('shift')) {
-    metrics.push(...(await step('shift', () => measureShift(demo.origin))));
-  }
+  await run('lighthouse', 'lighthouse', () => measureLighthouse(demo.origin, path, progress));
+  await run('shift', 'shift', () => measureShift(demo.origin));
+  await run('stream', 'streaming', () => measureStreaming(demo.origin));
 
   if (wants('stream')) {
-    metrics.push(
-      ...(await step('streaming', () => measureStreaming(demo.origin))),
-      measured('rss', 'stream: demo rss after streaming', await demo.rss()),
-    );
+    metrics.push(measured('rss', 'stream: demo rss after streaming', await demo.rss()));
   }
 
-  if (wants('idle')) {
-    metrics.push(...(await step('idle', () => measureIdle(demo.origin))));
-  }
-
-  if (wants('interactions')) {
-    metrics.push(...(await step('interactions', () => measureInteractions(demo.origin))));
-  }
+  await run('idle', 'idle', () => measureIdle(demo.origin));
+  await run('interactions', 'interactions', () => measureInteractions(demo.origin));
 };
 
-const measureDemoGroups = async (
-  metrics: Metric[],
-  wants: Wants,
-  step: Step,
-  demoLog: string[],
-  reports: Reports,
-) => {
+const measureDemoGroups = async (bench: Bench, demoLog: string[], reports: Reports) => {
+  const { metrics, wants, step, run } = bench;
+
   const demo = wants('server', 'loads', 'shift', 'stream', 'idle', 'interactions', 'lighthouse')
     ? await step('demo start', () => startDemo(demoLog))
     : undefined;
@@ -413,12 +378,20 @@ const measureDemoGroups = async (
   try {
     if (demo) {
       await step('demo seeding', () => seeded(demo.origin));
-      await measureSeededDemo(demo, metrics, wants, step);
+
+      if (wants('server')) {
+        metrics.push(measured('rss', 'server: demo rss after seeding', await demo.rss()));
+      }
+
+      await run('server', 'server', () => measureServer(demo.origin));
+      await run('server', 'render', () => measureRender(demo.origin));
+      await run('loads', 'cold loads', () => measureLoads(demo.origin));
+      await run('loads', 'growth', () => measureGrowth(demo.origin));
     }
 
     if (demo && wants('shift', 'stream', 'idle', 'interactions', 'lighthouse')) {
       await step('demo settling', () => settle(demo.origin));
-      await measureSettledDemo(demo, metrics, wants, step, reports);
+      await measureSettledDemo(demo, bench, reports);
     }
   } finally {
     await closeBrowser();
@@ -426,20 +399,7 @@ const measureDemoGroups = async (
   }
 };
 
-const BUILT_GROUPS: readonly Group[] = [
-  'bundle',
-  'visor',
-  'backend',
-  'server',
-  'loads',
-  'shift',
-  'stream',
-  'idle',
-  'interactions',
-  'ios',
-  'mac',
-  'lighthouse',
-];
+const UNBUILT_GROUPS = new Set<Group>(['micro', 'endpoints', 'turn', 'frame']);
 
 const timedStep =
   (progress: (message: string) => void): Step =>
@@ -452,24 +412,6 @@ const timedStep =
     return value;
   };
 
-const measureUnbuilt = async (metrics: Metric[], wants: Wants, step: Step) => {
-  if (wants('micro')) {
-    metrics.push(...(await step('micro', runMicroBenchmarks)).metrics);
-  }
-
-  if (wants('endpoints')) {
-    metrics.push(...(await step('endpoints', measureEndpoints)));
-  }
-
-  if (wants('turn')) {
-    metrics.push(...(await step('turn', measureTurn)));
-  }
-
-  if (wants('frame')) {
-    metrics.push(...(await step('frame', measureFrame)));
-  }
-};
-
 const measure = async (
   groups: readonly Group[],
   result: Result,
@@ -481,13 +423,20 @@ const measure = async (
   const { metrics } = result;
   const step = timedStep(progress);
   const asked = new Set(groups);
-  const wants = (...names: Group[]) => names.some((name) => asked.has(name));
+  const wants: Bench['wants'] = (...names) => names.some((name) => asked.has(name));
+
+  const run: Bench['run'] = async (group, name, measureGroup) => {
+    if (wants(group)) metrics.push(...(await step(name, measureGroup)));
+  };
 
   await watch.ready('start');
 
-  await measureUnbuilt(metrics, wants, step);
+  await run('micro', 'micro', async () => (await runMicroBenchmarks()).metrics);
+  await run('endpoints', 'endpoints', measureEndpoints);
+  await run('turn', 'turn', measureTurn);
+  await run('frame', 'frame', measureFrame);
 
-  if (!wants(...BUILT_GROUPS)) {
+  if (groups.every((group) => UNBUILT_GROUPS.has(group))) {
     return;
   }
 
@@ -511,19 +460,11 @@ const measure = async (
     return measureMacGroup(result, step, demoLog, watch, progress);
   }
 
-  if (wants('bundle')) {
-    metrics.push(...(await step('bundle', measureBundle)));
-  }
+  await run('bundle', 'bundle', measureBundle);
+  await run('visor', 'visor', measureVisor);
+  await run('backend', 'backend', measureBackend);
 
-  if (wants('visor')) {
-    metrics.push(...(await step('visor', measureVisor)));
-  }
-
-  if (wants('backend')) {
-    metrics.push(...(await step('backend', measureBackend)));
-  }
-
-  await measureDemoGroups(metrics, wants, step, demoLog, {
+  await measureDemoGroups({ metrics, wants, step, run }, demoLog, {
     path: join(RESULTS, 'lighthouse', runName(result)),
     progress,
   });

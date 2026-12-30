@@ -1,28 +1,18 @@
 import { Database } from 'bun:sqlite';
-import { afterEach, expect, it } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { expect, it } from 'bun:test';
 import { join } from 'node:path';
+
+import recorded from '@visor/app/perf/baseline.json';
+import { temporaryDirectories } from '@visor/testing/temporary/temporary.fixture';
 
 import { compareResults } from './compare';
 import { formatHistory, nightlyHistory, recordResult } from './history';
 import { CONTRACT_VERSION, measured, ResultSchema } from './metrics';
 
-const directories: string[] = [];
+const fixture = ResultSchema.parse(recorded);
+const temporary = temporaryDirectories('bench-history-');
 
-const historyPath = async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'bench-history-'));
-
-  directories.push(directory);
-
-  return join(directory, 'history.sqlite');
-};
-
-afterEach(async () => {
-  await Promise.all(
-    directories.splice(0).map((path) => rm(path, { recursive: true, force: true })),
-  );
-});
+const historyPath = async () => join(await temporary(), 'history.sqlite');
 
 it('reports an empty history without creating a file', async () => {
   const path = await historyPath();
@@ -34,14 +24,10 @@ it('reports an empty history without creating a file', async () => {
 it('records repeated runs and reports the newest values', async () => {
   const path = await historyPath();
 
-  const result = ResultSchema.parse(
-    await Bun.file(new URL('../../../perf/baseline.json', import.meta.url)).json(),
-  );
+  const metric = { ...fixture.metrics[0], value: 100 };
 
-  const metric = { ...result.metrics[0], value: 100 };
-
-  await recordResult(path, { ...result, metrics: [metric] });
-  await recordResult(path, { ...result, metrics: [{ ...metric, value: 200 }] });
+  await recordResult(path, { ...fixture, metrics: [metric] });
+  await recordResult(path, { ...fixture, metrics: [{ ...metric, value: 200 }] });
 
   expect(await formatHistory(path, 10)).toContain('2 runs');
   expect(await formatHistory(path, 1)).toContain('1 runs');
@@ -52,21 +38,17 @@ for (const refused of [false, true]) {
   it(`keeps historical rows when the latest run is ${refused ? 'refused' : 'partial'}`, async () => {
     const path = await historyPath();
 
-    const result = ResultSchema.parse(
-      await Bun.file(new URL('../../../perf/baseline.json', import.meta.url)).json(),
-    );
-
     await recordResult(path, {
-      ...result,
+      ...fixture,
       metrics: [measured('server', 'server: outside selection', 99)],
     });
     await recordResult(path, {
-      ...result,
+      ...fixture,
       metrics: [measured('bundle', 'bundle: total js', 2048)],
     });
     await recordResult(
       path,
-      { ...result, metrics: refused ? [] : [measured('render', 'render: /chat html', 3)] },
+      { ...fixture, metrics: refused ? [] : [measured('render', 'render: /chat html', 3)] },
       refused ? 'refused' : 'failed',
     );
 
@@ -92,10 +74,6 @@ for (const refused of [false, true]) {
 
 it('stores Grafana units and comparison fields in a WAL database', async () => {
   const path = await historyPath();
-
-  const fixture = ResultSchema.parse(
-    await Bun.file(new URL('../../../perf/baseline.json', import.meta.url)).json(),
-  );
 
   const result = {
     ...fixture,
@@ -186,28 +164,24 @@ it('stores Grafana units and comparison fields in a WAL database', async () => {
 it("keeps the apps' runs out of the web's trends and nightly's last good run", async () => {
   const path = await historyPath();
 
-  const result = ResultSchema.parse(
-    await Bun.file(new URL('../../../perf/baseline.json', import.meta.url)).json(),
-  );
-
   await recordResult(path, {
-    ...result,
+    ...fixture,
     sha: 'web',
     date: '2026-11-28T10:00:00.000Z',
     metrics: [measured('bundle', 'bundle: total js', 1024)],
   });
   await recordResult(path, {
-    ...result,
+    ...fixture,
     sha: 'iphone',
     date: '2026-11-28T11:00:00.000Z',
-    machine: { ...result.machine, platform: 'iphonesimulator' },
+    machine: { ...fixture.machine, platform: 'iphonesimulator' },
     metrics: [measured('ios timing', 'ios: cold launch', 400)],
   });
   await recordResult(path, {
-    ...result,
+    ...fixture,
     sha: 'mac',
     date: '2026-11-28T11:30:00.000Z',
-    machine: { ...result.machine, platform: 'macosx' },
+    machine: { ...fixture.machine, platform: 'macosx' },
     metrics: [measured('mac timing', 'mac: cold launch', 900)],
   });
 
@@ -234,10 +208,6 @@ it("keeps the apps' runs out of the web's trends and nightly's last good run", a
 
 it('rolls back the whole run if a metric cannot be inserted', async () => {
   const path = await historyPath();
-
-  const fixture = ResultSchema.parse(
-    await Bun.file(new URL('../../../perf/baseline.json', import.meta.url)).json(),
-  );
 
   const metric = measured('bundle', 'bundle: total js', 1);
 
