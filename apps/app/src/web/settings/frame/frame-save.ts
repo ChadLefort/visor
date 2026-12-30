@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { FrameSettingsUpdateSchema } from '@visor/frame-shared/wire/frame';
 import type { FrameSettingsUpdate, FrameSettingsView } from '@visor/frame-shared/wire/frame';
+import { objectKeys } from '@visor/shared/object-keys';
 import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toasts/toast';
 import * as z from 'zod/mini';
@@ -37,22 +38,14 @@ const applyUpdate = (
 const shownView = (view: FrameSettingsView, pending: readonly FrameChange[]) =>
   pending.reduce((shown, change) => applyUpdate(shown, change.update), view);
 
-const undoOf = (view: FrameSettingsView, update: FrameSettingsUpdate) => {
-  const undo: FrameSettingsUpdate = {};
+const undoOf = (view: FrameSettingsView, update: FrameSettingsUpdate): FrameSettingsUpdate => {
+  const before = { ...view, source: view.immich.source ?? null };
 
-  if (update.source !== undefined) undo.source = view.immich.source ?? null;
-
-  if (update.brightness !== undefined) undo.brightness = view.brightness;
-
-  if (update.photoSeconds !== undefined) undo.photoSeconds = view.photoSeconds;
-
-  if (update.photoOrder !== undefined) undo.photoOrder = view.photoOrder;
-
-  if (update.night !== undefined) undo.night = view.night;
-
-  if (update.layout !== undefined) undo.layout = view.layout;
-
-  return undo;
+  return Object.fromEntries(
+    objectKeys(update)
+      .filter((key) => update[key] !== undefined)
+      .map((key) => [key, before[key]]),
+  );
 };
 
 export const useShownFrame = () => {

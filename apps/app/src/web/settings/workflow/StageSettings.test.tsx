@@ -2,7 +2,7 @@
 import { expect, it, spyOn } from 'bun:test';
 
 import { EditorView } from '@codemirror/view';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { CouncilDefinition } from '@visor/shared/agents/council';
 import type { JiraBoard } from '@visor/shared/jira/jira-panel';
 import { DELIVERY_BOARD } from '@visor/shared/jira/jira-panel.fixture';
@@ -161,20 +161,9 @@ const write = (view: EditorView, text: string) =>
 
 const tell = async (text: string) => write(await toldEditor(), text);
 
-const commandsEditor = () =>
-  waitFor(() => {
-    const dom = document.querySelector<HTMLElement>(
-      '[data-setting-id="stages.commands"] .cm-editor',
-    );
+const commandsField = () => fieldNamed('Commands that check the work');
 
-    const view = dom && EditorView.findFromDOM(dom);
-
-    if (!view) throw new Error('No commands editor yet.');
-
-    return view;
-  });
-
-const commandsField = () => document.querySelector('[data-setting-id="stages.commands"]');
+const commandsError = () => commandsField().closest('.field')?.textContent;
 
 const statusChips = () =>
   [...document.querySelectorAll('[data-setting-id="stages.jira"] [aria-pressed]')].map((each) => ({
@@ -224,7 +213,9 @@ it('saves a changed stage, its commands and its rules', async () => {
   await pickStage(page, 'Review');
 
   await tell('Ask the `house-review` agent.');
-  write(await commandsEditor(), 'bun run check\n  \nbun test\nbun run lint # fast');
+  fireEvent.change(commandsField(), {
+    target: { value: 'bun run check\n  \nbun test\nbun run lint # fast' },
+  });
   await page.user.click(rule(page, 'Wait for approval in Auto'));
   await page.user.click(rule(page, 'Jira tickets can move here'));
   await page.user.click(page.byText('[data-setting-id="stages.returns"] button', 'Validate'));
@@ -293,21 +284,22 @@ it('marks a field the workflow rejects, says why under it and keeps Save off', a
 
   await pickStage(page, 'Validate');
 
-  const commands = await commandsEditor();
+  const commands = commandsField();
+  const writeCommands = (value: string) => fireEvent.change(commands, { target: { value } });
 
-  write(commands, 'x'.repeat(501));
+  writeCommands('x'.repeat(501));
 
-  await waitFor(() => expect(commands.contentDOM.getAttribute('aria-invalid')).toBe('true'));
-  expect(commandsField()?.textContent).toContain('Write up to 500 characters.');
+  await waitFor(() => expect(commands.getAttribute('aria-invalid')).toBe('true'));
+  expect(commandsError()).toContain('Write up to 500 characters.');
   expect(page.element('.stage-form-instructions').textContent).not.toContain('Write up to');
   expect(canSave()).toBe(false);
 
-  write(commands, Array.from({ length: 21 }, (_, index) => `bun run check-${index}`).join('\n'));
-  await waitFor(() => expect(commandsField()?.textContent).toContain('List up to 20 commands.'));
+  writeCommands(Array.from({ length: 21 }, (_, index) => `bun run check-${index}`).join('\n'));
+  await waitFor(() => expect(commandsError()).toContain('List up to 20 commands.'));
   expect(canSave()).toBe(false);
 
-  write(commands, '');
-  await waitFor(() => expect(commands.contentDOM.getAttribute('aria-invalid')).toBeNull());
+  writeCommands('');
+  await waitFor(() => expect(commands.getAttribute('aria-invalid')).toBeNull());
   await pickStage(page, 'Research');
   await page.user.click(rule(page, 'The first stage can leave it out'));
   await waitFor(() =>
@@ -470,7 +462,7 @@ it('marks the settings search links to, so a result lands on its control', async
   const page = await open();
 
   expect(page.element('[data-setting-id="stages.draft"] input[role="switch"]')).toBeDefined();
-  expect(page.element('[data-setting-id="stages.commands"] .cm-content')).toBeDefined();
+  expect(page.element('[data-setting-id="stages.commands"] textarea')).toBeDefined();
   expect(page.element('[data-setting-id="stages.list"] ol')).toBeDefined();
   expect(page.element('[data-setting-id="stages.rules"] input[role="switch"]')).toBeDefined();
 });

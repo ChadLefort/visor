@@ -63,15 +63,19 @@ it('counts the ports again once a field is left', () => {
   expect(group.querySelector('.range-field-summary')?.textContent).toBe('10 ports');
 });
 
-it('asks for both ends once one is set, and marks the missing one', () => {
-  const { last, first } = open({ min: 3000, max: Number.NaN });
+it.each([
+  ['first', { min: Number.NaN, max: 3999 }],
+  ['last', { min: 3000, max: Number.NaN }],
+] as const)('asks for the %s port once the other is set, and marks it', (missing, range) => {
+  const { first, last } = open(range);
+  const [empty, set] = missing === 'first' ? [first, last] : [last, first];
 
   expect(screen.getByRole('alert').textContent).toBe(
-    'Set the last port too, or clear both for the default range.',
+    `Set the ${missing} port too, or clear both for the default range.`,
   );
-  expect(last.getAttribute('aria-invalid')).toBe('true');
-  expect(first.hasAttribute('aria-invalid')).toBe(false);
-  expect(last.getAttribute('placeholder')).toBe('45999');
+  expect(empty.getAttribute('aria-invalid')).toBe('true');
+  expect(set.hasAttribute('aria-invalid')).toBe(false);
+  expect(empty.getAttribute('placeholder')).toBe(missing === 'first' ? '45000' : '45999');
 });
 
 it.each([

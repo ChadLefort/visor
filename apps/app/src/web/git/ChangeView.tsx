@@ -4,9 +4,7 @@ import { DiffWorkerPool } from '@visor/editor/code-view/DiffWorkerPool';
 import { changeOffers, SIDE_NAMES } from '@visor/shared/git/change-offers';
 import { hunkAsPatch } from '@visor/shared/git/git';
 import type { GitAction, GitHunk, GitTarget } from '@visor/shared/git/git';
-import { errorText } from '@visor/ui/api';
 import { SegmentToggle } from '@visor/ui/controls/controls';
-import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { useSyntaxTheme } from '@visor/ui/themes/syntax';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Minus, Plus, Undo2 } from 'lucide-react';
@@ -16,6 +14,7 @@ import { Button, SharedElementTransition, Toolbar } from 'react-aria-components'
 
 import type { GitLayout } from '~/web/code/phone-protocol';
 import { ToolbarEnd } from '~/web/diff/toolbar-end';
+import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 import { useGitActions } from './git-actions';
 import { fileDiffQuery, statusQuery } from './git-api';
@@ -184,9 +183,7 @@ export const ChangeView: FC<ChangeViewProps> = ({
       )}
       <div className="git-change-hunks" tabIndex={-1} {...{ [VIM.pane]: true, [VIM.scroll]: true }}>
         {diff.isPending && <HunkBones />}
-        {diff.error && (
-          <ErrorNotice retry={() => void diff.refetch()}>{errorText(diff.error)}</ErrorNotice>
-        )}
+        {diff.error && <QueryErrorNotice query={diff} />}
         {diff.data?.binary && (
           <p className="git-note">A binary file; there's nothing to show line by line.</p>
         )}

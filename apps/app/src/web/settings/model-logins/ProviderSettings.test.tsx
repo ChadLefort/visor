@@ -2,8 +2,11 @@
 import { expect, test } from 'bun:test';
 
 import { screen, waitFor, within } from '@testing-library/react';
+import type {
+  CopilotUsageSources,
+  ProviderUsageSnapshot,
+} from '@visor/shared/models/provider-usage';
 import { providerUsageSnapshot } from '@visor/shared/models/provider-usage';
-import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
 
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
@@ -142,27 +145,34 @@ test('Claude Code says how it signs in, and is connected once it has', async () 
   expect(started).toEqual([]);
 });
 
-const copilotRequests = (sources: unknown, chosen: unknown[]) => async (request: Request) => {
-  const { pathname } = new URL(request.url);
+const copilotRequests = (start: CopilotUsageSources, chosen: unknown[]) => {
+  let sources = start;
 
-  if (pathname === '/api/setup/models') {
-    return Response.json({
-      providers: [provider('github-copilot', 'GitHub Copilot', true)],
-      models: [],
-    });
-  }
+  return async (request: Request) => {
+    const { pathname } = new URL(request.url);
 
-  if (pathname === '/api/usage') return Response.json([]);
+    if (pathname === '/api/setup/models') {
+      return Response.json({
+        providers: [provider('github-copilot', 'GitHub Copilot', true)],
+        models: [],
+      });
+    }
 
-  if (pathname === '/api/usage/copilot' && request.method === 'PUT') {
-    chosen.push(await request.json());
+    if (pathname === '/api/usage') return Response.json([]);
 
-    return Response.json({ ok: true });
-  }
+    if (pathname === '/api/usage/copilot' && request.method === 'PUT') {
+      const choice: { organization: string | null } = await request.json();
 
-  if (pathname === '/api/usage/copilot') return Response.json(sources);
+      chosen.push(choice);
+      sources = { ...sources, ...choice };
 
-  return undefined;
+      return Response.json({ ok: true });
+    }
+
+    if (pathname === '/api/usage/copilot') return Response.json(sources);
+
+    return undefined;
+  };
 };
 
 test('Copilot’s menu picks whose credits its usage comes from, among the organizations giving the seat', async () => {
@@ -195,6 +205,13 @@ test('Copilot’s menu picks whose credits its usage comes from, among the organ
 
   await view.user.click(acme);
   await waitFor(() => expect(chosen).toEqual([{ organization: 'acme' }]));
+
+  await view.user.click(screen.getByRole('button', { name: 'More for GitHub Copilot' }));
+  await waitFor(() =>
+    expect(screen.getByRole('menuitemradio', { name: /acme/ }).getAttribute('aria-checked')).toBe(
+      'true',
+    ),
+  );
 });
 
 test('Copilot’s menu says how to list organizations without a GitHub CLI login, keeping the choice shown', async () => {

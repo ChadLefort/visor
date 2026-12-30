@@ -34,6 +34,7 @@ import {
 
 import { OwnerUsername } from '~/web/auth/OwnerUsername';
 import { HelpTip } from '~/web/settings/HelpTip';
+import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 import { mcpClientsQuery, useCreateMcpClient, useRevokeMcpClient } from './mcp-clients';
 import { useRememberCounts, useRememberedCount } from './remembered-counts';
@@ -238,9 +239,7 @@ const ClientList: FC<ClientListProps> = ({ onRemove }) => {
   useRememberCounts(clients.data && { [COUNT]: clients.data.length });
 
   if (clients.error) {
-    return (
-      <ErrorNotice retry={() => void clients.refetch()}>{errorText(clients.error)}</ErrorNotice>
-    );
+    return <QueryErrorNotice query={clients} />;
   }
 
   if (!clients.data) {

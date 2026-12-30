@@ -1,10 +1,9 @@
 import { worksInVm } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
-import { errorText } from '@visor/ui/api';
-import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import type { FC } from 'react';
 
 import type { useLiveSnapshot } from '~/web/data/snapshots';
+import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 import { isVmStopped } from '~/web/vms/vm-stopped';
 import { ChatVmNotice } from '~/web/vms/VmNotice';
 
@@ -25,13 +24,5 @@ export const UnreadNotice: FC<UnreadNoticeProps> = ({ chatKey, ticket, snapshot 
 
   if (!snapshot.error || snapshot.data) return null;
 
-  return (
-    <ErrorNotice
-      retry={() => {
-        void snapshot.refetch();
-      }}
-    >
-      {errorText(snapshot.error)}
-    </ErrorNotice>
-  );
+  return <QueryErrorNotice query={snapshot} />;
 };

@@ -11,24 +11,25 @@ import { LinkSettings } from './LinkSettings';
 const tower = { url: 'https://visor-tower.example.com', name: 'Tower' };
 const macbook = { url: 'https://pi-macbook.example.com', name: 'MacBook' };
 
+const groupView = (patch: { members?: unknown[]; sync?: LinkSync } = {}) => ({
+  linked: true,
+  self: macbook.url,
+  master: tower.url,
+  members: [tower, macbook],
+  sync: { todos: false, calendar: false },
+  ...patch,
+});
+
 const openGroup = async (start: LinkSync = { todos: false, calendar: false }) => {
   let sync = start;
   const sent: unknown[] = [];
   const waiting: ((refusal?: string) => void)[] = [];
 
-  const view = () => ({
-    linked: true,
-    self: macbook.url,
-    master: tower.url,
-    members: [tower, macbook],
-    sync,
-  });
-
   const page = renderComponent(<LinkSettings />, {
     handleRequest: async (request) => {
       const { pathname } = new URL(request.url);
 
-      if (pathname === '/api/link') return Response.json(view());
+      if (pathname === '/api/link') return Response.json(groupView({ sync }));
 
       if (pathname === '/api/link/backends') return Response.json([]);
 
@@ -45,7 +46,7 @@ const openGroup = async (start: LinkSync = { todos: false, calendar: false }) =>
 
         sync = { ...sync, ...choice };
 
-        return Response.json(view());
+        return Response.json(groupView({ sync }));
       }
 
       return undefined;
@@ -129,13 +130,9 @@ test("restarting a member's backend names it with its badge in the dialog", asyn
       const { pathname } = new URL(request.url);
 
       if (pathname === '/api/link') {
-        return Response.json({
-          linked: true,
-          self: macbook.url,
-          master: tower.url,
-          members: [{ ...tower, icon: 'server', shortName: 'Twr' }, macbook],
-          sync: { todos: false, calendar: false },
-        });
+        return Response.json(
+          groupView({ members: [{ ...tower, icon: 'server', shortName: 'Twr' }, macbook] }),
+        );
       }
 
       if (pathname === '/api/link/backends') {
@@ -170,13 +167,7 @@ test('restarting every backend asks first, skips one out of reach and restarts t
       const { pathname, searchParams } = new URL(request.url);
 
       if (pathname === '/api/link') {
-        return Response.json({
-          linked: true,
-          self: macbook.url,
-          master: tower.url,
-          members: [macbook, tower, away],
-          sync: { todos: false, calendar: false },
-        });
+        return Response.json(groupView({ members: [macbook, tower, away] }));
       }
 
       if (pathname === '/api/link/backends') {
@@ -243,15 +234,7 @@ test('Update all starts the group, and each member says how far it is', async ()
     handleRequest: (request) => {
       const { pathname } = new URL(request.url);
 
-      if (pathname === '/api/link') {
-        return Response.json({
-          linked: true,
-          self: macbook.url,
-          master: tower.url,
-          members: [tower, macbook],
-          sync: { todos: false, calendar: false },
-        });
-      }
+      if (pathname === '/api/link') return Response.json(groupView());
 
       if (pathname === '/api/link/backends') return Response.json([]);
 

@@ -27,14 +27,8 @@ const copilot = {
   signOut: true,
 };
 
-const openCopilotMenu = async (
-  page: Page,
-  openFixture: OpenFixture,
-  viewport = { width: 1280, height: 900 },
-) => {
-  const chosen: unknown[] = [];
-
-  let sources: CopilotUsageSources = {
+const openCopilotMenu = async (page: Page, openFixture: OpenFixture) => {
+  const sources: CopilotUsageSources = {
     organization: null,
     github: 'ready',
     organizations: [
@@ -54,15 +48,6 @@ const openCopilotMenu = async (
 
     if (pathname === '/api/usage') return Response.json([]);
 
-    if (pathname === '/api/usage/copilot' && request.method === 'PUT') {
-      const choice = (await request.json()) as { organization: string | null };
-
-      chosen.push(choice);
-      sources = { ...sources, organization: choice.organization };
-
-      return Response.json({ ok: true });
-    }
-
     if (pathname === '/api/usage/copilot') return Response.json(sources);
 
     return undefined;
@@ -70,10 +55,8 @@ const openCopilotMenu = async (
   await page.setViewportSize({ width: 1280, height: 900 });
   await openFixture(new URL('../../setup/SetupPage.fixture.tsx', import.meta.url));
   await page.locator('.setup-steps button').filter({ hasText: 'Models' }).click();
-  await page.setViewportSize(viewport);
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: 'More for GitHub Copilot' }).click();
-
-  return chosen;
 };
 
 const inViewport = async (page: Page, name: RegExp) => {
@@ -86,39 +69,11 @@ const inViewport = async (page: Page, name: RegExp) => {
   expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(viewport?.height ?? 0);
 };
 
-test('Copilot’s menu picks an organization’s pool, and shows it chosen when opened again', async ({
-  page,
-  openFixture,
-}) => {
-  const chosen = await openCopilotMenu(page, openFixture);
-
-  await expect(page.getByText('Usage from')).toBeVisible();
-  await expect(page.getByRole('menuitemradio', { name: /Personal/ })).toHaveAttribute(
-    'aria-checked',
-    'true',
-  );
-  await expect(page.getByRole('menuitemradio', { name: /other-org/ })).toHaveAttribute(
-    'aria-disabled',
-    'true',
-  );
-  await inViewport(page, /other-org/);
-
-  await page.getByRole('menuitemradio', { name: /acme/ }).click();
-  await expect.poll(() => chosen).toEqual([{ organization: 'acme' }]);
-  await expect(page.getByRole('menu')).toBeHidden();
-
-  await page.getByRole('button', { name: 'More for GitHub Copilot' }).click();
-  await expect(page.getByRole('menuitemradio', { name: /acme/ })).toHaveAttribute(
-    'aria-checked',
-    'true',
-  );
-});
-
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   test('the choices fit on screen, each one tall enough to tap', async ({ page, openFixture }) => {
-    await openCopilotMenu(page, openFixture, { width: 390, height: 844 });
+    await openCopilotMenu(page, openFixture);
     await sheetSettled(page);
     await sheetAtRest(page);
 

@@ -1,14 +1,13 @@
 import { modelMatches } from '@visor/shared/models/model-search';
-import { errorText } from '@visor/ui/api';
 import { Segment } from '@visor/ui/controls/controls';
 import { Switch } from '@visor/ui/controls/Switch';
-import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { useId, useState } from 'react';
 import type { FC } from 'react';
 import { RadioGroup } from 'react-aria-components';
 
+import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 import { useRememberHeights } from '~/web/shared/remembered-heights';
 
 import { providerGroups, toggled, usePickerModels } from './picker-models';
@@ -114,11 +113,7 @@ export const PickerModels: FC = () => {
       <p className="settings-section-description">
         A chat's current model always stays in its list.
       </p>
-      {visibility.error && (
-        <ErrorNotice retry={() => void visibility.refetch()}>
-          {errorText(visibility.error)}
-        </ErrorNotice>
-      )}
+      {visibility.error && <QueryErrorNotice query={visibility} />}
       {!visibility.error && !matching && <PickerModelsBones />}
       {matching && (
         <SettingsPanel

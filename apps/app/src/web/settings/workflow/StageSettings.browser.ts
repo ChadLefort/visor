@@ -4,8 +4,6 @@ import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 import { expect, keepScreen, sheetSettled, test } from '@visor/testing/browser/browser.fixture';
 import * as z from 'zod';
 
-import { serveSyntaxWorker } from '~/web/testing/syntax-worker.fixture';
-
 import { settingsFixture } from '../fixtures.test-utils';
 import { keepDraggedHeights, openSettings, openSettingsLayout } from '../settings-layout.fixture';
 
@@ -29,12 +27,6 @@ const selected = (page: Page, name: string) =>
 
 const toldScroller = (page: Page) =>
   stageForm(page).locator('.stage-form-instructions .cm-scroller');
-
-const commands = (page: Page) =>
-  stageForm(page).getByRole('textbox', { name: 'Commands that check the work' });
-
-const commandsScroller = (page: Page) =>
-  stageForm(page).locator('[data-setting-id="stages.commands"] .cm-scroller');
 
 const pageScroll = (page: Page) =>
   page.locator('.settings-page').evaluate((node) => node.scrollTop);
@@ -474,114 +466,6 @@ test('on a phone, Add stage opens the new stage in its sheet', async ({ page, op
   await expect(sheet.getByRole('textbox', { name: 'Name' })).toHaveValue('New stage');
   await expect(stageItem(page, 'New stage')).toBeAttached();
   await selected(page, 'Write');
-});
-
-const colorsDiffer = (line: Locator, one: string, other: string) =>
-  line.evaluate(
-    (node, texts) => {
-      const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
-      const colors = new Map<string, string>();
-
-      for (let text = walker.nextNode(); text; text = walker.nextNode()) {
-        for (const each of texts) {
-          if (!colors.has(each) && text.textContent?.includes(each) && text.parentElement) {
-            colors.set(each, getComputedStyle(text.parentElement).color);
-          }
-        }
-      }
-
-      return colors.size === 2 && new Set(colors.values()).size === 2;
-    },
-    [one, other],
-  );
-
-test('the commands are a line each, colored as shell, and Tab leaves them', async ({
-  page,
-  openFixture,
-}) => {
-  await serveSyntaxWorker(page);
-  await openSettingsLayout(page, openFixture, 'stages', 1440, 900);
-  await stageItem(page, 'Implement').click();
-  await expect(stageForm(page).getByRole('heading', { level: 2 })).toHaveText('Implement');
-
-  const field = commands(page);
-  const empty = await height(commandsScroller(page));
-
-  await expect(field).toHaveAccessibleDescription(/^Shell One per line\./);
-  await field.click();
-  await page.keyboard.type('bun run check\nbun test --bail\nbun run lint # the slow one');
-
-  await expect(field.locator('.cm-line')).toHaveText([
-    'bun run check',
-    'bun test --bail',
-    'bun run lint # the slow one',
-  ]);
-  expect(await height(commandsScroller(page))).toBeGreaterThan(empty);
-  await expect(page.getByRole('region', { name: 'Save workflow' }).getByRole('status')).toHaveText(
-    'Unsaved changes',
-  );
-
-  await expect.poll(() => colorsDiffer(field.locator('.cm-line').last(), 'bun', '#')).toBe(true);
-
-  await page.keyboard.press('Tab');
-  await expect(field).not.toBeFocused();
-  await expect(focused(page)).toHaveRole('switch');
-  await expect(field.locator('.cm-line').last()).toHaveText('bun run lint # the slow one');
-
-  await stageForm(page).evaluate((form) => form.scrollIntoView({ block: 'start' }));
-  await keepScreen(page, 'stage-commands-1440');
-
-  await field.click();
-  await page.keyboard.press('ControlOrMeta+End');
-  await page.keyboard.insertText('\nbun run check'.repeat(12));
-  await expect
-    .poll(() => commandsScroller(page).evaluate((node) => node.scrollHeight > node.clientHeight))
-    .toBe(true);
-});
-
-test('with Vim on, the commands take its modes and Tab still leaves them', async ({
-  page,
-  openFixture,
-}) => {
-  await openSettingsLayout(page, openFixture, 'stages', 1440, 900);
-  await page.evaluate('setVimMode(true)');
-
-  const field = commands(page);
-  const box = stageForm(page).locator('[data-setting-id="stages.commands"] .code-field');
-
-  await field.click();
-  await expect(box).toHaveAttribute('data-vim', 'insert');
-  await page.keyboard.type('bun run check');
-  await page.keyboard.press('Escape');
-  await expect(box).toHaveAttribute('data-vim', 'normal');
-  await page.keyboard.press('o');
-  await page.keyboard.type('bun test');
-  await expect(field.locator('.cm-line')).toHaveText(['bun run check', 'bun test']);
-  await page.keyboard.press('Tab');
-  await expect(field).not.toBeFocused();
-});
-
-test('on a phone, the commands keep 16px text and wrap a long one', async ({
-  page,
-  openFixture,
-}) => {
-  await serveSyntaxWorker(page);
-  await openSettingsLayout(page, openFixture, 'stages', 390, 844);
-  await stageItem(page, 'Implement').click();
-  await sheetSettled(page);
-
-  const field = commands(page);
-  const long = `bun run test:browser apps/app/src/web/settings/StageSettings.browser.ts --workers=2`;
-
-  await field.click();
-  await page.keyboard.type(`bun run check\nbun test\n${long}`);
-  await expect(field.locator('.cm-line')).toHaveCount(3);
-  expect(await field.evaluate((node) => getComputedStyle(node).fontSize)).toBe('16px');
-  expect(
-    await commandsScroller(page).evaluate((node) => node.scrollWidth <= node.clientWidth),
-  ).toBe(true);
-  await field.evaluate((node) => node.closest('.field')?.scrollIntoView({ block: 'center' }));
-  await keepScreen(page, 'stage-commands-390');
 });
 
 const statuses = (page: Page) => page.locator('[data-setting-id="stages.jira"]');

@@ -296,7 +296,7 @@
   font-size: var(--text-sm);
 }
 
-.field-mono input {
+.field-mono :is(input, textarea) {
   font-family: var(--mono);
 }
 

@@ -21,8 +21,6 @@ import type {
   FrameScreen,
   FrameSettingsView,
 } from '@visor/frame-shared/wire/frame';
-import { errorText } from '@visor/ui/api';
-import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { ChevronLeft } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
@@ -31,6 +29,7 @@ import * as z from 'zod/mini';
 import { AuthGate } from '~/web/auth/AuthGate';
 import { SaveState } from '~/web/layout-editor/SaveState';
 import { useRememberCounts } from '~/web/settings/remembered-counts';
+import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 import { AddPanel } from './AddPanel';
 import { useFrameEntities } from './frame-hooks';
@@ -364,7 +363,7 @@ const Loaded: FC = () => {
   if (settings.error) {
     return (
       <main className="se-page">
-        <ErrorNotice retry={() => void settings.refetch()}>{errorText(settings.error)}</ErrorNotice>
+        <QueryErrorNotice query={settings} />
       </main>
     );
   }

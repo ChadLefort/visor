@@ -13,12 +13,13 @@ import {
   Button,
   FieldError,
   Label,
+  Text,
+  TextArea,
   TextField,
   ToggleButton,
   ToggleButtonGroup,
 } from 'react-aria-components';
 
-import { LazyCodeField } from '~/web/shared/code-field/LazyCodeField';
 import { LazyMarkdownEditor } from '~/web/shared/markdown-editor/LazyMarkdownEditor';
 
 import { SettingSwitch } from '../SettingSwitch';
@@ -182,42 +183,33 @@ const StageName: FC<StagePartProps> = ({ form, at, index, disabled }) => {
   );
 };
 
-const SHELL = { id: 'bash', label: 'Shell' };
-
 const COMMANDS_LENGTH_BOUND = 2 * STAGE_COMMANDS_MAX * (STAGE_COMMAND_LIMIT + 1);
 
 const StageCommands: FC<StagePartProps> = ({ form, at, index, disabled }) => {
   const name = `${stagesBase(at)}[${index}].commands` as const;
   const error = useFieldError(form, name);
-  const hintId = useId();
-  const errorId = useId();
 
   return (
-    <div className="field" data-setting-id="stages.commands">
-      <form.Field name={name}>
-        {(control) => (
-          <LazyCodeField
-            label="Commands that check the work"
-            value={control.state.value}
-            onChange={control.handleChange}
-            language={SHELL}
-            placeholder="bun run check"
-            isDisabled={disabled}
-            isInvalid={Boolean(error)}
-            describedBy={error ? `${hintId} ${errorId}` : hintId}
-            maxLength={COMMANDS_LENGTH_BOUND}
-          />
-        )}
-      </form.Field>
-      <p className="field-description" id={hintId}>
-        One per line.
-      </p>
-      {error && (
-        <p className="field-error" id={errorId}>
-          {error}
-        </p>
+    <form.Field name={name}>
+      {(control) => (
+        <TextField
+          className="field field-mono"
+          data-setting-id="stages.commands"
+          value={control.state.value}
+          onChange={control.handleChange}
+          isDisabled={disabled}
+          isInvalid={Boolean(error)}
+          maxLength={COMMANDS_LENGTH_BOUND}
+          spellCheck="false"
+          autoCorrect="off"
+        >
+          <Label>Commands that check the work</Label>
+          <TextArea rows={4} placeholder="bun run check" autoCapitalize="off" />
+          <Text slot="description">One per line.</Text>
+          <FieldError>{error}</FieldError>
+        </TextField>
       )}
-    </div>
+    </form.Field>
   );
 };
 

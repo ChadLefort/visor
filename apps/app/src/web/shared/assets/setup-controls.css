@@ -38,82 +38,6 @@ p.setup-muted {
   margin: 0;
 }
 
-.setup-providers {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.setup-provider {
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  gap: var(--space-3);
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--panel) 55%, var(--bg));
-  transition:
-    border-color 200ms,
-    translate 200ms;
-}
-
-.setup-provider:hover {
-  border-color: color-mix(in srgb, var(--border), var(--text) 20%);
-  translate: 0 -1px;
-}
-
-.setup-provider[data-signed-in] {
-  border-color: var(--accent-border);
-}
-
-.image-sign-in {
-  margin-block: var(--space-3);
-}
-
-.image-sign-in .setup-provider {
-  grid-template-rows: none;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-}
-
-.image-sign-in .setup-provider-text {
-  align-self: center;
-}
-
-.setup-provider-signed-in {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.setup-provider-mark {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-sm);
-  background: var(--panel-light);
-  color: var(--text);
-  font-size: var(--text-lg);
-  font-weight: 700;
-}
-
-.setup-provider-text {
-  display: grid;
-  align-self: start;
-  gap: 2px;
-}
-
-.setup-provider-text > span {
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-
 .setup-login {
   display: grid;
   gap: var(--space-4);
@@ -319,7 +243,7 @@ p.setup-muted {
   font-weight: 700;
 }
 
-:is(.provider-mark, .setup-provider-mark, .setup-option-icon)[data-branded] {
+.provider-mark[data-branded] {
   background: color-mix(in srgb, var(--brand) 16%, transparent);
   color: var(--brand);
 }
@@ -359,6 +283,18 @@ p.setup-muted {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.image-sign-in {
+  grid-template-columns: minmax(0, 1fr);
+  margin-block: var(--space-3);
+}
+
+.image-sign-in-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .provider-tile {

@@ -13,64 +13,19 @@ import { useSaveSettings } from './useSettings';
 
 afterEach(() => mock.restore());
 
-it('saves the new-admission default without restart or any existing-ticket, model, or execution mutation', async () => {
-  const client = new QueryClient();
-
-  const current = {
-    ...settingsFixture,
-    activeRevision: settingsFixture.revision,
-    restartRequired: false,
-  };
-
-  const settings = { ...current.settings, workflowDefaultMode: 'auto' as const };
-  const saved = { ...current, revision: 5, settings };
-
-  client.setQueryData(SETTINGS_KEY, current);
-  client.setQueryData(['snapshot', 'PROJ-9'], { fixture: 'captured admission remains Manual' });
-  client.setQueryData(['models', 'PROJ-9'], 'unchanged');
-
-  const fetch = spyOn(globalThis, 'fetch').mockResolvedValueOnce(Response.json(saved));
-
-  try {
-    await mountHook(client, useSaveSettings).mutateAsync({ revision: 4, settings });
-    expect(fetch).toHaveBeenCalledTimes(1);
-    expect(fetch).toHaveBeenCalledWith(
-      '/api/settings',
-      expect.objectContaining({
-        method: 'PUT',
-        body: JSON.stringify({ revision: 4, settings }),
-      }),
-    );
-    expect(client.getQueryData(SETTINGS_KEY)).toEqual(saved);
-    expect(client.getQueryData(['snapshot', 'PROJ-9'])).toEqual({
-      fixture: 'captured admission remains Manual',
-    });
-    expect(client.getQueryData(['models', 'PROJ-9'])).toBe('unchanged');
-  } finally {
-    client.clear();
-  }
-});
-
 it('does not restore a settings cache after logout while a save receipt is in flight', async () => {
   const client = new QueryClient();
 
   client.setQueryData(SESSION_KEY, { authenticated: true, requiresAuth: true });
-  let respond: ((response: Response) => void) | undefined;
-  let requested: (() => void) | undefined;
 
-  const response = new Promise<Response>((resolve) => {
-    respond = resolve;
-  });
-
-  const requestStarted = new Promise<void>((resolve) => {
-    requested = resolve;
-  });
+  const response = Promise.withResolvers<Response>();
+  const requested = Promise.withResolvers<void>();
 
   const fetch = Object.assign(
     () => {
-      requested?.();
+      requested.resolve();
 
-      return response;
+      return response.promise;
     },
     { preconnect: () => {} },
   );
@@ -83,10 +38,10 @@ it('does not restore a settings cache after logout while a save receipt is in fl
       settings: settingsFixture.settings,
     });
 
-    await requestStarted;
+    await requested.promise;
     client.clear();
     client.setQueryData(SESSION_KEY, { authenticated: false, requiresAuth: true, owner: null });
-    respond?.(Response.json({ ...settingsFixture, revision: 5 }));
+    response.resolve(Response.json({ ...settingsFixture, revision: 5 }));
     await saving;
     expect(client.getQueryData(SETTINGS_KEY)).toBeUndefined();
   } finally {

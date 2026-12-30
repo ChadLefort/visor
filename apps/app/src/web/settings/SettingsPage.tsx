@@ -1,7 +1,5 @@
 import { Navigate, Outlet, useParams } from '@tanstack/react-router';
 import type { Session } from '@visor/shared/auth/auth';
-import { errorText } from '@visor/ui/api';
-import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { useState } from 'react';
 import type { FC } from 'react';
@@ -9,6 +7,7 @@ import type { FC } from 'react';
 import { AuthGate } from '~/web/auth/AuthGate';
 import { NavigationSidebar } from '~/web/dashboard/resize/NavigationSidebar';
 import { useSidebarWidthSync } from '~/web/dashboard/resize/useSidebarWidthSync';
+import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 import { SettingsDraft } from './SettingsDraft';
 import { SettingsNav, SettingsResults } from './SettingsNav';
@@ -45,15 +44,7 @@ const SettingsWorkspace: FC<SettingsWorkspaceProps> = ({ session }) => {
         />
       </NavigationSidebar>
       <main id="main-content" className="settings-main" tabIndex={-1}>
-        {settings.error && (
-          <ErrorNotice
-            retry={() => {
-              void settings.refetch();
-            }}
-          >
-            {errorText(settings.error)}
-          </ErrorNotice>
-        )}
+        {settings.error && <QueryErrorNotice query={settings} />}
         {settings.isPending && (
           <SettingsSkeleton section={sections.find((section) => section.id === open)} />
         )}

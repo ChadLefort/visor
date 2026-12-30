@@ -3,9 +3,7 @@ import { pickedItems } from '@visor/shared/chats/bulk-actions';
 import type { StorageChat, StoragePart, StorageView } from '@visor/shared/profile/storage';
 import { CHAT_RETENTION_DAYS } from '@visor/shared/settings/settings';
 import { displayTime } from '@visor/shared/time/display-time';
-import { errorText } from '@visor/ui/api';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
-import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { UnitNumberField } from '@visor/ui/forms/UnitNumberField';
 import { useState } from 'react';
 import type { FC } from 'react';
@@ -13,6 +11,7 @@ import { Button } from 'react-aria-components';
 
 import { RemoveSelected } from '~/web/conversation-actions/RemoveSelected';
 import { useDashboard } from '~/web/data/dashboard';
+import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 import type { SettingsGroupProps } from '../draft';
 import type { SectionProps } from '../sections';
@@ -237,9 +236,7 @@ export const StorageSettings: FC<SectionProps> = ({ value, onChange, disabled })
 
   return (
     <>
-      {storage.error && (
-        <ErrorNotice retry={() => void storage.refetch()}>{errorText(storage.error)}</ErrorNotice>
-      )}
+      {storage.error && <QueryErrorNotice query={storage} />}
       {view ? <DatabaseCard view={view} /> : storage.isPending && <DatabaseBones />}
       <fieldset className="settings-section">
         <legend>Chats</legend>

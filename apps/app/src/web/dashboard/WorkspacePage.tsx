@@ -1,5 +1,4 @@
 import { Outlet, useRouter } from '@tanstack/react-router';
-import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { NavigationSheet } from '@visor/ui/responsive/navigation-sheet';
 import { Suspense, use } from 'react';
@@ -12,6 +11,7 @@ import { useMacHost } from '~/web/phone-host/phone-host';
 import { usePullRefresh } from '~/web/pull-refresh/usePullRefresh';
 import { RoutePending } from '~/web/router/RouteStates';
 import { useFollowItem, useLeaveZen } from '~/web/router/workspace-state';
+import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 import { TicketSheet } from './sheet/TicketSheet';
 import { usePage } from './usePage';
@@ -61,15 +61,7 @@ export const WorkspacePage = ({ tickets }: { tickets: TicketsSheet }) => {
       {pull}
       {/* oxlint-disable-next-line visor/comments -- the connection notice already covers this */}
       {/* A failed refresh over data still shown is the connection notice's to mention. */}
-      {dashboard.error && !dashboard.data && (
-        <ErrorNotice
-          retry={() => {
-            void dashboard.refetch();
-          }}
-        >
-          {errorText(dashboard.error)}
-        </ErrorNotice>
-      )}
+      {dashboard.error && !dashboard.data && <QueryErrorNotice query={dashboard} />}
       {jira?.error && <ErrorNotice>Jira sync: {jira.error}</ErrorNotice>}
       {jira?.waiting && <ErrorNotice>Jira sync: {jira.waiting}</ErrorNotice>}
       <ViewGate view={view}>

@@ -11,10 +11,10 @@ import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { onDraftSubmit } from '@visor/ui/forms/form';
 import { PasswordField } from '@visor/ui/forms/PasswordField';
-import { Check, CircleCheck, Smartphone } from 'lucide-react';
+import { Check, ChevronDown, CircleCheck, Smartphone } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { FC } from 'react';
-import { Button, Form } from 'react-aria-components';
+import { Button, Disclosure, DisclosurePanel, Form, Heading } from 'react-aria-components';
 
 import { getAuthenticationMetadata } from '~/web/auth/auth-client';
 import { OwnerUsername } from '~/web/auth/OwnerUsername';
@@ -23,7 +23,6 @@ import { ProfileFields } from '~/web/profile/ProfileFields';
 
 import { AUTHENTICATION_KEY } from './new-password';
 import type { NewPassword } from './new-password';
-import { SetupOption } from './SetupOption';
 import '~/web/runs/assets/lifecycle.css';
 
 type NewPasswordFormProps = {
@@ -96,22 +95,36 @@ const PasswordOption: FC<PasswordStepProps> = ({ password }) => {
   }
 
   return (
-    <SetupOption
-      icon={Smartphone}
-      title={OWNER_PASSWORD_COPY.title}
-      description={OWNER_PASSWORD_COPY.about}
-      badge="Optional"
-    >
-      {metadata.data && !canSetOwnerPassword(metadata.data) ? (
-        <p className="setup-muted">Set a password from the desktop app, in its Settings.</p>
-      ) : (
-        <NewPasswordForm
-          password={password}
-          username={owner?.username}
-          disallow={owner ? [owner.username, owner.name] : undefined}
-        />
-      )}
-    </SetupOption>
+    <Disclosure className="setup-option">
+      <Heading className="setup-option-heading">
+        <Button slot="trigger" className="setup-option-trigger">
+          <span className="setup-option-icon" aria-hidden="true">
+            <Smartphone size={22} />
+          </span>
+          <span className="setup-option-text">
+            <span className="setup-option-title">
+              {OWNER_PASSWORD_COPY.title}
+              <span className="badge">Optional</span>
+            </span>
+            <span className="setup-option-description">{OWNER_PASSWORD_COPY.about}</span>
+          </span>
+          <ChevronDown className="setup-option-chevron" size={18} aria-hidden="true" />
+        </Button>
+      </Heading>
+      <DisclosurePanel className="setup-option-panel">
+        <div className="setup-option-body">
+          {metadata.data && !canSetOwnerPassword(metadata.data) ? (
+            <p className="setup-muted">Set a password from the desktop app, in its Settings.</p>
+          ) : (
+            <NewPasswordForm
+              password={password}
+              username={owner?.username}
+              disallow={owner ? [owner.username, owner.name] : undefined}
+            />
+          )}
+        </div>
+      </DisclosurePanel>
+    </Disclosure>
   );
 };
 

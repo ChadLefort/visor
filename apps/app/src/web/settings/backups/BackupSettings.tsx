@@ -3,7 +3,6 @@ import type { Backup, BackupResult, BackupsView } from '@visor/shared/profile/ba
 import { BACKUP_KEEP } from '@visor/shared/profile/backups';
 import { BACKUPS_DIRECTORY, REPLACED } from '@visor/shared/profile/profile-layout';
 import { displayTime } from '@visor/shared/time/display-time';
-import { errorText } from '@visor/ui/api';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { UnitNumberField } from '@visor/ui/forms/UnitNumberField';
@@ -14,6 +13,7 @@ import type { FC } from 'react';
 import { Button } from 'react-aria-components';
 
 import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
+import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 import { SettingSwitch } from '../SettingSwitch';
 import {
@@ -273,9 +273,7 @@ export const BackupSettings: FC = () => {
       <p className="settings-section-description">
         Your profile, model sign-ins and Pi settings, kept in ~/{BACKUPS_DIRECTORY}.
       </p>
-      {backups.error && (
-        <ErrorNotice retry={() => void backups.refetch()}>{errorText(backups.error)}</ErrorNotice>
-      )}
+      {backups.error && <QueryErrorNotice query={backups} />}
       {backups.data?.missedUpgradeBackup && (
         <div className="notice notice-warning settings-notice" role="status">
           {missedUpgradeText(backups.data.missedUpgradeBackup)}

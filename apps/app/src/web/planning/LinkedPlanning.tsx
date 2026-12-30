@@ -3,11 +3,10 @@ import { Link } from '@tanstack/react-router';
 import { displayTime } from '@visor/shared/time/display-time';
 import { eventSearch } from '@visor/shared/todos/event-search';
 import type { LinkedPlanning as Planning } from '@visor/shared/todos/planning';
-import { errorText } from '@visor/ui/api';
-import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { CalendarDays, Check, ChevronRight, ListTodo } from 'lucide-react';
 import type { FC } from 'react';
-import { Button } from 'react-aria-components';
+
+import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 import { planningOptions } from './queries';
 
@@ -55,12 +54,7 @@ export const LinkedPlanning: FC<LinkedPlanningProps> = ({ conversation }) => {
         <ChevronRight size={14} />
       </summary>
       {linked.error ? (
-        <>
-          <ErrorNotice>{errorText(linked.error)}</ErrorNotice>
-          <Button className="button button-small" onPress={() => void linked.refetch()}>
-            Try again
-          </Button>
-        </>
+        <QueryErrorNotice query={linked} />
       ) : (
         linked.data && <PlanningLinks {...linked.data} />
       )}

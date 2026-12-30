@@ -64,6 +64,7 @@ it('setup lists only the projects, without a way to edit them, which would leave
 
   expect(screen.queryByRole('button', { name: 'Edit site' })).toBeNull();
   expect(screen.queryByText('Visor CLI')).toBeNull();
+  expect(screen.queryByRole('textbox', { name: 'Clone directory' })).toBeNull();
 });
 
 it('Settings lists projects with a way to edit each one', async () => {
@@ -185,11 +186,4 @@ it('shows the directory clones go to, and unsets it once emptied', async () => {
   expect(field).toHaveProperty('value', '/home/owner/clones');
   await user.clear(field);
   expect(changes.at(-1)).toEqual({ cloneFolder: undefined });
-});
-
-it('setup leaves the clone directory out', async () => {
-  await renderProjects([site], false);
-  await screen.findByText('1 project');
-
-  expect(screen.queryByRole('textbox', { name: 'Clone directory' })).toBeNull();
 });

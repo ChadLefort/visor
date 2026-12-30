@@ -2,14 +2,13 @@ import { useQuery } from '@tanstack/react-query';
 import { SHOW_GIT, SHOW_GIT_HISTORY } from '@visor/editor/tab-commands';
 import { AGENT_NOTE } from '@visor/shared/git/action-words';
 import type { GitGraphRow, GitStatus, GitTarget } from '@visor/shared/git/git';
-import { errorText } from '@visor/ui/api';
-import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { GitBranch, History, Network } from 'lucide-react';
 import { useState } from 'react';
 import type { FC, ReactNode } from 'react';
 import { Button, Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 
+import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 import { usePaneJump } from '~/web/vim/usePaneJump';
 
 import { askVisor } from './ask-visor';
@@ -202,9 +201,7 @@ export const GitTab: FC<GitTabProps> = ({
           historyBar={Boolean(props.onOpenGraph)}
         />
       )}
-      {status.error && !status.data && (
-        <ErrorNotice retry={() => void status.refetch()}>{errorText(status.error)}</ErrorNotice>
-      )}
+      {status.error && !status.data && <QueryErrorNotice query={status} />}
       {status.data &&
         (tab === 'changes' ? (
           <ChangesBody {...body} status={status.data} />

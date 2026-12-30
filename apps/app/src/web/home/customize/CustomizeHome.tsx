@@ -1,9 +1,8 @@
-import { errorText } from '@visor/ui/api';
-import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import type { FC } from 'react';
 
 import { AuthGate } from '~/web/auth/AuthGate';
 import { useSettings } from '~/web/settings/useSettings';
+import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 import { HomeEditor } from './HomeEditor';
 import { TopBar } from './TopBar';
@@ -20,7 +19,7 @@ const Loaded: FC = () => {
   if (settings.error) {
     return (
       <main className="se-page">
-        <ErrorNotice retry={() => void settings.refetch()}>{errorText(settings.error)}</ErrorNotice>
+        <QueryErrorNotice query={settings} />
       </main>
     );
   }

@@ -1,13 +1,12 @@
 import { FRAME_PAGE_PATH } from '@visor/frame-shared/wire/frame';
 import type { FrameSettingsView } from '@visor/frame-shared/wire/frame';
-import { errorText } from '@visor/ui/api';
-import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { ExternalLink } from 'lucide-react';
 import type { FC } from 'react';
 import { Link } from 'react-aria-components';
 
 import { SaveState } from '~/web/layout-editor/SaveState';
 import { useRememberCounts } from '~/web/settings/remembered-counts';
+import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 import { BrightnessCard } from './BrightnessCard';
 import { FRAME_CHANGES, useFrameChange, useShownFrame } from './frame-save';
@@ -65,9 +64,7 @@ export const FrameSettings: FC = () => {
         <PairFrame lan={settings.data?.lan ?? false} />
       </header>
       {settings.isPending && <FrameBones />}
-      {settings.error && (
-        <ErrorNotice retry={() => void settings.refetch()}>{errorText(settings.error)}</ErrorNotice>
-      )}
+      {settings.error && <QueryErrorNotice query={settings} />}
       {view && <Cards view={view} />}
     </div>
   );

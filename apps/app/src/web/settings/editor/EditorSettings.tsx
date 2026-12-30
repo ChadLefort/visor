@@ -3,13 +3,13 @@ import type { useEditorPreferences } from '@visor/editor/open-in/preferences';
 import { editorSettings } from '@visor/editor/settings/store';
 import { EditorIdSchema, editorInfo, EDITORS } from '@visor/shared/code/editor';
 import type { EditorHost, EditorId } from '@visor/shared/code/editor';
-import { errorText } from '@visor/ui/api';
 import { Input, Segment } from '@visor/ui/controls/controls';
-import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import type { FC } from 'react';
 import { Label, RadioGroup, TextField } from 'react-aria-components';
 import * as z from 'zod/mini';
 import { useStore } from 'zustand';
+
+import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 import { SettingSwitch } from '../SettingSwitch';
 import './assets/editor.css';
@@ -76,15 +76,7 @@ export const EditorSettings: FC<EditorSettingsProps> = ({ editor, saving }) => {
 
 const InstalledEditors: FC<EditorSettingsProps> = ({ editor, saving }) => (
   <>
-    {editor.query.error && (
-      <ErrorNotice
-        retry={() => {
-          void editor.query.refetch();
-        }}
-      >
-        {errorText(editor.query.error)}
-      </ErrorNotice>
-    )}
+    {editor.query.error && <QueryErrorNotice query={editor.query} />}
     {editor.query.isPending && <p>Finding installed editors…</p>}
     {editor.value && <EditorFields editor={editor} saving={saving} />}
   </>

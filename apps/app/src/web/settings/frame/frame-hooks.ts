@@ -1,4 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { QueryClient, UseMutationOptions } from '@tanstack/react-query';
+import type { FrameSettingsView } from '@visor/frame-shared/wire/frame';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
@@ -17,37 +19,48 @@ export const useFrameSettings = () =>
     refetchInterval: 10_000,
   });
 
-export const useCreateFrameSetup = () => {
+type FrameMutation<Input, Output> = Pick<UseMutationOptions<Output, Error, Input>, 'gcTime'> & {
+  mutationFn: (input: Input) => Promise<Output>;
+  onSuccess: (client: QueryClient, output: Output) => unknown;
+};
+
+const useFrameMutation = <Input, Output>({
+  onSuccess,
+  ...options
+}: FrameMutation<Input, Output>) => {
   const client = useQueryClient();
 
   return useMutation({
+    ...options,
+    networkMode: 'always',
+    onSuccess: (output) => onSuccess(client, output),
+  });
+};
+
+const reloadFrame = (client: QueryClient) => client.invalidateQueries({ queryKey: FRAME_KEY });
+
+const showFrame = (client: QueryClient, view: FrameSettingsView) =>
+  client.setQueryData(FRAME_KEY, view);
+
+export const useCreateFrameSetup = () =>
+  useFrameMutation({
     gcTime: 0,
-    networkMode: 'always',
     mutationFn: () => call(frameApi.setup.$post()),
-    onSuccess: () => client.invalidateQueries({ queryKey: FRAME_KEY }),
+    onSuccess: reloadFrame,
   });
-};
 
-export const useRevokeFrame = () => {
-  const client = useQueryClient();
-
-  return useMutation({
-    networkMode: 'always',
+export const useRevokeFrame = () =>
+  useFrameMutation({
     mutationFn: (id: string) => call(frameApi.devices[':id'].$delete({ param: { id } })),
-    onSuccess: () => client.invalidateQueries({ queryKey: FRAME_KEY }),
+    onSuccess: reloadFrame,
   });
-};
 
-export const useRenameFrame = () => {
-  const client = useQueryClient();
-
-  return useMutation({
-    networkMode: 'always',
+export const useRenameFrame = () =>
+  useFrameMutation({
     mutationFn: ({ id, name }: { id: string; name: string }) =>
       call(frameApi.devices[':id'].$post({ param: { id }, json: { name } })),
-    onSuccess: () => client.invalidateQueries({ queryKey: FRAME_KEY }),
+    onSuccess: reloadFrame,
   });
-};
 
 export const useFrameEntities = () =>
   useQuery({
@@ -63,11 +76,8 @@ export const useFrameAlbums = () =>
     staleTime: 60_000,
   });
 
-export const useUploadFrameApp = () => {
-  const client = useQueryClient();
-
-  return useMutation({
-    networkMode: 'always',
+export const useUploadFrameApp = () =>
+  useFrameMutation({
     mutationFn: (file: Blob) =>
       call(
         frameApi.app.$post(undefined, {
@@ -77,15 +87,11 @@ export const useUploadFrameApp = () => {
           },
         }),
       ),
-    onSuccess: (view) => client.setQueryData(FRAME_KEY, view),
+    onSuccess: showFrame,
   });
-};
 
-export const useSendFrameUpdate = () => {
-  const client = useQueryClient();
-
-  return useMutation({
-    networkMode: 'always',
+export const useSendFrameUpdate = () =>
+  useFrameMutation({
     mutationFn: ({ id, reinstall }: { id: string; reinstall: boolean }) =>
       call(
         frameApi.devices[':id'].update.$post({
@@ -93,6 +99,5 @@ export const useSendFrameUpdate = () => {
           json: reinstall ? { reinstall } : {},
         }),
       ),
-    onSuccess: (view) => client.setQueryData(FRAME_KEY, view),
+    onSuccess: showFrame,
   });
-};

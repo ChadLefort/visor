@@ -4,10 +4,8 @@ import { shortCommit } from '@visor/shared/git/commit-ids';
 import type { GitGraphRow, GitStatus, GitTarget } from '@visor/shared/git/git';
 import { joinDrops, reorderCommit, rowDrops } from '@visor/shared/git/graph-drops';
 import type { Dragged } from '@visor/shared/git/graph-drops';
-import { errorText } from '@visor/ui/api';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { relativeTime } from '@visor/ui/display-time';
-import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { GripVertical } from 'lucide-react';
 import { lazy, Suspense, use, useEffect, useEffectEvent, useRef, useState } from 'react';
@@ -22,6 +20,8 @@ import {
   useDragAndDrop,
   Virtualizer,
 } from 'react-aria-components';
+
+import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 import { askVisor } from './ask-visor';
 import { AuthorAvatar } from './AuthorAvatar';
@@ -385,7 +385,7 @@ const GraphEmpty: FC<GraphEmptyProps> = ({ graph, filters, variant }) => {
   if (graph.isPending) return <GraphRowBones variant={variant} />;
 
   if (graph.error) {
-    return <ErrorNotice retry={() => void graph.refetch()}>{errorText(graph.error)}</ErrorNotice>;
+    return <QueryErrorNotice query={graph} />;
   }
 
   return (

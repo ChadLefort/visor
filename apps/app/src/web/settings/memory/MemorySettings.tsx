@@ -2,11 +2,10 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { MEMORY_WORDS } from '@visor/shared/agents/memory';
 import type { MemoryOverview } from '@visor/shared/agents/memory';
 import type { SettingsValues } from '@visor/shared/settings/settings';
-import { errorText } from '@visor/ui/api';
-import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { useEffect, useRef, useState } from 'react';
 import type { FC } from 'react';
 
+import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 import { useRememberHeights } from '~/web/shared/remembered-heights';
 
 import { useRememberCounts } from '../remembered-counts';
@@ -129,9 +128,7 @@ export const MemorySettings: FC<SectionProps> = ({ onEditingChange, value, disab
 
   if (overview.isPending) return <MemorySkeleton open={Boolean(open)} />;
 
-  const notice = overview.error && (
-    <ErrorNotice retry={() => void overview.refetch()}>{errorText(overview.error)}</ErrorNotice>
-  );
+  const notice = overview.error && <QueryErrorNotice query={overview} />;
 
   if (!overview.data) return notice;
 

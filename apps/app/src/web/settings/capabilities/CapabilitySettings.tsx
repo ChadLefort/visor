@@ -15,12 +15,12 @@ import {
 } from '@visor/shared/tools/capabilities';
 import type { Capabilities, McpServerInfo } from '@visor/shared/tools/capabilities';
 import { toolInfo } from '@visor/shared/tools/tool-catalog';
-import { errorText } from '@visor/ui/api';
 import { Segment } from '@visor/ui/controls/controls';
-import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { Fragment } from 'react';
 import type { FC, ReactNode } from 'react';
 import { Label, RadioGroup, Text } from 'react-aria-components';
+
+import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 import { capabilitiesOptions } from '../data';
 import type { SettingsGroupProps } from '../draft';
@@ -454,9 +454,7 @@ export const CapabilitySettings: FC<CapabilitySettingsProps> = ({
   if (capabilities.error) {
     return (
       <div className="settings-group">
-        <ErrorNotice retry={() => void capabilities.refetch()}>
-          {errorText(capabilities.error)}
-        </ErrorNotice>
+        <QueryErrorNotice query={capabilities} />
         {tab === 'skills' && (
           <fieldset className="settings-section">
             <legend>Skills</legend>

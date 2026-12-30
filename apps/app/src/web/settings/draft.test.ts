@@ -1,13 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import {
-  changePortRange,
-  optionalText,
-  portCount,
-  portRangeProblem,
-  prepareSettings,
-  rebaseSettings,
-} from './draft';
+import { changePortRange, optionalText, portCount, prepareSettings, rebaseSettings } from './draft';
 import { settingsFixture } from './fixtures.test-utils';
 
 it('treats cleared optional values as unset without inventing a source path or enabling a capability', () => {
@@ -25,24 +18,11 @@ it('requires both port bounds instead of silently filling a permission range', (
   expect(changePortRange({ min: Number.NaN, max: 55_999 }, 'max', Number.NaN)).toBeUndefined();
 });
 
-it('counts a port range and says what is wrong with one, for the pair as a whole', () => {
+it('counts a port range, and nothing for one that is unfinished or reversed', () => {
   expect(portCount({ min: 3000, max: 3999 })).toBe(1000);
   expect(portCount({ min: 3000, max: 3000 })).toBe(1);
   expect(portCount({ min: 3000, max: Number.NaN })).toBeUndefined();
   expect(portCount({ min: 4000, max: 3000 })).toBeUndefined();
-
-  expect(portRangeProblem(undefined)).toBeUndefined();
-  expect(portRangeProblem({ min: 3000, max: 3999 })).toBeUndefined();
-  expect(portRangeProblem({ min: 3000, max: Number.NaN })).toBe(
-    'Set the last port too, or clear both for the default range.',
-  );
-  expect(portRangeProblem({ min: Number.NaN, max: 3999 })).toBe(
-    'Set the first port too, or clear both for the default range.',
-  );
-  expect(portRangeProblem({ min: 4000, max: 3999 })).toBe(
-    "The first port can't be above the last.",
-  );
-  expect(portRangeProblem({ min: 3000, max: 4000 })).toBe('Use 1,000 ports at most.');
 });
 
 it('drops instance rows left blank and trims what was typed, keeping each badge', () => {

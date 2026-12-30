@@ -2,13 +2,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import { scopeLabels } from '@visor/shared/git/diff-scopes';
 import type { DiffScope } from '@visor/shared/git/diff-scopes';
 import type { GitGraphRow } from '@visor/shared/git/git';
-import { errorText } from '@visor/ui/api';
-import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { GitCommitHorizontal } from 'lucide-react';
 import type { FC } from 'react';
 
 import { asChange } from '~/web/diff/parse-patch';
 import { useWorkspaceDiff } from '~/web/diff/useWorkspaceDiff';
+import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 import { ScopeChanges } from './ChangesTab';
 import { ChatVmBar } from './ChatVmBar';
@@ -31,7 +30,7 @@ const ScopeFiles: FC<ScopeFilesProps> = ({ ticketKey, scope, onOpen }) => {
   if (diff.isPending) return <TreeBones label="Reading the diff" />;
 
   if (diff.error) {
-    return <ErrorNotice retry={() => void diff.refetch()}>{errorText(diff.error)}</ErrorNotice>;
+    return <QueryErrorNotice query={diff} />;
   }
 
   if (diff.data && !diff.data.snapshot.available) {
