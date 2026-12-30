@@ -105,7 +105,9 @@ class AppUpdateTest {
     waitFor("Android's install screen", timeoutMs = 20_000) { Device.activity == null }
     waitOff("Visor to hear it waits for a tap") { states().lastOrNull() == "waiting" }
     assertEquals(listOf("downloading", "downloaded", "waiting"), states())
-    assertTrue(Device.shell("dumpsys activity activities").contains("com.android.packageinstaller"))
+    waitOff("Android's install screen to take keys") {
+      Regex("mCurrentFocus=.*com.android.packageinstaller").containsMatchIn(Device.shell("dumpsys window windows"))
+    }
     Device.shell("input keyevent KEYCODE_BACK")
     waitFor("the frame again") { Device.activity != null }
     failedWith("Cancelled on the frame")

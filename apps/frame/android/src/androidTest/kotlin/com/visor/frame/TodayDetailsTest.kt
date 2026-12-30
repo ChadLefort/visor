@@ -60,10 +60,10 @@ class TodayDetailsTest {
     tapDescribed("Close")
     waitFor("the card closed") { text("Maple Dental, 12 Main St") == null }
     tapDescribed("Standup")
-    waitFor("the standup's card") { text("Calendar") != null }
+    waitFor("the standup's card") { described("Close") != null }
     assertEquals(null, onMain { text("Where") })
     Device.tapAt(40f, 760f)
-    waitFor("the card closed") { text("Calendar") == null }
+    waitFor("the card closed") { described("Close") == null }
   }
 
   @Test
