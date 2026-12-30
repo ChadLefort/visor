@@ -85,6 +85,18 @@ const spend = (app: Application, id: ConversationId, model: string, cost: number
     await tx.appendEntry(id, { kind: 'test.usage', model: [response(model, cost)] });
   }, BACKGROUND_CONTEXT);
 
+const startChat = async (app: Application, cost: number, content = 'Fix the login loop.') => {
+  const { key } = await app.chats.createChat({ content, mode: 'folder' }, OWNER);
+
+  await settleChat(app, key);
+
+  const id = await conversationOf(app, key);
+
+  await spend(app, id, 'claude-opus-5-5', cost);
+
+  return { key, id };
+};
+
 const subagentSpend = (app: Application, owner: ConversationId, cost: number) =>
   app.harness.commit(async (tx) => {
     const child = await tx.createConversation({ ownership: { kind: 'ownerless' } });
@@ -101,17 +113,10 @@ const subagentSpend = (app: Application, owner: ConversationId, cost: number) =>
 
 test("counts each chat's spend with its subagents', and keeps a removed chat's", async () => {
   const app = await openApp();
-  const fix = await app.chats.createChat({ content: 'Fix the login loop.', mode: 'folder' }, OWNER);
-  const notes = await app.chats.createChat({ content: 'Release notes.', mode: 'folder' }, OWNER);
+  const fix = await startChat(app, 4);
+  const notes = await startChat(app, 2, 'Release notes.');
 
-  await settleChat(app, fix.key);
-  await settleChat(app, notes.key);
-
-  const fixing = await conversationOf(app, fix.key);
-
-  await spend(app, fixing, 'claude-opus-5-5', 4);
-  await subagentSpend(app, fixing, 1);
-  await spend(app, await conversationOf(app, notes.key), 'claude-opus-5-5', 2);
+  await subagentSpend(app, fix.id, 1);
 
   const before = await app.usageHistory.provider('anthropic', '7d');
 
@@ -136,11 +141,7 @@ test("counts each chat's spend with its subagents', and keeps a removed chat's",
 
 test('counts a chat once when its removal fails, and all it spent once it goes', async () => {
   const app = await openApp();
-  const fix = await app.chats.createChat({ content: 'Fix the login loop.', mode: 'folder' }, OWNER);
-
-  await settleChat(app, fix.key);
-
-  const fixing = await conversationOf(app, fix.key);
+  const fix = await startChat(app, 4);
   const site = await mkdtemp(join(tmpdir(), 'visor-usage-site-'));
 
   cleanup.push(() => rm(site, { recursive: true, force: true }));
@@ -148,9 +149,8 @@ test('counts a chat once when its removal fails, and all it spent once it goes',
 
   const spent = async () => (await app.usageHistory.provider('anthropic', '7d')).totals.cost;
 
-  await spend(app, fixing, 'claude-opus-5-5', 4);
   await app.harness.commit(async (tx) => {
-    Object.assign(await tx.doc(WorkspaceDoc, fixing), {
+    Object.assign(await tx.doc(WorkspaceDoc, fix.id), {
       sourceRepo: site,
       workspace: site,
       services: ['web'],
@@ -160,7 +160,7 @@ test('counts a chat once when its removal fails, and all it spent once it goes',
   await expect(app.chats.remove(fix.key)).rejects.toThrow('Try again to remove it anyway.');
   expect(await spent()).toBe(4);
 
-  await spend(app, fixing, 'claude-opus-5-5', 2);
+  await spend(app, fix.id, 'claude-opus-5-5', 2);
   await app.chats.remove(fix.key);
 
   expect(await spent()).toBe(6);
@@ -168,10 +168,7 @@ test('counts a chat once when its removal fails, and all it spent once it goes',
 
 test('counts a chat once when two removals of it overlap', async () => {
   const app = await openApp(await storedRows());
-  const fix = await app.chats.createChat({ content: 'Fix the login loop.', mode: 'folder' }, OWNER);
-
-  await settleChat(app, fix.key);
-  await spend(app, await conversationOf(app, fix.key), 'claude-opus-5-5', 4);
+  const fix = await startChat(app, 4);
 
   const saves = [await app.usageHistory.keep(fix.key), await app.usageHistory.keep(fix.key)];
 
@@ -183,17 +180,10 @@ test('counts a chat once when two removals of it overlap', async () => {
 
 test('counts what a chat spends while it is being removed', async () => {
   const app = await openApp(await storedRows());
-  const fix = await app.chats.createChat({ content: 'Fix the login loop.', mode: 'folder' }, OWNER);
-
-  await settleChat(app, fix.key);
-
-  const fixing = await conversationOf(app, fix.key);
-
-  await spend(app, fixing, 'claude-opus-5-5', 4);
-
+  const fix = await startChat(app, 4);
   const save = await app.usageHistory.keep(fix.key);
 
-  await spend(app, fixing, 'claude-opus-5-5', 2);
+  await spend(app, fix.id, 'claude-opus-5-5', 2);
   await save?.();
   await app.chats.remove(fix.key);
 
@@ -213,10 +203,7 @@ test("keeps a chat's spend on the next try when the database was busy", async ()
     },
   });
 
-  const fix = await app.chats.createChat({ content: 'Fix the login loop.', mode: 'folder' }, OWNER);
-
-  await settleChat(app, fix.key);
-  await spend(app, await conversationOf(app, fix.key), 'claude-opus-5-5', 4);
+  const fix = await startChat(app, 4);
 
   const save = await app.usageHistory.keep(fix.key);
 
@@ -257,10 +244,8 @@ test("adds a ticket's spend to what it spent before it was removed and started a
 
 test('counts days in the time zone a linked instance asks for', async () => {
   const app = await openApp();
-  const fix = await app.chats.createChat({ content: 'Fix the login loop.', mode: 'folder' }, OWNER);
 
-  await settleChat(app, fix.key);
-  await spend(app, await conversationOf(app, fix.key), 'claude-opus-5-5', 4);
+  await startChat(app, 4);
 
   const daysIn = async (timeZone: string) =>
     new Set((await app.usageHistory.own({ range: '7d', timeZone })).own.map(({ day }) => day));

@@ -1,13 +1,14 @@
 import { afterEach, expect, it, spyOn } from 'bun:test';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
+import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
 import type { Todo } from '@visor/shared/todos/todo-list';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { gitAt } from '~/server/git/repo.fixture';
 import { storeLocalTask } from '~/server/local-tasks/local-tasks.fixture';
 import {
+  call,
   closePeers,
   holdCheckouts,
   itemOf,
@@ -31,9 +32,6 @@ afterEach(async () => {
   await closeOwners();
   await closePeers();
 });
-
-const call = (name: string, args: Parameters<typeof fauxToolCall>[1]) =>
-  fauxAssistantMessage(fauxToolCall(name, args), { stopReason: 'toolUse' });
 
 const researching = ({ messages }: Transcript) => {
   const last = messages.findLast(({ role }) => role !== 'system');

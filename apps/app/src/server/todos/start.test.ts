@@ -167,10 +167,7 @@ it("Start runs the todo's ticket by Jira's rule, on the model and effort chosen"
 });
 
 it('Start in a project makes its local task once and runs it there', async () => {
-  const project = await realpath(await mkdtemp(join(tmpdir(), 'todo-start-')));
-
-  cleanups.push(() => rm(project, { recursive: true, force: true }));
-
+  const project = await projectDirectory();
   const started = await fixture({ workspace: project });
   const { app, create } = started;
   const seen = modelRequests(started);

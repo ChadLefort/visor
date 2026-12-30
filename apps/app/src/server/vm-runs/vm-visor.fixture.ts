@@ -10,6 +10,7 @@ import { asOwner, MAC_FLOW, openInstance, peers } from '~/server/orchestration/p
 import type { ApplicationOptions } from '~/server/runtime/options';
 import type { Guest } from '~/server/vm-visors/guest';
 import { GUEST_MODELS_PATH } from '~/server/vm-visors/guest-route';
+import type { ManagedCli } from '~/server/workspaces/managed-cli';
 
 const textOf = (body: unknown) =>
   typeof body === 'string' || body instanceof FormData ? body : undefined;
@@ -17,6 +18,24 @@ const textOf = (body: unknown) =>
 const address = 'https://vm.example.test';
 
 type Agent = Parameters<typeof openInstance>[2];
+
+const unused = () => Promise.reject(new Error('No dev server runs here.'));
+
+export const fakeManagedCli = (): ManagedCli => ({
+  services: async () => [],
+  prepare: async ({ sourceRepo, root, name, branch }) => {
+    const workspace = join(root, name);
+
+    git(sourceRepo, 'worktree', 'add', '-q', '-b', branch, workspace);
+
+    return { workspace, branch, baseCommit: git(workspace, 'rev-parse', 'HEAD') };
+  },
+  start: async () => ({ services: [] }),
+  status: async () => ({ running: false, services: [], phone: [] }),
+  phone: unused,
+  stop: async () => ({ stopped: 0 }),
+  remove: unused,
+});
 
 export const openVmVisor = async (
   folder: string,

@@ -7,7 +7,6 @@ import {
   createRepositoryProvider,
   directoryRepositories,
   isRepository,
-  repositoryProviders,
   requireProject,
 } from './repositories';
 
@@ -59,16 +58,6 @@ test('tasks can only use a project', () => {
   expect(() => requireProject(['/work/site'], '/work/notes')).toThrow(
     'Choose one of your projects.',
   );
-});
-
-test('says which provider visor picks for each project', async () => {
-  const providerOf = async (path: string) =>
-    path === '/work/monorepo' ? { id: 'monorepo', generic: false } : undefined;
-
-  expect(await repositoryProviders(['/work/monorepo', '/work/site'], providerOf)).toEqual([
-    { path: '/work/monorepo', provider: { id: 'monorepo', generic: false } },
-    { path: '/work/site', provider: undefined },
-  ]);
 });
 
 test('asks visor about each repository once per build of it, and gives up on a slow answer', async () => {

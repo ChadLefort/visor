@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
-import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, realpath, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
@@ -14,6 +13,7 @@ import type { SettingsValues } from '@visor/shared/settings/settings';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 import type { NamedWorkflow } from '@visor/shared/workflow/workflow-config';
 import { eventually } from '@visor/testing/eventually.fixture';
+import { temporaryDirectories } from '@visor/testing/temporary/temporary.fixture';
 
 import { normalizedLinks } from '~/server/chats/links';
 import { JiraDoc } from '~/server/jira/jira';
@@ -28,15 +28,23 @@ import {
   seedProjects,
   settleChat,
 } from './application.fixture';
-import { loadConfig } from './config.fixture';
 import { openTemporaryApplication } from './temporary-application.fixture';
 
 const context = BACKGROUND_CONTEXT;
 const cleanup: (() => Promise<void>)[] = [];
+const temporaryDirectory = temporaryDirectories('visor-projects-');
 
 afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
 });
+
+const openApp = async (options: Parameters<typeof openTemporaryApplication>[0]) => {
+  const { close, ...opened } = await openTemporaryApplication(options);
+
+  cleanup.push(close);
+
+  return opened;
+};
 
 const textOf = (message: TranscriptContext['messages'][number]) =>
   typeof message.content === 'string'
@@ -98,7 +106,6 @@ const openScriptedApp = async (
   block: ScriptedBlock = {},
   settings: Partial<SettingsValues> = {},
 ) => {
-  const root = await mkdtemp(join(tmpdir(), 'visor-workflow-'));
   const { options, faux } = createFixtureModels();
   let blocked = false;
 
@@ -144,27 +151,11 @@ const openScriptedApp = async (
     }),
   );
 
-  const config = {
-    ...loadConfig({}),
-    ...settings,
-    jiraProjects: { PROJ: [root] },
-    database: join(root, 'state.sqlite'),
-  };
-
-  const app = await openFixtureApplication({
-    config,
-    storage: new MemoryStorage(),
-    modelOptions: options,
-  });
+  const { app, root } = await openApp({ config: settings, modelOptions: options });
 
   if (block.write) block.write = join(root, block.write);
 
   if (block.writeAfterReport) block.writeAfterReport = join(root, block.writeAfterReport);
-
-  cleanup.push(async () => {
-    await app.close();
-    await rm(root, { recursive: true, force: true });
-  });
 
   return { app, root };
 };
@@ -592,8 +583,8 @@ describe('ticket isolation', () => {
 
 describe('project chats', () => {
   test('a project chat starts from the message and links the ticket and pull request', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'visor-chat-'));
     const { options, faux } = createFixtureModels();
+    const { app, root } = await openApp({ modelOptions: options });
 
     await Bun.spawn(['git', 'init', '--quiet', root]).exited;
     faux.setResponses([
@@ -612,23 +603,6 @@ describe('project chats', () => {
       ),
       fauxAssistantMessage('Linked both.'),
     ]);
-
-    const config = {
-      ...loadConfig({}),
-      jiraProjects: { PROJ: [root] },
-      database: join(root, 'state.sqlite'),
-    };
-
-    const app = await openFixtureApplication({
-      config,
-      storage: new MemoryStorage(),
-      modelOptions: options,
-    });
-
-    cleanup.push(async () => {
-      await app.close();
-      await rm(root, { recursive: true, force: true });
-    });
 
     await seedProjects(app, [root]);
 
@@ -656,8 +630,8 @@ describe('project chats', () => {
 });
 
 test('a general chat works in its own directory without development tools until it joins a project', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'visor-general-'));
   const { options, faux } = createFixtureModels();
+  const { app, root } = await openApp({ modelOptions: options });
   const results: string[] = [];
 
   await Bun.spawn(['git', 'init', '--quiet', root]).exited;
@@ -681,24 +655,7 @@ test('a general chat works in its own directory without development tools until 
     }),
   );
 
-  const config = {
-    ...loadConfig({}),
-    jiraProjects: { PROJ: [root] },
-    database: join(root, '.visor', 'state.sqlite'),
-  };
-
-  const app = await openFixtureApplication({
-    config,
-    storage: new MemoryStorage(),
-    modelOptions: options,
-  });
-
   const owner = { id: 'owner', username: 'owner', name: 'Owner' };
-
-  cleanup.push(async () => {
-    await app.close();
-    await rm(root, { recursive: true, force: true });
-  });
 
   const chat = await app.chats.createChat(
     { content: 'Plan the footer change.', mode: 'folder' },
@@ -716,7 +673,7 @@ test('a general chat works in its own directory without development tools until 
   );
   await settle(app, chat.key);
 
-  expect(results[0]).toContain(join(root, '.visor', 'chats'));
+  expect(results[0]).toContain(join(root, 'chats'));
   expect(results[1]).toContain('Tool prepare_workspace is not available');
   expect(results[2]).toContain(root);
   expect(results[2]).not.toContain(join(root, 'chats'));
@@ -725,7 +682,6 @@ test('a general chat works in its own directory without development tools until 
 
 describe('todos', () => {
   test('a stage report with the checklist still open is held back once to update it', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'visor-todos-'));
     const { options, faux } = createFixtureModels();
     const replies: string[] = [];
 
@@ -759,22 +715,7 @@ describe('todos', () => {
       report,
     ]);
 
-    const config = {
-      ...loadConfig({}),
-      jiraProjects: { PROJ: [root] },
-      database: join(root, 'state.sqlite'),
-    };
-
-    const app = await openFixtureApplication({
-      config,
-      storage: new MemoryStorage(),
-      modelOptions: options,
-    });
-
-    cleanup.push(async () => {
-      await app.close();
-      await rm(root, { recursive: true, force: true });
-    });
+    const { app } = await openApp({ modelOptions: options });
 
     await start(app, 'PROJ-1');
 
@@ -790,9 +731,7 @@ describe('todos', () => {
     const { options, faux } = createFixtureModels();
     const replies: string[] = [];
 
-    const { app, close } = await openTemporaryApplication({ modelOptions: options });
-
-    cleanup.push(close);
+    const { app } = await openApp({ modelOptions: options });
 
     faux.setResponses([
       async () => {
@@ -840,9 +779,7 @@ describe('todos', () => {
     const { options, faux } = createFixtureModels();
     const replies: string[] = [];
 
-    const { app, close } = await openTemporaryApplication({ modelOptions: options });
-
-    cleanup.push(close);
+    const { app } = await openApp({ modelOptions: options });
 
     const items = Array.from({ length: 50 }, (_, index) => ({
       id: `step-${index}`,
@@ -877,11 +814,12 @@ describe('todos', () => {
   });
 });
 
-const busyChat = async (prefix: string) => {
-  const root = await mkdtemp(join(tmpdir(), prefix));
+const busyChat = async () => {
+  const { options, faux } = createFixtureModels();
+  const storage = new MemoryStorage();
+  const { app, root, config } = await openApp({ storage, modelOptions: options });
   const fifo = join(root, 'tool');
   const command = `cat '${fifo}' > /dev/null`;
-  const { options, faux } = createFixtureModels();
 
   Bun.spawnSync(['mkfifo', fifo]);
 
@@ -897,20 +835,6 @@ const busyChat = async (prefix: string) => {
       return fauxAssistantMessage('Looking at it now.');
     },
   ]);
-
-  const config = {
-    ...loadConfig({}),
-    jiraProjects: { PROJ: [root] },
-    database: join(root, '.visor', 'state.sqlite'),
-  };
-
-  const storage = new MemoryStorage();
-  const app = await openFixtureApplication({ config, storage, modelOptions: options });
-
-  cleanup.push(async () => {
-    await app.close();
-    await rm(root, { recursive: true, force: true });
-  });
 
   const chat = await app.chats.createChat(
     { content: 'Watch the checks.', mode: 'folder' },
@@ -931,7 +855,7 @@ const busyChat = async (prefix: string) => {
 };
 
 test('continuing a chat as a chat is refused without stopping what it runs', async () => {
-  const { app, chat, finishTool } = await busyChat('visor-already-chat-');
+  const { app, chat, finishTool } = await busyChat();
 
   await expect(app.conversations.continueAsChat(chat.key)).rejects.toThrow('already a chat');
   expect((await app.conversations.snapshot(chat.key)).tools).not.toEqual([]);
@@ -942,7 +866,7 @@ test('continuing a chat as a chat is refused without stopping what it runs', asy
 
 describe('messages sent while the agent works', () => {
   test('one waits as pending and goes in at the next tool boundary', async () => {
-    const { app, chat, seen, finishTool } = await busyChat('visor-pending-');
+    const { app, chat, seen, finishTool } = await busyChat();
 
     const switched = { provider: 'fixture', modelId: 'fixture', thinkingLevel: 'high' as const };
 
@@ -974,7 +898,7 @@ describe('messages sent while the agent works', () => {
   });
 
   test("a reply that doesn't go in keeps the push hold", async () => {
-    const { app, chat } = await busyChat('visor-reply-hold-');
+    const { app, chat } = await busyChat();
     const id = await app.conversations.conversationId(chat.key);
     const conversation = await app.harness.conversation(id, context);
     const hold = { pull: 'https://github.com/example/site/pull/9', since: '2026-10-28T00:00:00Z' };
@@ -1002,7 +926,7 @@ describe('messages sent while the agent works', () => {
   });
 
   test('a chat’s ticket names a new end each time, stopped, answered or failed', async () => {
-    const { app, chat } = await busyChat('visor-ends-');
+    const { app, chat } = await busyChat();
 
     const endOf = async () => {
       await settleChat(app, chat.key);
@@ -1030,7 +954,7 @@ describe('messages sent while the agent works', () => {
   });
 
   test("Stop keeps every queued input that isn't the owner's as a write", async () => {
-    const { app, chat } = await busyChat('visor-stop-inputs-');
+    const { app, chat } = await busyChat();
     const id = await app.conversations.conversationId(chat.key);
     const conversation = await app.harness.conversation(id, context);
 
@@ -1060,7 +984,7 @@ describe('messages sent while the agent works', () => {
   test.each(['withdraw', 'stop'] as const)(
     '%s puts back the hold a queued reply lifted',
     async (how) => {
-      const { app, chat } = await busyChat(`visor-${how}-hold-`);
+      const { app, chat } = await busyChat();
       const id = await app.conversations.conversationId(chat.key);
       const conversation = await app.harness.conversation(id, context);
 
@@ -1088,7 +1012,7 @@ describe('messages sent while the agent works', () => {
 
 describe('messages sent now', () => {
   test('interrupts a running tool and delivers the selected message only once, with its image', async () => {
-    const { app, chat, seen } = await busyChat('visor-interrupt-');
+    const { app, chat, seen } = await busyChat();
 
     await app.conversations.message(chat.key, 'Answer this first.', 'steer', 'interrupt-reply', [
       { data: 'aGVsbG8=', mimeType: 'image/png' },
@@ -1119,7 +1043,7 @@ describe('messages sent now', () => {
   });
 
   test('sends all selected messages in their original order with one interruption', async () => {
-    const { app, chat, seen } = await busyChat('visor-interrupt-all-');
+    const { app, chat, seen } = await busyChat();
     const abort = spyOn(app.harness, 'abortTask');
     const image = { data: 'aGVsbG8=', mimeType: 'image/png' as const };
 
@@ -1164,7 +1088,7 @@ describe('messages sent now', () => {
   });
 
   test('a stale bulk selection leaves the remaining messages and current work alone', async () => {
-    const { app, chat } = await busyChat('visor-interrupt-all-stale-');
+    const { app, chat } = await busyChat();
 
     await app.conversations.message(chat.key, 'First.', 'steer', 'first');
     await app.conversations.message(chat.key, 'Second.', 'steer', 'second');
@@ -1183,7 +1107,7 @@ describe('messages sent now', () => {
   });
 
   test('keeps other pending messages instead of withdrawing them', async () => {
-    const { app, chat } = await busyChat('visor-interrupt-queue-');
+    const { app, chat } = await busyChat();
 
     await app.conversations.message(chat.key, 'Keep this too.', 'steer', 'earlier');
     await app.conversations.message(chat.key, 'Answer me now.', 'steer', 'urgent');
@@ -1200,7 +1124,7 @@ describe('messages sent now', () => {
   });
 
   test('resumes delivery after a restart between interrupting and sending', async () => {
-    const { app, chat, storage, config, options } = await busyChat('visor-interrupt-restart-');
+    const { app, chat, storage, config, options } = await busyChat();
 
     const stopped = Promise.withResolvers<void>();
     const abortTask = app.harness.abortTask.bind(app.harness);
@@ -1267,7 +1191,7 @@ describe('messages sent now', () => {
   });
 
   test('does not interrupt for a withdrawn message', async () => {
-    const { app, chat } = await busyChat('visor-interrupt-stale-');
+    const { app, chat } = await busyChat();
 
     await app.conversations.message(chat.key, 'Never mind.', 'steer', 'withdraw-first');
 
@@ -1281,7 +1205,7 @@ describe('messages sent now', () => {
 
 describe('messages taken back', () => {
   test('preserves a literal send-note suffix when cancelling an ordinary send', async () => {
-    const { app, chat } = await busyChat('visor-restore-literal-');
+    const { app, chat } = await busyChat();
     const content = 'My text\n\nPi did this as the message was sent:\n- [agent] quoted text';
 
     await app.conversations.message(chat.key, content, 'steer', 'restore-literal');
@@ -1296,7 +1220,7 @@ describe('messages taken back', () => {
   });
 
   test('returns the unread text and images for restoring the composer', async () => {
-    const { app, chat } = await busyChat('visor-restore-');
+    const { app, chat } = await busyChat();
     const images = [{ data: 'aGVsbG8=', mimeType: 'image/png' as const }];
 
     await app.conversations.message(
@@ -1323,7 +1247,7 @@ describe('messages taken back', () => {
   });
 
   test('one withdrawn before then never reaches the agent', async () => {
-    const { app, chat, seen, finishTool } = await busyChat('visor-withdraw-');
+    const { app, chat, seen, finishTool } = await busyChat();
 
     await app.conversations.message(chat.key, 'Never mind.', 'steer', 'request-2');
 
@@ -1357,9 +1281,7 @@ describe('links', () => {
       },
     ]);
 
-    const { app, close } = await openTemporaryApplication({ modelOptions: options });
-
-    cleanup.push(close);
+    const { app } = await openApp({ modelOptions: options });
 
     const chat = await app.chats.createChat(
       { content: 'What is left here?', mode: 'folder', links: { linkedTicket: { key: 'PROJ-7' } } },
@@ -1400,9 +1322,7 @@ describe('rename', () => {
 
     faux.setResponses([fauxAssistantMessage('Noted.')]);
 
-    const { app, close } = await openTemporaryApplication({ modelOptions: options });
-
-    cleanup.push(close);
+    const { app } = await openApp({ modelOptions: options });
 
     const chat = await app.chats.createChat(
       { content: 'Plan the footer change.', mode: 'folder' },
@@ -1431,26 +1351,17 @@ describe('rename', () => {
 
 describe('flow', () => {
   test('a chat moves into a project, and Jira stops offering its key', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'visor-flow-'));
     const { options, faux } = createFixtureModels();
+
+    const { app, root } = await openApp({
+      config: { jiraProjects: {} },
+      modelOptions: options,
+    });
 
     await Bun.spawn(['git', 'init', '--quiet', root]).exited;
     faux.setResponses(Array.from({ length: 6 }, () => fauxAssistantMessage('Noted.')));
 
-    const config = { ...loadConfig({}), database: join(root, 'state.sqlite') };
-
-    const app = await openFixtureApplication({
-      config,
-      storage: new MemoryStorage(),
-      modelOptions: options,
-    });
-
     const owner = { id: 'owner', username: 'owner', name: 'Owner' };
-
-    cleanup.push(async () => {
-      await app.close();
-      await rm(root, { recursive: true, force: true });
-    });
 
     const chat = await app.chats.createChat(
       { content: 'Plan the footer change.', mode: 'folder' },
@@ -1480,33 +1391,14 @@ describe('flow', () => {
 });
 
 test('switching the repository before the worktree exists moves the agent there too', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'visor-repository-'));
   const { options, faux } = createFixtureModels();
-  const [first, second] = [join(root, 'first'), join(root, 'second')];
+  const { app, root } = await openApp({ modelOptions: options });
+  const second = join(root, 'second');
 
-  await Bun.spawn(['git', 'init', '--quiet', first]).exited;
+  await Bun.spawn(['git', 'init', '--quiet', root]).exited;
   await Bun.spawn(['git', 'init', '--quiet', second]).exited;
   faux.setResponses(Array.from({ length: 4 }, () => fauxAssistantMessage('Noted.')));
-
-  const config = {
-    ...loadConfig({}),
-    jiraProjects: { PROJ: [first] },
-    database: join(root, 'state.sqlite'),
-  };
-
-  const app = await openFixtureApplication({
-    config,
-    storage: new MemoryStorage(),
-    modelOptions: options,
-  });
-
   await seedProjects(app, [second]);
-
-  cleanup.push(async () => {
-    await app.close();
-    await rm(root, { recursive: true, force: true });
-  });
-
   await app.projects.editProject({
     path: second,
     name: 'second',
@@ -1639,28 +1531,18 @@ test('a card continued as a chat and its board entry never disagree', async () =
   expect(dashboard.chats?.some((item) => item.key === task.id)).toBe(converted);
 });
 
-describe('general flow', () => {});
-
 describe('projects', () => {
   test('projects list repositories once and can be removed', async () => {
-    const root = await realpath(await mkdtemp(join(tmpdir(), 'visor-projects-')));
-    const site = join(root, 'site');
+    const { app } = await openApp({ config: { jiraProjects: {} } });
+    const site = await realpath(await temporaryDirectory());
 
     await Bun.spawn(['git', 'init', '--quiet', site]).exited;
-
-    const config = { ...loadConfig({}), database: join(root, 'profile', 'state.sqlite') };
-    const app = await openFixtureApplication({ config, storage: new MemoryStorage() });
-
-    cleanup.push(async () => {
-      await app.close();
-      await rm(root, { recursive: true, force: true });
-    });
 
     await app.projects.addProject({ path: site });
     await app.projects.addProject({ path: site });
 
     expect((await app.dashboard()).projects?.map((project) => project.path)).toEqual([site]);
-    await expect(app.projects.addProject({ path: join(root, 'missing') })).rejects.toThrow();
+    await expect(app.projects.addProject({ path: join(site, 'missing') })).rejects.toThrow();
 
     await app.projects.removeProject({ path: site });
 
@@ -1668,28 +1550,11 @@ describe('projects', () => {
   });
 
   test("the Code view stops reading an item's worktree as soon as the item goes", async () => {
-    const root = await mkdtemp(join(tmpdir(), 'visor-code-folders-'));
+    const { app, root } = await openApp({});
     const worktree = join(root, 'worktree');
-
-    await mkdir(worktree);
-
-    const config = {
-      ...loadConfig({ JIRA_WORKSPACE: root }),
-      database: join(root, 'state.sqlite'),
-    };
-
-    const app = await openFixtureApplication({
-      config,
-      storage: new MemoryStorage(),
-      modelOptions: createFixtureModels().options,
-    });
-
     const owner = { id: 'owner', username: 'owner', name: 'Owner' };
 
-    cleanup.push(async () => {
-      await app.close();
-      await rm(root, { recursive: true, force: true });
-    });
+    await mkdir(worktree);
 
     const chat = await app.chats.createChat(
       { content: 'Look at the worktree.', mode: 'folder' },

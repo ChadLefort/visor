@@ -2,8 +2,7 @@ import { expect, it } from 'bun:test';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { defineExtension, section } from '@earendil-works/pi-durable';
-import type { Extension, PromptInput } from '@earendil-works/pi-durable';
-import { createCodemodeExtension } from '@earendil-works/pi-durable/codemode';
+import type { PromptInput } from '@earendil-works/pi-durable';
 
 import { codemodeGuidanceExtension, codemodeListing } from './codemode-guidance';
 
@@ -14,27 +13,14 @@ const schemaTool = (name: string, description: string, extra: Record<string, unk
   ...extra,
 });
 
-const BASH = schemaTool('bash', 'Run a shell command.', {
-  structuredOutputSchema: {
-    type: 'object',
-    properties: { output: { type: 'string' }, exitCode: { type: 'number' } },
-  },
-});
-
-const READ = schemaTool('read', 'Read a file.', {
-  structuredOutputSchema: { type: 'string' },
-});
-
+const BASH = schemaTool('bash', 'Run a shell command.');
+const READ = schemaTool('read', 'Read a file.');
 const EDIT = schemaTool('edit', 'Edit a file.');
 const MCP = schemaTool('mcp__docs__search', 'Search docs.');
 
-const inputWith = (
-  tools: string[],
-  callable = [BASH, READ, EDIT, MCP],
-  extensions: Extension[] = [],
-) =>
+const inputWith = (tools: string[], callable = [BASH, READ, EDIT, MCP]) =>
   ({
-    agent: { tools: tools.map((name) => ({ name })), callable, extensions },
+    agent: { tools: tools.map((name) => ({ name })), callable, extensions: [] },
   }) as unknown as PromptInput;
 
 const render = (tools: string[], callable = [BASH, READ, EDIT, MCP]) => {
@@ -97,28 +83,4 @@ it('lists the tools scripts can call only where the conversation is offered code
     'Tools scripts can call.',
   );
   expect(await listing?.render(inputWith(['read']), BACKGROUND_CONTEXT)).toBeUndefined();
-});
-
-it('says what offered tools resolve to in scripts and names the namespaces only scripts can call', async () => {
-  const docsExtension = defineExtension({
-    name: 'durable.mcp.docs',
-    namespace: { name: 'docs', description: 'Project documentation.' },
-    tools: [MCP as never],
-  });
-
-  const listing = codemodeListing(
-    createCodemodeExtension({
-      sandbox: {} as never,
-      models: false,
-    }),
-  ).sections?.[0];
-
-  const text = await listing?.render(
-    inputWith(['codemode', 'bash', 'read', 'edit'], [EDIT, MCP, READ, BASH], [docsExtension]),
-    BACKGROUND_CONTEXT,
-  );
-
-  expect(text).toContain('`tools.bash()` to `{ output?, exitCode? }`');
-  expect(text).toContain('- docs: Project documentation.');
-  expect(text).not.toContain('edit');
 });

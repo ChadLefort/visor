@@ -1,7 +1,6 @@
 import { afterEach, expect, it } from 'bun:test';
-import { join } from 'node:path';
 
-import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
+import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
 import { getCurrentSystemPrompt, getCurrentTools } from '@earendil-works/pi-ai/utils/transcript';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 import { eventually } from '@visor/testing/eventually.fixture';
@@ -9,6 +8,7 @@ import { eventually } from '@visor/testing/eventually.fixture';
 import { gitAt } from '~/server/git/repo.fixture';
 import {
   asOwner,
+  call,
   closePeers,
   holdCheckouts,
   itemOf,
@@ -16,8 +16,7 @@ import {
   said,
 } from '~/server/orchestration/peer-runs.fixture';
 import type { Transcript } from '~/server/orchestration/peer-runs.fixture';
-import { openVmVisor } from '~/server/vm-runs/vm-visor.fixture';
-import type { ManagedCli } from '~/server/workspaces/managed-cli';
+import { fakeManagedCli, openVmVisor } from '~/server/vm-runs/vm-visor.fixture';
 
 const KEY = 'PROJ-7';
 const BRANCH = 'PROJ-7-cart';
@@ -31,27 +30,6 @@ afterEach(async () => {
 
   delete process.env.VISOR_VM_COPY;
   await closePeers();
-});
-
-const call = (name: string, args: Parameters<typeof fauxToolCall>[1]) =>
-  fauxAssistantMessage(fauxToolCall(name, args), { stopReason: 'toolUse' });
-
-const unused = () => Promise.reject(new Error('No dev server runs here.'));
-
-const managedCli = (): ManagedCli => ({
-  services: async () => [],
-  prepare: async ({ sourceRepo, root, name, branch }) => {
-    const workspace = join(root, name);
-
-    gitAt(sourceRepo, 'worktree', 'add', '-q', '-b', branch, workspace);
-
-    return { workspace, branch, baseCommit: gitAt(workspace, 'rev-parse', 'HEAD') };
-  },
-  start: async () => ({ services: [] }),
-  status: async () => ({ running: false, services: [], phone: [] }),
-  phone: unused,
-  stop: async () => ({ stopped: 0 }),
-  remove: unused,
 });
 
 const world = async (login = false) => {
@@ -90,7 +68,7 @@ const world = async (login = false) => {
 
   process.env.VISOR_VM_COPY = '1';
 
-  const vm = await openVmVisor(folder, { agent, managedCli });
+  const vm = await openVmVisor(folder, { agent, managedCli: fakeManagedCli });
 
   const post = (path: string, body: object) =>
     asOwner(vm.address, path, { method: 'POST', body: JSON.stringify(body) });

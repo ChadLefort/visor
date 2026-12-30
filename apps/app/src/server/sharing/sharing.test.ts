@@ -589,17 +589,21 @@ it("refuses a site Visor mirrors on another port, though the owner's cookie ride
   expect(f.requests).toHaveLength(0);
 });
 
-it("lets a wall frame reach only the frame's page and API by the LAN address", async () => {
-  const f = await fixture();
-  const sharing = await f.start();
-
-  const byAddress = (path: string, init: RequestInit = {}) =>
+const askingByAddress =
+  (f: Awaited<ReturnType<typeof fixture>>) =>
+  (path: string, init: RequestInit = {}) =>
     f.state().listener?.fetch(
       new Request(`https://10.0.1.7:3141${path}`, {
         ...init,
         headers: { host: '10.0.1.7:3141', ...Object.fromEntries(new Headers(init.headers)) },
       }),
     );
+
+it("lets a wall frame reach only the frame's page and API by the LAN address", async () => {
+  const f = await fixture();
+  const sharing = await f.start();
+
+  const byAddress = askingByAddress(f);
 
   const own = { origin: 'https://10.0.1.7:3141', 'sec-fetch-site': 'same-origin' };
 
@@ -671,13 +675,7 @@ it('lets Home Assistant reach only its keyed voice route by the LAN address', as
 
   await f.start();
 
-  const byAddress = (path: string, init: RequestInit = {}) =>
-    f.state().listener?.fetch(
-      new Request(`https://10.0.1.7:3141${path}`, {
-        ...init,
-        headers: { host: '10.0.1.7:3141', ...Object.fromEntries(new Headers(init.headers)) },
-      }),
-    );
+  const byAddress = askingByAddress(f);
 
   expect(
     (await byAddress('/api/home-assistant/voice', { method: 'POST', body: '{}' }))?.status,

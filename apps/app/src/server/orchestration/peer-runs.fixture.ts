@@ -80,7 +80,7 @@ const stageOf = ({ messages }: Transcript) =>
     ?.at(-1)
     ?.slice('## Stage: '.length);
 
-const call = (name: string, args: JsonObject) =>
+export const call = (name: string, args: JsonObject) =>
   fauxAssistantMessage(fauxToolCall(name, args), { stopReason: 'toolUse' });
 
 const macAgent = (transcript: Transcript) => {

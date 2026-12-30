@@ -501,38 +501,13 @@ test('while sharing, the instance advertises itself as _visor._tcp with its badg
 
 test('a new LAN address shares again there', async () => {
   let address = '10.0.1.20';
-  const rows = createMemorySecretRows();
-  const control = fakeControl();
-
-  const service = createSharingService({
-    row: rows('sharing'),
-    certificates: rows('sharing-tls'),
-    control: control.control,
-    root: '/fixture/profile',
-    own: async () => ({ name: 'Lab Mac' }),
-    linked: () => false,
-    members: () => [],
-    linkedAddress: () => undefined,
-    groupAuthority: () => undefined,
-    memberHost: () => undefined,
-    ask: async () => undefined,
-    tellGroup: async () => undefined,
-    tools: {
-      platform: 'linux',
-      which: () => undefined,
-      run: async () => '',
-      stopMatching: () => {},
-    },
-    discoverAddress: async () => address,
-    exists: async () => false,
-    listenBootstrap: () => ({ stop: () => undefined }),
-  });
+  const { service, shared } = fixture({ discoverAddress: async () => address });
 
   await service.setEnabled(true);
   address = '192.168.4.7';
   await service.resume();
 
-  expect(control.shared.at(-1)).toEqual({
+  expect(shared.at(-1)).toEqual({
     address: '192.168.4.7',
     hostname: 'visor-lab-mac.local',
   });

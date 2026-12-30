@@ -22,16 +22,17 @@ const board: DevServer = {
 const item = (services: TicketService[]) =>
   ({ key: 'PROJ-12', summary: 'Checkout keeps the cart', services }) as Ticket;
 
-const fixture = (origin = 'http://127.0.0.1:3141', tickets: Ticket[] = []) => {
+const fixture = (options: Partial<Parameters<typeof createSites>[0]> = {}) => {
   let running = [board];
 
   const sites = createSites({
     devServers: async () => running,
-    conversations: async () => ({ tickets }),
+    conversations: async () => ({ tickets: [] }),
     projects: async () => [],
-    origin,
+    origin: 'http://127.0.0.1:3141',
     lan: () => undefined,
     serviceKinds: async () => new Map(),
+    ...options,
   });
 
   return { sites, stopAll: () => (running = []), signal: AbortSignal.timeout(5000) };
@@ -90,7 +91,7 @@ test('signing out of Visor signs every device out of the sites', async () => {
 
 test('an API a workspace runs is mirrored for its client to call, but not listed', async () => {
   const api = item([{ service: 'api', kind: 'api', origin: board.url }]);
-  const { sites, signal } = fixture('http://127.0.0.1:3141', [api]);
+  const { sites, signal } = fixture({ conversations: async () => ({ tickets: [api] }) });
   const { sites: listed, origins } = await sites.list(signal);
 
   expect(listed).toEqual([]);
@@ -108,12 +109,9 @@ test('an API a workspace runs is mirrored for its client to call, but not listed
 test("a proxy route to an API in a project's catalogue isn't listed", async () => {
   const asked: string[][] = [];
 
-  const sites = createSites({
+  const { sites, signal } = fixture({
     devServers: async () => [{ ...board, service: 'chamber-api' }],
-    conversations: async () => ({ tickets: [] }),
     projects: async () => ['/src/chambers'],
-    origin: 'http://127.0.0.1:3141',
-    lan: () => undefined,
     serviceKinds: async (repos) => {
       asked.push([...repos]);
 
@@ -121,35 +119,26 @@ test("a proxy route to an API in a project's catalogue isn't listed", async () =
     },
   });
 
-  const signal = AbortSignal.timeout(5000);
-
   expect((await sites.list(signal)).sites).toEqual([]);
   expect(asked[0]).toEqual(['/src/chambers']);
   sites.close();
 });
 
 test("Visor's own port is never a site", async () => {
-  const { sites, signal } = fixture(`http://127.0.0.1:${site.port}`);
+  const { sites, signal } = fixture({ origin: `http://127.0.0.1:${site.port}` });
 
   expect(await sites.list(signal)).toEqual({ sites: [], apis: [], origins: {} });
   sites.close();
 });
 
 test('the phone opens sites where it reaches Visor, its LAN name when sharing is on', async () => {
-  const lan = { address: '127.0.0.1', hostname: 'localhost' };
-
-  const sites = createSites({
-    devServers: async () => [board],
-    conversations: async () => ({ tickets: [] }),
-    projects: async () => [],
-    origin: 'http://127.0.0.1:3141',
-    lan: () => lan,
-    serviceKinds: async () => new Map(),
+  const { sites, signal } = fixture({
+    lan: () => ({ address: '127.0.0.1', hostname: 'localhost' }),
   });
 
   const {
     sites: [listed],
-  } = await sites.list(AbortSignal.timeout(5000));
+  } = await sites.list(signal);
 
   expect(new URL(listed?.address ?? '').hostname).toBe('localhost');
   sites.close();
@@ -171,13 +160,9 @@ const proxied = (name: string): DevServer => ({
 });
 
 const proxiedSites = (lan?: SiteHost) =>
-  createSites({
+  fixture({
     devServers: async () => [proxied('test-1.board'), proxied('test-2.board')],
-    conversations: async () => ({ tickets: [] }),
-    projects: async () => [],
-    origin: 'http://127.0.0.1:3141',
     lan: () => lan,
-    serviceKinds: async () => new Map(),
   });
 
 // oxlint-disable-next-line visor/comments -- the test preload refuses any fetch beyond loopback
@@ -189,7 +174,7 @@ test('proxied sites sharing port 80 each get a mirror at the network address, on
 
   if (!address) throw new Error('This test needs a network address on this computer.');
 
-  const sites = proxiedSites({ address, hostname: address });
+  const { sites } = proxiedSites({ address, hostname: address });
 
   const portsListed = async () =>
     (await sites.list(AbortSignal.timeout(5000))).sites.map((site) =>
@@ -205,8 +190,8 @@ test('proxied sites sharing port 80 each get a mirror at the network address, on
 });
 
 test("a proxied site's mirror asks the proxy for it by its own name", async () => {
-  const sites = proxiedSites();
-  const { sites: listed } = await sites.list(AbortSignal.timeout(5000));
+  const { sites, signal } = proxiedSites();
+  const { sites: listed } = await sites.list(signal);
   const pages = await Promise.all(listed.map(({ address }) => openListed(address ?? '')));
 
   expect(await Promise.all(pages.map(({ page }) => page.text()))).toEqual([
@@ -268,7 +253,7 @@ const apiOrigin = `http://chamber-api.localhost:${chamberApi.port}`;
 afterAll(() => Promise.all([client.stop(true), chamberApi.stop(true)]));
 
 test('a client calls its API on another origin through the mirrors, signed in once', async () => {
-  const sites = createSites({
+  const { sites, signal } = fixture({
     devServers: async () => [
       { port: client.port ?? 0, url: `${clientOrigin}/`, title: 'Client', command: 'bun' },
       { port: chamberApi.port ?? 0, url: `${apiOrigin}/`, title: 'API', command: 'bun' },
@@ -276,13 +261,9 @@ test('a client calls its API on another origin through the mirrors, signed in on
     conversations: async () => ({
       tickets: [item([{ service: 'api', kind: 'api', origin: `${apiOrigin}/` }])],
     }),
-    projects: async () => [],
-    origin: 'http://127.0.0.1:3141',
-    lan: () => undefined,
-    serviceKinds: async () => new Map(),
   });
 
-  const { sites: listed, origins } = await sites.list(AbortSignal.timeout(5000));
+  const { sites: listed, origins } = await sites.list(signal);
   const clientMirror = origins[clientOrigin] ?? '';
   const apiMirror = origins[apiOrigin] ?? '';
 

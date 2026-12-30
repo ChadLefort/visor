@@ -7,6 +7,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { needsOwner } from '@visor/shared/chats/ticket';
+import type { CronInput } from '@visor/shared/crons/crons';
 import { DiscordUpdateSchema } from '@visor/shared/integrations/discord';
 import { RequestError } from '@visor/shared/responses';
 import { voiceMessage } from '@visor/shared/speech/speech';
@@ -493,6 +494,15 @@ describe('discord conversations', () => {
   });
 });
 
+const BRIEFING: CronInput = {
+  name: 'Morning briefing',
+  prompt: 'Summarize the day.',
+  schedule: { kind: 'weekly', days: [1], times: ['07:00'] },
+  timeZone: 'UTC',
+  discord: true,
+  enabled: false,
+};
+
 describe('discord crons', () => {
   test('a cron set to post to Discord sends its reply to a thread in the home channel', async () => {
     const { app, discord } = await openDiscordApp({
@@ -500,14 +510,7 @@ describe('discord crons', () => {
       homeChannel: 'home',
     });
 
-    const cron = await app.crons.createCron({
-      name: 'Morning briefing',
-      prompt: 'Summarize the day.',
-      schedule: { kind: 'weekly', days: [1], times: ['07:00'] },
-      timeZone: 'UTC',
-      discord: true,
-      enabled: false,
-    });
+    const cron = await app.crons.createCron(BRIEFING);
 
     const { runs } = await app.crons.runCron(cron.id);
 
@@ -530,15 +533,7 @@ describe('discord crons', () => {
       homeChannel: 'home',
     });
 
-    const cron = await app.crons.createCron({
-      name: 'Morning briefing',
-      prompt: 'Summarize the day.',
-      schedule: { kind: 'weekly', days: [1], times: ['07:00'] },
-      timeZone: 'UTC',
-      discord: true,
-      discordDm: true,
-      enabled: false,
-    });
+    const cron = await app.crons.createCron({ ...BRIEFING, discordDm: true });
 
     const { runs } = await app.crons.runCron(cron.id);
 
@@ -561,15 +556,7 @@ describe('discord crons', () => {
   test('a cron that runs while Discord reconnects posts once it is back', async () => {
     const { app, discord } = await openDiscordApp();
 
-    const cron = await app.crons.createCron({
-      name: 'Morning briefing',
-      prompt: 'Summarize the day.',
-      schedule: { kind: 'weekly', days: [1], times: ['07:00'] },
-      timeZone: 'UTC',
-      discord: true,
-      discordDm: true,
-      enabled: false,
-    });
+    const cron = await app.crons.createCron({ ...BRIEFING, discordDm: true });
 
     discord.connection(false);
     await app.crons.runCron(cron.id);

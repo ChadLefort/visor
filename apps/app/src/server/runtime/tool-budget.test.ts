@@ -130,6 +130,18 @@ const searchFor = (names: readonly string[]) =>
     { stopReason: 'toolUse' },
   );
 
+const handOff = (agent?: string) =>
+  fauxAssistantMessage(
+    fauxToolCall('hand_off', {
+      action: 'subagent',
+      role: 'investigator',
+      ...(agent ? { agent } : {}),
+      prompt: 'Look.',
+      background: false,
+    }),
+    { stopReason: 'toolUse' },
+  );
+
 const newlyOffered = ({ messages }: Transcript) =>
   messages
     .filter((message) => message.role === 'system')
@@ -177,26 +189,68 @@ const storeGoneTools = async (app: Application, key: string) => {
   }, BACKGROUND_CONTEXT);
 };
 
-it('stays within budget for a subagent whose agent leaves out codemode', async () => {
+describe('what a tool search loads', () => {
+  it('never loads a personal tool in a project chat whose stored tools name ones Visor lacks', async () => {
+    const offered = await searched('project', PERSONAL, storeGoneTools);
+
+    expect(offered).toContain(TOOL_NAMES.planning_context);
+    expect(offered.filter((name) => PERSONAL.includes(name))).toEqual([]);
+  });
+
+  it('never loads a development tool in a general chat', async () => {
+    const offered = await searched('general', DEVELOPMENT);
+
+    expect(offered).toContain(TOOL_NAMES.planning_context);
+    expect(offered.filter((name) => DEVELOPMENT.includes(name))).toEqual([]);
+  });
+
+  it("never loads a personal tool for a project chat's subagent", async () => {
+    const { app, faux, root } = await open(true);
+    const offered: string[] = [];
+
+    faux.setResponses([
+      handOff(),
+      searchFor([...PERSONAL, TOOL_NAMES.planning_context]),
+      (transcript) => {
+        if (!JSON.stringify(transcript.messages).includes('You are a subagent')) {
+          throw new Error('The third request should be the subagent’s.');
+        }
+
+        offered.push(...newlyOffered(transcript));
+
+        return fauxAssistantMessage('Nothing to report.');
+      },
+      fauxAssistantMessage('Done.'),
+    ]);
+
+    await settleChat(app, await start(app, root, 'project'));
+
+    expect(offered).toContain(TOOL_NAMES.planning_context);
+    expect(offered.filter((name) => PERSONAL.includes(name))).toEqual([]);
+  });
+});
+
+const offeredTools = ({ messages }: Transcript) => getCurrentTools(messages);
+
+const bashDescription = (tools: readonly { name: string; description: string }[]) =>
+  tools.find((tool) => tool.name === TOOL_NAMES.bash)?.description ?? '';
+
+it('stays within budget for a subagent whose agent leaves out codemode, and leaves bash alone', async () => {
   const { app, faux, root } = await open(true);
+  const seen: ReturnType<typeof offeredTools>[] = [];
 
   await mkdir(join(root, '.pi', 'agents'), { recursive: true });
   await writeFile(
     join(root, '.pi', 'agents', 'Reader.md'),
-    '---\ndescription: Reads.\ntools: bash, grep, read\n---\n\nRead.\n',
+    '---\ndescription: Reads.\ntools: read, grep, bash\n---\n\nRead.\n',
   );
   faux.setResponses([
-    fauxAssistantMessage(
-      fauxToolCall('hand_off', {
-        action: 'subagent',
-        role: 'investigator',
-        agent: 'Reader',
-        prompt: 'Look.',
-        background: false,
-      }),
-      { stopReason: 'toolUse' },
-    ),
-    fauxAssistantMessage('Nothing to report.'),
+    handOff('Reader'),
+    (transcript) => {
+      seen.push(offeredTools(transcript));
+
+      return fauxAssistantMessage('Nothing to report.');
+    },
     fauxAssistantMessage('Done.'),
   ]);
 
@@ -223,61 +277,13 @@ it('stays within budget for a subagent whose agent leaves out codemode', async (
     'Code mode tools',
   );
   expect(sent.reduce((sum, part) => sum + part.tokens, 0)).toBeLessThanOrEqual(SUBAGENT_BUDGET);
+  expect(seen[0]?.map((tool) => tool.name)).toEqual([
+    TOOL_NAMES.read,
+    TOOL_NAMES.grep,
+    TOOL_NAMES.bash,
+  ]);
+  expect(bashDescription(seen[0] ?? [])).not.toContain('codemode');
 });
-
-describe('what a tool search loads', () => {
-  it('never loads a personal tool in a project chat whose stored tools name ones Visor lacks', async () => {
-    const offered = await searched('project', PERSONAL, storeGoneTools);
-
-    expect(offered).toContain(TOOL_NAMES.planning_context);
-    expect(offered.filter((name) => PERSONAL.includes(name))).toEqual([]);
-  });
-
-  it('never loads a development tool in a general chat', async () => {
-    const offered = await searched('general', DEVELOPMENT);
-
-    expect(offered).toContain(TOOL_NAMES.planning_context);
-    expect(offered.filter((name) => DEVELOPMENT.includes(name))).toEqual([]);
-  });
-
-  it("never loads a personal tool for a project chat's subagent", async () => {
-    const { app, faux, root } = await open(true);
-    const offered: string[] = [];
-
-    faux.setResponses([
-      fauxAssistantMessage(
-        fauxToolCall('hand_off', {
-          action: 'subagent',
-          role: 'investigator',
-          prompt: 'Look.',
-          background: false,
-        }),
-        { stopReason: 'toolUse' },
-      ),
-      searchFor([...PERSONAL, TOOL_NAMES.planning_context]),
-      (transcript) => {
-        if (!JSON.stringify(transcript.messages).includes('You are a subagent')) {
-          throw new Error('The third request should be the subagent’s.');
-        }
-
-        offered.push(...newlyOffered(transcript));
-
-        return fauxAssistantMessage('Nothing to report.');
-      },
-      fauxAssistantMessage('Done.'),
-    ]);
-
-    await settleChat(app, await start(app, root, 'project'));
-
-    expect(offered).toContain(TOOL_NAMES.planning_context);
-    expect(offered.filter((name) => PERSONAL.includes(name))).toEqual([]);
-  });
-});
-
-const offeredTools = ({ messages }: Transcript) => getCurrentTools(messages);
-
-const bashDescription = (tools: readonly { name: string; description: string }[]) =>
-  tools.find((tool) => tool.name === TOOL_NAMES.bash)?.description ?? '';
 
 const firstRequest = async (codemode: boolean) => {
   const { app, faux, root } = await open(codemode);
@@ -358,43 +364,6 @@ describe('what the model is offered', () => {
     expect(initial.at(-1)).toBe(TOOL_NAMES.tool_search);
     expect(initial).toEqual(ordered);
     expect(loaded).toEqual([...initial, TOOL_NAMES.planning_context]);
-  });
-
-  it('leaves bash alone for a subagent whose agent leaves out codemode', async () => {
-    const { app, faux, root } = await open(true);
-    const seen: ReturnType<typeof offeredTools>[] = [];
-
-    await mkdir(join(root, '.pi', 'agents'), { recursive: true });
-    await writeFile(
-      join(root, '.pi', 'agents', 'Reader.md'),
-      '---\ndescription: Reads.\ntools: read, grep, bash\n---\n\nRead.\n',
-    );
-    faux.setResponses([
-      fauxAssistantMessage(
-        fauxToolCall('hand_off', {
-          action: 'subagent',
-          role: 'investigator',
-          agent: 'Reader',
-          prompt: 'Look.',
-          background: false,
-        }),
-        { stopReason: 'toolUse' },
-      ),
-      (transcript) => {
-        seen.push(offeredTools(transcript));
-
-        return fauxAssistantMessage('Nothing to report.');
-      },
-      fauxAssistantMessage('Done.'),
-    ]);
-    await settleChat(app, await start(app, root, 'project'));
-
-    expect(seen[0]?.map((tool) => tool.name)).toEqual([
-      TOOL_NAMES.read,
-      TOOL_NAMES.grep,
-      TOOL_NAMES.bash,
-    ]);
-    expect(bashDescription(seen[0] ?? [])).not.toContain('codemode');
   });
 
   it('keeps turn-ending tools and model globals out of code mode', async () => {

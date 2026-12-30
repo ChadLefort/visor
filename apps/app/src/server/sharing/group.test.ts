@@ -80,6 +80,8 @@ const instance = async ({
 const issuedBy = (certificate: string, authority: string) =>
   new X509Certificate(certificate).checkIssued(new X509Certificate(authority));
 
+const LAB_MAC = { hostname: 'visor-lab.local', label: 'Visor on Lab Mac', self: LAB };
+
 const studioHolding = async (hosts: Record<string, string> = { [LAB]: 'visor-lab.local' }) => {
   const ref: { held?: GroupAuthority } = {};
 
@@ -100,16 +102,22 @@ const studioHolding = async (hosts: Record<string, string> = { [LAB]: 'visor-lab
   return { studio, authority: () => ref.held };
 };
 
-test('a member behind a proxy takes its certificate from the holder, which serves its own files', async () => {
-  const { studio, authority } = await studioHolding();
-
-  const lab = await instance({
-    hostname: 'visor-lab.local',
-    label: 'Visor on Lab Mac',
-    self: LAB,
+const labUnder = (
+  { studio, authority }: Awaited<ReturnType<typeof studioHolding>>,
+  overrides: Partial<Parameters<typeof instance>[0]> = {},
+) =>
+  instance({
+    ...LAB_MAC,
     authority,
     ask: (_holder, body) => studio.group.sign(LAB, parseCertificateRequest(body)),
+    ...overrides,
   });
+
+test('a member behind a proxy takes its certificate from the holder, which serves its own files', async () => {
+  const holding = await studioHolding();
+  const { authority } = holding;
+
+  const lab = await labUnder(holding);
 
   expect((await lab.group.issuing())?.holder).toBeUndefined();
 
@@ -132,14 +140,10 @@ test('a member behind a proxy takes its certificate from the holder, which serve
 
 test('a member renames by telling the group first, so the holder signs the new name under the same authority', async () => {
   const hosts: Record<string, string> = { [LAB]: 'visor-lab.local' };
-  const { studio, authority } = await studioHolding(hosts);
+  const holding = await studioHolding(hosts);
+  const { authority } = holding;
 
-  const lab = await instance({
-    hostname: 'visor-lab.local',
-    label: 'Visor on Lab Mac',
-    self: LAB,
-    authority,
-    ask: (_holder, body) => studio.group.sign(LAB, parseCertificateRequest(body)),
+  const lab = await labUnder(holding, {
     announce: async (hostname) => {
       hosts[LAB] = hostname;
     },
@@ -156,16 +160,10 @@ test('a member renames by telling the group first, so the holder signs the new n
 });
 
 test("a rename the holder hasn't heard of is refused, and the old name keeps the group's certificate", async () => {
-  const { studio, authority } = await studioHolding();
+  const holding = await studioHolding();
+  const { authority } = holding;
 
-  const lab = await instance({
-    hostname: 'visor-lab.local',
-    label: 'Visor on Lab Mac',
-    self: LAB,
-    authority,
-    ask: (_holder, body) => studio.group.sign(LAB, parseCertificateRequest(body)),
-    announce: async () => {},
-  });
+  const lab = await labUnder(holding);
 
   await lab.group.keep();
 
@@ -177,17 +175,11 @@ test("a rename the holder hasn't heard of is refused, and the old name keeps the
 });
 
 test("a rename waits while the group's new authority waits on the owner", async () => {
-  const { studio, authority } = await studioHolding();
+  const holding = await studioHolding();
+  const { authority } = holding;
   let current = authority();
 
-  const lab = await instance({
-    hostname: 'visor-lab.local',
-    label: 'Visor on Lab Mac',
-    self: LAB,
-    authority: () => current,
-    ask: (_holder, body) => studio.group.sign(LAB, parseCertificateRequest(body)),
-    announce: async () => {},
-  });
+  const lab = await labUnder(holding, { authority: () => current });
 
   await lab.group.keep();
   current = { holder: STUDIO, certificate: createAuthority('Visor on Annex').certificate };
@@ -212,12 +204,7 @@ test('the holder signs only names that are the member’s own', async () => {
 test("an instance that doesn't hold the group's authority signs nothing", async () => {
   const { authority } = await studioHolding();
 
-  const lab = await instance({
-    hostname: 'visor-lab.local',
-    label: 'Visor on Lab Mac',
-    self: LAB,
-    authority,
-  });
+  const lab = await instance({ ...LAB_MAC, authority });
 
   await expect(
     lab.group.sign(DEN, { publicKey: 'AAAA', hostname: 'visor-den.local' }),
@@ -231,9 +218,7 @@ test("a certificate from an authority other than the group's is refused, and ask
   let asked = 0;
 
   const lab = await instance({
-    hostname: 'visor-lab.local',
-    label: 'Visor on Lab Mac',
-    self: LAB,
+    ...LAB_MAC,
     authority,
     now: () => clock,
     ask: async (_holder, body) => {
@@ -257,15 +242,9 @@ test("a certificate from an authority other than the group's is refused, and ask
 });
 
 test("leaving goes back to the instance's own authority", async () => {
-  const { studio, authority } = await studioHolding();
+  const holding = await studioHolding();
 
-  const lab = await instance({
-    hostname: 'visor-lab.local',
-    label: 'Visor on Lab Mac',
-    self: LAB,
-    authority,
-    ask: (_holder, body) => studio.group.sign(LAB, parseCertificateRequest(body)),
-  });
+  const lab = await labUnder(holding);
 
   await lab.group.keep();
   await lab.certificates.leave();
@@ -282,9 +261,7 @@ test('a changed group authority is neither asked for nor served until the owner 
   let asked = 0;
 
   const lab = await instance({
-    hostname: 'visor-lab.local',
-    label: 'Visor on Lab Mac',
-    self: LAB,
+    ...LAB_MAC,
     authority: () => group.now,
     confirmed: () => group.confirmed,
     ask: async (holder, body) => {
@@ -325,9 +302,7 @@ test('a changed group authority is neither asked for nor served until the owner 
 
 test('a certificate under an authority that could vouch for any site is refused', async () => {
   const lab = await instance({
-    hostname: 'visor-lab.local',
-    label: 'Visor on Lab Mac',
-    self: LAB,
+    ...LAB_MAC,
     ask: async () => ({ certificate: UNCONSTRAINED_AUTHORITY, authority: UNCONSTRAINED_AUTHORITY }),
   });
 

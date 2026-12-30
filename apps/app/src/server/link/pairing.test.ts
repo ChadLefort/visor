@@ -101,7 +101,7 @@ const side = (
     ...(now ? { now } : {}),
   };
 
-  return { pairing: createPairing(options), calls, members };
+  return { pairing: createPairing(options), options, calls, members };
 };
 
 const pair = (linked: { lab?: boolean; studio?: boolean } = {}, now?: () => number) => {
@@ -441,19 +441,15 @@ test('a request past its three minutes cannot be approved', async () => {
   const toLab: Wire = {};
   const lab = side(LAB, labCa, 'Lab Mac', toStudio);
 
-  const studio = createPairing({
-    ...optionsOf(STUDIO, studioCa),
-    fetch: wired(toLab, STUDIO),
-    now: () => clock,
-  });
+  const studio = side(STUDIO, studioCa, 'Studio', toLab, false, undefined, () => clock);
 
-  toStudio.to = studio;
+  toStudio.to = studio.pairing;
   toLab.to = lab.pairing;
 
   const started = await lab.pairing.start(ROW);
 
   clock += 3 * 60_000;
-  await expect(studio.approve(started.outgoing?.id ?? '')).rejects.toThrow(
+  await expect(studio.pairing.approve(started.outgoing?.id ?? '')).rejects.toThrow(
     'That link request has ended.',
   );
   expect(lab.calls.pinned).toHaveLength(0);
@@ -492,7 +488,7 @@ test("the other side's refusal reaches the owner, or why it couldn't be asked", 
 });
 
 test('an older Visor asking is told to update itself, and a newer one that this one is older', async () => {
-  const studio = createPairing(optionsOf(STUDIO, studioCa));
+  const studio = side(STUDIO, studioCa, 'Studio', {}).pairing;
   const { version: _version, ...older } = request();
 
   expect(await studio.receive(older, 'lab')).toMatchObject({
@@ -515,21 +511,6 @@ test('Lab Mac hears when the Visor it asks is older, before anything is shown', 
     'Studio runs an older Visor. Update it to link with it.',
   );
   expect(lab.pairing.view().outgoing).toBeUndefined();
-});
-
-const optionsOf = (url: string, ca: string): PairingOptions => ({
-  self: async () => ({ url, ca }),
-  own: async () => ({ name: 'Studio' }),
-  holder: async () => undefined,
-  found: async () => undefined,
-  link: {
-    view: () => ({ linked: false }),
-    invite: async () => ({ code: '' }),
-    joinPinned: async () => {},
-    pin: async () => {},
-  },
-  adoptGroup: async () => {},
-  notify: async () => {},
 });
 
 test("a device in between that swaps an authority can't make the code match", async () => {
@@ -800,16 +781,8 @@ test("the holder of the initiator's group is the one asked for the group's certi
   const studio = side(STUDIO, studioCa, 'Studio', toLab);
 
   const lab = createPairing({
-    ...optionsOf(LAB, labCa),
+    ...side(LAB, labCa, 'Lab Mac', toStudio, true).options,
     holder: async () => HOLDER,
-    found: async (row) => ({ url: row.url, ca: row.ca }),
-    link: {
-      view: () => ({ linked: true, members: [] }),
-      invite: async ({ origin }) => ({ code: inviteCode(origin, TOKEN) }),
-      joinPinned: async () => {},
-      pin: async () => {},
-    },
-    fetch: wired(toStudio, LAB),
   });
 
   toStudio.to = studio.pairing;

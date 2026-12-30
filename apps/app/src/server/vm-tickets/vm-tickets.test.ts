@@ -1,12 +1,13 @@
 import { afterEach, expect, it } from 'bun:test';
 import { join } from 'node:path';
 
-import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
+import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { gitAt } from '~/server/git/repo.fixture';
 import {
   asOwner,
+  call,
   closePeers,
   context,
   holdCheckouts,
@@ -17,8 +18,7 @@ import {
   said,
 } from '~/server/orchestration/peer-runs.fixture';
 import type { Transcript } from '~/server/orchestration/peer-runs.fixture';
-import { openVmVisor } from '~/server/vm-runs/vm-visor.fixture';
-import type { ManagedCli } from '~/server/workspaces/managed-cli';
+import { fakeManagedCli, openVmVisor } from '~/server/vm-runs/vm-visor.fixture';
 
 import { createTicketGrants } from './grants';
 
@@ -31,9 +31,6 @@ afterEach(async () => {
   delete process.env.VISOR_VM_COPY;
   await closePeers();
 });
-
-const call = (name: string, args: Parameters<typeof fauxToolCall>[1]) =>
-  fauxAssistantMessage(fauxToolCall(name, args), { stopReason: 'toolUse' });
 
 const ticketAgent = ({ messages }: Transcript) => {
   const last = messages.findLast(({ role }) => role !== 'system');
@@ -54,30 +51,12 @@ const ticketAgent = ({ messages }: Transcript) => {
       });
 };
 
-const unused = () => Promise.reject(new Error('No dev server runs here.'));
-
-const managedCli = (): ManagedCli => ({
-  services: async () => [],
-  prepare: async ({ sourceRepo, root, name, branch }) => {
-    const workspace = join(root, name);
-
-    gitAt(sourceRepo, 'worktree', 'add', '-q', '-b', branch, workspace);
-
-    return { workspace, branch, baseCommit: gitAt(workspace, 'rev-parse', 'HEAD') };
-  },
-  start: async () => ({ services: [] }),
-  status: async () => ({ running: false, services: [], phone: [] }),
-  phone: unused,
-  stop: async () => ({ stopped: 0 }),
-  remove: unused,
-});
-
 const post = (address: string, path: string, body: object) =>
   asOwner(address, path, { method: 'POST', body: JSON.stringify(body) });
 
 const world = async () => {
   const { mac: folder } = await checkouts();
-  const vm = await openVmVisor(folder, { agent: ticketAgent, managedCli });
+  const vm = await openVmVisor(folder, { agent: ticketAgent, managedCli: fakeManagedCli });
   const mac = await openMac(folder, {}, { vmVisors: vm.outside, timings: { vmRetryMs: 20 } });
 
   const grants = createTicketGrants({

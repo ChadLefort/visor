@@ -101,7 +101,6 @@ test('Git inherits authentication, configuration and proxy settings without repo
     GIT_OPTIONAL_LOCKS: '0',
     GIT_NO_LAZY_FETCH: '0',
   });
-  expect(source.GIT_NO_LAZY_FETCH).toBe('0');
 });
 
 test('shared Git commands allow normal partial-clone lazy fetching', () => {

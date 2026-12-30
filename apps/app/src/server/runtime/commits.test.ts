@@ -27,10 +27,10 @@ afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
 });
 
-const openHarness = async () => {
+const openHarness = async (registry = createRegistry()) => {
   const harness = await Harness.open(
     new MemoryStorage(),
-    { models: createModels(), registry: createRegistry() },
+    { models: createModels(), registry },
     context,
   );
 
@@ -49,7 +49,7 @@ const openHarness = async () => {
       });
     }, context);
 
-  return { conversation, counts: commits.counts, watch: commits.watch, note };
+  return { harness, conversation, counts: commits.counts, watch: commits.watch, note };
 };
 
 it('tells every watcher of a settled commit until it stops watching', async () => {
@@ -122,19 +122,7 @@ it("keeps a value through its subagents' commits, and forgets them all once it l
 
   registry.install(defineExtension({ name: 'test-subagents', tasks: [idle] }));
 
-  const harness = await Harness.open(
-    new MemoryStorage(),
-    { models: createModels(), registry },
-    context,
-  );
-
-  cleanup.push(() => harness.close(context));
-
-  const root = await harness.root(context);
-  const commits = countCommits(harness);
-  const { counts } = commits;
-
-  cleanup.push(async () => commits.stop());
+  const { harness, conversation: root, counts } = await openHarness(registry);
 
   const list = (key: string, id?: ConversationId) =>
     root.commit(async (tx) => {
