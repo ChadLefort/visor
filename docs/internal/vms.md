@@ -210,3 +210,5 @@ An installed app downloads its version from the GitHub release. The `.sha256` be
 ## Tests
 
 Tests never run devvm, `ssh` or a real model. They use stand-ins for `ssh`, the `visor` CLI and the VM's Visor, so check a change to `guest.ts` by hand with a real VM too.
+
+After a devvm update, and before a release, run `bun run devvm:check` with the installed devvm. In about a minute it makes a small VM, calls the functions of `vms/devvm.ts` that chats and tickets need, and deletes the VM again. A failed line names what devvm changed. It needs the internet, for `example.com`. It doesn't cover rebuilding, adding layers, a VM that shares its folder, the desktop, or a VM that devvm was stopped from making.
