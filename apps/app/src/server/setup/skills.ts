@@ -148,27 +148,19 @@ const mutateBundledSkills = async (
   return toSkillChecks(report);
 };
 
-const installSkills = (
-  directory: string,
-  bundled: string | undefined,
-  names: string[],
-  force?: boolean,
-): Promise<SkillChecks> =>
-  mutateBundledSkills(directory, bundled, names, force, setupSkills, assertInstallReport);
-
-const removeInstalledSkills = (
-  directory: string,
-  bundled: string | undefined,
-  names: string[],
-  force?: boolean,
-): Promise<SkillChecks> =>
-  mutateBundledSkills(directory, bundled, names, force, removeSkills, assertRemoveReport);
-
 export type SkillManager = {
   check: (directory: string) => Promise<SkillChecks>;
   install: (directory: string, names: string[], force?: boolean) => Promise<SkillChecks>;
   remove: (directory: string, names: string[], force?: boolean) => Promise<SkillChecks>;
 };
+
+const bundledSkills = (bundled: string | undefined): SkillManager => ({
+  check: (directory) => checkSkills(directory, bundled),
+  install: (directory, names, force) =>
+    mutateBundledSkills(directory, bundled, names, force, setupSkills, assertInstallReport),
+  remove: (directory, names, force) =>
+    mutateBundledSkills(directory, bundled, names, force, removeSkills, assertRemoveReport),
+});
 
 const run = (command: string[]) =>
   capture(command, {
@@ -236,15 +228,13 @@ export const createCliSkills = (
 export const createSkillManager = (
   bundled: string | undefined,
   cli: ReturnType<typeof createCliSkills>,
-): SkillManager => ({
-  check: async (directory) =>
-    (await cli.available()) ? cli.check(directory) : checkSkills(directory, bundled),
-  install: async (directory, names, force) =>
-    (await cli.available())
-      ? cli.install(directory, names, force)
-      : installSkills(directory, bundled, names, force),
-  remove: async (directory, names, force) =>
-    (await cli.available())
-      ? cli.remove(directory, names, force)
-      : removeInstalledSkills(directory, bundled, names, force),
-});
+): SkillManager => {
+  const own = bundledSkills(bundled);
+  const pick = async () => ((await cli.available()) ? cli : own);
+
+  return {
+    check: async (directory) => (await pick()).check(directory),
+    install: async (...input) => (await pick()).install(...input),
+    remove: async (...input) => (await pick()).remove(...input),
+  };
+};

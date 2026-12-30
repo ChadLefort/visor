@@ -70,7 +70,7 @@ test('an admitted chat links once, inside its own commit', async () => {
 
   await expect(
     f.root.commit(async (tx) => {
-      await f.planning.linkAdmittedChat(source)(tx, chatKey());
+      await f.linkAdmittedChat(source)(tx, chatKey());
       throw new Error('Admission failed');
     }, context),
   ).rejects.toThrow('Admission failed');

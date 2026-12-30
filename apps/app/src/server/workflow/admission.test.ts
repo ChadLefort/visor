@@ -18,7 +18,7 @@ import { readTicketState } from '~/server/conversations/tickets';
 import { readImageDimensions } from '~/server/images/dimensions';
 import { gradientPng } from '~/server/images/png.fixture';
 import { createManualCompactions } from '~/server/models/compaction/manual';
-import { createPlanningActions } from '~/server/planning/actions';
+import { planningLinker } from '~/server/planning/actions';
 import { createPlanningContext } from '~/server/planning/context';
 import { PlanningSourcesSchema } from '~/server/planning/sources';
 import { readTranscript } from '~/server/runtime/snapshot/snapshot';
@@ -82,7 +82,7 @@ const fixture = async (workspaces?: Pick<Workspaces, 'startServices'>) => {
     engine,
     faux,
     calendar: createCalendarActions(options),
-    planning: createPlanningActions(options),
+    linkAdmittedChat: planningLinker(options),
     linked: createPlanningContext(options),
   };
 };
@@ -430,14 +430,14 @@ test('an admission link runs once in the commit that creates the item, and a ref
 
   const missing = { kind: 'todo' as const, id: `todo-${randomUUID()}` };
 
-  await expect(
-    f.engine.admit(input, owner, f.planning.linkAdmittedChat(missing, owner)),
-  ).rejects.toThrow('Todo not found.');
+  await expect(f.engine.admit(input, owner, f.linkAdmittedChat(missing, owner))).rejects.toThrow(
+    'Todo not found.',
+  );
   expect((await f.harness.snapshot(BoardDoc, f.root.id, context))?.tickets ?? {}).toEqual({});
 
-  await f.engine.admit(input, owner, f.planning.linkAdmittedChat(source, owner));
+  await f.engine.admit(input, owner, f.linkAdmittedChat(source, owner));
   await (await f.engine.conversationFor(key)).waitForIdle(context);
-  await f.engine.admit(input, owner, f.planning.linkAdmittedChat(source, owner));
+  await f.engine.admit(input, owner, f.linkAdmittedChat(source, owner));
 
   expect((await f.calendar.getCalendarEvent(event.id)).links?.conversationKeys).toEqual([key]);
   expect((await f.linked.read(key, owner, context)).events.map((item) => item.id)).toEqual([

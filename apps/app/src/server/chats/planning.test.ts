@@ -48,7 +48,7 @@ const fixture = async () => {
     profileAgents: join(directory, 'no-fixture-agents'),
     projects: async () => [join(directory, 'project')],
     owner: planningOwner,
-    linkAdmittedChat: f.planning.linkAdmittedChat,
+    linkAdmittedChat: f.linkAdmittedChat,
   };
 
   return { ...f, folder: directory, admit, options, createChat: createChatStarter(options) };

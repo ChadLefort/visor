@@ -81,18 +81,7 @@ const VapidSchema = z.object({
   ]),
 });
 
-const StoredSchema = z
-  .object({
-    vapid: z.unknown().optional(),
-    devices: z.unknown().optional(),
-    apnsEnabled: z.unknown().optional(),
-    apnsDevices: z.unknown().optional(),
-    activities: z.unknown().optional(),
-    activityStarts: z.unknown().optional(),
-    noticesShown: z.unknown().optional(),
-    noticesCleared: z.unknown().optional(),
-  })
-  .catch({});
+const StoredSchema = z.record(z.string(), z.unknown()).catch({});
 
 const NoticeIdSchema = z.string().min(1).max(1000);
 
@@ -113,67 +102,28 @@ const StartTokenSchema = z.object({
   device: ApnsTokenSchema,
 });
 
-const listOf = <T>(value: unknown, read: (item: unknown) => T | undefined, max: number) => {
-  const list = z.array(z.unknown()).safeParse(value);
-
-  return (list.success ? list.data : [])
+const listOf = <T>(value: unknown, schema: z.ZodType<T>, max: number) =>
+  (Array.isArray(value) ? value : [])
     .flatMap((item) => {
-      const parsed = read(item);
+      const parsed = schema.safeParse(item);
 
-      return parsed ? [parsed] : [];
+      return parsed.success ? [parsed.data] : [];
     })
     .slice(0, max);
-};
-
-const apnsDeviceOf = (item: unknown): ApnsDevice | undefined => {
-  const parsed = PhoneSchema.safeParse(item);
-
-  return parsed.success ? parsed.data : undefined;
-};
-
-const startOf = (item: unknown): ApnsStartToken | undefined => {
-  const parsed = StartTokenSchema.safeParse(item);
-
-  return parsed.success ? parsed.data : undefined;
-};
 
 export const parsePushConfig = (stored: unknown): PushConfig => {
-  const {
-    vapid,
-    devices,
-    apnsEnabled,
-    apnsDevices,
-    activities,
-    activityStarts,
-    noticesShown,
-    noticesCleared,
-  } = StoredSchema.parse(stored);
-
-  const keys = VapidSchema.safeParse(vapid);
+  const config = StoredSchema.parse(stored);
+  const keys = VapidSchema.safeParse(config.vapid);
 
   return {
-    ...(keys.success
-      ? { vapid: { publicKey: keys.data.publicKey, privateKey: keys.data.privateKey } }
-      : {}),
-    devices: listOf(
-      devices,
-      (item) => {
-        const device = DeviceSchema.safeParse(item);
-
-        return device.success ? device.data : undefined;
-      },
-      MAX_DEVICES,
-    ),
-    apnsEnabled: apnsEnabled === true,
-    apnsDevices: listOf(apnsDevices, apnsDeviceOf, MAX_DEVICES),
-    activities: listOf(activities, startOf, MAX_DEVICES),
-    activityStarts: listOf(activityStarts, startOf, MAX_DEVICES),
-    noticesShown: listOf(noticesShown, (item) => NoticeIdSchema.safeParse(item).data, MAX_NOTICES),
-    noticesCleared: listOf(
-      noticesCleared,
-      (item) => ClearedNoticeSchema.safeParse(item).data,
-      MAX_NOTICES,
-    ),
+    ...(keys.success ? { vapid: keys.data } : {}),
+    devices: listOf(config.devices, DeviceSchema, MAX_DEVICES),
+    apnsEnabled: config.apnsEnabled === true,
+    apnsDevices: listOf(config.apnsDevices, PhoneSchema, MAX_DEVICES),
+    activities: listOf(config.activities, StartTokenSchema, MAX_DEVICES),
+    activityStarts: listOf(config.activityStarts, StartTokenSchema, MAX_DEVICES),
+    noticesShown: listOf(config.noticesShown, NoticeIdSchema, MAX_NOTICES),
+    noticesCleared: listOf(config.noticesCleared, ClearedNoticeSchema, MAX_NOTICES),
   };
 };
 

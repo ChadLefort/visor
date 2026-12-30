@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import type { LanSharingResource, startLanSharing } from './sharing';
 import { LanSharingCleanupError } from './sharing';
 import { createSharingRuntime } from './sharing-runtime';
-import { parseSharingOptions, parseSharingStatus } from './sharing-schemas';
+import { parseSharingOptions } from './sharing-schemas';
 
 const options = {
   address: '10.0.1.10',
@@ -206,7 +206,7 @@ test('sharing again replaces a resource that failed, unless it cannot close', as
   expect(starts).toBe(3);
 });
 
-test('wire sharing options and status reject authority, callbacks, unsafe paths and URLs', () => {
+test('wire sharing options reject authority, callbacks, unsafe paths and hostnames', () => {
   expect(parseSharingOptions(options).hostname).toBe('visor.local');
 
   for (const value of [
@@ -222,14 +222,5 @@ test('wire sharing options and status reject authority, callbacks, unsafe paths 
     { ...options, certificateFile: `/${'x'.repeat(2048)}` },
   ]) {
     expect(() => parseSharingOptions(value)).toThrow();
-  }
-
-  for (const value of [
-    { state: 'advertising', url: 'https://secret@visor.local:3141' },
-    { state: 'advertising', url: `${url}/claim?token=secret` },
-    { state: 'off', token: 'secret' },
-    { state: 'wat', url },
-  ]) {
-    expect(() => parseSharingStatus(value)).toThrow();
   }
 });

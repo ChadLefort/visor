@@ -10,7 +10,7 @@ import type { DiscordGateway } from '~/server/discord/gateway';
 import type { DiscordReplyTask } from '~/server/discord/reply-task';
 import { createDiscordService } from '~/server/discord/service';
 import type { UnattendedAgent } from '~/server/models/unattended-model';
-import type { PlanningActions } from '~/server/planning/actions';
+import type { PlanningLinker } from '~/server/planning/actions';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import type { ReadSettings } from '~/server/settings/repository';
 import { expandSkillCommand } from '~/server/skills/catalog';
@@ -32,7 +32,7 @@ export const openDiscord = (
     replyTask: DiscordReplyTask;
     readTurn: ChatTurnReader;
     speech: Pick<Speech, 'hear'>;
-    linkAdmittedChat: PlanningActions['linkAdmittedChat'];
+    linkAdmittedChat: PlanningLinker;
     agent: UnattendedAgent;
   },
 ) => {

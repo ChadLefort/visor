@@ -256,8 +256,6 @@ export const createFramePairings = (row: SecretRow, now = Date.now) => {
     seen: (id: string) => serial(() => markSeen(store, id, now)),
     onRevoke: (listener: (id: string) => void) => {
       revoked.add(listener);
-
-      return () => revoked.delete(listener);
     },
   };
 };

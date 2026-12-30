@@ -32,7 +32,6 @@ import { parsePushConfig, withoutDevices } from './config';
 import type { PushSubscribe } from './config';
 import {
   registerActivity,
-  registerActivityStart,
   registerPhone,
   removeDevice,
   sendToDevices,
@@ -389,8 +388,9 @@ export const createPushService = (options: PushOptions) => {
     forgetDevices: () => save(state, withoutDevices(state.config)),
     registerPhone: (input: ApnsRegister) => registerPhone(state, input),
     unregisterPhone: (token: string) => unregisterPhone(state, token),
-    registerActivity: (input: ApnsActivity) => registerActivity(state, input),
-    registerActivityStart: (input: ApnsActivity) => registerActivityStart(state, input),
+    registerActivity: (input: ApnsActivity) => registerActivity(state, 'activities', input),
+    registerActivityStart: (input: ApnsActivity) =>
+      registerActivity(state, 'activityStarts', input),
     setApnsEnabled: (enabled: boolean) => setApnsEnabled(state, enabled),
     ...pagesAndMacs(state),
     announce: (notice: PushNotice) => notify(state, notice),

@@ -6,8 +6,8 @@ import type { ApnsCategory, PushNotice } from '@visor/shared/notifications/push'
 import { rexNoticePath, rexPaneKey } from '@visor/shared/rex/rex';
 import type { RexStatus } from '@visor/shared/rex/rex';
 import type { TerminalChatQuestion } from '@visor/shared/terminal/terminal-chat';
-import { TOOL_CATALOG } from '@visor/shared/tools/tool-catalog';
-import type { ToolMetadata } from '@visor/shared/tools/tool-catalog';
+import { toolInfo } from '@visor/shared/tools/tool-catalog';
+import { tryParseJson } from '@visor/shared/try-parse';
 import { JsonObjectSchema } from '@visor/shared/wire';
 
 import { clip } from '~/server/chats/text';
@@ -33,16 +33,6 @@ const PATH_KEYS = ['path', 'file_path', 'Path', 'TargetFile', 'AbsolutePath'] as
 
 const singleLine = (text: string) => text.replaceAll(/\s+/g, ' ').trim();
 
-const parseToolArgs = (raw: string) => {
-  if (!raw.trim()) return undefined;
-
-  try {
-    return JsonObjectSchema.safeParse(JSON.parse(raw)).data;
-  } catch {
-    return undefined;
-  }
-};
-
 const stringArg = (args: Record<string, unknown> | undefined, keys: readonly string[]) => {
   if (!args) return undefined;
 
@@ -55,16 +45,8 @@ const stringArg = (args: Record<string, unknown> | undefined, keys: readonly str
   return undefined;
 };
 
-const toolLabel = (name: string) => {
-  const entry = Object.hasOwn(TOOL_CATALOG, name)
-    ? (TOOL_CATALOG as Record<string, ToolMetadata>)[name]
-    : undefined;
-
-  return entry?.label || name;
-};
-
 const toolPreview = (tool: LiveTool) => {
-  const args = parseToolArgs(tool.arguments);
+  const args = JsonObjectSchema.safeParse(tryParseJson(tool.arguments)).data;
   const command = stringArg(args, COMMAND_KEYS);
 
   if (command) return `$ ${singleLine(command)}`;
@@ -73,7 +55,7 @@ const toolPreview = (tool: LiveTool) => {
 
   if (path) return path;
 
-  return `${toolLabel(tool.name)} waiting for approval`;
+  return `${toolInfo(tool.name)?.label || tool.name} waiting for approval`;
 };
 
 const questionCategory = (question: TerminalChatQuestion): ApnsCategory | undefined => {
@@ -117,12 +99,20 @@ const WAITING: Record<NonNullable<RexPaneInfo['kind']>, string> = {
 const detailOf = (info: RexPaneInfo, label: string, otherwise: string) =>
   info.msg ?? (info.title && info.title !== label ? info.title : otherwise);
 
-const paneNames = ({ session, block, info, peek }: PaneNotice) => ({
-  folder: info.cwd ? basename(info.cwd) : undefined,
-  label: peek?.name || info.program || info.title || 'Terminal',
-  path: rexNoticePath(session, block),
-  tag: `rex:${block}`,
-});
+const labelOf = ({ info, peek }: PaneNotice) =>
+  peek?.name || info.program || info.title || 'Terminal';
+
+const paneNotice = (pane: PaneNotice, happened: string, body: string) => {
+  const { session, block, info } = pane;
+  const title = `${labelOf(pane)} ${happened}`;
+
+  return {
+    title: clip(info.cwd ? `${title} · ${basename(info.cwd)}` : title, 120),
+    body: clip(body, 300),
+    path: rexNoticePath(session, block),
+    tag: `rex:${block}`,
+  };
+};
 
 const approvalBody = ({ approval, tools }: TerminalChatPrompt) => {
   if (approval) return [approval.name, approval.detail].filter(Boolean).join('\n');
@@ -135,17 +125,12 @@ const approvalBody = ({ approval, tools }: TerminalChatPrompt) => {
 const buildRexBlockedNotice = (pane: BlockedNotice): PushNotice => {
   const { info, peek } = pane;
   const promptId = peek?.parsed ? peek.promptId : undefined;
-  const { folder: directory, label, path, tag } = paneNames(pane);
 
   if (peek?.question) {
     const category = questionCategory(peek.question);
-    const title = directory ? `${label} has a question · ${directory}` : `${label} has a question`;
 
     return {
-      title: clip(title, 120),
-      body: clip(questionBody(peek.question), 300),
-      path,
-      tag,
+      ...paneNotice(pane, 'has a question', questionBody(peek.question)),
       ...(category && promptId ? { category, promptId } : {}),
     };
   }
@@ -153,32 +138,20 @@ const buildRexBlockedNotice = (pane: BlockedNotice): PushNotice => {
   const approval = peek && approvalBody(peek);
 
   if (approval) {
-    const title = directory ? `${label} needs approval · ${directory}` : `${label} needs approval`;
-
     return {
-      title: clip(title, 120),
-      body: clip(approval, 300),
-      path,
-      tag,
+      ...paneNotice(pane, 'needs approval', approval),
       ...(promptId && peek.allow ? { category: 'VISOR_REX_APPROVAL', promptId } : {}),
     };
   }
 
   const waiting = info.kind ? WAITING[info.kind] : 'needs input';
-  const title = directory ? `${label} ${waiting} · ${directory}` : `${label} ${waiting}`;
-  const detail = detailOf(info, label, 'Waiting for approval or input in Rex');
+  const detail = detailOf(info, labelOf(pane), 'Waiting for approval or input in Rex');
 
-  return { title: clip(title, 120), body: clip(detail, 300), path, tag };
+  return paneNotice(pane, waiting, detail);
 };
 
-const buildRexDoneNotice = (pane: PaneNotice): PushNotice => {
-  const { folder: directory, label, path, tag } = paneNames(pane);
-  const title = directory ? `${label} is done · ${directory}` : `${label} is done`;
-
-  const detail = detailOf(pane.info, label, 'Finished and waiting in Rex');
-
-  return { title: clip(title, 120), body: clip(detail, 300), path, tag };
-};
+const buildRexDoneNotice = (pane: PaneNotice): PushNotice =>
+  paneNotice(pane, 'is done', detailOf(pane.info, labelOf(pane), 'Finished and waiting in Rex'));
 
 type RexNotifierOptions = {
   rex: Pick<RexBridge, 'hasSocket' | 'watchSocket' | 'sessions' | 'watch' | 'paneInfo' | 'screen'>;

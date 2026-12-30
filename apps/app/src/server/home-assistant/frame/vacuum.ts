@@ -80,17 +80,15 @@ const routines = (rows: RegistryEntity[], home: VacuumHome) =>
     })
     .slice(0, LIMITS.routines);
 
-const optionsOf = (entity: LiveEntity) =>
-  Array.isArray(entity.attributes.options)
-    ? entity.attributes.options.filter((item): item is string => typeof item === 'string')
-    : [];
+const stringsIn = (value: unknown) =>
+  Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
 
 const choices = (rows: RegistryEntity[], home: VacuumHome) =>
   rows
     .filter((row) => domainOf(row.id) === 'select')
     .flatMap(({ id }) => {
       const entity = home.entities().get(id);
-      const options = entity ? optionsOf(entity).slice(0, LIMITS.options) : [];
+      const options = entity ? stringsIn(entity.attributes.options).slice(0, LIMITS.options) : [];
 
       if (!entity || options.length < 2) return [];
 
@@ -122,28 +120,19 @@ const areaMappingEntries = (vacuumId: string, registry: Registry) => {
   const options = z.parse(VacuumOptionsSchema, registry.entities.get(vacuumId)?.options);
 
   return Object.entries(options.vacuum.area_mapping).map(
-    ([area, segments]) =>
-      [area, segments.filter((each): each is string => typeof each === 'string')] as const,
+    ([area, segments]) => [area, stringsIn(segments)] as const,
   );
 };
 
-const areaMapping = (vacuumId: string, registry: Registry) =>
-  areaMappingEntries(vacuumId, registry).map(([area]) => area);
-
 const rooms = (vacuumId: string, home: VacuumHome) =>
-  areaMapping(vacuumId, home.registry())
-    .flatMap((id) => {
+  areaMappingEntries(vacuumId, home.registry())
+    .flatMap(([id]) => {
       const name = home.areas().get(id);
 
       return name ? [{ id, name }] : [];
     })
     .sort((a, b) => a.name.localeCompare(b.name))
     .slice(0, LIMITS.rooms);
-
-const speeds = (attributes: Record<string, unknown>) =>
-  Array.isArray(attributes.fan_speed_list)
-    ? attributes.fan_speed_list.filter((item): item is string => typeof item === 'string')
-    : undefined;
 
 export const vacuumFields = (
   vacuumId: string,
@@ -165,7 +154,7 @@ export const vacuumFields = (
     battery: battery(entity, rows, home),
     mapVersion: map ? home.entities().get(map)?.state.slice(0, 80) : undefined,
     fanSpeed: typeof fanSpeed === 'string' && fanSpeed ? fanSpeed : undefined,
-    fanSpeeds: speeds(entity.attributes)?.slice(0, LIMITS.options),
+    fanSpeeds: stringsIn(entity.attributes.fan_speed_list).slice(0, LIMITS.options),
     ...found,
   };
 

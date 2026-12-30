@@ -12,10 +12,12 @@ export type SharingOptions = {
   privateKeyFile?: string;
 };
 
-export type SharingStatus = {
-  state: (typeof SHARING_STATES)[number];
-  url?: string;
-};
+export const SharingStatusSchema = z.object({
+  state: z.enum(SHARING_STATES),
+  url: z.string().optional(),
+});
+
+export type SharingStatus = z.infer<typeof SharingStatusSchema>;
 
 const FilePathSchema = z
   .string()
@@ -48,39 +50,4 @@ export const parseSharingOverrides = (value: unknown): Partial<SharingOptions> =
   if (!parsed.success) throw new Error('Invalid LAN sharing options.');
 
   return parsed.data;
-};
-
-const SharingStatusSchema = z.strictObject({
-  state: z.enum(SHARING_STATES),
-  url: z.string().max(128).optional(),
-});
-
-export const parseSharingStatus = (value: unknown): SharingStatus => {
-  const parsed = SharingStatusSchema.safeParse(value);
-
-  if (!parsed.success) {
-    throw new Error('Invalid LAN sharing status.');
-  }
-
-  const { state, url: address } = parsed.data;
-
-  if (state === 'off' && address === undefined) return { state };
-
-  if (state === 'off' || address === undefined) {
-    throw new Error('Invalid LAN sharing status.');
-  }
-
-  const url = new URL(address);
-
-  if (
-    url.origin !== address ||
-    url.protocol !== 'https:' ||
-    !LOCAL_HOSTNAME.test(url.hostname) ||
-    url.username ||
-    url.password
-  ) {
-    throw new Error('Invalid LAN sharing URL.');
-  }
-
-  return { state, url: address };
 };

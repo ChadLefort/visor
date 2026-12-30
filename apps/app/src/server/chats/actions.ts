@@ -16,7 +16,7 @@ import type { HandOffs } from '~/server/chats/hand-offs';
 import { linkedContext, normalizedLinks } from '~/server/chats/links';
 import { withDirectoryFileContext } from '~/server/code/message-context';
 import type { ContextFileReader } from '~/server/code/message-context';
-import type { PlanningActions } from '~/server/planning/actions';
+import type { PlanningLinker } from '~/server/planning/actions';
 import { isRepository, PROJECT_ERROR } from '~/server/repositories/repositories';
 import { listWorktrees } from '~/server/repositories/worktrees';
 import { expandSkillCommand } from '~/server/skills/catalog';
@@ -49,7 +49,7 @@ type ChatActionOptions = {
   readFile?: ContextFileReader;
   handOffs?: Pick<HandOffs, 'handOff'>;
   mentionInstances?: () => readonly MentionInstance[];
-  linkAdmittedChat: PlanningActions['linkAdmittedChat'];
+  linkAdmittedChat: PlanningLinker;
   councilMention?: (
     text: string,
     scope: { workspace?: string; sourceProject?: string },

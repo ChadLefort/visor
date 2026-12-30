@@ -46,7 +46,7 @@ export const alertMessage = (notice: PushNotice, conversation?: Ticket): Alert =
       title: notice.title,
       body: notice.body,
       threadId: conversation?.key ?? notice.tag,
-      ...(category ? { category } : {}),
+      category,
       ...(conversation ? { key: conversation.key } : {}),
       ...(conversation && category === 'VISOR_APPROVAL' ? { stage: conversation.stage } : {}),
       path: notice.path,

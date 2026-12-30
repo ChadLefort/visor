@@ -21,7 +21,7 @@ import type { LinkService } from '~/server/link/service';
 import type { ApplicationModelState } from '~/server/models/application-models';
 import { chosenAgentSettings } from '~/server/models/ticket-agent-settings';
 import type { UnattendedAgent } from '~/server/models/unattended-model';
-import { createPlanningActions } from '~/server/planning/actions';
+import { planningLinker } from '~/server/planning/actions';
 import { createPlanningContext } from '~/server/planning/context';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import type { Scripts } from '~/server/scripts/scripts';
@@ -100,7 +100,7 @@ export const createScheduledChats = (
   const { late } = dependencies;
   const planning = createPlanningContext({ harness: late.harness, root: late.root, context });
 
-  const planningActions = createPlanningActions({
+  const linkAdmittedChat = planningLinker({
     harness: late.harness,
     root: late.root,
     owner: dependencies.owner,
@@ -125,7 +125,7 @@ export const createScheduledChats = (
     profileAgents: dependencies.profileAgents,
     projects,
     owner: dependencies.owner,
-    linkAdmittedChat: planningActions.linkAdmittedChat,
+    linkAdmittedChat,
     mentionInstances: () => mentionInstances(late.link().view()),
   });
 
@@ -161,5 +161,5 @@ export const createScheduledChats = (
     context,
   });
 
-  return { ...cronChats, cronTask, startChat, crons, planning, planningActions };
+  return { ...cronChats, cronTask, startChat, crons, planning, linkAdmittedChat };
 };

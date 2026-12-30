@@ -1,3 +1,4 @@
+import { tryParse } from '@visor/shared/try-parse';
 import * as z from 'zod/mini';
 
 import type { TERMINAL } from './protocol';
@@ -52,14 +53,6 @@ export const callTerminal = <T>(
   args: object,
   schema: z.ZodMiniType<T>,
 ) => control.call(method, { session_id: session, block_id: block, args }, schema);
-
-const parsed = (data: unknown): unknown => {
-  try {
-    return JSON.parse(String(data));
-  } catch {
-    return undefined;
-  }
-};
 
 const settle = (pending: Map<string, Pending>, message: z.infer<typeof MessageSchema>) => {
   const waiting = message.id === undefined ? undefined : pending.get(message.id);
@@ -137,7 +130,9 @@ const connect = (socket: string) =>
     ws.addEventListener('message', (event) => {
       if (String(event.data).length > MAX_MESSAGE_CHARACTERS) return ws.close();
 
-      const message = MessageSchema.safeParse(parsed(event.data));
+      const message = MessageSchema.safeParse(
+        tryParse((): unknown => JSON.parse(String(event.data))),
+      );
 
       if (!message.success) return;
 

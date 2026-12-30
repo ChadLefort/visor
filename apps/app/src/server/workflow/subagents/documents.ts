@@ -119,6 +119,10 @@ const addCounters = (total: Counters, usage: Readonly<Counters>) => {
     total.cacheWrite1h = (total.cacheWrite1h ?? 0) + usage.cacheWrite1h;
   }
 
+  if (usage.imageOutput !== undefined) {
+    total.imageOutput = (total.imageOutput ?? 0) + usage.imageOutput;
+  }
+
   if (usage.reasoning !== undefined) total.reasoning = (total.reasoning ?? 0) + usage.reasoning;
 
   total.cost.input += usage.cost.input;

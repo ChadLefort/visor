@@ -937,7 +937,7 @@ const openConnectors = (
     replyTask: services.discordReplyTask,
     readTurn: services.readChatTurn,
     speech: services.speech,
-    linkAdmittedChat: services.planningActions.linkAdmittedChat,
+    linkAdmittedChat: services.linkAdmittedChat,
     agent: services.unattendedAgent,
   });
 
@@ -1564,7 +1564,7 @@ const vmVisorsOf = ({ core, projects, usage, changed, vmsChanged }: VmVisorsOpti
     },
     uploads: core.uploads,
     linkPlanning: async (source, key, owner) => {
-      const link = core.planningActions.linkAdmittedChat(source, owner);
+      const link = core.linkAdmittedChat(source, owner);
 
       await core.root.commit((tx) => link(tx, key), context);
     },
@@ -2035,7 +2035,7 @@ const createApplicationActions = (
 
   const startChat = createChatStarter({
     ...chatOptions,
-    linkAdmittedChat: core.planningActions.linkAdmittedChat,
+    linkAdmittedChat: core.linkAdmittedChat,
   });
 
   return {
@@ -2068,7 +2068,7 @@ const createApplicationActions = (
         peers: todoPeers(core, parts),
       }),
     },
-    planning: { ...core.planningActions, readPlanning: core.planning.read },
+    planning: { readPlanning: core.planning.read },
     projects,
     folders: { rules: directoryRules },
     chats: {

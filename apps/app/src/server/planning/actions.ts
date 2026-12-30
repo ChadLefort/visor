@@ -1,6 +1,4 @@
 import type { Tx } from '@earendil-works/pi-durable';
-import { parseRequest } from '@visor/shared/responses';
-import { PlanningSourceSchema } from '@visor/shared/todos/planning';
 import type { PlanningSource } from '@visor/shared/todos/planning';
 
 import { ownerOf } from '~/server/auth/owner';
@@ -9,28 +7,19 @@ import { linkEventConversation } from '~/server/calendar/actions';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import { linkTodoConversation } from '~/server/todos/actions';
 
-type PlanningActionOptions = FeatureContext & {
+type PlanningLinkOptions = FeatureContext & {
   owner?: OwnerPrincipal;
 };
 
-const linkAdmittedChat = (
-  options: PlanningActionOptions,
-  input: PlanningSource,
-  owner: OwnerPrincipal | undefined,
-) => {
-  const source = parseRequest(PlanningSourceSchema, input);
-  const principal = ownerOf(options, 'Sign in to manage linked context.', owner);
-  const root = options.root();
+export const planningLinker =
+  (options: PlanningLinkOptions) => (source: PlanningSource, owner?: OwnerPrincipal) => {
+    const principal = ownerOf(options, 'Sign in to manage linked context.', owner);
+    const root = options.root();
 
-  return (tx: Tx, key: string) =>
-    source.kind === 'todo'
-      ? linkTodoConversation(tx, root.id, source.id, principal, key)
-      : linkEventConversation(tx, root.id, source.id, principal, key);
-};
+    return (tx: Tx, key: string) =>
+      source.kind === 'todo'
+        ? linkTodoConversation(tx, root.id, source.id, principal, key)
+        : linkEventConversation(tx, root.id, source.id, principal, key);
+  };
 
-export const createPlanningActions = (options: PlanningActionOptions) => ({
-  linkAdmittedChat: (source: PlanningSource, owner?: OwnerPrincipal) =>
-    linkAdmittedChat(options, source, owner),
-});
-
-export type PlanningActions = ReturnType<typeof createPlanningActions>;
+export type PlanningLinker = ReturnType<typeof planningLinker>;

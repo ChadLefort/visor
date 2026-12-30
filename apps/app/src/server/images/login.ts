@@ -41,15 +41,11 @@ type Callback = { server: Server; code: Promise<string> };
 
 const listenForCallback = (state: string, port: number) =>
   new Promise<Callback>((resolve, reject) => {
-    let settle: (code: string) => void = () => {};
-
-    const code = new Promise<string>((done) => {
-      settle = done;
-    });
+    const code = Promise.withResolvers<string>();
 
     const server = createServer((request, response) => {
       try {
-        settle(callbackCode(new URL(request.url ?? '/', REDIRECT_URI).href, state));
+        code.resolve(callbackCode(new URL(request.url ?? '/', REDIRECT_URI).href, state));
         response
           .writeHead(200, {
             'Content-Type': 'text/plain; charset=utf-8',
@@ -66,7 +62,7 @@ const listenForCallback = (state: string, port: number) =>
     server.once('error', reject);
     server.listen(port, '127.0.0.1', () => {
       server.removeListener('error', reject);
-      resolve({ server, code });
+      resolve({ server, code: code.promise });
     });
   });
 

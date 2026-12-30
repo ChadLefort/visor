@@ -1,5 +1,3 @@
-import { spawn } from 'node:child_process';
-import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import { readdir } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { parseEnv } from 'node:util';
@@ -7,9 +5,10 @@ import { parseEnv } from 'node:util';
 import { bunExecutable } from '@visor/shared/build/bun-executable.node';
 import { SCRIPT_TIMEOUT_MINUTES } from '@visor/shared/crons/crons';
 
-import { killWithGrace, signalGroup } from '~/lib/processes/process-termination.server';
+import { capture } from '~/lib/processes/capture';
 
 const OUTPUT_LIMIT = 64_000;
+const MAX_CHARACTER_BYTES = 4;
 const TIMEOUT_MS = SCRIPT_TIMEOUT_MINUTES * 60_000;
 
 const KILL_GRACE_MS = 5000;
@@ -36,97 +35,16 @@ export type ScriptResult = {
   timedOut: boolean;
 };
 
-const collect = (limit: number) => {
-  let text = '';
-
-  return {
-    add: (chunk: string) => {
-      if (text.length < limit) text += chunk;
-    },
-    read: () =>
-      text.length > limit ? `${text.slice(0, limit)}\n…cut at ${limit} characters` : text,
-  };
-};
-
-type ScriptProcess = ChildProcessWithoutNullStreams;
+const cut = (text: string) =>
+  text.length > OUTPUT_LIMIT
+    ? `${text.slice(0, OUTPUT_LIMIT)}\n…cut at ${OUTPUT_LIMIT} characters`
+    : text;
 
 type ScriptRunOptions = {
   args?: string[];
   signal?: AbortSignal;
   env?: Record<string, string>;
   timeoutMs?: number;
-};
-
-const stopper = (
-  child: ScriptProcess,
-  exited: (exitCode: number | null) => void,
-  timers: ReturnType<typeof setTimeout>[],
-  grace: number,
-) => {
-  let stopping = false;
-
-  return () => {
-    if (stopping) return;
-
-    stopping = true;
-    timers.push(
-      killWithGrace(
-        (signal) => signalGroup(child, signal),
-        grace,
-        () => {
-          timers.push(
-            setTimeout(() => {
-              child.stdout.destroy();
-              child.stderr.destroy();
-              exited(child.exitCode);
-            }, grace),
-          );
-        },
-      ),
-    );
-  };
-};
-
-const supervise = async (
-  child: ScriptProcess,
-  { signal, timeoutMs, grace }: { signal?: AbortSignal; timeoutMs: number; grace: number },
-): Promise<ScriptResult> => {
-  const stdout = collect(OUTPUT_LIMIT);
-  const stderr = collect(OUTPUT_LIMIT);
-  const exited = Promise.withResolvers<number | null>();
-  const timers: ReturnType<typeof setTimeout>[] = [];
-  const stop = stopper(child, exited.resolve, timers, grace);
-  let timedOut = false;
-
-  timers.push(
-    setTimeout(() => {
-      timedOut = true;
-      stop();
-    }, timeoutMs),
-  );
-
-  signal?.addEventListener('abort', stop, { once: true });
-
-  if (signal?.aborted) stop();
-
-  child.stdout.setEncoding('utf8');
-  child.stderr.setEncoding('utf8');
-  child.stdout.on('data', stdout.add);
-  child.stderr.on('data', stderr.add);
-  child.on('error', (error) => {
-    stderr.add(error.message);
-    exited.resolve(null);
-  });
-  child.on('close', exited.resolve);
-
-  const exitCode = await exited.promise;
-
-  for (const timer of timers) clearTimeout(timer);
-
-  signal?.removeEventListener('abort', stop);
-  signal?.throwIfAborted();
-
-  return { exitCode, stdout: stdout.read(), stderr: stderr.read(), timedOut };
 };
 
 export const createScripts = (options: {
@@ -175,14 +93,29 @@ export const createScripts = (options: {
 
     signal?.throwIfAborted();
 
-    // Its own process group, so stopping it also stops whatever it started.
-    const child = spawn(file, [...rest, ...args], {
+    const timeout = AbortSignal.timeout(timeoutMs);
+
+    const { code, stdout, stderr } = await capture([file, ...rest, ...args], {
       cwd: directory,
       env: scriptEnv,
-      detached: true,
-    });
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+      killGrace: grace,
+      maxBuffer: OUTPUT_LIMIT * MAX_CHARACTER_BYTES,
+      dropsOverflow: true,
+    }).catch((error: unknown) => ({
+      code: null,
+      stdout: '',
+      stderr: error instanceof Error ? error.message : String(error),
+    }));
 
-    return supervise(child, { signal, timeoutMs, grace });
+    signal?.throwIfAborted();
+
+    return {
+      exitCode: code,
+      stdout: cut(stdout),
+      stderr: cut(stderr),
+      timedOut: timeout.aborted,
+    };
   };
 
   return { folder: directory, list, run };

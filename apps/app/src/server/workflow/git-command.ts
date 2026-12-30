@@ -55,8 +55,9 @@ export const gitCommand = (words: string[]) => {
   return { subcommand, args, plain, dirs, options: words.slice(1, at) };
 };
 
-// git's own commands. Any other name is an alias or a `git-*` program, which could run anything,
-// and the plumbing that pushes, like send-pack, isn't here either.
+// oxlint-disable-next-line visor/comments -- git runs an unknown name as an alias or a git-* program
+// git's own commands, plus Git LFS. Any other name is an alias or a `git-*` program, which could
+// run anything, and the plumbing that pushes, like send-pack, isn't here either.
 export const GIT_SUBCOMMANDS = new Set([
   'add',
   'am',

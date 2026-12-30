@@ -201,19 +201,15 @@ const replacing = (list: ApnsStartToken[], next: ApnsStartToken) =>
     -MAX_DEVICES,
   );
 
-export const registerActivity = async (state: PushState, input: ApnsActivity) => {
+export const registerActivity = async (
+  state: PushState,
+  list: 'activities' | 'activityStarts',
+  input: ApnsActivity,
+) => {
   await stockTakenIfPossible(state);
   await saveAndRead(state, {
     ...state.config,
-    activities: replacing(state.config.activities, phoneTokenOf(state, input)),
-  });
-};
-
-export const registerActivityStart = async (state: PushState, input: ApnsActivity) => {
-  await stockTakenIfPossible(state);
-  await saveAndRead(state, {
-    ...state.config,
-    activityStarts: replacing(state.config.activityStarts, phoneTokenOf(state, input)),
+    [list]: replacing(state.config[list], phoneTokenOf(state, input)),
   });
 };
 

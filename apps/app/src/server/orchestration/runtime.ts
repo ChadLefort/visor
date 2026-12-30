@@ -215,11 +215,11 @@ const splitActions = (dependencies: SplitDependencies, moving: MoveDependencies)
 export const createOrchestration = (options: OrchestrationOptions) => {
   const { late, modelState, readSettings, startChat, route } = options;
 
-  // The watcher only finishes a move once a run is under way, long after `moving` is set below.
   const sending = createSending();
 
   const newsOf = createRunNews(late, options.timings?.pollMs);
 
+  // The watcher only finishes a move once a run is under way, long after `moving` is set below.
   const runReportTask = createWatcher(options, newsOf, sending.has, (input, run, look) =>
     finishMove(moving, input, run, look),
   );

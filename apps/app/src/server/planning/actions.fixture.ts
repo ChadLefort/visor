@@ -12,7 +12,7 @@ import type { StoredTodo } from '~/server/todos/documents';
 import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 
-import { createPlanningActions } from './actions';
+import { planningLinker } from './actions';
 
 export const planningOwner = CALENDAR_OWNER;
 export const otherPlanningOwner = { ...planningOwner, id: 'other-owner' };
@@ -23,7 +23,7 @@ export const openPlanningFixture = async () => {
   const { harness, root } = fixture;
   const context = BACKGROUND_CONTEXT;
 
-  const planning = createPlanningActions({
+  const linkAdmittedChat = planningLinker({
     harness: () => harness,
     root: () => root,
     owner: planningOwner,
@@ -78,7 +78,7 @@ export const openPlanningFixture = async () => {
     }, context);
 
   const admitLink = (source: PlanningSource, key = chatKey(), owner?: OwnerPrincipal) => {
-    const link = planning.linkAdmittedChat(source, owner);
+    const link = linkAdmittedChat(source, owner);
 
     return root.commit(async (tx) => {
       await link(tx, key);
@@ -99,5 +99,5 @@ export const openPlanningFixture = async () => {
     return { revision: event?.revision, conversationKeys: event?.links?.conversationKeys ?? [] };
   };
 
-  return { ...fixture, planning, createTodo, createConversation, admitLink, links };
+  return { ...fixture, linkAdmittedChat, createTodo, createConversation, admitLink, links };
 };

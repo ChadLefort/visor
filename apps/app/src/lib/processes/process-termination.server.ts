@@ -9,15 +9,8 @@ export const signalGroup = (
   }
 };
 
-export const killWithGrace = (
-  kill: (signal: 'SIGTERM' | 'SIGKILL') => void,
-  grace: number,
-  afterKill?: () => void,
-) => {
+export const killWithGrace = (kill: (signal: 'SIGTERM' | 'SIGKILL') => void, grace: number) => {
   kill('SIGTERM');
 
-  return setTimeout(() => {
-    kill('SIGKILL');
-    afterKill?.();
-  }, grace);
+  return setTimeout(() => kill('SIGKILL'), grace);
 };

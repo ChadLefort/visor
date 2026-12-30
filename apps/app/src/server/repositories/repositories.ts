@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import type { FoundRepository } from '@visor/shared/projects/repositories';
 import { RequestError } from '@visor/shared/responses';
 
+import { createPromiseCache } from '~/server/cache/promises';
 import { cliBuild } from '~/server/cli/executable';
 import { managedProvider } from '~/server/workspaces/managed-cli';
 
@@ -51,31 +52,18 @@ export const createRepositoryProvider = (
     signal: AbortSignal,
   ) => Promise<Provider> = managedProvider,
 ): RepositoryProvider => {
-  let answers = { build: '', byPath: new Map<string, Promise<Provider | undefined>>() };
+  const answers = createPromiseCache<string, Provider>({ maxEntries: 200 });
 
   return async (path) => {
     const current = await cliBuild();
 
     if (!current) return undefined;
 
-    if (answers.build !== current.build) answers = { build: current.build, byPath: new Map() };
-
-    const { byPath } = answers;
-    const known = byPath.get(path);
-
-    if (known) return known;
-
-    const answer = ask(path, current.executable, AbortSignal.timeout(PROVIDER_TIMEOUT)).catch(
-      () => {
-        byPath.delete(path);
-
-        return undefined;
-      },
-    );
-
-    byPath.set(path, answer);
-
-    return answer;
+    return answers
+      .read(`${current.build}\0${path}`, () =>
+        ask(path, current.executable, AbortSignal.timeout(PROVIDER_TIMEOUT)),
+      )
+      .catch(() => undefined);
   };
 };
 

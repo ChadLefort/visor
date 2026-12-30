@@ -74,6 +74,27 @@ test('a character split across two chunks of output stays whole', async () => {
   expect({ stdout, stderr }).toEqual({ stdout: 'é\n', stderr: 'é\n' });
 });
 
+test('long output is cut without stopping the script, and a missing runner says it never started', async () => {
+  const { folder } = await scriptsDirectory();
+  const scripts = createScripts({ folder });
+
+  await writeFile(
+    join(folder, 'long.sh'),
+    'head -c 300000 /dev/zero | tr "\\0" x\nsleep 0.1\necho finished >&2\n',
+  );
+  await writeFile(join(folder, 'any.py'), '');
+
+  const long = await scripts.run('long.sh');
+
+  expect(long).toMatchObject({ exitCode: 0, stderr: 'finished\n' });
+  expect(long.stdout).toBe(`${'x'.repeat(64_000)}\n…cut at 64000 characters`);
+
+  const missing = await scripts.run('any.py', { env: { PATH: folder } });
+
+  expect(missing.exitCode).toBeNull();
+  expect(missing.stderr).toContain('python3');
+});
+
 test('a chat learns where scripts go even before there is one', async () => {
   const { root, folder: directory } = await scriptsDirectory();
 

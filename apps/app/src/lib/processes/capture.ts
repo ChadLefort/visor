@@ -10,6 +10,8 @@ export type CaptureOptions = {
   timeout?: number;
   signal?: AbortSignal;
   maxBuffer?: number;
+  dropsOverflow?: boolean;
+  killGrace?: number;
   stderr?: 'pipe' | 'ignore' | 'inherit';
   onError?: (line: string) => void;
 };
@@ -71,7 +73,10 @@ const collect = (
   };
 };
 
-const controlProcess = (child: Child, timeout?: number, signal?: AbortSignal) => {
+const controlProcess = (
+  child: Child,
+  { timeout, signal, killGrace = KILL_GRACE }: CaptureOptions,
+) => {
   const timers: ReturnType<typeof setTimeout>[] = [];
   let stopped = false;
 
@@ -79,7 +84,7 @@ const controlProcess = (child: Child, timeout?: number, signal?: AbortSignal) =>
     if (stopped) return;
 
     stopped = true;
-    timers.push(killWithGrace((signal) => signalGroup(child, signal), KILL_GRACE));
+    timers.push(killWithGrace((signal) => signalGroup(child, signal), killGrace));
   };
 
   if (timeout !== undefined) timers.push(setTimeout(stop, timeout));
@@ -118,6 +123,8 @@ export const captureBytes = async (
     timeout,
     signal,
     maxBuffer = Infinity,
+    dropsOverflow,
+    killGrace,
     onError,
   }: CaptureOptions = {},
 ) => {
@@ -130,12 +137,13 @@ export const captureBytes = async (
     stderr,
   });
 
-  const control = controlProcess(child, timeout, signal);
+  const control = controlProcess(child, { timeout, signal, killGrace });
   let overLimit = false;
 
   const over = () => {
     overLimit = true;
-    control.stop();
+
+    if (!dropsOverflow) control.stop();
   };
 
   // Both pipes drain together, so a full stderr can't stall the command while stdout is read.
@@ -208,7 +216,7 @@ export const captureRecords = async (
     stderr,
   });
 
-  const control = controlProcess(child, timeout, signal);
+  const control = controlProcess(child, { timeout, signal });
   let overLimit = false;
 
   const err = collect(child.stderr, maxBuffer, () => {

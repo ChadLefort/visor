@@ -27,7 +27,7 @@ import type { CreatedMcpClient, McpClient } from '@visor/shared/tools/agent-mcp'
 import * as z from 'zod';
 
 import type { TaggedInstanceList } from '~/server/settings/instance-list';
-import { parseSharingOptions, parseSharingStatus } from '~/server/sharing/sharing-schemas';
+import { parseSharingOptions, SharingStatusSchema } from '~/server/sharing/sharing-schemas';
 import type { SharingOptions, SharingStatus } from '~/server/sharing/sharing-schemas';
 
 import { InstancesReportSchema } from '../instances/check-report';
@@ -411,6 +411,13 @@ const appearanceOf = (value: Record<string, unknown>) => {
   return appearance;
 };
 
+const sharingOf = (value: Record<string, unknown>) =>
+  replyOf(
+    SharingStatusSchema,
+    value.sharing,
+    'Local backend returned an invalid LAN sharing status.',
+  );
+
 type ControlCall = (
   action: Exclude<ControlAction, 'verify'>,
   extra?: ControlExtra,
@@ -459,9 +466,9 @@ const backendClient = (
       await call('shutdown');
     },
     share: async (options, atLaunch = false) =>
-      parseSharingStatus((await call('share', { options, atLaunch })).sharing),
-    unshare: async () => parseSharingStatus((await call('unshare')).sharing),
-    sharingStatus: async () => parseSharingStatus((await call('sharing-status')).sharing),
+      sharingOf(await call('share', { options, atLaunch })),
+    unshare: async () => sharingOf(await call('unshare')),
+    sharingStatus: async () => sharingOf(await call('sharing-status')),
     appearance: async () => appearanceOf(await call('appearance')),
     chooseTheme: async (theme) => appearanceOf(await call('choose-theme', { theme })),
     instances: async () =>
