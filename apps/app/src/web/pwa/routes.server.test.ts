@@ -40,7 +40,7 @@ const pixels = (png: Buffer) => {
 
 const png = async (path: string) => Buffer.from(await response(path).arrayBuffer());
 
-const manifestTests = () => {
+describe('public PWA responses', () => {
   it('serves the manifest with same-origin identity, launch, scope and icons', async () => {
     const result = response('/manifest.webmanifest');
 
@@ -77,9 +77,7 @@ const manifestTests = () => {
       expect(at(0, 0)).toBe(ONE_DARK.bg);
     }
   });
-};
 
-const iconAndSplashTests = () => {
   it('serves the icons as PNGs through SSR routes, including the Apple icon and the favicon', async () => {
     for (const size of [180, 192, 512]) {
       const result = response(`/pwa/icon-${size}.png`);
@@ -151,9 +149,7 @@ const iconAndSplashTests = () => {
     expect(result.headers.get('content-type')).toBe('image/svg+xml');
     expect(await result.text()).toContain(`fill="${ONE_DARK.accent}"`);
   });
-};
 
-const headerAndOriginTests = () => {
   it('lets another instance load only the public icon, to see whether this one answers', () => {
     const headers = { 'sec-fetch-site': 'cross-site', 'sec-fetch-dest': 'image' };
     const icon = response('/pwa/icon-192.png', { headers });
@@ -206,10 +202,4 @@ const headerAndOriginTests = () => {
       expect(response('/sw.js', { headers }).status).toBe(403);
     }
   });
-};
-
-describe('public PWA responses', () => {
-  manifestTests();
-  iconAndSplashTests();
-  headerAndOriginTests();
 });

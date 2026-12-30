@@ -293,7 +293,7 @@ it('reads the servers for a known range and id, with Beszel not set up', async (
   expect((await request('/api/beszel', cookie)).status).toBe(200);
 });
 
-const ticketActionTests = () => {
+describe('ticket action API', () => {
   it('validates ticket actions before invoking the application', async () => {
     const { app, request, login } = await start();
     const approve = spyOn(app.conversations, 'approve').mockResolvedValue();
@@ -336,27 +336,6 @@ const ticketActionTests = () => {
       handOffs: [],
     });
   });
-};
-
-const jiraStartActionTests = () => {
-  it('refuses the place an older app picks for an assigned ticket’s Start', async () => {
-    const { app, request, login } = await start();
-    const cookie = await login();
-
-    spyOn(app.jira, 'readAssignedJiraTickets').mockResolvedValue([
-      { key: 'PROJ-1234', summary: 'Fixture', description: '' },
-    ]);
-
-    const createTicket = spyOn(app.jira, 'createTicket').mockRejectedValue(new Error('started'));
-
-    const response = await request('/api/jira/PROJ-1234/start', cookie, 'POST', {
-      workspaceRuntime: 'vm',
-    });
-
-    expect(response.status).toBe(400);
-    expect((await response.json()).error).toContain('Update it');
-    expect(createTicket).not.toHaveBeenCalled();
-  });
 
   it.each([
     [new ManagedError('Setup files must stay inside the repository: ../x'), 409],
@@ -375,16 +354,11 @@ const jiraStartActionTests = () => {
     expect(response.status).toBe(status);
     expect(await response.json()).toEqual({ code: error.code, error: error.message });
   });
-};
-
-describe('ticket action API', () => {
-  ticketActionTests();
-  jiraStartActionTests();
 });
 
 const settings = { provider: 'route-fixture', modelId: 'fixture', thinkingLevel: 'off' };
 
-const ticketSettingsTests = () => {
+describe('ticket model and settings API', () => {
   it('returns authoritative choices and the updated model choice without caching', async () => {
     const { request, login } = await start();
     const cookie = await login();
@@ -408,9 +382,7 @@ const ticketSettingsTests = () => {
     expect(catalog.headers.get('Cache-Control')).toBe('no-store');
     expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
   });
-};
 
-const ticketSettingsValidationTests = () => {
   it('rejects malformed, unsupported, oversized, missing-ticket, and wrong-method requests', async () => {
     const { app, request, login } = await start();
     const cookie = await login();
@@ -452,11 +424,6 @@ const ticketSettingsValidationTests = () => {
     );
     expect((await request('/api/tickets/PROJ-1234/settings', cookie)).status).toBe(404);
   });
-};
-
-describe('ticket model and settings API', () => {
-  ticketSettingsTests();
-  ticketSettingsValidationTests();
 });
 
 describe('ticket model favorites API', () => {
@@ -493,7 +460,35 @@ describe('ticket model favorites API', () => {
   });
 });
 
-const diffScopeTests = () => {
+it('reads calendar planned items from the narrower readers without loading the full dashboard', async () => {
+  const { app, request, login } = await start();
+  const cookie = await login();
+
+  const created = await request('/api/todos', cookie, 'POST', {
+    title: 'File taxes',
+    notes: '',
+    dueAt: '2030-03-10T12:00:00.000Z',
+  });
+
+  expect(created.status).toBe(201);
+
+  const dashboard = spyOn(app, 'dashboard');
+  const path = '/api/calendar/planned?start=2030-03-01&end=2030-04-01&timeZone=UTC';
+  const response = await request(path, cookie);
+
+  expect(response.status).toBe(200);
+  expect(dashboard).not.toHaveBeenCalled();
+  expect(await response.json()).toEqual([
+    expect.objectContaining({
+      kind: 'todo',
+      title: 'File taxes',
+      day: '2030-03-10',
+      at: '2030-03-10T12:00:00.000Z',
+    }),
+  ]);
+});
+
+describe('ticket diff API', () => {
   it('validates scope, defaults to working, and returns missing-workspace unavailability without a patch', async () => {
     const { app, request, login } = await start();
     const cookie = await login();
@@ -541,9 +536,7 @@ const diffScopeTests = () => {
       (await request('/api/tickets/PROJ-1234/diff?scope=working', cookie, 'POST')).status,
     ).toBe(404);
   });
-};
 
-const liveDiffTests = () => {
   it('returns the requested live ticket workspace diff through the guarded handler', async () => {
     const directory = await realpath(await mkdtemp(join(tmpdir(), 'visor-diff-api-')));
 
@@ -599,37 +592,4 @@ const liveDiffTests = () => {
       });
     }
   });
-};
-
-it('reads calendar planned items from the narrower readers without loading the full dashboard', async () => {
-  const { app, request, login } = await start();
-  const cookie = await login();
-
-  const created = await request('/api/todos', cookie, 'POST', {
-    title: 'File taxes',
-    notes: '',
-    dueAt: '2030-03-10T12:00:00.000Z',
-  });
-
-  expect(created.status).toBe(201);
-
-  const dashboard = spyOn(app, 'dashboard');
-  const path = '/api/calendar/planned?start=2030-03-01&end=2030-04-01&timeZone=UTC';
-  const response = await request(path, cookie);
-
-  expect(response.status).toBe(200);
-  expect(dashboard).not.toHaveBeenCalled();
-  expect(await response.json()).toEqual([
-    expect.objectContaining({
-      kind: 'todo',
-      title: 'File taxes',
-      day: '2030-03-10',
-      at: '2030-03-10T12:00:00.000Z',
-    }),
-  ]);
-});
-
-describe('ticket diff API', () => {
-  diffScopeTests();
-  liveDiffTests();
 });

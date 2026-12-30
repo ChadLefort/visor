@@ -385,36 +385,40 @@ const ticketId = async ({ app }: Fixture, key: string) => {
 
 const deferDashboard = async ({ app }: Fixture) => {
   const dashboard = await app.dashboard();
-  let finish: ((value: typeof dashboard) => void) | undefined;
-  let snapshotStarted: (() => void) | undefined;
-
-  const started = new Promise<void>((resolve) => {
-    snapshotStarted = resolve;
-  });
-
-  const read = new Promise<typeof dashboard>((resolve) => {
-    finish = resolve;
-  });
+  const started = Promise.withResolvers<void>();
+  const read = Promise.withResolvers<typeof dashboard>();
 
   spyOn(app.sharedDashboard, 'read').mockImplementation(() => {
-    snapshotStarted?.();
+    started.resolve();
 
-    return read;
+    return read.promise;
   });
 
-  return {
-    started,
-    finish: () => {
-      if (!finish) throw new Error('Snapshot was not requested.');
-
-      finish(dashboard);
-    },
-  };
+  return { started: started.promise, finish: () => read.resolve(dashboard) };
 };
 
 const source = { key: 'PROJ-5011', summary: 'Fresh Jira summary', description: 'Source criteria' };
 
-const assignedRefreshAndStartTests = () => {
+it.each(['host', 'vm'])(
+  'rejects the old field of an older app before intake (%s)',
+  async (workspaceRuntime) => {
+    const reader = mock(async () => [source]);
+    const { request, login } = await start({ jiraReader: reader });
+    const { cookie } = await login();
+
+    const response = await request(`/api/jira/${source.key}/start`, {
+      method: 'POST',
+      headers: { Cookie: cookie },
+      body: JSON.stringify({ workspaceRuntime }),
+    });
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toContain('Update it');
+    expect(reader).not.toHaveBeenCalled();
+  },
+);
+
+describe('manual assigned Jira HTTP actions', () => {
   it('refreshes on request with auto intake off without changing the board or starting work', async () => {
     const reader = mock(async () => [source]);
 
@@ -661,27 +665,7 @@ const assignedRefreshAndStartTests = () => {
     });
     expect((await app.dashboard()).tickets).toHaveLength(1);
   });
-};
 
-it.each(['host', 'vm'])(
-  'rejects the old field of an older app before intake (%s)',
-  async (workspaceRuntime) => {
-    const reader = mock(async () => [source]);
-    const { request, login } = await start({ jiraReader: reader });
-    const { cookie } = await login();
-
-    const response = await request(`/api/jira/${source.key}/start`, {
-      method: 'POST',
-      headers: { Cookie: cookie },
-      body: JSON.stringify({ workspaceRuntime }),
-    });
-
-    expect(response.status).toBe(400);
-    expect(reader).not.toHaveBeenCalled();
-  },
-);
-
-const assignedStartRejectionTests = () => {
   it('rejects unauthenticated, cross-origin, forged, foreign, and revoked Starts before intake', async () => {
     const reader = mock(async () => [source]);
     const { request, login, app } = await start({ jiraReader: reader });
@@ -738,11 +722,6 @@ const assignedStartRejectionTests = () => {
     reader.mockResolvedValue(Array.from({ length: 100 }, () => source));
     expect((await request('/api/jira/assigned', { headers })).status).toBe(400);
   });
-};
-
-describe('manual assigned Jira HTTP actions', () => {
-  assignedRefreshAndStartTests();
-  assignedStartRejectionTests();
 });
 
 // oxlint-disable-next-line visor/comments -- the auth guard answers unknown paths like guarded ones
@@ -801,7 +780,42 @@ const GUARDED: (readonly ['GET' | 'POST', string])[] = [
   ['GET', '/api/code/editorconfig'],
 ];
 
-const ownerAdmissionTests = () => {
+it("a skill's slash-only switch writes the skill in the Skills directory set in Settings", async () => {
+  const { request, login } = await start();
+  const root = await mkdtemp(join(tmpdir(), 'visor-skills-api-'));
+  const skill = join(root, 'docs-cli', 'SKILL.md');
+
+  cleanups.push(() => rm(root, { recursive: true, force: true }));
+  await mkdir(join(root, 'docs-cli'));
+  await writeFile(skill, '---\nname: docs-cli\ndescription: Use it.\n---\n\n# docs-cli\n');
+
+  const { cookie } = await login();
+  const headers = { Cookie: cookie };
+  const { revision, settings } = await (await request('/api/settings', { headers })).json();
+
+  await request('/api/settings', {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({ revision, settings: { ...settings, skillsRoot: root } }),
+  });
+
+  const send = (body: object) =>
+    request('/api/capabilities/skill-slash-only', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+    });
+
+  const changed = await send({ name: 'docs-cli', slashOnly: true });
+
+  expect(changed.status).toBe(200);
+  expect((await changed.json()).skills).toMatchObject([{ name: 'docs-cli', manualOnly: true }]);
+  expect(await readFile(skill, 'utf8')).toContain('disable-model-invocation: true');
+  expect((await send({ name: 'missing', slashOnly: true })).status).toBe(404);
+  expect((await send({ name: 'docs-cli' })).status).toBe(400);
+});
+
+describe('single-owner HTTP boundary', () => {
   it('admits work only after explicit owner Start with automatic execution off', async () => {
     const { request, login, app } = await start();
     const { cookie } = await login();
@@ -879,9 +893,7 @@ const ownerAdmissionTests = () => {
       expect([method, path, missing]).toEqual([method, path, false]);
     }
   });
-};
 
-const piExportTests = () => {
   it('exports a stopped conversation through authenticated routes without executing or launching Visor', async () => {
     const fixture = await start();
     const { request, login, app } = fixture;
@@ -918,9 +930,7 @@ const piExportTests = () => {
     await request('/api/auth/sign-out', { method: 'POST', headers });
     expect((await request(`${path}/${fork.id}/session.jsonl`, { headers })).status).toBe(401);
   });
-};
 
-const ownerIdentityTests = () => {
   it('authenticates before reading profile authentication metadata', async () => {
     const { request, login, auth } = await start();
     const value = { passwordConfigured: true, localTrust: 'disabled', authSource: 'password' };
@@ -963,9 +973,7 @@ const ownerIdentityTests = () => {
       expect(text).not.toContain(secret);
     }
   });
-};
 
-const cookieAndEndpointTests = () => {
   it('uses HttpOnly Strict cookies, Secure on HTTPS, and DB-backed logout without stopping a run', async () => {
     const { request, login, app } = await start({
       env: { PUBLIC_ORIGIN: 'https://dashboard.example' },
@@ -1002,9 +1010,7 @@ const cookieAndEndpointTests = () => {
       expect((await request(path, { method: 'POST', body: '{}' })).status).toBe(404);
     }
   });
-};
 
-const originTests = () => {
   it('rejects rebinding, cross-origin, opaque origin, and missing-origin mutations before auth', async () => {
     const { request, config, credentials } = await start();
 
@@ -1050,9 +1056,7 @@ const originTests = () => {
     expect(write('same-site')?.status).toBe(403);
     expect(write('none')?.status).toBe(403);
   });
-};
 
-const apiOriginTests = () => {
   it('checks Host and Origin itself, so only keyed servers write without an Origin', async () => {
     const { api, config } = await start();
 
@@ -1088,9 +1092,7 @@ const apiOriginTests = () => {
       expect((await send(LINKED_SIGN_IN_PATH, headers, 'GET')).status).toBe(403);
     }
   });
-};
 
-const loginRateLimitTests = () => {
   it('limits login attempts using only transport addresses, not spoofed proxy headers', async () => {
     const { request, credentials } = await start();
 
@@ -1117,9 +1119,7 @@ const loginRateLimitTests = () => {
     spyOn(Date, 'now').mockReturnValue(Date.now() + 60_001);
     expect((await request('/api/auth/sign-in', correct, '127.0.0.1')).status).toBe(200);
   });
-};
 
-const proxyRateLimitTests = () => {
   it("counts the LAN proxy's clients apart, and signing in clears a client's count", async () => {
     const { request, credentials } = await start();
 
@@ -1159,9 +1159,7 @@ const proxyRateLimitTests = () => {
 
     expect((await unsigned('10.0.0.99')).status).toBe(429);
   });
-};
 
-const inputAndExpiryTests = () => {
   it('bounds streamed JSON by actual bytes and rejects malformed/forged auth input without echoing secrets', async () => {
     const { request, credentials } = await start();
 
@@ -1202,9 +1200,7 @@ const inputAndExpiryTests = () => {
     expire();
     expect((await request('/api/dashboard', { headers: { Cookie: cookie } })).status).toBe(401);
   });
-};
 
-const ownerMessageTests = () => {
   it("takes a signed-in owner's message, whatever identity the client claims", async () => {
     const { request, login, app } = await start();
 
@@ -1237,9 +1233,7 @@ const ownerMessageTests = () => {
 
     expect(submission).toBeDefined();
   });
-};
 
-const settingsTests = () => {
   it('saves versioned public settings without changing active runtime scope or returning secrets', async () => {
     const { request, login, config } = await start();
     const { cookie } = await login();
@@ -1275,55 +1269,6 @@ const settingsTests = () => {
       expect(text).not.toContain(field);
     }
   });
-};
-
-it("a skill's slash-only switch writes the skill in the Skills directory set in Settings", async () => {
-  const { request, login } = await start();
-  const root = await mkdtemp(join(tmpdir(), 'visor-skills-api-'));
-  const skill = join(root, 'docs-cli', 'SKILL.md');
-
-  cleanups.push(() => rm(root, { recursive: true, force: true }));
-  await mkdir(join(root, 'docs-cli'));
-  await writeFile(skill, '---\nname: docs-cli\ndescription: Use it.\n---\n\n# docs-cli\n');
-
-  const { cookie } = await login();
-  const headers = { Cookie: cookie };
-  const { revision, settings } = await (await request('/api/settings', { headers })).json();
-
-  await request('/api/settings', {
-    method: 'PUT',
-    headers,
-    body: JSON.stringify({ revision, settings: { ...settings, skillsRoot: root } }),
-  });
-
-  const send = (body: object) =>
-    request('/api/capabilities/skill-slash-only', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(body),
-    });
-
-  const changed = await send({ name: 'docs-cli', slashOnly: true });
-
-  expect(changed.status).toBe(200);
-  expect((await changed.json()).skills).toMatchObject([{ name: 'docs-cli', manualOnly: true }]);
-  expect(await readFile(skill, 'utf8')).toContain('disable-model-invocation: true');
-  expect((await send({ name: 'missing', slashOnly: true })).status).toBe(404);
-  expect((await send({ name: 'docs-cli' })).status).toBe(400);
-});
-
-describe('single-owner HTTP boundary', () => {
-  ownerAdmissionTests();
-  piExportTests();
-  ownerIdentityTests();
-  cookieAndEndpointTests();
-  originTests();
-  apiOriginTests();
-  loginRateLimitTests();
-  proxyRateLimitTests();
-  inputAndExpiryTests();
-  ownerMessageTests();
-  settingsTests();
 });
 
 const lateJoinStream = async () => {
@@ -1387,7 +1332,97 @@ const lateJoinStream = async () => {
   expect((await reader.read()).done).toBe(true);
 };
 
-const streamAuthorizationTests = () => {
+const holdDashboard = async ({ app, auth }: Fixture) => {
+  const appearance = await app.settings.appearance.read();
+  const session = auth.session.bind(auth);
+  const checks: Promise<unknown>[] = [];
+  const reading = Promise.withResolvers<void>();
+  const held = Promise.withResolvers<void>();
+
+  spyOn(auth, 'session').mockImplementation((...args) => {
+    const check = session(...args);
+
+    checks.push(check);
+
+    return check;
+  });
+
+  const readDashboard = spyOn(app.settings.appearance, 'read').mockImplementation(async () => {
+    reading.resolve();
+    await held.promise;
+
+    return appearance;
+  });
+
+  return { readDashboard, checks, reading: reading.promise, release: held.resolve };
+};
+
+const settledTickets = async (fixture: Fixture, keys: string[]) => {
+  const { app } = fixture;
+  const ids: Awaited<ReturnType<typeof ticketId>>[] = [];
+
+  for (const key of keys) {
+    await app.jira.createTicket({ key, summary: key, description: '' });
+
+    const id = await ticketId(fixture, key);
+
+    await (await app.harness.conversation(id, BACKGROUND_CONTEXT))?.waitForIdle(BACKGROUND_CONTEXT);
+    await app.conversations.snapshot(key);
+    ids.push(id);
+  }
+
+  return ids;
+};
+
+const rebuildStream = (reader: ReturnType<typeof streamReader>) => {
+  const state: { value?: Record<string, unknown>; events: string[]; patches: string[] } = {
+    events: [],
+    patches: [],
+  };
+
+  const decoder = new TextDecoder();
+  let buffer = '';
+
+  const apply = (event: string, data: string) => {
+    state.events.push(event);
+
+    if (event === 'snapshot') state.value = JSON.parse(data).value;
+    else if (event === 'patch' && state.value) {
+      state.patches.push(data);
+      state.value = applyPatch(state.value, JSON.parse(data), 'messages');
+    }
+  };
+
+  const read = async () => {
+    for (let next = await reader.read(); !next.done; next = await reader.read()) {
+      buffer += decoder.decode(next.value, { stream: true });
+
+      const events = buffer.split('\n\n');
+
+      buffer = events.pop() ?? '';
+
+      for (const block of events) {
+        const lines = block.split('\n');
+        const event = lines.find((line) => line.startsWith('event: '))?.slice(7) ?? 'message';
+        const data = lines.find((line) => line.startsWith('data: '))?.slice(6);
+
+        if (data) apply(event, data);
+      }
+    }
+  };
+
+  return { state, done: read().catch(() => {}) };
+};
+
+const PIXEL_PNG =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+describe('session-bound event streams', () => {
+  it(
+    'supports late joining with snapshots over 1 MiB, committed updates, and abort',
+    lateJoinStream,
+  );
+
   it('closes active streams immediately on logout', async () => {
     const { request, login } = await start();
     const { cookie } = await login();
@@ -1459,38 +1494,7 @@ const streamAuthorizationTests = () => {
     await canceled.cancel();
     expect((await canceled.read()).done).toBe(true);
   });
-};
 
-const holdDashboard = async ({ app, auth }: Fixture) => {
-  const appearance = await app.settings.appearance.read();
-  const session = auth.session.bind(auth);
-  const checks: Promise<unknown>[] = [];
-  const reading = Promise.withResolvers<void>();
-  let release: (() => void) | undefined;
-
-  const held = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-
-  spyOn(auth, 'session').mockImplementation((...args) => {
-    const check = session(...args);
-
-    checks.push(check);
-
-    return check;
-  });
-
-  const readDashboard = spyOn(app.settings.appearance, 'read').mockImplementation(async () => {
-    reading.resolve();
-    await held;
-
-    return appearance;
-  });
-
-  return { readDashboard, checks, reading: reading.promise, release: () => release?.() };
-};
-
-const sharedDashboardTests = () => {
   it('shares one dashboard read between windows reading at the same commit', async () => {
     const fixture = await start();
     const { request, login } = fixture;
@@ -1519,26 +1523,7 @@ const sharedDashboardTests = () => {
     await first.cancel();
     await second.cancel();
   });
-};
 
-const settledTickets = async (fixture: Fixture, keys: string[]) => {
-  const { app } = fixture;
-  const ids: Awaited<ReturnType<typeof ticketId>>[] = [];
-
-  for (const key of keys) {
-    await app.jira.createTicket({ key, summary: key, description: '' });
-
-    const id = await ticketId(fixture, key);
-
-    await (await app.harness.conversation(id, BACKGROUND_CONTEXT))?.waitForIdle(BACKGROUND_CONTEXT);
-    await app.conversations.snapshot(key);
-    ids.push(id);
-  }
-
-  return ids;
-};
-
-const conversationStreamTests = () => {
   it("answers a missing conversation's stream with 404 without reading it", async () => {
     const { request, login, app } = await start();
     const { cookie } = await login();
@@ -1594,9 +1579,7 @@ const conversationStreamTests = () => {
     await watched.cancel();
     await other.cancel();
   });
-};
 
-const liveSnapshotTests = () => {
   it("sends a conversation's other changes as patches without its messages", async () => {
     const { request, login, app } = await start();
     const { cookie } = await login();
@@ -1638,52 +1621,7 @@ const liveSnapshotTests = () => {
 
     expect(ended).toBe(true);
   });
-};
 
-const rebuildStream = (reader: ReturnType<typeof streamReader>) => {
-  const state: { value?: Record<string, unknown>; events: string[]; patches: string[] } = {
-    events: [],
-    patches: [],
-  };
-
-  const decoder = new TextDecoder();
-  let buffer = '';
-
-  const apply = (event: string, data: string) => {
-    state.events.push(event);
-
-    if (event === 'snapshot') state.value = JSON.parse(data).value;
-    else if (event === 'patch' && state.value) {
-      state.patches.push(data);
-      state.value = applyPatch(state.value, JSON.parse(data), 'messages');
-    }
-  };
-
-  const read = async () => {
-    for (let next = await reader.read(); !next.done; next = await reader.read()) {
-      buffer += decoder.decode(next.value, { stream: true });
-
-      const events = buffer.split('\n\n');
-
-      buffer = events.pop() ?? '';
-
-      for (const block of events) {
-        const lines = block.split('\n');
-        const event = lines.find((line) => line.startsWith('event: '))?.slice(7) ?? 'message';
-        const data = lines.find((line) => line.startsWith('data: '))?.slice(6);
-
-        if (data) apply(event, data);
-      }
-    }
-  };
-
-  return { state, done: read().catch(() => {}) };
-};
-
-const PIXEL_PNG =
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
-
-const rebuiltSnapshotTests = () => {
   it("rebuilds exactly the server's snapshot from the stream's patches", async () => {
     const fixture = await start();
     const { request, login, app } = fixture;
@@ -1841,9 +1779,7 @@ const rebuiltSnapshotTests = () => {
     await reader.cancel();
     await done;
   });
-};
 
-const streamShutdownTests = () => {
   it('closes all streams on shutdown', async () => {
     const { request, login, api } = await start();
     const { cookie } = await login();
@@ -1855,19 +1791,6 @@ const streamShutdownTests = () => {
     expect((await active.read()).done).toBe(true);
     expect((await request('/api/dashboard', { headers: { Cookie: cookie } })).status).toBe(503);
   });
-};
-
-describe('session-bound event streams', () => {
-  it(
-    'supports late joining with snapshots over 1 MiB, committed updates, and abort',
-    lateJoinStream,
-  );
-  streamAuthorizationTests();
-  sharedDashboardTests();
-  conversationStreamTests();
-  liveSnapshotTests();
-  rebuiltSnapshotTests();
-  streamShutdownTests();
 });
 
 describe('linked instances over HTTP', () => {

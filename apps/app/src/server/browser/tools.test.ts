@@ -509,7 +509,83 @@ const connectionsClosed = (state: { active: number }) =>
 
 const suite = 'supervised local browser tools';
 
-const pageListTests = () => {
+const screenshot = (tools: ToolRegistration[], pageId = 'page1') =>
+  invoke(tools, 'screen', { action: 'screenshot', screen: pageId });
+
+const fakeDevices = () => {
+  const asked: unknown[] = [];
+
+  const devices = {
+    list: async () => [
+      {
+        screen: 'device:SIM-1',
+        kind: 'device' as const,
+        name: 'iPhone',
+        platform: 'ios' as const,
+        version: 'iOS 27.0',
+        booted: true,
+      },
+    ],
+    boot: async (screen: string) => `${screen}-booted`,
+    screenshot: async () => Buffer.from(PNG, 'base64'),
+    tap: async (screen: string, point: unknown) => void asked.push({ tap: screen, point }),
+    swipe: async (screen: string, from: unknown, to: unknown) =>
+      void asked.push({ swipe: screen, from, to }),
+    type: async (screen: string, text: string) => void asked.push({ type: screen, text }),
+    press: async (screen: string, button: string) => void asked.push({ press: screen, button }),
+  };
+
+  return { asked, devices: () => devices };
+};
+
+const textOf = (result: { output?: readonly { type: string; text?: string }[] }) =>
+  result.output?.flatMap((item) => (item.type === 'text' ? [item.text ?? ''] : [])).join('\n') ??
+  '';
+
+const SECRETS = { username: 'pi', password: 'vault-private-pass', code: '654321' };
+
+const fakeVault = () => {
+  const saved: NewLogin[] = [];
+
+  const vault: Vault = {
+    check: async () => ({ connected: true }),
+    logins: async () => [
+      { id: 'login-1', name: 'Forum', username: 'pi', sites: ['forum.example.com'], code: true },
+    ],
+    secret: async (_id, field) => SECRETS[field],
+    saveLogin: async (login) => {
+      saved.push(login);
+
+      return { id: 'login-2', password: 'generated-private-pass' };
+    },
+    reset: async () => {},
+  };
+
+  return { vault, saved };
+};
+
+const generalChat = () => {
+  const chrome = fakeChrome();
+  const { vault, saved } = fakeVault();
+  const owned = { list: async () => new Set(['page1']), open: async () => ({ page: 'page1' }) };
+  const tools = browserTools({ ...chrome.config, vault, owned });
+
+  chrome.state.url = 'https://forum.example.com/login';
+  chrome.state.type = 'password';
+
+  return { ...chrome, tools, saved };
+};
+
+const fillLogin = async (tools: ToolRegistration[], field: string) =>
+  invoke(tools, 'vault', {
+    action: 'fill_login',
+    screen: 'page1',
+    node: await snapshot(tools),
+    login: 'login-1',
+    field,
+  });
+
+describe(suite, () => {
   it('is disabled without a browser, and nothing it does is replayed', async () => {
     for (const config of [{}, { workspace: '/tmp/workspace' }]) {
       const tools = browserTools(config);
@@ -573,9 +649,7 @@ const pageListTests = () => {
     expect(state.clicks).toBe(2);
     await connectionsClosed(state);
   });
-};
 
-const endpointTests = () => {
   it('navigates to any web address or local file and rejects other schemes before network use', async () => {
     const { state, tools } = fakeChrome();
 
@@ -680,9 +754,7 @@ const endpointTests = () => {
     state.oversizedMetadata = true;
     await expect(invoke(tools, 'screen', { action: 'list' })).rejects.toThrow('too large');
   });
-};
 
-const mutationGuardTests = () => {
   it('guards loader changes, disconnected nodes and origin redirects including the final mutation race', async () => {
     const { state, tools } = fakeChrome();
     let node = await snapshot(tools);
@@ -743,9 +815,7 @@ const mutationGuardTests = () => {
     });
     expect(state.value).toBe('pi-agent');
   });
-};
 
-const credentialFillTests = () => {
   it('privately parses only allowlisted credential keys; output, errors and model args never contain values', async () => {
     const { state, config } = fakeChrome();
     const tools = browserTools({ ...config, workspace: await credentials() });
@@ -827,9 +897,7 @@ const credentialFillTests = () => {
     ).rejects.toThrow('moved to another address');
     expect(state.value).toBe('');
   });
-};
 
-const credentialFileTests = () => {
   it('rejects missing, symlinked, oversized credential files and disabled workspaces without exposing file data', async () => {
     const { state, config } = fakeChrome();
     const root = await credentials('ADMIN_PASSWORD="fake-private"\n');
@@ -876,9 +944,7 @@ const credentialFileTests = () => {
       }),
     ).rejects.toThrow('Local credential unavailable');
   });
-};
 
-const scopeAndRedactionTests = () => {
   it('isolates snapshot handles and credentials by dynamically resolved owner workspace', async () => {
     const { state, config } = fakeChrome();
     let workspace = await credentials('ADMIN_PASSWORD="owner-one-private"\n');
@@ -941,9 +1007,138 @@ const scopeAndRedactionTests = () => {
     expect(result).not.toContain('private-');
     expect(result).not.toContain('backslash');
   });
-};
 
-const boundsTests = () => {
+  it("fills vault logins only on the login's own sites over HTTPS, and passwords only into password fields", async () => {
+    const { state, tools } = generalChat();
+    const result = JSON.stringify(await fillLogin(tools, 'password'));
+
+    expect(state.value).toBe('vault-private-pass');
+    expect(result).not.toContain('vault-private-pass');
+
+    for (const url of [
+      'https://evil.example.net/login',
+      'http://forum.example.com/login',
+      'https://forum.example.com.evil.net/login',
+    ]) {
+      state.value = '';
+      state.url = url;
+      await expect(fillLogin(tools, 'password')).rejects.toThrow('login’s own sites');
+      expect(state.value).toBe('');
+    }
+
+    state.url = 'https://accounts.forum.example.com/login';
+    await fillLogin(tools, 'password');
+    expect(state.value).toBe('vault-private-pass');
+
+    state.value = '';
+    state.type = 'text';
+    await expect(fillLogin(tools, 'password')).rejects.toThrow('only into a password field');
+    await fillLogin(tools, 'code');
+    expect(state.value).toBe('654321');
+    state.type = 'password';
+    await expect(fillLogin(tools, 'username')).rejects.toThrow('doesn’t go into a password field');
+  });
+
+  it('keeps filled vault secrets out of later snapshots', async () => {
+    const { state, tools } = generalChat();
+
+    await fillLogin(tools, 'password');
+    state.axName = 'vault-private-pass';
+    expect(
+      JSON.stringify(await invoke(tools, 'screen', { action: 'snapshot', screen: 'page1' })),
+    ).not.toContain('vault-private-pass');
+  });
+
+  it("saves a new login for the page's own site and fills the password it made", async () => {
+    const { state, tools, saved } = generalChat();
+
+    const result = JSON.stringify(
+      await invoke(tools, 'vault', {
+        action: 'save_login',
+        screen: 'page1',
+        node: await snapshot(tools),
+        name: 'Forum',
+        username: 'pi',
+      }),
+    );
+
+    expect(saved).toEqual([{ name: 'Forum', site: 'https://forum.example.com', username: 'pi' }]);
+    expect(state.value).toBe('generated-private-pass');
+    expect(result).not.toContain('generated-private-pass');
+  });
+
+  it('fills a login only once an earlier step on the same page is done', async () => {
+    const { state, tools } = generalChat();
+    const node = await snapshot(tools);
+
+    state.slow = { method: 'Page.createIsolatedWorld', ms: 20 };
+    state.commands = [];
+
+    await Promise.all([
+      invoke(tools, 'screen', { action: 'click', node }),
+      invoke(tools, 'vault', { action: 'fill_login', node, login: 'login-1', field: 'password' }),
+    ]);
+
+    const methods = state.commands.map(({ method }) => method);
+    const starts = methods.flatMap((method, at) => (method === 'Network.enable' ? [at] : []));
+
+    expect(starts).toHaveLength(2);
+    expect(methods.lastIndexOf('Input.dispatchMouseEvent')).toBeLessThan(starts[1] ?? 0);
+  });
+
+  it('finds its own page however many other pages Chrome holds', async () => {
+    const { state, tools } = generalChat();
+
+    state.parked = 250;
+    expect(parsed(await invoke(tools, 'screen', { action: 'list' }))).toEqual([
+      { screen: 'page:page1', kind: 'page', url: state.url },
+    ]);
+  });
+
+  it('opens the whole web, still keeping passwords out of plain fills', async () => {
+    const { state, tools } = generalChat();
+
+    state.url = 'https://news.example.org/';
+    expect(parsed(await invoke(tools, 'screen', { action: 'list' }))).toEqual([
+      { screen: 'page:page1', kind: 'page', url: 'https://news.example.org/' },
+    ]);
+    await expect(
+      invoke(tools, 'screen', {
+        action: 'type',
+        screen: 'page1',
+        node: await snapshot(tools),
+        text: 'x',
+      }),
+    ).rejects.toThrow('fill_credential');
+
+    state.type = 'text';
+    state.autocomplete = 'one-time-code';
+    await invoke(tools, 'screen', {
+      action: 'type',
+      screen: 'page1',
+      node: await snapshot(tools),
+      text: '111222',
+    });
+    expect(state.value).toBe('111222');
+  });
+
+  it('lists logins without passwords, and the vault tools need a vault', async () => {
+    const { tools } = generalChat();
+
+    expect(parsed(await invoke(tools, 'vault', { action: 'logins', search: 'forum' }))).toEqual([
+      { login: 'login-1', name: 'Forum', username: 'pi', sites: ['forum.example.com'], code: true },
+    ]);
+    await expect(invoke(fakeChrome().tools, 'vault', { action: 'logins' })).rejects.toThrow(
+      'Vault logins only work',
+    );
+    await expect(invoke(tools, 'vault', { action: 'fill_login', screen: 'page1' })).rejects.toThrow(
+      'fill_login needs `login`.',
+    );
+    await expect(invoke(tools, 'vault', { action: 'logins', node: 'e1' })).rejects.toThrow(
+      "logins doesn't take `node`.",
+    );
+  });
+
   it('numbers elements for the whole document and reports only what changed', async () => {
     const { state, tools } = fakeChrome();
 
@@ -1100,9 +1295,7 @@ const boundsTests = () => {
     ).rejects.toThrow();
     expect(state.active).toBe(0);
   });
-};
 
-const cdpFailureTests = () => {
   const reasons = {
     malformed: 'Chrome connection closed.',
     oversized: /too large to snapshot.*screenshot/s,
@@ -1243,9 +1436,7 @@ const cdpFailureTests = () => {
     );
     await expect(failure).rejects.not.toThrow('private');
   });
-};
 
-const clearFailureTests = () => {
   it('says why each refused action did nothing, in its own words and none of the page’s', async () => {
     const { state, config } = fakeChrome();
     const tools = browserTools({ ...config, workspace: await credentials() });
@@ -1398,12 +1589,7 @@ const clearFailureTests = () => {
     await invoke(tools, 'screen', { action: 'type', screen: 'page1', node: field, text: 'later' });
     expect(state).toMatchObject({ clicks: 1, value: 'later' });
   });
-};
 
-const screenshot = (tools: ToolRegistration[], pageId = 'page1') =>
-  invoke(tools, 'screen', { action: 'screenshot', screen: pageId });
-
-const hiddenPageTests = () => {
   it('keeps a page nobody is looking at awake between steps, and lets it sleep after them', async () => {
     const { state, tools } = fakeChrome();
 
@@ -1432,9 +1618,7 @@ const hiddenPageTests = () => {
     await connectionsClosed(state);
     expect(wakings()).toEqual([true, false]);
   });
-};
 
-const screenshotTests = () => {
   it('shows an owned page as an image and refuses the pages a snapshot refuses', async () => {
     const { state, config, tools } = fakeChrome();
 
@@ -1513,39 +1697,7 @@ const screenshotTests = () => {
       "This chat runs sandboxed, so it can't use files.",
     );
   });
-};
 
-const fakeDevices = () => {
-  const asked: unknown[] = [];
-
-  const devices = {
-    list: async () => [
-      {
-        screen: 'device:SIM-1',
-        kind: 'device' as const,
-        name: 'iPhone',
-        platform: 'ios' as const,
-        version: 'iOS 27.0',
-        booted: true,
-      },
-    ],
-    boot: async (screen: string) => `${screen}-booted`,
-    screenshot: async () => Buffer.from(PNG, 'base64'),
-    tap: async (screen: string, point: unknown) => void asked.push({ tap: screen, point }),
-    swipe: async (screen: string, from: unknown, to: unknown) =>
-      void asked.push({ swipe: screen, from, to }),
-    type: async (screen: string, text: string) => void asked.push({ type: screen, text }),
-    press: async (screen: string, button: string) => void asked.push({ press: screen, button }),
-  };
-
-  return { asked, devices: () => devices };
-};
-
-const textOf = (result: { output?: readonly { type: string; text?: string }[] }) =>
-  result.output?.flatMap((item) => (item.type === 'text' ? [item.text ?? ''] : [])).join('\n') ??
-  '';
-
-const deviceTests = () => {
   it('lists devices beside pages, and alone when there is no browser', async () => {
     const { config } = fakeChrome();
     const { devices } = fakeDevices();
@@ -1645,204 +1797,6 @@ const deviceTests = () => {
     ).rejects.toThrow('No such device');
     expect(asked).toEqual([]);
   });
-};
-
-const SECRETS = { username: 'pi', password: 'vault-private-pass', code: '654321' };
-
-const fakeVault = () => {
-  const saved: NewLogin[] = [];
-
-  const vault: Vault = {
-    check: async () => ({ connected: true }),
-    logins: async () => [
-      { id: 'login-1', name: 'Forum', username: 'pi', sites: ['forum.example.com'], code: true },
-    ],
-    secret: async (_id, field) => SECRETS[field],
-    saveLogin: async (login) => {
-      saved.push(login);
-
-      return { id: 'login-2', password: 'generated-private-pass' };
-    },
-    reset: async () => {},
-  };
-
-  return { vault, saved };
-};
-
-const generalChat = () => {
-  const chrome = fakeChrome();
-  const { vault, saved } = fakeVault();
-  const owned = { list: async () => new Set(['page1']), open: async () => ({ page: 'page1' }) };
-  const tools = browserTools({ ...chrome.config, vault, owned });
-
-  chrome.state.url = 'https://forum.example.com/login';
-  chrome.state.type = 'password';
-
-  return { ...chrome, tools, saved };
-};
-
-const fillLogin = async (tools: ToolRegistration[], field: string) =>
-  invoke(tools, 'vault', {
-    action: 'fill_login',
-    screen: 'page1',
-    node: await snapshot(tools),
-    login: 'login-1',
-    field,
-  });
-
-const vaultFillTests = () => {
-  it("fills vault logins only on the login's own sites over HTTPS, and passwords only into password fields", async () => {
-    const { state, tools } = generalChat();
-    const result = JSON.stringify(await fillLogin(tools, 'password'));
-
-    expect(state.value).toBe('vault-private-pass');
-    expect(result).not.toContain('vault-private-pass');
-
-    for (const url of [
-      'https://evil.example.net/login',
-      'http://forum.example.com/login',
-      'https://forum.example.com.evil.net/login',
-    ]) {
-      state.value = '';
-      state.url = url;
-      await expect(fillLogin(tools, 'password')).rejects.toThrow('login’s own sites');
-      expect(state.value).toBe('');
-    }
-
-    state.url = 'https://accounts.forum.example.com/login';
-    await fillLogin(tools, 'password');
-    expect(state.value).toBe('vault-private-pass');
-
-    state.value = '';
-    state.type = 'text';
-    await expect(fillLogin(tools, 'password')).rejects.toThrow('only into a password field');
-    await fillLogin(tools, 'code');
-    expect(state.value).toBe('654321');
-    state.type = 'password';
-    await expect(fillLogin(tools, 'username')).rejects.toThrow('doesn’t go into a password field');
-  });
-
-  it('keeps filled vault secrets out of later snapshots', async () => {
-    const { state, tools } = generalChat();
-
-    await fillLogin(tools, 'password');
-    state.axName = 'vault-private-pass';
-    expect(
-      JSON.stringify(await invoke(tools, 'screen', { action: 'snapshot', screen: 'page1' })),
-    ).not.toContain('vault-private-pass');
-  });
-
-  it("saves a new login for the page's own site and fills the password it made", async () => {
-    const { state, tools, saved } = generalChat();
-
-    const result = JSON.stringify(
-      await invoke(tools, 'vault', {
-        action: 'save_login',
-        screen: 'page1',
-        node: await snapshot(tools),
-        name: 'Forum',
-        username: 'pi',
-      }),
-    );
-
-    expect(saved).toEqual([{ name: 'Forum', site: 'https://forum.example.com', username: 'pi' }]);
-    expect(state.value).toBe('generated-private-pass');
-    expect(result).not.toContain('generated-private-pass');
-  });
-};
-
-const vaultTurnTests = () => {
-  it('fills a login only once an earlier step on the same page is done', async () => {
-    const { state, tools } = generalChat();
-    const node = await snapshot(tools);
-
-    state.slow = { method: 'Page.createIsolatedWorld', ms: 20 };
-    state.commands = [];
-
-    await Promise.all([
-      invoke(tools, 'screen', { action: 'click', node }),
-      invoke(tools, 'vault', { action: 'fill_login', node, login: 'login-1', field: 'password' }),
-    ]);
-
-    const methods = state.commands.map(({ method }) => method);
-    const starts = methods.flatMap((method, at) => (method === 'Network.enable' ? [at] : []));
-
-    expect(starts).toHaveLength(2);
-    expect(methods.lastIndexOf('Input.dispatchMouseEvent')).toBeLessThan(starts[1] ?? 0);
-  });
-};
-
-const vaultAccessTests = () => {
-  it('finds its own page however many other pages Chrome holds', async () => {
-    const { state, tools } = generalChat();
-
-    state.parked = 250;
-    expect(parsed(await invoke(tools, 'screen', { action: 'list' }))).toEqual([
-      { screen: 'page:page1', kind: 'page', url: state.url },
-    ]);
-  });
-
-  it('opens the whole web, still keeping passwords out of plain fills', async () => {
-    const { state, tools } = generalChat();
-
-    state.url = 'https://news.example.org/';
-    expect(parsed(await invoke(tools, 'screen', { action: 'list' }))).toEqual([
-      { screen: 'page:page1', kind: 'page', url: 'https://news.example.org/' },
-    ]);
-    await expect(
-      invoke(tools, 'screen', {
-        action: 'type',
-        screen: 'page1',
-        node: await snapshot(tools),
-        text: 'x',
-      }),
-    ).rejects.toThrow('fill_credential');
-
-    state.type = 'text';
-    state.autocomplete = 'one-time-code';
-    await invoke(tools, 'screen', {
-      action: 'type',
-      screen: 'page1',
-      node: await snapshot(tools),
-      text: '111222',
-    });
-    expect(state.value).toBe('111222');
-  });
-
-  it('lists logins without passwords, and the vault tools need a vault', async () => {
-    const { tools } = generalChat();
-
-    expect(parsed(await invoke(tools, 'vault', { action: 'logins', search: 'forum' }))).toEqual([
-      { login: 'login-1', name: 'Forum', username: 'pi', sites: ['forum.example.com'], code: true },
-    ]);
-    await expect(invoke(fakeChrome().tools, 'vault', { action: 'logins' })).rejects.toThrow(
-      'Vault logins only work',
-    );
-    await expect(invoke(tools, 'vault', { action: 'fill_login', screen: 'page1' })).rejects.toThrow(
-      'fill_login needs `login`.',
-    );
-    await expect(invoke(tools, 'vault', { action: 'logins', node: 'e1' })).rejects.toThrow(
-      "logins doesn't take `node`.",
-    );
-  });
-};
-
-describe(suite, () => {
-  pageListTests();
-  endpointTests();
-  mutationGuardTests();
-  credentialFillTests();
-  credentialFileTests();
-  scopeAndRedactionTests();
-  vaultFillTests();
-  vaultTurnTests();
-  vaultAccessTests();
-  boundsTests();
-  cdpFailureTests();
-  clearFailureTests();
-  hiddenPageTests();
-  screenshotTests();
-  deviceTests();
 });
 
 const snapshotWithSignal = (tools: ToolRegistration[], signal: AbortSignal) =>
