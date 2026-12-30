@@ -94,10 +94,7 @@ p {
 
 .active-host {
   position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
+  inset: 0;
   overflow: hidden;
 }
 
@@ -111,10 +108,7 @@ p {
  */
 .has-dim::after {
   position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
+  inset: 0;
   z-index: 100;
   border-radius: inherit;
   background: #000;
@@ -321,10 +315,7 @@ p {
 
 .frame-grid {
   position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
+  inset: 0;
   display: grid;
   grid-template-columns: repeat(16, minmax(0, 1fr));
   grid-template-rows: repeat(10, minmax(0, 1fr));

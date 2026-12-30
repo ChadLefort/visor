@@ -1,8 +1,15 @@
 import type { Page } from '@playwright/test';
-import { DEFAULT_FRAME_LAYOUT } from '@visor/frame-shared/wire/frame';
 import type { FrameCard } from '@visor/frame-shared/wire/frame';
 
-import { expect, FRAME_SCREEN, photoShown, test } from '../testing/frame.fixture';
+import {
+  expect,
+  FRAME_SCREEN,
+  homeCalls,
+  homeLayout,
+  test,
+  tile,
+  wake,
+} from '../testing/frame.fixture';
 import { fixtureHome, fixtureSheetEntities } from '../testing/sections.fixture';
 import type { FrameServer } from '../testing/server.fixture';
 
@@ -32,10 +39,7 @@ const showHome = async (page: Page, frame: FrameServer, openFrame: () => Promise
 
   const home = fixtureHome();
 
-  frame.push('layout', {
-    ...DEFAULT_FRAME_LAYOUT,
-    tabs: [{ id: 'home', title: 'Home', areaChips: false, pages: [{ cards }] }],
-  });
+  frame.push('layout', homeLayout(cards));
   frame.push('home', {
     ...home,
     entities: [
@@ -44,15 +48,8 @@ const showHome = async (page: Page, frame: FrameServer, openFrame: () => Promise
     ],
   });
   await openFrame();
-  await photoShown(page);
-  await page.getByRole('button', { name: 'Show today' }).tap();
+  await wake(page);
 };
-
-const card = (page: Page, name: string) =>
-  page.locator('.tile').filter({ has: page.getByText(name, { exact: true }) });
-
-const homeCalls = (frame: FrameServer) =>
-  frame.calls.filter(({ path }) => path === '/home/call').map(({ body }) => body);
 
 test('a switch opens as a sheet over Home with its power, and toggles there', async ({
   page,
@@ -60,7 +57,7 @@ test('a switch opens as a sheet over Home with its power, and toggles there', as
   openFrame,
 }) => {
   await showHome(page, frame, openFrame);
-  await card(page, 'Coffee Maker').getByRole('button', { name: 'Coffee Maker settings' }).tap();
+  await tile(page, 'Coffee Maker').getByRole('button', { name: 'Coffee Maker settings' }).tap();
 
   const sheet = page.getByRole('dialog', { name: 'Coffee Maker' });
 
@@ -71,7 +68,7 @@ test('a switch opens as a sheet over Home with its power, and toggles there', as
   const box = await sheet.locator('.modal-card').boundingBox();
 
   expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(800);
-  await expect(card(page, 'Back Door')).toBeAttached();
+  await expect(tile(page, 'Back Door')).toBeAttached();
 
   await sheet.getByRole('switch', { name: 'Coffee Maker power' }).tap();
   await expect
@@ -90,19 +87,19 @@ test('a door, a person and a scene show their state, and the scene runs', async 
 }) => {
   await showHome(page, frame, openFrame);
 
-  await card(page, 'Back Door').getByRole('button', { name: 'Back Door settings' }).tap();
+  await tile(page, 'Back Door').getByRole('button', { name: 'Back Door settings' }).tap();
   await expect(page.getByRole('dialog', { name: 'Back Door' })).toContainText(
     'Outside, open for 3 m',
   );
   await page.mouse.click(40, 760);
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  await expect(card(page, 'Chell')).toContainText(/Home since 12:30\sPM/);
-  await card(page, 'Chell').getByRole('button', { name: 'Chell settings' }).tap();
+  await expect(tile(page, 'Chell')).toContainText(/Home since 12:30\sPM/);
+  await tile(page, 'Chell').getByRole('button', { name: 'Chell settings' }).tap();
   await expect(page.getByRole('dialog', { name: 'Chell' })).toContainText('76% battery');
   await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).tap();
 
-  await card(page, 'Movie Night').getByRole('button', { name: 'Movie Night settings' }).tap();
+  await tile(page, 'Movie Night').getByRole('button', { name: 'Movie Night settings' }).tap();
 
   const scene = page.getByRole('dialog', { name: 'Movie Night' });
 
@@ -126,10 +123,10 @@ test('an alarm arms at once, and disarms with its code only after asking', async
 }) => {
   await showHome(page, frame, openFrame);
 
-  await card(page, 'Home Alarm').getByRole('button', { name: 'Arm away' }).tap();
-  await expect(card(page, 'Home Alarm')).toContainText('Armed away');
+  await tile(page, 'Home Alarm').getByRole('button', { name: 'Arm away' }).tap();
+  await expect(tile(page, 'Home Alarm')).toContainText('Armed away');
 
-  await card(page, 'Home Alarm').getByRole('button', { name: 'Disarm' }).tap();
+  await tile(page, 'Home Alarm').getByRole('button', { name: 'Disarm' }).tap();
 
   const sheet = page.getByRole('dialog', { name: 'Home Alarm' });
   const disarm = sheet.getByRole('button', { name: 'Disarm' });
@@ -168,7 +165,7 @@ test('a garage door offers the move its state calls for, which asks first', asyn
   openFrame,
 }) => {
   await showHome(page, frame, openFrame);
-  await card(page, 'Garage door').getByRole('button', { name: 'Garage door settings' }).tap();
+  await tile(page, 'Garage door').getByRole('button', { name: 'Garage door settings' }).tap();
 
   const sheet = page.getByRole('dialog', { name: 'Garage door' });
 

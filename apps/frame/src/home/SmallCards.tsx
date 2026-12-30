@@ -47,6 +47,20 @@ export type SmallProps = {
   controls?: boolean;
 };
 
+export const CardGlyph = ({
+  owner,
+  name,
+  tone,
+}: {
+  owner: FrameIconName | undefined;
+  name: IconName;
+  tone?: string | false;
+}) => (
+  <span className={tone ? `tile-icon is-${tone}` : 'tile-icon'}>
+    <CardIcon owner={owner} name={name} />
+  </span>
+);
+
 export const CardHead = ({
   glyph,
   name,
@@ -193,11 +207,7 @@ export const SecureCard = ({ entity, icon, tab, onView }: SmallProps) => {
   return (
     <div className={open ? 'tile small-card is-alert' : 'tile small-card'}>
       <CardHead
-        glyph={
-          <span className={open ? 'tile-icon is-warning' : 'tile-icon'}>
-            <CardIcon owner={icon} name={kindIcon} />
-          </span>
-        }
+        glyph={<CardGlyph owner={icon} name={kindIcon} tone={open && 'warning'} />}
         name={entity.name}
         status={stateText(entity)}
         warning={open}
@@ -235,11 +245,7 @@ export const MediaCard = ({ entity, icon, tab, onView }: SmallProps) => {
   return (
     <div className={playing ? 'tile small-card is-on' : 'tile small-card'}>
       <CardHead
-        glyph={
-          <span className={playing ? 'tile-icon is-accent' : 'tile-icon'}>
-            <CardIcon owner={icon} name="speaker" />
-          </span>
-        }
+        glyph={<CardGlyph owner={icon} name="speaker" tone={playing && 'accent'} />}
         name={entity.name}
         status={stateText({ ...entity, state, mediaTitle: undefined })}
         onDetail={() => onView({ tab, detail: { kind: 'media', id: entity.id } })}
@@ -255,11 +261,7 @@ export const MediaCard = ({ entity, icon, tab, onView }: SmallProps) => {
 export const SceneCard = ({ entity, icon, tab, onView }: SmallProps) => (
   <div className="tile small-card">
     <CardHead
-      glyph={
-        <span className="tile-icon">
-          <CardIcon owner={icon} name="scene" />
-        </span>
-      }
+      glyph={<CardGlyph owner={icon} name="scene" />}
       name={entity.name}
       onDetail={sheetOpener({ entity, tab, onView })}
     />
@@ -286,11 +288,7 @@ const ReadingCard = ({
 }) => (
   <div className="tile small-card reading-card">
     <CardHead
-      glyph={
-        <span className="tile-icon">
-          <CardIcon owner={icon} name={glyph} />
-        </span>
-      }
+      glyph={<CardGlyph owner={icon} name={glyph} />}
       name={entity.name}
       status={value}
       onDetail={onDetail}
@@ -339,13 +337,11 @@ export const AlarmCard = ({
     <div className={triggered ? 'tile small-card is-alert' : 'tile small-card'}>
       <CardHead
         glyph={
-          <span
-            className={
-              triggered ? 'tile-icon is-warning' : armed ? 'tile-icon is-accent' : 'tile-icon'
-            }
-          >
-            <CardIcon owner={icon} name={armed ? 'shieldCheck' : 'shield'} />
-          </span>
+          <CardGlyph
+            owner={icon}
+            name={armed ? 'shieldCheck' : 'shield'}
+            tone={triggered ? 'warning' : armed && 'accent'}
+          />
         }
         name={entity.name}
         status={stateText(entity)}

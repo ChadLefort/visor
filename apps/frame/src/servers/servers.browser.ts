@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { DEFAULT_FRAME_LAYOUT } from '@visor/frame-shared/wire/frame';
 
-import { expect, FRAME_SCREEN, photoShown, test } from '../testing/frame.fixture';
+import { expect, FRAME_SCREEN, test, wake } from '../testing/frame.fixture';
 
 test.use(FRAME_SCREEN);
 
@@ -39,8 +39,7 @@ test('a server card opens its last hour, and back comes to the tab', async ({
 }) => {
   frame.push('layout', { ...DEFAULT_FRAME_LAYOUT, tabs: [SERVERS_TAB] });
   await openFrame();
-  await photoShown(page);
-  await page.getByRole('button', { name: 'Show today' }).tap();
+  await wake(page);
 
   await expect(page.getByRole('button', { name: /^atlas, Up 12 days$/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Core-Zero, Down' })).toHaveAttribute(
@@ -87,8 +86,7 @@ test('the server cards and their screen without Beszel say how to connect it', a
   frame.push('layout', { ...DEFAULT_FRAME_LAYOUT, tabs: [SERVERS_TAB] });
   frame.push('servers', { connected: false, systems: [], containers: [] });
   await openFrame();
-  await photoShown(page);
-  await page.getByRole('button', { name: 'Show today' }).tap();
+  await wake(page);
 
   await expect(page.getByText('Connect Beszel in Visor, Settings, Home lab.')).toHaveCount(6);
 });

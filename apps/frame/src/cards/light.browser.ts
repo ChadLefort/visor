@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { DEFAULT_FRAME_LAYOUT } from '@visor/frame-shared/wire/frame';
 
-import { expect, FRAME_SCREEN, pauseClock, photoShown, test } from '../testing/frame.fixture';
+import { expect, FRAME_SCREEN, homeCalls, pauseClock, test, wake } from '../testing/frame.fixture';
 import type { FrameServer } from '../testing/server.fixture';
 
 test.use(FRAME_SCREEN);
@@ -34,8 +34,7 @@ const openLight = async (page: Page, frame: FrameServer, openFrame: () => Promis
     ],
   });
   await openFrame();
-  await photoShown(page);
-  await page.getByRole('button', { name: 'Show today' }).tap();
+  await wake(page);
 
   const box = await page.locator('.light-track').boundingBox();
 
@@ -43,9 +42,6 @@ const openLight = async (page: Page, frame: FrameServer, openFrame: () => Promis
 
   return box;
 };
-
-const calls = (frame: FrameServer) =>
-  frame.calls.filter(({ path }) => path === '/home/call').map(({ body }) => body);
 
 test('sends a drag at most every 250 ms and once on release, on the same tab', async ({
   page,
@@ -71,14 +67,14 @@ test('sends a drag at most every 250 ms and once on release, on the same tab', a
 
   await expect(page.locator('.card-status')).toHaveText('90%');
   await expect
-    .poll(() => calls(frame).at(-1))
+    .poll(() => homeCalls(frame).at(-1))
     .toEqual({
       entity: 'light.kitchen_ceiling',
       service: 'turn_on',
       data: { brightness: 90 },
     });
-  expect(calls(frame).length).toBeGreaterThan(2);
-  expect(calls(frame).length).toBeLessThanOrEqual(Math.ceil(took / 250) + 2);
+  expect(homeCalls(frame).length).toBeGreaterThan(2);
+  expect(homeCalls(frame).length).toBeLessThanOrEqual(Math.ceil(took / 250) + 2);
   await expect(
     page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name: 'Lights' }),
   ).toHaveAttribute('aria-current', 'page');

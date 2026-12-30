@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { DEFAULT_FRAME_LAYOUT } from '@visor/frame-shared/wire/frame';
 import type { FrameToday } from '@visor/frame-shared/wire/frame';
 
-import { expect, FRAME_SCREEN, photoShown, test } from '../testing/frame.fixture';
+import { expect, FRAME_SCREEN, photoShown, test, wake } from '../testing/frame.fixture';
 import type { FrameServer } from '../testing/server.fixture';
 
 test.use(FRAME_SCREEN);
@@ -47,8 +47,7 @@ test('labels each todo by when it is due, overdue in the warning color', async (
   await page.clock.install({ time: NOW });
   pushTodos(frame, TODOS);
   await openFrame();
-  await photoShown(page);
-  await page.getByRole('button', { name: 'Show today' }).tap();
+  await wake(page);
 
   const card = page.locator('.card.todos');
   const due = card.locator('.todo-due');

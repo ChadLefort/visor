@@ -1,9 +1,9 @@
 import { momentText } from '@visor/frame-shared/devices/format';
 import type { FrameCameraChange, FrameCameraToday } from '@visor/frame-shared/wire/camera';
-import { useEffect, useState } from 'react';
 
 import { useLayout } from '../data/layout';
 import { showNotice, useFrame } from '../data/store';
+import { useRead } from '../data/useRead';
 import { DetailHeader } from '../home/DetailHeader';
 import { Switch } from '../home/LightDetail';
 import { useAreaName } from '../home/useAreaName';
@@ -20,20 +20,6 @@ import './detail.css';
 type Kind = FrameCameraToday['events'][number]['kind'];
 
 const ICONS = { ring: 'bell', motion: 'wind' } as const;
-
-const useToday = (camera: string, ring: string | undefined, motion: string | undefined) => {
-  const [today, setToday] = useState<FrameCameraToday>();
-
-  useEffect(() => {
-    const abort = new AbortController();
-
-    void fetchCameraToday(camera, abort.signal).then(setToday, () => undefined);
-
-    return () => abort.abort();
-  }, [camera, ring, motion]);
-
-  return today;
-};
 
 const useSetting = (camera: string, name: string, current: boolean) => {
   const held = useHeld(current);
@@ -88,7 +74,12 @@ export const CameraDetail = ({ camera, onBack }: { camera: string; onBack: () =>
   const area = useAreaName(info?.area);
   const now = useMinute();
   const views = useCameraViews(true);
-  const today = useToday(camera, info?.ring, info?.motion);
+
+  const { data: today } = useRead(
+    { key: camera, load: (signal) => fetchCameraToday(camera, signal) },
+    `${info?.ring}\n${info?.motion}`,
+  );
+
   const until = quietUntil(info, now);
   const [ring, setRing] = useSetting(camera, 'the doorbell', ringsOnFrame(layout, camera));
   const [quiet, setQuiet] = useSetting(camera, 'Quiet rings', until !== undefined);

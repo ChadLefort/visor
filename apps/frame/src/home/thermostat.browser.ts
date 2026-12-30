@@ -1,4 +1,4 @@
-import { expect, FRAME_SCREEN, photoShown, test } from '../testing/frame.fixture';
+import { expect, FRAME_SCREEN, test, wake } from '../testing/frame.fixture';
 import { FRAME_GLYPHS } from '../ui/glyphs';
 
 test.use(FRAME_SCREEN);
@@ -8,8 +8,7 @@ test("follows the thermostat's action and mode, with every choice whole", async 
   openFrame,
 }) => {
   await openFrame();
-  await photoShown(page);
-  await page.getByRole('button', { name: 'Show today' }).tap();
+  await wake(page);
   await page.getByRole('button', { name: 'Home' }).tap();
 
   const tile = page.locator('.tile').filter({ has: page.getByText(/^Thermostat$/) });
@@ -61,8 +60,7 @@ test("follows the thermostat's action and mode, with every choice whole", async 
 
 test('draws a desk lift as a plain cover, not a garage door', async ({ page, openFrame }) => {
   await openFrame();
-  await photoShown(page);
-  await page.getByRole('button', { name: 'Show today' }).tap();
+  await wake(page);
   await page.getByRole('button', { name: 'Home' }).tap();
 
   const icon = (name: string) =>
@@ -83,8 +81,7 @@ test("draws a cover's up, stop and down as Home Assistant does, whatever its sta
   openFrame,
 }) => {
   await openFrame();
-  await photoShown(page);
-  await page.getByRole('button', { name: 'Show today' }).tap();
+  await wake(page);
   await page.getByRole('button', { name: 'Home' }).tap();
 
   const card = (name: string) => page.locator('.small-card').filter({ hasText: name });

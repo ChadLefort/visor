@@ -1,14 +1,9 @@
 import type { Page } from '@playwright/test';
 
-import { expect, FRAME_SCREEN, photoShown, test } from '../testing/frame.fixture';
+import { expect, FRAME_SCREEN, test, wake } from '../testing/frame.fixture';
 import { FIXTURE_CHAT } from '../testing/sections.fixture';
 
 test.use(FRAME_SCREEN);
-
-const openToday = async (page: Page) => {
-  await photoShown(page);
-  await page.getByRole('button', { name: 'Show today' }).tap();
-};
 
 const targetsFit = (page: Page, scope: string) =>
   page.evaluate(
@@ -25,7 +20,7 @@ test('an event opens as a card over Today, closed by its button or a tap outside
   openFrame,
 }) => {
   await openFrame();
-  await openToday(page);
+  await wake(page);
 
   const row = page.locator('.card.events').getByRole('button', { name: /Dentist/ });
 
@@ -82,7 +77,7 @@ test('a todo opens as a card and is marked done there; its box still ticks it', 
   openFrame,
 }) => {
   await openFrame();
-  await openToday(page);
+  await wake(page);
 
   const todos = page.locator('.card.todos');
 
@@ -123,7 +118,7 @@ test('a chat on Working opens read-only, and Talk about it starts a satellite fo
   openFrame,
 }) => {
   await openFrame();
-  await openToday(page);
+  await wake(page);
 
   const working = page.locator('.card.working');
 
@@ -160,7 +155,7 @@ test("a linked instance's report shows in its place, under its name and badge", 
   openFrame,
 }) => {
   await openFrame();
-  await openToday(page);
+  await wake(page);
   await page
     .locator('.card.working')
     .getByRole('button', { name: /Porch lights at sunset/ })
@@ -197,7 +192,7 @@ test('a reply shows its markdown, and a tapped link its address on a card, going
   openFrame,
 }) => {
   await openFrame();
-  await openToday(page);
+  await wake(page);
   await page
     .locator('.card.working')
     .getByRole('button', { name: /Porch lights at sunset/ })
@@ -288,7 +283,7 @@ test("a question in Needs you opens its chat; a linked instance's opens without 
   openFrame,
 }) => {
   await openFrame();
-  await openToday(page);
+  await wake(page);
 
   const where = page.locator('.card.working .row-end', { hasText: 'Mac M3' });
 
@@ -339,7 +334,7 @@ test('a chat Visor no longer shows says so rather than its bar', async ({
     ),
   });
   await openFrame();
-  await openToday(page);
+  await wake(page);
   await page
     .locator('.card.working')
     .getByRole('button', { name: /Porch lights/ })
@@ -354,7 +349,7 @@ test('a weather card opens the full weather: now, its readings, 12 hours and the
   openFrame,
 }) => {
   await openFrame();
-  await openToday(page);
+  await wake(page);
   await page.getByRole('button', { name: 'Weather' }).tap();
   await page.getByRole('button', { name: 'Full forecast' }).nth(1).tap();
 

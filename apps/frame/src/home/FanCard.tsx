@@ -4,12 +4,11 @@ import type { CardSize } from '@visor/frame-shared/layout/cards';
 import type { FrameEntity } from '@visor/frame-shared/wire/frame';
 
 import type { View } from '../active/view';
-import { CardIcon } from '../ui/OwnerIcon';
 import { fanHasView, fanSpeedAt, fanStatus, speedsFit } from './devices';
 import { unavailable } from './entity';
 import { fanSpeeds } from './fans';
 import { Switch } from './LightDetail';
-import { CardHead } from './SmallCards';
+import { CardGlyph, CardHead } from './SmallCards';
 import { useHeld } from './useHeld';
 import { useHomeCall } from './useHomeCall';
 
@@ -73,11 +72,7 @@ export const FanCard = ({
   return (
     <div className={on ? 'tile small-card is-on' : 'tile small-card'}>
       <CardHead
-        glyph={
-          <span className={on ? 'tile-icon is-accent' : 'tile-icon'}>
-            <CardIcon owner={icon} name="fan" />
-          </span>
-        }
+        glyph={<CardGlyph owner={icon} name="fan" tone={on && 'accent'} />}
         name={entity.name}
         status={fanStatus(entity, on, speed.value)}
         onDetail={

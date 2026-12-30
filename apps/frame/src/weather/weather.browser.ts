@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { FRAME_WEATHER_COLORS } from '@visor/frame-shared/weather/colors';
 import type { FrameForecast } from '@visor/frame-shared/wire/frame';
 
-import { expect, FRAME_SCREEN, photoShown, test } from '../testing/frame.fixture';
+import { expect, FRAME_SCREEN, test, wake } from '../testing/frame.fixture';
 import { fixtureTheme, fixtureWeather } from '../testing/sections.fixture';
 
 const NOW = Date.parse('2026-11-11T15:00:00Z');
@@ -10,8 +10,7 @@ const NOW = Date.parse('2026-11-11T15:00:00Z');
 test.use({ ...FRAME_SCREEN, now: NOW });
 
 const openWeather = async (page: Page) => {
-  await photoShown(page);
-  await page.getByRole('button', { name: 'Show today' }).tap();
+  await wake(page);
   await page.getByRole('button', { name: 'Weather' }).tap();
   await expect(page.getByRole('button', { name: 'Weather' })).toHaveAttribute(
     'aria-current',

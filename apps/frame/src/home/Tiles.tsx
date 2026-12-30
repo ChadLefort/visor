@@ -11,7 +11,6 @@ import { LightBarCard } from '../cards/LightBarCard';
 import { LightSliderCard } from '../cards/LightSliderCard';
 import { SensorCard } from '../cards/SensorCard';
 import { Icon } from '../ui/Icon';
-import { CardIcon } from '../ui/OwnerIcon';
 import { climateReading } from './climate';
 import { ClimateStep } from './ClimateStep';
 import { stateText } from './entity';
@@ -19,6 +18,7 @@ import { FanCard } from './FanCard';
 import { PlayPause } from './PlayPause';
 import {
   AlarmCard,
+  CardGlyph,
   DoorCard,
   MediaCard,
   PersonCard,
@@ -55,9 +55,7 @@ const ClimateRow = ({ entity, icon, tab, onView }: TileProps) => {
   return (
     <div className={tileClass(true, 'is-on', 'is-split')}>
       <div className="tile-head">
-        <span className={`tile-icon is-${status.tone}`}>
-          <CardIcon owner={icon} name={status.icon} />
-        </span>
+        <CardGlyph owner={icon} name={status.icon} tone={status.tone} />
         <button
           type="button"
           className="tile-link"
@@ -92,9 +90,7 @@ const MediaTile = ({
       className={tileClass(size.w >= 6, playing && 'is-on', 'is-split', size.h < 3 && 'is-short')}
     >
       <div className="tile-head">
-        <span className={playing ? 'tile-icon is-accent' : 'tile-icon'}>
-          <CardIcon owner={icon} name="speaker" />
-        </span>
+        <CardGlyph owner={icon} name="speaker" tone={playing && 'accent'} />
         <div className="tile-text">
           <span className="tile-name">{entity.name}</span>
           <span className="tile-state">{stateText({ ...entity, state })}</span>

@@ -3,6 +3,7 @@ import { expect, it } from 'bun:test';
 import tokens from '@visor/design-system/tokens.json';
 import { FRAME_WEATHER_COLORS as WEATHER_COLORS } from '@visor/frame-shared/weather/colors';
 import { colorTokens, frameTokensCss } from '@visor/frame/build/tokens';
+import { contrast } from '@visor/shared/appearance/themes';
 
 import { fixtureTheme } from '../testing/sections.fixture';
 import { applyRoot } from './apply';
@@ -94,22 +95,6 @@ it("derives the frame's own tokens from a theme's ground, accent, dim, blue and 
     expect({ name, ...derivedTokens(colors) }).toMatchObject({ name, ...shows });
   }
 });
-
-const contrast = (one: string, other: string) => {
-  const luminance = (hex: string) => {
-    const [red = 0, green = 0, blue = 0] = [1, 3, 5].map((start) => {
-      const share = Number.parseInt(hex.slice(start, start + 2), 16) / 255;
-
-      return share <= 0.03928 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
-    });
-
-    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-  };
-
-  const [light, dark] = [luminance(one), luminance(other)].sort((a, b) => b - a);
-
-  return ((light ?? 0) + 0.05) / ((dark ?? 0) + 0.05);
-};
 
 it('keeps the night clock readable on black in every built-in theme', () => {
   for (const { id } of tokens.color.themes) {

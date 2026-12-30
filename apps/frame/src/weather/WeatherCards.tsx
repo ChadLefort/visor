@@ -1,6 +1,7 @@
 import { hoursShown } from '@visor/frame-shared/layout/cards';
 import type { CardSize } from '@visor/frame-shared/layout/cards';
 import type { FrameForecast } from '@visor/frame-shared/wire/frame';
+import type { ReactNode } from 'react';
 
 import { useMinute } from '../time/clock';
 import type { CardLabel, CardOpens } from '../today/TodayTab';
@@ -56,57 +57,49 @@ const Days = ({
   </section>
 );
 
-const OpenWeather = ({ opens }: { opens: CardOpens }) => (
-  <button
-    type="button"
-    className="weather-open"
-    aria-label="Full forecast"
-    onClick={() => opens.onView({ tab: opens.tab, today: { kind: 'weather', id: 'now' } })}
-  />
-);
-
-export const WeatherNow = ({ size, opens }: { size: CardSize; opens: CardOpens }) => {
+const OpensWeather = ({
+  opens,
+  children,
+}: {
+  opens: CardOpens;
+  children: (forecast: FrameForecast, minute: number) => ReactNode;
+}) => {
   const forecast = useForecast();
   const minute = useMinute();
 
-  return forecast ? (
+  if (!forecast) return <NoWeather />;
+
+  return (
     <div className="weather-opens">
-      <NowPanel forecast={forecast} minute={minute} size={size} />
-      <OpenWeather opens={opens} />
+      {children(forecast, minute)}
+      <button
+        type="button"
+        className="weather-open"
+        aria-label="Full forecast"
+        onClick={() => opens.onView({ tab: opens.tab, today: { kind: 'weather', id: 'now' } })}
+      />
     </div>
-  ) : (
-    <NoWeather />
   );
 };
+
+export const WeatherNow = ({ size, opens }: { size: CardSize; opens: CardOpens }) => (
+  <OpensWeather opens={opens}>
+    {(forecast, minute) => <NowPanel forecast={forecast} minute={minute} size={size} />}
+  </OpensWeather>
+);
 
 export const WeatherHours = ({
   size,
   opens,
   ...label
-}: CardLabel & { size: CardSize; opens: CardOpens }) => {
-  const forecast = useForecast();
-  const minute = useMinute();
+}: CardLabel & { size: CardSize; opens: CardOpens }) => (
+  <OpensWeather opens={opens}>
+    {(forecast, minute) => <Hours forecast={forecast} minute={minute} size={size} label={label} />}
+  </OpensWeather>
+);
 
-  return forecast ? (
-    <div className="weather-opens">
-      <Hours forecast={forecast} minute={minute} size={size} label={label} />
-      <OpenWeather opens={opens} />
-    </div>
-  ) : (
-    <NoWeather />
-  );
-};
-
-export const WeatherDays = ({ opens, ...label }: CardLabel & { opens: CardOpens }) => {
-  const forecast = useForecast();
-  const minute = useMinute();
-
-  return forecast ? (
-    <div className="weather-opens">
-      <Days forecast={forecast} minute={minute} label={label} />
-      <OpenWeather opens={opens} />
-    </div>
-  ) : (
-    <NoWeather />
-  );
-};
+export const WeatherDays = ({ opens, ...label }: CardLabel & { opens: CardOpens }) => (
+  <OpensWeather opens={opens}>
+    {(forecast, minute) => <Days forecast={forecast} minute={minute} label={label} />}
+  </OpensWeather>
+);

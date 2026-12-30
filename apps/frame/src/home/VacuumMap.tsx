@@ -41,12 +41,17 @@ const mapShapes = (map: FrameVacuumMap): Shapes => {
   };
 
   let seams = '';
+  const spans = new Map<string, [number, number]>();
 
   for (let y = 0; y < map.height; y++) {
     for (let x = 0; x < map.width; x++) {
       const here = room(x, y);
 
       if (!here) continue;
+
+      const [first, last] = spans.get(here) ?? [x, x];
+
+      spans.set(here, [Math.min(first, x), Math.max(last, x)]);
 
       const right = room(x + 1, y);
       const below = room(x, y + 1);
@@ -57,19 +62,7 @@ const mapShapes = (map: FrameVacuumMap): Shapes => {
     }
   }
 
-  const widths = new Map<string, number>();
-  const spans = new Map<string, [number, number]>();
-
-  cells.forEach((symbol, i) => {
-    if (!symbol || symbol === '.' || symbol === '#') return;
-
-    const x = i % map.width;
-    const [left, right] = spans.get(symbol) ?? [x, x];
-
-    spans.set(symbol, [Math.min(left, x), Math.max(right, x)]);
-  });
-
-  for (const [symbol, [left, right]] of spans) widths.set(symbol, right - left + 1);
+  const widths = new Map([...spans].map(([symbol, [first, last]]) => [symbol, last - first + 1]));
 
   return { walls, rooms, seams, widths };
 };

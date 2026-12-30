@@ -1,4 +1,6 @@
 import type { CDPSession, Page } from '@playwright/test';
+import { DEFAULT_FRAME_LAYOUT } from '@visor/frame-shared/wire/frame';
+import type { FrameCard, FrameLayout } from '@visor/frame-shared/wire/frame';
 import { appBuild } from '@visor/testing/browser/browser-builds.fixture';
 import { expect, test as base } from '@visor/testing/browser/browser.fixture';
 
@@ -71,6 +73,22 @@ export const pauseClock = async (page: Page) => {
 };
 
 export const photoShown = (page: Page) => expect(page.locator('.slide.is-front')).toHaveCount(1);
+
+export const wake = async (page: Page) => {
+  await photoShown(page);
+  await page.getByRole('button', { name: 'Show today' }).tap();
+};
+
+export const homeLayout = (cards: FrameCard[]): FrameLayout => ({
+  ...DEFAULT_FRAME_LAYOUT,
+  tabs: [{ id: 'home', title: 'Home', areaChips: false, pages: [{ cards }] }],
+});
+
+export const tile = (page: Page, name: string) =>
+  page.locator('.tile').filter({ has: page.getByText(name, { exact: true }) });
+
+export const homeCalls = (frame: FrameServer) =>
+  frame.calls.filter(({ path }) => path === '/home/call').map(({ body }) => body);
 
 export const heapAfterGc = async (page: Page) => {
   const session = await page.context().newCDPSession(page);

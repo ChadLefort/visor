@@ -13,45 +13,10 @@ import { useHomeCall } from './useHomeCall';
 
 import './devices.css';
 
+const SPEEDS_WIDTH = 360;
 const SIDE_WIDTH = 808;
 
 const DIRECTIONS = { forward: 'Forward, summer', reverse: 'Reverse, winter' } as const;
-
-const Speeds = ({
-  entity,
-  at,
-  onPick,
-}: {
-  entity: FrameEntity;
-  at: number | undefined;
-  onPick: (percent: number) => void;
-}) => {
-  const speeds = fanSpeeds(entity);
-
-  if (!speeds.length) return null;
-
-  const choices = [{ percent: 0, label: 'Off' }, ...speeds];
-  const current = at === undefined ? 0 : (speeds[at]?.percent ?? 0);
-
-  return (
-    <section aria-labelledby="fan-speed" className="detail-section">
-      <h2 id="fan-speed">Speed</h2>
-      <div className="segments is-stretch" role="group" aria-labelledby="fan-speed">
-        {choices.map(({ percent, label }) => (
-          <button
-            key={percent}
-            type="button"
-            className={percent === current ? 'segment is-on' : 'segment'}
-            aria-pressed={percent === current}
-            onClick={() => onPick(percent)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-    </section>
-  );
-};
 
 const FanSettings = ({
   entity,
@@ -153,7 +118,17 @@ export const FanDetail = ({ entity, onBack }: { entity: FrameEntity; onBack: () 
             <Icon name="fan" size={150} strokeWidth={1.4} />
             <span className="fan-level">{big}</span>
           </div>
-          <Speeds entity={entity} at={at} onPick={setSpeed} />
+          <Choices
+            id="fan-speed"
+            title="Speed"
+            width={SPEEDS_WIDTH}
+            options={['0', ...speeds.map((step) => String(step.percent))]}
+            current={String(at === undefined ? 0 : (speeds[at]?.percent ?? 0))}
+            labelOf={(option) =>
+              speeds.find((step) => String(step.percent) === option)?.label ?? 'Off'
+            }
+            onPick={(option) => setSpeed(Number(option))}
+          />
         </div>
         <FanSettings entity={entity} send={send} />
       </div>

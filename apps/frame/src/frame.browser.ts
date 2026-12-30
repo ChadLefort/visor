@@ -1,6 +1,6 @@
 import type { FrameHome } from '@visor/frame-shared/wire/frame';
 
-import { expect, FRAME_SCREEN, photoShown, test } from './testing/frame.fixture';
+import { expect, FRAME_SCREEN, photoShown, test, wake } from './testing/frame.fixture';
 import { fixtureVoice } from './testing/sections.fixture';
 
 test.use(FRAME_SCREEN);
@@ -25,9 +25,7 @@ test('wakes to Today on a tap and goes back to the photos after a minute without
 }) => {
   await page.clock.install();
   await openFrame();
-  await photoShown(page);
-
-  await page.getByRole('button', { name: 'Show today' }).tap();
+  await wake(page);
   await expect(page.getByRole('heading', { name: 'Needs you' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Today', exact: true })).toHaveAttribute(
     'aria-current',

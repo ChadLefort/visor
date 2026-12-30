@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { FRAME_OWNER_COOKIE } from '@visor/testing/frame/frame-shots';
 
-import { expect, FRAME_SCREEN, photoShown, test } from './testing/frame.fixture';
+import { expect, FRAME_SCREEN, photoShown, test, wake } from './testing/frame.fixture';
 
 test.use(FRAME_SCREEN);
 
@@ -11,8 +11,7 @@ const signIn = (page: Page, origin: string) =>
 test('shows the frame to a signed-in owner, with no pairing', async ({ page, frame }) => {
   await signIn(page, frame.origin);
   await page.goto(frame.url);
-  await photoShown(page);
-  await page.getByRole('button', { name: 'Show today' }).tap();
+  await wake(page);
   await expect(page.getByRole('heading', { name: 'Needs you' })).toBeVisible();
 });
 

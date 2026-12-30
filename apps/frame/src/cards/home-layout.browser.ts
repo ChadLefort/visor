@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { DEFAULT_FRAME_LAYOUT } from '@visor/frame-shared/wire/frame';
 import type { FrameCard } from '@visor/frame-shared/wire/frame';
 
-import { expect, FRAME_SCREEN, photoShown, test } from '../testing/frame.fixture';
+import { expect, FRAME_SCREEN, test, wake } from '../testing/frame.fixture';
 import { fixtureHome } from '../testing/sections.fixture';
 
 test.use(FRAME_SCREEN);
@@ -68,8 +68,7 @@ test('lays a full Home tab out with one header on every card and the controls 12
     }),
   });
   await openFrame();
-  await photoShown(page);
-  await page.getByRole('button', { name: 'Show today' }).tap();
+  await wake(page);
   await expect(page.locator('.grid-cell')).toHaveCount(CARDS.length);
   await expect(page.locator('.climate-dial')).toBeVisible();
 

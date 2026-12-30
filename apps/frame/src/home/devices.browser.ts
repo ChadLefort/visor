@@ -2,9 +2,16 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import type { Page } from '@playwright/test';
-import { DEFAULT_FRAME_LAYOUT } from '@visor/frame-shared/wire/frame';
 
-import { expect, FRAME_SCREEN, photoShown, test } from '../testing/frame.fixture';
+import {
+  expect,
+  FRAME_SCREEN,
+  homeCalls,
+  homeLayout,
+  test,
+  tile,
+  wake,
+} from '../testing/frame.fixture';
 import type { FrameServer } from '../testing/server.fixture';
 
 test.use(FRAME_SCREEN);
@@ -19,36 +26,23 @@ const CARDS = [
 ];
 
 const showHome = async (page: Page, frame: FrameServer, openFrame: () => Promise<void>) => {
-  frame.push('layout', {
-    ...DEFAULT_FRAME_LAYOUT,
-    tabs: [
-      {
-        id: 'home',
-        title: 'Home',
-        areaChips: false,
-        pages: [
-          {
-            cards: CARDS.map((entity, index) => ({
-              id: entity,
-              kind: 'entity',
-              entity,
-              x: (index % 3) * 5,
-              y: 1 + Math.floor(index / 3) * 2,
-              w: 5,
-              h: 2,
-            })),
-          },
-        ],
-      },
-    ],
-  });
+  frame.push(
+    'layout',
+    homeLayout(
+      CARDS.map((entity, index) => ({
+        id: entity,
+        kind: 'entity',
+        entity,
+        x: (index % 3) * 5,
+        y: 1 + Math.floor(index / 3) * 2,
+        w: 5,
+        h: 2,
+      })),
+    ),
+  );
   await openFrame();
-  await photoShown(page);
-  await page.getByRole('button', { name: 'Show today' }).tap();
+  await wake(page);
 };
-
-const card = (page: Page, name: string) =>
-  page.locator('.tile').filter({ has: page.getByText(name, { exact: true }) });
 
 const shoot = async (page: Page, name: string) => {
   const png = await page.screenshot();
@@ -61,9 +55,6 @@ const shoot = async (page: Page, name: string) => {
   await mkdir(directory, { recursive: true });
   await writeFile(join(directory, `screen-${name}.png`), png);
 };
-
-const homeCalls = (frame: FrameServer) =>
-  frame.calls.filter(({ path }) => path === '/home/call').map(({ body }) => body);
 
 test('only the covers, locks and fans that do more than their card have an arrow', async ({
   page,
@@ -82,10 +73,10 @@ test('only the covers, locks and fans that do more than their card have an arrow
     ['Bedroom fan', 1],
     ['Ceiling fan', 1],
   ] as const) {
-    await expect(card(page, name).locator('.card-more')).toHaveCount(arrow);
+    await expect(tile(page, name).locator('.card-more')).toHaveCount(arrow);
   }
 
-  const fan = card(page, 'Bedroom fan');
+  const fan = tile(page, 'Bedroom fan');
 
   await expect(fan).toContainText('Speed 2 of 4');
   await expect(fan.getByRole('group', { name: 'Speed' }).getByRole('button')).toHaveText([
@@ -107,7 +98,7 @@ test("a cover's window is its slider, with its steps and tilt", async ({
   openFrame,
 }) => {
   await showHome(page, frame, openFrame);
-  await card(page, 'Living room blinds')
+  await tile(page, 'Living room blinds')
     .getByRole('button', { name: /settings/ })
     .tap();
 
@@ -156,7 +147,7 @@ test("a cover's window is its slider, with its steps and tilt", async ({
 test('unlocking asks first, locking never does', async ({ page, frame, openFrame }) => {
   await showHome(page, frame, openFrame);
 
-  const door = card(page, 'Front door');
+  const door = tile(page, 'Front door');
   const prompt = page.getByRole('dialog', { name: 'Unlock Front door?' });
 
   await door.getByRole('button', { name: 'Unlock', exact: true }).tap();
@@ -196,7 +187,7 @@ test('a fan shows only what it reports: speeds, swing, direction and presets', a
   openFrame,
 }) => {
   await showHome(page, frame, openFrame);
-  await card(page, 'Bedroom fan')
+  await tile(page, 'Bedroom fan')
     .getByRole('button', { name: /settings/ })
     .tap();
 

@@ -7,6 +7,7 @@ import {
   photoShown,
   resourcesAfterGc,
   test,
+  wake,
 } from './testing/frame.fixture';
 import { fixtureHome, fixturePhotos } from './testing/sections.fixture';
 
@@ -207,8 +208,7 @@ test('keeps browser resources flat across write requests and modal cycles', asyn
   openFrame,
 }) => {
   await openFrame();
-  await photoShown(page);
-  await page.getByRole('button', { name: 'Show today' }).tap();
+  await wake(page);
 
   const toggle = page.locator('.card.todos input[type="checkbox"]').first();
   const chat = page.getByRole('button', { name: /Porch lights at sunset/i }).first();

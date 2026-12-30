@@ -43,12 +43,12 @@ afterEach(() => vi.useRealTimers());
 const HOUR = 3_600_000;
 const FIVE_MINUTES = 5 * 60_000;
 
-const dailyReload = (start: Date) => {
+const dailyReload = (start: Date, ready = () => Promise.resolve(true)) => {
   let now = start.getTime();
   const reloads: number[] = [];
 
   const stop = scheduleDailyReload(
-    () => Promise.resolve(true),
+    ready,
     () => reloads.push(now),
     () => now,
   );
@@ -83,30 +83,16 @@ it('reloads at the next 3 AM, a day on when it is 3 AM already', async () => {
 it('reloads at 3 AM only once Visor serves the page, trying again every five minutes', async () => {
   vi.useFakeTimers();
 
-  let now = local(22).getTime();
-  const reloads: number[] = [];
   const answers = [false, false, true];
 
-  const pass = async (ms: number) => {
-    now += ms;
-    vi.advanceTimersByTime(ms);
-    await settle();
-  };
-
-  const stop = scheduleDailyReload(
-    () => Promise.resolve(answers.shift() ?? true),
-    () => reloads.push(now),
-    () => now,
+  const { reloads, stop, pass } = dailyReload(local(22), () =>
+    Promise.resolve(answers.shift() ?? true),
   );
 
-  await settle();
-  await pass(HOUR);
-  expect(reloads).toEqual([]);
+  for (let hour = 0; hour < 5; hour++) await pass(HOUR);
 
-  now = local(3, 0, 12).getTime();
-  vi.advanceTimersByTime(HOUR);
-  await settle();
   expect(reloads).toEqual([]);
+  expect(answers).toHaveLength(2);
 
   await pass(FIVE_MINUTES);
   expect(reloads).toEqual([]);

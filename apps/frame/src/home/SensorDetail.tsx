@@ -26,7 +26,6 @@ import type { SensorRange } from './sensor';
 import { sensorThresholds } from './sensor-graph';
 import { useAreaName } from './useAreaName';
 import { useSensorRange } from './useSensorRange';
-import type { RangeRead } from './useSensorRange';
 
 import './sensor-speaker.css';
 
@@ -140,33 +139,34 @@ const Chart = ({
 };
 
 const ChartPanel = ({
-  read,
+  status,
+  points,
   range,
   unit,
   now,
   onRetry,
 }: {
-  read: RangeRead;
+  status: ReturnType<typeof useSensorRange>['status'];
+  points: readonly Point[];
   range: SensorRange;
   unit: string | undefined;
   now: number;
   onRetry: () => void;
 }) => {
-  const points = read.status === 'ready' ? (read.series?.points ?? []) : [];
   const label = SENSOR_RANGES.find(({ id }) => id === range)?.label ?? '';
 
   return (
     <section
       className="card sensor-chart"
       aria-label={`Last ${label}`}
-      aria-busy={read.status === 'loading'}
+      aria-busy={status === 'loading'}
     >
       {points.length >= 2 ? (
         <Chart points={points} range={range} unit={unit} now={now} />
       ) : (
         <div className="empty detail-section sensor-chart-note">
-          {read.status === 'loading' && FRAME_COPY.loading(label)}
-          {read.status === 'failed' && (
+          {status === 'loading' && FRAME_COPY.loading(label)}
+          {status === 'failed' && (
             <>
               <span>{FRAME_COPY.loadFailed(label)}</span>
               <button type="button" className="card-action" onClick={onRetry}>
@@ -174,7 +174,7 @@ const ChartPanel = ({
               </button>
             </>
           )}
-          {read.status === 'ready' && FRAME_COPY.noReadings}
+          {status === 'ready' && FRAME_COPY.noReadings}
         </div>
       )}
     </section>
@@ -246,12 +246,12 @@ export const SensorDetail = ({
   onOpen: (detail: { kind: DetailKind; id: string }) => void;
 }) => {
   const [range, setRange] = useState<SensorRange>('24h');
-  const { read, retry } = useSensorRange(entity.id, range);
+  const { status, series, retry } = useSensorRange(entity.id, range);
   const area = useAreaName(entity.area);
-  const unit = entity.unit ?? (read.status === 'ready' ? read.series?.unit : undefined);
+  const unit = entity.unit ?? series?.unit;
   const numeric = Number.isFinite(Number(entity.state));
   const now = useMinute();
-  const points = read.status === 'ready' ? (read.series?.points ?? []) : [];
+  const points = series?.points ?? [];
   const stats = sensorStats(points, range, new Date(now));
 
   return (
@@ -282,7 +282,14 @@ export const SensorDetail = ({
           ))}
         </div>
       </div>
-      <ChartPanel read={read} range={range} unit={unit} now={now} onRetry={retry} />
+      <ChartPanel
+        status={status}
+        points={points}
+        range={range}
+        unit={unit}
+        now={now}
+        onRetry={retry}
+      />
       <Related entity={entity} onOpen={onOpen} />
     </div>
   );

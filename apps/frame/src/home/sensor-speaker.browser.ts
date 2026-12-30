@@ -1,8 +1,7 @@
 import type { Page } from '@playwright/test';
-import { DEFAULT_FRAME_LAYOUT } from '@visor/frame-shared/wire/frame';
 import type { FrameEntity } from '@visor/frame-shared/wire/frame';
 
-import { expect, FRAME_SCREEN, photoShown, test } from '../testing/frame.fixture';
+import { expect, FRAME_SCREEN, homeCalls, homeLayout, test, wake } from '../testing/frame.fixture';
 import { fixtureHistory, fixtureHome } from '../testing/sections.fixture';
 import type { FrameServer } from '../testing/server.fixture';
 
@@ -21,42 +20,19 @@ const OFFICE: FrameEntity = {
 };
 
 const showHome = async (page: Page, frame: FrameServer, openFrame: () => Promise<void>) => {
-  frame.push('layout', {
-    ...DEFAULT_FRAME_LAYOUT,
-    tabs: [
-      {
-        id: 'home',
-        title: 'Home',
-        areaChips: false,
-        pages: [
-          {
-            cards: [
-              {
-                id: 'temp',
-                kind: 'entity',
-                entity: 'sensor.living_temperature',
-                x: 0,
-                y: 1,
-                w: 6,
-                h: 2,
-              },
-              { id: 'kitchen', kind: 'entity', entity: 'media.kitchen', x: 6, y: 1, w: 8, h: 2 },
-              { id: 'office', kind: 'entity', entity: OFFICE.id, x: 0, y: 3, w: 5, h: 2 },
-            ],
-          },
-        ],
-      },
-    ],
-  });
+  frame.push(
+    'layout',
+    homeLayout([
+      { id: 'temp', kind: 'entity', entity: 'sensor.living_temperature', x: 0, y: 1, w: 6, h: 2 },
+      { id: 'kitchen', kind: 'entity', entity: 'media.kitchen', x: 6, y: 1, w: 8, h: 2 },
+      { id: 'office', kind: 'entity', entity: OFFICE.id, x: 0, y: 3, w: 5, h: 2 },
+    ]),
+  );
   frame.push('home', { ...fixtureHome(), entities: [...fixtureHome().entities, OFFICE] });
   frame.push('history', fixtureHistory(NOW));
   await openFrame();
-  await photoShown(page);
-  await page.getByRole('button', { name: 'Show today' }).tap();
+  await wake(page);
 };
-
-const homeCalls = (frame: FrameServer) =>
-  frame.calls.filter(({ path }) => path === '/home/call').map(({ body }) => body);
 
 test("a sensor's arrow opens its reading with today's low, high and average, and longer ranges", async ({
   page,

@@ -1,15 +1,14 @@
 import type { Page } from '@playwright/test';
 import { FrameBrightnessSchema } from '@visor/frame-shared/wire/frame';
 
-import { expect, FRAME_SCREEN, photoShown, test } from '../testing/frame.fixture';
+import { expect, FRAME_SCREEN, photoShown, test, wake } from '../testing/frame.fixture';
 import type { FrameServer } from '../testing/server.fixture';
 
 test.use(FRAME_SCREEN);
 
 const openQuick = async (page: Page, openFrame: () => Promise<void>) => {
   await openFrame();
-  await photoShown(page);
-  await page.getByRole('button', { name: 'Show today' }).tap();
+  await wake(page);
   await page.getByRole('button', { name: 'Quick controls', exact: true }).tap();
 
   const sheet = page.getByRole('dialog', { name: 'Quick controls' });
@@ -158,8 +157,7 @@ test("dims a modal dialog's card as much as the page under it", async ({
 }) => {
   frame.push('brightness', { day: 50, night: 8 });
   await openFrame();
-  await photoShown(page);
-  await page.getByRole('button', { name: 'Show today' }).tap();
+  await wake(page);
   await page
     .locator('.card.events')
     .getByRole('button', { name: /Dentist/ })
@@ -365,8 +363,7 @@ test('pauses the slideshow on its photo, remembered across a reload', async ({
   expect(await front()).toBe(first);
 
   await page.reload();
-  await photoShown(page);
-  await page.getByRole('button', { name: 'Show today' }).tap();
+  await wake(page);
   await page.getByRole('button', { name: 'Quick controls', exact: true }).tap();
   await expect(sheet.getByRole('switch', { name: 'Pause slideshow' })).toHaveAttribute(
     'aria-checked',

@@ -1,9 +1,7 @@
 import { FRAME_WEATHER_COLORS as WEATHER_COLORS } from '@visor/frame-shared/weather/colors';
+import { channels, contrast, mixHex } from '@visor/shared/appearance/themes';
 
 const HEX = /^#[0-9a-f]{6}$/i;
-
-const channels = (hex: string) =>
-  [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16));
 
 export const rgba = (hex: string, alpha: number) => `rgba(${channels(hex).join(', ')}, ${alpha})`;
 
@@ -19,42 +17,17 @@ const toHex = (values: number[]) =>
 const scaled = (hex: string, share: number) =>
   toHex(channels(hex).map((value) => Math.floor(value * share)));
 
-const lightened = (hex: string, share: number) =>
-  toHex(channels(hex).map((value) => value + (255 - value) * share));
-
 const luminance = (hex: string) => {
   const [red = 0, green = 0, blue = 0] = channels(hex);
 
   return (0.2126 * red + 0.7152 * green + 0.0722 * blue) / 255;
 };
 
-const relative = (hex: string) => {
-  const [red = 0, green = 0, blue = 0] = channels(hex).map((value) => {
-    const share = value / 255;
-
-    return share <= 0.03928 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
-  });
-
-  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-};
-
-const contrast = (one: string, other: string) => {
-  const [light, dark] = [relative(one), relative(other)].sort((a, b) => b - a);
-
-  return ((light ?? 0) + 0.05) / ((dark ?? 0) + 0.05);
-};
-
-const mixed = (hex: string, toward: string, share: number) => {
-  const target = channels(toward);
-
-  return toHex(channels(hex).map((value, index) => value + ((target[index] ?? 0) - value) * share));
-};
-
-const readableOn = (hex: string, text: string, surfaces: readonly string[]) => {
+const readableOn = (hex: string, text: string, surfaces: readonly string[], ratio = 3) => {
   for (let share = 0; share < 1; share += 0.05) {
-    const color = mixed(hex, text, share);
+    const color = mixHex(hex, text, share);
 
-    if (surfaces.every((surface) => contrast(color, surface) >= 3)) return color;
+    if (surfaces.every((surface) => contrast(color, surface) >= ratio)) return color;
   }
 
   return text;
@@ -122,15 +95,7 @@ const WEATHER_TONES = {
   'wx-wind': WEATHER_COLORS.cloud,
 } as const;
 
-const readableOnBlack = (hex: string) => {
-  for (let share = 0; share < 1; share += 0.05) {
-    const color = lightened(hex, share);
-
-    if ((relative(color) + 0.05) / 0.05 >= 4.5) return color;
-  }
-
-  return '#ffffff';
-};
+const nightColor = (hex: string) => readableOn(hex, '#ffffff', ['#000000'], 4.5);
 
 export const derivedTokens = (colors: Readonly<Record<string, string | undefined>>) => {
   const derived: Record<string, string> = {
@@ -156,9 +121,9 @@ export const derivedTokens = (colors: Readonly<Record<string, string | undefined
     derived.scrim = rgba(scaled(bg, luminance(bg) > 0.5 ? 0.1 : 0.4), 0.72);
   }
 
-  if (accent) derived['night-accent'] = readableOnBlack(accent);
+  if (accent) derived['night-accent'] = nightColor(accent);
 
-  if (dim) derived['night-text'] = readableOnBlack(dim);
+  if (dim) derived['night-text'] = nightColor(dim);
 
   const text = hex('text');
   const panel = hex('panel-solid') ?? hex('panel');

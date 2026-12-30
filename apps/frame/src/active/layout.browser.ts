@@ -1,10 +1,10 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Locator } from '@playwright/test';
 import { FRAME_ICONS } from '@visor/frame-shared/icons/icons';
 import { DEFAULT_FRAME_LAYOUT } from '@visor/frame-shared/wire/frame';
 import type { FrameCard, FrameLayout } from '@visor/frame-shared/wire/frame';
 import { moveTouches } from '@visor/testing/browser/browser-touch.fixture';
 
-import { expect, FRAME_SCREEN, photoShown, test } from '../testing/frame.fixture';
+import { expect, FRAME_SCREEN, photoShown, test, wake } from '../testing/frame.fixture';
 import { fixtureLayout } from '../testing/sections.fixture';
 import type { FrameServer } from '../testing/server.fixture';
 
@@ -15,11 +15,6 @@ const layout = (frame: FrameServer, changes: Partial<FrameLayout>) =>
 
 const box = (locator: Locator) =>
   locator.evaluate((element) => element.getBoundingClientRect().toJSON());
-
-const wake = async (page: Page) => {
-  await photoShown(page);
-  await page.getByRole('button', { name: 'Show today' }).tap();
-};
 
 const fontSize = (locator: Locator) =>
   locator.evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));

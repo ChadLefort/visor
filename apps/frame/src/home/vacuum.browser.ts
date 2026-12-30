@@ -1,8 +1,15 @@
 import type { Page } from '@playwright/test';
-import { DEFAULT_FRAME_LAYOUT } from '@visor/frame-shared/wire/frame';
-import type { FrameEntity } from '@visor/frame-shared/wire/frame';
+import type { FrameCard, FrameEntity } from '@visor/frame-shared/wire/frame';
 
-import { expect, FRAME_SCREEN, photoShown, test } from '../testing/frame.fixture';
+import {
+  expect,
+  FRAME_SCREEN,
+  homeCalls,
+  homeLayout,
+  test,
+  tile,
+  wake,
+} from '../testing/frame.fixture';
 import { fixtureHome } from '../testing/sections.fixture';
 import type { FrameServer } from '../testing/server.fixture';
 
@@ -49,30 +56,24 @@ const SCOOTER: FrameEntity = {
   ],
 };
 
-const showHome = async (page: Page, frame: FrameServer, openFrame: () => Promise<void>) => {
-  frame.push('layout', {
-    ...DEFAULT_FRAME_LAYOUT,
-    tabs: [
-      {
-        id: 'home',
-        title: 'Home',
-        areaChips: false,
-        pages: [
-          { cards: [{ id: 'vac', kind: 'entity', entity: SCOOTER.id, x: 0, y: 1, w: 5, h: 2 }] },
-        ],
-      },
-    ],
-  });
-  frame.push('home', { ...fixtureHome(), entities: [SCOOTER] });
+const showHome = async (
+  page: Page,
+  frame: FrameServer,
+  openFrame: () => Promise<void>,
+  { entity, card }: { entity?: Partial<FrameEntity>; card?: Partial<FrameCard> } = {},
+) => {
+  frame.push(
+    'layout',
+    homeLayout([
+      { id: 'vac', kind: 'entity', entity: SCOOTER.id, x: 0, y: 1, w: 5, h: 2, ...card },
+    ]),
+  );
+  frame.push('home', { ...fixtureHome(), entities: [{ ...SCOOTER, ...entity }] });
   await openFrame();
-  await photoShown(page);
-  await page.getByRole('button', { name: 'Show today' }).tap();
+  await wake(page);
 
-  return page.locator('.tile').filter({ has: page.getByText('Scooter', { exact: true }) });
+  return tile(page, 'Scooter');
 };
-
-const homeCalls = (frame: FrameServer) =>
-  frame.calls.filter(({ path }) => path === '/home/call').map(({ body }) => body);
 
 test('a docked vacuum offers its routines and runs one', async ({ page, frame, openFrame }) => {
   const card = await showHome(page, frame, openFrame);
@@ -146,23 +147,7 @@ test('its map draws the home and picks the rooms whose names are tapped', async 
   frame,
   openFrame,
 }) => {
-  frame.push('layout', {
-    ...DEFAULT_FRAME_LAYOUT,
-    tabs: [
-      {
-        id: 'home',
-        title: 'Home',
-        areaChips: false,
-        pages: [
-          { cards: [{ id: 'vac', kind: 'entity', entity: SCOOTER.id, x: 0, y: 1, w: 5, h: 2 }] },
-        ],
-      },
-    ],
-  });
-  frame.push('home', { ...fixtureHome(), entities: [{ ...SCOOTER, mapVersion: 'map-1' }] });
-  await openFrame();
-  await photoShown(page);
-  await page.getByRole('button', { name: 'Show today' }).tap();
+  await showHome(page, frame, openFrame, { entity: { mapVersion: 'map-1' } });
   await page.getByRole('button', { name: 'Scooter settings' }).tap();
 
   const map = page.locator('.vacuum-map');
@@ -189,8 +174,7 @@ test('a drag on its map marks an area, and Clean this area cleans just that', as
   frame,
   openFrame,
 }) => {
-  await showHome(page, frame, openFrame);
-  frame.push('home', { ...fixtureHome(), entities: [{ ...SCOOTER, mapVersion: 'map-1' }] });
+  await showHome(page, frame, openFrame, { entity: { mapVersion: 'map-1' } });
   await page.getByRole('button', { name: 'Scooter settings' }).tap();
   await page.getByRole('button', { name: 'Draw an area' }).tap();
   await expect(page.getByText('Drag across the map to mark an area')).toBeVisible();
@@ -231,38 +215,7 @@ test('a card set to show its buttons starts, stops, docks and finds the robot', 
   frame,
   openFrame,
 }) => {
-  frame.push('layout', {
-    ...DEFAULT_FRAME_LAYOUT,
-    tabs: [
-      {
-        id: 'home',
-        title: 'Home',
-        areaChips: false,
-        pages: [
-          {
-            cards: [
-              {
-                id: 'vac',
-                kind: 'entity',
-                entity: SCOOTER.id,
-                x: 0,
-                y: 1,
-                w: 5,
-                h: 2,
-                controls: true,
-              },
-            ],
-          },
-        ],
-      },
-    ],
-  });
-  frame.push('home', { ...fixtureHome(), entities: [SCOOTER] });
-  await openFrame();
-  await photoShown(page);
-  await page.getByRole('button', { name: 'Show today' }).tap();
-
-  const card = page.locator('.tile').filter({ has: page.getByText('Scooter', { exact: true }) });
+  const card = await showHome(page, frame, openFrame, { card: { controls: true } });
 
   await expect
     .poll(() =>

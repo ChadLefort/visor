@@ -6,7 +6,7 @@ import { findSpot } from '@visor/frame-shared/layout/layout';
 import { DEFAULT_FRAME_LAYOUT, FRAME_GRID } from '@visor/frame-shared/wire/frame';
 import type { FrameCard, FrameEntity } from '@visor/frame-shared/wire/frame';
 
-import { expect, FRAME_SCREEN, photoShown, test } from '../testing/frame.fixture';
+import { expect, FRAME_SCREEN, photoShown, test, wake } from '../testing/frame.fixture';
 import { fixtureHome, fixtureSheetEntities } from '../testing/sections.fixture';
 
 test.use(FRAME_SCREEN);
@@ -430,8 +430,7 @@ test("lays every small entity card's header out as the light card's", async ({
     ],
   });
   await openFrame();
-  await photoShown(page);
-  await page.getByRole('button', { name: 'Show today' }).tap();
+  await wake(page);
   await expect(page.locator('.grid-cell')).toHaveCount(ids.length);
 
   const heads = await page.locator('.grid-cell > *').evaluateAll((cards) =>

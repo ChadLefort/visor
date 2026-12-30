@@ -48,30 +48,10 @@ class Tokens private constructor(private val colors: Map<String, Int>, val dark:
     fun scaled(color: Int, share: Double) =
       argb(0xff, floor(red(color) * share).toInt(), floor(green(color) * share).toInt(), floor(blue(color) * share).toInt())
 
-    private fun lightened(color: Int, share: Double): Int {
-      fun lift(value: Int) = (value + (255 - value) * share).roundToInt().coerceIn(0, 255)
-      return argb(0xff, lift(red(color)), lift(green(color)), lift(blue(color)))
-    }
-
     private fun luminance(color: Int) = (0.2126 * red(color) + 0.7152 * green(color) + 0.0722 * blue(color)) / 255
 
-    private fun relative(color: Int): Double {
-      fun linear(value: Int): Double {
-        val share = value / 255.0
-        return if (share <= 0.03928) share / 12.92 else ((share + 0.055) / 1.055).pow(2.4)
-      }
-      return 0.2126 * linear(red(color)) + 0.7152 * linear(green(color)) + 0.0722 * linear(blue(color))
-    }
-
-    fun readableOnBlack(color: Int): Int {
-      var share = 0.0
-      while (share < 1) {
-        val lifted = lightened(color, share)
-        if ((relative(lifted) + 0.05) / 0.05 >= 4.5) return lifted
-        share += 0.05
-      }
-      return 0xffffffff.toInt()
-    }
+    private fun relative(color: Int) =
+      0.2126 * linear(red(color)) + 0.7152 * linear(green(color)) + 0.0722 * linear(blue(color))
 
     fun contrast(a: Int, b: Int): Double {
       val (light, dark) = listOf(relative(a), relative(b)).sortedDescending()
@@ -93,6 +73,8 @@ class Tokens private constructor(private val colors: Map<String, Int>, val dark:
       return toward
     }
 
+    private fun nightColor(color: Int) = readableOn(color, 0xff000000.toInt(), 0xffffffff.toInt(), 4.5)
+
     private fun opaque(colors: Map<String, Int>, name: String) = colors[name]?.takeIf { alpha(it) == 0xff }
 
     fun derived(colors: Map<String, Int>): Map<String, Int> {
@@ -104,10 +86,8 @@ class Tokens private constructor(private val colors: Map<String, Int>, val dark:
         out["over-photo-strong"] = withAlpha(bg, 0.9)
         out["scrim"] = withAlpha(scaled(bg, if (luminance(bg) > 0.5) 0.1 else 0.4), 0.72)
       }
-      opaque(colors, "accent")?.let { accent ->
-        out["night-accent"] = readableOnBlack(accent)
-      }
-      opaque(colors, "dim")?.let { out["night-text"] = readableOnBlack(it) }
+      opaque(colors, "accent")?.let { out["night-accent"] = nightColor(it) }
+      opaque(colors, "dim")?.let { out["night-text"] = nightColor(it) }
       val blue = opaque(colors, "blue")
       val orange = opaque(colors, "orange")
       val bg = opaque(colors, "bg-solid")
