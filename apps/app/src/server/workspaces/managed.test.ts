@@ -12,6 +12,7 @@ import type { Vm } from '@visor/shared/vms/vm-protocol';
 import { createProjectFilesInVm } from '~/server/project-files/in-vm';
 import type { Application } from '~/server/runtime/application';
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
+import type { Config } from '~/server/runtime/config';
 import { loadConfig } from '~/server/runtime/config.fixture';
 import { BoardDoc, requireItem, WorkspaceDoc } from '~/server/workflow/documents';
 
@@ -141,6 +142,22 @@ const openApp = async (parent: string, cli: ManagedCli) => {
   return { app, config, ticket };
 };
 
+const openWorkspaces = (
+  app: Application,
+  config: Config,
+  cli: ManagedCli,
+  options: Partial<Parameters<typeof createWorkspaces>[0]> = {},
+) =>
+  createWorkspaces({
+    vms: async () => [],
+    config,
+    settings: async () => config,
+    harness: () => app.harness,
+    root: () => app.root,
+    cliFor: () => cli,
+    ...options,
+  });
+
 test('a branch another listed item has checked out is refused until that item is removed', async () => {
   const parent = await realpath(await mkdtemp(join(tmpdir(), 'visor-worktree-holder-')));
   const site = await repository('site', parent);
@@ -153,14 +170,7 @@ test('a branch another listed item has checked out is refused until that item is
 
   const second = await ticket('PROJ-2');
 
-  const workspaces = createWorkspaces({
-    vms: async () => [],
-    config,
-    settings: async () => config,
-    harness: () => app.harness,
-    root: () => app.root,
-    cliFor: () => cli,
-  });
+  const workspaces = openWorkspaces(app, config, cli);
 
   const prepare = () =>
     workspaces.prepare(
@@ -209,14 +219,7 @@ test('a worktree deleted from outside Visor is made again instead of reused', as
   const { app, config, ticket } = await openApp(parent, cli);
   const owner = await ticket('PROJ-1', { sourceRepo: site, workspace: gone, branch: 'PROJ-1-old' });
 
-  const workspaces = createWorkspaces({
-    vms: async () => [],
-    config,
-    settings: async () => config,
-    harness: () => app.harness,
-    root: () => app.root,
-    cliFor: () => cli,
-  });
+  const workspaces = openWorkspaces(app, config, cli);
 
   const prepared = await workspaces.prepare(
     owner,
@@ -254,14 +257,7 @@ test('a worktree another chat holds is refused by the chat’s title', async () 
 
   const owner = await ticket('PROJ-2');
 
-  const workspaces = createWorkspaces({
-    vms: async () => [],
-    config,
-    settings: async () => config,
-    harness: () => app.harness,
-    root: () => app.root,
-    cliFor: () => cli,
-  });
+  const workspaces = openWorkspaces(app, config, cli);
 
   await expect(
     workspaces.prepare(
@@ -284,13 +280,7 @@ test('a conversation that started in a worktree stays there when it asks for a b
 
   git(site, 'worktree', 'add', '-q', '-b', 'start-the-stack-1a5b', started);
 
-  const workspaces = createWorkspaces({
-    vms: async () => [],
-    config,
-    settings: async () => config,
-    harness: () => app.harness,
-    root: () => app.root,
-    cliFor: () => cli,
+  const workspaces = openWorkspaces(app, config, cli, {
     vmFolder: site,
   });
 
@@ -327,13 +317,7 @@ test('a worktree goes inside the copy in a VM that has one, and beside a folder 
 
   const { app, config, ticket } = await openApp(parent, cli);
 
-  const workspaces = createWorkspaces({
-    vms: async () => [],
-    config,
-    settings: async () => config,
-    harness: () => app.harness,
-    root: () => app.root,
-    cliFor: () => cli,
+  const workspaces = openWorkspaces(app, config, cli, {
     vmFolder: site,
   });
 
@@ -378,13 +362,8 @@ test('a new worktree in a VM’s copy starts from the branch that was sent with 
 
   const { app, config, ticket } = await openApp(parent, cli);
 
-  const workspaces = createWorkspaces({
-    vms: async () => [],
-    config,
+  const workspaces = openWorkspaces(app, config, cli, {
     settings: async () => ({ ...config, managedSetupFiles: ['.env.local'] }),
-    harness: () => app.harness,
-    root: () => app.root,
-    cliFor: () => cli,
     vmFolder: site,
   });
 
@@ -455,14 +434,7 @@ test('a branch checked out in a worktree of another name moves the conversation 
     services: ['web'],
   });
 
-  const workspaces = createWorkspaces({
-    vms: async () => [],
-    config,
-    settings: async () => config,
-    harness: () => app.harness,
-    root: () => app.root,
-    cliFor: () => cli,
-  });
+  const workspaces = openWorkspaces(app, config, cli);
 
   const prepare = (branch: string) =>
     workspaces.prepare(
@@ -500,20 +472,13 @@ test("a project's own worktree directory takes the place of the default one", as
     worktreeFolder: own,
   });
 
-  const workspaces = createWorkspaces({
-    vms: async () => [],
-    config,
-    settings: async () => config,
-    harness: () => app.harness,
-    root: () => app.root,
-    cliFor: () => ({
-      ...cli,
-      prepare: async (input) => {
-        git(site, 'worktree', 'add', '-q', '-b', input.branch, join(input.root, input.name));
+  const workspaces = openWorkspaces(app, config, {
+    ...cli,
+    prepare: async (input) => {
+      git(site, 'worktree', 'add', '-q', '-b', input.branch, join(input.root, input.name));
 
-        return cli.prepare(input);
-      },
-    }),
+      return cli.prepare(input);
+    },
   });
 
   const prepared = await workspaces.prepare(
@@ -548,24 +513,17 @@ test('names worktrees after their branch and never borrows another repository’
     });
   }
 
-  const workspaces = createWorkspaces({
-    vms: async () => [],
-    config,
-    settings: async () => config,
-    harness: () => app.harness,
-    root: () => app.root,
-    cliFor: () => ({
-      ...cli,
-      prepare: async (input) => {
-        const path = join(input.root, input.name);
+  const workspaces = openWorkspaces(app, config, {
+    ...cli,
+    prepare: async (input) => {
+      const path = join(input.root, input.name);
 
-        if (!(await isDirectory(path))) {
-          git(input.sourceRepo, 'worktree', 'add', '-q', '-b', input.branch, path);
-        }
+      if (!(await isDirectory(path))) {
+        git(input.sourceRepo, 'worktree', 'add', '-q', '-b', input.branch, path);
+      }
 
-        return cli.prepare(input);
-      },
-    }),
+      return cli.prepare(input);
+    },
   });
 
   const prepare = async (key: string, sourceRepo: string, branch: string) =>
@@ -661,20 +619,13 @@ test('a service the project no longer offers is left out, and nothing starts wit
   const started: string[][] = [];
   const { app, config, ticket } = await openApp(parent, cli);
 
-  const workspaces = createWorkspaces({
-    vms: async () => [],
-    config,
-    settings: async () => config,
-    harness: () => app.harness,
-    root: () => app.root,
-    cliFor: () => ({
-      ...cli,
-      start: async ({ services }) => {
-        started.push(services);
+  const workspaces = openWorkspaces(app, config, {
+    ...cli,
+    start: async ({ services }) => {
+      started.push(services);
 
-        return { services: [] };
-      },
-    }),
+      return { services: [] };
+    },
   });
 
   const at = { sourceRepo: parent, workspace: directory };
@@ -700,29 +651,22 @@ test('a running service the project stops offering is still there to stop', asyn
   const stopped: string[] = [];
   const { app, config, ticket } = await openApp(parent, cli);
 
-  const workspaces = createWorkspaces({
-    vms: async () => [],
-    config,
-    settings: async () => config,
-    harness: () => app.harness,
-    root: () => app.root,
-    cliFor: () => ({
-      ...cli,
-      services: async () => offered,
-      start: async ({ services }) => ({
-        services: services.map((service) => ({
-          service,
-          port: 4400,
-          local: 'http://127.0.0.1:4400',
-          origin: 'http://127.0.0.1:4400',
-        })),
-      }),
-      stop: async (workspace) => {
-        stopped.push(workspace);
-
-        return { stopped: 1 };
-      },
+  const workspaces = openWorkspaces(app, config, {
+    ...cli,
+    services: async () => offered,
+    start: async ({ services }) => ({
+      services: services.map((service) => ({
+        service,
+        port: 4400,
+        local: 'http://127.0.0.1:4400',
+        origin: 'http://127.0.0.1:4400',
+      })),
     }),
+    stop: async (workspace) => {
+      stopped.push(workspace);
+
+      return { stopped: 1 };
+    },
   });
 
   const id = await ticket('PROJ-1', {
@@ -756,17 +700,10 @@ test('closing while dev servers start waits for them, then stops them', async ()
     services: ['web'],
   });
 
-  const workspaces = createWorkspaces({
-    vms: async () => [],
+  const workspaces = openWorkspaces(
+    app,
     config,
-    settings: async () => config,
-    harness: () => {
-      events.push('read');
-
-      return app.harness;
-    },
-    root: () => app.root,
-    cliFor: () => ({
+    {
       ...cli,
       start: () => {
         events.push('start');
@@ -774,8 +711,15 @@ test('closing while dev servers start waits for them, then stops them', async ()
 
         return launched.promise;
       },
-    }),
-  });
+    },
+    {
+      harness: () => {
+        events.push('read');
+
+        return app.harness;
+      },
+    },
+  );
 
   const starting = workspaces.startServices(owner, BACKGROUND_CONTEXT);
 
@@ -808,13 +752,10 @@ const preparedFixture = async (
   const owner = await ticket('PROJ-1');
   const directory = join(defaultWorktreeDirectory(site), 'change');
 
-  const workspaces = createWorkspaces({
-    vms,
+  const workspaces = openWorkspaces(
+    app,
     config,
-    settings: async () => ({ ...config, managedPortRange: { min: 4000, max: 4100 } }),
-    harness: () => app.harness,
-    root: () => app.root,
-    cliFor: () => ({
+    {
       ...cli,
       services: async () => [{ id: 'web', kind: 'client', dependencies: [], setupFiles: [] }],
       prepare: async (input) => {
@@ -834,8 +775,12 @@ const preparedFixture = async (
           })),
         };
       },
-    }),
-  });
+    },
+    {
+      vms,
+      settings: async () => ({ ...config, managedPortRange: { min: 4000, max: 4100 } }),
+    },
+  );
 
   const prepare = (services: string[] = ['web'], id = owner) =>
     workspaces.prepare(

@@ -474,7 +474,6 @@ describe('Provider usage observations', () => {
   codexProtocolTests();
   olderInstanceTests();
   outdatedCliTests();
-  transientTests();
   readAgainTests();
   singleflightTests();
   restartTests();
@@ -556,49 +555,6 @@ const expectCodexOnlyForOpenAi = (codex: ProviderUsageSnapshot) => {
   ]) {
     expect(validSnapshot(invalid)).toBe(false);
   }
-};
-
-const transientTests = () => {
-  test('keeps the last good limits through a failure that may pass, saying why', async () => {
-    let now = 0;
-    let failing = false;
-
-    const usage = createProviderUsage({
-      ttlMs: 60_000,
-      now: () => now,
-      transport: async () =>
-        failing
-          ? {
-              ...account(),
-              status: 'error',
-              errorCode: 'USAGE_UNAVAILABLE',
-              errorReason: 'network',
-              limits: [],
-            }
-          : account(),
-    });
-
-    usage.readSnapshot(selection);
-    await settled(usage);
-    failing = true;
-    now = 60_000;
-    usage.readSnapshot(selection);
-    await settled(usage);
-
-    const snapshot = usage.readSnapshot(selection);
-
-    expect(snapshot).toMatchObject({
-      state: 'ready',
-      account: {
-        status: 'success',
-        stale: true,
-        errorReason: 'network',
-        limits: [{ percentage: 45 }],
-      },
-    });
-    expect(validSnapshot(snapshot)).toBe(true);
-    await usage.close();
-  });
 };
 
 const outdatedCliTests = () => {
@@ -732,7 +688,13 @@ const cachedErrorTests = () => {
       now: () => now,
       transport: async () =>
         failure
-          ? { ...account(), status: 'error', errorCode: 'USAGE_UNAVAILABLE', limits: [] }
+          ? {
+              ...account(),
+              status: 'error',
+              errorCode: 'USAGE_UNAVAILABLE',
+              errorReason: 'network',
+              limits: [],
+            }
           : account(),
     });
 
@@ -751,7 +713,12 @@ const cachedErrorTests = () => {
     expect(stale).toMatchObject({
       state: 'ready',
       stale: true,
-      account: { status: 'success', stale: true, limits: [{ percentage: 45 }] },
+      account: {
+        status: 'success',
+        stale: true,
+        errorReason: 'network',
+        limits: [{ percentage: 45 }],
+      },
     });
     expect(isAgentStatus(agentRoundtrip(selection.provider, stale))).toBe(true);
     await usage.close();
