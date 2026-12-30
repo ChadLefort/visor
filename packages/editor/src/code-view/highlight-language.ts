@@ -1,21 +1,27 @@
 import { getFiletypeFromFileName } from '@pierre/diffs';
-import type { FileDiffMetadata } from '@pierre/diffs';
-import type { Lang } from '@pierre/highlights';
+import type { FileDiffMetadata, SupportedLanguages } from '@pierre/diffs';
 
-import { HIGHLIGHT_LANGUAGES } from './languages';
+// oxlint-disable-next-line visor/comments -- @pierre/diffs names file types @pierre/highlights can't color
+/** File types `@pierre/diffs` knows by name that `@pierre/highlights` has no grammar for. */
+export const UNCOLORED_LANGUAGES: ReadonlySet<string> = new Set([
+  'soy',
+  'jison',
+  'jssm',
+  'logo',
+  'narrat',
+  'polar',
+  'rel',
+  'tasl',
+  '文言',
+]);
 
-const isBundledLanguage = (language: string): language is Lang =>
-  HIGHLIGHT_LANGUAGES.has(language.toLowerCase());
+export const highlightLanguage = (path: string): SupportedLanguages => {
+  const language = getFiletypeFromFileName(path);
 
-export const highlightLanguage = (name: string, named?: string): Lang => {
-  const language = (named ?? getFiletypeFromFileName(name)).toLowerCase();
-
-  if (named !== undefined && language === 'ansi') return 'ansi';
-
-  return isBundledLanguage(language) ? language : 'text';
+  return UNCOLORED_LANGUAGES.has(language) ? 'text' : language;
 };
 
 export const withHighlightLanguage = (file: FileDiffMetadata): FileDiffMetadata => ({
   ...file,
-  lang: highlightLanguage(file.name, file.lang),
+  lang: highlightLanguage(file.name),
 });

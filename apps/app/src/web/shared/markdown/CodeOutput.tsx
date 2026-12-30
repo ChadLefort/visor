@@ -1,4 +1,3 @@
-import { highlightLanguage } from '@visor/editor/code-view/highlight-language';
 import type { SyntaxTheme } from '@visor/shared/appearance/themes';
 import { withoutTerminalEscapes } from '@visor/shared/terminal/terminal-escapes';
 import { useSyntaxTheme } from '@visor/ui/themes/syntax';
@@ -95,7 +94,7 @@ const useNearViewport = (enabled: boolean) => {
 };
 
 export const CodeOutput = ({ text, language, plain = false, startLine }: CodeOutputProps) => {
-  const lang = highlightLanguage('', language);
+  const lang = language.toLowerCase();
   const { theme } = useSyntaxTheme();
   const key = cacheKey(theme, lang, text);
   const cached = !plain && text.length <= MAX_HIGHLIGHT_CHARS ? htmlCache.get(key) : undefined;

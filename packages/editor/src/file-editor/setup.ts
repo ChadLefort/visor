@@ -296,8 +296,8 @@ type FileStateOptions = {
   theme: SyntaxTheme;
   vim: boolean;
   readOnly: boolean;
-  // oxlint-disable-next-line visor/comments -- TextMate grammars tokenize from the top of the file
-  /** Too big for the syntax worker, which would have the whole file to color each time. */
+  // oxlint-disable-next-line visor/comments -- the server sets it for files past its limit
+  /** Too big for the syntax worker, so left uncolored. */
   plain?: boolean;
   seed?: SyntaxSeed;
 };

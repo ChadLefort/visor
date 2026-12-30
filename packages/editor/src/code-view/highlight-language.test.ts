@@ -2,15 +2,16 @@ import { describe, expect, test } from 'bun:test';
 
 import {
   disposeHighlighter,
+  EXTENSION_TO_FILE_FORMAT,
   getSharedHighlighter,
   parsePatchFiles,
   renderDiffWithHighlighter,
 } from '@pierre/diffs';
+import { isSupportedLanguage } from '@pierre/highlights';
 import { SYNTAX_THEMES } from '@visor/shared/appearance/themes';
 
-import { withHighlightLanguage } from './highlight-language';
+import { UNCOLORED_LANGUAGES, withHighlightLanguage } from './highlight-language';
 import { createStreamTokenizer, highlightHtml, highlightTokens } from './highlights';
-import { HIGHLIGHT_LANGUAGES } from './languages';
 
 const patch = (name: string) => `diff --git a/${name} b/${name}
 --- a/${name}
@@ -36,20 +37,12 @@ type TextTree = { value?: string; children?: readonly TextTree[] };
 const textContent = (node: TextTree): string =>
   node.value ?? node.children?.map(textContent).join('') ?? '';
 
-// oxlint-disable-next-line visor/comments -- @pierre/highlights keeps its language table out of its exports
-// @pierre/highlights doesn't export its language table, so this reads the file beside its entry.
-const supportedLanguages = async () => {
-  const table: { default: object } = await import(
-    new URL('./languages.js', import.meta.resolve('@pierre/highlights')).href
+const checkBundledLanguages = async () => {
+  const uncolored = Object.values(EXTENSION_TO_FILE_FORMAT).filter(
+    (language) => !isSupportedLanguage(String(language)),
   );
 
-  return Object.keys(table.default);
-};
-
-const checkBundledLanguages = async () => {
-  const supported = await supportedLanguages();
-
-  expect([...HIGHLIGHT_LANGUAGES].toSorted()).toEqual(supported.toSorted());
+  expect(new Set<unknown>(uncolored)).toEqual(new Set(UNCOLORED_LANGUAGES));
 
   for (const language of ['typescript', 'tsx', 'python', 'rust', 'swift', 'bash', 'cpp', 'ruby']) {
     const result = await highlightTokens('const value = 42', {
@@ -141,15 +134,7 @@ describe('local diff highlighting', () => {
     expect<string | undefined>(withHighlightLanguage(parseFile(name)).lang).toBe(language);
   });
 
-  test('unknown explicit languages and prototype names fall back safely', () => {
-    const file = parseFile('example.ts');
-
-    expect(withHighlightLanguage({ ...file, lang: 'notalang' }).lang).toBe('text');
-    expect(withHighlightLanguage({ ...file, lang: 'constructor' }).lang).toBe('text');
-    expect(withHighlightLanguage({ ...file, lang: 'text' }).lang).toBe('text');
-  });
-
-  test('the language list matches @pierre/highlights', checkBundledLanguages);
+  test('only the listed file types go uncolored', checkBundledLanguages);
 
   test('every Visor syntax theme loads and resolves a foreground color', checkThemes);
 

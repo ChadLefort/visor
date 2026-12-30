@@ -17,7 +17,7 @@ type Highlighting = { text: string; path?: string; language?: string; theme: Syn
 
 type Target = {
   text: string;
-  language: ReturnType<typeof HighlightLanguage.highlightLanguage>;
+  language: string;
   theme: SyntaxTheme;
   etag: string;
 };
@@ -35,8 +35,7 @@ const highlightTarget = async ({
   language,
   theme,
 }: Highlighting): Promise<Target> => {
-  const { highlightLanguage } = await loadHighlightLanguage();
-  const lang = highlightLanguage(path, language);
+  const lang = language?.toLowerCase() ?? (await loadHighlightLanguage()).highlightLanguage(path);
 
   const { style } = await (await loadHighlights()).loadHighlightTheme(theme);
 
