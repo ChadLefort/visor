@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 
 import { overlapping } from '../grid/grid';
 import { HOME_CARD_VIEWS, HOME_GRID } from './home-cards';
-import type { StoredHomeCard } from './home-cards';
+import type { HomeCard } from './home-cards';
 import {
   clampHomeBox,
   findSpot,
@@ -102,7 +102,7 @@ describe('the grid’s edges', () => {
 
 describe('sizes', () => {
   test('a phone stacks cards in reading order, each at most its medium height', () => {
-    const cards: StoredHomeCard[] = [
+    const cards: HomeCard[] = [
       { id: 'todos', kind: 'todos', x: 4, y: 0, w: 6, h: 9 },
       { id: 'clock', kind: 'clock', x: 0, y: 0, w: 4, h: 2 },
       { id: 'weather', kind: 'weather', x: 0, y: 2, w: 4, h: 6 },
@@ -116,7 +116,7 @@ describe('sizes', () => {
 });
 
 describe('moving in reading order', () => {
-  const layout: StoredHomeCard[] = [
+  const layout: HomeCard[] = [
     { id: 'clock', kind: 'clock', x: 0, y: 0, w: 4, h: 3 },
     { id: 'weather', kind: 'weather', x: 4, y: 0, w: 4, h: 3 },
     { id: 'needs', kind: 'needs', x: 0, y: 3, w: 5, h: 6 },
@@ -177,7 +177,7 @@ describe('moving in reading order', () => {
   });
 
   test('cards that overlapped before the move point are mended', () => {
-    const overlapped: StoredHomeCard[] = [
+    const overlapped: HomeCard[] = [
       { id: 'clock', kind: 'clock', x: 0, y: 0, w: 6, h: 3 },
       { id: 'weather', kind: 'weather', x: 2, y: 1, w: 4, h: 3 },
       { id: 'todos', kind: 'todos', x: 0, y: 6, w: 4, h: 3 },
@@ -194,7 +194,7 @@ describe('moving in reading order', () => {
   });
 
   test('every card to every place keeps every invariant', () => {
-    const mixed: StoredHomeCard[] = [
+    const mixed: HomeCard[] = [
       { id: 'clock', kind: 'clock', x: 0, y: 0, w: 5, h: 3 },
       { id: 'weather', kind: 'weather', x: 3, y: 1, w: 4, h: 3 },
       { id: 'needs', kind: 'needs' },
@@ -252,7 +252,7 @@ describe('moving in reading order', () => {
 });
 
 describe('the layouts the phone shares', () => {
-  const stored = (cards: readonly object[]) => cards as StoredHomeCard[];
+  const stored = (cards: readonly object[]) => cards as HomeCard[];
 
   test('place the same here', () => {
     for (const { cards, placed } of fixtures.places) {
@@ -278,7 +278,7 @@ describe('the layouts the phone shares', () => {
 
   test('snap to the same sizes here', () => {
     for (const { kind, shows, sizes } of fixtures.presets) {
-      expect(homeCardPresets({ kind, shows } as StoredHomeCard)).toEqual(sizes);
+      expect(homeCardPresets({ kind, shows } as HomeCard)).toEqual(sizes);
     }
   });
 });

@@ -5,8 +5,6 @@ import { ClockTimeSchema } from '../time/clock-time';
 import { withError } from '../wire';
 import { TimeZoneSchema } from './crons';
 
-const HEARTBEAT_CHANNELS = ['discord'] as const;
-
 export const HEARTBEAT_SOURCES = ['tickets', 'pulls', 'feedback', 'calendar'] as const;
 
 export type HeartbeatSource = (typeof HEARTBEAT_SOURCES)[number];
@@ -50,7 +48,6 @@ export type HeartbeatWindow = z.infer<typeof HeartbeatWindowSchema>;
 
 const HEARTBEAT_FIELDS = {
   enabled: z.boolean(),
-  channel: z.enum(HEARTBEAT_CHANNELS),
   fast: z.boolean(),
   windows: z.array(HeartbeatWindowSchema).check(z.maxLength(MAX_HEARTBEAT_WINDOWS)),
   /** The days it checks, counted from Sunday like `Date.getDay()`; left out for every day. */
@@ -122,7 +119,6 @@ export type HeartbeatView = z.infer<typeof HeartbeatViewSchema>;
 
 export const defaultHeartbeat = (timeZone: string): HeartbeatSettings => ({
   enabled: false,
-  channel: 'discord',
   fast: false,
   windows: [
     { start: '09:00', end: '11:00' },

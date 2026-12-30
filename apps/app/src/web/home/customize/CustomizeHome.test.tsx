@@ -2,20 +2,20 @@
 import { expect, test } from 'bun:test';
 
 import { act, screen, waitFor, within } from '@testing-library/react';
-import type { HomeUsageCorner, StoredHomeCard } from '@visor/shared/home/home-cards';
+import type { HomeCard, HomeUsageCorner } from '@visor/shared/home/home-cards';
 
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 import { renderSettings } from '~/web/settings/settings-page.fixture';
 import { fakeSettings } from '~/web/settings/settings-server.fixture';
 import { settingsDashboard } from '~/web/settings/Settings.fixture';
 
-const SAVED: StoredHomeCard[] = [
+const SAVED: HomeCard[] = [
   { id: 'atlas', kind: 'server', system: 'atlas1', x: 0, y: 0, w: 5, h: 4 },
   { id: 'needs', kind: 'needs', x: 5, y: 0, w: 5, h: 6, title: 'Mine' },
   { id: 'todos', kind: 'todos' },
 ];
 
-const openWith = async (cards: StoredHomeCard[], usage?: HomeUsageCorner) => {
+const openWith = async (cards: HomeCard[], usage?: HomeUsageCorner) => {
   const settings = fakeSettings({
     ...settingsFixture,
     settings: { ...settingsFixture.settings, homeCards: cards, homeUsage: usage },

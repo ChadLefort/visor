@@ -1,6 +1,6 @@
 import { freeSpot, overlaps } from '../grid/grid';
 import { HOME_GRID } from './home-cards';
-import type { StoredHomeCard } from './home-cards';
+import type { HomeCard } from './home-cards';
 
 type Size = { w: number; h: number };
 
@@ -8,7 +8,7 @@ type Spot = { x: number; y: number };
 
 export type HomeBox = Spot & Size;
 
-export type PlacedHomeCard<Card extends StoredHomeCard = StoredHomeCard> = Card & HomeBox;
+export type PlacedHomeCard<Card extends HomeCard = HomeCard> = Card & HomeBox;
 
 export type HomeCardPreset = 'small' | 'medium' | 'large';
 
@@ -22,7 +22,7 @@ const presets = (small: [number, number], medium: [number, number], large: [numb
 
 const LIST = presets([4, 3], [5, 6], [6, 9]);
 
-const PRESETS: Record<StoredHomeCard['kind'], Presets> = {
+const PRESETS: Record<HomeCard['kind'], Presets> = {
   needs: LIST,
   today: LIST,
   todos: LIST,
@@ -39,10 +39,10 @@ const WEATHER_PRESETS = {
   daily: presets([8, 3], [10, 5], [12, 6]),
 };
 
-export const homeCardPresets = (card: Pick<StoredHomeCard, 'kind' | 'shows'>): Presets =>
+export const homeCardPresets = (card: Pick<HomeCard, 'kind' | 'shows'>): Presets =>
   card.kind === 'weather' ? WEATHER_PRESETS[card.shows ?? 'now'] : PRESETS[card.kind];
 
-export const homeBoxOf = (card: StoredHomeCard): HomeBox | undefined => {
+export const homeBoxOf = (card: HomeCard): HomeBox | undefined => {
   const { x, y, w, h } = card;
 
   return x === undefined || y === undefined || w === undefined || h === undefined
@@ -87,12 +87,12 @@ export const findSpot = (cards: readonly HomeBox[], size: Size, from: Spot = { x
 export const inReadingOrder = <Card extends HomeBox>(cards: readonly Card[]) =>
   cards.toSorted((a, b) => a.y - b.y || a.x - b.x);
 
-const packedSize = (card: StoredHomeCard): Size => ({
+const packedSize = (card: HomeCard): Size => ({
   w: HOME_GRID.columns / 3,
   h: homeCardPresets(card).medium.h,
 });
 
-export const placeHomeCards = <Card extends StoredHomeCard>(
+export const placeHomeCards = <Card extends HomeCard>(
   cards: readonly Card[],
 ): PlacedHomeCard<Card>[] => {
   const boxes = cards.map((card) => {
@@ -132,9 +132,9 @@ export const placeHomeCards = <Card extends StoredHomeCard>(
   });
 };
 
-export const shownHomeCards = <Card extends StoredHomeCard>(
+export const shownHomeCards = <Card extends HomeCard>(
   shown: readonly Card[],
-  hidden: readonly StoredHomeCard[],
+  hidden: readonly HomeCard[],
 ): PlacedHomeCard<Card>[] => {
   const placed = placeHomeCards(shown);
 
@@ -161,7 +161,7 @@ export const shownHomeCards = <Card extends StoredHomeCard>(
 export const phoneHeight = (card: PlacedHomeCard) =>
   Math.min(card.h, homeCardPresets(card).medium.h);
 
-export const moveInReadingOrder = <Card extends StoredHomeCard>(
+export const moveInReadingOrder = <Card extends HomeCard>(
   cards: readonly Card[],
   id: string,
   toIndex: number,

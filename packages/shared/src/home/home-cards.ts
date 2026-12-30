@@ -87,8 +87,6 @@ export const HomeCardSchema = z.looseObject({
 
 export type HomeCard = z.infer<typeof HomeCardSchema>;
 
-export type StoredHomeCard = HomeCard;
-
 export const HomeCardsSchema = z.array(HomeCardSchema).check(
   z.maxLength(HOME_CARDS_MAX),
   z.refine(

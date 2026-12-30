@@ -38,20 +38,26 @@ export type LanguageSetting = z.infer<typeof LanguageSettingSchema>;
 
 export type LanguageSettings = Readonly<Record<string, LanguageSetting>>;
 
-export type EditorSettings = {
-  wordWrap: boolean;
-  relativeNumbers: boolean;
-  indentGuides: boolean;
-  breadcrumbs: boolean;
-  symbolMap: boolean;
-  inApp: boolean;
-  formatOnSave: boolean;
-  autosave: AutosaveMode;
-  inlayHints: boolean;
-  copilot: boolean;
-  languages: LanguageSettings;
-  languagesSeen: string[];
+const SHARED_EDITOR_SETTINGS = {
+  wordWrap: z.boolean(),
+  relativeNumbers: z.boolean(),
+  indentGuides: z.boolean(),
+  breadcrumbs: z.boolean(),
+  symbolMap: z.boolean(),
+  inApp: z.boolean(),
+  formatOnSave: z.boolean(),
+  autosave: z.enum(AUTOSAVE_MODES),
+  inlayHints: z.boolean(),
+  copilot: z.boolean(),
+  languages: z.record(z.string(), LanguageSettingSchema),
 };
+
+const EditorSettingsSchema = z.object({
+  ...SHARED_EDITOR_SETTINGS,
+  languagesSeen: z.array(z.string()),
+});
+
+export type EditorSettings = z.infer<typeof EditorSettingsSchema>;
 
 export const DEFAULT_EDITOR_SETTINGS: EditorSettings = {
   wordWrap: false,
@@ -68,24 +74,8 @@ export const DEFAULT_EDITOR_SETTINGS: EditorSettings = {
   languagesSeen: [],
 };
 
-const SHARED_EDITOR_SETTINGS = {
-  wordWrap: z.boolean(),
-  relativeNumbers: z.boolean(),
-  indentGuides: z.boolean(),
-  breadcrumbs: z.boolean(),
-  symbolMap: z.boolean(),
-  inApp: z.boolean(),
-  formatOnSave: z.boolean(),
-  autosave: z.enum(AUTOSAVE_MODES),
-  inlayHints: z.boolean(),
-  copilot: z.boolean(),
-  languages: z.record(z.string(), LanguageSettingSchema),
-};
-
 export const SharedEditorSettingsSchema = z.partial(z.object(SHARED_EDITOR_SETTINGS));
 
 export type SharedEditorSettings = z.infer<typeof SharedEditorSettingsSchema>;
 
-export const EditorSettingsPatchSchema = z.partial(
-  z.object({ ...SHARED_EDITOR_SETTINGS, languagesSeen: z.array(z.string()) }),
-);
+export const EditorSettingsPatchSchema = z.partial(EditorSettingsSchema);

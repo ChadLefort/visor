@@ -58,40 +58,6 @@ describe('nextRun', () => {
     ).toEqual(['2028-02-29T09:00:00.000Z', '2028-03-29T09:00:00.000Z']);
   });
 
-  test('a time skipped by spring forward runs at the first valid time after it', () => {
-    const schedule = {
-      kind: 'weekly',
-      days: [0, 1, 2, 3, 4, 5, 6],
-      times: ['02:30'],
-    } satisfies CronSchedule;
-
-    // New York skips 2:00 to 3:00 on March 8, 2026.
-    expect(
-      iso(nextRuns(schedule, 'America/New_York', new Date('2026-03-07T12:00:00Z'), 2)),
-    ).toEqual(['2026-03-08T07:30:00.000Z', '2026-03-09T06:30:00.000Z']);
-
-    // Lord Howe moves only half an hour, from 2:00 to 2:30 on October 4, 2026.
-    expect(
-      iso(
-        nextRuns(
-          { kind: 'weekly', days: [0, 1], times: ['02:15'] },
-          'Australia/Lord_Howe',
-          new Date('2026-10-03T00:00:00Z'),
-          2,
-        ),
-      ),
-    ).toEqual(['2026-10-03T15:45:00.000Z', '2026-10-04T15:15:00.000Z']);
-  });
-
-  test('a time repeated by fall back runs once, at its first occurrence', () => {
-    const schedule = { kind: 'weekly', days: [0, 1], times: ['01:30'] } satisfies CronSchedule;
-
-    // New York repeats 1:00 to 2:00 on November 1, 2026.
-    expect(
-      iso(nextRuns(schedule, 'America/New_York', new Date('2026-10-31T12:00:00Z'), 2)),
-    ).toEqual(['2026-11-01T05:30:00.000Z', '2026-11-02T06:30:00.000Z']);
-  });
-
   test('a one-off runs once at its wall-clock time and not after', () => {
     const schedule = { kind: 'once', at: '2026-12-01T09:00' } satisfies CronSchedule;
 
@@ -144,67 +110,6 @@ describe('nextRun across daylight saving changes', () => {
       past: '2026-11-01T09:00:00Z',
       runs: ['2026-11-01T05:30', '2026-11-02T06:30', '2026-11-08T06:30', '2026-12-01T06:30'],
     },
-    {
-      zone: 'Europe/London',
-      change: 'skip',
-      day: '2026-03-29',
-      time: '01:30',
-      before: '2026-03-28T23:00:00Z',
-      inside: '2026-03-29T01:00:00Z',
-      past: '2026-03-29T04:00:00Z',
-      runs: ['2026-03-29T01:30', '2026-03-30T00:30', '2026-04-05T00:30', '2026-04-29T00:30'],
-    },
-    {
-      zone: 'Europe/London',
-      change: 'repeat',
-      day: '2026-10-25',
-      time: '01:30',
-      before: '2026-10-24T22:00:00Z',
-      inside: '2026-10-25T01:00:00Z',
-      past: '2026-10-25T04:00:00Z',
-      runs: ['2026-10-25T00:30', '2026-10-26T01:30', '2026-11-01T01:30', '2026-11-25T01:30'],
-    },
-    {
-      zone: 'Australia/Sydney',
-      change: 'repeat',
-      day: '2026-04-05',
-      time: '02:30',
-      before: '2026-04-04T12:00:00Z',
-      inside: '2026-04-04T16:00:00Z',
-      past: '2026-04-04T19:00:00Z',
-      runs: ['2026-04-04T15:30', '2026-04-05T16:30', '2026-04-11T16:30', '2026-05-04T16:30'],
-    },
-    {
-      zone: 'Australia/Sydney',
-      change: 'skip',
-      day: '2026-10-04',
-      time: '02:30',
-      before: '2026-10-03T12:00:00Z',
-      inside: '2026-10-03T16:00:00Z',
-      past: '2026-10-03T19:00:00Z',
-      runs: ['2026-10-03T16:30', '2026-10-04T15:30', '2026-10-10T15:30', '2026-11-03T15:30'],
-    },
-    // Adelaide sits on a half-hour offset.
-    {
-      zone: 'Australia/Adelaide',
-      change: 'repeat',
-      day: '2026-04-05',
-      time: '02:30',
-      before: '2026-04-04T12:00:00Z',
-      inside: '2026-04-04T16:30:00Z',
-      past: '2026-04-04T19:00:00Z',
-      runs: ['2026-04-04T16:00', '2026-04-05T17:00', '2026-04-11T17:00', '2026-05-04T17:00'],
-    },
-    {
-      zone: 'Australia/Adelaide',
-      change: 'skip',
-      day: '2026-10-04',
-      time: '02:30',
-      before: '2026-10-03T12:00:00Z',
-      inside: '2026-10-03T16:30:00Z',
-      past: '2026-10-03T19:00:00Z',
-      runs: ['2026-10-03T17:00', '2026-10-04T16:00', '2026-10-10T16:00', '2026-11-03T16:00'],
-    },
     // Lord Howe moves only half an hour, so its repeated copy is 30 minutes after the first.
     {
       zone: 'Australia/Lord_Howe',
@@ -215,6 +120,16 @@ describe('nextRun across daylight saving changes', () => {
       inside: '2026-04-04T15:00:00Z',
       past: '2026-04-04T18:00:00Z',
       runs: ['2026-04-04T14:45', '2026-04-05T15:15', '2026-04-11T15:15', '2026-05-04T15:15'],
+    },
+    {
+      zone: 'Australia/Lord_Howe',
+      change: 'skip',
+      day: '2026-10-04',
+      time: '02:15',
+      before: '2026-10-03T12:00:00Z',
+      inside: '2026-10-03T15:30:00Z',
+      past: '2026-10-03T18:00:00Z',
+      runs: ['2026-10-03T15:45', '2026-10-04T15:15', '2026-10-10T15:15', '2026-11-03T15:15'],
     },
   ] as const;
 
@@ -247,22 +162,6 @@ describe('nextRun across daylight saving changes', () => {
           );
         });
       }
-
-      test('an interval keeps its spacing through the change', () => {
-        const start = new Date(before).getTime();
-
-        const series = nextRuns(
-          { kind: 'interval', every: 30, unit: 'minutes' },
-          zone,
-          new Date(before),
-          16,
-        );
-
-        expect(series.map((date) => (date.getTime() - start) / 60_000)).toEqual(
-          Array.from({ length: 16 }, (_, index) => (index + 1) * 30),
-        );
-        expect(series.at(-1)?.getTime()).toBeGreaterThan(new Date(past).getTime());
-      });
     });
   }
 

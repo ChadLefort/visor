@@ -13,7 +13,7 @@ export const createHeartbeatRoutes = (heartbeat: ReturnType<typeof createHeartbe
       '/heartbeat',
       jsonBody(HeartbeatInputSchema, {
         message:
-          'Provide the heartbeat settings: whether it’s on, a channel, its hours, how often it checks, what it watches and your notes.',
+          'Provide the heartbeat settings: whether it’s on, its hours, how often it checks, what it watches and your notes.',
       }),
       async (c) => c.json(await heartbeat.save(c.req.valid('json'))),
     )

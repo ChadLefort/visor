@@ -41,7 +41,6 @@ const MEMORY: MemorySettings = {
 const HEARTBEAT: HeartbeatView = {
   settings: {
     enabled: false,
-    channel: 'discord',
     fast: false,
     windows: [
       { start: '09:00', end: '11:00' },

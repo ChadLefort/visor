@@ -43,8 +43,6 @@ export const BrowserRelayTargetSchema = z.strictObject({
   faviconUrl: z.optional(z.string()),
 });
 
-export type BrowserRelayTarget = z.output<typeof BrowserRelayTargetSchema>;
-
 export const BrowserRelayTargetsSchema = z.strictObject({
   targets: z.array(BrowserRelayTargetSchema).check(z.maxLength(200)),
 });
@@ -56,8 +54,6 @@ export const BrowserRelayReplySchema = z.strictObject({
   error: z.optional(z.string().check(z.maxLength(1000))),
 });
 
-export type BrowserRelayReply = z.output<typeof BrowserRelayReplySchema>;
-
 export const BrowserRelayEventSchema = z.strictObject({
   host: z.uuid(),
   sessionId: z.uuid(),
@@ -65,8 +61,6 @@ export const BrowserRelayEventSchema = z.strictObject({
   params: z.optional(JsonObjectSchema),
   detached: z.optional(z.boolean()),
 });
-
-export type BrowserRelayEvent = z.output<typeof BrowserRelayEventSchema>;
 
 export type BrowserRelayCommand =
   | { kind: 'list'; requestId: string }

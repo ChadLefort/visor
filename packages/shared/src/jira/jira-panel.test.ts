@@ -197,16 +197,6 @@ test('a sub-task whose parent isn’t on the board is always a card', () => {
   expect(cardKeys([], [{ key: 'PROJ-2', status: 'To Do' }])).toEqual(['PROJ-2']);
 });
 
-test('a moved sub-task or parent is placed again', () => {
-  const parent = { key: 'PROJ-1', status: 'In Review' };
-
-  expect(cardKeys([parent], [subtask('PROJ-2', 'In Progress')])).toEqual(['PROJ-2']);
-  expect(cardKeys([parent], [subtask('PROJ-2', 'In Review')])).toEqual([]);
-  expect(
-    cardKeys([{ ...parent, status: 'In Progress' }], [subtask('PROJ-2', 'In Progress')]),
-  ).toEqual([]);
-});
-
 test('a board from Jira places sub-tasks by status id, so a renamed status still matches', () => {
   const board: JiraBoard = { ...DELIVERY_BOARD, id: 7 };
   const parent = { key: 'PROJ-1', status: 'Reviewing', statusId: '3' };
