@@ -155,7 +155,7 @@ final class CodeWebViewHost {
     self.environment = environment
     EditorWindowLook.apply(environment, to: web)
 
-    guard focus, !focused else { return }
+    guard focus, !focused, web.takesClicks, web.window?.firstResponder === web.window else { return }
 
     focused = true
     web.needsLayout = true
