@@ -120,13 +120,12 @@ struct RouterTests {
     UserDefaults.standard.removePersistentDomain(forName: try #require(Bundle.main.bundleIdentifier))
     PlaceStore.shared.reset()
 
-    let configuration = URLSessionConfiguration.ephemeral
+    let client = try StubVisor.client("http://router.invalid") { request in
+      request.httpMethod == "POST" && request.url?.path() == "/api/jira/TEST-415/start"
+        ? (200, #"{"key":"TEST-415"}"#) : (404, #"{"error":"Not here."}"#)
+    }
 
-    configuration.protocolClasses = [JiraStart.self]
-
-    let server = Server(origin: try #require(URL(string: "http://fixture.invalid")))
-
-    return AppModel(showing: VisorClient(server: server, cookie: nil, configuration: configuration))
+    return AppModel(showing: client)
   }
 
   private func twoPanes(top: String, bottom: String) throws -> AppModel {
@@ -143,30 +142,4 @@ struct RouterTests {
     app.live.follow(nil, surfaces: false, arrived: { _ in }, signedOut: {})
     app.group.forget()
   }
-}
-
-nonisolated private final class JiraStart: URLProtocol, @unchecked Sendable {
-  override class func canInit(with request: URLRequest) -> Bool { true }
-  override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
-
-  override func startLoading() {
-    let started = request.httpMethod == "POST" && request.url?.path() == "/api/jira/TEST-415/start"
-
-    guard
-      let url = request.url,
-      let response = HTTPURLResponse(
-        url: url, statusCode: started ? 200 : 404, httpVersion: "HTTP/1.1",
-        headerFields: ["Content-Type": "application/json"])
-    else {
-      client?.urlProtocol(self, didFailWithError: URLError(.badURL))
-
-      return
-    }
-
-    client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-    client?.urlProtocol(self, didLoad: Data((started ? #"{"key":"TEST-415"}"# : #"{"error":"Not here."}"#).utf8))
-    client?.urlProtocolDidFinishLoading(self)
-  }
-
-  override func stopLoading() {}
 }

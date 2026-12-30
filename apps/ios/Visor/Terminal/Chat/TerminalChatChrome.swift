@@ -4,13 +4,7 @@ import VisorKit
 struct TerminalChatStatusChips: View {
   let snapshot: TerminalChatSnapshot
   let selectedSessionId: String?
-  let onSelectModel: (String) -> Void
-  let onOpenModelPicker: () -> Void
-  /// Empty string opens the agent's own thinking picker.
-  let onThinking: (String) -> Void
-  let onSelectSession: (String) -> Void
-  let onOpenResumePicker: () -> Void
-  let onCompact: (String) -> Void
+  let actions: TerminalChatActions
   @State private var sheet: Sheet?
 
   enum Sheet: String, Identifiable {
@@ -69,20 +63,14 @@ struct TerminalChatStatusChips: View {
     .sheet(item: $sheet) { which in
       switch which {
       case .model:
-        TerminalModelPickerSheet(
-          snapshot: snapshot, onSelectModel: onSelectModel, onOpenModelPicker: onOpenModelPicker,
-          onThinking: onThinking)
+        TerminalModelPickerSheet(snapshot: snapshot, actions: actions)
       case .session:
-        TerminalSessionPickerSheet(
-          snapshot: snapshot,
-          selectedSessionId: selectedSessionId,
-          onSelectSession: onSelectSession,
-          onOpenResumePicker: onOpenResumePicker)
+        TerminalSessionPickerSheet(snapshot: snapshot, selectedSessionId: selectedSessionId, actions: actions)
       case .context:
         ContextUsageSheet(
           context: snapshot.context,
           compactFooter: "Sends \(TerminalChatSnapshot.compactCommand) to the running terminal session.",
-          onCompact: onCompact
+          onCompact: actions.compact
         ) { EmptyView() }
       case .usage: UsageSheet(usage: snapshot.providerUsage)
       }
@@ -98,8 +86,7 @@ struct TerminalSessionPickerSheet: View {
   @Environment(\.dismiss) private var dismiss
   let snapshot: TerminalChatSnapshot
   let selectedSessionId: String?
-  let onSelectSession: (String) -> Void
-  let onOpenResumePicker: () -> Void
+  let actions: TerminalChatActions
 
   var body: some View {
     let activeId = selectedSessionId ?? snapshot.sessionId
@@ -115,7 +102,7 @@ struct TerminalSessionPickerSheet: View {
           Section {
             ForEach(snapshot.candidates) { session in
               Button {
-                onSelectSession(session.id)
+                actions.selectSession(session.id)
                 dismiss()
               } label: {
                 HStack(spacing: 12) {
@@ -142,7 +129,7 @@ struct TerminalSessionPickerSheet: View {
         Section {
           Button {
             dismiss()
-            onOpenResumePicker()
+            actions.openResumePicker()
           } label: {
             Label(
               "Open \(TerminalChatSnapshot.resumePickerCommand(harness: snapshot.harness)) in terminal",
@@ -171,9 +158,7 @@ struct TerminalSessionPickerSheet: View {
 private struct TerminalModelPickerSheet: View {
   @Environment(\.dismiss) private var dismiss
   let snapshot: TerminalChatSnapshot
-  let onSelectModel: (String) -> Void
-  let onOpenModelPicker: () -> Void
-  let onThinking: (String) -> Void
+  let actions: TerminalChatActions
   @State private var picked: String?
 
   var body: some View {
@@ -196,7 +181,7 @@ private struct TerminalModelPickerSheet: View {
                 provider: group.providerMark, name: choice.title, detail: choice.detail,
                 selected: snapshot.runs(choice)
               ) {
-                onSelectModel(choice.id)
+                actions.switchModel(choice.id)
                 dismiss()
               }
             }
@@ -207,7 +192,7 @@ private struct TerminalModelPickerSheet: View {
       SwipeCard(inset: 16) {
         Button {
           dismiss()
-          onOpenModelPicker()
+          actions.openModelPicker()
         } label: {
           Label(
             "Open \(TerminalChatSnapshot.modelPickerCommand(harness: snapshot.harness)) in terminal",
@@ -234,7 +219,7 @@ private struct TerminalModelPickerSheet: View {
       if !levels.isEmpty {
         ThinkingLevelsSection(levels: levels, selected: picked ?? snapshot.thinkingLevel) { level in
           picked = level
-          onThinking(level)
+          actions.setThinking(level)
         }
       } else if case .command(let command)? = TerminalChatSnapshot.thinkingCommand(
         harness: snapshot.harness, argument: "")
@@ -244,7 +229,7 @@ private struct TerminalModelPickerSheet: View {
         SwipeCard(inset: 16) {
           Button {
             dismiss()
-            onThinking("")
+            actions.setThinking("")
           } label: {
             Label("Open \(command) in terminal", systemImage: "apple.terminal")
               .foregroundStyle(Palette.text)

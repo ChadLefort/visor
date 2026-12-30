@@ -46,7 +46,7 @@ struct TerminalSnippetsPanel: View {
 
       if let group = shown.group {
         PanelGrid(items: app.terminals.snippets.members(of: group)) { tile($0) }
-      } else if case .rex(let workspace) = host.place {
+      } else if let workspace = host.workspace {
         RexTiles(workspace: workspace)
       }
 

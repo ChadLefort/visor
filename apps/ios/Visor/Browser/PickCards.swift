@@ -100,18 +100,15 @@ private struct PickMeta: View {
 
   var body: some View {
     if pick.isElement {
-      if let fileName = pick.fileName, let framework {
-        HStack(spacing: 5) {
-          Text(fileName).font(.mono(12)).lineLimit(1)
-          Text("·").foregroundStyle(Palette.dim)
-          Text(framework).font(.caption).lineLimit(1).layoutPriority(1)
-        }
-        .foregroundStyle(Palette.muted)
-      } else if let fileName = pick.fileName {
-        Text(fileName).font(.mono(12)).foregroundStyle(Palette.muted).lineLimit(1)
-      } else if let framework {
-        Text(framework).font(.caption).foregroundStyle(Palette.muted).lineLimit(1)
+      HStack(spacing: 5) {
+        if let fileName = pick.fileName { Text(fileName).font(.mono(12)) }
+
+        if pick.fileName != nil, framework != nil { Text("·").foregroundStyle(Palette.dim) }
+
+        if let framework { Text(framework).font(.caption).layoutPriority(1) }
       }
+      .foregroundStyle(Palette.muted)
+      .lineLimit(1)
     } else {
       Text("Whole page").font(.caption).foregroundStyle(Palette.muted).lineLimit(1)
     }
@@ -123,22 +120,8 @@ private struct PickDetails: View {
   @State private var open = false
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      Button {
-        withAnimation(.snappy) { open.toggle() }
-      } label: {
-        HStack(spacing: 4) {
-          Image(systemName: open ? "chevron.down" : "chevron.right")
-            .font(.caption2.weight(.semibold))
-          Text("Details")
-            .font(.caption.weight(.medium))
-        }
-        .foregroundStyle(open ? Palette.text : Palette.dim)
-        .contentShape(.rect)
-      }
-      .buttonStyle(.plain)
-
-      if open {
+    DisclosureGroup(isExpanded: $open) {
+      VStack(alignment: .leading, spacing: 8) {
         Divider().overlay(Palette.borderSubtle)
 
         if !details.visibleRows.isEmpty {
@@ -182,6 +165,10 @@ private struct PickDetails: View {
             .background(Palette.bg, in: .rect(cornerRadius: 8))
         }
       }
+      .padding(.top, 8)
+    } label: {
+      Text("Details").font(.caption.weight(.medium)).foregroundStyle(open ? Palette.text : Palette.dim)
     }
+    .tint(Palette.dim)
   }
 }

@@ -78,8 +78,8 @@ struct RexQuickSelect: View {
     .padding(.vertical, breakingOut ? 12 : 8)
     .controlGlass(in: .capsule, interactive: false)
     .contentShape(.contextMenuPreview, .capsule)
-    .rexDropRow(.session(current), drag: drag, cornerRadius: 24, workspace: deck.workspace, on: deck.target)
-    .rexSessionMenu(current, workspace: deck.workspace, on: deck.target)
+    .rexDropRow(.session(current), drag: drag, cornerRadius: 24, on: deck.destination)
+    .rexSessionMenu(current, on: deck.destination)
     .padding(.bottom, 44)
     .animation(.snappy, value: breakingOut)
   }
@@ -87,7 +87,7 @@ struct RexQuickSelect: View {
   private var decks: [RexDeck] {
     let own = RexDeck(
       key: member?.url ?? TerminalsView.shownList, badge: member, client: workspace.client, list: workspace.list,
-      workspace: workspace)
+      destination: .workspace(workspace))
     let decks = machines.hosts(app, order: orderIDs).compactMap { host -> RexDeck? in
       switch host {
       case .shown(let badge):
@@ -105,7 +105,7 @@ struct RexQuickSelect: View {
 
         return RexDeck(
           key: linked.id, badge: linked.member, client: client, list: list,
-          target: RexTarget(member: linked.member) { await list.load(client) })
+          destination: .linked(RexTarget(member: linked.member) { await list.load(client) }))
       }
     }
 
@@ -118,11 +118,12 @@ private struct RexDeck {
   var badge: LinkMember?
   let client: VisorClient
   let list: RexList
-  var workspace: RexWorkspace?
-  var target: RexTarget?
+  var destination = RexDestination.shown
+
+  var workspace: RexWorkspace? { destination.workspace }
 
   func open(session: String, block: String, app: AppModel) {
-    app.openRex(session: session, block: block, workspace: workspace, on: target)
+    app.openRex(session: session, block: block, on: destination)
   }
 }
 
@@ -160,9 +161,9 @@ private struct RexDeckPage: View {
                 .contentShape(.contextMenuPreview, .rect(cornerRadius: 18))
                 .rexPaneDraggable(
                   RexPaneDrag(session: session.id, block: card.pane.id), title: card.title, window: card.window,
-                  session: session, drag: drag, workspace: deck.workspace, on: deck.target
+                  session: session, drag: drag, on: deck.destination
                 )
-                .rexWindowMenu(card.window, in: session, workspace: deck.workspace, on: deck.target)
+                .rexWindowMenu(card.window, in: session, on: deck.destination)
               }
 
               if cards.count == 1 { Color.clear.frame(maxWidth: .infinity) }
@@ -252,9 +253,9 @@ private struct RexTabGroup: View {
       .contentShape(.rect)
       .contentShape(.contextMenuPreview, .rect(cornerRadius: 10))
       .rexDropRow(
-        .tab(window, session: session.id), drag: drag, cornerRadius: 12, workspace: deck.workspace, on: deck.target
+        .tab(window, session: session.id), drag: drag, cornerRadius: 12, on: deck.destination
       )
-      .rexWindowMenu(window, in: session, workspace: deck.workspace, on: deck.target)
+      .rexWindowMenu(window, in: session, on: deck.destination)
       .accessibilityElement(children: .contain)
 
       LazyVGrid(columns: [GridItem(spacing: 10), GridItem(spacing: 10)], spacing: 14) {
@@ -268,9 +269,9 @@ private struct RexTabGroup: View {
           .contentShape(.contextMenuPreview, .rect(cornerRadius: 18))
           .rexPaneDraggable(
             RexPaneDrag(session: session.id, block: pane.id), title: title, window: window, session: session,
-            drag: drag, workspace: deck.workspace, on: deck.target
+            drag: drag, on: deck.destination
           )
-          .rexPaneMenu(pane, in: session, workspace: deck.workspace, on: deck.target)
+          .rexPaneMenu(pane, in: session, on: deck.destination)
         }
       }
     }
@@ -306,7 +307,7 @@ private struct RexCard: View {
           RoundedRectangle(cornerRadius: 18).stroke(here ? Palette.text : Palette.border, lineWidth: here ? 3 : 1)
         }
         .rexDropRow(
-          .pane(pane, session: session), drag: drag, cornerRadius: 18, workspace: deck.workspace, on: deck.target)
+          .pane(pane, session: session), drag: drag, cornerRadius: 18, on: deck.destination)
 
         HStack(spacing: 6) {
           RexProgramMark(program: pane.program, size: 14)

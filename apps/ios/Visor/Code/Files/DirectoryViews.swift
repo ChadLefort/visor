@@ -32,13 +32,6 @@ struct CodeView: View {
         }
       }
     }
-    #if DEBUG
-      .task(id: directories.value?.isEmpty) {
-        if directories.value?.isEmpty == false, DemoMode.panel == "finder" {
-          finderKind = .files
-        }
-      }
-    #endif
     .sheet(item: $finderKind) { kind in
       if let list = directories.value, let first = list.first {
         PhoneCodeFinderSheet(initialKind: kind, directory: first, directories: list) { dir, path, line in

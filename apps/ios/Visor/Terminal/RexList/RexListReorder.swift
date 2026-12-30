@@ -31,15 +31,15 @@ final class RexReorder {
 }
 
 extension AppModel {
-  func moveRexSession(_ id: String, to order: [String], in list: String, on target: RexTarget? = nil) {
+  func moveRexSession(_ id: String, to order: [String], in list: String, on destination: RexDestination) {
     terminals.rexReorder.move(id, to: order, in: list) { before in
-      self.rexAct("Couldn't move the session", session: id, .moveSession(before: before), on: target)
+      self.rexAct("Couldn't move the session", session: id, .moveSession(before: before), on: destination)
     }
   }
 
-  func moveRexTab(_ id: String, to order: [String], in session: String, on target: RexTarget? = nil) {
+  func moveRexTab(_ id: String, to order: [String], in session: String, on destination: RexDestination) {
     terminals.rexReorder.move(id, to: order, in: session) { before in
-      self.rexAct("Couldn't move the tab", session: session, .moveWindow(id, before: before), on: target)
+      self.rexAct("Couldn't move the tab", session: session, .moveWindow(id, before: before), on: destination)
     }
   }
 }
@@ -52,19 +52,19 @@ struct RexReorderPlace {
 
   static func session(
     _ session: RexSessions.Session, among sessions: [RexSessions.Session], in list: String, app: AppModel,
-    on target: RexTarget? = nil
+    on destination: RexDestination
   ) -> RexReorderPlace {
     RexReorderPlace(id: session.id, name: session.name, order: sessions.map(\.id)) {
-      app.moveRexSession($0, to: $1, in: list, on: target)
+      app.moveRexSession($0, to: $1, in: list, on: destination)
     }
   }
 
   static func tab(
     _ window: RexSessions.Window, number: Int, in session: RexSessions.Session, among windows: [RexSessions.Window],
-    app: AppModel, on target: RexTarget? = nil
+    app: AppModel, on destination: RexDestination
   ) -> RexReorderPlace {
     RexReorderPlace(id: window.id, name: window.name(number), order: windows.map(\.id)) {
-      app.moveRexTab($0, to: $1, in: session.id, on: target)
+      app.moveRexTab($0, to: $1, in: session.id, on: destination)
     }
   }
 }

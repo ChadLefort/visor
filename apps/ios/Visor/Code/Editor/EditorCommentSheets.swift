@@ -138,8 +138,6 @@ struct CommentThreadView: View {
   let editor: EditorBridge
   let close: () -> Void
   @State private var reply = ""
-  @State private var sending = false
-  @FocusState private var typing: Bool
 
   private var thread: CodeThread? { editor.threads.first { $0.id == id } }
 
@@ -180,40 +178,17 @@ struct CommentThreadView: View {
           .foregroundStyle(Palette.green)
         }
 
-        if thread.replyable { replyField(thread) }
+        if thread.replyable {
+          ReplyField(prompt: "Reply, in Markdown", text: $reply) {
+            await editor.reply(to: thread, note: reply, app: app)
+          }
+        }
       } footer: {
         if let conversation = thread.conversation {
           Text(thread.fromAgent ? "From \(conversation.summary)" : "Sent to \(conversation.summary)")
         }
       }
       .listRowBackground(Palette.panel)
-    }
-  }
-
-  private func replyField(_ thread: CodeThread) -> some View {
-    HStack(alignment: .bottom, spacing: 8) {
-      TextField("Reply, in Markdown", text: $reply, axis: .vertical)
-        .lineLimit(1...8)
-        .focused($typing)
-        .accessibilityIdentifier("comment-reply")
-
-      Button("Send reply", systemImage: "arrow.up") {
-        Task {
-          sending = true
-
-          if await editor.reply(to: thread, note: reply, app: app) {
-            reply = ""
-            typing = false
-          }
-
-          sending = false
-        }
-      }
-      .labelStyle(.iconOnly)
-      .glassButton(prominent: true)
-      .buttonBorderShape(.circle)
-      .tint(Palette.accent)
-      .disabled(sending || reply.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
     }
   }
 

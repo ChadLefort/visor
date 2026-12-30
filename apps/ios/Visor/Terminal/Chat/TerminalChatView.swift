@@ -47,10 +47,7 @@ struct TerminalChatView: View {
     .sheet(isPresented: $pickingSession) {
       if let snapshot = model.snapshot {
         TerminalSessionPickerSheet(
-          snapshot: snapshot,
-          selectedSessionId: model.selectedSessionId,
-          onSelectSession: actions.selectSession,
-          onOpenResumePicker: actions.openResumePicker)
+          snapshot: snapshot, selectedSessionId: model.selectedSessionId, actions: actions)
       }
     }
   }
@@ -97,15 +94,7 @@ struct TerminalChatView: View {
   @ViewBuilder
   private var composerChips: some View {
     if let snapshot = model.snapshot, snapshot.harness != nil {
-      TerminalChatStatusChips(
-        snapshot: snapshot,
-        selectedSessionId: model.selectedSessionId,
-        onSelectModel: actions.switchModel,
-        onOpenModelPicker: actions.openModelPicker,
-        onThinking: actions.setThinking,
-        onSelectSession: actions.selectSession,
-        onOpenResumePicker: actions.openResumePicker,
-        onCompact: actions.compact)
+      TerminalChatStatusChips(snapshot: snapshot, selectedSessionId: model.selectedSessionId, actions: actions)
     }
   }
 

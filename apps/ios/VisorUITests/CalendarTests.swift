@@ -33,18 +33,7 @@ final class CalendarTests: DemoTestCase {
       let newEvents: String
     }
 
-    let start: SettingsSnapshot = try await DemoAPI.get("/api/settings")
-
-    // oxlint-disable-next-line visor/comments -- demos are shared within a test shard
-    // Demos are shared within a shard, so a failed run still leaves both settings as it found them.
-    addTeardownBlock {
-      let now: SettingsSnapshot = try await DemoAPI.get("/api/settings")
-
-      guard now.settings != start.settings else { return }
-
-      let _: SettingsSnapshot = try await DemoAPI.put(
-        "/api/settings", SettingsUpdate(settings: start.settings, revision: now.revision))
-    }
+    try await restoresSettings()
 
     visit(.settings)
     XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 15))

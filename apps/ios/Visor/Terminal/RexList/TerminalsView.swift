@@ -133,7 +133,7 @@ struct TerminalsView: View {
   }
 
   private func save(_ order: [String]) {
-    withAnimation(reduceMotion ? nil : .snappy) { orderIDs = RexHostOrder.stored(order) }
+    withAnimation(reduceMotion ? nil : .snappy) { orderIDs = order.joined(separator: "\n") }
   }
 
   @ViewBuilder
@@ -141,7 +141,7 @@ struct TerminalsView: View {
     if let rex = app.terminals.rex.sessions, rex.available, rex.sessions.isEmpty {
       SwipeCard { TerminalNote("No Rex sessions on \(name).") }
     } else if let rex = app.terminals.rex.sessions, rex.available {
-      RexSessionCards(sessions: rex.sessions, target: nil, collapsed: collapsed, toggle: toggle)
+      RexSessionCards(sessions: rex.sessions, destination: .shown, collapsed: collapsed, toggle: toggle)
     } else if app.terminals.rex.sessions == nil && app.terminals.rex.failure == nil {
       SwipeCard {
         ForEach(0..<3, id: \.self) { index in
@@ -273,7 +273,7 @@ struct OtherRex: View {
     case .sessions(let sessions) where sessions.isEmpty:
       SwipeCard { TerminalNote("No Rex sessions on \(name).") }
     case .sessions(let sessions):
-      RexSessionCards(sessions: sessions, target: target, collapsed: collapsed, toggle: toggle)
+      RexSessionCards(sessions: sessions, destination: .linked(target), collapsed: collapsed, toggle: toggle)
     }
   }
 }
@@ -281,13 +281,13 @@ struct OtherRex: View {
 private struct RexSessionCards: View {
   @Environment(AppModel.self) private var app
   let sessions: [RexSessions.Session]
-  let target: RexTarget?
+  let destination: RexDestination
   let collapsed: Set<String>
   let toggle: (String) -> Void
 
-  private var list: RexList { app.rexList(for: target?.member) }
+  private var list: RexList { app.rexList(for: destination.member) }
 
-  private var order: String { target?.member.url ?? TerminalsView.shownList }
+  private var order: String { destination.member?.url ?? TerminalsView.shownList }
 
   var body: some View {
     let sessions = app.terminals.rexReorder.sorted(sessions, in: order)
@@ -295,11 +295,11 @@ private struct RexSessionCards: View {
     ForEach(sessions) { session in
       let expanded = !collapsed.contains(session.id)
       let windows = app.terminals.rexReorder.sorted(session.windows, in: session.id)
-      let place = RexReorderPlace.session(session, among: sessions, in: order, app: app, on: target)
+      let place = RexReorderPlace.session(session, among: sessions, in: order, app: app, on: destination)
 
       SwipeCard {
         RexSessionRow(session: session, expanded: expanded) { toggle(session.id) }
-          .rexSessionMenu(session, on: target, reorder: place)
+          .rexSessionMenu(session, on: destination, reorder: place)
           .rexReorderable(place)
 
         if expanded {
@@ -307,7 +307,7 @@ private struct RexSessionCards: View {
             if let shown = list.highlighted(in: window) {
               tabRow(
                 window, number: index + 1, session: session, shown: shown,
-                place: .tab(window, number: index + 1, in: session, among: windows, app: app, on: target))
+                place: .tab(window, number: index + 1, in: session, among: windows, app: app, on: destination))
 
               if window.panes.count > 1 {
                 ForEach(Array(window.panes.enumerated()), id: \.element.id) { number, pane in
@@ -322,7 +322,7 @@ private struct RexSessionCards: View {
   }
 
   private func route(_ session: RexSessions.Session, _ block: String) -> Route {
-    .rexTerminal(session: session.id, block: block, on: target?.member)
+    .rexTerminal(session: session.id, block: block, on: destination.member)
   }
 
   @ViewBuilder
@@ -331,15 +331,15 @@ private struct RexSessionCards: View {
   ) -> some View {
     if window.panes.count > 1 {
       splitTabRow(window, number: number, session: session, shown: shown)
-        .rexWindowMenu(window, in: session, on: target, reorder: place)
+        .rexWindowMenu(window, in: session, on: destination, reorder: place)
         .rexReorderable(place)
     } else {
       TerminalRow(route(session, shown)) {
         RexTabSummary(window: window, number: number, status: list.status(of:))
       }
-      .rexWindowMenu(window, in: session, on: target, reorder: place)
-      .rexMoveActions(RexPaneDrag(session: session.id, block: shown), in: session, on: target)
-      .rexPaneMovable(window.panes[0], name: window.name(number), in: session, on: target)
+      .rexWindowMenu(window, in: session, on: destination, reorder: place)
+      .rexMoveActions(RexPaneDrag(session: session.id, block: shown), in: session, on: destination)
+      .rexPaneMovable(window.panes[0], name: window.name(number), in: session, on: destination)
       .rexReorderable(place, lifts: false)
     }
   }
@@ -368,9 +368,9 @@ private struct RexSessionCards: View {
     TerminalRow(route(session, pane.id)) {
       RexPaneLabel(pane: pane, number: number, status: list.status(of: pane))
     }
-    .rexPaneMovable(pane, name: pane.name(number), in: session, on: target)
-    .rexMoveActions(RexPaneDrag(session: session.id, block: pane.id), in: session, on: target)
-    .rexPaneMenu(pane, in: session, on: target)
+    .rexPaneMovable(pane, name: pane.name(number), in: session, on: destination)
+    .rexMoveActions(RexPaneDrag(session: session.id, block: pane.id), in: session, on: destination)
+    .rexPaneMenu(pane, in: session, on: destination)
     .accessibilityLabel(RexPaneLabel.spoken(pane, number: number, status: list.status(of: pane)))
   }
 }

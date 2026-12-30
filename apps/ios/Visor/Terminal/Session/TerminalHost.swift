@@ -50,10 +50,12 @@ final class TerminalHost {
     }
   }
 
-  var route: Route? {
-    guard case .rex(let workspace) = place else { return nil }
+  var workspace: RexWorkspace? {
+    if case .rex(let workspace) = place { workspace } else { nil }
+  }
 
-    return .rexTerminal(session: workspace.session, block: workspace.block, on: member)
+  var route: Route? {
+    workspace.map { .rexTerminal(session: $0.session, block: $0.block, on: member) }
   }
 
   var panelTabs: [TerminalPanelTab] {
@@ -68,11 +70,7 @@ final class TerminalHost {
     return "The shell ended"
   }
 
-  var note: String? {
-    if case .rex(let workspace) = place { return workspace.note }
-
-    return nil
-  }
+  var note: String? { workspace?.note }
 
   var agentHere: String? {
     switch place {

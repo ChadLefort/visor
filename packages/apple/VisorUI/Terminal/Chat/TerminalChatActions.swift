@@ -26,6 +26,8 @@ struct TerminalChatActions {
     openTerminal()
   }
 
+  // oxlint-disable-next-line visor/comments -- what the agents' own thinking command does without a level
+  /// An empty level opens the agent's own thinking picker.
   func setThinking(_ level: String) {
     SlashCommands.terminalThinking(harness: harness, level, app: app, type: type, show: openTerminal)
   }
@@ -36,7 +38,6 @@ struct TerminalChatActions {
     guard snapshot?.sessionId != sessionId else { return }
 
     // oxlint-disable-next-line visor/comments -- an agent CLI reads typed keys as its input while it works
-    // A working agent would take the picker's keys as input.
     guard snapshot?.status != .working else {
       app.failure = "\(snapshot?.agentName ?? "The agent") is working. Switch sessions once it's done."
 

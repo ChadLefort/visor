@@ -7,12 +7,15 @@ import VisorKit
 @Suite(.serialized)
 struct MentionSearchTests {
   @Test func theListShowsWhatItHasWhileAnotherInstanceNeverAnswers() async throws {
-    let configuration = URLSessionConfiguration.ephemeral
-
-    configuration.protocolClasses = [SleepingInstance.self]
-
-    let server = Server(origin: try #require(URL(string: "http://fixture.invalid")))
-    let client = VisorClient(server: server, cookie: nil, configuration: configuration)
+    let answer: StubVisor.Answer = { request in
+      switch request.url?.path() {
+      case let path? where path.hasSuffix("/remote-chats"): nil
+      case "/api/agent-definitions": (200, #"[{"name":"Reviewer","description":"Reviews a change"}]"#)
+      default: (404, #"{"error":"Not here."}"#)
+      }
+    }
+    let client = try StubVisor.client("http://fixture.invalid", answer: answer)
+    _ = try StubVisor.client("https://studio.invalid", answer: answer)
     let app = AppModel(showing: client)
     defer {
       app.live.follow(nil, surfaces: false, arrived: { _ in }, signedOut: {})
@@ -33,34 +36,5 @@ struct MentionSearchTests {
     }
 
     #expect(search.options.contains { $0.token == "reviewer" })
-  }
-}
-
-nonisolated private final class SleepingInstance: URLProtocol, @unchecked Sendable {
-  override class func canInit(with request: URLRequest) -> Bool { true }
-  override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
-  override func stopLoading() {}
-
-  override func startLoading() {
-    guard let url = request.url, !url.path().hasSuffix("/remote-chats") else { return }
-
-    let known = url.path() == "/api/agent-definitions"
-
-    guard
-      let response = HTTPURLResponse(
-        url: url, statusCode: known ? 200 : 404, httpVersion: "HTTP/1.1",
-        headerFields: ["Content-Type": "application/json"])
-    else {
-      client?.urlProtocol(self, didFailWithError: URLError(.badURL))
-
-      return
-    }
-
-    client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-    client?.urlProtocol(
-      self,
-      didLoad: Data(
-        (known ? #"[{"name":"Reviewer","description":"Reviews a change"}]"# : #"{"error":"Not here."}"#).utf8))
-    client?.urlProtocolDidFinishLoading(self)
   }
 }

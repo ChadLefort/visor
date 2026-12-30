@@ -71,12 +71,12 @@ struct SiteBrowserTests {
 
 extension SiteBrowserTests {
   @Test func aPageKnownOnlyByItsAddressBecomesTheListedSiteItIsOn() async throws {
-    let configuration = URLSessionConfiguration.ephemeral
-
-    configuration.protocolClasses = [ListedSites.self]
-
-    let server = Server(origin: try #require(URL(string: "https://sites.example.test")))
-    let client = VisorClient(server: server, cookie: nil, configuration: configuration)
+    let client = try StubVisor.client("https://sites.example.test") { _ in
+      (
+        200,
+        #"{"sites":[{"id":"shop","title":"Shop","address":"https://shop.example.test/","localUrl":"http://localhost:5173","running":true}]}"#
+      )
+    }
     let page = try #require(Site.typed("https://shop.example.test/orders?page=2"))
     let browser = SiteBrowser(site: page, start: page.address, layout: .phone)
     let web = RecordingWebView(frame: .zero)
@@ -94,27 +94,6 @@ extension SiteBrowserTests {
 
     #expect(SiteBrowser(site: listed, start: listed.address, layout: .phone).placed)
   }
-}
-
-private nonisolated final class ListedSites: URLProtocol, @unchecked Sendable {
-  private static let list =
-    #"{"sites":[{"id":"shop","title":"Shop","address":"https://shop.example.test/","localUrl":"http://localhost:5173","running":true}]}"#
-
-  override class func canInit(with request: URLRequest) -> Bool { true }
-  override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
-
-  override func startLoading() {
-    guard let url = request.url,
-      let response = HTTPURLResponse(
-        url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json"])
-    else { return }
-
-    client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-    client?.urlProtocol(self, didLoad: Data(Self.list.utf8))
-    client?.urlProtocolDidFinishLoading(self)
-  }
-
-  override func stopLoading() {}
 }
 
 private final class RecordingWebView: WKWebView {

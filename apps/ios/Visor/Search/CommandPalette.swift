@@ -8,8 +8,7 @@ struct CommandPalette: View {
   @FocusState private var typing: Bool
 
   var body: some View {
-    let results = PaletteResults(app: app, query: query, search: search)
-    let sections = results.sections
+    let sections = PaletteResults(app: app, query: query, search: search).sections
     let first = sections.first?.entries.first
 
     ZStack(alignment: .top) {
@@ -26,8 +25,8 @@ struct CommandPalette: View {
         Rectangle().fill(Palette.borderSubtle).frame(height: 1)
 
         ViewThatFits(in: .vertical) {
-          list(sections, first: first, results: results)
-          ScrollView { list(sections, first: first, results: results) }.scrollDismissesKeyboard(.interactively)
+          list(sections, first: first)
+          ScrollView { list(sections, first: first) }.scrollDismissesKeyboard(.interactively)
         }
       }
       .background(Palette.panel, in: .rect(cornerRadius: 28))
@@ -55,7 +54,7 @@ struct CommandPalette: View {
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
         .submitLabel(.go)
-        .onSubmit { if let first { run(first) } }
+        .onSubmit { if let first { run(first.run) } }
         .foregroundStyle(Palette.text)
         .accessibilityAddTraits(.isSearchField)
         .accessibilityIdentifier("palette-field")
@@ -80,60 +79,17 @@ struct CommandPalette: View {
     .frame(height: 54)
   }
 
-  private func list(_ sections: [PaletteSection], first: PaletteEntry?, results: PaletteResults) -> some View {
-    LazyVStack(alignment: .leading, spacing: 0) {
-      if sections.isEmpty {
-        Text("Nothing matches \(query)").font(.subheadline).foregroundStyle(Palette.dim)
-          .padding(16)
-      }
-
-      ForEach(sections, id: \.title) { section in
-        Text(section.title).font(.footnote.weight(.semibold)).foregroundStyle(Palette.muted)
-          .padding(.horizontal, 16)
-          .padding(.top, 12)
-          .padding(.bottom, 4)
-          .accessibilityAddTraits(.isHeader)
-
-        if let note = section.note {
-          Text(note).font(.subheadline).foregroundStyle(Palette.dim)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-        }
-
-        ForEach(section.entries) { entry in
-          Button {
-            run(entry)
-          } label: {
-            row(entry, highlighted: entry.id == first?.id, results: results)
-          }
-          .buttonStyle(.plain)
-        }
-      }
+  private func list(_ sections: [PaletteSection], first: PaletteEntry?) -> some View {
+    LazyVStack(alignment: .leading, spacing: 12) {
+      PanePickerRows(sections: sections, query: query, inset: 16, current: first?.id, pick: run)
     }
+    .padding(.top, 12)
     .padding(.bottom, 8)
   }
 
-  private func row(_ entry: PaletteEntry, highlighted: Bool, results: PaletteResults) -> some View {
-    HStack(spacing: 12) {
-      if let instance = entry.instance { InstanceBadge(instance: instance, size: 22) }
-
-      Text(results.lit(entry.label)).foregroundStyle(Palette.text).lineLimit(1)
-
-      Spacer(minLength: 8)
-
-      if let detail = entry.detail {
-        Text(detail).font(.mono(12)).foregroundStyle(Palette.dim).lineLimit(1)
-      }
-    }
-    .padding(.horizontal, 16)
-    .frame(minHeight: 46)
-    .background(highlighted ? Palette.panelLight : .clear)
-    .contentShape(.rect)
-  }
-
-  private func run(_ entry: PaletteEntry) {
+  private func run(_ open: () -> Void) {
     close()
-    entry.run()
+    open()
   }
 
   private func close() { app.paletteOpen = false }

@@ -88,7 +88,8 @@ final class RexMachines {
     let shownID = shown?.url ?? TerminalsView.shownList
     let others = app.terminals.linkedRex.hosts(seenFrom: app.client?.server.origin).filter { $0.id != shownID }
 
-    return RexHostOrder(order).sorted([.shown(shown)] + others.map(RexHost.linked), id: \.id)
+    return RexOrder.sorted(
+      [.shown(shown)] + others.map(RexHost.linked), by: order.split(separator: "\n").map(String.init), id: \.id)
   }
 
   private static func shownName(_ app: AppModel) -> String {

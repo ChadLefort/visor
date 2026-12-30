@@ -50,14 +50,7 @@ struct SubagentReplyField: View {
           .padding(.vertical, 12)
           .controlGlass(in: .capsule)
           .disabled(sending)
-        Button("Send", systemImage: "arrow.up") {
-          Task { await send() }
-        }
-        .labelStyle(.iconOnly)
-        .glassButton(prominent: true)
-        .foregroundStyle(Palette.onAccent)
-        .buttonBorderShape(.circle)
-        .disabled(sending || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        SendReplyButton(text: text, sending: sending, send: send)
       }
     }
     .padding(.horizontal, 16)

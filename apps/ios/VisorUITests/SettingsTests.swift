@@ -26,8 +26,7 @@ final class SettingsTests: DemoTestCase {
 
     let start: Push = try await DemoAPI.get("/api/push")
 
-    // oxlint-disable-next-line visor/comments -- UI test shards share one demo server
-    // Demos are shared within a shard, so a failed run still leaves the switch as it found it.
+    // oxlint-disable-next-line visor/comments -- demos are shared within a test shard, so a failed run must put the switch back
     addTeardownBlock {
       let _: Push = try await DemoAPI.post("/api/push/apns/enabled", ["enabled": start.apns])
     }
@@ -59,16 +58,7 @@ final class SettingsTests: DemoTestCase {
   }
 
   func testJiraSwitchAsksForARestart() async throws {
-    let start: SettingsSnapshot = try await DemoAPI.get("/api/settings")
-
-    addTeardownBlock {
-      let now: SettingsSnapshot = try await DemoAPI.get("/api/settings")
-
-      guard now.settings != start.settings else { return }
-
-      let _: SettingsSnapshot = try await DemoAPI.put(
-        "/api/settings", SettingsUpdate(settings: start.settings, revision: now.revision))
-    }
+    let start = try await restoresSettings()
 
     let notice = app.staticTexts["Restart Visor's backend to apply saved changes."]
     let on = start.settings["jiraEnabled"]?.bool ?? false
@@ -84,16 +74,7 @@ final class SettingsTests: DemoTestCase {
   }
 
   func testBrokenMcpServerTurnsOff() async throws {
-    let start: SettingsSnapshot = try await DemoAPI.get("/api/settings")
-
-    addTeardownBlock {
-      let now: SettingsSnapshot = try await DemoAPI.get("/api/settings")
-
-      guard now.settings != start.settings else { return }
-
-      let _: SettingsSnapshot = try await DemoAPI.put(
-        "/api/settings", SettingsUpdate(settings: start.settings, revision: now.revision))
-    }
+    try await restoresSettings()
 
     visit(.settings)
     XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 15))
@@ -103,8 +84,7 @@ final class SettingsTests: DemoTestCase {
     XCTAssertTrue(reveal(row), "Settings has no MCP servers")
     row.tap()
     XCTAssertTrue(app.navigationBars["MCP servers"].waitForExistence(timeout: 5))
-    // oxlint-disable-next-line visor/comments -- error text includes the demo HOME path
-    // Its error names the demo's own HOME, so only the start of the status is the same every run.
+    // oxlint-disable-next-line visor/comments -- the error names the demo's own HOME, so only its start is the same every run
     XCTAssertTrue(labelled("Couldn't connect").waitForExistence(timeout: 15), "The broken server shows no failure")
 
     let toggle = app.switches["turret-control"].firstMatch

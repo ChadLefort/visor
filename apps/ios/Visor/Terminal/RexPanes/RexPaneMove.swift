@@ -7,18 +7,18 @@ final class RexPaneMover {
   let session: String
   let block: String
   let name: String
-  let target: RexTarget?
+  let destination: RexDestination
   var move: RexPaneMove?
   @ObservationIgnored var maps: [String: CGRect] = [:]
   @ObservationIgnored var titles: [String: CGRect] = [:]
   @ObservationIgnored var strip = CGRect.null
   @ObservationIgnored private let ticks = UISelectionFeedbackGenerator()
 
-  init(session: String, block: String, name: String, target: RexTarget?) {
+  init(session: String, block: String, name: String, destination: RexDestination) {
     self.session = session
     self.block = block
     self.name = name
-    self.target = target
+    self.destination = destination
   }
 
   func track(_ point: CGPoint, in session: RexSessions.Session) {
@@ -56,9 +56,9 @@ final class RexPaneMover {
 
 extension View {
   func rexPaneMovable(
-    _ pane: RexSessions.Pane, name: String, in session: RexSessions.Session, on target: RexTarget?
+    _ pane: RexSessions.Pane, name: String, in session: RexSessions.Session, on destination: RexDestination
   ) -> some View {
-    modifier(RexPaneMovable(pane: pane, name: name, session: session.id, target: target))
+    modifier(RexPaneMovable(pane: pane, name: name, session: session.id, destination: destination))
   }
 }
 
@@ -74,9 +74,9 @@ extension AppModel {
     let pane = RexPaneDrag(session: mover.session, block: mover.block)
 
     switch mover.move {
-    case .split(let anchor, let side): rexMove(pane, onto: anchor, side: side, on: mover.target)
-    case .breakOut: rexBreakOut(pane, on: mover.target)
-    case .reorder(let window, _, let order): moveRexTab(window, to: order, in: mover.session, on: mover.target)
+    case .split(let anchor, let side): rexMove(pane, onto: anchor, side: side, on: mover.destination)
+    case .breakOut: rexBreakOut(pane, on: mover.destination)
+    case .reorder(let window, _, let order): moveRexTab(window, to: order, in: mover.session, on: mover.destination)
     case .putBack, nil: return
     }
 
@@ -89,7 +89,7 @@ private struct RexPaneMovable: ViewModifier {
   let pane: RexSessions.Pane
   let name: String
   let session: String
-  let target: RexTarget?
+  let destination: RexDestination
 
   func body(content: Content) -> some View {
     content
@@ -108,7 +108,8 @@ private struct RexPaneMovable: ViewModifier {
         switch dragging.phase {
         case .initial, .active:
           if app.terminals.paneMove?.block != pane.id {
-            app.terminals.paneMove = RexPaneMover(session: session, block: pane.id, name: name, target: target)
+            app.terminals.paneMove = RexPaneMover(
+              session: session, block: pane.id, name: name, destination: destination)
           }
         case .ending(let operation), .ended(let operation):
           app.endPaneMove(dropped: operation == .copy || operation == .move)
@@ -126,7 +127,7 @@ struct RexPaneMoveView: View {
   @State private var shown = false
   @State private var origin = CGPoint.zero
 
-  private var list: RexList { app.rexList(for: mover.target?.member) }
+  private var list: RexList { app.rexList(for: mover.destination.member) }
 
   var body: some View {
     let session = list.sessions?.sessions.first { $0.id == mover.session }
@@ -154,7 +155,6 @@ struct RexPaneMoveView: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
       }
-
     }
     .overlay {
       if out {
@@ -231,7 +231,7 @@ struct RexPaneMoveView: View {
         )
         .overlay(alignment: .topLeading) {
           if case .split(pane.id, let side) = mover.move {
-            let half = Self.half(side, of: frame.size)
+            let half = side.half(of: frame.size)
 
             RoundedRectangle(cornerRadius: min(10, half.height / 4))
               .fill(Palette.accent.opacity(0.35))
@@ -294,15 +294,6 @@ struct RexPaneMoveView: View {
     else { return "the pane" }
 
     return window.panes[index].name(index + 1)
-  }
-
-  private static func half(_ side: RexDropSide, of size: CGSize) -> CGRect {
-    switch side {
-    case .left: CGRect(x: 0, y: 0, width: size.width / 2, height: size.height)
-    case .right: CGRect(x: size.width / 2, y: 0, width: size.width / 2, height: size.height)
-    case .top: CGRect(x: 0, y: 0, width: size.width, height: size.height / 2)
-    case .bottom: CGRect(x: 0, y: size.height / 2, width: size.width, height: size.height / 2)
-    }
   }
 }
 

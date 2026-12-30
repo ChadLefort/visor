@@ -236,7 +236,7 @@ private struct TerminalContent: View {
           .accessibilityLabel(chatOpen ? "Return to terminal" : "Open \(pane.program ?? "agent") chat view")
         }
       }
-      if case .rex(let workspace) = host.place {
+      if let workspace {
         ToolbarItem(placement: .topBarTrailing) { NewTerminalMenu(host: host, workspace: workspace) }
       }
       ToolbarItem(placement: .topBarTrailing) { menu }
@@ -277,9 +277,7 @@ private struct TerminalContent: View {
     }
   }
 
-  private var workspace: RexWorkspace? {
-    if case .rex(let workspace) = host.place { workspace } else { nil }
-  }
+  private var workspace: RexWorkspace? { host.workspace }
 
   private var onScreen: OnScreen? {
     workspace.map { OnScreen(.rex(session: $0.session, block: $0.block), on: app.onScreenVisor(host.member)) }
@@ -350,7 +348,7 @@ private struct TerminalContent: View {
   }
 
   private func close() {
-    guard case .rex(let workspace) = host.place else {
+    guard let workspace else {
       dismiss()
       return
     }
@@ -365,7 +363,7 @@ private struct TerminalContent: View {
     Task {
       await app.rexAct(
         "Couldn't close the pane", session: workspace.session, block: workspace.block, .command(.close),
-        workspace: workspace
+        on: .workspace(workspace)
       ).value
       closing = false
     }
@@ -412,7 +410,7 @@ private struct TerminalSurface: UIViewRepresentable {
     canvas.onResize = { [weak session] in session?.resized(columns: $0, rows: $1) }
     canvas.takeModifiers = { [weak keyboard] in keyboard?.takeModifiers() ?? [] }
     canvas.onFontSize = { size in fontSize = Double(size) }
-    let choosing = if case .rex(let workspace) = host.place { workspace.switching } else { false }
+    let choosing = host.workspace?.switching ?? false
 
     canvas.fixedGrid = session.transport.mirrored
     canvas.acceptsInput = !ended
@@ -427,7 +425,7 @@ private struct TerminalSurface: UIViewRepresentable {
   func updateUIView(_ canvas: TerminalCanvas, context: Context) {
     canvas.fontSize = CGFloat(fontSize)
     canvas.selectionColor = host.session.selection
-    let choosing = if case .rex(let workspace) = host.place { workspace.switching } else { false }
+    let choosing = host.workspace?.switching ?? false
 
     canvas.focusesOnAppear = alone && !host.keyboard.panelOpen && !choosing && !suppressed
     canvas.holdsGrid = resizing

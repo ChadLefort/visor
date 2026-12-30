@@ -28,7 +28,7 @@ struct TerminalComposer: View {
       dictation: host.keyboard.dictation, canSend: draft.canSend, attach: { draft.attaching = true },
       tray: draft.tray(onDismiss: refocus), showDictationAlert: false, send: send
     )
-    .terminalMenus(text: $draft.text, commands: commands, pane: pane, menus: menus)
+    .terminalMenus(text: $draft.text, commands: commands, pane: host.workspace, menus: menus)
     .padding(.horizontal, 8)
     .padding(.bottom, 4)
     .terminalDrafts(key: draftKey, draft: draft)
@@ -44,10 +44,6 @@ struct TerminalComposer: View {
 
     host.keyboard.composing = false
     host.showKeyboard()
-  }
-
-  private var pane: RexWorkspace? {
-    if case .rex(let workspace) = host.place { workspace } else { nil }
   }
 
   private var commands: [SlashCommand] {

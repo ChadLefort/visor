@@ -5,6 +5,16 @@ struct RexTarget {
   let refresh: () async -> Void
 }
 
+enum RexDestination {
+  case shown
+  case workspace(RexWorkspace)
+  case linked(RexTarget)
+
+  var member: LinkMember? { if case .linked(let target) = self { target.member } else { nil } }
+
+  var workspace: RexWorkspace? { if case .workspace(let workspace) = self { workspace } else { nil } }
+}
+
 enum RexStart {
   typealias Pane = (session: String, block: String)
 

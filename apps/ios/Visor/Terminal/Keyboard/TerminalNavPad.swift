@@ -110,8 +110,9 @@ private struct Arm: View {
         UnevenRoundedRectangle(topLeadingRadius: Cross.radius, topTrailingRadius: Cross.radius)
           .fill(held ? Palette.accentSoft : .clear)
           .padding(1)
-        Triangle()
-          .fill(held ? Palette.accent : Palette.text)
+        Image(systemName: "arrowtriangle.up.fill")
+          .resizable()
+          .foregroundStyle(held ? Palette.accent : Palette.text)
           .frame(width: 11, height: 9)
           .offset(y: -2)
       }
@@ -134,19 +135,6 @@ private nonisolated struct Cross: Shape {
       cornerRadius: Self.radius)
 
     return across.union(down)
-  }
-}
-
-private nonisolated struct Triangle: Shape {
-  func path(in rect: CGRect) -> Path {
-    var path = Path()
-
-    path.move(to: CGPoint(x: rect.midX, y: rect.minY))
-    path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
-    path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
-    path.closeSubpath()
-
-    return path
   }
 }
 

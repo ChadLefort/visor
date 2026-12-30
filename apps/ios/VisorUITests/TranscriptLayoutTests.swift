@@ -61,8 +61,7 @@ final class TranscriptLayoutTests: DemoTestCase {
     )
   }
 
-  // oxlint-disable-next-line visor/comments -- UITextView takes a held finger as a selection
-  // Drags start in the left margin, where no text view can take a held finger as a selection.
+  // oxlint-disable-next-line visor/comments -- UITextView takes a held finger as a selection, so drags start in the left margin
   private func drag(from y: CGFloat, by distance: CGFloat, holding: TimeInterval) {
     let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: y))
 
@@ -71,35 +70,35 @@ final class TranscriptLayoutTests: DemoTestCase {
       thenHoldForDuration: holding)
   }
 
-  private func shownLines() throws -> [(text: String, frame: CGRect)] {
+  private func shown(
+    in start: XCUIElementSnapshot, _ text: (XCUIElementSnapshot) -> String?
+  ) -> [(text: String, frame: CGRect)] {
     let area = visibleArea
-    var lines: [(text: String, frame: CGRect)] = []
-    var pending = [try app.snapshot()]
+    var found: [(text: String, frame: CGRect)] = []
+    var pending = [start]
 
     while let node = pending.popLast() {
       pending += node.children
 
-      if node.elementType == .textView, let text = node.value as? String, !text.isEmpty, node.frame.height > 1,
-        node.frame.intersects(area)
-      {
-        lines.append((text, node.frame))
-      }
+      if let text = text(node), !text.isEmpty, node.frame.intersects(area) { found.append((text, node.frame)) }
     }
 
-    return lines
+    return found
   }
 
   private func overlappingLines() throws -> [String] {
-    let lines = try shownLines().map { ($0.frame, $0.text) }
+    let lines = shown(in: try app.snapshot()) { node in
+      node.elementType == .textView && node.frame.height > 1 ? node.value as? String : nil
+    }
 
     var found: [String] = []
 
     for (index, line) in lines.enumerated() {
       for other in lines[(index + 1)...] {
-        let shared = line.0.intersection(other.0)
+        let shared = line.frame.intersection(other.frame)
 
         if shared.width > 2 && shared.height > 2 {
-          found.append("\(line.1.prefix(40)) at \(line.0) over \(other.1.prefix(40)) at \(other.0)")
+          found.append("\(line.text.prefix(40)) at \(line.frame) over \(other.text.prefix(40)) at \(other.frame)")
         }
       }
     }
@@ -199,20 +198,8 @@ final class TranscriptLayoutTests: DemoTestCase {
   }
 
   private func shownPieces() throws -> [(text: String, frame: CGRect)] {
-    let area = visibleArea
-    var pieces: [(text: String, frame: CGRect)] = []
-    var pending = [try app.collectionViews["transcript"].snapshot()]
-
-    while let node = pending.popLast() {
-      pending += node.children
-
-      if [.staticText, .button].contains(node.elementType), !node.label.isEmpty, node.frame.height > 2,
-        node.frame.intersects(area)
-      {
-        pieces.append((node.label, node.frame))
-      }
+    shown(in: try app.collectionViews["transcript"].snapshot()) { node in
+      [.staticText, .button].contains(node.elementType) && node.frame.height > 2 ? node.label : nil
     }
-
-    return pieces
   }
 }

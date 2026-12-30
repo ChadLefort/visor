@@ -3,24 +3,23 @@ import VisorKit
 
 extension View {
   func rexSessionMenu(
-    _ session: RexSessions.Session, workspace: RexWorkspace? = nil, on target: RexTarget? = nil,
+    _ session: RexSessions.Session, on destination: RexDestination,
     reorder: RexReorderPlace? = nil
   ) -> some View {
-    modifier(RexSessionMenu(session: session, workspace: workspace, target: target, reorder: reorder))
+    modifier(RexSessionMenu(session: session, destination: destination, reorder: reorder))
   }
 
   func rexWindowMenu(
-    _ window: RexSessions.Window, in session: RexSessions.Session, workspace: RexWorkspace? = nil,
-    on target: RexTarget? = nil, reorder: RexReorderPlace? = nil
+    _ window: RexSessions.Window, in session: RexSessions.Session, on destination: RexDestination,
+    reorder: RexReorderPlace? = nil
   ) -> some View {
-    modifier(RexWindowMenu(window: window, session: session, workspace: workspace, target: target, reorder: reorder))
+    modifier(RexWindowMenu(window: window, session: session, destination: destination, reorder: reorder))
   }
 
   func rexPaneMenu(
-    _ pane: RexSessions.Pane, in session: RexSessions.Session, workspace: RexWorkspace? = nil,
-    on target: RexTarget? = nil
+    _ pane: RexSessions.Pane, in session: RexSessions.Session, on destination: RexDestination
   ) -> some View {
-    modifier(RexPaneMenu(pane: pane, session: session, workspace: workspace, target: target))
+    modifier(RexPaneMenu(pane: pane, session: session, destination: destination))
   }
 }
 
@@ -28,19 +27,18 @@ extension AppModel {
   @discardableResult
   func rexAct(
     _ what: String, session: String, block: String? = nil, _ action: RexAction, open: Bool = false,
-    workspace: RexWorkspace? = nil, on target: RexTarget? = nil
+    on destination: RexDestination
   ) -> Task<Void, Never> {
-    if let target {
+    let navigation = navigation
+
+    switch destination {
+    case .linked(let target):
       return startTerminal(what, on: target.member) { client in
         let pane = try await Self.act(client, session: session, block: block, action, then: target.refresh)
 
         return open ? pane.map { .rexTerminal(session: $0.session, block: $0.block, on: target.member) } : nil
       }
-    }
-
-    let navigation = navigation
-
-    if let workspace {
+    case .workspace(let workspace):
       return Task {
         await attempt(what, on: workspace.client) { client in
           let pane = try await Self.act(client, session: session, block: block, action, then: workspace.load)
@@ -53,14 +51,14 @@ extension AppModel {
           }
         }
       }
-    }
+    case .shown:
+      return perform(what) { client in
+        let pane = try await Self.act(client, session: session, block: block, action) {
+          await self.terminals.rex.load(client)
+        }
 
-    return perform(what) { client in
-      let pane = try await Self.act(client, session: session, block: block, action) {
-        await self.terminals.rex.load(client)
+        if open, let pane { self.showRex(.rexTerminal(session: pane.session, block: pane.block), in: navigation) }
       }
-
-      if open, let pane { self.showRex(.rexTerminal(session: pane.session, block: pane.block), in: navigation) }
     }
   }
 
@@ -80,10 +78,10 @@ extension AppModel {
     }
   }
 
-  func openRex(session: String, block: String, workspace: RexWorkspace? = nil, on target: RexTarget? = nil) {
-    if let workspace { return workspace.show(session: session, block: block) }
+  func openRex(session: String, block: String, on destination: RexDestination) {
+    if case .workspace(let workspace) = destination { return workspace.show(session: session, block: block) }
 
-    showRex(.rexTerminal(session: session, block: block, on: target?.member), in: navigation)
+    showRex(.rexTerminal(session: session, block: block, on: destination.member), in: navigation)
   }
 
   func showRex(_ route: Route, in navigation: Navigation) {
@@ -100,8 +98,7 @@ extension AppModel {
 private struct RexSessionMenu: ViewModifier {
   @Environment(AppModel.self) private var app
   let session: RexSessions.Session
-  let workspace: RexWorkspace?
-  let target: RexTarget?
+  let destination: RexDestination
   let reorder: RexReorderPlace?
   @State private var renaming = false
   @State private var closing = false
@@ -109,19 +106,18 @@ private struct RexSessionMenu: ViewModifier {
   func body(content: Content) -> some View {
     content
       .contextMenu {
-        RexNewPaneButton(session: session.id, block: session.focused, workspace: workspace, target: target)
+        RexNewPaneButton(session: session.id, block: session.focused, destination: destination)
 
         Section {
           if let block = session.focused {
             Button("Open", systemImage: "arrow.up.forward.square") {
-              app.openRex(session: session.id, block: block, workspace: workspace, on: target)
+              app.openRex(session: session.id, block: block, on: destination)
             }
           }
 
           Button("New window here", systemImage: "plus.square.on.square") {
             app.rexAct(
-              "Couldn't open a Rex window", session: session.id, .command(.newTab), open: true, workspace: workspace,
-              on: target)
+              "Couldn't open a Rex window", session: session.id, .command(.newTab), open: true, on: destination)
           }
 
           Button("Rename", systemImage: "pencil") { renaming = true }
@@ -139,13 +135,13 @@ private struct RexSessionMenu: ViewModifier {
           "Rename session", text: session.label, placeholder: RexSessions.Session.unnamed, allowsEmpty: true
         ) { name in
           app.rexAct(
-            "Couldn't rename the session", session: session.id, .renameSession(name), workspace: workspace, on: target)
+            "Couldn't rename the session", session: session.id, .renameSession(name), on: destination)
         }
       }
       .confirmationDialog("Close \(session.name)?", isPresented: $closing, titleVisibility: .visible) {
         Button("Close session", role: .destructive) {
           app.rexAct(
-            "Couldn't close the session", session: session.id, .closeSession, workspace: workspace, on: target)
+            "Couldn't close the session", session: session.id, .closeSession, on: destination)
         }
       } message: {
         Text(
@@ -160,8 +156,7 @@ private struct RexWindowMenu: ViewModifier {
   @Environment(AppModel.self) private var app
   let window: RexSessions.Window
   let session: RexSessions.Session
-  let workspace: RexWorkspace?
-  let target: RexTarget?
+  let destination: RexDestination
   let reorder: RexReorderPlace?
   @State private var renaming = false
 
@@ -170,27 +165,26 @@ private struct RexWindowMenu: ViewModifier {
   func body(content: Content) -> some View {
     content
       .contextMenu {
-        RexNewPaneButton(session: session.id, block: window.shown, workspace: workspace, target: target)
+        RexNewPaneButton(session: session.id, block: window.shown, destination: destination)
 
         Section {
           if let block = window.shown {
             Button("Open", systemImage: "arrow.up.forward.square") {
-              app.openRex(session: session.id, block: block, workspace: workspace, on: target)
+              app.openRex(session: session.id, block: block, on: destination)
             }
           }
 
           Button("Rename", systemImage: "pencil") { renaming = true }
         }
 
-        Section { RexSplitItems(session: session.id, block: window.shown, workspace: workspace, target: target) }
+        Section { RexSplitItems(session: session.id, block: window.shown, destination: destination) }
 
         if let reorder { Section { RexReorderItems(place: reorder) } }
 
         if window.panes.count == 1, let only = window.panes.first {
           Section {
             RexMoveItems(
-              pane: RexPaneDrag(session: session.id, block: only.id), session: session, workspace: workspace,
-              target: target)
+              pane: RexPaneDrag(session: session.id, block: only.id), session: session, destination: destination)
           }
         }
 
@@ -204,26 +198,25 @@ private struct RexWindowMenu: ViewModifier {
           name in
           app.rexAct(
             "Couldn't rename the window", session: session.id, .renameWindow(window.id, label: name),
-            workspace: workspace, on: target)
+            on: destination)
         }
       }
   }
 
   private func close() {
     app.rexAct(
-      "Couldn't close the window", session: session.id, .closeWindow(window.id), workspace: workspace, on: target)
+      "Couldn't close the window", session: session.id, .closeWindow(window.id), on: destination)
   }
 }
 
 private struct RexNewPaneButton: View {
   let session: String
   let block: String?
-  let workspace: RexWorkspace?
-  let target: RexTarget?
+  let destination: RexDestination
 
   var body: some View {
-    if workspace == nil, let block {
-      NewPaneButton(routes: [.terminals, .rexTerminal(session: session, block: block, on: target?.member)])
+    if destination.workspace == nil, let block {
+      NewPaneButton(routes: [.terminals, .rexTerminal(session: session, block: block, on: destination.member)])
     }
   }
 }
@@ -232,14 +225,13 @@ private struct RexSplitItems: View {
   @Environment(AppModel.self) private var app
   let session: String
   let block: String?
-  let workspace: RexWorkspace?
-  let target: RexTarget?
+  let destination: RexDestination
 
   var body: some View {
     ForEach([RexCommand.splitRight, .splitDown], id: \.self) { split in
       Button(split.title.prefix(1).uppercased() + split.title.dropFirst(), systemImage: split.symbol) {
         app.rexAct(
-          "Couldn't split the pane", session: session, block: block, .command(split), workspace: workspace, on: target)
+          "Couldn't split the pane", session: session, block: block, .command(split), on: destination)
       }
     }
   }
@@ -249,8 +241,7 @@ private struct RexPaneMenu: ViewModifier {
   @Environment(AppModel.self) private var app
   let pane: RexSessions.Pane
   let session: RexSessions.Session
-  let workspace: RexWorkspace?
-  let target: RexTarget?
+  let destination: RexDestination
   @State private var renaming = false
 
   private var number: Int {
@@ -260,22 +251,21 @@ private struct RexPaneMenu: ViewModifier {
   func body(content: Content) -> some View {
     content
       .contextMenu {
-        RexNewPaneButton(session: session.id, block: pane.id, workspace: workspace, target: target)
+        RexNewPaneButton(session: session.id, block: pane.id, destination: destination)
 
         Section {
           Button("Open", systemImage: "arrow.up.forward.square") {
-            app.openRex(session: session.id, block: pane.id, workspace: workspace, on: target)
+            app.openRex(session: session.id, block: pane.id, on: destination)
           }
 
           Button("Rename", systemImage: "pencil") { renaming = true }
         }
 
-        Section { RexSplitItems(session: session.id, block: pane.id, workspace: workspace, target: target) }
+        Section { RexSplitItems(session: session.id, block: pane.id, destination: destination) }
 
         Section {
           RexMoveItems(
-            pane: RexPaneDrag(session: session.id, block: pane.id), session: session, workspace: workspace,
-            target: target)
+            pane: RexPaneDrag(session: session.id, block: pane.id), session: session, destination: destination)
         }
 
         Section {
@@ -287,16 +277,14 @@ private struct RexPaneMenu: ViewModifier {
         InputSheet("Rename pane", text: pane.label, placeholder: pane.unnamed(number), allowsEmpty: true) {
           name in
           app.rexAct(
-            "Couldn't rename the pane", session: session.id, .renameBlock(pane.id, label: name), workspace: workspace,
-            on: target)
+            "Couldn't rename the pane", session: session.id, .renameBlock(pane.id, label: name), on: destination)
         }
       }
   }
 
   private func close() {
     app.rexAct(
-      "Couldn't close the pane", session: session.id, block: pane.id, .command(.close), workspace: workspace,
-      on: target)
+      "Couldn't close the pane", session: session.id, block: pane.id, .command(.close), on: destination)
   }
 }
 

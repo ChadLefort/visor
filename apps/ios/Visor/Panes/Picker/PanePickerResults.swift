@@ -40,11 +40,15 @@ struct PanePickerResults {
 struct PanePickerRows: View {
   let sections: [PaletteSection]
   let query: String
+  var inset: CGFloat = 4
+  var current: String?
   let pick: (() -> Void) -> Void
 
   var body: some View {
     if sections.isEmpty, !query.isEmpty {
-      Text("Nothing matches \(query)").font(.subheadline).foregroundStyle(Palette.dim).padding(4)
+      Text("Nothing matches \(query)").font(.subheadline).foregroundStyle(Palette.dim)
+        .padding(.horizontal, inset)
+        .padding(.vertical, 4)
     }
 
     ForEach(sections, id: \.title) { section in
@@ -52,12 +56,14 @@ struct PanePickerRows: View {
         Text(section.title)
           .font(.footnote.weight(.semibold))
           .foregroundStyle(Palette.muted)
-          .padding(.horizontal, 4)
+          .padding(.horizontal, inset)
           .padding(.bottom, 4)
           .accessibilityAddTraits(.isHeader)
 
         if let note = section.note {
-          Text(note).font(.subheadline).foregroundStyle(Palette.dim).padding(4)
+          Text(note).font(.subheadline).foregroundStyle(Palette.dim)
+            .padding(.horizontal, inset)
+            .padding(.vertical, 4)
         }
 
         ForEach(section.entries) { entry in
@@ -82,8 +88,9 @@ struct PanePickerRows: View {
         Text(detail).font(.footnote).foregroundStyle(Palette.muted).lineLimit(1)
       }
     }
-    .padding(.horizontal, 4)
+    .padding(.horizontal, inset)
     .frame(minHeight: 44)
+    .background(entry.id == current ? Palette.panelLight : .clear)
     .contentShape(.rect)
   }
 

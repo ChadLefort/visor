@@ -84,9 +84,6 @@ struct UsageScreen: View {
       UsageProviderScreen(provider: $0, range: $range).ignoresOtherPanesKeyboard()
     }
     .task(id: range) { await history.watch() }
-    #if DEBUG
-      .task { if let asked = UsageCard.providerAtLaunch { provider = asked } }
-    #endif
   }
 
   private func providerSection(_ card: UsageCard) -> some View {
@@ -185,11 +182,3 @@ private struct UsageCardHeader: View {
     .accessibilityAddTraits(.isHeader)
   }
 }
-
-#if DEBUG
-  extension UsageCard {
-    // oxlint-disable-next-line visor/comments -- launch argument read by the screenshot capture scripts
-    /// For screenshots: `-usageProvider anthropic` opens that provider's page.
-    static var providerAtLaunch: String? { UserDefaults.standard.string(forKey: "usageProvider") }
-  }
-#endif

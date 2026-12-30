@@ -7,28 +7,8 @@ struct PullThreadCard: View {
   let changing: Bool
   let resolve: (Bool) -> Void
   let reply: (String) async -> Bool
-
-  var body: some View {
-    PullThread(thread: thread, images: images, changing: changing, resolve: resolve, reply: reply)
-      .padding(12)
-      .containerRelativeFrame(.horizontal) { width, _ in width - 24 }
-      .panel(radius: 12)
-      .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.border))
-      .padding(.horizontal, 12)
-      .padding(.vertical, 6)
-  }
-}
-
-struct PullThread: View {
-  let thread: GithubThread
-  let images: ImagePolicy
-  let changing: Bool
-  let resolve: (Bool) -> Void
-  let reply: (String) async -> Bool
   @State private var opened = false
   @State private var draft = ""
-  @State private var sending = false
-  @FocusState private var typing: Bool
 
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
@@ -50,7 +30,9 @@ struct PullThread: View {
       if !thread.resolved || opened {
         comments
 
-        if thread.replyable == true { replyField }
+        if thread.replyable == true {
+          ReplyField(prompt: "Reply", text: $draft, boxed: true) { await reply(draft) }
+        }
 
         if thread.resolvable == true, !thread.resolved {
           Button("Resolve", systemImage: "checkmark.circle") { resolve(true) }
@@ -65,6 +47,12 @@ struct PullThread: View {
         }
       }
     }
+    .padding(12)
+    .containerRelativeFrame(.horizontal) { width, _ in width - 24 }
+    .panel(radius: 12)
+    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.border))
+    .padding(.horizontal, 12)
+    .padding(.vertical, 6)
   }
 
   private var comments: some View {
@@ -78,37 +66,6 @@ struct PullThread: View {
 
         GitHubText(text: comment.body, images: images)
       }
-    }
-  }
-
-  private var replyField: some View {
-    HStack(alignment: .bottom, spacing: 8) {
-      TextField("Reply", text: $draft, axis: .vertical)
-        .textFieldStyle(.plain)
-        .lineLimit(1...8)
-        .focused($typing)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(Palette.bg, in: .rect(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.border))
-
-      Button("Send reply", systemImage: "arrow.up") {
-        Task {
-          sending = true
-
-          if await reply(draft) {
-            draft = ""
-            typing = false
-          }
-
-          sending = false
-        }
-      }
-      .labelStyle(.iconOnly)
-      .glassButton(prominent: true)
-      .buttonBorderShape(.circle)
-      .tint(Palette.accent)
-      .disabled(sending || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
     }
   }
 }

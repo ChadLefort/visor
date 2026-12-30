@@ -217,7 +217,7 @@ private struct RexTabRow: View {
     }
     .buttonStyle(.plain)
     .contentShape(.contextMenuPreview, .rect(cornerRadius: 9))
-    .rexWindowMenu(window, in: session, workspace: workspace)
+    .rexWindowMenu(window, in: session, on: .workspace(workspace))
     .accessibilityLabel("Tab \(number), \(window.name(number))")
     .accessibilityAddTraits(number == current ? .isSelected : [])
   }

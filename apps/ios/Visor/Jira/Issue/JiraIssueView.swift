@@ -237,17 +237,7 @@ struct JiraIssueView: View {
           .padding(.vertical, 7)
           .focused($typing)
 
-        Button {
-          Task { await send() }
-        } label: {
-          Image(systemName: "arrow.up")
-        }
-        .accessibilityLabel("Send")
-        .glassButton(prominent: true)
-        .foregroundStyle(Palette.onAccent)
-        .buttonBorderShape(.circle)
-        .tint(Palette.accent)
-        .disabled(page.sending || page.comment.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        SendReplyButton(text: page.comment, sending: page.sending, send: send)
       }
       .cardRowSurface()
     }

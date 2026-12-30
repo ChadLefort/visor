@@ -40,7 +40,7 @@ extension Snapshots {
     await app.terminals.rex.load(try #require(app.client))
 
     let pane = try #require(app.terminals.rex.sessions?.sessions.first?.windows.first?.panes.last { !$0.floating })
-    let mover = RexPaneMover(session: "session:1", block: pane.id, name: "logs", target: nil)
+    let mover = RexPaneMover(session: "session:1", block: pane.id, name: "logs", destination: .shown)
 
     mover.move = move
 
