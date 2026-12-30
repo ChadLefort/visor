@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
 import { expect, it } from 'bun:test';
 
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { todo } from '@visor/shared/todos/todo.fixture';
 import { isMac } from '@visor/ui/keys/keymap';
@@ -92,7 +92,7 @@ it('agent work starts only from Start or a schedule, the schedule starting off',
   expect(due.searchParams.get('date')).toBe('2099-07-14');
   await waitFor(() => page.query('.item-agent'));
   expect(screen.queryByRole('button', { name: 'Do with an agent' })).toBeNull();
-  await page.click('Do on a schedule');
+  await act(() => page.click('Do on a schedule'));
   await waitFor(() =>
     expect(page.query('.cron-context').textContent).toContain('Context for each run'),
   );
