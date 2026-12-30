@@ -36,7 +36,7 @@ struct JiraDescriptionSheet: View {
         .inlineBarTitle()
         .disabled(saving)
         .toolbar { toolbar }
-        .interactiveDismissDisabled(saving || text != base)
+        .keepsChanges(text != base, saving: saving)
     }
     .failureAlert()
   }

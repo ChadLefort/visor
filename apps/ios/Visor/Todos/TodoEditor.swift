@@ -40,7 +40,7 @@ struct TodoEditor: View {
           .disabled(!draft.savable)
         }
       }
-      .interactiveDismissDisabled(draft.changed)
+      .keepsChanges(draft.changed)
       .todoDraft(draft)
     }
   }

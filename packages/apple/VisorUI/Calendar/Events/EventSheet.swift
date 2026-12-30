@@ -155,7 +155,7 @@ private struct EventDeletion: ViewModifier {
             }
           }
       }
-      .interactiveDismissDisabled(draft.saving || draft.changed)
+      .keepsChanges(draft.changed, saving: draft.saving)
       .sheet(isPresented: $draft.linking) { EventLinkPicker(draft: draft) }
     }
 

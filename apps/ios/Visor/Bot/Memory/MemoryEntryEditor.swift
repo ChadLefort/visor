@@ -82,7 +82,7 @@ struct MemoryEntryEditor: View {
               .disabled(saving || cleaned.isEmpty || cleaned == edit.entry)
           }
         }
-        .interactiveDismissDisabled(saving || changed)
+        .keepsChanges(changed, saving: saving)
     }
     .drawer()
   }

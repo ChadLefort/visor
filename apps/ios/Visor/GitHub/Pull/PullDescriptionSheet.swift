@@ -46,7 +46,7 @@ struct PullDescriptionSheet: View {
             .accessibilityIdentifier("pull-description-save")
         }
       }
-      .interactiveDismissDisabled(saving || text != original)
+      .keepsChanges(text != original, saving: saving)
       .onAppear { typing = true }
     }
     .drawer([.large])

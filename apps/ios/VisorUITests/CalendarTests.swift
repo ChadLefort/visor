@@ -21,6 +21,55 @@ final class CalendarTests: DemoTestCase {
     shot("calendar-saved")
   }
 
+  func testSwipingAnEditorAwayAsksOnlyAfterAChange() {
+    visit(.calendar)
+
+    let add = app.buttons["New event"].firstMatch
+
+    XCTAssertTrue(add.waitForExistence(timeout: 15))
+    swipeAwayAsksOnlyAfterAChange(app.navigationBars["New event"], title: app.textFields["Title"].firstMatch) {
+      add.tap()
+    }
+
+    visit(.todos)
+
+    let todo = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Collect ideas'")).firstMatch
+
+    XCTAssertTrue(todo.waitForExistence(timeout: 15))
+    swipeAwayAsksOnlyAfterAChange(
+      app.navigationBars["Todo"],
+      title: app.descendants(matching: .any).matching(NSPredicate(format: "value BEGINSWITH 'Collect ideas'"))
+        .firstMatch
+    ) { todo.tap() }
+    XCTAssertTrue(todo.label.hasPrefix("Collect ideas for the next iteration"), "Discarding kept the change")
+  }
+
+  private func swipeAwayAsksOnlyAfterAChange(_ sheet: XCUIElement, title: XCUIElement, open: () -> Void) {
+    let discard = app.buttons["Discard changes"].firstMatch
+
+    open()
+    XCTAssertTrue(sheet.waitForExistence(timeout: 5))
+    swipeAway(sheet)
+    XCTAssertTrue(sheet.waitForNonExistence(timeout: 5), "An unchanged editor didn't close")
+
+    open()
+    XCTAssertTrue(title.waitForExistence(timeout: 5))
+    title.tap()
+    app.typeText("Cake")
+    swipeAway(sheet)
+    XCTAssertTrue(discard.waitForExistence(timeout: 5), "Swiping changes away didn't ask first")
+    discard.tap()
+    XCTAssertTrue(sheet.waitForNonExistence(timeout: 5), "Discarding didn't close the editor")
+  }
+
+  private func swipeAway(_ sheet: XCUIElement) {
+    let bar = sheet.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+
+    bar.press(
+      forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)),
+      withVelocity: .fast, thenHoldForDuration: 0)
+  }
+
   func testHidesACalendarOnEveryDevice() async throws {
     struct Listed: Decodable {
       struct Calendar: Decodable {
