@@ -24,9 +24,19 @@ const PEOPLE = [
   { id: 'grace', label: 'Grace', markdown: '@grace' },
 ];
 
+let held: Promise<void> | undefined;
+
+const holdMentions = () => {
+  held = new Promise(() => {});
+};
+
 const mentions = {
   key: ['fixture'],
-  load: async (query: string) => PEOPLE.filter((person) => person.id.startsWith(query)),
+  load: async (query: string) => {
+    await held;
+
+    return PEOPLE.filter((person) => person.id.startsWith(query));
+  },
 };
 
 const heard = (event: KeyboardEvent) => {
@@ -137,7 +147,7 @@ const Fixture = () => {
   );
 };
 
-Object.assign(window, { setVimMode });
+Object.assign(window, { setVimMode, holdMentions });
 
 const root = document.getElementById('root');
 

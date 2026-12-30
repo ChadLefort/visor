@@ -68,7 +68,11 @@ export const TodosCard: FC<{ todos: Dashboard['todos'] }> = ({ todos }) => {
         <HomeEmpty
           icon={ListChecks}
           title="Nothing to do"
-          detail="Add one below when something comes up."
+          detail={
+            capture
+              ? 'Add one below when something comes up.'
+              : 'Todos you add show up here, soonest first.'
+          }
         />
       )}
       <CompletionStatus message={status} />

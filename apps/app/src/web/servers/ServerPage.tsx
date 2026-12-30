@@ -1,8 +1,8 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { formatBytes } from '@visor/shared/bytes';
 import { SERVER_RANGE_SPANS, SERVER_RANGES } from '@visor/shared/integrations/beszel';
-import type { ServerDetail, ServerRange } from '@visor/shared/integrations/beszel';
+import type { ServerDetail, ServerRange, ServersOverview } from '@visor/shared/integrations/beszel';
 import {
   cpuDetail,
   formatPercent,
@@ -27,7 +27,7 @@ import { ContainerInspector } from './ContainerInspector';
 import type { InspectedContainer } from './ContainerInspector';
 import { ContainerHistoryCharts, ContainerTable } from './ContainerTable';
 import { RangePicker } from './parts';
-import { serverOptions } from './queries';
+import { serverOptions, SERVERS_KEY } from './queries';
 import { ServerMeter, ServerMeterSkeleton } from './ServerMeter';
 import { TemperatureCard } from './ThermalCard';
 
@@ -73,7 +73,7 @@ const gpuDetail = (gpu: NonNullable<ServerSystem['gpus']>[number]) =>
     .filter(Boolean)
     .join(' · ');
 
-const NowMeters: FC<{ detail: ServerDetail }> = ({ detail: { system } }) => {
+const NowMeters: FC<{ system: ServerSystem }> = ({ system }) => {
   const swap = swapMeter(system);
   const titleId = useId();
 
@@ -247,20 +247,24 @@ const Header: FC<HeaderProps> = ({ id, titleId, name, range }) => {
   );
 };
 
-const ServerSkeleton: FC = () => (
+const NowSkeleton: FC = () => (
+  <section className="server-panel" aria-hidden="true" data-skeleton>
+    <h2>Now</h2>
+    <div className="server-now">
+      {['CPU', 'Memory', 'Disk'].map((label) => (
+        <ServerMeterSkeleton key={label} label={label} detail />
+      ))}
+    </div>
+  </section>
+);
+
+const ServerSkeleton: FC<{ system: ServerSystem | undefined }> = ({ system }) => (
   <>
     <p className="page-title-detail server-status" {...skeleton('Reading Beszel')}>
       <Bone width={103} height={26} />
       <Bone width={320} />
     </p>
-    <section className="server-panel" aria-hidden="true" data-skeleton>
-      <h2>Now</h2>
-      <div className="server-now">
-        {['CPU', 'Memory', 'Disk'].map((label) => (
-          <ServerMeterSkeleton key={label} label={label} detail />
-        ))}
-      </div>
-    </section>
+    {system ? <NowMeters system={system} /> : <NowSkeleton />}
     <div className="server-charts" aria-hidden="true" data-skeleton>
       <ChartSkeleton title="CPU" />
       <ChartSkeleton title="Memory" />
@@ -274,6 +278,14 @@ export const ServerPage: FC = () => {
   const id = useParams({ strict: false, select: (params) => params.id }) ?? '';
   const range = useSearch({ strict: false, select: (search) => search.range }) ?? '1h';
   const server = useQuery(serverOptions(id, range));
+
+  const client = useQueryClient();
+
+  const listed = client
+    .getQueriesData<ServersOverview>({ queryKey: [...SERVERS_KEY, 'overview'] })
+    .flatMap(([, overview]) => overview?.systems ?? [])
+    .find((system) => system.id === id);
+
   const [inspected, setInspected] = useState<InspectedContainer | null>(null);
   const detail = server.data;
   const badges = detail ? extraMetaBadges(detail.system) : [];
@@ -287,8 +299,8 @@ export const ServerPage: FC = () => {
           Servers
         </Link>
       </nav>
-      <Header id={id} titleId={titleId} name={detail?.system.name} range={range} />
-      {server.isPending && <ServerSkeleton />}
+      <Header id={id} titleId={titleId} name={(detail?.system ?? listed)?.name} range={range} />
+      {server.isPending && <ServerSkeleton system={listed} />}
       {server.error && <QueryErrorNotice query={server} />}
       {detail && (
         <>
@@ -304,7 +316,7 @@ export const ServerPage: FC = () => {
               </span>
             ))}
           </p>
-          <NowMeters detail={detail} />
+          <NowMeters system={detail.system} />
           <Charts detail={detail} />
           {detail.containerSeries && detail.containerSeries.at.length > 0 && (
             <ContainerHistoryCharts history={detail.containerSeries} range={range} />

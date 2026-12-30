@@ -1,5 +1,5 @@
 import type { EditorView } from '@codemirror/view';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useFieldVim } from '@visor/editor/vim/useFieldVim';
 import { IMAGE_PROBLEMS, IMAGE_TYPES, MAX_IMAGES } from '@visor/shared/images/attachments';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
@@ -126,6 +126,10 @@ type Mention = { query: string; start: number; top: number; left: number };
 
 const MENTION_WIDTH = 240;
 
+// oxlint-disable-next-line visor/comments -- CodeMirror's behavior
+// A new measure replaces a waiting one with the same key, so closing can drop one about to open.
+const MENTION_MEASURE = 'mention';
+
 const findMention = (view: EditorView, show: (mention: Mention | undefined) => void) => {
   const edit = editOf(view);
   const match = edit.start === edit.end ? MENTION_QUERY.exec(edit.text.slice(0, edit.start)) : null;
@@ -140,6 +144,7 @@ const findMention = (view: EditorView, show: (mention: Mention | undefined) => v
   const start = edit.start - query.length - 1;
 
   view.requestMeasure({
+    key: MENTION_MEASURE,
     read: () => ({
       caret: view.coordsAtPos(start),
       panel: view.dom.closest('[data-markdown-editor-panel]')?.getBoundingClientRect(),
@@ -167,6 +172,7 @@ const useMentions = (mentions: MarkdownEditorProps['mentions'], editor: EditorTe
     queryFn: () => mentions?.load(mention?.query ?? '') ?? Promise.resolve([]),
     enabled: Boolean(mentions && mention),
     staleTime: 60_000,
+    placeholderData: keepPreviousData,
   });
 
   const choices = mention ? (suggestions.data ?? []) : [];
@@ -201,7 +207,10 @@ const useMentions = (mentions: MarkdownEditorProps['mentions'], editor: EditorTe
     }));
   };
 
-  const close = () => setMention(undefined);
+  const close = () => {
+    editor.view.current?.requestMeasure({ key: MENTION_MEASURE, read: () => undefined });
+    setMention(undefined);
+  };
 
   const label = mentions?.label ?? 'People';
 

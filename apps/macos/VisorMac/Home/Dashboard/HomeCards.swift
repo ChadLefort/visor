@@ -252,7 +252,11 @@ private struct TodosCard: View {
             }
           }
         } else if open.isEmpty {
-          HomeEmpty(symbol: "checklist", title: "Nothing to do", detail: "Add one below when something comes up.")
+          HomeEmpty(
+            symbol: "checklist", title: "Nothing to do",
+            detail: captures
+              ? "Add one below when something comes up." : "Todos you add show up here, soonest first."
+          )
         } else {
           VStack(spacing: HomeRoom.gap) {
             ForEach(open.prefix(fits)) { todo in HomeTodoRow(todo: todo, soon: groups.today.contains(todo)) }

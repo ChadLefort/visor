@@ -477,6 +477,17 @@ for (const width of [1280, 390]) {
   });
 }
 
+test('a server opened from the list shows all its meters while it loads', async ({
+  page,
+  openFixture,
+}) => {
+  await openServers(page, openFixture, '/servers/');
+  await page.route(/\/api\/servers\/at1as/, () => {});
+  await page.getByRole('link', { name: 'atlas, Up 12 days' }).click();
+  await expect(page.getByRole('status', { name: 'Reading Beszel' })).toBeAttached();
+  await expect(page.locator('.server-meter')).toHaveCount(4);
+});
+
 test('with no systems, the skeleton never says so before Beszel answers', async ({
   page,
   openFixture,

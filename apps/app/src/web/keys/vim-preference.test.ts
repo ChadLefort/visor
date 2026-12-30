@@ -2,6 +2,7 @@ import { afterEach, expect, it, mock, spyOn } from 'bun:test';
 
 import { eventually } from '@visor/testing/eventually.fixture';
 import { memoryStorage } from '@visor/testing/memory-storage.fixture';
+import { toastViews } from '@visor/ui/toasts/toast';
 
 import { preferences } from '~/web/preferences/store';
 
@@ -28,84 +29,84 @@ it('follows the server once it has a choice, without saving one back', () => {
   expect(fetch).not.toHaveBeenCalled();
 });
 
-const pendingSaves = (count: number) => {
-  const answers: ((response: Response) => void)[] = [];
-  const fetch = spyOn(globalThis, 'fetch');
+const heldSaves = () => {
+  const held: { enabled: boolean; answer: (response: Response) => void }[] = [];
 
-  for (let index = 0; index < count; index++) {
-    fetch.mockReturnValueOnce(
-      new Promise<Response>((resolve) => {
-        answers.push(resolve);
-      }),
-    );
-  }
+  spyOn(globalThis, 'fetch').mockImplementation(
+    ((_url: string, init: { body: string }) =>
+      new Promise<Response>((answer) => {
+        held.push({ ...(JSON.parse(init.body) as { enabled: boolean }), answer });
+      })) as unknown as typeof fetch,
+  );
 
-  return async (index: number, response: Response) => {
-    answers[index]?.(response);
+  const sent = async (index: number) => {
+    await eventually(() => held.length > index, { message: `Save ${index} was never sent.` });
+
+    return held[index];
+  };
+
+  const answer = async (index: number, response: Response) => {
+    (await sent(index))?.answer(response);
     await eventually(() => response.bodyUsed, { message: `Save ${index} was never read.` });
   };
+
+  return { held, sent, answer };
 };
 
 const saved = (enabled: boolean) => Response.json({ enabled });
 const failed = () => Response.json({ error: 'Storage is unavailable.' }, { status: 500 });
 const vim = () => preferences.getState().vim;
 
-it('turns Vim mode on at once and goes back to the server’s choice when that save fails', async () => {
+it('turns Vim mode on at once, then goes back and says why when that save fails', async () => {
   followVimPreference(false);
 
-  const answer = pendingSaves(1);
+  const { answer } = heldSaves();
 
   setVimPreference(true);
   expect(vim()).toBe(true);
 
   await answer(0, failed());
+  await eventually(() => !vim(), { message: 'Vim stayed on.' });
+  expect(Object.values(toastViews.getState())).toContainEqual(
+    expect.objectContaining({
+      title: "Couldn't turn on Vim mode",
+      detail: 'Storage is unavailable.',
+    }),
+  );
+});
+
+it('sends quick toggles one after another, so the latest is stored last', async () => {
+  followVimPreference(false);
+
+  const { held, sent, answer } = heldSaves();
+
+  setVimPreference(true);
+  await sent(0);
+  setVimPreference(false);
+  setVimPreference(true);
+  setVimPreference(false);
+  expect(held).toHaveLength(1);
+
+  await answer(0, saved(true));
+  expect(await sent(1)).toMatchObject({ enabled: false });
+  expect(vim()).toBe(false);
+  await answer(1, saved(false));
+  expect(held).toHaveLength(2);
   expect(vim()).toBe(false);
 });
 
 it('an earlier save failing leaves the latest choice alone', async () => {
   followVimPreference(false);
 
-  const answer = pendingSaves(3);
+  const { sent, answer } = heldSaves();
 
   setVimPreference(true);
+  await sent(0);
   setVimPreference(false);
   setVimPreference(true);
   await answer(0, failed());
+  await sent(1);
   expect(vim()).toBe(true);
-  await answer(1, saved(false));
+  await answer(1, saved(true));
   expect(vim()).toBe(true);
-});
-
-it('a save answered after a later one doesn’t change what the server confirmed', async () => {
-  followVimPreference(false);
-
-  const answer = pendingSaves(4);
-
-  setVimPreference(true);
-  setVimPreference(false);
-  setVimPreference(true);
-  await answer(2, saved(true));
-  await answer(1, saved(false));
-  await answer(0, failed());
-  expect(vim()).toBe(true);
-
-  setVimPreference(false);
-  await answer(3, failed());
-  expect(vim()).toBe(true);
-});
-
-it('when every save fails, the device goes back to what the server confirmed', async () => {
-  followVimPreference(false);
-
-  const answer = pendingSaves(3);
-
-  setVimPreference(true);
-  setVimPreference(false);
-  await answer(0, failed());
-  await answer(1, failed());
-  expect(vim()).toBe(false);
-
-  setVimPreference(true);
-  await answer(2, failed());
-  expect(vim()).toBe(false);
 });
