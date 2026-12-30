@@ -291,13 +291,6 @@ public enum FrameFormatting {
     return hour * 60 + minute
   }
 
-  public static func clockTime(minutes: Int) -> String {
-    let day = 24 * 60
-    let wrapped = ((minutes % day) + day) % day
-
-    return String(format: "%02d:%02d", wrapped / 60, wrapped % 60)
-  }
-
   public static func clockLabel(_ time: String) -> String {
     let total = clockMinutes(time)
     let hour24 = (total / 60) % 24

@@ -128,10 +128,10 @@ struct PhoneFrameCardSheet: View {
         }
 
         Section {
-          Stepper("Column: \(card.x)", value: clamped(\.x, in: 0...(grid.columns - card.w)))
-          Stepper("Row: \(card.y)", value: clamped(\.y, in: topRow...(grid.rows - card.h)))
-          Stepper("Width: \(card.w)", value: clampedSize(\.w, max: grid.columns - card.x))
-          Stepper("Height: \(card.h)", value: clampedSize(\.h, max: grid.rows - card.y))
+          Stepper("Column: \(card.x)", value: $card.x, in: 0...(grid.columns - card.w))
+          Stepper("Row: \(card.y)", value: $card.y, in: topRow...(grid.rows - card.h))
+          Stepper("Width: \(card.w)", value: $card.w, in: 1...max(1, grid.columns - card.x))
+          Stepper("Height: \(card.h)", value: $card.h, in: 1...max(1, grid.rows - card.y))
 
           if overlapsOther {
             Label("Overlaps another card on this page.", systemImage: "exclamationmark.triangle")
@@ -192,20 +192,6 @@ struct PhoneFrameCardSheet: View {
       }
     }
     .drawer()
-  }
-
-  private func clamped(_ keyPath: WritableKeyPath<FrameCard, Int>, in bounds: ClosedRange<Int>) -> Binding<Int> {
-    Binding(
-      get: { card[keyPath: keyPath] },
-      set: { value in card[keyPath: keyPath] = min(max(value, bounds.lowerBound), bounds.upperBound) }
-    )
-  }
-
-  private func clampedSize(_ keyPath: WritableKeyPath<FrameCard, Int>, max limit: Int) -> Binding<Int> {
-    Binding(
-      get: { card[keyPath: keyPath] },
-      set: { value in card[keyPath: keyPath] = min(max(1, value), max(1, limit)) }
-    )
   }
 }
 

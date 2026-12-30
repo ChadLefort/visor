@@ -114,29 +114,10 @@ struct PhoneFrameScreenDetailView: View {
         let tab = layout.tabs.first { $0.id == screenId }
         let safePage = tab.map { min(pageIndex, max(0, $0.pages.count - 1)) } ?? 0
         let cards = FrameEditor.screenCards(layout, screen: screenId, page: safePage)
-        let photo = isIdle ? model.live.photos?.photos.first.flatMap { model.photoImages[$0.id] } : nil
 
         Section {
-          FrameStageView(
-            photo: photo,
-            panelOpacity: panelOpacity.map { Int($0.rounded()) } ?? layout.panelOpacity,
-            panelBlur: panelBlur.map { Int($0.rounded()) } ?? layout.panelBlur,
-            tabs: tab.map { current in
-              layout.tabs.map { FrameStageTab(id: $0.id, title: $0.title, icon: $0.icon, on: $0.id == current.id) }
-            },
-            weather: model.live.weather?.now,
-            night: isNight
-          ) {
-            PhoneFrameCardsCanvas(
-              cards: cards,
-              center: tab?.center == true,
-              idle: isIdle,
-              catalog: model.catalog,
-              live: model.live
-            )
-          }
-          .aspectRatio(16 / 10, contentMode: .fit)
-          .listRowInsets(EdgeInsets(top: 10, leading: 10, bottom: 10, trailing: 10))
+          PhoneFrameStage(
+            model: model, layout: draggedLook(layout), tab: tab, cards: cards, idle: isIdle, night: isNight)
         }
         .listRowBackground(Palette.panel)
 
@@ -208,49 +189,33 @@ struct PhoneFrameScreenDetailView: View {
     return model.view?.layout.tabs.first { $0.id == screenId }?.title ?? "Tab"
   }
 
-  private func idleLookSection(_ layout: FrameLayout) -> some View {
-    let shownOpacity = panelOpacity ?? Double(layout.panelOpacity ?? rules.panel.opacity.default)
-    let shownBlur = panelBlur ?? Double(layout.panelBlur ?? rules.panel.blur.default)
+  private func draggedLook(_ layout: FrameLayout) -> FrameLayout {
+    var shown = layout
 
-    return Section("Card backdrop over photos") {
-      VStack(alignment: .leading, spacing: 4) {
-        HStack {
-          Text("Panel opacity")
-          Spacer()
-          Text("\(Int(shownOpacity.rounded()))%").font(.mono(13)).foregroundStyle(Palette.muted)
-        }
-        Slider(
-          value: Binding(get: { shownOpacity }, set: { panelOpacity = $0 }),
-          in: Double(rules.panel.opacity.min)...Double(rules.panel.opacity.max),
-          step: 1
-        ) { editing in
-          if !editing, let value = panelOpacity {
-            var next = layout
-            next.panelOpacity = Int(value.rounded())
-            panelOpacity = nil
-            model.change(FrameSettingsUpdate(layout: next), done: "Panel opacity saved.", app)
-          }
-        }
+    if let panelOpacity { shown.panelOpacity = Int(panelOpacity.rounded()) }
+    if let panelBlur { shown.panelBlur = Int(panelBlur.rounded()) }
+
+    return shown
+  }
+
+  private func idleLookSection(_ layout: FrameLayout) -> some View {
+    Section("Card backdrop over photos") {
+      PhoneFrameSliderRow(
+        title: "Panel opacity", saved: layout.panelOpacity ?? rules.panel.opacity.default, dragged: $panelOpacity,
+        range: rules.panel.opacity.min...rules.panel.opacity.max, reading: { "\($0)%" }
+      ) { value in
+        var next = layout
+        next.panelOpacity = value
+        model.change(FrameSettingsUpdate(layout: next), done: "Panel opacity saved.", app)
       }
 
-      VStack(alignment: .leading, spacing: 4) {
-        HStack {
-          Text("Panel blur")
-          Spacer()
-          Text("\(Int(shownBlur.rounded())) px").font(.mono(13)).foregroundStyle(Palette.muted)
-        }
-        Slider(
-          value: Binding(get: { shownBlur }, set: { panelBlur = $0 }),
-          in: Double(rules.panel.blur.min)...Double(rules.panel.blur.max),
-          step: 1
-        ) { editing in
-          if !editing, let value = panelBlur {
-            var next = layout
-            next.panelBlur = Int(value.rounded())
-            panelBlur = nil
-            model.change(FrameSettingsUpdate(layout: next), done: "Panel blur saved.", app)
-          }
-        }
+      PhoneFrameSliderRow(
+        title: "Panel blur", saved: layout.panelBlur ?? rules.panel.blur.default, dragged: $panelBlur,
+        range: rules.panel.blur.min...rules.panel.blur.max, reading: { "\($0) px" }
+      ) { value in
+        var next = layout
+        next.panelBlur = value
+        model.change(FrameSettingsUpdate(layout: next), done: "Panel blur saved.", app)
       }
     }
     .listRowBackground(Palette.panel)

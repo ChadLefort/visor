@@ -82,34 +82,13 @@ struct PhoneFrameSettingsView: View {
   private func stageSection(_ view: FrameSettingsView) -> some View {
     let online = view.devices.first(where: \.online)
     let showing = online?.showing
-    let photo = model.live.photos?.photos.first.flatMap { model.photoImages[$0.id] }
     let isNight = showing == FrameEditor.nightScreen
     let isIdle = showing == nil || showing == FrameEditor.idleScreen
     let tab = isIdle || isNight ? nil : view.layout.tabs.first { $0.id == showing }
     let cards = tab?.pages.first?.cards ?? view.layout.idle
-    let tabs = tab.map { current in
-      view.layout.tabs.map { FrameStageTab(id: $0.id, title: $0.title, icon: $0.icon, on: $0.id == current.id) }
-    }
 
     return Section {
-      FrameStageView(
-        photo: isIdle ? photo : nil,
-        panelOpacity: view.layout.panelOpacity,
-        panelBlur: view.layout.panelBlur,
-        tabs: tabs,
-        weather: model.live.weather?.now,
-        night: isNight
-      ) {
-        PhoneFrameCardsCanvas(
-          cards: cards,
-          center: tab?.center == true,
-          idle: isIdle,
-          catalog: model.catalog,
-          live: model.live
-        )
-      }
-      .aspectRatio(16 / 10, contentMode: .fit)
-      .listRowInsets(EdgeInsets(top: 10, leading: 10, bottom: 10, trailing: 10))
+      PhoneFrameStage(model: model, layout: view.layout, tab: tab, cards: cards, idle: isIdle, night: isNight)
 
       HStack(spacing: 8) {
         Circle().fill(online != nil ? Palette.green : Palette.dim).frame(width: 8, height: 8)
@@ -278,8 +257,6 @@ private struct PhoneFramePreferenceSections: View {
 
   private var brightnessSection: some View {
     let autoDay = view.brightness.day == nil
-    let dayShown = dayBrightness ?? Double(view.brightness.day ?? rules.brightness.day.start)
-    let nightShown = nightBrightness ?? Double(view.brightness.night)
 
     return Section("Brightness") {
       Toggle(
@@ -296,47 +273,23 @@ private struct PhoneFramePreferenceSections: View {
           }
         ))
 
-      VStack(alignment: .leading, spacing: 4) {
-        HStack {
-          Text("By day").foregroundStyle(autoDay ? Palette.dim : Palette.text)
-          Spacer()
-          Text(autoDay ? "Auto" : "\(Int(dayShown.rounded()))%").font(.mono(13)).foregroundStyle(Palette.muted)
-        }
-
-        Slider(
-          value: Binding(get: { dayShown }, set: { dayBrightness = $0 }),
-          in: Double(rules.brightness.day.min)...Double(rules.brightness.day.max),
-          step: 1
-        ) { editing in
-          if !editing, let value = dayBrightness {
-            var next = view.brightness
-            next.day = Int(value.rounded())
-            dayBrightness = nil
-            model.change(FrameSettingsUpdate(brightness: next), done: "Day brightness saved.", app)
-          }
-        }
-        .disabled(autoDay)
+      PhoneFrameSliderRow(
+        title: "By day", saved: view.brightness.day ?? rules.brightness.day.start, dragged: $dayBrightness,
+        range: rules.brightness.day.min...rules.brightness.day.max, reading: { autoDay ? "Auto" : "\($0)%" }
+      ) { value in
+        var next = view.brightness
+        next.day = value
+        model.change(FrameSettingsUpdate(brightness: next), done: "Day brightness saved.", app)
       }
+      .disabled(autoDay)
 
-      VStack(alignment: .leading, spacing: 4) {
-        HStack {
-          Text("At night")
-          Spacer()
-          Text("\(Int(nightShown.rounded()))%").font(.mono(13)).foregroundStyle(Palette.muted)
-        }
-
-        Slider(
-          value: Binding(get: { nightShown }, set: { nightBrightness = $0 }),
-          in: Double(rules.brightness.night.min)...Double(rules.brightness.night.max),
-          step: 1
-        ) { editing in
-          if !editing, let value = nightBrightness {
-            var next = view.brightness
-            next.night = Int(value.rounded())
-            nightBrightness = nil
-            model.change(FrameSettingsUpdate(brightness: next), done: "Night brightness saved.", app)
-          }
-        }
+      PhoneFrameSliderRow(
+        title: "At night", saved: view.brightness.night, dragged: $nightBrightness,
+        range: rules.brightness.night.min...rules.brightness.night.max, reading: { "\($0)%" }
+      ) { value in
+        var next = view.brightness
+        next.night = value
+        model.change(FrameSettingsUpdate(brightness: next), done: "Night brightness saved.", app)
       }
     }
     .listRowBackground(Palette.panel)
@@ -487,27 +440,8 @@ private struct PhoneFramePreferenceSections: View {
 
   private var nightSection: some View {
     Section("Night") {
-      DatePicker(
-        "Starts",
-        selection: clockBinding(
-          value: view.night.start,
-          set: { start in
-            var night = view.night
-            night.start = start
-            model.change(FrameSettingsUpdate(night: night), done: "Night schedule saved.", app)
-          }),
-        displayedComponents: .hourAndMinute)
-
-      DatePicker(
-        "Ends",
-        selection: clockBinding(
-          value: view.night.end,
-          set: { end in
-            var night = view.night
-            night.end = end
-            model.change(FrameSettingsUpdate(night: night), done: "Night schedule saved.", app)
-          }),
-        displayedComponents: .hourAndMinute)
+      DatePicker("Starts", selection: nightClock(\.start), displayedComponents: .hourAndMinute)
+      DatePicker("Ends", selection: nightClock(\.end), displayedComponents: .hourAndMinute)
     }
     .listRowBackground(Palette.panel)
   }
@@ -550,26 +484,78 @@ private struct PhoneFramePreferenceSections: View {
     )
   }
 
-  private func clockBinding(value: String, set: @escaping (String) -> Void) -> Binding<Date> {
+  private func nightClock(_ key: WritableKeyPath<FrameNight, String>) -> Binding<Date> {
     Binding(
-      get: {
-        let total = FrameFormatting.clockMinutes(value)
-        var components = Calendar.current.dateComponents([.year, .month, .day], from: .now)
-        components.hour = (total / 60) % 24
-        components.minute = total % 60
-
-        return Calendar.current.date(from: components) ?? .now
-      },
+      get: { WallClock.date(view.night[keyPath: key]) },
       set: { date in
-        let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
-        let minutes = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
-        set(FrameFormatting.clockTime(minutes: minutes))
+        var night = view.night
+        night[keyPath: key] = WallClock.text(date)
+        model.change(FrameSettingsUpdate(night: night), done: "Night schedule saved.", app)
       }
     )
   }
 }
 
-struct PhoneFrameCardsCanvas: View {
+struct PhoneFrameSliderRow: View {
+  @Environment(\.isEnabled) private var enabled
+  let title: String
+  let saved: Int
+  @Binding var dragged: Double?
+  let range: ClosedRange<Int>
+  let reading: (Int) -> String
+  let save: (Int) -> Void
+
+  var body: some View {
+    let shown = dragged ?? Double(saved)
+
+    VStack(alignment: .leading, spacing: 4) {
+      HStack {
+        Text(title).foregroundStyle(enabled ? Palette.text : Palette.dim)
+        Spacer()
+        Text(reading(Int(shown.rounded()))).font(.mono(13)).foregroundStyle(Palette.muted)
+      }
+
+      Slider(
+        value: Binding(get: { shown }, set: { dragged = $0 }),
+        in: Double(range.lowerBound)...Double(range.upperBound), step: 1
+      ) { editing in
+        if !editing, let value = dragged {
+          dragged = nil
+          save(Int(value.rounded()))
+        }
+      }
+    }
+  }
+}
+
+struct PhoneFrameStage: View {
+  let model: FrameSettingsModel
+  let layout: FrameLayout
+  let tab: FrameScreen?
+  let cards: [FrameCard]
+  let idle: Bool
+  let night: Bool
+
+  var body: some View {
+    FrameStageView(
+      photo: idle ? model.live.photos?.photos.first.flatMap { model.photoImages[$0.id] } : nil,
+      panelOpacity: layout.panelOpacity,
+      panelBlur: layout.panelBlur,
+      tabs: tab.map { current in
+        layout.tabs.map { FrameStageTab(id: $0.id, title: $0.title, icon: $0.icon, on: $0.id == current.id) }
+      },
+      weather: model.live.weather?.now,
+      night: night
+    ) {
+      PhoneFrameCardsCanvas(
+        cards: cards, center: tab?.center == true, idle: idle, catalog: model.catalog, live: model.live)
+    }
+    .aspectRatio(16 / 10, contentMode: .fit)
+    .listRowInsets(EdgeInsets(top: 10, leading: 10, bottom: 10, trailing: 10))
+  }
+}
+
+private struct PhoneFrameCardsCanvas: View {
   let cards: [FrameCard]
   let center: Bool
   let idle: Bool

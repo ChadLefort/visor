@@ -43,7 +43,6 @@ struct FrameSettingsTests {
   @Test("FrameFormatting formats clocks, idle intervals, and update refusals")
   func formattingAndRefusal() {
     #expect(FrameFormatting.clockMinutes("22:30") == 22 * 60 + 30)
-    #expect(FrameFormatting.clockTime(minutes: 22 * 60 + 30) == "22:30")
     #expect(FrameFormatting.clockLabel("22:00") == "10 PM")
     #expect(FrameFormatting.clockLabel("07:30") == "7:30 AM")
     #expect(FrameFormatting.idleLabel(0) == "Never")
