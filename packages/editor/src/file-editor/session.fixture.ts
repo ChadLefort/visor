@@ -43,7 +43,11 @@ export const openEditor = (
   const detach = attachSession(session, parent, { onSaved: () => {} });
 
   restoreAfterTest(() => {
+    const { view } = session;
+
     detach();
+    // oxlint-disable-next-line visor/comments -- closing keeps the view for reopening, and its timers would outlive the test's page
+    view?.destroy();
     parent.remove();
   });
 
