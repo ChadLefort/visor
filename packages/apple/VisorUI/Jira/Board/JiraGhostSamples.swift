@@ -2,7 +2,7 @@ import VisorKit
 
 extension GhostSamples {
   static let jiraBoard = decode(
-    #"{"name":"Board","columns":[\#(jiraColumns.map { #"{"name":"\#($0)","statuses":[{"id":"\#($0)","name":"\#($0)"}]}"# }.joined(separator: ","))],"stages":{}}"#,
+    #"{"name":"Board","columns":[\#(jiraColumns.map { #"{"name":"\#($0)","statuses":[{"id":"\#($0)","name":"\#($0)"}]}"# }.joined(separator: ","))],"stages":{},"projectKeys":[]}"#,
     as: JiraBoard.self)
 
   private static let jiraColumns = ["To Do", "In Progress", "Code Review", "Done"]
