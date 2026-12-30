@@ -92,11 +92,11 @@ struct ModelPopover: View {
 
       filters(providers: snapshot.providers)
 
-      Rectangle().fill(Palette.text.opacity(0.08)).frame(height: 1)
+      PopoverSeparator()
 
       listView(snapshot)
 
-      Rectangle().fill(Palette.text.opacity(0.08)).frame(height: 1)
+      PopoverSeparator()
 
       footer(snapshot)
     }

@@ -110,41 +110,10 @@ nonisolated enum LocalBackend {
   }
 
   static func launch() async throws -> LocalBackendClaim {
-    let path = logPath
-
-    guard let bundle else {
-      log.error("Bundled backend payload is missing from the application bundle.")
-      throw LocalBackendFailure(
-        code: .startFailed,
-        detail: "Visor's bundled backend files are missing. Reinstall Visor and try again.",
-        logPath: path)
-    }
-
-    let output: LocalBackendProcess.Output
-
-    do {
-      output = try await LocalBackendProcess.run(
-        executable: bundle.bun,
-        arguments: bundle.arguments(profile: customProfile),
-        workingDirectory: bundle.workingDirectory,
-        environment: launchEnvironment())
-    } catch is CancellationError {
-      throw CancellationError()
-    } catch {
-      log.error("Failed to launch bundled backend CLI: \(error.localizedDescription, privacy: .public)")
-      throw LocalBackendFailure(code: .startFailed, detail: error.localizedDescription, logPath: path)
-    }
-
-    if output.timedOut {
-      log.error("Local backend launch timed out.")
-      throw LocalBackendFailure(
-        code: .startFailed,
-        detail: "Visor's backend took too long to start. Check the backend log and try again.",
-        logPath: path)
-    }
+    let output = try await run(.launch, verb: "start")
 
     switch LocalBackendOutput.parse(
-      stdout: output.stdout, stderr: output.stderr, exitCode: output.exitCode, logPath: path)
+      stdout: output.stdout, stderr: output.stderr, exitCode: output.exitCode, logPath: logPath)
     {
     case .success(let claim):
       log.info("Local backend ready at \(claim.server.origin.absoluteString, privacy: .public)")
@@ -157,41 +126,10 @@ nonisolated enum LocalBackend {
   }
 
   static func stop() async throws {
-    let path = logPath
-
-    guard let bundle else {
-      log.error("Bundled backend payload is missing from the application bundle.")
-      throw LocalBackendFailure(
-        code: .startFailed,
-        detail: "Visor's bundled backend files are missing. Reinstall Visor and try again.",
-        logPath: path)
-    }
-
-    let output: LocalBackendProcess.Output
-
-    do {
-      output = try await LocalBackendProcess.run(
-        executable: bundle.bun,
-        arguments: bundle.arguments(command: .stop, profile: customProfile),
-        workingDirectory: bundle.workingDirectory,
-        environment: launchEnvironment())
-    } catch is CancellationError {
-      throw CancellationError()
-    } catch {
-      log.error("Failed to stop bundled backend CLI: \(error.localizedDescription, privacy: .public)")
-      throw LocalBackendFailure(code: .startFailed, detail: error.localizedDescription, logPath: path)
-    }
-
-    if output.timedOut {
-      log.error("Local backend stop timed out.")
-      throw LocalBackendFailure(
-        code: .startFailed,
-        detail: "Visor's backend took too long to stop. Check the backend log and try again.",
-        logPath: path)
-    }
+    let output = try await run(.stop, verb: "stop")
 
     switch LocalBackendOutput.parseStop(
-      stdout: output.stdout, stderr: output.stderr, exitCode: output.exitCode, logPath: path)
+      stdout: output.stdout, stderr: output.stderr, exitCode: output.exitCode, logPath: logPath)
     {
     case .success:
       log.info("Local backend stopped.")
@@ -199,6 +137,44 @@ nonisolated enum LocalBackend {
       log.error("Local backend stop failed: \(problem.message, privacy: .public)")
       throw problem
     }
+  }
+
+  private static func run(
+    _ command: LocalBackendBundle.Command, verb: String
+  ) async throws -> LocalBackendProcess.Output {
+    guard let bundle else {
+      log.error("Bundled backend payload is missing from the application bundle.")
+      throw LocalBackendFailure(
+        code: .startFailed,
+        detail: "Visor's bundled backend files are missing. Reinstall Visor and try again.",
+        logPath: logPath)
+    }
+
+    let output: LocalBackendProcess.Output
+
+    do {
+      output = try await LocalBackendProcess.run(
+        executable: bundle.bun,
+        arguments: bundle.arguments(command: command, profile: customProfile),
+        workingDirectory: bundle.workingDirectory,
+        environment: launchEnvironment())
+    } catch is CancellationError {
+      throw CancellationError()
+    } catch {
+      log.error(
+        "Failed to \(verb, privacy: .public) bundled backend CLI: \(error.localizedDescription, privacy: .public)")
+      throw LocalBackendFailure(error)
+    }
+
+    if output.timedOut {
+      log.error("Local backend \(verb, privacy: .public) timed out.")
+      throw LocalBackendFailure(
+        code: .startFailed,
+        detail: "Visor's backend took too long to \(verb). Check the backend log and try again.",
+        logPath: logPath)
+    }
+
+    return output
   }
 
   private static func launchEnvironment() -> [String: String] {
@@ -214,6 +190,14 @@ nonisolated enum LocalBackend {
     }
 
     return environment
+  }
+}
+
+extension LocalBackendFailure {
+  nonisolated fileprivate init(_ error: any Error) {
+    self =
+      error as? LocalBackendFailure
+      ?? LocalBackendFailure(code: .startFailed, detail: error.localizedDescription, logPath: LocalBackend.logPath)
   }
 }
 
@@ -260,12 +244,8 @@ extension AppModel {
         localBackend.finished()
       } catch is CancellationError {
         return
-      } catch let problem as LocalBackendFailure {
-        localBackend.fail(problem)
       } catch {
-        localBackend.fail(
-          LocalBackendFailure(
-            code: .startFailed, detail: error.localizedDescription, logPath: LocalBackend.logPath))
+        localBackend.fail(LocalBackendFailure(error))
       }
     }
   }
@@ -352,17 +332,17 @@ extension AppModel {
         localBackend.finished()
       } catch is CancellationError {
         return
-      } catch let problem as LocalBackendFailure {
-        if problem.code == .noClaim, let target = previousServer ?? server {
-          signOutForLocalPassword(reason: problem.message, server: target)
-        } else {
-          disconnectForLocalFailure(problem)
-        }
       } catch {
-        disconnectForLocalFailure(
-          LocalBackendFailure(
-            code: .startFailed, detail: error.localizedDescription, logPath: LocalBackend.logPath))
+        leaveLocalBackend(after: LocalBackendFailure(error), at: previousServer ?? server)
       }
+    }
+  }
+
+  private func leaveLocalBackend(after problem: LocalBackendFailure, at server: Server?) {
+    if problem.code == .noClaim, let server {
+      signOutForLocalPassword(reason: problem.message, server: server)
+    } else {
+      disconnectForLocalFailure(problem)
     }
   }
 
@@ -388,19 +368,10 @@ extension AppModel {
       localBackend.finished()
     } catch is CancellationError {
       return
-    } catch let problem as LocalBackendFailure {
-      guard self.server == server else { return }
-
-      if problem.code == .noClaim {
-        signOutForLocalPassword(reason: problem.message, server: server)
-      } else {
-        disconnectForLocalFailure(problem)
-      }
     } catch {
       guard self.server == server else { return }
 
-      disconnectForLocalFailure(
-        LocalBackendFailure(code: .startFailed, detail: error.localizedDescription, logPath: LocalBackend.logPath))
+      leaveLocalBackend(after: LocalBackendFailure(error), at: server)
     }
   }
 }

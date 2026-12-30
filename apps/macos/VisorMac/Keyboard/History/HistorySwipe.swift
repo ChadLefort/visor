@@ -530,8 +530,7 @@ final class HistorySwipe {
     let location = event.locationInWindow
 
     guard PaneWindows.shared.holdsPanes(window), window.attachedSheet == nil,
-      let app, !app.paletteOpen, !CodeFinderState.shared.isOpen, !Keyboard.shared.guideOpen,
-      !PaneMap.shared.open, !PictureLightbox.shared.isOpen, app.compose == nil
+      let app, !app.overlayOpen, !PaneMap.shared.open
     else { return nil }
 
     let model: PaneModel

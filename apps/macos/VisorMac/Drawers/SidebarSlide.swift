@@ -54,6 +54,13 @@ final class SidebarSlide {
     case awaitingExpandCleanup(generation: UInt64, openWidth: CGFloat)
   }
 
+  private struct Pose {
+    var detailX: CGFloat
+    var maskWidth: CGFloat
+    let titleX: CGFloat
+    let lightsY: CGFloat
+  }
+
   private struct WeakView {
     weak var view: NSView?
   }
@@ -71,8 +78,7 @@ final class SidebarSlide {
   }
 
   isolated deinit {
-    if let resizeObserver { NotificationCenter.default.removeObserver(resizeObserver) }
-    if let splitObserver { NotificationCenter.default.removeObserver(splitObserver) }
+    removeObservers()
   }
 
   func attach(to view: NSView) {
@@ -94,15 +100,7 @@ final class SidebarSlide {
     displayHook?.removeFromSuperview()
     displayHook = nil
 
-    if let resizeObserver {
-      NotificationCenter.default.removeObserver(resizeObserver)
-      self.resizeObserver = nil
-    }
-
-    if let splitObserver {
-      NotificationCenter.default.removeObserver(splitObserver)
-      self.splitObserver = nil
-    }
+    removeObservers()
   }
 
   func attachHost(_ view: NSView) {
@@ -235,14 +233,11 @@ final class SidebarSlide {
         setColumnOpen(false)
         isMoving = true
         isClosed = false
-        beginLayerAnimation(
-          generation: gen, toOpen: false, fromTx: openWidth - rail, fromMaskW: openWidth - SidebarPanel.inset,
-          titleDx: computeExpandTitleDx(in: window, openWidth: openWidth),
-          lightsDy: computeOpenLightsDy(in: window), openWidth: openWidth)
+        animate(generation: gen, toOpen: false, openWidth: openWidth)
         return
       }
     case .animating:
-      retargetAnimation(generation: gen, toOpen: open, in: window, openWidth: openWidth)
+      animate(generation: gen, toOpen: open, openWidth: openWidth, midSlide: true)
       return
     case .idle:
       break
@@ -260,10 +255,7 @@ final class SidebarSlide {
     } else {
       isMoving = true
       isClosed = false
-      beginLayerAnimation(
-        generation: gen, toOpen: true, fromTx: 0, fromMaskW: rail - SidebarPanel.inset,
-        titleDx: computeExpandTitleDx(in: window, openWidth: openWidth),
-        lightsDy: computeOpenLightsDy(in: window), openWidth: openWidth)
+      animate(generation: gen, toOpen: true, openWidth: openWidth)
     }
   }
 
@@ -276,17 +268,10 @@ final class SidebarSlide {
       guard let sidebarWrapper, abs(sidebarWrapper.frame.width - rail) < 2 else { return }
 
       let newTitleMaxX = WindowLights.leadingToolbar(in: window)?.maxX
-      let titleDx: CGFloat =
-        if let old = oldTitleMaxX, let current = newTitleMaxX {
-          old - current
-        } else {
-          computeExpandTitleDx(in: window, openWidth: openWidth)
-        }
-      let lightsDy = computeOpenLightsDy(in: window)
+      let titleDx: CGFloat? =
+        if let old = oldTitleMaxX, let current = newTitleMaxX { old - current } else { nil }
 
-      beginLayerAnimation(
-        generation: gen, toOpen: false, fromTx: openWidth - rail, fromMaskW: openWidth - SidebarPanel.inset,
-        titleDx: titleDx, lightsDy: lightsDy, openWidth: openWidth)
+      animate(generation: gen, toOpen: false, openWidth: openWidth, titleDx: titleDx)
 
     case .awaitingExpandCleanup(let gen, let openWidth):
       guard gen == generation else { return }
@@ -303,78 +288,41 @@ final class SidebarSlide {
     }
   }
 
-  private func beginLayerAnimation(
-    generation gen: UInt64, toOpen: Bool, fromTx: CGFloat, fromMaskW: CGFloat,
-    titleDx: CGFloat, lightsDy: CGFloat, openWidth: CGFloat
+  private func animate(
+    generation gen: UInt64, toOpen: Bool, openWidth: CGFloat, titleDx: CGFloat? = nil, midSlide: Bool = false
   ) {
     guard let window = splitView?.window, let maskTarget, let detailWrapper, let detailHost else {
       sync(open: toOpen, openWidth: openWidth)
       return
     }
 
-    let travel = openWidth - rail
-    let toTx: CGFloat = toOpen ? travel : 0
-    let toMaskW: CGFloat = toOpen ? (openWidth - SidebarPanel.inset) : (rail - SidebarPanel.inset)
-    let fromTitleTx: CGFloat = toOpen ? 0 : titleDx
-    let toTitleTx: CGFloat = toOpen ? titleDx : 0
-    let fromLightsTy: CGFloat = toOpen ? 0 : lightsDy
-    let toLightsTy: CGFloat = toOpen ? lightsDy : 0
+    let closed = Pose(detailX: 0, maskWidth: rail - SidebarPanel.inset, titleX: 0, lightsY: 0)
+    let opened = Pose(
+      detailX: openWidth - rail, maskWidth: openWidth - SidebarPanel.inset,
+      titleX: titleDx ?? computeExpandTitleDx(in: window, openWidth: openWidth),
+      lightsY: computeOpenLightsDy(in: window))
+    var from = toOpen ? closed : opened
 
-    let viewers = WindowLights.leadingToolbar(in: window)?.items ?? []
-    let buttons = WindowLights.buttons(in: window)
-
-    animatedToolbarViewers = viewers.map { WeakView(view: $0) }
-    installMasks(maskTarget: maskTarget, detailHost: detailHost, maskWidth: fromMaskW)
-
-    phase = .animating(generation: gen, toOpen: toOpen, openWidth: openWidth)
-
-    commitAnimations(
-      generation: gen, toOpen: toOpen, detailWrapper: detailWrapper,
-      fromTx: fromTx, toTx: toTx, fromMaskW: fromMaskW, toMaskW: toMaskW,
-      viewers: viewers, fromTitleTx: { _ in fromTitleTx }, toTitleTx: toTitleTx,
-      buttons: buttons, fromLightsTy: { _ in fromLightsTy }, toLightsTy: toLightsTy)
-  }
-
-  private func retargetAnimation(
-    generation gen: UInt64, toOpen: Bool, in window: NSWindow,
-    openWidth: CGFloat
-  ) {
-    guard let maskTarget, let detailWrapper, let detailHost else {
-      sync(open: toOpen, openWidth: openWidth)
-      return
+    if midSlide {
+      from.detailX = detailWrapper.layer?.drawn(during: Self.detailAnimationKey).sublayerTransform.m41 ?? from.detailX
+      from.maskWidth = sidebarMask.drawn(during: Self.maskAnimationKey).bounds.width
     }
 
-    let travel = openWidth - rail
-    let curTx =
-      detailWrapper.layer?.drawn(during: Self.detailAnimationKey).sublayerTransform.m41 ?? (toOpen ? 0 : travel)
-    let curMaskW = sidebarMask.drawn(during: Self.maskAnimationKey).bounds.width
-    let toTx: CGFloat = toOpen ? travel : 0
-    let toMaskW: CGFloat = toOpen ? (openWidth - SidebarPanel.inset) : (rail - SidebarPanel.inset)
-    let targetTitleDx: CGFloat = toOpen ? computeExpandTitleDx(in: window, openWidth: openWidth) : 0
-    let targetLightsDy: CGFloat = toOpen ? computeOpenLightsDy(in: window) : 0
-
     let viewers = WindowLights.leadingToolbar(in: window)?.items ?? []
-    let buttons = WindowLights.buttons(in: window)
 
     animatedToolbarViewers = viewers.map { WeakView(view: $0) }
-    installMasks(maskTarget: maskTarget, detailHost: detailHost, maskWidth: curMaskW)
+    installMasks(maskTarget: maskTarget, detailHost: detailHost, maskWidth: from.maskWidth)
 
     phase = .animating(generation: gen, toOpen: toOpen, openWidth: openWidth)
 
     commitAnimations(
-      generation: gen, toOpen: toOpen, detailWrapper: detailWrapper,
-      fromTx: curTx, toTx: toTx, fromMaskW: curMaskW, toMaskW: toMaskW,
-      viewers: viewers, fromTitleTx: { $0.layer?.drawn(during: Self.toolbarAnimationKey).transform.m41 ?? 0 },
-      toTitleTx: targetTitleDx,
-      buttons: buttons, fromLightsTy: { $0.layer?.drawn(during: Self.lightsAnimationKey).transform.m42 ?? 0 },
-      toLightsTy: targetLightsDy)
+      generation: gen, toOpen: toOpen, detailWrapper: detailWrapper, viewers: viewers,
+      buttons: WindowLights.buttons(in: window), from: from, to: toOpen ? opened : closed, midSlide: midSlide)
   }
 
   private func commitAnimations(
-    generation gen: UInt64, toOpen: Bool, detailWrapper: NSView,
-    fromTx: CGFloat, toTx: CGFloat, fromMaskW: CGFloat, toMaskW: CGFloat,
-    viewers: [NSView], fromTitleTx: (NSView) -> CGFloat, toTitleTx: CGFloat,
-    buttons: [NSButton], fromLightsTy: (NSButton) -> CGFloat, toLightsTy: CGFloat
+    generation gen: UInt64, toOpen: Bool, detailWrapper: NSView, viewers: [NSView], buttons: [NSButton],
+    from: Pose, to: Pose, midSlide: Bool
   ) {
     let maskHeight = max(maskTarget?.bounds.height ?? 0, 1)
 
@@ -387,38 +335,40 @@ final class SidebarSlide {
     }
 
     if let detailLayer = detailWrapper.layer {
-      detailLayer.sublayerTransform = CATransform3DMakeTranslation(toTx, 0, 0)
-      detailLayer.slide("sublayerTransform.translation.x", from: fromTx, to: toTx, key: Self.detailAnimationKey)
+      detailLayer.sublayerTransform = CATransform3DMakeTranslation(to.detailX, 0, 0)
+      detailLayer.slide(
+        "sublayerTransform.translation.x", from: from.detailX, to: to.detailX, key: Self.detailAnimationKey)
     }
 
     if PaneStore.shared.chrome, let canvasLayer = PaneStore.shared.canvas?.layer {
       let fromCanvas = canvasLayer.drawn(during: Self.detailAnimationKey).sublayerTransform.m41
 
-      canvasLayer.sublayerTransform = CATransform3DMakeTranslation(toTx, 0, 0)
-      canvasLayer.slide("sublayerTransform.translation.x", from: fromCanvas, to: toTx, key: Self.detailAnimationKey)
+      canvasLayer.sublayerTransform = CATransform3DMakeTranslation(to.detailX, 0, 0)
+      canvasLayer.slide(
+        "sublayerTransform.translation.x", from: fromCanvas, to: to.detailX, key: Self.detailAnimationKey)
     }
 
-    sidebarMask.bounds = CGRect(x: 0, y: 0, width: toMaskW, height: maskHeight)
-    sidebarMask.slide("bounds.size.width", from: fromMaskW, to: toMaskW, key: Self.maskAnimationKey)
+    sidebarMask.bounds = CGRect(x: 0, y: 0, width: to.maskWidth, height: maskHeight)
+    sidebarMask.slide("bounds.size.width", from: from.maskWidth, to: to.maskWidth, key: Self.maskAnimationKey)
 
     for viewer in viewers {
       if !viewer.wantsLayer { viewer.wantsLayer = true }
       guard let layer = viewer.layer else { continue }
 
-      let fromX = fromTitleTx(viewer)
+      let fromX = midSlide ? layer.drawn(during: Self.toolbarAnimationKey).transform.m41 : from.titleX
 
-      layer.transform = CATransform3DMakeTranslation(toTitleTx, 0, 0)
-      layer.slide("transform.translation.x", from: fromX, to: toTitleTx, key: Self.toolbarAnimationKey)
+      layer.transform = CATransform3DMakeTranslation(to.titleX, 0, 0)
+      layer.slide("transform.translation.x", from: fromX, to: to.titleX, key: Self.toolbarAnimationKey)
     }
 
     for button in buttons {
       if !button.wantsLayer { button.wantsLayer = true }
       guard let layer = button.layer else { continue }
 
-      let fromY = fromLightsTy(button)
+      let fromY = midSlide ? layer.drawn(during: Self.lightsAnimationKey).transform.m42 : from.lightsY
 
-      layer.transform = CATransform3DMakeTranslation(0, toLightsTy, 0)
-      layer.slide("transform.translation.y", from: fromY, to: toLightsTy, key: Self.lightsAnimationKey)
+      layer.transform = CATransform3DMakeTranslation(0, to.lightsY, 0)
+      layer.slide("transform.translation.y", from: fromY, to: to.lightsY, key: Self.lightsAnimationKey)
     }
 
     CATransaction.commit()
@@ -603,16 +553,17 @@ extension SidebarSlide {
     displayHook?.layer?.setNeedsDisplay()
   }
 
-  private func installObservers(for window: NSWindow?) {
-    if let resizeObserver {
-      NotificationCenter.default.removeObserver(resizeObserver)
-      self.resizeObserver = nil
+  private func removeObservers() {
+    for observer in [resizeObserver, splitObserver].compactMap(\.self) {
+      NotificationCenter.default.removeObserver(observer)
     }
 
-    if let splitObserver {
-      NotificationCenter.default.removeObserver(splitObserver)
-      self.splitObserver = nil
-    }
+    resizeObserver = nil
+    splitObserver = nil
+  }
+
+  private func installObservers(for window: NSWindow?) {
+    removeObservers()
 
     guard let window else { return }
 

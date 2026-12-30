@@ -275,13 +275,7 @@ struct FrameGridCanvas: View {
   private func stepCard(_ press: KeyPress, cards: [FrameCard], idle: Bool, center: Bool) -> KeyPress.Result {
     guard let picked, let origin = cards.first(where: { $0.id == picked }) else { return .ignored }
 
-    let (dx, dy) =
-      switch press.key {
-      case .leftArrow: (-1, 0)
-      case .rightArrow: (1, 0)
-      case .upArrow: (0, -1)
-      default: (0, 1)
-      }
+    let (dx, dy) = press.gridStep
     let mode: FrameGridEditMode = press.modifiers.contains(.shift) ? .resize : .move
     let next = FrameEditor.dragCard(
       cards, card: origin, dx: Double(dx), dy: Double(dy), mode: mode, idle: idle, center: center)
@@ -405,7 +399,7 @@ private struct FrameGridCard<MoveGesture: Gesture, ResizeGesture: Gesture>: View
       }
       .overlay(alignment: .bottomTrailing) {
         if !disabled {
-          FrameResizeCorner()
+          ResizeCorner()
             .stroke(Palette.accent, style: StrokeStyle(lineWidth: 4, lineCap: .round))
             .frame(width: 22, height: 22)
             .padding(8)
@@ -431,17 +425,5 @@ private struct FrameGridCard<MoveGesture: Gesture, ResizeGesture: Gesture>: View
     if let variant { parts.append(variant) }
     if overlap { parts.append("overlapping another card") }
     return parts.joined(separator: ", ")
-  }
-}
-
-nonisolated private struct FrameResizeCorner: Shape {
-  func path(in rect: CGRect) -> Path {
-    var path = Path()
-    path.move(to: CGPoint(x: rect.maxX, y: rect.minY))
-    path.addQuadCurve(
-      to: CGPoint(x: rect.minX, y: rect.maxY),
-      control: CGPoint(x: rect.maxX, y: rect.maxY)
-    )
-    return path
   }
 }

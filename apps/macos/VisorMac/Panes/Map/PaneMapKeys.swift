@@ -17,8 +17,7 @@ struct PaneMapKeys: NSViewRepresentable {
 
 final class PaneMapKeyView: NSView {
   private let map: PaneMap
-  private weak var previous: NSResponder?
-  private var selection: NSRange?
+  private var saved: SavedFocus?
 
   init(map: PaneMap) {
     self.map = map
@@ -49,10 +48,7 @@ final class PaneMapKeyView: NSView {
   func claim() {
     guard let window, window.firstResponder !== self else { return }
 
-    let holder = window.firstResponder
-
-    previous = (holder as? PaneMapKeyView)?.previous ?? Self.owner(of: holder)
-    selection = (holder as? NSTextView)?.selectedRange()
+    saved = (window.firstResponder as? PaneMapKeyView)?.saved ?? SavedFocus(in: window)
     map.keys = self
     window.makeFirstResponder(self)
   }
@@ -60,13 +56,7 @@ final class PaneMapKeyView: NSView {
   func giveBack() {
     guard let window, window.firstResponder === self else { return }
 
-    if let view = previous as? NSView, view.window === window, window.makeFirstResponder(view) {
-      // oxlint-disable-next-line visor/comments -- AppKit selects a text field's whole text when it takes focus
-      // AppKit selects all of a text field's text when it becomes first responder, which the next key would replace.
-      if let selection, let editor = window.firstResponder as? NSTextView { editor.setSelectedRange(selection) }
-
-      return
-    }
+    if saved?.restore(in: window) == true { return }
 
     map.returnKeys()
 
@@ -92,14 +82,5 @@ final class PaneMapKeyView: NSView {
     }
 
     return true
-  }
-
-  // oxlint-disable-next-line visor/comments -- AppKit's shared field editor
-  /// A text field edits through the window's shared field editor, which leaves the window once focus moves on, so
-  /// the field itself is what gets the keys back.
-  private static func owner(of responder: NSResponder?) -> NSResponder? {
-    guard let editor = responder as? NSTextView, editor.isFieldEditor else { return responder }
-
-    return editor.delegate as? NSResponder ?? responder
   }
 }

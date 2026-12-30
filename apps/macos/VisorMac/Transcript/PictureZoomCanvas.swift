@@ -49,8 +49,7 @@ final class PictureCanvasView: NSView {
   var callbacks: PictureZoomCanvas.Callbacks
   private let imageView = NSImageView()
   private var trackingArea: NSTrackingArea?
-  private weak var previousResponder: NSResponder?
-  private var previousSelection: NSRange?
+  private var saved: SavedFocus?
   private var hasApplied = false
   private var lastPhase: PictureLightbox.Phase = .opening
   private var lastAnimateRevision = 0
@@ -91,10 +90,7 @@ final class PictureCanvasView: NSView {
 
     guard let window else { return }
 
-    let holder = window.firstResponder
-
-    previousResponder = Self.owner(of: holder)
-    previousSelection = (holder as? NSTextView)?.selectedRange()
+    saved = SavedFocus(in: window)
     window.makeFirstResponder(self)
   }
 
@@ -103,15 +99,7 @@ final class PictureCanvasView: NSView {
 
     guard newWindow == nil, let window else { return }
 
-    if let previous = previousResponder as? NSView, previous.window === window,
-      window.firstResponder === self || window.firstResponder === window,
-      window.makeFirstResponder(previous)
-    {
-      // oxlint-disable-next-line visor/comments -- AppKit selects a text field's whole text when it takes focus
-      if let previousSelection, let editor = window.firstResponder as? NSTextView {
-        editor.setSelectedRange(previousSelection)
-      }
-    }
+    if window.firstResponder === self || window.firstResponder === window { _ = saved?.restore(in: window) }
   }
 
   override func updateTrackingAreas() {
@@ -320,12 +308,5 @@ final class PictureCanvasView: NSView {
     } else {
       NSCursor.arrow.set()
     }
-  }
-
-  // oxlint-disable-next-line visor/comments -- AppKit's shared field editor leaves the window once focus moves on
-  private static func owner(of responder: NSResponder?) -> NSResponder? {
-    guard let editor = responder as? NSTextView, editor.isFieldEditor else { return responder }
-
-    return editor.delegate as? NSResponder ?? responder
   }
 }

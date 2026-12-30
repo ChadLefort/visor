@@ -180,14 +180,9 @@ final class KeyMonitor {
       let chord = KeyChord(event), commands.keyboard.preferences.keys.sequences("panes.map").contains([chord])
     else { return nil }
 
-    let clearOverlay =
-      !commands.app.paletteOpen && !CodeFinderState.shared.isOpen && !commands.keyboard.guideOpen
-      && !PictureLightbox.shared.isOpen
-      && commands.app.compose == nil && PaneStore.shared.closing == nil && window.attachedSheet == nil
-      && window.childWindows?.contains(where: \.isVisible) != true
     let blockedPlain =
       !chord.held
-      && (!clearOverlay || !PaneWindows.shared.holdsPanes(window) || typing(window.firstResponder)
+      && (!uncovered(window) || !PaneWindows.shared.holdsPanes(window) || typing(window.firstResponder)
         || inLiveTerminal(in: window))
 
     if blockedPlain {
@@ -486,13 +481,14 @@ final class KeyMonitor {
     if commands?.keyboard.leading.isEmpty == false { commands?.keyboard.leading = [] }
   }
 
+  private func uncovered(_ window: NSWindow) -> Bool {
+    commands?.app.overlayOpen == false && PaneStore.shared.closing == nil && window.attachedSheet == nil
+      && window.childWindows?.contains(where: \.isVisible) != true
+  }
+
   private func canPaneMove(from window: NSWindow?) -> Bool {
     guard let window, PaneWindows.shared.isMain(window) || BrowserFocus.editsAddress(in: window),
-      window.attachedSheet == nil,
-      window.childWindows?.contains(where: \.isVisible) != true, commands?.app.paletteOpen == false,
-      !CodeFinderState.shared.isOpen, commands?.keyboard.guideOpen == false, !PictureLightbox.shared.isOpen,
-      commands?.app.compose == nil,
-      !PaneMap.shared.open, PaneStore.shared.closing == nil
+      uncovered(window), !PaneMap.shared.open
     else { return false }
 
     return true
@@ -500,12 +496,8 @@ final class KeyMonitor {
 
   private func takesKeys(_ event: NSEvent) -> Bool {
     guard
-      let window = event.window, PaneWindows.shared.holdsPanes(window), window.attachedSheet == nil,
-      window.childWindows?.contains(where: \.isVisible) != true,
-      !event.modifierFlags.contains(.command), commands?.app.paletteOpen == false,
-      !CodeFinderState.shared.isOpen, commands?.keyboard.guideOpen == false, !PictureLightbox.shared.isOpen,
-      commands?.app.compose == nil,
-      !PaneMap.shared.open, PaneStore.shared.closing == nil
+      let window = event.window, PaneWindows.shared.holdsPanes(window), uncovered(window),
+      !event.modifierFlags.contains(.command), !PaneMap.shared.open
     else { return false }
 
     if inLiveTerminal(in: window) { return false }

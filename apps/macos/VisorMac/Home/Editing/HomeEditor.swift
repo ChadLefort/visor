@@ -114,13 +114,7 @@ struct HomeEditor: View {
   private func step(_ press: KeyPress) -> KeyPress.Result {
     guard let card = cards.first(where: { $0.id == picked }), let box = card.box else { return .ignored }
 
-    let (x, y) =
-      switch press.key {
-      case .leftArrow: (-1, 0)
-      case .rightArrow: (1, 0)
-      case .upArrow: (0, -1)
-      default: (0, 1)
-      }
+    let (x, y) = press.gridStep
     let next = press.modifiers.contains(.shift) ? box.sized(x, y) : box.moved(x, y)
 
     edits.save(HomeGrid.put(cards, id: card.id, in: next), in: app, after: Self.keyPause)
@@ -252,17 +246,5 @@ private struct EditedCard<Moves: Gesture, Resizes: Gesture>: View {
     guard let box = card.box else { return card.kind.title }
 
     return "\(card.kind.title), \(box.w) wide and \(box.h) tall at column \(box.x + 1), row \(box.y + 1)"
-  }
-}
-
-nonisolated private struct ResizeCorner: Shape {
-  func path(in rect: CGRect) -> Path {
-    var path = Path()
-
-    path.move(to: CGPoint(x: rect.maxX, y: rect.minY))
-    path.addQuadCurve(
-      to: CGPoint(x: rect.minX, y: rect.maxY), control: CGPoint(x: rect.maxX, y: rect.maxY))
-
-    return path
   }
 }

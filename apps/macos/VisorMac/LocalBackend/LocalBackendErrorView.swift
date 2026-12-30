@@ -8,48 +8,23 @@ struct LocalBackendErrorView: View {
   @State private var copied = false
 
   var body: some View {
-    GeometryReader { geometry in
-      ScrollView {
-        VStack(spacing: Space.xl) {
-          MascotMark(glow: failure.code == .noClaim ? Palette.yellow : Palette.red)
-            .frame(width: 84)
+    LocalBackendScreen(
+      glow: failure.code == .noClaim ? Palette.yellow : Palette.red, title: failure.title, message: failure.message
+    ) {
+      logCard
 
-          VStack(spacing: Space.xs) {
-            Text(failure.title)
-              .font(.desk(.page, weight: .semibold))
-              .foregroundStyle(Palette.text)
-              .multilineTextAlignment(.center)
-              .accessibilityAddTraits(.isHeader)
+      HStack(spacing: Space.sm) {
+        Button("Retry") { app.launchLocalBackend() }
+          .buttonStyle(BoardButtonStyle(prominent: true))
+          .keyboardShortcut(.defaultAction)
+          .accessibilityIdentifier("local-backend-retry")
 
-            Text(failure.message)
-              .font(.desk(.row))
-              .foregroundStyle(Palette.muted)
-              .multilineTextAlignment(.center)
-              .textSelection(.enabled)
-              .fixedSize(horizontal: false, vertical: true)
-          }
-
-          logCard
-
-          HStack(spacing: Space.sm) {
-            Button("Retry") { app.launchLocalBackend() }
-              .buttonStyle(BoardButtonStyle(prominent: true))
-              .keyboardShortcut(.defaultAction)
-              .accessibilityIdentifier("local-backend-retry")
-
-            Button(failure.code == .noClaim ? "Sign in with password" : "Connect to another Visor") {
-              app.signInManuallyFromLocalFailure()
-            }
-            .buttonStyle(BoardButtonStyle())
-            .accessibilityIdentifier("local-backend-sign-in")
-          }
+        Button(failure.code == .noClaim ? "Sign in with password" : "Connect to another Visor") {
+          app.signInManuallyFromLocalFailure()
         }
-        .frame(maxWidth: 520)
-        .padding(.horizontal, Space.xxl)
-        .padding(.vertical, Space.xxxl)
-        .frame(maxWidth: .infinity, minHeight: geometry.size.height)
+        .buttonStyle(BoardButtonStyle())
+        .accessibilityIdentifier("local-backend-sign-in")
       }
-      .scrollEdgeFades()
     }
   }
 
@@ -117,36 +92,53 @@ struct LocalBackendStoppedView: View {
   @Environment(AppModel.self) private var app
 
   var body: some View {
+    LocalBackendScreen(
+      glow: Palette.dim, title: "Visor's backend is stopped",
+      message: "Start the local backend to resume chats and live updates on this Mac."
+    ) {
+      HStack(spacing: Space.sm) {
+        Button("Start backend") { app.launchLocalBackend() }
+          .buttonStyle(BoardButtonStyle(prominent: true))
+          .keyboardShortcut(.defaultAction)
+          .accessibilityIdentifier("local-backend-start")
+
+        Button("Connect to another Visor") { app.signInManuallyFromLocalFailure() }
+          .buttonStyle(BoardButtonStyle())
+          .accessibilityIdentifier("local-backend-sign-in")
+      }
+    }
+  }
+}
+
+private struct LocalBackendScreen<Content: View>: View {
+  let glow: Color
+  let title: String
+  let message: String
+  @ViewBuilder let content: Content
+
+  var body: some View {
     GeometryReader { geometry in
       ScrollView {
         VStack(spacing: Space.xl) {
-          MascotMark(glow: Palette.dim)
+          MascotMark(glow: glow)
             .frame(width: 84)
 
           VStack(spacing: Space.xs) {
-            Text("Visor's backend is stopped")
+            Text(title)
               .font(.desk(.page, weight: .semibold))
               .foregroundStyle(Palette.text)
               .multilineTextAlignment(.center)
               .accessibilityAddTraits(.isHeader)
 
-            Text("Start the local backend to resume chats and live updates on this Mac.")
+            Text(message)
               .font(.desk(.row))
               .foregroundStyle(Palette.muted)
               .multilineTextAlignment(.center)
+              .textSelection(.enabled)
               .fixedSize(horizontal: false, vertical: true)
           }
 
-          HStack(spacing: Space.sm) {
-            Button("Start backend") { app.launchLocalBackend() }
-              .buttonStyle(BoardButtonStyle(prominent: true))
-              .keyboardShortcut(.defaultAction)
-              .accessibilityIdentifier("local-backend-start")
-
-            Button("Connect to another Visor") { app.signInManuallyFromLocalFailure() }
-              .buttonStyle(BoardButtonStyle())
-              .accessibilityIdentifier("local-backend-sign-in")
-          }
+          content
         }
         .frame(maxWidth: 520)
         .padding(.horizontal, Space.xxl)
