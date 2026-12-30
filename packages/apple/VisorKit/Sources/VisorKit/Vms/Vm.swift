@@ -50,34 +50,14 @@ public struct Vm: Decodable, Sendable, Hashable, Identifiable {
   public let clone: Bool
   public let network: String
   public let image: String
-  public let desktop: Bool
 
-  private enum CodingKeys: String, CodingKey {
-    case name, folder, running, clone, network, image, desktop
-  }
-
-  public init(from decoder: Decoder) throws {
-    let container = try decoder.container(keyedBy: CodingKeys.self)
-
-    name = try container.decode(String.self, forKey: .name)
-    folder = try container.decode(String.self, forKey: .folder)
-    running = try container.decode(Bool.self, forKey: .running)
-    clone = try container.decode(Bool.self, forKey: .clone)
-    network = try container.decode(String.self, forKey: .network)
-    image = try container.decode(String.self, forKey: .image)
-    desktop = try container.decodeIfPresent(Bool.self, forKey: .desktop) ?? false
-  }
-
-  public init(
-    name: String, folder: String, running: Bool, clone: Bool, network: String, image: String, desktop: Bool = false
-  ) {
+  public init(name: String, folder: String, running: Bool, clone: Bool, network: String, image: String) {
     self.name = name
     self.folder = folder
     self.running = running
     self.clone = clone
     self.network = network
     self.image = image
-    self.desktop = desktop
   }
 
   public var id: String { folder }
@@ -121,19 +101,4 @@ public struct VmFetchResult: Decodable, Sendable, Hashable {
 public struct VmBroughtBack: Decodable, Sendable, Hashable {
   public let message: String
   public let detail: String?
-}
-
-public struct VmDesktop: Decodable, Sendable, Equatable, CustomStringConvertible, CustomDebugStringConvertible {
-  public let host: String
-  public let port: Int
-  public let password: String
-
-  public init(host: String, port: Int, password: String) {
-    self.host = host
-    self.port = port
-    self.password = password
-  }
-
-  public var description: String { "VmDesktop(host: \(host), port: \(port))" }
-  public var debugDescription: String { description }
 }

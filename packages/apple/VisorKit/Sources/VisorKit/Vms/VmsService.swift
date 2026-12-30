@@ -71,12 +71,6 @@ public enum VmsService {
   public static func bringBack(_ folder: String) -> Mutation<VmBroughtBack> {
     Mutation { try await $0.post("/api/vms/bring-back", ["folder": folder], as: VmBroughtBack.self, timeout: 300) }
   }
-
-  public static func desktop(_ folder: String) -> Mutation<VmDesktop> {
-    Mutation {
-      try await $0.post("/api/vms/desktop", ["folder": folder], as: VmDesktop.self, timeout: 300)
-    }
-  }
 }
 
 extension VisorClient {

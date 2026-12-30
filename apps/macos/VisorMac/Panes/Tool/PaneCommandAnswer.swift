@@ -64,7 +64,6 @@ extension PaneCommandRunner {
     case .browser(let browser): return (.page, browser.session.shown?.address.map(PanesAnswer.address))
     case .tools(let tools): return (.place, tools.subtitle)
     case .device(let device): return (.place, device.deviceName ?? device.deviceId)
-    case .vmDesktop(let desktop): return (.place, desktop.title)
     case .page:
       switch app.pages(in: model).last {
       case .conversation(let key): return (.conversation, key)

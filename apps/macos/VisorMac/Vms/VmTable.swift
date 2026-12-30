@@ -22,7 +22,6 @@ struct VmsSection: View {
             VmsTable(
               items: shown,
               openTerminal: { paneStore.openVmTerminal(folder: $0.folder, name: $0.name, from: paneModel?.id) },
-              openDesktop: { paneStore.openVmDesktop(folder: $0.folder, name: $0.name, from: paneModel?.id) },
               act: { perform($0, on: $1) },
               rebuild: { if VmRebuild(of: $0).question == nil { perform(.rebuild, on: $0) } else { rebuilding = $0 } },
               askRemove: { removing = $0 }
@@ -111,7 +110,6 @@ private struct VmsTable: View {
   @Environment(AppModel.self) private var app
   let items: [Vm]
   let openTerminal: (Vm) -> Void
-  let openDesktop: (Vm) -> Void
   let act: (VmAction, Vm) -> Void
   let rebuild: (Vm) -> Void
   let askRemove: (Vm) -> Void
@@ -190,10 +188,6 @@ private struct VmsTable: View {
         let working = app.work(on: vm) != nil
 
         HStack(spacing: Space.xxs) {
-          if vm.desktop, !compact {
-            actionButton("Desktop", symbol: "desktopcomputer", disabled: working) { openDesktop(vm) }
-          }
-
           if vm.running {
             actionButton("SSH", symbol: "apple.terminal", disabled: working) { openTerminal(vm) }
 
@@ -224,7 +218,7 @@ private struct VmsTable: View {
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
       }
-      .width(compact ? 72 : 184)
+      .width(compact ? 72 : 156)
     }
     // oxlint-disable-next-line visor/comments -- NSTableView grows columns to fill when made but never shrinks them back
     .id(Int(width / Self.rebuildStep))
@@ -253,17 +247,12 @@ private struct VmsTable: View {
   }
 
   @ViewBuilder private func menu(_ vm: Vm) -> some View {
-    if vm.desktop {
-      Button("Open desktop", systemImage: "desktopcomputer") { openDesktop(vm) }
-    }
-
     if vm.running {
       Button("Open SSH terminal", systemImage: "apple.terminal") { openTerminal(vm) }
       Divider()
       Button("Stop", systemImage: "stop.fill") { act(.stop, vm) }
       Button("Restart", systemImage: "arrow.clockwise") { act(.restart, vm) }
     } else {
-      if vm.desktop { Divider() }
       Button("Start", systemImage: "play.fill") { act(.start, vm) }
     }
 

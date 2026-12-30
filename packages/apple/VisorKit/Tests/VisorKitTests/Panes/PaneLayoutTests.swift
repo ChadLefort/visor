@@ -159,6 +159,30 @@ struct PaneLayoutTests {
     #expect(PaneLayout(workspaces: [alone], shown: alone.id, contents: [:]).without([tools]) == nil)
   }
 
+  @Test func aStoredLayoutLeavesOutPanesOfAKindThatIsGone() throws {
+    let gone = PaneID("desktop")
+    let room = CGRect(x: 0, y: 0, width: 2400, height: 1300)
+    let split = try #require(mainBoard.splitting(chat, .right, new: gone, in: room))
+    let alone = PaneWorkspace(pane: gone)
+
+    func reopened(_ workspace: PaneWorkspace) throws -> PaneLayout {
+      let layout = PaneLayout(
+        workspaces: [workspace], shown: workspace.id, contents: [chat.raw: .newChat, gone.raw: .empty])
+      let saved = try #require(String(data: JSONEncoder().encode(layout), encoding: .utf8))
+      let older = saved.replacing(#"{"empty":{}}"#, with: #"{"vmDesktop":{"folder":"/work","name":"work-vm"}}"#)
+
+      #expect(older != saved)
+
+      return try JSONDecoder().decode(PaneLayout.self, from: Data(older.utf8))
+    }
+
+    let kept = try reopened(split)
+    let empty = try reopened(alone)
+
+    #expect(kept.sound && kept.workspaces[0].panes == [chat, todos, pull] && kept.contents == [chat.raw: .newChat])
+    #expect(empty.sound && empty.workspaces[0].panes == [gone] && empty.contents[gone.raw] == nil)
+  }
+
   private let pullPage = PaneContent.page(place: "github", paths: ["/github/acme/test-chambers/pull/137"])
   private let shell = PaneContent.terminal(shell: "pane-00000000000000aa")
 

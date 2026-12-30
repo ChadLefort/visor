@@ -262,6 +262,25 @@ public struct PaneLayout: Codable, Equatable, Sendable {
     self.contents = contents
   }
 
+  // oxlint-disable-next-line visor/comments -- layouts saved by older versions can hold VM desktop panes, which are gone
+  public init(from decoder: any Decoder) throws {
+    let stored = try decoder.container(keyedBy: CodingKeys.self)
+    let contents = try stored.decode([String: StoredContent].self, forKey: .contents)
+    let layout = PaneLayout(
+      workspaces: try stored.decode([PaneWorkspace].self, forKey: .workspaces),
+      shown: try stored.decode(String.self, forKey: .shown),
+      floating: try stored.decode([FloatingPane].self, forKey: .floating),
+      contents: contents.compactMapValues(\.known))
+
+    self = layout.without(Set(contents.filter { $0.value.known == nil }.keys.map { PaneID($0) })) ?? layout
+  }
+
+  private struct StoredContent: Decodable {
+    let known: PaneContent?
+
+    init(from decoder: any Decoder) { known = try? PaneContent(from: decoder) }
+  }
+
   public func without(_ panes: Set<PaneID>) -> PaneLayout? {
     let kept = workspaces.compactMap { $0.without(panes) }
 
@@ -346,7 +365,6 @@ public enum PaneContent: Codable, Equatable, Sendable {
   case rex(machine: String?, session: String, window: String)
   case browser(conversation: String? = nil, isGeneral: Bool? = nil, urls: [String] = [], active: Int = 0)
   case device(conversation: String? = nil, deviceId: String? = nil)
-  case vmDesktop(folder: String, name: String)
 
   func shows(_ page: PaneContent) -> Bool {
     guard case .page(let place, let paths) = self, case .page(let otherPlace, let otherPaths) = page else {

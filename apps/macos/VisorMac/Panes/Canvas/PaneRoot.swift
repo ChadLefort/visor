@@ -263,7 +263,6 @@ private struct PaneBody: View {
     case .browser(let browser): BrowserPaneView(model: browser, pane: model.id)
     case .tools(let tools): BrowserToolsPane(model: tools)
     case .device(let device): DevicePane(model: device, pane: model.id)
-    case .vmDesktop(let desktop): VmDesktopPane(model: desktop)
     case .page: PanePage(model: model, floating: floating)
     }
   }

@@ -23,7 +23,6 @@ final class PaneModel: Identifiable {
     case browser(BrowserPaneModel)
     case tools(BrowserToolsModel)
     case device(DevicePaneModel)
-    case vmDesktop(VmDesktopPaneModel)
   }
 
   struct Origin {
@@ -91,8 +90,6 @@ final class PaneModel: Identifiable {
           BrowserPaneModel(conversation: conversation, isGeneral: isGeneral ?? false, urls: urls, active: active)))
     case .device(let conversation, let deviceId):
       self.init(id: id, showing: .device(DevicePaneModel(conversation: conversation, deviceId: deviceId)))
-    case .vmDesktop(let folder, let name):
-      self.init(id: id, showing: .vmDesktop(VmDesktopPaneModel(folder: folder, name: name)))
     case .page(let place, let paths):
       let navigation = Navigation()
       let place = Place(rawValue: place) ?? .home
@@ -169,7 +166,6 @@ final class PaneModel: Identifiable {
     case .rex(let rex): return rex.stored
     case .browser(let browser): return browser.stored
     case .device(let device): return device.stored
-    case .vmDesktop(let desktop): return desktop.stored
     case .page:
       let stack = navigation.paths[navigation.tab] ?? []
       let file = navigation.tab == .code && stack.isEmpty ? CodeSession.file(in: id) : nil
@@ -196,8 +192,6 @@ final class PaneModel: Identifiable {
 
   func show(_ device: DevicePaneModel) { turn(to: .device(device)) }
 
-  func show(_ desktop: VmDesktopPaneModel) { turn(to: .vmDesktop(desktop)) }
-
   func showPicker() { turn(to: .empty) }
 
   func showNewChat() {
@@ -218,9 +212,6 @@ final class PaneModel: Identifiable {
     case .tools(let tools):
       tools.end()
       return nil
-    case .vmDesktop(let desktop):
-      desktop.end()
-      return nil
     default: return nil
     }
   }
@@ -235,7 +226,6 @@ final class PaneModel: Identifiable {
     case .rex(let rex): rex.detach()
     case .tools(let tools): tools.end()
     case .browser(let browser): browser.detach()
-    case .vmDesktop(let desktop): desktop.disconnect()
     case .empty, .newChat, .page, .device: break
     }
   }
@@ -279,7 +269,7 @@ final class PaneModel: Identifiable {
     case .terminal(let terminal): terminal.activity != .starting
     case .rex(let rex): rex.settled
     case .browser(let browser): browser.session.shown?.drawing != true
-    case .empty, .newChat, .tools, .device, .vmDesktop: true
+    case .empty, .newChat, .tools, .device: true
     }
   }
 
