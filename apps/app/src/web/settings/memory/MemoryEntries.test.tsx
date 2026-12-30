@@ -132,6 +132,14 @@ const entry = (text: string) => {
 const press = async (page: Awaited<ReturnType<typeof open>>, text: string, button: string) =>
   page.user.click(within(entry(text)).getByRole('button', { name: button }));
 
+const remove = async (page: Awaited<ReturnType<typeof open>>, text: string) => {
+  await press(page, text, 'Remove');
+
+  const dialog = within(await screen.findByRole('alertdialog', { name: 'Remove this entry?' }));
+
+  await page.user.click(dialog.getByRole('button', { name: 'Remove' }));
+};
+
 it('shows a flagged entry with the review’s reason as plain text', async () => {
   await open();
 
@@ -187,7 +195,7 @@ it('keeps a flagged entry, which then shows as kept', async () => {
 it('removes an entry by its text, and says what it removed', async () => {
   const page = await open();
 
-  await press(page, 'Cake orders', 'Remove');
+  await remove(page, 'Cake orders');
   await waitFor(() => expect(page.sent.changes).toHaveLength(1));
   expect(page.sent.changes[0]).toEqual({
     id: 'memory',
@@ -320,7 +328,7 @@ for (const [id, readers] of [
 it('an entry changed elsewhere says so in the server’s words and reads the memory again', async () => {
   const page = await open(BOT_NOTES, { forget: 'Atlas hosts the media stack.' });
 
-  await press(page, 'Atlas hosts', 'Remove');
+  await remove(page, 'Atlas hosts');
   await waitFor(() =>
     expect(Object.values(toastViews.getState())).toContainEqual(
       expect.objectContaining({ kind: 'error', title: STALE }),
@@ -373,7 +381,7 @@ it('hands focus on: to Edit after Save or Cancel, and to the next entry after Re
     ),
   );
 
-  await press(page, 'Cake orders', 'Remove');
+  await remove(page, 'Cake orders');
   await waitFor(() =>
     expect(document.activeElement).toBe(
       within(entry('turret choir')).getByRole('button', { name: 'Edit' }),
@@ -387,7 +395,7 @@ it('hands focus on: to Edit after Save or Cancel, and to the next entry after Re
     ),
   );
 
-  await press(page, 'companion cube', 'Remove');
+  await remove(page, 'companion cube');
   await waitFor(() =>
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Add entry' })),
   );

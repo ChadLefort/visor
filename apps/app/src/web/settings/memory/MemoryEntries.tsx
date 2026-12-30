@@ -1,9 +1,10 @@
 import { MEMORY_WORDS } from '@visor/shared/agents/memory';
 import type { MemoryEntry, MemorySummary } from '@visor/shared/agents/memory';
+import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { toast } from '@visor/ui/toasts/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Check, Plus, TriangleAlert } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FC, RefObject } from 'react';
 import { Button } from 'react-aria-components';
 
@@ -144,7 +145,7 @@ const after = (shown: readonly MemoryEntry[], entry: MemoryEntry): FocusTarget =
   return next ? { first: next.text } : 'add';
 };
 
-const useEntryChanges = (memory: MemorySummary, aim: Aim) => {
+const useEntryChanges = (memory: MemorySummary, shown: readonly MemoryEntry[], aim: Aim) => {
   const change = useChangeEntry();
   const keep = useKeepEntry();
   const busy = change.isPending || keep.isPending;
@@ -152,7 +153,7 @@ const useEntryChanges = (memory: MemorySummary, aim: Aim) => {
   const send = (entry: string | undefined, text: string | undefined, failed: string) =>
     change.mutateAsync({ id: memory.id, entry, text }, { onError: changeFailed(failed) });
 
-  const keepEntry = (shown: readonly MemoryEntry[], entry: MemoryEntry) => {
+  const keepEntry = (entry: MemoryEntry) => {
     aim(after(shown, entry));
     keep.mutate(
       { id: memory.id, entry: entry.text },
@@ -165,7 +166,7 @@ const useEntryChanges = (memory: MemorySummary, aim: Aim) => {
     );
   };
 
-  const remove = (shown: readonly MemoryEntry[], entry: MemoryEntry) => {
+  const remove = (entry: MemoryEntry) => {
     aim(after(shown, entry));
     send(entry.text, undefined, "Couldn't remove the entry")
       .then(() => toast.show(`Removed from ${memory.name}`, { detail: entry.text }))
@@ -212,6 +213,29 @@ const AddEntry: FC<AddEntryProps> = ({ memory, adding, disabled, add, send, ...p
     </Button>
   );
 
+type RemoveEntryProps = {
+  entry: MemoryEntry | undefined;
+  onClose: () => void;
+  onRemove: (entry: MemoryEntry) => void;
+};
+
+const RemoveEntry: FC<RemoveEntryProps> = ({ entry, onClose, onRemove }) => (
+  <ConfirmDialog
+    isOpen={entry !== undefined}
+    onOpenChange={onClose}
+    title="Remove this entry?"
+    confirmLabel="Remove"
+    pendingLabel="Removing…"
+    onConfirm={() => {
+      onClose();
+
+      if (entry) onRemove(entry);
+    }}
+  >
+    <p>{entry?.text}</p>
+  </ConfirmDialog>
+);
+
 export const MemoryEntries: FC<MemoryEntriesProps> = ({
   memory,
   entryLimit,
@@ -223,14 +247,15 @@ export const MemoryEntries: FC<MemoryEntriesProps> = ({
   const texts = memory.entries.map((entry) => entry.text);
   const shown = flaggedOnly ? memory.entries.filter((entry) => entry.flagged) : memory.entries;
   const { list, add, aim } = useEntryFocus();
-  const { busy, send, keepEntry, remove } = useEntryChanges(memory, aim);
+  const { busy, send, keepEntry, remove } = useEntryChanges(memory, shown, aim);
+  const [removing, setRemoving] = useState<MemoryEntry>();
   const locked = busy || editing !== undefined;
 
   const actions: EntryActions = {
     locked,
-    onKeep: (entry) => keepEntry(shown, entry),
+    onKeep: keepEntry,
     onEdit: (entry) => onEdit(entry.text),
-    onRemove: (entry) => remove(shown, entry),
+    onRemove: setRemoving,
   };
 
   const done = (original: string | undefined) => (saved?: string) => {
@@ -289,6 +314,7 @@ export const MemoryEntries: FC<MemoryEntriesProps> = ({
         onDone={done(undefined)}
         onEditingChange={onEditingChange}
       />
+      <RemoveEntry entry={removing} onClose={() => setRemoving(undefined)} onRemove={remove} />
     </>
   );
 };

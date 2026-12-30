@@ -1,12 +1,11 @@
 import { loginCode, loginDone, loginPage, loginTitle } from '@visor/shared/setup/provider-copy';
 import type { ModelLoginState } from '@visor/shared/setup/setup';
 import { errorText } from '@visor/ui/api';
-import { IconButton, Input } from '@visor/ui/controls/controls';
-import { copyText } from '@visor/ui/controls/useCopy';
+import { CopyButton, Input } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { PasswordInput } from '@visor/ui/forms/PasswordField';
 import { LiveMascot } from '@visor/ui/marks/LiveMascot';
-import { CircleCheck, Copy, ExternalLink, RotateCcw } from 'lucide-react';
+import { CircleCheck, ExternalLink, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
 import { Button, Label, TextField } from 'react-aria-components';
@@ -14,8 +13,6 @@ import { Button, Label, TextField } from 'react-aria-components';
 import { useAnswerModelLogin, useCancelModelLogin, useStartModelLogin } from './api';
 
 import '~/web/settings/assets/settings.css';
-
-const copy = (text: string) => void copyText(text);
 
 const AnswerForm: FC<{ prompt: NonNullable<ModelLoginState['prompt']> }> = ({ prompt }) => {
   const [value, setValue] = useState('');
@@ -89,9 +86,7 @@ const LoginSteps: FC<{ login: ModelLoginState; name: string }> = ({ login, name 
         <span>{loginCode(login.code, name).about}</span>
         <span className="setup-code-row">
           <code className="setup-code">{login.code.userCode}</code>
-          <IconButton label="Copy code" onPress={() => copy(login.code?.userCode ?? '')}>
-            <Copy size={16} />
-          </IconButton>
+          <CopyButton label="Copy code" value={login.code.userCode} />
           <a
             className="button button-primary"
             href={login.code.verificationUri}

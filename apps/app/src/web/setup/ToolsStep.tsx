@@ -2,8 +2,7 @@ import type { LinkedTool, ToolCheck } from '@visor/shared/setup/setup';
 import { LINK_CLI, SETUP_TOOL_COPY } from '@visor/shared/setup/tool-copy';
 import { neededText, neededTools, toolState } from '@visor/shared/setup/tool-state';
 import type { ToolTone } from '@visor/shared/setup/tool-state';
-import { IconButton } from '@visor/ui/controls/controls';
-import { copyText } from '@visor/ui/controls/useCopy';
+import { CopyButton } from '@visor/ui/controls/controls';
 import { SegmentedMeter } from '@visor/ui/feedback/SegmentedBar';
 import { Loading } from '@visor/ui/feedback/ui';
 import {
@@ -11,7 +10,6 @@ import {
   CircleCheck,
   CircleMinus,
   CircleX,
-  Copy,
   RefreshCw,
   TerminalSquare,
 } from 'lucide-react';
@@ -63,9 +61,7 @@ const Linked: FC<{ linked: LinkedTool }> = ({ linked }) => (
         </p>
         <div className="setup-command">
           <code>{linked.addToPath.line}</code>
-          <IconButton label="Copy line" onPress={() => void copyText(linked.addToPath?.line ?? '')}>
-            <Copy size={14} />
-          </IconButton>
+          <CopyButton label="Copy line" value={linked.addToPath.line} />
         </div>
       </>
     ) : (
@@ -97,9 +93,7 @@ const ToolRow: FC<ToolRowProps> = ({ check, linking, onLink }) => {
         {check.fix && (
           <div className="setup-command">
             <code>{check.fix}</code>
-            <IconButton label="Copy command" onPress={() => void copyText(check.fix ?? '')}>
-              <Copy size={14} />
-            </IconButton>
+            <CopyButton label="Copy command" value={check.fix} />
           </div>
         )}
       </div>
