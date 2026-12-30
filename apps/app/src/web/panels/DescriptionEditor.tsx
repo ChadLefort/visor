@@ -26,7 +26,6 @@ const useDescriptionForm = ({
   onDone,
 }: Pick<DescriptionEditorProps, 'body' | 'save' | 'onSaved' | 'onDone'>) => {
   const send = useMutation({
-    retry: false,
     mutationFn: save,
     onSuccess: (_, text) => {
       onSaved(text.trim());

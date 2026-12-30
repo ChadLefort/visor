@@ -44,7 +44,6 @@ const useSharingChange = <Body>(send: (body: Body) => Promise<SharingView>, fail
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     mutationFn: send,
     onSuccess: (view: SharingView) => client.setQueryData(SHARING_KEY, view),
     onError: (error) => {

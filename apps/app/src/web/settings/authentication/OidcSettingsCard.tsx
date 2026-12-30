@@ -11,29 +11,26 @@ import {
 } from '@visor/shared/auth/oidc';
 import type { OidcPresetId, OidcStatus } from '@visor/shared/auth/oidc';
 import { errorText } from '@visor/ui/api';
+import { Checkbox } from '@visor/ui/controls/Checkbox';
 import { Input } from '@visor/ui/controls/controls';
+import { SelectMenu } from '@visor/ui/controls/SelectMenu';
+import { Switch } from '@visor/ui/controls/Switch';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { draftForm, onDraftSubmit } from '@visor/ui/forms/form';
 import { PasswordField } from '@visor/ui/forms/PasswordField';
-import { Check, ChevronDown, ExternalLink, Link2Off, Trash2 } from 'lucide-react';
+import { Check, ExternalLink, Link2Off, Trash2 } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import type { FC } from 'react';
 import {
   Button,
-  CheckboxButton,
-  CheckboxField,
   FieldError,
   Form,
   Label,
   Link,
-  ListBox,
   ListBoxItem,
-  Popover,
   Select,
   SelectValue,
-  SwitchButton,
-  SwitchField,
   Text,
   TextField,
 } from 'react-aria-components';
@@ -49,7 +46,6 @@ import { OwnerUsername } from '~/web/auth/OwnerUsername';
 import { CopyCode } from '~/web/shared/CopyCode';
 
 import type { OidcReturnState } from '../routes';
-import '@visor/ui/controls/assets/checkbox.css';
 
 const OidcPresetIcon = lazy(() =>
   import('~/web/auth/oidc-presets').then((module) => ({ default: module.OidcPresetIcon })),
@@ -226,32 +222,30 @@ const PresetPicker: FC<PresetPickerProps> = ({ preset, disabled, onSelect }) => 
       }}
     >
       <Label>Identity provider</Label>
-      <Button className="select-trigger">
-        <SelectValue>
-          {() => (
-            <span className="oidc-preset-option">
-              <PresetSwatch item={current} />
-              <span className="option-label">{current.name}</span>
-            </span>
-          )}
-        </SelectValue>
-        <ChevronDown size={16} aria-hidden="true" />
-      </Button>
-      <Popover className="popover">
-        <ListBox>
-          {OIDC_PRESETS.map((item) => (
-            <ListBoxItem key={item.id} id={item.id} textValue={item.name}>
-              {({ isSelected }) => (
-                <>
-                  <PresetSwatch item={item} />
-                  <span className="option-label">{item.name}</span>
-                  {isSelected && <Check size={16} aria-hidden="true" />}
-                </>
-              )}
-            </ListBoxItem>
-          ))}
-        </ListBox>
-      </Popover>
+      <SelectMenu
+        shown={
+          <SelectValue>
+            {() => (
+              <span className="oidc-preset-option">
+                <PresetSwatch item={current} />
+                <span className="option-label">{current.name}</span>
+              </span>
+            )}
+          </SelectValue>
+        }
+      >
+        {OIDC_PRESETS.map((item) => (
+          <ListBoxItem key={item.id} id={item.id} textValue={item.name}>
+            {({ isSelected }) => (
+              <>
+                <PresetSwatch item={item} />
+                <span className="option-label">{item.name}</span>
+                {isSelected && <Check size={16} aria-hidden="true" />}
+              </>
+            )}
+          </ListBoxItem>
+        ))}
+      </SelectMenu>
     </Select>
   );
 };
@@ -477,7 +471,7 @@ const OidcSecretFields: FC<OidcCredentialFieldsProps> = ({ status, form, errors,
       {status.hasClientSecret && (
         <form.Field name="clearClientSecret">
           {(field) => (
-            <CheckboxField
+            <Checkbox
               isSelected={field.state.value}
               onChange={(checked) => {
                 field.handleChange(checked);
@@ -486,13 +480,8 @@ const OidcSecretFields: FC<OidcCredentialFieldsProps> = ({ status, form, errors,
               }}
               isDisabled={disabled}
             >
-              <CheckboxButton className="checkbox">
-                <span className="checkbox-indicator" aria-hidden="true">
-                  <Check size={14} aria-hidden="true" />
-                </span>
-                Remove saved client secret
-              </CheckboxButton>
-            </CheckboxField>
+              Remove saved client secret
+            </Checkbox>
           )}
         </form.Field>
       )}
@@ -530,16 +519,13 @@ const OidcCredentialFields: FC<OidcCredentialFieldsProps> = ({
     <OidcSecretFields status={status} form={form} errors={errors} disabled={disabled} />
     <form.Field name="enabled">
       {(field) => (
-        <SwitchField
+        <Switch
           isSelected={status.linked && field.state.value}
           isDisabled={disabled || !status.linked}
           onChange={field.handleChange}
         >
-          <SwitchButton className="switch">
-            <span>Show on sign-in screen</span>
-            <span className="switch-track" aria-hidden="true" />
-          </SwitchButton>
-        </SwitchField>
+          <span>Show on sign-in screen</span>
+        </Switch>
       )}
     </form.Field>
     {!status.linked && (

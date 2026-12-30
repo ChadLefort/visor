@@ -19,25 +19,14 @@ type ChatListProps = {
   onSelect: (key: string) => void;
 };
 
-type ChatsHeadingProps = {
-  count: number;
-  collapsed: boolean;
-  listId: string;
-  onToggle: () => void;
-};
+type ChatsHeadingProps = ReturnType<typeof useSectionFold> & { count: number };
 
-const ChatsHeading: FC<ChatsHeadingProps> = ({ count, collapsed, listId, onToggle }) => {
+const ChatsHeading: FC<ChatsHeadingProps> = ({ count, ...fold }) => {
   const startNew = useStartNewChat();
 
   return (
     <div className="ticket-heading" data-list-heading>
-      <SectionToggle
-        label="Chats"
-        count={count}
-        collapsed={collapsed}
-        controls={listId}
-        onToggle={onToggle}
-      />
+      <SectionToggle label="Chats" count={count} {...fold} />
       <div className="ticket-heading-actions" data-list-actions>
         <TooltipTrigger>
           <Button
@@ -55,17 +44,12 @@ const ChatsHeading: FC<ChatsHeadingProps> = ({ count, collapsed, listId, onToggl
 };
 
 export const ChatList: FC<ChatListProps> = ({ chats, hidden, selected, onSelect }) => {
-  const { collapsed, listId, onToggle } = useSectionFold('chatsCollapsed');
+  const fold = useSectionFold('chatsCollapsed');
 
   return (
     <>
-      <ChatsHeading
-        count={chats.length}
-        collapsed={collapsed}
-        listId={listId}
-        onToggle={onToggle}
-      />
-      <div id={listId} className="ticket-section" hidden={collapsed}>
+      <ChatsHeading count={chats.length} {...fold} />
+      <div id={fold.listId} className="ticket-section" hidden={fold.collapsed}>
         <ConversationList
           className="ticket-list"
           aria-label="Chats"

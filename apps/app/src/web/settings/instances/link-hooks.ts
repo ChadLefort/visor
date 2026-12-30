@@ -58,7 +58,6 @@ export const useRestartLinkedBackends = (self: string) => {
   const [progress, setProgress] = useState<Record<string, string>>({});
 
   const restart = useMutation({
-    retry: false,
     mutationFn: (urls: string[]) =>
       restartLinkedBackends(client, urls, self, (url, message) =>
         setProgress((previous) => ({ ...previous, [url]: message })),
@@ -73,7 +72,6 @@ const useLinkChange = <Input, Output>(send: (input: Input) => Promise<Output>) =
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     mutationFn: send,
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: LINK_KEY });

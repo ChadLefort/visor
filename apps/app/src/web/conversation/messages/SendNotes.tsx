@@ -64,7 +64,6 @@ const useRetryHandOff = (key: string) => {
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     mutationFn: (input: { id: string; withoutModel?: true }) =>
       call(conversation['hand-offs'].retry.$post({ ...keyed(key), json: input })),
     onSettled: () => void refreshDashboard(client, { conversation: key, streamed: true }),

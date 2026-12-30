@@ -29,7 +29,6 @@ export const FeedComposer: FC<FeedComposerProps> = ({
   const client = useQueryClient();
 
   const send = useMutation({
-    retry: false,
     mutationFn: () => post(body),
     onSuccess: () => {
       setBody('');

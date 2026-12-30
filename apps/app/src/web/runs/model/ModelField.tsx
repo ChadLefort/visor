@@ -4,20 +4,11 @@ import type { AgentSettings, ModelOption, ThinkingLevel } from '@visor/shared/mo
 import type { ModelPickerPreferences } from '@visor/shared/models/model-preferences';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
 import { CRON_THINKING_LEVEL } from '@visor/shared/workflow/orchestration';
+import { SelectMenu } from '@visor/ui/controls/SelectMenu';
+import { Switch } from '@visor/ui/controls/Switch';
 import { Bone } from '@visor/ui/feedback/Skeleton';
-import { ChevronDown } from 'lucide-react';
 import type { FC } from 'react';
-import {
-  Button,
-  Label,
-  ListBox,
-  ListBoxItem,
-  Popover,
-  Select,
-  SelectValue,
-  SwitchButton,
-  SwitchField,
-} from 'react-aria-components';
+import { Label, ListBoxItem, Select } from 'react-aria-components';
 
 import { useModelMarks } from './availability';
 import { useCatalogModel } from './catalog-model';
@@ -45,19 +36,13 @@ const ModelThinking: FC<ModelThinkingProps> = ({ value, levels, onChange, disabl
     isDisabled={disabled}
   >
     <Label>Thinking</Label>
-    <Button className="select-trigger">
-      <SelectValue />
-      <ChevronDown size={16} aria-hidden="true" />
-    </Button>
-    <Popover className="popover">
-      <ListBox>
-        {levels.map((level) => (
-          <ListBoxItem key={level} id={level}>
-            {level}
-          </ListBoxItem>
-        ))}
-      </ListBox>
-    </Popover>
+    <SelectMenu>
+      {levels.map((level) => (
+        <ListBoxItem key={level} id={level}>
+          {level}
+        </ListBoxItem>
+      ))}
+    </SelectMenu>
   </Select>
 );
 
@@ -80,16 +65,14 @@ type ModelFastProps = {
 };
 
 const ModelFast: FC<ModelFastProps> = ({ isSelected, onChange, without, disabled }) => (
-  <SwitchField
+  <Switch
     isSelected={isSelected && !without}
     onChange={onChange}
     isDisabled={disabled || Boolean(without)}
+    className="model-field-fast"
   >
-    <SwitchButton className="switch model-field-fast">
-      <FastLabel without={without} />
-      <span className="switch-track" aria-hidden="true" />
-    </SwitchButton>
-  </SwitchField>
+    <FastLabel without={without} />
+  </Switch>
 );
 
 type ModelPurpose = {

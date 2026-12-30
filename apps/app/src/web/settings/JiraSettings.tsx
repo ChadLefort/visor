@@ -3,24 +3,16 @@ import { boardWarnings, savedBoard } from '@visor/shared/jira/jira-boards';
 import { linkedProjectKeys, orList } from '@visor/shared/jira/jira-panel';
 import type { JiraBoard } from '@visor/shared/jira/jira-panel';
 import { errorText } from '@visor/ui/api';
+import { SelectMenu } from '@visor/ui/controls/SelectMenu';
 import { relativeTime } from '@visor/ui/display-time';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { Bone, skeleton } from '@visor/ui/feedback/Skeleton';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { toast } from '@visor/ui/toasts/toast';
-import { ChevronDown, RefreshCw, TriangleAlert } from 'lucide-react';
+import { RefreshCw, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import {
-  Button,
-  Label,
-  ListBox,
-  ListBoxItem,
-  Popover,
-  Select,
-  SelectValue,
-  Text,
-} from 'react-aria-components';
+import { Button, Label, ListBoxItem, Select, SelectValue, Text } from 'react-aria-components';
 
 import {
   BOARD_CHANGE_KEY,
@@ -138,20 +130,17 @@ const DefaultBoard: FC<SectionProps> = ({ value, unsaved, disabled }) => {
         }}
       >
         <Label>Default board</Label>
-        <Button className="select-trigger">
-          {list.data || !connected ? <SelectValue /> : <Bone width="40%" />}
-          <ChevronDown size={16} aria-hidden="true" />
-        </Button>
-        <Popover className="popover">
-          <ListBox items={list.data?.boards ?? []}>
-            {(board) => (
-              <ListBoxItem id={board.id} textValue={board.name}>
-                <span className="option-label">{board.name}</span>
-                {board.project && <span className="option-detail">{board.project.key}</span>}
-              </ListBoxItem>
-            )}
-          </ListBox>
-        </Popover>
+        <SelectMenu
+          items={list.data?.boards ?? []}
+          shown={list.data || !connected ? <SelectValue /> : <Bone width="40%" />}
+        >
+          {(board) => (
+            <ListBoxItem id={board.id} textValue={board.name}>
+              <span className="option-label">{board.name}</span>
+              {board.project && <span className="option-detail">{board.project.key}</span>}
+            </ListBoxItem>
+          )}
+        </SelectMenu>
         <Text slot="description">
           {unsaved
             ? 'Save or discard your changes first.'
@@ -272,20 +261,14 @@ const MappedBoard: FC<MappedBoardProps> = ({ value, mapped, onPick }) => {
       onChange={(key) => onPick(key === DEFAULT_KEY ? null : Number(key))}
     >
       <Label>Board to map</Label>
-      <Button className="select-trigger">
-        <SelectValue />
-        <ChevronDown size={16} aria-hidden="true" />
-      </Button>
-      <Popover className="popover">
-        <ListBox items={items}>
-          {({ key, board }) => (
-            <ListBoxItem id={key} textValue={board.name}>
-              <span className="option-label">{board.name}</span>
-              {key === DEFAULT_KEY && <span className="option-detail">Default</span>}
-            </ListBoxItem>
-          )}
-        </ListBox>
-      </Popover>
+      <SelectMenu items={items}>
+        {({ key, board }) => (
+          <ListBoxItem id={key} textValue={board.name}>
+            <span className="option-label">{board.name}</span>
+            {key === DEFAULT_KEY && <span className="option-detail">Default</span>}
+          </ListBoxItem>
+        )}
+      </SelectMenu>
     </Select>
   );
 };

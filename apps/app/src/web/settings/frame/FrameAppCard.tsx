@@ -3,11 +3,12 @@ import { frameUpdateRefusal } from '@visor/frame-shared/wire/update';
 import type { FrameApp, FrameUpdateStatus } from '@visor/frame-shared/wire/update';
 import { displayTime } from '@visor/shared/time/display-time';
 import { errorText } from '@visor/ui/api';
+import { Checkbox } from '@visor/ui/controls/Checkbox';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
-import { Check, Smartphone, Upload } from 'lucide-react';
+import { Smartphone, Upload } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { FC } from 'react';
-import { Button, CheckboxButton, CheckboxField, FileTrigger } from 'react-aria-components';
+import { Button, FileTrigger } from 'react-aria-components';
 
 import { FRAME_APP_INTRO, heldText, shortFingerprint } from './frame-app-text';
 import { useSendFrameUpdate, useUploadFrameApp } from './frame-hooks';
@@ -63,14 +64,9 @@ const FrameUpdateRow: FC<{ device: FrameDevice; app: FrameApp | undefined }> = (
           {status}
         </div>
         {same && (
-          <CheckboxField isSelected={reinstall} onChange={setReinstall}>
-            <CheckboxButton className="checkbox">
-              <span className="checkbox-indicator" aria-hidden="true">
-                <Check size={14} />
-              </span>
-              Reinstall this version
-            </CheckboxButton>
-          </CheckboxField>
+          <Checkbox isSelected={reinstall} onChange={setReinstall}>
+            Reinstall this version
+          </Checkbox>
         )}
         {send.error && <ErrorNotice>{errorText(send.error)}</ErrorNotice>}
       </div>

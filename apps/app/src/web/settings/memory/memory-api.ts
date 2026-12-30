@@ -86,7 +86,6 @@ const useOverviewChange = <Input>(send: (input: Input) => Promise<MemoryOverview
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     mutationFn: send,
     onSuccess: async (overview) => {
       await client.cancelQueries({ queryKey: OVERVIEW_KEY });

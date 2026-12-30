@@ -51,7 +51,6 @@ const useMarkDone = () => {
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     mutationFn: async (items: readonly Picked[]) => {
       const { failure } = await settleEach(
         items,

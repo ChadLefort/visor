@@ -32,7 +32,6 @@ export const useFlowMove = (ticket: Ticket) => {
 
   return useMutation({
     mutationKey: ['flow-move', ticket.key],
-    retry: false,
     mutationFn: async (move: FlowMove) => {
       const key = keyed(ticket.key);
 

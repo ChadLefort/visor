@@ -11,29 +11,21 @@ import type { AuthMethods, Session, TwoFactorChallenge } from '@visor/shared/aut
 import { NO_PASSWORD_COPY } from '@visor/shared/auth/owner-password';
 import { docsUrl } from '@visor/shared/site';
 import { errorText } from '@visor/ui/api';
+import { Checkbox } from '@visor/ui/controls/Checkbox';
 import { Input } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { draftForm, onDraftSubmit } from '@visor/ui/forms/form';
 import { PasswordField } from '@visor/ui/forms/PasswordField';
 import { LiveMascot } from '@visor/ui/marks/LiveMascot';
 import { eyeOf, readAlong } from '@visor/ui/marks/mascot-eye';
-import { ArrowRight, Check, Fingerprint, KeyRound, RefreshCw } from 'lucide-react';
-import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
+import { ArrowRight, Fingerprint, KeyRound, RefreshCw } from 'lucide-react';
+import { lazy, Suspense, useState } from 'react';
 import type { FC } from 'react';
-import {
-  Button,
-  CheckboxButton,
-  CheckboxField,
-  Form,
-  Label,
-  TextField,
-} from 'react-aria-components';
+import { Button, Form, Label, TextField } from 'react-aria-components';
 
-import '@visor/ui/controls/assets/checkbox.css';
 import { TypedText } from '~/web/shared/TypedText';
 
 import {
-  browserOrigin,
   getAuthMethods,
   isTwoFactorChallenge,
   signIn,
@@ -48,22 +40,21 @@ import './assets/login.css';
 
 type Credentials = { username: string; password: string };
 
+type Attempt = Credentials | 'passkey' | 'oidc';
+
 const AUTH_METHODS_KEY = ['auth', 'methods'] as const;
 const PASSWORD_DOCS_URL = docsUrl('install/signing-in/#password-sign-in');
 
 const DEFAULT_AUTH_METHODS: AuthMethods = { password: true, passkey: false, oidc: null };
 
-const OidcButton = lazy(() =>
-  import('./oidc-presets').then((module) => ({ default: module.OidcButton })),
+const OidcPresetIcon = lazy(() =>
+  import('./oidc-presets').then((module) => ({ default: module.OidcPresetIcon })),
 );
 
-const oidcCallbackError = () => {
-  if (typeof window === 'undefined') return null;
-
-  return new URLSearchParams(window.location.search).get(OIDC_RETURN_PARAM) === 'error'
+const oidcCallbackError = () =>
+  new URLSearchParams(window.location.search).get(OIDC_RETURN_PARAM) === 'error'
     ? 'Single sign-on could not be completed. Sign in with your password or try again.'
     : null;
-};
 
 const useAuthMethods = () => {
   const query = useQuery({
@@ -79,36 +70,26 @@ const useAuthMethods = () => {
   };
 };
 
-const noopSubscribe = () => () => {};
-
 const webAuthnAvailable = () =>
-  typeof PublicKeyCredential === 'function' && browserOrigin() !== undefined;
+  typeof PublicKeyCredential === 'function' && window.location.origin !== 'null';
 
-const serverWebAuthn = () => false;
-
-const useSupportsWebAuthn = () =>
-  useSyncExternalStore(noopSubscribe, webAuthnAvailable, serverWebAuthn);
-
-const useAlternativeSignIn = (rememberMe: boolean, onSession: (session: Session) => void) => {
-  const passkeyLogin = useMutation({
-    mutationFn: async () => verifyPasskeyAuthentication(await assertPasskey(), rememberMe),
-    onSuccess: (session) => onSession(session),
+const continueToOidc = async (rememberMe: boolean) => {
+  const { url } = await startOidcSignIn({
+    rememberMe,
+    returnPath: frameReturnPath(window.location.search, window.location.origin),
   });
 
-  const oidcLogin = useMutation({
-    mutationFn: async () => {
-      const back = frameReturnPath(window.location.search, window.location.origin);
+  window.location.assign(url);
+};
 
-      const { url } = await startOidcSignIn({
-        rememberMe,
-        ...(back ? { returnPath: back } : {}),
-      });
+const attemptSignIn = async (attempt: Attempt, rememberMe: boolean) => {
+  if (attempt === 'oidc') return await continueToOidc(rememberMe);
 
-      window.location.assign(url);
-    },
-  });
+  if (attempt === 'passkey') {
+    return await verifyPasskeyAuthentication(await assertPasskey(), rememberMe);
+  }
 
-  return { passkeyLogin, oidcLogin };
+  return await signIn(attempt.username, attempt.password, rememberMe);
 };
 
 const completeSignIn = (client: ReturnType<typeof useQueryClient>, session: Session) => {
@@ -119,34 +100,6 @@ const completeSignIn = (client: ReturnType<typeof useQueryClient>, session: Sess
   if (back) window.location.assign(back);
 };
 
-const usePasswordLogin = (
-  rememberMe: boolean,
-  onChallenge: (challenge: TwoFactorChallenge) => void,
-  onSession: (session: Session) => void,
-  onBeforeSubmit: () => void,
-) => {
-  // oxlint-disable-next-line react-doctor/query-mutation-missing-invalidation -- onSession hands the session to replaceSession, which resets the cache.
-  const login = useMutation({
-    mutationFn: ({ username, password }: Credentials) => signIn(username, password, rememberMe),
-    onSuccess: (result) => (isTwoFactorChallenge(result) ? onChallenge(result) : onSession(result)),
-  });
-
-  const form = useForm({
-    ...draftForm<Credentials>({ username: '', password: '' }, ({ username, password }) =>
-      username.trim() && password ? undefined : 'Enter your username and password.',
-    ),
-    onSubmit: ({ value, formApi }) => {
-      onBeforeSubmit();
-
-      return login.mutateAsync(value).finally(() => formApi.setFieldValue('password', ''));
-    },
-  });
-
-  const canSubmit = useSelector(form.store, (state) => state.canSubmit);
-
-  return { login, form, canSubmit };
-};
-
 const useLoginFlow = () => {
   const client = useQueryClient();
   const [rememberMe, setRememberMe] = useState(true);
@@ -154,46 +107,38 @@ const useLoginFlow = () => {
   const [callbackError] = useState(oidcCallbackError);
 
   const finishSignIn = (session: Session) => completeSignIn(client, session);
-  const { passkeyLogin, oidcLogin } = useAlternativeSignIn(rememberMe, finishSignIn);
 
-  const { login, form, canSubmit } = usePasswordLogin(
-    rememberMe,
-    setChallenge,
-    finishSignIn,
-    () => {
-      passkeyLogin.reset();
-      oidcLogin.reset();
+  const login = useMutation({
+    mutationFn: (attempt: Attempt) => attemptSignIn(attempt, rememberMe),
+    onSuccess: (result) => {
+      if (!result) return;
+
+      if (isTwoFactorChallenge(result)) setChallenge(result);
+      else finishSignIn(result);
     },
-  );
+  });
 
-  const startPasskey = () => {
-    login.reset();
-    oidcLogin.reset();
-    passkeyLogin.mutate();
-  };
+  const form = useForm({
+    ...draftForm<Credentials>({ username: '', password: '' }, ({ username, password }) =>
+      username.trim() && password ? undefined : 'Enter your username and password.',
+    ),
+    onSubmit: ({ value, formApi }) =>
+      login.mutateAsync(value).finally(() => formApi.setFieldValue('password', '')),
+  });
 
-  const startOidc = () => {
-    login.reset();
-    passkeyLogin.reset();
-    oidcLogin.mutate();
-  };
+  const canSubmit = useSelector(form.store, (state) => state.canSubmit);
 
   return {
     form,
     login,
-    passkeyLogin,
-    oidcLogin,
+    pending: login.isPending ? login.variables : undefined,
     rememberMe,
     setRememberMe,
     challenge,
     setChallenge,
     finishSignIn,
-    startPasskey,
-    startOidc,
     canSubmit,
-    error: login.error ?? passkeyLogin.error ?? oidcLogin.error,
     callbackError,
-    busy: login.isPending || passkeyLogin.isPending || oidcLogin.isPending,
   };
 };
 
@@ -209,25 +154,15 @@ const readName = (brand: HTMLDivElement | null) =>
 
 type AlternativeMethodsProps = {
   methods: AuthMethods;
-  busy: boolean;
-  passkeyPending: boolean;
-  oidcPending: boolean;
-  onPasskey: () => void;
-  onOidc: () => void;
+  pending?: Attempt;
+  onStart: (attempt: 'passkey' | 'oidc') => void;
 };
 
-const AlternativeMethods: FC<AlternativeMethodsProps> = ({
-  methods,
-  busy,
-  passkeyPending,
-  oidcPending,
-  onPasskey,
-  onOidc,
-}) => {
-  const showPasskey = useSupportsWebAuthn() && methods.passkey;
-  const showOidc = methods.oidc !== null;
+const AlternativeMethods: FC<AlternativeMethodsProps> = ({ methods, pending, onStart }) => {
+  const showPasskey = methods.passkey && webAuthnAvailable();
+  const busy = pending !== undefined;
 
-  if (!showPasskey && !showOidc) return null;
+  if (!showPasskey && !methods.oidc) return null;
 
   return (
     <>
@@ -236,32 +171,24 @@ const AlternativeMethods: FC<AlternativeMethodsProps> = ({
       </div>
       <div className="login-alternatives">
         {methods.oidc && (
-          <Suspense
-            fallback={
-              <Button
-                className="button login-oidc-button"
-                style={cssVars({
-                  '--oidc-bg': methods.oidc.color,
-                  '--oidc-ink': methods.oidc.ink,
-                })}
-                isDisabled
-              >
-                Sign in with {methods.oidc.displayName}
-              </Button>
-            }
+          <Button
+            className="button login-oidc-button"
+            style={cssVars({ '--oidc-bg': methods.oidc.color, '--oidc-ink': methods.oidc.ink })}
+            isDisabled={busy}
+            onPress={() => onStart('oidc')}
           >
-            <OidcButton
-              method={methods.oidc}
-              pending={oidcPending}
-              disabled={busy}
-              onPress={onOidc}
-            />
-          </Suspense>
+            <Suspense>
+              <OidcPresetIcon preset={methods.oidc.preset} size={18} />
+            </Suspense>
+            {pending === 'oidc'
+              ? `Continuing with ${methods.oidc.displayName}...`
+              : `Sign in with ${methods.oidc.displayName}`}
+          </Button>
         )}
         {showPasskey && (
-          <Button className="button" isDisabled={busy} onPress={onPasskey}>
+          <Button className="button" isDisabled={busy} onPress={() => onStart('passkey')}>
             <Fingerprint size={18} aria-hidden="true" />
-            {passkeyPending ? 'Waiting for passkey...' : 'Sign in with passkey'}
+            {pending === 'passkey' ? 'Waiting for passkey...' : 'Sign in with passkey'}
           </Button>
         )}
       </div>
@@ -315,7 +242,7 @@ type PasswordLoginCardProps = {
 };
 
 const PasswordLoginCard: FC<PasswordLoginCardProps> = ({ methods, flow }) => {
-  const { form, login, passkeyLogin, oidcLogin } = flow;
+  const { form, login, pending } = flow;
 
   return (
     <Form className="login-card" onSubmit={onDraftSubmit(form)}>
@@ -324,35 +251,23 @@ const PasswordLoginCard: FC<PasswordLoginCardProps> = ({ methods, flow }) => {
         <h1>Sign in</h1>
       </header>
       <CredentialsFields form={form} />
-      <CheckboxField isSelected={flow.rememberMe} onChange={flow.setRememberMe}>
-        <CheckboxButton className="checkbox">
-          <span className="checkbox-indicator" aria-hidden="true">
-            <Check size={14} aria-hidden="true" />
-          </span>
-          Keep me signed in
-        </CheckboxButton>
-      </CheckboxField>
-      {flow.error ? (
-        <ErrorNotice>{errorText(flow.error)}</ErrorNotice>
+      <Checkbox isSelected={flow.rememberMe} onChange={flow.setRememberMe}>
+        Keep me signed in
+      </Checkbox>
+      {login.error ? (
+        <ErrorNotice>{errorText(login.error)}</ErrorNotice>
       ) : (
         flow.callbackError && <ErrorNotice>{flow.callbackError}</ErrorNotice>
       )}
       <Button
         type="submit"
         className="button button-primary"
-        isDisabled={!flow.canSubmit || flow.busy}
+        isDisabled={!flow.canSubmit || login.isPending}
       >
-        {login.isPending ? 'Signing in...' : 'Sign in'}
+        {typeof pending === 'object' ? 'Signing in...' : 'Sign in'}
         <ArrowRight size={19} aria-hidden="true" />
       </Button>
-      <AlternativeMethods
-        methods={methods}
-        busy={flow.busy}
-        passkeyPending={passkeyLogin.isPending}
-        oidcPending={oidcLogin.isPending}
-        onPasskey={flow.startPasskey}
-        onOidc={flow.startOidc}
-      />
+      <AlternativeMethods methods={methods} pending={pending} onStart={login.mutate} />
     </Form>
   );
 };
@@ -392,7 +307,7 @@ export const Login: FC = () => {
   return (
     <main className="login-page">
       <div className="login-brand" ref={readName}>
-        <LiveMascot size={96} state={flow.busy ? 'thinking' : 'idle'} />
+        <LiveMascot size={96} state={flow.login.isPending ? 'thinking' : 'idle'} />
         <TypedText text={NAME} className="login-name" keepCaret />
       </div>
       {flow.challenge ? (

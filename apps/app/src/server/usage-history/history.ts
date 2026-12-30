@@ -103,15 +103,10 @@ const spendOf = (items: readonly Spent[], before: readonly Spent[]): UsageSpend 
   };
 };
 
-const groupBy = (items: readonly Spent[], key: (item: Spent) => string) => {
-  const groups = new Map<string, Spent[]>();
-
-  for (const item of items) groups.set(key(item), [...(groups.get(key(item)) ?? []), item]);
-
-  return [...groups].toSorted(
+const groupBy = (items: readonly Spent[], key: (item: Spent) => string) =>
+  [...Map.groupBy(items, key)].toSorted(
     ([, a], [, b]) => sum(b, (item) => item.cost) - sum(a, (item) => item.cost),
   );
-};
 
 const daily = (items: readonly Spent[], days: readonly string[], read: (item: Spent) => number) => {
   const byDay = new Map<string, number>();

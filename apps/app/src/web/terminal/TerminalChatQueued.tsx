@@ -33,7 +33,6 @@ export const TerminalChatQueued: FC<TerminalChatQueuedProps> = ({
 
   // oxlint-disable-next-line react-doctor/query-mutation-missing-invalidation -- The chat stream drops what the agent takes.
   const sendNow = useMutation({
-    retry: false,
     mutationFn: () => sendTerminalQueuedNow(terminalId),
     onError: (error) => toast.error("Couldn't send it now", { error }),
   });

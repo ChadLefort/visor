@@ -7,18 +7,10 @@ import {
 import { IndentWidthSchema, USUAL_LANGUAGES } from '@visor/shared/code/editor-settings';
 import type { LanguageSetting } from '@visor/shared/code/editor-settings';
 import { IconButton, Input } from '@visor/ui/controls/controls';
-import { ChevronDown, X } from 'lucide-react';
+import { SelectMenu } from '@visor/ui/controls/SelectMenu';
+import { X } from 'lucide-react';
 import type { FC } from 'react';
-import {
-  Button,
-  Label,
-  ListBox,
-  ListBoxItem,
-  Popover,
-  Select,
-  SelectValue,
-  TextField,
-} from 'react-aria-components';
+import { Label, ListBoxItem, Select, TextField } from 'react-aria-components';
 
 type Choice = 'default' | 'first' | 'second';
 
@@ -54,17 +46,11 @@ const SettingChoice: FC<ChoiceProps> = ({ label, first, second, value, onChange 
     }}
   >
     <Label>{label}</Label>
-    <Button className="select-trigger">
-      <SelectValue />
-      <ChevronDown size={16} aria-hidden="true" />
-    </Button>
-    <Popover className="popover">
-      <ListBox>
-        <ListBoxItem id="default">Default</ListBoxItem>
-        <ListBoxItem id="first">{first}</ListBoxItem>
-        <ListBoxItem id="second">{second}</ListBoxItem>
-      </ListBox>
-    </Popover>
+    <SelectMenu>
+      <ListBoxItem id="default">Default</ListBoxItem>
+      <ListBoxItem id="first">{first}</ListBoxItem>
+      <ListBoxItem id="second">{second}</ListBoxItem>
+    </SelectMenu>
   </Select>
 );
 
@@ -144,19 +130,13 @@ const AddLanguage: FC<{ taken: readonly string[] }> = ({ taken }) => {
         if (typeof name === 'string') change(name, {});
       }}
     >
-      <Button className="select-trigger">
-        <SelectValue />
-        <ChevronDown size={16} aria-hidden="true" />
-      </Button>
-      <Popover className="popover">
-        <ListBox>
-          {choices.map((name) => (
-            <ListBoxItem key={name} id={name} textValue={name}>
-              {name}
-            </ListBoxItem>
-          ))}
-        </ListBox>
-      </Popover>
+      <SelectMenu>
+        {choices.map((name) => (
+          <ListBoxItem key={name} id={name} textValue={name}>
+            {name}
+          </ListBoxItem>
+        ))}
+      </SelectMenu>
     </Select>
   );
 };

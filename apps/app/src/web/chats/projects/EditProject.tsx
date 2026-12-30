@@ -14,19 +14,17 @@ import { DEFAULT_WORKFLOW_ID, workflowChoices } from '@visor/shared/workflow/wor
 import type { WorkflowChoice } from '@visor/shared/workflow/workflow-config';
 import { call, errorText } from '@visor/ui/api';
 import { Input } from '@visor/ui/controls/controls';
+import { SelectMenu } from '@visor/ui/controls/SelectMenu';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { Bone } from '@visor/ui/feedback/Skeleton';
 import { onDraftSubmit } from '@visor/ui/forms/form';
-import { ChevronDown } from 'lucide-react';
 import type { FC } from 'react';
 import {
   Button,
   FieldError,
   Form,
   Label,
-  ListBox,
   ListBoxItem,
-  Popover,
   Select,
   SelectValue,
   Text,
@@ -54,7 +52,6 @@ const useSaveProject = (path: string) => {
   };
 
   const save = useMutation({
-    retry: false,
     mutationFn: async ({ files, ...input }: EditProjectDto & { files?: string[] }) => {
       if (files) await call(conversations.projects.setup.$post({ json: { path, files } }));
 
@@ -141,19 +138,16 @@ const WorkflowField: FC<WorkflowFieldProps> = ({ value, onChange, choices, error
       isDisabled={disabled || !choices}
     >
       <Label>Workflow</Label>
-      <Button className="select-trigger">
-        {choices ? <SelectValue /> : !error && <Bone width="40%" />}
-        <ChevronDown size={16} aria-hidden="true" />
-      </Button>
-      <Popover className="popover">
-        <ListBox items={choices ?? []}>
-          {(choice) => (
-            <ListBoxItem id={choice.id} textValue={choice.name}>
-              {choice.name}
-            </ListBoxItem>
-          )}
-        </ListBox>
-      </Popover>
+      <SelectMenu
+        items={choices ?? []}
+        shown={choices ? <SelectValue /> : !error && <Bone width="40%" />}
+      >
+        {(choice) => (
+          <ListBoxItem id={choice.id} textValue={choice.name}>
+            {choice.name}
+          </ListBoxItem>
+        )}
+      </SelectMenu>
       <Text slot="description">
         For local tasks and chats in this project. Jira tickets follow their key's workflow.
       </Text>

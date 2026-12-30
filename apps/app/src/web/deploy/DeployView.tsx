@@ -400,15 +400,12 @@ const DispatchRow: FC<{
   );
 };
 
-const byEnvironment = (dispatches: DeployDispatch[]) => {
-  const groups = new Map<string, { dispatch: DeployDispatch; index: number }[]>();
-
-  dispatches.forEach((dispatch, index) =>
-    groups.set(dispatch.env, [...(groups.get(dispatch.env) ?? []), { dispatch, index }]),
-  );
-
-  return [...groups];
-};
+const byEnvironment = (dispatches: DeployDispatch[]) => [
+  ...Map.groupBy(
+    dispatches.map((dispatch, index) => ({ dispatch, index })),
+    ({ dispatch }) => dispatch.env,
+  ),
+];
 
 type DispatchListProps = {
   dispatches: DeployDispatch[];

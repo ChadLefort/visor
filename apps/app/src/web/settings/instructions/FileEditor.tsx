@@ -94,7 +94,6 @@ const useSaveInstructions = (
   const client = useQueryClient();
 
   const save = useMutation({
-    retry: false,
     mutationFn: () =>
       call(
         project

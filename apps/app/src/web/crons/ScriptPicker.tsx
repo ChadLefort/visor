@@ -1,15 +1,6 @@
-import { ChevronDown } from 'lucide-react';
+import { SelectMenu } from '@visor/ui/controls/SelectMenu';
 import type { FC } from 'react';
-import {
-  Button,
-  Label,
-  ListBox,
-  ListBoxItem,
-  Popover,
-  Select,
-  SelectValue,
-  Text,
-} from 'react-aria-components';
+import { Label, ListBoxItem, Select, Text } from 'react-aria-components';
 
 import { useDashboardPart } from '~/web/data/dashboard';
 
@@ -44,25 +35,19 @@ export const ScriptPicker: FC<ScriptPickerProps> = ({ value, onChange, isDisable
       isDisabled={isDisabled}
     >
       <Label>Script</Label>
-      <Button className="select-trigger">
-        <SelectValue />
-        <ChevronDown size={16} aria-hidden="true" />
-      </Button>
-      <Popover className="popover">
-        <ListBox>
-          <ListBoxItem id={NONE}>No script</ListBoxItem>
-          {names.map((name) => (
-            <ListBoxItem key={name} id={name}>
-              {name}
-            </ListBoxItem>
-          ))}
-          {missing && (
-            <ListBoxItem id={value} isDisabled>
-              {value} (missing)
-            </ListBoxItem>
-          )}
-        </ListBox>
-      </Popover>
+      <SelectMenu>
+        <ListBoxItem id={NONE}>No script</ListBoxItem>
+        {names.map((name) => (
+          <ListBoxItem key={name} id={name}>
+            {name}
+          </ListBoxItem>
+        ))}
+        {missing && (
+          <ListBoxItem id={value} isDisabled>
+            {value} (missing)
+          </ListBoxItem>
+        )}
+      </SelectMenu>
       <Text slot="description">
         Runs first, from {scripts.folder}. Its output goes before the prompt, and a run where it
         prints nothing is skipped.

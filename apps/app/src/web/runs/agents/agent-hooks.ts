@@ -35,7 +35,6 @@ export const useMessageAgent = (
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     mutationFn: ({ id, draft: _draft, ...input }: AgentMessage) =>
       call(conversation.agents[':id'].messages.$post({ param: { key, id }, json: input })),
     onError: (_error, message) => onError?.(message),

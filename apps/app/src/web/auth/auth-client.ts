@@ -57,7 +57,7 @@ export const signIn = (username: string, password: string, rememberMe?: boolean)
   post(AUTH_ENDPOINTS.signIn, SignInResponseSchema, {
     username,
     password,
-    ...(rememberMe === undefined ? {} : { rememberMe }),
+    rememberMe,
   });
 
 export const signOut = () => post(AUTH_ENDPOINTS.signOut, OkSchema);
@@ -79,13 +79,13 @@ export const startTwoFactorSetup = (password: string) =>
 export const verifyTwoFactorTotp = (code: string, trustDevice?: boolean) =>
   post(AUTH_ENDPOINTS.twoFactorVerifyTotp, SessionSchema, {
     code,
-    ...(trustDevice === undefined ? {} : { trustDevice }),
+    trustDevice,
   });
 
 export const verifyTwoFactorBackupCode = (code: string, trustDevice?: boolean) =>
   post(AUTH_ENDPOINTS.twoFactorVerifyBackup, SessionSchema, {
     code,
-    ...(trustDevice === undefined ? {} : { trustDevice }),
+    trustDevice,
   });
 
 export const disableTwoFactor = (password: string) =>
@@ -99,25 +99,19 @@ export const listPasskeys = () => request(AUTH_ENDPOINTS.passkeyList, PasskeyLis
 export const startPasskeyRegistration = async (
   password: string,
   name?: string,
-): Promise<PublicKeyCredentialCreationOptionsJSON> => {
-  const origin = browserOrigin();
-
-  return await post(AUTH_ENDPOINTS.passkeyRegisterOptions, WebAuthnRegistrationOptionsSchema, {
+): Promise<PublicKeyCredentialCreationOptionsJSON> =>
+  await post(AUTH_ENDPOINTS.passkeyRegisterOptions, WebAuthnRegistrationOptionsSchema, {
     password,
-    ...(name ? { name } : {}),
-    ...(origin ? { origin } : {}),
+    name: name || undefined,
+    origin: browserOrigin(),
   });
-};
 
-export const verifyPasskeyRegistration = (response: unknown, name?: string) => {
-  const origin = browserOrigin();
-
-  return post(AUTH_ENDPOINTS.passkeyRegisterVerify, PasskeyResultSchema, {
-    ...(name ? { name } : {}),
-    ...(origin ? { origin } : {}),
+export const verifyPasskeyRegistration = (response: unknown, name?: string) =>
+  post(AUTH_ENDPOINTS.passkeyRegisterVerify, PasskeyResultSchema, {
+    name: name || undefined,
+    origin: browserOrigin(),
     response,
   });
-};
 
 export const renamePasskey = (id: string, name: string) =>
   request(`${AUTH_ENDPOINTS.passkey}/${encodeURIComponent(id)}`, PasskeyResultSchema, {
@@ -131,36 +125,25 @@ export const deletePasskey = (id: string) =>
   });
 
 export const startPasskeyAuthentication =
-  async (): Promise<PublicKeyCredentialRequestOptionsJSON> => {
-    const origin = browserOrigin();
+  async (): Promise<PublicKeyCredentialRequestOptionsJSON> =>
+    await post(AUTH_ENDPOINTS.passkeyAuthenticateOptions, WebAuthnAuthenticationOptionsSchema, {
+      origin: browserOrigin(),
+    });
 
-    return await post(
-      AUTH_ENDPOINTS.passkeyAuthenticateOptions,
-      WebAuthnAuthenticationOptionsSchema,
-      origin ? { origin } : {},
-    );
-  };
-
-export const verifyPasskeyAuthentication = (response: unknown, rememberMe?: boolean) => {
-  const origin = browserOrigin();
-
-  return post(AUTH_ENDPOINTS.passkeyAuthenticateVerify, SessionSchema, {
+export const verifyPasskeyAuthentication = (response: unknown, rememberMe?: boolean) =>
+  post(AUTH_ENDPOINTS.passkeyAuthenticateVerify, SessionSchema, {
     response,
-    ...(origin ? { origin } : {}),
-    ...(rememberMe === undefined ? {} : { rememberMe }),
+    origin: browserOrigin(),
+    rememberMe,
   });
-};
 
-export const verifyPhonePasskey = (response: unknown, codeChallenge: string, callback?: string) => {
-  const origin = browserOrigin();
-
-  return post(AUTH_ENDPOINTS.passkeyMobileVerify, RedirectResponseSchema, {
+export const verifyPhonePasskey = (response: unknown, codeChallenge: string, callback?: string) =>
+  post(AUTH_ENDPOINTS.passkeyMobileVerify, RedirectResponseSchema, {
     response,
     codeChallenge,
-    ...(callback ? { callback } : {}),
-    ...(origin ? { origin } : {}),
+    callback: callback || undefined,
+    origin: browserOrigin(),
   });
-};
 
 export const saveOidcConfig = (config: OidcConfigInput, password: string) =>
   request(AUTH_ENDPOINTS.oidc, OidcStatusSchema, {

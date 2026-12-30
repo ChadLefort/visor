@@ -69,7 +69,6 @@ export const useTicketAction = (key: string, { toastFailures = false } = {}) => 
 
   return useMutation({
     mutationKey: ['ticket-action', key],
-    retry: false,
     mutationFn: (command: TicketAction) => call(send(key, command)),
     onError: (error, command) => {
       if (toastFailures) toast.error(failureTitle(command), { error });
@@ -84,7 +83,6 @@ export const useWithdrawMessage = (key: string, restore: (message: RestoredMessa
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     mutationFn: async (id: string) =>
       z.parse(
         RestoredMessageSchema,

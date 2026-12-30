@@ -6,15 +6,14 @@ import {
   skillsToInstall,
 } from '@visor/shared/setup/skill-choice';
 import { summary } from '@visor/shared/tools/capabilities';
+import { Checkbox } from '@visor/ui/controls/Checkbox';
 import { SegmentedMeter } from '@visor/ui/feedback/SegmentedBar';
 import { Loading } from '@visor/ui/feedback/ui';
-import { Check, CircleCheck } from 'lucide-react';
+import { CircleCheck } from 'lucide-react';
 import type { FC } from 'react';
-import { CheckboxButton, CheckboxField } from 'react-aria-components';
 
 import { useSkillChecks } from './api';
 import type { StepProps } from './step-props';
-import '@visor/ui/controls/assets/checkbox.css';
 import '~/web/settings/assets/settings.css';
 
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
@@ -43,14 +42,14 @@ const SkillRow: FC<SkillRowProps> = ({ skill, checked, disabled, onToggle }) =>
     </li>
   ) : (
     <li className="setup-row setup-skill" data-tone="optional">
-      <CheckboxField isSelected={checked} isDisabled={disabled} onChange={onToggle}>
-        <CheckboxButton className="checkbox setup-skill-choice">
-          <span className="checkbox-indicator" aria-hidden="true">
-            <Check size={14} />
-          </span>
-          <SkillText skill={skill} />
-        </CheckboxButton>
-      </CheckboxField>
+      <Checkbox
+        isSelected={checked}
+        isDisabled={disabled}
+        onChange={onToggle}
+        className="setup-skill-choice"
+      >
+        <SkillText skill={skill} />
+      </Checkbox>
     </li>
   );
 

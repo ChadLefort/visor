@@ -186,7 +186,6 @@ export const useComposerDraft = (ticket: Ticket, onSent?: () => void) => {
   const putBack = (sent: Draft) => setDraft((current) => joined(sent, current));
 
   const send = useMutation({
-    retry: false,
     mutationFn: async (message: Message) => {
       // A lost typed response must keep its payload even when an independent voice send succeeds.
       const submission =

@@ -12,7 +12,7 @@ import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Bell, BellOff } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { FC, RefObject } from 'react';
+import type { FC, Ref } from 'react';
 import {
   Button,
   Calendar,
@@ -26,8 +26,12 @@ import {
 import { useStore } from 'zustand';
 
 import { layout, setFold } from '~/web/preferences/layout';
+import {
+  heightOf,
+  useRememberedHeights,
+  useRememberHeights,
+} from '~/web/shared/remembered-heights';
 
-import { useAgendaBones, useRememberAgenda } from './agenda-shape';
 import { continues, externalLook, isEventItem, ITEM_LABELS, itemTime } from './calendar-items';
 import type { CalendarItem } from './calendar-items';
 import { kindStyle, lookStyle } from './calendar-style';
@@ -104,13 +108,17 @@ const longDay = (day: CalendarDate, timeZone: string) =>
     .toDate(timeZone)
     .toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone });
 
+const AGENDA_HEIGHTS = 'calendar:agenda';
+const PLAIN_ROWS = [0, 0, 0];
+const MOST_ROWS = 10;
+
 const CalendarAgendaBones: FC = () => {
-  const rows = useAgendaBones();
+  const rows = (useRememberedHeights(AGENDA_HEIGHTS) ?? PLAIN_ROWS).slice(0, MOST_ROWS);
 
   return (
     <ul {...skeleton('Loading events')}>
-      {rows.map((height, row) => (
-        <li key={row} style={{ ...wave(row), ...(height ? { blockSize: height } : {}) }}>
+      {rows.map((_, row) => (
+        <li key={row} style={{ ...wave(row), ...heightOf(rows, row) }}>
           <span className="calendar-agenda-item">
             <span className="calendar-item-symbol">
               <Bone width={18} height={18} className="bone-round" />
@@ -134,16 +142,16 @@ type CalendarAgendaDayProps = Omit<CalendarAgendaProps, 'days'> & {
 const FirstDayEvents: FC<
   Pick<CalendarAgendaDayProps, 'timeZone' | 'onOpen'> & { entries: CalendarItem[] }
 > = ({ entries, timeZone, onOpen }) => {
-  const list = useRef<HTMLUListElement>(null);
+  const [list, setList] = useState<HTMLUListElement | null>(null);
 
-  useRememberAgenda(list, entries.map(({ id }) => id).join('\n'));
+  useRememberHeights(AGENDA_HEIGHTS, list);
 
-  return <DayEvents list={list} entries={entries} timeZone={timeZone} onOpen={onOpen} />;
+  return <DayEvents list={setList} entries={entries} timeZone={timeZone} onOpen={onOpen} />;
 };
 
 type DayEventsProps = Pick<CalendarAgendaDayProps, 'timeZone' | 'onOpen'> & {
   entries: CalendarItem[];
-  list?: RefObject<HTMLUListElement | null>;
+  list?: Ref<HTMLUListElement>;
 };
 
 const DayEvents: FC<DayEventsProps> = ({ entries, timeZone, onOpen, list }) =>
@@ -299,19 +307,6 @@ const useMonthChipCapacity = (active: boolean, hasItems: boolean) => {
   return { ref, capacity };
 };
 
-const groupByDay = (items: readonly CalendarItem[]) => {
-  const grouped = new Map<string, CalendarItem[]>();
-
-  for (const item of items) {
-    const bucket = grouped.get(item.day);
-
-    if (bucket) bucket.push(item);
-    else grouped.set(item.day, [item]);
-  }
-
-  return grouped;
-};
-
 type CalendarMonthCellProps = {
   day: CalendarDate;
   entries: readonly CalendarItem[];
@@ -383,7 +378,7 @@ const useFocusedDay = (date: CalendarDate) => {
 
 const CalendarDayGrid: FC<CalendarDayGridProps> = ({ date, view, items, timeZone, onDate }) => {
   const [focused, setFocused] = useFocusedDay(date);
-  const byDay = view === 'month' ? groupByDay(items) : undefined;
+  const byDay = view === 'month' ? Map.groupBy(items, (item) => item.day) : undefined;
   const { ref, capacity } = useMonthChipCapacity(view === 'month', items.length > 0);
 
   return (

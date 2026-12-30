@@ -41,7 +41,6 @@ export const useStartUpdate = () => {
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     mutationFn: () => call(updates.$post()),
     onSuccess: (view) => {
       awaitOutcome();

@@ -6,22 +6,15 @@ import type { FoundRepository } from '@visor/shared/projects/repositories';
 import { runsInLabel } from '@visor/shared/vms/runs-in';
 import { VM_WORDS } from '@visor/shared/vms/vm-words';
 import { call, errorText } from '@visor/ui/api';
+import { Checkbox } from '@visor/ui/controls/Checkbox';
 import { Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { Loading } from '@visor/ui/feedback/ui';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
-import { Check, FolderGit2, FolderPlus, FolderSearch } from 'lucide-react';
+import { FolderGit2, FolderPlus, FolderSearch } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import {
-  Button,
-  CheckboxButton,
-  CheckboxField,
-  CheckboxGroup,
-  DialogTrigger,
-  Heading,
-  Label,
-} from 'react-aria-components';
+import { Button, CheckboxGroup, DialogTrigger, Heading, Label } from 'react-aria-components';
 
 import { DirectoryPathField } from '~/web/chats/links/DirectoryPathField';
 import { conversations } from '~/web/data/conversations';
@@ -30,7 +23,6 @@ import { desktopBridge } from '~/web/shared/desktop-bridge';
 import { PlaceChoices } from '~/web/vms/PlaceChoices';
 
 import { useProjectActions } from '../hooks';
-import '@visor/ui/controls/assets/checkbox.css';
 import '../assets/add-project.css';
 
 type Step = { kind: 'start' } | { kind: 'type'; scan: boolean } | { kind: 'pick'; folder: string };
@@ -151,17 +143,12 @@ const FoundList: FC<FoundListProps> = ({ close, inVm, directory, found }) => {
       <CheckboxGroup className="add-project-found" value={chosen} onChange={setChosen}>
         <Label>Repositories in {directory}</Label>
         {found.map((item) => (
-          <CheckboxField key={item.path} value={item.path}>
-            <CheckboxButton className="checkbox">
-              <span className="checkbox-indicator" aria-hidden="true">
-                <Check size={14} />
-              </span>
-              <span className="add-project-name">
-                <span>{item.name}</span>
-                <span className="mono">{item.path}</span>
-              </span>
-            </CheckboxButton>
-          </CheckboxField>
+          <Checkbox key={item.path} value={item.path}>
+            <span className="add-project-name">
+              <span>{item.name}</span>
+              <span className="mono">{item.path}</span>
+            </span>
+          </Checkbox>
         ))}
       </CheckboxGroup>
       <Button

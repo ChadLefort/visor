@@ -1,17 +1,8 @@
 import { DEFAULT_REMINDER, REMINDER_LABELS, REMINDERS } from '@visor/shared/calendar/calendar';
 import type { Reminder } from '@visor/shared/calendar/calendar';
-import { ChevronDown } from 'lucide-react';
+import { SelectMenu } from '@visor/ui/controls/SelectMenu';
 import type { FC } from 'react';
-import {
-  Button,
-  Label,
-  ListBox,
-  ListBoxItem,
-  Popover,
-  Select,
-  SelectValue,
-  Text,
-} from 'react-aria-components';
+import { Label, ListBoxItem, Select, Text } from 'react-aria-components';
 
 import type { SettingsGroupProps } from './draft';
 import { turnFailure, useSettingChanges } from './setting-changes';
@@ -54,19 +45,13 @@ const DefaultReminderField: FC<SettingsGroupProps> = ({ value, onChange, disable
     }}
   >
     <Label>Default event reminder</Label>
-    <Button className="select-trigger">
-      <SelectValue />
-      <ChevronDown size={16} aria-hidden="true" />
-    </Button>
-    <Popover className="popover">
-      <ListBox>
-        {REMINDERS.map((reminder) => (
-          <ListBoxItem key={reminder} id={reminder}>
-            {REMINDER_LABELS[reminder]}
-          </ListBoxItem>
-        ))}
-      </ListBox>
-    </Popover>
+    <SelectMenu>
+      {REMINDERS.map((reminder) => (
+        <ListBoxItem key={reminder} id={reminder}>
+          {REMINDER_LABELS[reminder]}
+        </ListBoxItem>
+      ))}
+    </SelectMenu>
     <Text slot="description">For events without their own. All-day ones remind that morning.</Text>
   </Select>
 );

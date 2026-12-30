@@ -26,7 +26,6 @@ export const useRetryModel = () => {
 
   return useMutation({
     mutationKey: ['model-retry'],
-    retry: false,
     mutationFn: (model: ChosenModel) => call(api.models.retry.$post({ json: model })),
     onSuccess: async () => {
       await refreshDashboard(client);

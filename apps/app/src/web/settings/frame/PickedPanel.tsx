@@ -21,29 +21,19 @@ import type {
   FrameLayout,
   FrameScreen,
 } from '@visor/frame-shared/wire/frame';
+import { Checkbox } from '@visor/ui/controls/Checkbox';
 import { Segmented } from '@visor/ui/controls/Segmented';
-import { Check, ChevronDown, Trash2 } from 'lucide-react';
+import { SelectMenu } from '@visor/ui/controls/SelectMenu';
+import { Trash2 } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { FC } from 'react';
-import {
-  Button,
-  CheckboxButton,
-  CheckboxField,
-  Label,
-  ListBox,
-  ListBoxItem,
-  Popover,
-  Select,
-  SelectValue,
-} from 'react-aria-components';
+import { Button, Label, ListBoxItem, Select } from 'react-aria-components';
 
 import { LookSlider } from '../SettingsSlider';
 import { IconPicker } from './IconPicker';
 import { MoveToPage, TabPages } from './PageControls';
 import { NameField, StepsField } from './PanelFields';
 import { RoomIcons } from './RoomIcons';
-
-import '@visor/ui/controls/assets/checkbox.css';
 
 type PanelProps = {
   layout: FrameLayout;
@@ -65,14 +55,9 @@ type ChoiceProps = {
 };
 
 const Choice: FC<ChoiceProps> = ({ label, selected, onChange }) => (
-  <CheckboxField isSelected={selected} onChange={onChange}>
-    <CheckboxButton className="checkbox se-check">
-      <span className="checkbox-indicator" aria-hidden="true">
-        <Check size={14} />
-      </span>
-      {label}
-    </CheckboxButton>
-  </CheckboxField>
+  <Checkbox isSelected={selected} onChange={onChange} className="se-check">
+    {label}
+  </Checkbox>
 );
 
 const Remove: FC<{ label: string; onPress: () => void; disabled?: boolean }> = ({
@@ -223,15 +208,9 @@ const SystemField: FC<SystemProps> = ({ card, systems, onChange }) => (
     }}
   >
     <Label className="se-label">System</Label>
-    <Button className="select-trigger">
-      <SelectValue />
-      <ChevronDown size={16} aria-hidden="true" />
-    </Button>
-    <Popover className="popover">
-      <ListBox items={systems}>
-        {(system) => <ListBoxItem id={system.id}>{system.name}</ListBoxItem>}
-      </ListBox>
-    </Popover>
+    <SelectMenu items={systems}>
+      {(system) => <ListBoxItem id={system.id}>{system.name}</ListBoxItem>}
+    </SelectMenu>
   </Select>
 );
 

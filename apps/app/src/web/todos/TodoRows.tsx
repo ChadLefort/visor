@@ -16,13 +16,14 @@ import {
   useDragAndDrop,
 } from 'react-aria-components';
 
+import { MoreMenu } from '~/web/shared/MoreMenu';
+
 import { DeleteTodoDialog } from './DeleteTodo';
 import { useTodoMenu } from './todo-menu';
 import type { TodoState } from './todo-state';
 import { useTodoTip } from './todo-tip';
 import { TodoCompletion } from './TodoCompletion';
 import { DueChip, TodoRowChips } from './TodoRowChips';
-import { TodoRowMore } from './TodoRowMenu';
 import { RowStart } from './TodoStart';
 import { TodoTip } from './TodoTip';
 
@@ -111,7 +112,12 @@ const TodoRowCells: FC<TodoRowCellsProps> = ({ todo, context, sections, focused,
             onSelect={context.onSelect}
           />
         </div>
-        <TodoRowMore title={todo.title} sections={sections} />
+        <MoreMenu
+          label={`More actions for ${todo.title}`}
+          title={`${todo.title} actions`}
+          sections={sections}
+          className="icon-button todo-more"
+        />
       </div>
     </div>
     {sortable && (

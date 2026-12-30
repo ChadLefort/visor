@@ -17,7 +17,6 @@ const useAnswer = (ticketKey: string, onSent?: () => void) => {
   const authenticated = session.data?.authenticated === true;
 
   const answer = useMutation({
-    retry: false,
     mutationFn: (content: string) =>
       call(
         conversation.messages.$post({

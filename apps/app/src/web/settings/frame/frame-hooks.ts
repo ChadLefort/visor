@@ -21,7 +21,6 @@ export const useCreateFrameSetup = () => {
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     gcTime: 0,
     networkMode: 'always',
     mutationFn: () => call(frameApi.setup.$post()),
@@ -33,7 +32,6 @@ export const useRevokeFrame = () => {
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     networkMode: 'always',
     mutationFn: (id: string) => call(frameApi.devices[':id'].$delete({ param: { id } })),
     onSuccess: () => client.invalidateQueries({ queryKey: FRAME_KEY }),
@@ -44,7 +42,6 @@ export const useRenameFrame = () => {
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     networkMode: 'always',
     mutationFn: ({ id, name }: { id: string; name: string }) =>
       call(frameApi.devices[':id'].$post({ param: { id }, json: { name } })),
@@ -70,7 +67,6 @@ export const useUploadFrameApp = () => {
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     networkMode: 'always',
     mutationFn: (file: Blob) =>
       call(
@@ -89,7 +85,6 @@ export const useSendFrameUpdate = () => {
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     networkMode: 'always',
     mutationFn: ({ id, reinstall }: { id: string; reinstall: boolean }) =>
       call(

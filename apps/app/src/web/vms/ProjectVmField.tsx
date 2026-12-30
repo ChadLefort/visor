@@ -1,17 +1,8 @@
 import { runsInLabel, vmChoices, withVmInUse } from '@visor/shared/vms/runs-in';
 import { VM_WORDS } from '@visor/shared/vms/vm-words';
-import { ChevronDown } from 'lucide-react';
+import { SelectMenu } from '@visor/ui/controls/SelectMenu';
 import type { FC } from 'react';
-import {
-  Button,
-  Label,
-  ListBox,
-  ListBoxItem,
-  Popover,
-  Select,
-  SelectValue,
-  Text,
-} from 'react-aria-components';
+import { Label, ListBoxItem, Select, Text } from 'react-aria-components';
 
 import { useKnownVms } from './hooks';
 
@@ -35,20 +26,14 @@ export const ProjectVmField: FC<ProjectVmFieldProps> = ({ path, value, onChange,
       isDisabled={disabled}
     >
       <Label>{VM_WORDS.runsIn}</Label>
-      <Button className="select-trigger">
-        <SelectValue />
-        <ChevronDown size={16} aria-hidden="true" />
-      </Button>
-      <Popover className="popover">
-        <ListBox>
-          <ListBoxItem id={HOST}>{runsInLabel(null)}</ListBoxItem>
-          {choices.map((choice) => (
-            <ListBoxItem key={choice.folder} id={choice.folder}>
-              {choice.label}
-            </ListBoxItem>
-          ))}
-        </ListBox>
-      </Popover>
+      <SelectMenu>
+        <ListBoxItem id={HOST}>{runsInLabel(null)}</ListBoxItem>
+        {choices.map((choice) => (
+          <ListBoxItem key={choice.folder} id={choice.folder}>
+            {choice.label}
+          </ListBoxItem>
+        ))}
+      </SelectMenu>
       <Text slot="description">{VM_WORDS.project}</Text>
     </Select>
   );

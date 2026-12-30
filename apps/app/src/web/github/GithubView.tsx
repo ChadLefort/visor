@@ -56,15 +56,9 @@ const leaveList = <S extends object>(previous: S) => ({
   tab: undefined,
 });
 
-const byRepository = <T extends { repository: string }>(items: T[]) => {
-  const groups = new Map<string, T[]>();
-
-  for (const item of items) {
-    groups.set(item.repository, [...(groups.get(item.repository) ?? []), item]);
-  }
-
-  return [...groups];
-};
+const byRepository = <T extends { repository: string }>(items: T[]) => [
+  ...Map.groupBy(items, (item) => item.repository),
+];
 
 const RepositoryGroup: FC<{ repository: string; count: number; children: ReactNode }> = ({
   repository,

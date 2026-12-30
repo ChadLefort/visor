@@ -23,7 +23,6 @@ export const useSetUpProject = () => {
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     mutationFn: (input: ProjectSetup) => call(conversations.projects.setup.$post({ json: input })),
     onSuccess: (_done, { path }) =>
       Promise.all([
@@ -56,7 +55,6 @@ export const useOneVersion = (place: VmProject) => {
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     mutationFn: ({ file, whose }: Keeping) =>
       call(vms.files[whose].$post({ json: { ...place, ...file } })),
     onSuccess: (now) => client.setQueryData(filesInVmOptions(place).queryKey, now),

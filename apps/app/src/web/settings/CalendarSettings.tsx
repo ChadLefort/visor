@@ -1,22 +1,13 @@
 import { CALENDAR_SOURCES } from '@visor/shared/calendar/calendar-sources';
 import type { CalendarInfo, CalendarStyle } from '@visor/shared/calendar/calendar-sources';
 import { errorText } from '@visor/ui/api';
+import { SelectMenu } from '@visor/ui/controls/SelectMenu';
+import { Switch } from '@visor/ui/controls/Switch';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { Bone } from '@visor/ui/feedback/Skeleton';
-import { ChevronDown } from 'lucide-react';
 import { useId } from 'react';
 import type { FC } from 'react';
-import {
-  Button,
-  Label,
-  ListBox,
-  ListBoxItem,
-  Popover,
-  Select,
-  SelectValue,
-  SwitchButton,
-  SwitchField,
-} from 'react-aria-components';
+import { Label, ListBoxItem, Select, SelectValue } from 'react-aria-components';
 
 import { useCalendars } from '~/web/calendar/hooks';
 
@@ -64,16 +55,12 @@ const CalendarGroup: FC<CalendarGroupProps> = ({
       {source.hideable && (
         <div className="calendar-settings-heading">
           <h3 id={heading}>{source.name}</h3>
-          <SwitchField
+          <Switch
             aria-label={`Show ${source.name} calendars`}
             isSelected={!sourceOff}
             isDisabled={disabled}
             onChange={(on) => show(source.id, `${source.name} calendars`, on)}
-          >
-            <SwitchButton className="switch">
-              <span className="switch-track" aria-hidden="true" />
-            </SwitchButton>
-          </SwitchField>
+          />
         </div>
       )}
       <ul data-off={sourceOff || undefined}>
@@ -129,19 +116,13 @@ const NewEventsField: FC<NewEventsFieldProps> = ({ calendars, value, onChange, d
       }
     >
       <Label>New events go to</Label>
-      <Button className="select-trigger">
-        {calendars ? <SelectValue /> : <Bone width="40%" />}
-        <ChevronDown size={16} aria-hidden="true" />
-      </Button>
-      <Popover className="popover">
-        <ListBox>
-          {writable.map((calendar) => (
-            <ListBoxItem key={calendar.key} id={calendar.key}>
-              {calendar.name}
-            </ListBoxItem>
-          ))}
-        </ListBox>
-      </Popover>
+      <SelectMenu shown={calendars ? <SelectValue /> : <Bone width="40%" />}>
+        {writable.map((calendar) => (
+          <ListBoxItem key={calendar.key} id={calendar.key}>
+            {calendar.name}
+          </ListBoxItem>
+        ))}
+      </SelectMenu>
     </Select>
   );
 };

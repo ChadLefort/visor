@@ -11,4 +11,4 @@ A labelled checkbox for confirming one thing, as under Device sign-in in Setting
 - Row: 36px minimum, `space-3` from box to label, label wraps.
 - Keyboard focus rings the box with the `info` focus ring.
 
-**The consumer provides** the label text, `isSelected` and `onChange`. Render React Aria's `CheckboxField` around a `CheckboxButton` with class `checkbox` and a `.checkbox-indicator` child (`packages/ui/src/controls/assets/checkbox.css`).
+**The consumer provides** the label text, `isSelected` and `onChange`. Use `Checkbox` (`packages/ui/src/controls/Checkbox.tsx`), which loads its own styles.

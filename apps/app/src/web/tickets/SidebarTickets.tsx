@@ -23,7 +23,7 @@ import { useDefaultJiraBoard } from '~/web/jira/useJiraBoard';
 import { useStartJira } from '~/web/jira/useStartJira';
 import { layout, setFold } from '~/web/preferences/layout';
 import { useSectionFold } from '~/web/preferences/useSectionFold';
-import { SectionToggle } from '~/web/shared/SectionToggle';
+import { SectionHeading, SectionToggle } from '~/web/shared/SectionToggle';
 import { CompactRunsIn } from '~/web/vms/RunsInChip';
 
 import { TicketItem } from './TicketItem';
@@ -100,7 +100,7 @@ type JiraCandidatesProps = {
 
 export const JiraCandidates = ({ dashboard, onSelect, onNavigate }: JiraCandidatesProps) => {
   const { assigned, candidates, read, refresh } = useAssigned(dashboard);
-  const { collapsed, listId, onToggle } = useSectionFold('assignedCollapsed');
+  const fold = useSectionFold('assignedCollapsed');
   const board = useDefaultJiraBoard();
   const building = orList(boardStatuses(board, 'building'));
 
@@ -111,9 +111,7 @@ export const JiraCandidates = ({ dashboard, onSelect, onNavigate }: JiraCandidat
           <SectionToggle
             label="Assigned"
             count={read || candidates.length > 0 ? candidates.length : undefined}
-            collapsed={collapsed}
-            controls={listId}
-            onToggle={onToggle}
+            {...fold}
           />
         </h2>
         <div className="ticket-heading-actions">
@@ -125,7 +123,7 @@ export const JiraCandidates = ({ dashboard, onSelect, onNavigate }: JiraCandidat
           />
         </div>
       </div>
-      <div id={listId} hidden={collapsed}>
+      <div id={fold.listId} hidden={fold.collapsed}>
         {assigned.error && (
           <p className="jira-candidate-error" role="alert">
             {errorText(assigned.error)}
@@ -157,22 +155,14 @@ type UnsortedTicketsProps = {
 };
 
 export const UnsortedTickets = ({ tickets, selected, onSelect }: UnsortedTicketsProps) => {
-  const { collapsed, listId, onToggle } = useSectionFold('unsortedCollapsed');
+  const fold = useSectionFold('unsortedCollapsed');
 
   if (!tickets.length) return null;
 
   return (
     <>
-      <div className="ticket-heading" data-list-heading>
-        <SectionToggle
-          label="Unsorted"
-          count={tickets.length}
-          collapsed={collapsed}
-          controls={listId}
-          onToggle={onToggle}
-        />
-      </div>
-      <div id={listId} className="ticket-section" hidden={collapsed}>
+      <SectionHeading label="Unsorted" count={tickets.length} {...fold} />
+      <div id={fold.listId} className="ticket-section" hidden={fold.collapsed}>
         <ConversationList className="ticket-list" aria-label="Unsorted" selected={selected}>
           {tickets.map((ticket) => (
             <TicketItem

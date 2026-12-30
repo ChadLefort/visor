@@ -9,8 +9,9 @@ import type { FC } from 'react';
 import { Button } from 'react-aria-components';
 
 import { ConversationList } from '~/web/conversation-list/ConversationList';
+import type { useSectionFold } from '~/web/preferences/useSectionFold';
 import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
-import { SectionToggle } from '~/web/shared/SectionToggle';
+import { SectionHeading } from '~/web/shared/SectionToggle';
 import { LocalRow } from '~/web/tickets/PriorityList';
 
 import { archivedListOptions, useArchiveConversations } from './archive';
@@ -38,17 +39,15 @@ const Unarchive: FC<{ item: Ticket }> = ({ item }) => {
   );
 };
 
-type SectionFold = { collapsed: boolean; listId: string; onToggle: () => void };
-
 type ArchivedListProps = {
   count: number;
-  fold: SectionFold;
+  fold: ReturnType<typeof useSectionFold>;
   selected: string;
   onSelect: (key: string) => void;
 };
 
 export const ArchivedList: FC<ArchivedListProps> = ({ count, fold, selected, onSelect }) => {
-  const { collapsed, listId, onToggle } = fold;
+  const { collapsed, listId } = fold;
   const list = useInfiniteQuery({ ...archivedListOptions(), enabled: !collapsed && count > 0 });
   const items = list.data?.pages.flatMap((page) => page.items) ?? [];
 
@@ -80,15 +79,7 @@ export const ArchivedList: FC<ArchivedListProps> = ({ count, fold, selected, onS
 
   return (
     <>
-      <div className="ticket-heading" data-list-heading>
-        <SectionToggle
-          label="Archived"
-          count={count}
-          collapsed={collapsed}
-          controls={listId}
-          onToggle={onToggle}
-        />
-      </div>
+      <SectionHeading label="Archived" count={count} {...fold} />
       <ConversationList
         id={listId}
         className="ticket-list priority-list"

@@ -9,10 +9,11 @@ import {
 import type { Finding } from '@visor/shared/agents/council-findings';
 import type { Message } from '@visor/shared/chats/transcript';
 import { VM_WORDS } from '@visor/shared/vms/vm-words';
-import { Check, Users } from 'lucide-react';
+import { Checkbox } from '@visor/ui/controls/Checkbox';
+import { Users } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import { Button, CheckboxButton, CheckboxField } from 'react-aria-components';
+import { Button } from 'react-aria-components';
 
 import { useMessageQuote } from '~/web/conversation/QuoteContext';
 import { snapshotOptions } from '~/web/data/snapshots';
@@ -20,7 +21,6 @@ import { Markdown } from '~/web/shared/markdown/Markdown';
 
 import { CouncilCompare } from './CouncilCompare';
 import { ReviewTabs } from './ReviewTabs';
-import '@visor/ui/controls/assets/checkbox.css';
 import './assets/council.css';
 
 const BADGE_TONES = {
@@ -33,19 +33,14 @@ type FindingRowProps = { finding: Finding; ticked: boolean; onTick: (ticked: boo
 
 const FindingRow: FC<FindingRowProps> = ({ finding, ticked, onTick }) => (
   <li className="council-finding">
-    <CheckboxField isSelected={ticked} onChange={onTick}>
-      <CheckboxButton className="checkbox">
-        <span className="checkbox-indicator" aria-hidden="true">
-          <Check size={14} />
-        </span>
-        <span className="council-finding-text">
-          <span className={BADGE_TONES[severityTone(finding.severity)]}>{finding.severity}</span>
-          {finding.path && <code className="council-finding-path">{finding.path}</code>}
-          <span>{finding.text}</span>
-          {finding.source && <span className="council-finding-source">{finding.source}</span>}
-        </span>
-      </CheckboxButton>
-    </CheckboxField>
+    <Checkbox isSelected={ticked} onChange={onTick}>
+      <span className="council-finding-text">
+        <span className={BADGE_TONES[severityTone(finding.severity)]}>{finding.severity}</span>
+        {finding.path && <code className="council-finding-path">{finding.path}</code>}
+        <span>{finding.text}</span>
+        {finding.source && <span className="council-finding-source">{finding.source}</span>}
+      </span>
+    </Checkbox>
   </li>
 );
 

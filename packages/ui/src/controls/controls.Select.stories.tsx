@@ -12,6 +12,8 @@ import {
 } from 'react-aria-components';
 import { expect, userEvent, within } from 'storybook/test';
 
+import { SelectMenu } from './SelectMenu';
+
 const BOARDS = [
   { id: 'visor', name: 'Visor core', detail: 'VSR' },
   { id: 'mobile', name: 'iPhone & Wall Frame', detail: 'MOB' },
@@ -74,25 +76,19 @@ export const WithOptionDetails: Story = {
   render: () => (
     <Select className="field" defaultValue="visor">
       <Label>Jira board</Label>
-      <Button className="select-trigger">
-        <SelectValue />
-        <ChevronDown size={16} aria-hidden="true" />
-      </Button>
-      <Popover className="popover">
-        <ListBox>
-          {BOARDS.map((board) => (
-            <ListBoxItem key={board.id} id={board.id} textValue={board.name}>
-              {({ isSelected }) => (
-                <>
-                  <span className="option-label">{board.name}</span>
-                  <span className="option-detail">{board.detail}</span>
-                  {isSelected && <Check size={16} aria-hidden="true" />}
-                </>
-              )}
-            </ListBoxItem>
-          ))}
-        </ListBox>
-      </Popover>
+      <SelectMenu>
+        {BOARDS.map((board) => (
+          <ListBoxItem key={board.id} id={board.id} textValue={board.name}>
+            {({ isSelected }) => (
+              <>
+                <span className="option-label">{board.name}</span>
+                <span className="option-detail">{board.detail}</span>
+                {isSelected && <Check size={16} aria-hidden="true" />}
+              </>
+            )}
+          </ListBoxItem>
+        ))}
+      </SelectMenu>
     </Select>
   ),
   play: openList,

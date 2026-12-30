@@ -12,12 +12,11 @@ import type { ContextMenuItem } from '@visor/ui/context-menu/ContextMenu';
 import { Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { reflow } from '@visor/ui/controls/disclosure-motion';
 import { StatusGlyph } from '@visor/ui/feedback/ui';
-import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { ChevronRight, Ellipsis, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { FC, HTMLAttributes, KeyboardEvent } from 'react';
-import { Button, Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
+import { Button } from 'react-aria-components';
 import { useStore } from 'zustand';
 
 import { ConversationList } from '~/web/conversation-list/ConversationList';
@@ -29,6 +28,7 @@ import { pinMenuItem, useSetPin } from '~/web/pins/hooks';
 import { layout, setProjectFolded } from '~/web/preferences/layout';
 import { useSectionFold } from '~/web/preferences/useSectionFold';
 import { SectionItem } from '~/web/sections/SectionItem';
+import { MoreMenu } from '~/web/shared/MoreMenu';
 import { SectionToggle } from '~/web/shared/SectionToggle';
 import { LinkedRow } from '~/web/tickets/LinkedRow';
 
@@ -127,32 +127,17 @@ const ProjectName: FC<Pick<ProjectRowProps, 'project' | 'fold'>> = ({ project, f
 type ProjectActionsProps = ProjectMenuProps & { onOpenChange: (open: boolean) => void };
 
 const ProjectActions: FC<ProjectActionsProps> = ({ onOpenChange, ...props }) => {
-  const { project } = props;
-  const items = useProjectMenu(props).flat();
+  const { name } = props.project;
+  const sections = useProjectMenu(props);
 
   return (
-    <MenuTrigger onOpenChange={onOpenChange}>
-      <Button
-        className="sidebar-toggle project-new"
-        aria-label={`More actions for ${project.name}`}
-      >
-        <Ellipsis size={16} />
-      </Button>
-      <ResponsivePopover
-        title={`${project.name} actions`}
-        className="run-actions-popover"
-        placement="bottom end"
-      >
-        <Menu className="run-actions-menu" aria-label={`${project.name} actions`}>
-          {items.map(({ id, label, icon: Icon, onAction }) => (
-            <MenuItem key={id} id={id} textValue={label} onAction={onAction}>
-              {Icon && <Icon size={16} aria-hidden="true" />}
-              <Text slot="label">{label}</Text>
-            </MenuItem>
-          ))}
-        </Menu>
-      </ResponsivePopover>
-    </MenuTrigger>
+    <MoreMenu
+      label={`More actions for ${name}`}
+      title={`${name} actions`}
+      sections={sections}
+      className="sidebar-toggle project-new"
+      onOpenChange={onOpenChange}
+    />
   );
 };
 
@@ -309,22 +294,11 @@ const ProjectGroup: FC<ProjectGroupProps> = ({
   );
 };
 
-type ProjectsHeadingProps = {
-  projects: Project[];
-  collapsed: boolean;
-  listId: string;
-  onToggle: () => void;
-};
+type ProjectsHeadingProps = ReturnType<typeof useSectionFold> & { projects: Project[] };
 
-const ProjectsHeading: FC<ProjectsHeadingProps> = ({ projects, collapsed, listId, onToggle }) => (
+const ProjectsHeading: FC<ProjectsHeadingProps> = ({ projects, ...fold }) => (
   <div className="ticket-heading projects-heading" data-list-heading>
-    <SectionToggle
-      label="Projects"
-      count={projects.length}
-      collapsed={collapsed}
-      controls={listId}
-      onToggle={onToggle}
-    />
+    <SectionToggle label="Projects" count={projects.length} {...fold} />
     <div className="ticket-heading-actions" data-list-actions>
       <AddProject projects={projects} />
     </div>
@@ -379,20 +353,15 @@ export const ProjectList: FC<ProjectListProps> = ({
 }) => {
   const startNew = useStartNewChat();
   const [removing, setRemoving] = useState<Project>();
-  const { collapsed, listId, onToggle } = useSectionFold('projectsCollapsed');
+  const fold = useSectionFold('projectsCollapsed');
 
   const { order, groups } = useProjectGroups(dashboard, excluded, splits);
   const moveByKeys = useProjectKeys(order);
 
   return (
     <>
-      <ProjectsHeading
-        projects={dashboard.projects ?? []}
-        collapsed={collapsed}
-        listId={listId}
-        onToggle={onToggle}
-      />
-      <div id={listId} className="ticket-section" hidden={collapsed}>
+      <ProjectsHeading projects={dashboard.projects ?? []} {...fold} />
+      <div id={fold.listId} className="ticket-section" hidden={fold.collapsed}>
         <nav
           className="ticket-list project-list"
           aria-label="Projects"

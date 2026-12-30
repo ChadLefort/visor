@@ -11,19 +11,18 @@ import {
 } from '@visor/shared/agents/council-progress';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { TicketStage } from '@visor/shared/chats/ticket';
-import { IconButton } from '@visor/ui/controls/controls';
 import { LoadingRing } from '@visor/ui/feedback/LoadingRing';
-import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { toast } from '@visor/ui/toasts/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { Check, ChevronRight, CircleDashed, Ellipsis, Square, X } from 'lucide-react';
+import { Check, ChevronRight, CircleDashed, Square, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import { Button, Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
+import { Button } from 'react-aria-components';
 
 import { ProgressSection } from '~/web/conversation/ProgressSection';
 import { AgentRuntime, AgentSheet } from '~/web/runs/agents/AgentSheet';
+import { MoreMenu } from '~/web/shared/MoreMenu';
 import { useNow } from '~/web/shared/useNow';
 
 import { useStopCouncil } from './council-api';
@@ -123,7 +122,6 @@ type CouncilMenuProps = { ticketKey: string; run: CouncilRun };
 
 const CouncilMenu: FC<CouncilMenuProps> = ({ ticketKey, run }) => {
   const stop = useStopCouncil(ticketKey);
-  const title = `Council: ${run.council}`;
 
   const stopCouncil = () =>
     stop.mutate(run.id, {
@@ -131,19 +129,22 @@ const CouncilMenu: FC<CouncilMenuProps> = ({ ticketKey, run }) => {
     });
 
   return (
-    <MenuTrigger>
-      <IconButton label={`More for the ${run.council} council`} className="run-panel-more">
-        <Ellipsis size={16} aria-hidden="true" />
-      </IconButton>
-      <ResponsivePopover title={title} className="popover" placement="bottom end">
-        <Menu aria-label={title} className="run-actions-menu">
-          <MenuItem id="stop" textValue="Stop council" onAction={stopCouncil} data-tone="danger">
-            <Square size={16} aria-hidden="true" />
-            <Text slot="label">Stop council</Text>
-          </MenuItem>
-        </Menu>
-      </ResponsivePopover>
-    </MenuTrigger>
+    <MoreMenu
+      label={`More for the ${run.council} council`}
+      title={`Council: ${run.council}`}
+      sections={[
+        [
+          {
+            id: 'stop',
+            label: 'Stop council',
+            icon: Square,
+            tone: 'danger',
+            onAction: stopCouncil,
+          },
+        ],
+      ]}
+      className="icon-button run-panel-more"
+    />
   );
 };
 

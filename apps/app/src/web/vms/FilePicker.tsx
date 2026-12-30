@@ -1,13 +1,12 @@
 import type { ProjectFileList } from '@visor/shared/projects/project-files';
 import { VM_WORDS } from '@visor/shared/vms/vm-words';
 import { errorText } from '@visor/ui/api';
+import { Checkbox } from '@visor/ui/controls/Checkbox';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { Bone } from '@visor/ui/feedback/Skeleton';
-import { Check } from 'lucide-react';
 import type { FC } from 'react';
-import { CheckboxButton, CheckboxField, CheckboxGroup, Label, Text } from 'react-aria-components';
+import { CheckboxGroup, Label, Text } from 'react-aria-components';
 
-import '@visor/ui/controls/assets/checkbox.css';
 import './assets/project-files.css';
 
 const WORDS = VM_WORDS.files;
@@ -53,17 +52,12 @@ export const FilePicker: FC<FilePickerProps> = ({
       </Text>
       <div className="project-files-list">
         {list.files.map(({ path, production }) => (
-          <CheckboxField key={path} value={path}>
-            <CheckboxButton className="checkbox">
-              <span className="checkbox-indicator" aria-hidden="true">
-                <Check size={14} />
-              </span>
-              <span className="vm-choice">
-                <span className="mono">{path}</span>
-                {production && <small>{WORDS.production}</small>}
-              </span>
-            </CheckboxButton>
-          </CheckboxField>
+          <Checkbox key={path} value={path}>
+            <span className="vm-choice">
+              <span className="mono">{path}</span>
+              {production && <small>{WORDS.production}</small>}
+            </span>
+          </Checkbox>
         ))}
       </div>
     </CheckboxGroup>

@@ -7,7 +7,7 @@ import {
 import type { PaletteKey, Theme } from '@visor/shared/appearance/themes';
 import { Input } from '@visor/ui/controls/controls';
 import { Segmented } from '@visor/ui/controls/Segmented';
-import { ChevronDown } from 'lucide-react';
+import { SelectMenu } from '@visor/ui/controls/SelectMenu';
 import { useEffect } from 'react';
 import type { FC } from 'react';
 import {
@@ -18,11 +18,9 @@ import {
   Dialog,
   DialogTrigger,
   Label,
-  ListBox,
   ListBoxItem,
   Popover,
   Select,
-  SelectValue,
   TextField,
 } from 'react-aria-components';
 
@@ -96,19 +94,13 @@ const SyntaxChoice: FC<ThemeFieldsProps> = ({ draft, onChange }) => (
     }}
   >
     <Label>Code colors</Label>
-    <Button className="select-trigger">
-      <SelectValue />
-      <ChevronDown size={16} aria-hidden="true" />
-    </Button>
-    <Popover className="popover">
-      <ListBox>
-        {SYNTAX_THEMES.map(([id, label]) => (
-          <ListBoxItem key={id} id={id}>
-            {label}
-          </ListBoxItem>
-        ))}
-      </ListBox>
-    </Popover>
+    <SelectMenu>
+      {SYNTAX_THEMES.map(([id, label]) => (
+        <ListBoxItem key={id} id={id}>
+          {label}
+        </ListBoxItem>
+      ))}
+    </SelectMenu>
   </Select>
 );
 

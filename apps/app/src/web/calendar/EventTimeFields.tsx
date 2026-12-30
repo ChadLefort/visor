@@ -2,10 +2,10 @@ import { parseDate, parseDateTime } from '@internationalized/date';
 import type { DateValue } from '@internationalized/date';
 import { useSelector } from '@tanstack/react-form';
 import { tryParse } from '@visor/shared/try-parse';
+import { Switch } from '@visor/ui/controls/Switch';
 import { DatePickerField } from '@visor/ui/forms/DatePickerField';
 import { TimeZoneField } from '@visor/ui/forms/TimeZoneField';
 import type { FC } from 'react';
-import { SwitchButton, SwitchField } from 'react-aria-components';
 
 import { changeAllDay, eventProblems, moveStart } from './event-draft';
 import type { EventForm } from './useEventForm';
@@ -58,7 +58,7 @@ export const EventTimeFields: FC<EventTimeFieldsProps> = ({ draft }) => {
 
   return (
     <div className="calendar-event-time">
-      <SwitchField
+      <Switch
         isSelected={allDay}
         isDisabled={pending}
         onChange={(next) => {
@@ -69,11 +69,8 @@ export const EventTimeFields: FC<EventTimeFieldsProps> = ({ draft }) => {
           form.setFieldValue('end', changed.end);
         }}
       >
-        <SwitchButton className="switch">
-          <span>All day</span>
-          <span className="switch-track" aria-hidden="true" />
-        </SwitchButton>
-      </SwitchField>
+        <span>All day</span>
+      </Switch>
       <EventDayFields key={allDay ? 'days' : 'times'} draft={draft} allDay={allDay} />
       {!allDay && (
         <form.Field name="timeZone">

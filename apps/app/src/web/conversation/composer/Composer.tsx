@@ -59,7 +59,6 @@ const useAddTodo = (ticketKey: string) => {
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     mutationFn: (subject: string) =>
       call(conversation.todos.$post({ ...keyed(ticketKey), json: { subject } })),
     onSettled: () => {

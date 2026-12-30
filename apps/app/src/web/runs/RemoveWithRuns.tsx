@@ -1,12 +1,11 @@
 import type { RemovableRuns } from '@visor/shared/chats/chats';
+import { Checkbox } from '@visor/ui/controls/Checkbox';
 import { useState } from 'react';
 import type { FC } from 'react';
-import { CheckboxButton, CheckboxField } from 'react-aria-components';
 
 import { useRemovableRuns, useRemoveWithRuns } from './remove-runs';
 import { RemoveConfirm } from './RemoveConfirm';
 import type { RemoveTicketProps } from './RemoveConfirm';
-import '@visor/ui/controls/assets/checkbox.css';
 
 type RunsChoiceProps = {
   choice: NonNullable<RemovableRuns['choice']>;
@@ -16,14 +15,9 @@ type RunsChoiceProps = {
 
 const RunsChoice: FC<RunsChoiceProps> = ({ choice, selected, onChange }) => (
   <>
-    <CheckboxField isSelected={selected} onChange={onChange}>
-      <CheckboxButton className="checkbox">
-        <span className="checkbox-indicator" aria-hidden="true">
-          ✓
-        </span>
-        {choice.label}
-      </CheckboxButton>
-    </CheckboxField>
+    <Checkbox isSelected={selected} onChange={onChange}>
+      {choice.label}
+    </Checkbox>
     <p>{choice.description}</p>
     {!selected && <p>{choice.off}</p>}
   </>

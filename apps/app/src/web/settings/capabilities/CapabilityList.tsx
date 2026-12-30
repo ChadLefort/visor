@@ -1,16 +1,10 @@
+import { Switch } from '@visor/ui/controls/Switch';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronDown, ChevronRight, Lock } from 'lucide-react';
 import { lazy, Suspense, useRef, useState } from 'react';
 import type { FC } from 'react';
-import {
-  Button,
-  SwitchButton,
-  SwitchField,
-  Tree,
-  TreeItem,
-  TreeItemContent,
-} from 'react-aria-components';
+import { Button, Tree, TreeItem, TreeItemContent } from 'react-aria-components';
 import type { Key, Selection } from 'react-aria-components';
 
 import { useRememberHeights } from '~/web/shared/remembered-heights';
@@ -60,7 +54,7 @@ const CapabilityRow: FC<RowProps> = ({ item, disabled, inline, onToggle }) => (
                 <Lock size={16} aria-hidden="true" />
               </span>
             ) : (
-              <SwitchField
+              <Switch
                 aria-label={item.name}
                 isSelected={item.on}
                 isDisabled={disabled}
@@ -68,11 +62,8 @@ const CapabilityRow: FC<RowProps> = ({ item, disabled, inline, onToggle }) => (
                 onKeyDown={(event) => {
                   if (event.key !== ' ') event.continuePropagation();
                 }}
-              >
-                <SwitchButton className="switch capability-row-switch">
-                  <span className="switch-track" aria-hidden="true" />
-                </SwitchButton>
-              </SwitchField>
+                className="capability-row-switch"
+              />
             )}
             <ChevronRight className="capability-row-arrow" size={16} aria-hidden="true" />
           </div>

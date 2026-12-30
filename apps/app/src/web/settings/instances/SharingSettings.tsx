@@ -11,6 +11,7 @@ import type { AuthorityChange, SharingView } from '@visor/shared/sharing/sharing
 import { SHARING_WORDS } from '@visor/shared/sharing/sharing-words';
 import { errorText } from '@visor/ui/api';
 import { IconButton, Input } from '@visor/ui/controls/controls';
+import { Switch } from '@visor/ui/controls/Switch';
 import { useCopy } from '@visor/ui/controls/useCopy';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { toast } from '@visor/ui/toasts/toast';
@@ -25,16 +26,7 @@ import {
 } from 'lucide-react';
 import { use, useId, useState } from 'react';
 import type { FC } from 'react';
-import {
-  Button,
-  Disclosure,
-  DisclosurePanel,
-  Label,
-  SwitchButton,
-  SwitchField,
-  Text,
-  TextField,
-} from 'react-aria-components';
+import { Button, Disclosure, DisclosurePanel, Label, Text, TextField } from 'react-aria-components';
 
 import { HelpTip } from '~/web/settings/HelpTip';
 import { useDesktopBridge } from '~/web/shared/desktop-bridge';
@@ -430,7 +422,7 @@ export const SharingSettings: FC = () => {
     >
       <div className="settings-share-head">
         <h3 id={title}>Share on this network</h3>
-        <SwitchField
+        <Switch
           aria-label="Share on this network"
           isSelected={turn.isPending ? Boolean(turn.variables.enabled) : Boolean(view?.enabled)}
           isDisabled={!view?.available || turn.isPending}
@@ -439,11 +431,7 @@ export const SharingSettings: FC = () => {
             else if (enabled) turnOn(false);
             else turn.mutate({ enabled }, failed(enabled));
           }}
-        >
-          <SwitchButton className="switch">
-            <span className="switch-track" aria-hidden="true" />
-          </SwitchButton>
-        </SwitchField>
+        />
       </div>
       <p className="settings-section-description">
         {view?.available === false

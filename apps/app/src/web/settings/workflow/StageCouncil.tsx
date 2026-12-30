@@ -1,19 +1,10 @@
 import { useSelector } from '@tanstack/react-form';
 import { useQuery } from '@tanstack/react-query';
 import type { CouncilDefinition } from '@visor/shared/agents/council';
+import { SelectMenu } from '@visor/ui/controls/SelectMenu';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
-import { ChevronDown } from 'lucide-react';
 import type { FC } from 'react';
-import {
-  Button,
-  Label,
-  ListBox,
-  ListBoxItem,
-  Popover,
-  Select,
-  SelectValue,
-  Text,
-} from 'react-aria-components';
+import { Label, ListBoxItem, Select, Text } from 'react-aria-components';
 
 import { allCouncilsOptions } from '~/web/council/council-api';
 
@@ -75,15 +66,9 @@ export const StageCouncil: FC<StageCouncilProps> = ({ form, setStages, at, index
         data-setting-id="stages.council"
       >
         <Label>Council</Label>
-        <Button className="select-trigger">
-          <SelectValue />
-          <ChevronDown size={16} aria-hidden="true" />
-        </Button>
-        <Popover className="popover">
-          <ListBox items={councilChoices(councils, stage.council)}>
-            {(choice) => <ListBoxItem id={choice.id}>{choice.label}</ListBoxItem>}
-          </ListBox>
-        </Popover>
+        <SelectMenu items={councilChoices(councils, stage.council)}>
+          {(choice) => <ListBoxItem id={choice.id}>{choice.label}</ListBoxItem>}
+        </SelectMenu>
         <Text slot="description">In Auto it starts by itself.</Text>
       </Select>
       {error && <ErrorNotice>{error}</ErrorNotice>}

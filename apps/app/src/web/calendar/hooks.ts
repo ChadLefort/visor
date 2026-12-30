@@ -118,7 +118,6 @@ export const useCalendarAction = () => {
   const client = useQueryClient();
 
   const mutation = useMutation({
-    retry: false,
     mutationFn: async (command: CalendarCommand) => {
       switch (command.action) {
         case 'create':
@@ -156,7 +155,6 @@ export const useExternalReminder = () => {
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     mutationFn: (input: ExternalReminder) =>
       call(calendar['external-reminders'].$post({ json: input })),
     onSettled: () => {

@@ -37,7 +37,6 @@ const useBundledSkillMutation = () => {
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     mutationFn: ({ kind, names, force }: SkillMutation) =>
       kind === 'install' ? installSkills(names, force) : removeSkills(names, force),
     onSuccess: (checks) => {

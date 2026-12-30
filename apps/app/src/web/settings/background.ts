@@ -19,7 +19,6 @@ export const useSetBackground = () => {
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     mutationFn: (enabled: boolean) => call(api.background.$post({ json: { enabled } })),
     onSuccess: (status) => client.setQueryData(BACKGROUND_KEY, status),
   });

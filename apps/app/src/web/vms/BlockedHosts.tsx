@@ -24,7 +24,6 @@ const useBlockedHosts = (folder: string, updatedAt: string | undefined) => {
   });
 
   const allow = useMutation({
-    retry: false,
     mutationFn: (host: VmHostPort) => call(vms.allow.$post({ json: { folder, ...host } })),
     onSuccess: (left) => client.setQueryData(queryKey, left),
     onError: (error, host) =>

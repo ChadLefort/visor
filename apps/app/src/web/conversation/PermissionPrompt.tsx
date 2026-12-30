@@ -28,7 +28,6 @@ export const PermissionPrompt = ({
   const client = useQueryClient();
 
   const answer = useMutation({
-    retry: false,
     mutationFn: (optionId?: string) =>
       call(
         conversation.permission.$post({

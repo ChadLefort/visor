@@ -23,7 +23,6 @@ const useBackupChange = <Input>(change: (input: Input) => Promise<BackupsView>) 
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     mutationFn: change,
     onSuccess: (view) => client.setQueryData(BACKUPS_KEY, view),
   });
@@ -43,7 +42,6 @@ export const useAskRestart = () => {
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     mutationFn: async ({ bootId, restore }: Ask) => {
       try {
         await call(
@@ -64,7 +62,6 @@ export const useReconnect = () => {
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     mutationFn: (bootId: string) =>
       waitForNewBoot(() => client.query({ ...backupsOptions, staleTime: 0 }), bootId, {
         withinMs: BACKUP_RESTART_WAIT_MS,

@@ -32,7 +32,6 @@ const Approval: FC<TerminalChatApprovalProps> = ({ pane, promptId, snapshot }) =
 
   // oxlint-disable-next-line react-doctor/query-mutation-missing-invalidation -- The chat stream says when the agent moves on.
   const answer = useMutation({
-    retry: false,
     mutationFn: (kind: 'allow' | 'deny') => call(rexRoutes(pane).respond({ kind, promptId })),
     onSuccess: ({ ok }) => {
       if (!ok) toast.error('The terminal is asking something else now. Check it there.');

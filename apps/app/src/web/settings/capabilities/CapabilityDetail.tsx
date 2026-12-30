@@ -1,9 +1,9 @@
 import { IconButton } from '@visor/ui/controls/controls';
+import { Switch } from '@visor/ui/controls/Switch';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Lock, X } from 'lucide-react';
 import { useId } from 'react';
 import type { FC } from 'react';
-import { SwitchButton, SwitchField } from 'react-aria-components';
 
 import type { CapabilityItem } from './capability-list';
 
@@ -45,17 +45,15 @@ export const CapabilityDetail: FC<DetailProps> = ({ item, disabled, onToggle, on
           {item.name}
         </h3>
         {item.lock ? undefined : (
-          <SwitchField
+          <Switch
             aria-label={item.name}
             isSelected={item.on}
             isDisabled={disabled}
             onChange={(on) => onToggle(item.name, on)}
+            className="capability-detail-switch"
           >
-            <SwitchButton className="switch capability-detail-switch">
-              <span aria-hidden="true">{item.on ? 'On' : 'Off'}</span>
-              <span className="switch-track" aria-hidden="true" />
-            </SwitchButton>
-          </SwitchField>
+            <span aria-hidden="true">{item.on ? 'On' : 'Off'}</span>
+          </Switch>
         )}
         <IconButton label="Close" onPress={onClose}>
           <X size={18} aria-hidden="true" />

@@ -27,14 +27,7 @@ export const groupByProject = <T extends Filterable>(
   states: States,
   nameOf: (path: string) => string,
 ): ProjectGroup<T>[] => {
-  const sections = new Map<string | undefined, T[]>();
-
-  for (const todo of todos) {
-    const project = states.get(todo.id)?.project;
-
-    sections.set(project, [...(sections.get(project) ?? []), todo]);
-  }
-
+  const sections = Map.groupBy(todos, (todo) => states.get(todo.id)?.project);
   const none = sections.get(undefined);
 
   const named = [...sections].flatMap(([project, items]) =>

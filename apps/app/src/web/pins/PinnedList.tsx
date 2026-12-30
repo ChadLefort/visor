@@ -69,7 +69,7 @@ const PinnedItem: FC<PinnedItemProps> = ({
 
 type PinnedHeadingProps = ReturnType<typeof useSectionFold> & { count: number };
 
-const PinnedHeading: FC<PinnedHeadingProps> = ({ count, collapsed, listId, onToggle }) => {
+const PinnedHeading: FC<PinnedHeadingProps> = ({ count, ...fold }) => {
   const order = use(RowOrderContext);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -92,13 +92,7 @@ const PinnedHeading: FC<PinnedHeadingProps> = ({ count, collapsed, listId, onTog
       data-list-heading
       data-landing={isDropTarget ? 'after' : undefined}
     >
-      <SectionToggle
-        label="Pinned"
-        count={count}
-        collapsed={collapsed}
-        controls={listId}
-        onToggle={onToggle}
-      />
+      <SectionToggle label="Pinned" count={count} {...fold} />
     </div>
   );
 };

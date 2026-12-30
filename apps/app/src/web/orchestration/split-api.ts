@@ -16,7 +16,6 @@ const useShowSplit = (key: string) => {
 
 export const useSaveSplit = (key: string) =>
   useMutation({
-    retry: false,
     mutationFn: (lines: SplitLine[]) =>
       call(conversation.split.$post({ ...keyed(key), json: { lines } })),
     onSuccess: useShowSplit(key),
@@ -26,7 +25,6 @@ export const useStartSplit = (key: string) => {
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     mutationFn: (lines: SplitLine[]) =>
       call(conversation.split.start.$post({ ...keyed(key), json: { lines } })),
     onSuccess: useShowSplit(key),
@@ -39,7 +37,6 @@ export const useStartSplit = (key: string) => {
 
 export const useMoveRun = (key: string) =>
   useMutation({
-    retry: false,
     mutationFn: ({ run, instance }: { run: string; instance: string }) =>
       call(conversation.runs[':run'].move.$post({ param: { key, run }, json: { instance } })),
     onSuccess: useShowSplit(key),
@@ -47,7 +44,6 @@ export const useMoveRun = (key: string) =>
 
 export const useStopRun = (key: string) =>
   useMutation({
-    retry: false,
     mutationFn: (run: string) =>
       call(conversation.runs[':run'].stop.$post({ param: { key, run } })),
     onSuccess: useShowSplit(key),

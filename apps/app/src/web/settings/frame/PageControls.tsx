@@ -1,7 +1,8 @@
 import { addPage, moveToPage, orderPages, removePage } from '@visor/frame-shared/layout/editor';
 import type { FrameCard, FrameLayout, FrameScreen } from '@visor/frame-shared/wire/frame';
 import { FRAME_PAGES_MAX } from '@visor/frame-shared/wire/frame';
-import { ChevronDown, GripVertical, Plus, Trash2 } from 'lucide-react';
+import { SelectMenu } from '@visor/ui/controls/SelectMenu';
+import { GripVertical, Plus, Trash2 } from 'lucide-react';
 import { useId } from 'react';
 import type { FC } from 'react';
 import {
@@ -9,11 +10,8 @@ import {
   GridList,
   GridListItem,
   Label,
-  ListBox,
   ListBoxItem,
-  Popover,
   Select,
-  SelectValue,
   useDragAndDrop,
 } from 'react-aria-components';
 
@@ -159,15 +157,9 @@ export const MoveToPage: FC<MoveProps> = ({ layout, tab, card, page, name, onPag
       }}
     >
       <Label className="se-label">Move to page</Label>
-      <Button className="select-trigger">
-        <SelectValue />
-        <ChevronDown size={14} aria-hidden="true" />
-      </Button>
-      <Popover className="popover">
-        <ListBox items={choices}>
-          {(choice) => <ListBoxItem id={choice.id}>{choice.label}</ListBoxItem>}
-        </ListBox>
-      </Popover>
+      <SelectMenu items={choices}>
+        {(choice) => <ListBoxItem id={choice.id}>{choice.label}</ListBoxItem>}
+      </SelectMenu>
     </Select>
   );
 };

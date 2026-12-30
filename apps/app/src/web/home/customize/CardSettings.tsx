@@ -3,17 +3,10 @@ import type { HomeCardPreset } from '@visor/shared/home/home-grid';
 import { viewById } from '@visor/shared/navigation/views';
 import type { ViewId } from '@visor/shared/navigation/views';
 import { Segmented } from '@visor/ui/controls/Segmented';
-import { ChevronDown, Trash2 } from 'lucide-react';
+import { SelectMenu } from '@visor/ui/controls/SelectMenu';
+import { Trash2 } from 'lucide-react';
 import type { FC } from 'react';
-import {
-  Button,
-  Label,
-  ListBox,
-  ListBoxItem,
-  Popover,
-  Select,
-  SelectValue,
-} from 'react-aria-components';
+import { Button, Label, ListBoxItem, Select } from 'react-aria-components';
 
 import { presetOf } from './home-edit';
 import type { PlacedCard } from './home-edit';
@@ -85,15 +78,9 @@ const SystemField: FC<{
       }}
     >
       <Label className="se-label">System</Label>
-      <Button className="select-trigger">
-        <SelectValue />
-        <ChevronDown size={16} aria-hidden="true" />
-      </Button>
-      <Popover className="popover">
-        <ListBox items={items}>
-          {(item) => <ListBoxItem id={item.id}>{item.name}</ListBoxItem>}
-        </ListBox>
-      </Popover>
+      <SelectMenu items={items}>
+        {(item) => <ListBoxItem id={item.id}>{item.name}</ListBoxItem>}
+      </SelectMenu>
     </Select>
   );
 };

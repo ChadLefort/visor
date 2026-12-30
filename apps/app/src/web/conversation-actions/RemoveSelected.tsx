@@ -64,7 +64,6 @@ const useRemoveSelected = (choices: ReadonlyMap<string, RunsChoice>) => {
   const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
 
   const mutation = useMutation({
-    retry: false,
     mutationFn: async (items: readonly Picked[]) => {
       const { done, failure } = await settleEach(
         items,

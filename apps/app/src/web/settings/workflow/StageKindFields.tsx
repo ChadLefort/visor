@@ -1,18 +1,9 @@
 import { useSelector } from '@tanstack/react-form';
 import { Segment } from '@visor/ui/controls/controls';
+import { SelectMenu } from '@visor/ui/controls/SelectMenu';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
-import { ChevronDown } from 'lucide-react';
 import type { FC } from 'react';
-import {
-  Button,
-  Label,
-  ListBox,
-  ListBoxItem,
-  Popover,
-  RadioGroup,
-  Select,
-  SelectValue,
-} from 'react-aria-components';
+import { Label, ListBoxItem, RadioGroup, Select } from 'react-aria-components';
 
 import {
   setHandsBackAfter,
@@ -73,15 +64,9 @@ const HandsBackAfter: FC<HandsBackProps> = (props) => {
         data-setting-id="stages.handsBackAfter"
       >
         <Label>A run hands back after</Label>
-        <Button className="select-trigger">
-          <SelectValue />
-          <ChevronDown size={16} aria-hidden="true" />
-        </Button>
-        <Popover className="popover">
-          <ListBox items={choices}>
-            {(choice) => <ListBoxItem id={choice.id}>{choice.label}</ListBoxItem>}
-          </ListBox>
-        </Popover>
+        <SelectMenu items={choices}>
+          {(choice) => <ListBoxItem id={choice.id}>{choice.label}</ListBoxItem>}
+        </SelectMenu>
       </Select>
       {error && <ErrorNotice>{error}</ErrorNotice>}
     </>

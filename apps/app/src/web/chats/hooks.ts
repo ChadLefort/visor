@@ -52,7 +52,6 @@ export const useCreateChat = (onCreated: (key: string) => void) => {
   }, []);
 
   return useMutation({
-    retry: false,
     mutationFn: ({ input }: Creating) => call(conversations.chats.$post({ json: input })),
     onSuccess: async (chat, { input }) => {
       const listed = refreshDashboard(client);
@@ -80,7 +79,6 @@ export const useRenameChat = (key: string) => {
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     mutationFn: (title: string) =>
       call(conversation.title.$post({ ...keyed(key), json: { title } })),
     onSuccess: () => {
@@ -128,7 +126,6 @@ export const useProjectActions = () => {
   const client = useQueryClient();
 
   const mutation = useMutation({
-    retry: false,
     mutationFn: (
       change:
         { action: 'add'; paths: string[]; inVm?: boolean } | { action: 'remove'; path: string },

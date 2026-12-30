@@ -1,5 +1,5 @@
+import { Switch } from '@visor/ui/controls/Switch';
 import type { FC } from 'react';
-import { SwitchButton, SwitchField } from 'react-aria-components';
 
 import { ReorderList, ReorderRow } from '~/web/order/ReorderList';
 
@@ -27,16 +27,12 @@ export const SectionList: FC<SectionListProps> = ({ disabled }) => {
               <strong>{name}</strong>
               <span>{(!on && whenOff) || about}</span>
             </span>
-            <SwitchField
+            <Switch
               aria-label={`Show ${name}`}
               isSelected={on}
               isDisabled={disabled}
               onChange={(next) => turn(id, next)}
-            >
-              <SwitchButton className="switch">
-                <span className="switch-track" aria-hidden="true" />
-              </SwitchButton>
-            </SwitchField>
+            />
           </ReorderRow>
         );
       }}

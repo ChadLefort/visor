@@ -1,8 +1,9 @@
 import { DIVIDER, railOrder, viewById } from '@visor/shared/navigation/views';
 import type { RailEntry, ViewId } from '@visor/shared/navigation/views';
+import { Switch } from '@visor/ui/controls/Switch';
 import { Plus, X } from 'lucide-react';
 import type { FC } from 'react';
-import { Button, SwitchButton, SwitchField } from 'react-aria-components';
+import { Button } from 'react-aria-components';
 
 import { ReorderKeys, ReorderList, ReorderRow } from '~/web/order/ReorderList';
 import { VIEW_ICONS } from '~/web/views/view-icons';
@@ -34,16 +35,12 @@ const ViewRow: FC<ViewRowProps> = ({ id, on, disabled, onToggle }) => {
       {locked ? (
         <span className="rail-row-locked">Always on</span>
       ) : (
-        <SwitchField
+        <Switch
           aria-label={`Show ${railLabel}`}
           isSelected={on}
           isDisabled={disabled}
           onChange={onToggle}
-        >
-          <SwitchButton className="switch">
-            <span className="switch-track" aria-hidden="true" />
-          </SwitchButton>
-        </SwitchField>
+        />
       )}
     </>
   );

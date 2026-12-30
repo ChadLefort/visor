@@ -86,7 +86,6 @@ export const useTodoActions = (id = 'new') => {
 
   const mutation = useMutation({
     mutationKey: todoWriteKey(id),
-    retry: false,
     mutationFn: (command: TodoCommand & { id?: string }) => runCommand(command.id ?? id, command),
     onSuccess: (todo, command) => {
       const before =
@@ -142,7 +141,6 @@ export const useDeleteTodo = (id: string, onDeleted?: (id: string) => void) => {
 
   return useMutation({
     mutationKey: todoWriteKey(id),
-    retry: false,
     mutationFn: (input: TodoRevision) =>
       call(todos[':id'].delete.$post({ param: { id }, json: input })),
     onSuccess: () => {
@@ -161,7 +159,6 @@ export const useStartTodoWorkflow = (id: string) => {
 
   const mutation = useMutation({
     mutationKey: todoWriteKey(id),
-    retry: false,
     mutationFn: (input: Omit<TodoStartInput, 'action'>) =>
       call(todos[':id'].start.$post({ param: { id }, json: { ...input, action: 'run' } })),
     onSuccess: ({ todo, progress }) => {
@@ -185,7 +182,6 @@ export const useMoveTodo = () => {
 
   const mutation = useMutation({
     mutationKey: ['todo-move'],
-    retry: false,
     mutationFn: ({ id, ...input }: TodoMove & { id: string }) =>
       call(todos[':id'].move.$post({ param: { id }, json: input })),
     onMutate: ({ id, beforeId }) => {

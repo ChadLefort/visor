@@ -12,7 +12,7 @@ import { ConversationRowContent } from '~/web/conversation-list/ConversationRowC
 import { RowMarks } from '~/web/conversation-list/RowMarks';
 import { useOpenInPane } from '~/web/panes/picker/useOpenInPane';
 import { useSidebarSearchState } from '~/web/router/sidebar-search-state';
-import { SectionToggle } from '~/web/shared/SectionToggle';
+import { SectionHeading } from '~/web/shared/SectionToggle';
 import { SidebarFilters, SidebarSearch } from '~/web/shared/SidebarSearch';
 import { SidebarListSkeleton } from '~/web/shell/SidebarListSkeleton';
 
@@ -78,15 +78,13 @@ const CronConversationGroup: FC<CronConversationGroupProps> = ({
 
   return (
     <>
-      <div className="ticket-heading" data-list-heading>
-        <SectionToggle
-          label={title}
-          count={items.length}
-          collapsed={collapsed}
-          controls={listId}
-          onToggle={() => setCollapsed(!collapsed)}
-        />
-      </div>
+      <SectionHeading
+        label={title}
+        count={items.length}
+        collapsed={collapsed}
+        listId={listId}
+        onToggle={() => setCollapsed(!collapsed)}
+      />
       <ConversationList
         id={listId}
         className="ticket-list"

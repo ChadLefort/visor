@@ -9,21 +9,14 @@ import {
 } from '@visor/shared/auth/auth';
 import type { Session, TwoFactorChallenge, TwoFactorMethod } from '@visor/shared/auth/auth';
 import { errorText } from '@visor/ui/api';
+import { Checkbox } from '@visor/ui/controls/Checkbox';
 import { Input } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/forms/form';
-import { ArrowLeft, ArrowRight, Check, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import {
-  Button,
-  CheckboxButton,
-  CheckboxField,
-  Form,
-  Label,
-  Text,
-  TextField,
-} from 'react-aria-components';
+import { Button, Form, Label, Text, TextField } from 'react-aria-components';
 
 import { verifyTwoFactorBackupCode, verifyTwoFactorTotp } from './auth-client';
 
@@ -181,14 +174,9 @@ export const TwoFactorStep: FC<TwoFactorStepProps> = ({ challenge, onVerified, o
       </form.Field>
       <form.Field name="trustDevice">
         {(field) => (
-          <CheckboxField isSelected={field.state.value} onChange={field.handleChange}>
-            <CheckboxButton className="checkbox">
-              <span className="checkbox-indicator" aria-hidden="true">
-                <Check size={14} aria-hidden="true" />
-              </span>
-              Trust this browser for {TRUST_DEVICE_DAYS} days
-            </CheckboxButton>
-          </CheckboxField>
+          <Checkbox isSelected={field.state.value} onChange={field.handleChange}>
+            Trust this browser for {TRUST_DEVICE_DAYS} days
+          </Checkbox>
         )}
       </form.Field>
       {verify.error && <ErrorNotice>{errorText(verify.error)}</ErrorNotice>}

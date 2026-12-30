@@ -19,14 +19,7 @@ const stackId = (pull: GithubPull) =>
   pull.stack ? `${pull.repository}#${pull.stack.number}` : undefined;
 
 export const stackEntries = (pulls: GithubPull[]): PullEntry[] => {
-  const members = new Map<string, GithubPull[]>();
-
-  for (const pull of pulls) {
-    const id = stackId(pull);
-
-    if (id) members.set(id, [...(members.get(id) ?? []), pull]);
-  }
-
+  const members = Map.groupBy(pulls, stackId);
   const placed = new Set<string>();
 
   return pulls.flatMap((pull): PullEntry[] => {

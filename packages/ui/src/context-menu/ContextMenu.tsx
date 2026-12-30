@@ -70,7 +70,7 @@ const menuAt = (event: MenuEvent, sections: ContextMenuItem[][]): MenuState => (
   sections,
 });
 
-const visibleSections = (sections: ContextMenuSections) =>
+export const visibleSections = (sections: ContextMenuSections) =>
   sections
     .map((section) => section.filter((item): item is ContextMenuItem => Boolean(item)))
     .filter((section) => section.length > 0);

@@ -2,21 +2,13 @@ import { checkVimMapping, VIM_MAPPING_MODES } from '@visor/shared/code/vim-mappi
 import type { VimMapping, VimMappingMode } from '@visor/shared/code/vim-mappings';
 import { definition, parseKeybindings } from '@visor/shared/navigation/keybindings';
 import { IconButton, Input } from '@visor/ui/controls/controls';
+import { SelectMenu } from '@visor/ui/controls/SelectMenu';
 import { keyLabel, useKeymap } from '@visor/ui/keys/keymap';
 import { leaderKeysTaken } from '@visor/ui/keys/vim-leader';
-import { ChevronDown, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useState } from 'react';
 import type { FC, KeyboardEvent } from 'react';
-import {
-  Button,
-  Label,
-  ListBox,
-  ListBoxItem,
-  Popover,
-  Select,
-  SelectValue,
-  TextField,
-} from 'react-aria-components';
+import { Button, Label, ListBoxItem, Select, TextField } from 'react-aria-components';
 
 import { useDashboardPart } from '~/web/data/dashboard';
 import { useSaveKeybindings } from '~/web/keys/hooks';
@@ -127,19 +119,13 @@ const ModeSelect: FC<ModeSelectProps> = ({ mode, onChange }) => (
     }}
   >
     <Label>Mode</Label>
-    <Button className="select-trigger">
-      <SelectValue />
-      <ChevronDown size={16} aria-hidden="true" />
-    </Button>
-    <Popover className="popover">
-      <ListBox>
-        {VIM_MAPPING_MODES.map((name) => (
-          <ListBoxItem key={name} id={name} textValue={MODE_LABELS[name]}>
-            {MODE_LABELS[name]}
-          </ListBoxItem>
-        ))}
-      </ListBox>
-    </Popover>
+    <SelectMenu>
+      {VIM_MAPPING_MODES.map((name) => (
+        <ListBoxItem key={name} id={name} textValue={MODE_LABELS[name]}>
+          {MODE_LABELS[name]}
+        </ListBoxItem>
+      ))}
+    </SelectMenu>
   </Select>
 );
 

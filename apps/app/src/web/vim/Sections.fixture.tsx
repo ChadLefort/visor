@@ -45,11 +45,11 @@ const Rows: FC<RowsProps> = ({ id, label, rows, hidden }) => (
   </GridList>
 );
 
-const Heading: FC<{ label: string; controls: string; collapsed?: boolean }> = ({
+const Heading: FC<{ label: string; listId: string; collapsed?: boolean }> = ({
   label,
-  controls,
+  listId,
   collapsed = false,
-}) => <SectionToggle label={label} collapsed={collapsed} controls={controls} onToggle={() => {}} />;
+}) => <SectionToggle label={label} collapsed={collapsed} listId={listId} onToggle={() => {}} />;
 
 const App = () => {
   useVimNavigation();
@@ -58,16 +58,16 @@ const App = () => {
     <>
       <aside id="sidebar">
         <div {...{ [VIM.pane]: 'sidebar-lists' }}>
-          <Heading label="Needs you" controls="needs" />
+          <Heading label="Needs you" listId="needs" />
           <Rows id="needs" label="Needs you" rows={['Needs one', 'Needs two']} />
           <Button {...{ [VIM.stop]: true }}>Show 2 more</Button>
         </div>
         <div {...{ [VIM.pane]: 'sidebar-lists' }}>
-          <Heading label="Tickets" controls="tickets" />
+          <Heading label="Tickets" listId="tickets" />
           <Rows id="tickets" label="Tickets" rows={['Ticket one', 'Ticket two']} />
-          <Heading label="Snoozed" controls="snoozed" collapsed />
+          <Heading label="Snoozed" listId="snoozed" collapsed />
           <Rows id="snoozed" label="Snoozed" rows={['Snoozed one']} hidden />
-          <Heading label="Assigned" controls="assigned" />
+          <Heading label="Assigned" listId="assigned" />
           <ListBox id="assigned" aria-label="Assigned">
             <ListBoxItem id="assigned-one">Assigned one</ListBoxItem>
             <ListBoxItem id="assigned-two">Assigned two</ListBoxItem>

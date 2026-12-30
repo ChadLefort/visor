@@ -42,7 +42,6 @@ export const useSaveSettings = () => {
   return useMutation({
     mutationKey: SETTINGS_SAVE_KEY,
     mutationFn: putSettings,
-    retry: false,
     onMutate: () => client.cancelQueries({ queryKey: SETTINGS_KEY }),
     onSuccess: (saved) => settingsSaved(client, saved),
     onError: (error) => {

@@ -366,7 +366,7 @@ const CompletedGroup: FC<TodoGroupsProps> = ({ page: { completed, rows, view } }
         label="Completed"
         count={view.narrowsCompleted ? undefined : completed.total}
         collapsed={!completed.open}
-        controls={list}
+        listId={list}
         onToggle={completed.toggle}
       />
       <div id={list} hidden={!completed.open}>

@@ -191,16 +191,14 @@ const dayName = new Intl.DateTimeFormat(undefined, {
 
 const byDay = (events: readonly BotEvent[], now: number) => {
   const today = new Date(now).toDateString();
-  const days = new Map<string, BotEvent[]>();
 
-  for (const event of events) {
-    const date = new Date(event.at);
-    const name = date.toDateString() === today ? 'Today' : dayName.format(date);
+  return [
+    ...Map.groupBy(events, (event) => {
+      const date = new Date(event.at);
 
-    days.set(name, [...(days.get(name) ?? []), event]);
-  }
-
-  return [...days];
+      return date.toDateString() === today ? 'Today' : dayName.format(date);
+    }),
+  ];
 };
 
 const Did: FC<{ events: readonly BotEvent[] }> = ({ events }) => {

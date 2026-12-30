@@ -1,5 +1,5 @@
+import { Switch } from '@visor/ui/controls/Switch';
 import type { FC } from 'react';
-import { SwitchButton, SwitchField } from 'react-aria-components';
 
 type CronSwitchProps = {
   name: string;
@@ -9,9 +9,5 @@ type CronSwitchProps = {
 };
 
 export const CronSwitch: FC<CronSwitchProps> = ({ name, ...props }) => (
-  <SwitchField aria-label={`Run ${name} on schedule`} {...props}>
-    <SwitchButton className="switch">
-      <span className="switch-track" aria-hidden="true" />
-    </SwitchButton>
-  </SwitchField>
+  <Switch aria-label={`Run ${name} on schedule`} {...props} />
 );

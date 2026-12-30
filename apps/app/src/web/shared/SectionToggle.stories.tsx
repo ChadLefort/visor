@@ -7,7 +7,7 @@ import { SectionToggle } from './SectionToggle';
 const meta = {
   title: 'Content/SectionHeading',
   component: SectionToggle,
-  args: { label: 'Tickets', count: 3, collapsed: false, controls: '', onToggle: () => {} },
+  args: { label: 'Tickets', count: 3, collapsed: false, listId: '', onToggle: () => {} },
   render: (args) => {
     const [collapsed, setCollapsed] = useState(args.collapsed);
     const id = useId();
@@ -17,7 +17,7 @@ const meta = {
         <h2 className="ticket-heading">
           <SectionToggle
             {...args}
-            controls={id}
+            listId={id}
             collapsed={collapsed}
             onToggle={() => setCollapsed(!collapsed)}
           />

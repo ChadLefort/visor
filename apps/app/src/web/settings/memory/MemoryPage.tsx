@@ -1,10 +1,11 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { MEMORY_WORDS } from '@visor/shared/agents/memory';
 import type { MemorySummary } from '@visor/shared/agents/memory';
+import { Switch } from '@visor/ui/controls/Switch';
 import { ChevronLeft } from 'lucide-react';
 import { useState } from 'react';
 import type { FC, ReactNode } from 'react';
-import { SwitchButton, SwitchField, ToggleButton, ToggleButtonGroup } from 'react-aria-components';
+import { ToggleButton, ToggleButtonGroup } from 'react-aria-components';
 
 import { usedBy } from './entries';
 import { flaggedCount } from './memory-words';
@@ -130,15 +131,11 @@ export const MemoryPage: FC<MemoryPageProps> = ({
       >
         <header className="memory-page-header">
           <h2 id="memory-page-title">{memory.name}</h2>
-          <SwitchField
+          <Switch
             aria-label={memory.name}
             isSelected={memory.enabled}
             onChange={(enabled) => onTurn(memory.id, enabled)}
-          >
-            <SwitchButton className="switch">
-              <span className="switch-track" aria-hidden="true" />
-            </SwitchButton>
-          </SwitchField>
+          />
         </header>
         {memoryOff && <MemoryOffNote />}
         <Readers memory={memory} />

@@ -57,34 +57,20 @@ const useCalendarSelection = (change: ReturnType<typeof useCalendarData>['change
 type ExternalDetailsProps = { calendar: ReturnType<typeof useCalendarData> };
 
 const ExternalDetails: FC<ExternalDetailsProps> = ({ calendar }) => {
-  const reminder = calendar.events.data?.reminder ?? DEFAULT_REMINDER;
-  const { home, google, timeZone, change } = calendar;
-  const { lookOf } = calendar;
-
-  if (google) {
-    return (
-      <ExternalEventDetails
-        key={google.id}
-        event={google}
-        source="google"
-        look={lookOf('google', google.calendar)}
-        timeZone={timeZone}
-        reminder={reminder}
-        onClose={() => change({ google: undefined })}
-      />
-    );
-  }
+  const { home, google, timeZone, change, lookOf } = calendar;
+  const event = google ?? home;
+  const source = google ? 'google' : 'home-assistant';
 
   return (
-    home && (
+    event && (
       <ExternalEventDetails
-        key={home.id}
-        event={home}
-        source="home-assistant"
-        look={lookOf('home-assistant', home.calendar)}
+        key={event.id}
+        event={event}
+        source={source}
+        look={lookOf(source, event.calendar)}
         timeZone={timeZone}
-        reminder={reminder}
-        onClose={() => change({ home: undefined })}
+        reminder={calendar.events.data?.reminder ?? DEFAULT_REMINDER}
+        onClose={() => change(google ? { google: undefined } : { home: undefined })}
       />
     )
   );

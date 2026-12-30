@@ -1,10 +1,10 @@
 import { Link } from '@tanstack/react-router';
 import { MEMORY_WORDS } from '@visor/shared/agents/memory';
 import type { MemorySummary } from '@visor/shared/agents/memory';
+import { Switch } from '@visor/ui/controls/Switch';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronRight } from 'lucide-react';
 import type { FC } from 'react';
-import { SwitchButton, SwitchField } from 'react-aria-components';
 
 import { groupedMemories } from './memory-parts';
 import { entryCount, flaggedCount } from './memory-words';
@@ -44,15 +44,11 @@ const MemoryRow: FC<MemoryRowProps> = ({ memory, onTurn }) => {
         </span>
         <ChevronRight size={16} aria-hidden="true" className="memory-row-chevron" />
       </Link>
-      <SwitchField
+      <Switch
         aria-label={memory.name}
         isSelected={memory.enabled}
         onChange={(enabled) => onTurn(memory.id, enabled)}
-      >
-        <SwitchButton className="switch">
-          <span className="switch-track" aria-hidden="true" />
-        </SwitchButton>
-      </SwitchField>
+      />
     </li>
   );
 };

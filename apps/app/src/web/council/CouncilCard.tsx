@@ -20,17 +20,16 @@ import {
 } from '@visor/shared/agents/council-lineup';
 import type { Part, SlotChange } from '@visor/shared/agents/council-lineup';
 import { MODE_LABELS, ROLE_HEADINGS } from '@visor/shared/agents/council-progress';
+import { Checkbox } from '@visor/ui/controls/Checkbox';
 import { IconButton } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { UnitNumberField } from '@visor/ui/forms/UnitNumberField';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { Bot, Check, ChevronRight, Plus, Users, X } from 'lucide-react';
+import { Bot, ChevronRight, Plus, Users, X } from 'lucide-react';
 import { useId } from 'react';
 import type { FC } from 'react';
 import {
   Button,
-  CheckboxButton,
-  CheckboxField,
   Disclosure,
   DisclosurePanel,
   Heading,
@@ -45,7 +44,6 @@ import { ChoiceChip, ModelChoiceChips } from '~/web/orchestration/LineChoices';
 import { useDismissCouncil } from './council-api';
 import { useCouncilDraft } from './useCouncilDraft';
 import '~/web/orchestration/assets/split-card.css';
-import '@visor/ui/controls/assets/checkbox.css';
 import './assets/council.css';
 
 // A definition's name is its file's, so it can't hold a slash.
@@ -342,17 +340,12 @@ export const CouncilCard: FC<CouncilCardProps> = ({ ticketKey, proposal }) => {
       <SlotSection part="workers" {...sectionProps} />
       <SlotSection part="reviewers" {...sectionProps} />
       <ApplySection {...sectionProps} />
-      <CheckboxField
+      <Checkbox
         isSelected={edit.lineup.digest}
         onChange={(digest) => update({ lineup: { ...edit.lineup, digest } })}
       >
-        <CheckboxButton className="checkbox">
-          <span className="checkbox-indicator" aria-hidden="true">
-            <Check size={14} />
-          </span>
-          Give reviewers a short digest of this conversation
-        </CheckboxButton>
-      </CheckboxField>
+        Give reviewers a short digest of this conversation
+      </Checkbox>
       {draft.problem && <ErrorNotice>{draft.problem}</ErrorNotice>}
       <div className="split-card-foot">
         <Button

@@ -25,7 +25,6 @@ export const useRemoveWithRuns = (key: string) => {
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     mutationFn: (body: { runs: boolean; seen: string[] }) => removeWithRuns(key, body),
     onSuccess: ({ stayed }) => {
       if (stayed.length) toast.warning(stayed.join(' '));

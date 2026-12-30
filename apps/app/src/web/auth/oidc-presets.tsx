@@ -1,8 +1,6 @@
-import { cssVars } from '@visor/shared/appearance/css-vars';
-import type { OidcPresetId, OidcPublicMethod } from '@visor/shared/auth/oidc';
+import type { OidcPresetId } from '@visor/shared/auth/oidc';
 import { GithubIcon, GoogleIcon } from '@visor/ui/marks/BrandIcons';
 import type { FC, ReactNode } from 'react';
-import { Button } from 'react-aria-components';
 
 type OidcPresetIconProps = {
   preset: OidcPresetId;
@@ -79,27 +77,3 @@ export const OidcPresetIcon: FC<OidcPresetIconProps> = ({ preset, size = 18 }) =
     </svg>
   );
 };
-
-type OidcButtonProps = {
-  method: OidcPublicMethod;
-  pending?: boolean;
-  disabled?: boolean;
-  onPress: () => void;
-};
-
-export const OidcButton: FC<OidcButtonProps> = ({
-  method,
-  pending = false,
-  disabled = false,
-  onPress,
-}) => (
-  <Button
-    className="button login-oidc-button"
-    style={cssVars({ '--oidc-bg': method.color, '--oidc-ink': method.ink })}
-    isDisabled={disabled || pending}
-    onPress={onPress}
-  >
-    <OidcPresetIcon preset={method.preset} size={18} />
-    {pending ? `Continuing with ${method.displayName}...` : `Sign in with ${method.displayName}`}
-  </Button>
-);

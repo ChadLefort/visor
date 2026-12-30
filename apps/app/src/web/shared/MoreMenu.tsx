@@ -1,4 +1,5 @@
-import type { ContextMenuItem } from '@visor/ui/context-menu/ContextMenu';
+import { visibleSections } from '@visor/ui/context-menu/ContextMenu';
+import type { ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
 import { Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { Ellipsis } from 'lucide-react';
@@ -7,37 +8,45 @@ import { Button, Menu, MenuItem, MenuTrigger, Separator, Text } from 'react-aria
 
 import '~/web/runs/assets/toolbar.css';
 
-type TodoRowMoreProps = { title: string; sections: ContextMenuItem[][] };
+type MoreMenuProps = {
+  label: string;
+  title: string;
+  sections: ContextMenuSections;
+  className: string;
+  onOpenChange?: (open: boolean) => void;
+};
 
-export const TodoRowMore: FC<TodoRowMoreProps> = ({ title, sections }) => (
-  <MenuTrigger>
+export const MoreMenu: FC<MoreMenuProps> = ({
+  label,
+  title,
+  sections,
+  className,
+  onOpenChange,
+}) => (
+  <MenuTrigger onOpenChange={onOpenChange}>
     <TooltipTrigger>
-      <Button className="icon-button todo-more" aria-label={`More actions for ${title}`}>
+      <Button className={className} aria-label={label}>
         <Ellipsis size={16} aria-hidden="true" />
       </Button>
       <Tooltip>More actions</Tooltip>
     </TooltipTrigger>
-    <ResponsivePopover
-      title={`${title} actions`}
-      className="run-actions-popover"
-      placement="bottom end"
-    >
-      <Menu className="run-actions-menu" aria-label={`${title} actions`}>
-        {sections.flatMap((section, index) => [
+    <ResponsivePopover title={title} className="run-actions-popover" placement="bottom end">
+      <Menu className="run-actions-menu" aria-label={title}>
+        {visibleSections(sections).flatMap((section, index) => [
           ...(index > 0
             ? [<Separator key={`before-${section.map(({ id }) => id).join()}`} />]
             : []),
-          ...section.map(({ id, label, icon: Icon, tone, isDisabled, onAction }) => (
+          ...section.map(({ id, label: text, icon: Icon, tone, isDisabled, onAction }) => (
             <MenuItem
               key={id}
               id={id}
-              textValue={label}
+              textValue={text}
               isDisabled={isDisabled}
               onAction={onAction}
               className={tone === 'danger' ? 'run-action-danger' : undefined}
             >
               {Icon && <Icon size={16} aria-hidden="true" />}
-              <Text slot="label">{label}</Text>
+              <Text slot="label">{text}</Text>
             </MenuItem>
           )),
         ])}

@@ -8,6 +8,8 @@ import {
   Label,
 } from 'react-aria-components';
 
+import { Checkbox } from './Checkbox';
+
 import './assets/checkbox.css';
 
 const meta = {
@@ -39,14 +41,7 @@ export const Indeterminate: Story = { args: { isIndeterminate: true } };
 export const Invalid: Story = {
   render: () => (
     <div className="field">
-      <CheckboxField isInvalid>
-        <CheckboxButton className="checkbox">
-          <span className="checkbox-indicator" aria-hidden="true">
-            <Check size={14} />
-          </span>
-          I have saved my changes
-        </CheckboxButton>
-      </CheckboxField>
+      <Checkbox isInvalid>I have saved my changes</Checkbox>
       <span className="field-error">Confirm before continuing.</span>
     </div>
   ),
@@ -63,14 +58,9 @@ export const Group: Story = {
         ['lint', 'Lint and formatting'],
         ['tests', 'Affected tests'],
       ].map(([value, label]) => (
-        <CheckboxField key={value} value={value}>
-          <CheckboxButton className="checkbox">
-            <span className="checkbox-indicator" aria-hidden="true">
-              <Check size={14} />
-            </span>
-            {label}
-          </CheckboxButton>
-        </CheckboxField>
+        <Checkbox key={value} value={value}>
+          {label}
+        </Checkbox>
       ))}
       <FieldError />
     </CheckboxGroup>

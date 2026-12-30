@@ -8,7 +8,8 @@ import type {
 } from '@visor/frame-shared/wire/frame';
 import { Input } from '@visor/ui/controls/controls';
 import { Segmented } from '@visor/ui/controls/Segmented';
-import { Check, ChevronDown, Plus, Search, X } from 'lucide-react';
+import { SelectMenu } from '@visor/ui/controls/SelectMenu';
+import { Check, Plus, Search, X } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
 import {
@@ -17,10 +18,8 @@ import {
   ListBox,
   ListBoxItem,
   ListBoxSection,
-  Popover,
   SearchField,
   Select,
-  SelectValue,
   useFilter,
 } from 'react-aria-components';
 
@@ -82,15 +81,9 @@ const Menu: FC<{
     value={value}
     onChange={(key) => onChange(String(key))}
   >
-    <Button className="select-trigger">
-      <SelectValue />
-      <ChevronDown size={14} aria-hidden="true" />
-    </Button>
-    <Popover className="popover">
-      <ListBox items={[{ id: '', name: any }, ...choices]}>
-        {(choice) => <ListBoxItem id={choice.id}>{choice.name}</ListBoxItem>}
-      </ListBox>
-    </Popover>
+    <SelectMenu items={[{ id: '', name: any }, ...choices]}>
+      {(choice) => <ListBoxItem id={choice.id}>{choice.name}</ListBoxItem>}
+    </SelectMenu>
   </Select>
 );
 

@@ -23,7 +23,6 @@ export const useEmptyPart = () => {
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     mutationFn: ({ part, keys }: { part: StorageRemoval; keys: string[] }) =>
       call(api.storage[':part'].remove.$post({ param: { part }, json: { keys } })),
     onSuccess: ({ view }) => client.setQueryData(STORAGE_KEY, view),

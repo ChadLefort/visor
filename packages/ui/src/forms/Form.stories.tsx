@@ -1,21 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Check } from 'lucide-react';
 import { useState } from 'react';
-import {
-  Button,
-  CheckboxButton,
-  CheckboxField,
-  FieldError,
-  Form,
-  Label,
-  TextField,
-} from 'react-aria-components';
+import { Button, FieldError, Form, Label, TextField } from 'react-aria-components';
 import { expect, userEvent, within } from 'storybook/test';
 
+import { Checkbox } from '../controls/Checkbox';
 import { Input } from '../controls/controls';
 import { ErrorNotice } from '../feedback/ErrorNotice';
 import { PasswordField } from './PasswordField';
-import '../controls/assets/checkbox.css';
 
 type AccountFields = {
   name: string;
@@ -106,19 +97,14 @@ const AccountForm = () => {
         errorMessage={errors.password}
       />
       <div className="field">
-        <CheckboxField
+        <Checkbox
           name="confirmed"
           isSelected={values.confirmed}
           onChange={(next) => update('confirmed', next)}
           isInvalid={Boolean(errors.confirmed)}
         >
-          <CheckboxButton className="checkbox">
-            <span className="checkbox-indicator" aria-hidden="true">
-              <Check size={14} />
-            </span>
-            I saved the recovery key
-          </CheckboxButton>
-        </CheckboxField>
+          I saved the recovery key
+        </Checkbox>
         {errors.confirmed && <span className="field-error">{errors.confirmed}</span>}
       </div>
       <div>

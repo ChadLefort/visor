@@ -23,7 +23,7 @@ import { InstanceUnanswered } from '~/web/instances/InstanceUnanswered';
 import { useOpenOnInstance } from '~/web/instances/useOpenOnInstance';
 import type { LayoutFold } from '~/web/preferences/layout';
 import { useSectionFold } from '~/web/preferences/useSectionFold';
-import { SectionToggle } from '~/web/shared/SectionToggle';
+import { SectionHeading } from '~/web/shared/SectionToggle';
 import type { NeedsShape } from '~/web/shell/sidebar-shape';
 import { SkeletonMore, SkeletonRows } from '~/web/shell/SidebarListSkeleton';
 
@@ -108,7 +108,8 @@ const Group: FC<GroupProps> = ({
   onNavigate,
   pending,
 }) => {
-  const { collapsed, listId, onToggle } = useSectionFold(fold);
+  const section = useSectionFold(fold);
+  const { collapsed, listId } = section;
   const projectOf = useProjectOf();
   const [more, setMore] = useState(false);
   const total = rows.length;
@@ -119,15 +120,7 @@ const Group: FC<GroupProps> = ({
 
   return (
     <>
-      <div className="ticket-heading" data-list-heading>
-        <SectionToggle
-          label={title}
-          count={total}
-          collapsed={collapsed}
-          controls={listId}
-          onToggle={onToggle}
-        />
-      </div>
+      <SectionHeading label={title} count={total} {...section} />
       <ConversationList
         id={listId}
         className="ticket-list priority-list"

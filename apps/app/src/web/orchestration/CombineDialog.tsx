@@ -1,16 +1,16 @@
 import { defaultStopsAfter } from '@visor/shared/workflow/orchestration';
 import type { Run } from '@visor/shared/workflow/orchestration';
 import { enabledStages } from '@visor/shared/workflow/workflow-config';
+import { Checkbox } from '@visor/ui/controls/Checkbox';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
-import { Check, Flag } from 'lucide-react';
+import { Flag } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import { CheckboxButton, CheckboxField, CheckboxGroup, Label } from 'react-aria-components';
+import { CheckboxGroup, Label } from 'react-aria-components';
 
 import { ChoiceChip } from './LineChoices';
 import { useRunWorkflows } from './run-workflows';
 import { useCombineRuns } from './split-api';
-import '@visor/ui/controls/assets/checkbox.css';
 
 type CombineDialogProps = {
   orchestrator: string;
@@ -81,16 +81,11 @@ export const CombineDialog: FC<CombineDialogProps> = ({ orchestrator, runs, onCl
       >
         <Label className="run-dialog-label">Branches to stack, in this order</Label>
         {runs?.map((run) => (
-          <CheckboxField key={run.key} value={run.key}>
-            <CheckboxButton className="checkbox">
-              <span className="checkbox-indicator" aria-hidden="true">
-                <Check size={14} />
-              </span>
-              <span>
-                {run.title} <span className="mono">{run.branch}</span>
-              </span>
-            </CheckboxButton>
-          </CheckboxField>
+          <Checkbox key={run.key} value={run.key}>
+            <span>
+              {run.title} <span className="mono">{run.branch}</span>
+            </span>
+          </Checkbox>
         ))}
       </CheckboxGroup>
       <StopChoice project={runs?.[0]?.project} value={stopsAfter} onChange={setStopsAfter} />

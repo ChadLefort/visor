@@ -459,7 +459,6 @@ const useChatComposer = (terminalId: string, onSent: () => void) => {
 
   // oxlint-disable-next-line react-doctor/query-mutation-missing-invalidation -- The terminal's chat and harness streams push what typing changes.
   const send = useMutation({
-    retry: false,
     mutationFn: (text: string) => sendTerminalMessage(terminalId, text),
     onSuccess: onSent,
     onError: (_error, sent) => {
@@ -597,7 +596,6 @@ const useTerminalChatActions = (
 
   // oxlint-disable-next-line react-doctor/query-mutation-missing-invalidation -- The terminal's chat and harness streams push what typing changes.
   const switchModel = useMutation({
-    retry: false,
     mutationFn: (command: string) => sendTerminalPrompt(terminalId, command),
     onError: (error) => {
       setPendingModel(undefined);

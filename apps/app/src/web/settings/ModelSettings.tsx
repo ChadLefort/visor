@@ -5,16 +5,14 @@ import { MAX_MODEL_ID_LENGTH, MAX_PROVIDER_LENGTH } from '@visor/shared/models/m
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
 import { errorText } from '@visor/ui/api';
 import { Input } from '@visor/ui/controls/controls';
+import { SelectMenu } from '@visor/ui/controls/SelectMenu';
 import { Bone } from '@visor/ui/feedback/Skeleton';
-import { ChevronDown } from 'lucide-react';
 import type { FC } from 'react';
 import {
   Button,
   FieldError,
   Label,
-  ListBox,
   ListBoxItem,
-  Popover,
   Select,
   SelectValue,
   Text,
@@ -134,25 +132,19 @@ export const ThinkingSelect: FC<ThinkingSelectProps> = ({
       isDisabled={disabled}
     >
       <Label>Thinking</Label>
-      <Button className="select-trigger">
-        {pending ? <Bone width="50%" /> : <SelectValue />}
-        <ChevronDown size={16} aria-hidden="true" />
-      </Button>
-      <Popover className="popover">
-        <ListBox>
-          <ListBoxItem id="pi">Use default thinking</ListBoxItem>
-          {levels.map((level) => (
-            <ListBoxItem key={level} id={level}>
-              {level}
-            </ListBoxItem>
-          ))}
-          {unlistedThinking && (
-            <ListBoxItem id={value.thinkingLevel} isDisabled>
-              {value.thinkingLevel} {levels.length ? '(not supported)' : '(saved)'}
-            </ListBoxItem>
-          )}
-        </ListBox>
-      </Popover>
+      <SelectMenu shown={pending ? <Bone width="50%" /> : <SelectValue />}>
+        <ListBoxItem id="pi">Use default thinking</ListBoxItem>
+        {levels.map((level) => (
+          <ListBoxItem key={level} id={level}>
+            {level}
+          </ListBoxItem>
+        ))}
+        {unlistedThinking && (
+          <ListBoxItem id={value.thinkingLevel} isDisabled>
+            {value.thinkingLevel} {levels.length ? '(not supported)' : '(saved)'}
+          </ListBoxItem>
+        )}
+      </SelectMenu>
       <Text slot="description">
         {pending && <Bone width="60%" />}
         {!pending &&

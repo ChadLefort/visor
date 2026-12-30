@@ -78,7 +78,6 @@ export const useStartAgain = (key: string) => {
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     mutationFn: () => call(conversation['start-again'].$post(keyed(key))),
     onError: (error) => toast.error(VM_WORDS.startFailed, { error }),
     onSettled: () => client.invalidateQueries({ queryKey: VMS_KEY }),

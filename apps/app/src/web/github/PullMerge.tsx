@@ -12,8 +12,9 @@ import {
   mergeReadiness,
 } from '@visor/shared/github/pull-merge';
 import { call } from '@visor/ui/api';
+import { SelectMenu } from '@visor/ui/controls/SelectMenu';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
-import { ChevronDown, TriangleAlert } from 'lucide-react';
+import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
 import {
@@ -21,11 +22,8 @@ import {
   CheckboxButton,
   CheckboxField,
   Label,
-  ListBox,
   ListBoxItem,
-  Popover,
   Select,
-  SelectValue,
 } from 'react-aria-components';
 
 import { github, invalidatePull, pullHistoryOptions, pullParam } from './queries';
@@ -94,19 +92,13 @@ const MergeMethod: FC<MergeMethodProps> = ({ methods, value, onChange }) => {
       }}
     >
       <Label>Merge method</Label>
-      <Button className="select-trigger">
-        <SelectValue />
-        <ChevronDown size={16} aria-hidden="true" />
-      </Button>
-      <Popover className="popover">
-        <ListBox>
-          {methods.map((item) => (
-            <ListBoxItem key={item} id={item}>
-              {LABELS[item]}
-            </ListBoxItem>
-          ))}
-        </ListBox>
-      </Popover>
+      <SelectMenu>
+        {methods.map((item) => (
+          <ListBoxItem key={item} id={item}>
+            {LABELS[item]}
+          </ListBoxItem>
+        ))}
+      </SelectMenu>
     </Select>
   );
 };

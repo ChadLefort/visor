@@ -9,7 +9,6 @@ const useRunShell = (key: string, onRan: (command: string) => void) => {
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     mutationFn: (json: ShellCommandInput) =>
       call(conversation.shell.$post({ ...keyed(key), json })),
     onSuccess: (_answer, { command }) => onRan(command),
@@ -21,7 +20,6 @@ export const useStopShell = (key: string) => {
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     mutationFn: (requestId: string) =>
       call(conversation.shell.stop.$post({ ...keyed(key), json: { requestId } })),
     onSettled: () => void refreshDashboard(client, { conversation: key, streamed: true }),

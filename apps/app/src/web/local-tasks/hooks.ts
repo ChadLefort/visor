@@ -19,7 +19,6 @@ export const useDeleteLocalTask = (id: string, onDeleted?: (id: string) => void)
 
   return useMutation({
     mutationKey: localTaskWriteKey(id),
-    retry: false,
     mutationFn: (input: DeleteLocalTaskInput) => deleteLocalTask(id, input),
     onSuccess: () => {
       client.removeQueries({ queryKey: snapshotKey(id) });

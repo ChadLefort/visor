@@ -3,22 +3,14 @@ import type { DictationModelId } from '@visor/shared/speech/dictation';
 import { SPEECH_WORDS } from '@visor/shared/speech/speech';
 import type { SpeechStatus, VoiceId, VoiceInfo } from '@visor/shared/speech/speech';
 import { errorText } from '@visor/ui/api';
+import { SelectMenu } from '@visor/ui/controls/SelectMenu';
+import { Switch } from '@visor/ui/controls/Switch';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { Bone, skeleton } from '@visor/ui/feedback/Skeleton';
-import { AudioLines, ChevronDown } from 'lucide-react';
+import { AudioLines } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import {
-  Button,
-  Label,
-  ListBox,
-  ListBoxItem,
-  Popover,
-  Select,
-  SelectValue,
-  SwitchButton,
-  SwitchField,
-} from 'react-aria-components';
+import { Button, Label, ListBoxItem, Select } from 'react-aria-components';
 
 import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 import { useRememberedHeights, useRememberHeights } from '~/web/shared/remembered-heights';
@@ -68,19 +60,13 @@ const VoicePicker: FC<VoicePickerProps> = ({ voices, value, onChange, disabled }
     isDisabled={disabled}
   >
     <Label>{SPEECH_WORDS.voice}</Label>
-    <Button className="select-trigger">
-      <SelectValue />
-      <ChevronDown size={16} aria-hidden="true" />
-    </Button>
-    <Popover className="popover">
-      <ListBox>
-        {voices.map((voice) => (
-          <ListBoxItem key={voice.id} id={voice.id}>
-            {voice.name}
-          </ListBoxItem>
-        ))}
-      </ListBox>
-    </Popover>
+    <SelectMenu>
+      {voices.map((voice) => (
+        <ListBoxItem key={voice.id} id={voice.id}>
+          {voice.name}
+        </ListBoxItem>
+      ))}
+    </SelectMenu>
   </Select>
 );
 
@@ -154,19 +140,13 @@ const DictationCard: FC<{ status: SpeechStatus }> = ({ status }) => {
           isDisabled={unavailable}
         >
           <Label>{SPEECH_WORDS.dictation}</Label>
-          <Button className="select-trigger">
-            <SelectValue />
-            <ChevronDown size={16} aria-hidden="true" />
-          </Button>
-          <Popover className="popover">
-            <ListBox>
-              {DICTATION.models.map((option) => (
-                <ListBoxItem key={option.id} id={option.id} textValue={option.name}>
-                  {option.name} · {option.sizeLabel}
-                </ListBoxItem>
-              ))}
-            </ListBox>
-          </Popover>
+          <SelectMenu>
+            {DICTATION.models.map((option) => (
+              <ListBoxItem key={option.id} id={option.id} textValue={option.name}>
+                {option.name} · {option.sizeLabel}
+              </ListBoxItem>
+            ))}
+          </SelectMenu>
         </Select>
         <span>{model.detail}</span>
         <span className="voice-download">{SPEECH_WORDS.models[modelState(status, model.id)]}</span>
@@ -201,18 +181,16 @@ const ListenSetting: FC<{ status: SpeechStatus }> = ({ status }) => {
 
   return (
     <div className="bot-card voice-option">
-      <SwitchField
+      <Switch
         isSelected={save.isPending ? save.variables : saved}
         onChange={(enabled) =>
           mutateWithRetry(save.mutate, enabled, `Couldn't turn ${enabled ? 'on' : 'off'} Listen`)
         }
         isDisabled={!status.speaking}
+        className="voice-fast"
       >
-        <SwitchButton className="switch voice-fast">
-          <ListenLabel />
-          <span className="switch-track" aria-hidden="true" />
-        </SwitchButton>
-      </SwitchField>
+        <ListenLabel />
+      </Switch>
     </div>
   );
 };

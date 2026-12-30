@@ -25,7 +25,6 @@ const usePairingChange = <Input>(send: (input: Input) => Promise<PairingView>) =
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     mutationFn: send,
     onSuccess: (view: PairingView) => {
       client.setQueryData(PAIRING_KEY, view);

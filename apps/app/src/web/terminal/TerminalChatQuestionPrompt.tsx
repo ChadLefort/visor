@@ -24,7 +24,6 @@ export const TerminalChatQuestionPrompt: FC<TerminalChatQuestionPromptProps> = (
 }) => {
   // oxlint-disable-next-line react-doctor/query-mutation-missing-invalidation -- The terminal's chat and harness streams push what typing changes.
   const submit = useMutation({
-    retry: false,
     mutationFn: (steps: TerminalChatKeyStep[]) => sendTerminalKeySteps(terminalId, steps),
     onSuccess: onSent,
   });

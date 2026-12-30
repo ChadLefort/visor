@@ -8,7 +8,7 @@ type SectionToggleProps = {
   label: string;
   count?: number;
   collapsed: boolean;
-  controls: string;
+  listId: string;
   onToggle: () => void;
 };
 
@@ -16,19 +16,25 @@ export const SectionToggle: FC<SectionToggleProps> = ({
   label,
   count,
   collapsed,
-  controls,
+  listId,
   onToggle,
 }) => (
   <Button
     className="nav-heading ticket-heading-toggle"
     data-list-toggle
     aria-expanded={!collapsed}
-    aria-controls={controls}
-    onPress={() => toggleSection(() => document.getElementById(controls), !collapsed, onToggle)}
+    aria-controls={listId}
+    onPress={() => toggleSection(() => document.getElementById(listId), !collapsed, onToggle)}
     {...{ [VIM.section]: true }}
   >
     <ChevronRight size={14} className="ticket-heading-chevron" aria-hidden="true" />
     {label}
     {count !== undefined && <span className="subtle-count">{count}</span>}
   </Button>
+);
+
+export const SectionHeading: FC<SectionToggleProps> = (props) => (
+  <div className="ticket-heading" data-list-heading>
+    <SectionToggle {...props} />
+  </div>
 );
