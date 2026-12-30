@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { applyCompletionView, withCompletionView } from '@visor/shared/home/completion-views';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { emptyDashboard } from '@visor/shared/home/dashboard.fixture';
 import { LinkedItemSchema } from '@visor/shared/link/link';
 import type { LinkedNow } from '@visor/shared/link/link';
 import { priorityItems } from '@visor/shared/needs-you/priority';
@@ -69,14 +70,10 @@ test('a chat another instance asked for is never unread here, so it stays out of
 test('an old acknowledgment cannot clear a newer cached answer or another conversation', () => {
   const unseen = { ...ticket, unseenCompletion: true as const };
 
-  const dashboard: Dashboard = {
+  const dashboard: Dashboard = emptyDashboard({
     tickets: [unseen],
     chats: [{ ...unseen, key: 'chat-2', conversationId: 'different-owner' }],
-    jira: { enabled: false, baseline: false },
-    archivedCount: 0,
-    doneTodos: 0,
-    capabilities: { chrome: false },
-  };
+  });
 
   expect(
     applyCompletionView(dashboard, { key: ticket.key, completion: 'answer-1', viewed: true })

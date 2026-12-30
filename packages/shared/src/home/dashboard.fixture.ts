@@ -29,6 +29,16 @@ export const generalTicket: Ticket = {
   updatedAt: task.updatedAt,
 };
 
+export const emptyDashboard = (overrides: Partial<Dashboard> = {}): Dashboard => ({
+  tickets: [],
+  chats: [],
+  jira: { enabled: false, baseline: false },
+  archivedCount: 0,
+  doneTodos: 0,
+  capabilities: { chrome: false },
+  ...overrides,
+});
+
 export const dashboard: Dashboard = {
   tickets: [],
   localTasks: [task],

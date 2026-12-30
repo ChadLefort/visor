@@ -1,12 +1,13 @@
 import { describe, expect, test } from 'bun:test';
 
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { emptyDashboard } from '@visor/shared/home/dashboard.fixture';
 import type { NeedDismissalInput } from '@visor/shared/needs-you/needs-you-dismissals';
 
 import { createFrameActions } from './actions';
 import type { FrameOperations } from './actions';
 import { frameNeeds } from './today';
-import { CLOCK, dashboard, NOW, ticket, todo } from './today.fixture';
+import { CLOCK, NOW, ticket, todo } from './today.fixture';
 
 const recording = () => {
   const calls: unknown[][] = [];
@@ -74,7 +75,10 @@ const DUE = todo({ dueAt: '2026-11-11T11:00:00Z' });
 
 describe('frame actions', () => {
   test('approves the waiting stage and snoozes for an hour', async () => {
-    const f = fixture(dashboard({ tickets: [ticket({ status: 'approval', stage: 'publish' })] }));
+    const f = fixture(
+      emptyDashboard({ tickets: [ticket({ status: 'approval', stage: 'publish' })] }),
+    );
+
     const [need] = f.needs();
 
     await f.actions.need(need?.id ?? '', 'approve');
@@ -88,7 +92,7 @@ describe('frame actions', () => {
 
   test('sends the offered answer, only while it is still offered', async () => {
     const asking = ticket({ kind: 'chat', key: 'chat-1', status: 'waiting', question: 'Ship?' });
-    const f = fixture(dashboard({ chats: [asking] }), ['Ship it', 'Wait']);
+    const f = fixture(emptyDashboard({ chats: [asking] }), ['Ship it', 'Wait']);
     const [need] = f.needs();
 
     await f.actions.need(need?.id ?? '', 'reply:1');
@@ -102,7 +106,7 @@ describe('frame actions', () => {
 
   test('completes a due todo at its revision, and dismisses it until tomorrow', async () => {
     const asking = ticket({ kind: 'chat', key: 'chat-1', status: 'waiting', question: 'Ship?' });
-    const f = fixture(dashboard({ todos: [DUE], chats: [asking] }), ['Ship it']);
+    const f = fixture(emptyDashboard({ todos: [DUE], chats: [asking] }), ['Ship it']);
     const [need] = f.needs();
 
     await f.actions.need(need?.id ?? '', 'done');
@@ -116,24 +120,26 @@ describe('frame actions', () => {
   });
 
   test('refuses an action the need did not offer, and a need that changed', async () => {
-    const f = fixture(dashboard({ tickets: [ticket({ status: 'blocked' })] }));
+    const f = fixture(emptyDashboard({ tickets: [ticket({ status: 'blocked' })] }));
     const [need] = f.needs();
 
     await expect(f.actions.need(need?.id ?? '', 'approve')).rejects.toThrow('does not offer');
     await expect(f.actions.need('agent:gone', 'snooze')).rejects.toThrow('changed');
 
-    f.change(dashboard({ tickets: [ticket({ status: 'approval' })] }));
+    f.change(emptyDashboard({ tickets: [ticket({ status: 'approval' })] }));
     await expect(f.actions.need(need?.id ?? '', 'snooze')).rejects.toThrow('changed');
     expect(f.calls).toEqual([]);
   });
 
   test('checks a todo off and back on, once', async () => {
-    const f = fixture(dashboard({ todos: [DUE] }));
+    const f = fixture(emptyDashboard({ todos: [DUE] }));
 
     await f.actions.todo(DUE.id, true);
     expect(f.calls).toEqual([['complete', DUE.id, 3]]);
 
-    f.change(dashboard({ todos: [{ ...DUE, revision: 4, completedAt: '2026-11-11T12:00:00Z' }] }));
+    f.change(
+      emptyDashboard({ todos: [{ ...DUE, revision: 4, completedAt: '2026-11-11T12:00:00Z' }] }),
+    );
     await f.actions.todo(DUE.id, true);
     await f.actions.todo(DUE.id, false);
     expect(f.calls).toEqual([

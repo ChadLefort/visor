@@ -3,6 +3,7 @@ import { expect, it } from 'bun:test';
 import { needsOwner } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { emptyDashboard } from '@visor/shared/home/dashboard.fixture';
 import { priorityItems } from '@visor/shared/needs-you/priority';
 
 import { sidebarItems } from './filters';
@@ -87,8 +88,7 @@ it('keeps chats that need you, run, wait snoozed or are pinned out of the lists 
     repository: '/projects/chamber',
   });
 
-  const dashboard: Dashboard = {
-    tickets: [],
+  const dashboard: Dashboard = emptyDashboard({
     chats: [
       chat('chat-running', 'running', '2026-11-12T09:00:00.000Z'),
       chat('chat-blocked', 'blocked', '2026-11-12T09:01:00.000Z'),
@@ -98,11 +98,7 @@ it('keeps chats that need you, run, wait snoozed or are pinned out of the lists 
       item.key === 'chat-snoozed' ? { ...item, snoozedUntil: '2099-01-01T00:00:00.000Z' } : item,
     ),
     pins: [{ kind: 'item', key: 'chat-pinned' }],
-    jira: { enabled: false, baseline: false },
-    archivedCount: 0,
-    doneTodos: 0,
-    capabilities: { chrome: false },
-  };
+  });
 
   const work = sidebarItems(dashboard, 'work');
 
@@ -143,8 +139,7 @@ it('keeps a reply that reached the owner on Home Assistant or Discord out of Nee
   ] as const) {
     const there = { ...state, repliedThere: true } as const;
 
-    const dashboard = {
-      tickets: [],
+    const dashboard = emptyDashboard({
       chats: [
         { ...chat, ...state },
         { ...chat, ...there, key: 'chat-voice', origin: 'voice' },
@@ -152,11 +147,7 @@ it('keeps a reply that reached the owner on Home Assistant or Discord out of Nee
         { ...chat, ...state, key: 'chat-discord-missed', origin: 'discord' },
         { ...chat, ...there, key: 'chat-cron', origin: 'cron' },
       ],
-      jira: { enabled: false, baseline: false },
-      archivedCount: 0,
-      doneTodos: 0,
-      capabilities: { chrome: false },
-    } satisfies Dashboard;
+    });
 
     const { priority, excluded } = sidebarItems(dashboard);
     const waiting = ['chat-mine', 'chat-discord-missed', 'chat-cron'];
@@ -165,7 +156,7 @@ it('keeps a reply that reached the owner on Home Assistant or Discord out of Nee
     expect(priority.working).toEqual([]);
 
     for (const key of ['chat-voice', 'chat-discord']) {
-      const row = dashboard.chats.find((item) => item.key === key);
+      const row = dashboard.chats?.find((item) => item.key === key);
 
       expect(row && needsOwner(row)).toBe(false);
       expect(excluded.has(key)).toBe(false);

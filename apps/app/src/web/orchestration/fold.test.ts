@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import { filterOptions, WORK_FILTERS } from '@visor/shared/chats/chat-filters';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
-import { withSections } from '@visor/shared/home/dashboard.fixture';
+import { emptyDashboard, withSections } from '@visor/shared/home/dashboard.fixture';
 
 import { visibleConversations } from '~/web/chats/search/global-chat-search';
 import { sidebarItems } from '~/web/tickets/filters';
@@ -27,14 +27,7 @@ const chat = (key: string, change: Partial<Ticket> = {}): Ticket => ({
   ...change,
 });
 
-const dashboard = (chats: Ticket[]): Dashboard => ({
-  tickets: [],
-  chats,
-  jira: { enabled: false, baseline: false },
-  archivedCount: 0,
-  doneTodos: 0,
-  capabilities: { chrome: false },
-});
+const dashboard = (chats: Ticket[]): Dashboard => emptyDashboard({ chats });
 
 const runOf = { key: 'loader', summary: 'Rework the loader' };
 

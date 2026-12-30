@@ -2,6 +2,7 @@ import { expect, it } from 'bun:test';
 
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { emptyDashboard } from '@visor/shared/home/dashboard.fixture';
 import type { ModelFallback } from '@visor/shared/models/model-availability';
 
 import { createNoticeWatch } from './notices';
@@ -31,14 +32,11 @@ const chat = (key: string, status: Ticket['status']): Ticket => ({
   status,
 });
 
-const dashboard = (tickets: Ticket[], chats: Ticket[] = []): Dashboard => ({
-  tickets,
-  chats,
-  jira: { enabled: false, baseline: false },
-  archivedCount: 0,
-  doneTodos: 0,
-  capabilities: { chrome: false },
-});
+const dashboard = (tickets: Ticket[], chats: Ticket[] = []): Dashboard =>
+  emptyDashboard({
+    tickets,
+    chats,
+  });
 
 it('starts from a baseline, then notifies once for each new need and finished chat', () => {
   const watch = createNoticeWatch();

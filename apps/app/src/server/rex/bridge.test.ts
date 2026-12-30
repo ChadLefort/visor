@@ -1,9 +1,37 @@
 import { expect, test } from 'bun:test';
 
+import type { RexStatus } from '@visor/shared/rex/rex';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createRexBridge } from './bridge';
+import type { RexBridge } from './bridge';
 import { rexFixture } from './bridge.fixture';
+
+type Rex = Awaited<ReturnType<typeof rexFixture>>;
+
+const watching = async (rex: Rex) => {
+  const statuses: [string, RexStatus][] = [];
+  const sessions: string[] = [];
+
+  const stop = createRexBridge(rex.socket).watch({
+    status: (block, status) => statuses.push([block, status]),
+    sessions: (session) => sessions.push(session),
+    ended: () => {},
+  });
+
+  await eventually(() => rex.called('session.attach_all').length === 1);
+
+  return { statuses, sessions, [Symbol.dispose]: stop };
+};
+
+const following = async (rex: Rex, bridge: RexBridge) => {
+  const { promise: started, resolve } = Promise.withResolvers<void>();
+  const stop = bridge.follow(rex.session, rex.block, { part: () => resolve(), ended: () => {} });
+
+  await started;
+
+  return stop;
+};
 
 test("lists each session's tabs with Rex's splits and their panes, leaving out other blocks", async () => {
   await using rex = await rexFixture();
@@ -128,11 +156,8 @@ test('says Rex is unavailable when nothing listens', async () => {
 test('takes the terminal back with each size the phone asks for, at its latest', async () => {
   await using rex = await rexFixture();
   const bridge = createRexBridge(rex.socket);
-  const { promise: started, resolve } = Promise.withResolvers<void>();
+  const stop = await following(rex, bridge);
 
-  const stop = bridge.follow(rex.session, rex.block, { part: () => resolve(), ended: () => {} });
-
-  await started;
   bridge.fit(rex.session, rex.block, { cols: 44, rows: 30 });
   bridge.fit(rex.session, rex.block, { cols: 44, rows: 18 });
 
@@ -154,11 +179,8 @@ test("holds the pane tall while a chat view is open, then gives it the phone's l
   const sizes = () => rex.called('com.superlogical.terminal.resize').map(({ args }) => args);
   const tall = { columns: 120, rows: 400 };
   const closeFirst = bridge.openChat(rex.session, rex.block);
-  const { promise: started, resolve } = Promise.withResolvers<void>();
+  const stop = await following(rex, bridge);
 
-  const stop = bridge.follow(rex.session, rex.block, { part: () => resolve(), ended: () => {} });
-
-  await started;
   await eventually(() => sizes().length === 1);
   expect(sizes()).toEqual([tall]);
 
@@ -236,14 +258,8 @@ test("says what a blocked program waits for, from the first blocked record, in t
 
 test("says when a pane's program changes its status, and only when its status changes", async () => {
   await using rex = await rexFixture();
-  const changes: [string, string][] = [];
-
-  const stop = createRexBridge(rex.socket).watch({
-    status: (block, status) => changes.push([block, status]),
-    ended: () => {},
-  });
-
-  await eventually(() => rex.called('session.attach_all').length === 1);
+  using watch = await watching(rex);
+  const { statuses: changes } = watch;
 
   rex.report(rex.beside, [{ state: 'working' }]);
   await eventually(() => changes.length === 1);
@@ -256,21 +272,12 @@ test("says when a pane's program changes its status, and only when its status ch
     [rex.beside, 'working'],
     [rex.beside, 'done'],
   ]);
-
-  stop();
 });
 
 test("says when Rex's sessions change: a new program, a newer revision, or a new session", async () => {
   await using rex = await rexFixture();
-  const changed: string[] = [];
-
-  const stop = createRexBridge(rex.socket).watch({
-    status: () => {},
-    sessions: (session) => changed.push(session),
-    ended: () => {},
-  });
-
-  await eventually(() => rex.called('session.attach_all').length === 1);
+  using watch = await watching(rex);
+  const { sessions: changed } = watch;
 
   rex.runs(rex.block, { argv0: 'claude' });
   rex.runs(rex.block, { argv0: 'claude' });
@@ -281,40 +288,24 @@ test("says when Rex's sessions change: a new program, a newer revision, or a new
   await eventually(() => changed.includes(rex.newSession));
 
   expect(changed).toEqual([rex.session, rex.session, rex.newSession]);
-
-  stop();
 });
 
 test("says when a session moves in Rex's order", async () => {
   await using rex = await rexFixture({ twoSessions: true });
   const bridge = createRexBridge(rex.socket);
-  const changed: string[] = [];
+  using watch = await watching(rex);
+  const { sessions: changed } = watch;
 
-  const stop = bridge.watch({
-    status: () => {},
-    sessions: (session) => changed.push(session),
-    ended: () => {},
-  });
-
-  await eventually(() => rex.called('session.attach_all').length === 1);
   await bridge.act(rex.newSession, { action: 'move-session', before: rex.session });
   await eventually(() => changed.length === 1);
 
   expect(changed).toEqual([rex.newSession]);
-
-  stop();
 });
 
 test('says a pane that closes while its program works has gone idle', async () => {
   await using rex = await rexFixture();
-  const changes: [string, string][] = [];
-
-  const stop = createRexBridge(rex.socket).watch({
-    status: (block, status) => changes.push([block, status]),
-    ended: () => {},
-  });
-
-  await eventually(() => rex.called('session.attach_all').length === 1);
+  using watch = await watching(rex);
+  const { statuses: changes } = watch;
 
   rex.report(rex.beside, [{ state: 'working' }]);
   await eventually(() => changes.length === 1);
@@ -325,20 +316,12 @@ test('says a pane that closes while its program works has gone idle', async () =
     [rex.beside, 'working'],
     [rex.beside, 'idle'],
   ]);
-
-  stop();
 });
 
 test('keeps the newest status last when an older read is still answering', async () => {
   await using rex = await rexFixture();
-  const changes: string[] = [];
-
-  const stop = createRexBridge(rex.socket).watch({
-    status: (_, status) => changes.push(status),
-    ended: () => {},
-  });
-
-  await eventually(() => rex.called('session.attach_all').length === 1);
+  using watch = await watching(rex);
+  const { statuses: changes } = watch;
 
   rex.lagStatusBy(80);
   rex.report(rex.tab, [{ state: 'working' }]);
@@ -348,9 +331,7 @@ test('keeps the newest status last when an older read is still answering', async
   rex.report(rex.tab, [{ state: 'done' }]);
 
   await eventually(() => changes.length === 2);
-  expect(changes).toEqual(['working', 'done']);
-
-  stop();
+  expect(changes.map(([, status]) => status)).toEqual(['working', 'done']);
 });
 
 test("lets go of Rex when the watch stops before Rex's connection opens", async () => {
@@ -383,12 +364,9 @@ test("reads a tall pane's whole screen, though its styled rows run past a card's
   });
 
   const bridge = createRexBridge(rex.socket);
-  const { promise: started, resolve } = Promise.withResolvers<void>();
   const closeChat = bridge.openChat(rex.session, rex.block);
+  const stop = await following(rex, bridge);
 
-  const stop = bridge.follow(rex.session, rex.block, { part: () => resolve(), ended: () => {} });
-
-  await started;
   await eventually(() => rex.called('com.superlogical.terminal.resize').length === 1);
 
   const screen = await bridge.screen(rex.session, rex.block);

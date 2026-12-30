@@ -6,6 +6,7 @@ import { applyCompletionView } from './completion-views';
 import fixtures from './completion-views.fixtures.json';
 import { conversationsOf } from './dashboard';
 import type { Dashboard } from './dashboard';
+import { emptyDashboard } from './dashboard.fixture';
 
 type Conversation = (typeof fixtures.conversations)[number];
 
@@ -30,14 +31,10 @@ const conversation = ({ key, kind, status, completion, question, runsWaiting }: 
     ...(runsWaiting ? { runsWaiting } : {}),
   }) as Ticket;
 
-const dashboard: Dashboard = {
+const dashboard: Dashboard = emptyDashboard({
   tickets: fixtures.conversations.filter(({ kind }) => kind !== 'chat').map(conversation),
   chats: fixtures.conversations.filter(({ kind }) => kind === 'chat').map(conversation),
-  jira: { enabled: false, baseline: false },
-  archivedCount: 0,
-  doneTodos: 0,
-  capabilities: { chrome: false },
-};
+});
 
 test.each(fixtures.cases)('$name', ({ view, waiting, unseen }) => {
   const viewed = applyCompletionView(dashboard, view);

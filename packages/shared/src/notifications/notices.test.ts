@@ -5,16 +5,11 @@ import * as z from 'zod/mini';
 import { TicketSchema, TicketStatusSchema } from '../chats/ticket';
 import type { Ticket } from '../chats/ticket';
 import type { Dashboard } from '../home/dashboard';
+import { emptyDashboard } from '../home/dashboard.fixture';
 import { isNoticePath, newNotices, notificationUrl, taskNotices, ticketNoticeId } from './notices';
 import cases from './notices.fixtures.json';
 
-const dashboard = (...tickets: Ticket[]): Dashboard => ({
-  tickets,
-  archivedCount: 0,
-  doneTodos: 0,
-  jira: { enabled: false, baseline: false },
-  capabilities: { chrome: false },
-});
+const dashboard = (...tickets: Ticket[]): Dashboard => emptyDashboard({ tickets });
 
 const coding: Ticket = {
   key: 'PROJ-1',

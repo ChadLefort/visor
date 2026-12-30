@@ -2,6 +2,7 @@ import { afterEach, expect, it, setSystemTime } from 'bun:test';
 
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { emptyDashboard } from '@visor/shared/home/dashboard.fixture';
 import type { LinkedNow } from '@visor/shared/link/link';
 import type { Needs } from '@visor/shared/needs-you/needs-you-rows';
 import { ApnsRelayRequestSchema } from '@visor/shared/notifications/push';
@@ -87,7 +88,8 @@ const UNLINKED: Link = {
   self: () => undefined,
 };
 
-type Read = 'commits' | 'agentPanes' | 'needs' | 'externalCalendars';
+type Read =
+  'row' | 'quietChats' | 'instances' | 'commits' | 'agentPanes' | 'needs' | 'externalCalendars';
 
 type FakeOptions = Omit<PushOptions, Read | 'link'> &
   Partial<Pick<PushOptions, Read>> & { link?: Partial<Link> };
@@ -97,6 +99,9 @@ const fakePush = ({ link, ...options }: FakeOptions) => {
 
   const push = fakeInterval(
     createPushService({
+      row: createMemorySecretRows()('push'),
+      quietChats: async () => new Set(),
+      instances: async () => [],
       commits: () => commits++,
       agentPanes: () => undefined,
       needs: async () => ({ rows: [], loading: true }),
@@ -134,19 +139,10 @@ const setup = (
   const posted: { url: string; headers: Headers; body: string }[] = [];
   let status = 201;
   let desk = AWAY;
-  let current: Dashboard = {
-    tickets: [],
-    chats: [chat('running')],
-    jira: { enabled: false, baseline: false },
-    archivedCount: 0,
-    doneTodos: 0,
-    capabilities: { chrome: false },
-  };
+  let current: Dashboard = emptyDashboard({ chats: [chat('running')] });
 
   const push = fakePush({
-    row: createMemorySecretRows()('push'),
     dashboard: async () => current,
-    quietChats: async () => new Set(),
     instances: async () => instances,
     ...(link ? { link } : {}),
     desk: async () => desk,
@@ -350,22 +346,12 @@ it('stops polling when closed while still starting, and says why a start failed'
   let polls = 0;
 
   const push = fakePush({
-    row: createMemorySecretRows()('push'),
     link: { forward: () => 'https://visor-tower.example.com' },
     dashboard: async () => {
       polls++;
 
-      return {
-        tickets: [],
-        chats: [],
-        jira: { enabled: false, baseline: false },
-        archivedCount: 0,
-        doneTodos: 0,
-        capabilities: { chrome: false },
-      };
+      return emptyDashboard();
     },
-    quietChats: async () => new Set(),
-    instances: async () => [],
   });
 
   const starting = push.start();
@@ -387,8 +373,6 @@ it('stops polling when closed while still starting, and says why a start failed'
     dashboard: async () => {
       throw new Error('Unused.');
     },
-    quietChats: async () => new Set(),
-    instances: async () => [],
   });
 
   await expect(broken.start()).rejects.toThrow('Locked.');
@@ -399,14 +383,11 @@ it('builds no dashboard while no phone or instance is listening', async () => {
   let reads = 0;
 
   const push = fakePush({
-    row: createMemorySecretRows()('push'),
     dashboard: async () => {
       reads++;
 
       throw new Error('Nobody is listening.');
     },
-    quietChats: async () => new Set(),
-    instances: async () => [],
   });
 
   await push.start();
@@ -419,25 +400,15 @@ it('reads the dashboard again only after a commit or once a snooze ends', async 
   let reads = 0;
   let commits = 0;
 
-  let current: Dashboard = {
-    tickets: [],
-    chats: [chat('running')],
-    jira: { enabled: false, baseline: false },
-    archivedCount: 0,
-    doneTodos: 0,
-    capabilities: { chrome: false },
-  };
+  let current: Dashboard = emptyDashboard({ chats: [chat('running')] });
 
   const push = fakePush({
-    row: createMemorySecretRows()('push'),
     dashboard: async () => {
       reads++;
 
       return current;
     },
     commits: () => commits,
-    quietChats: async () => new Set(),
-    instances: async () => [],
     link: { forward: () => 'https://lead.example.com' },
   });
 
@@ -468,23 +439,13 @@ it('reads the dashboard again every couple of minutes while another calendar is 
   let external = true;
 
   const push = fakePush({
-    row: createMemorySecretRows()('push'),
     dashboard: async () => {
       reads++;
 
-      return {
-        tickets: [],
-        chats: [],
-        jira: { enabled: false, baseline: false },
-        archivedCount: 0,
-        doneTodos: 0,
-        capabilities: { chrome: false },
-      };
+      return emptyDashboard();
     },
     commits: () => 0,
-    quietChats: async () => new Set(),
     externalCalendars: async () => external,
-    instances: async () => [],
     link: { forward: () => 'https://lead.example.com' },
   });
 
@@ -509,21 +470,11 @@ it('still sends a notice whose snooze ends while a poll looks at it', async () =
   const ends = '2026-11-01T12:10:00.000Z';
   let looked = false;
 
-  let current: Dashboard = {
-    tickets: [],
-    chats: [],
-    jira: { enabled: false, baseline: false },
-    archivedCount: 0,
-    doneTodos: 0,
-    capabilities: { chrome: false },
-  };
+  let current: Dashboard = emptyDashboard();
 
   const push = fakePush({
-    row: createMemorySecretRows()('push'),
     dashboard: async () => current,
     commits: () => commits,
-    quietChats: async () => new Set(),
-    instances: async () => [],
     link: {
       forward: () => 'https://lead.example.com',
       forwardNotice: async (notice) => {
@@ -567,9 +518,7 @@ it('notifies once as an event’s lead time comes and a todo comes due, with no 
   const forwarded: string[] = [];
   let reads = 0;
 
-  const current: Dashboard = {
-    tickets: [],
-    chats: [],
+  const current: Dashboard = emptyDashboard({
     todos: [
       {
         id: 'todo-12345678-1234-4234-8234-123456789abc',
@@ -596,22 +545,15 @@ it('notifies once as an event’s lead time comes and a todo comes due, with no 
         },
       ],
     },
-    jira: { enabled: false, baseline: false },
-    archivedCount: 0,
-    doneTodos: 0,
-    capabilities: { chrome: false },
-  };
+  });
 
   const push = fakePush({
-    row: createMemorySecretRows()('push'),
     dashboard: async () => {
       reads++;
 
       return current;
     },
     commits: () => 0,
-    quietChats: async () => new Set(),
-    instances: async () => [],
     link: {
       forward: () => 'https://lead.example.com',
       forwardNotice: async (notice) => {
@@ -666,19 +608,9 @@ const standupPush = async (row = createMemorySecretRows()('push')) => {
 
   const push = fakePush({
     row,
-    dashboard: async () => ({
-      tickets: [],
-      chats: [],
-      upcoming,
-      jira: { enabled: false, baseline: false },
-      archivedCount: 0,
-      doneTodos: 0,
-      capabilities: { chrome: false },
-    }),
+    dashboard: async () => emptyDashboard({ upcoming }),
     commits: () => 0,
     externalCalendars: async () => true,
-    quietChats: async () => new Set(),
-    instances: async () => [],
   });
 
   const desktop = desktopApp(push);
@@ -747,37 +679,29 @@ it('a reminder held while the leader is away fires late once this instance is ma
   let reads = 0;
   let held = { todos: true, events: false, away: true };
 
-  const current = (): Dashboard => ({
-    tickets: [],
-    chats: [],
-    todos: [
-      {
-        id: 'todo-12345678-1234-4234-8234-123456789abc',
-        revision: 0,
-        title: 'Water the plants',
-        notes: '',
-        dueAt: '2026-11-01T12:05:00.000Z',
-        createdAt: '2026-11-01T09:00:00.000Z',
-        updatedAt: '2026-11-01T09:00:00.000Z',
-      },
-    ],
-    reminderNotices: { events: true, todos: true, homeAssistant: true, held },
-    jira: { enabled: false, baseline: false },
-    archivedCount: 0,
-    doneTodos: 0,
-    capabilities: { chrome: false },
-  });
+  const current = (): Dashboard =>
+    emptyDashboard({
+      todos: [
+        {
+          id: 'todo-12345678-1234-4234-8234-123456789abc',
+          revision: 0,
+          title: 'Water the plants',
+          notes: '',
+          dueAt: '2026-11-01T12:05:00.000Z',
+          createdAt: '2026-11-01T09:00:00.000Z',
+          updatedAt: '2026-11-01T09:00:00.000Z',
+        },
+      ],
+      reminderNotices: { events: true, todos: true, homeAssistant: true, held },
+    });
 
   const push = fakePush({
-    row: createMemorySecretRows()('push'),
     dashboard: async () => {
       reads++;
 
       return current();
     },
     commits: () => 0,
-    quietChats: async () => new Set(),
-    instances: async () => [],
     link: {
       forward: () => 'https://lead.example.com',
       forwardNotice: async (notice) => {
@@ -809,29 +733,21 @@ it('a synced reminder coming due asks once whether the leader answers, holds up 
   let held = { todos: true, events: false, away: false };
 
   const push = fakePush({
-    row: createMemorySecretRows()('push'),
-    dashboard: async (): Promise<Dashboard> => ({
-      tickets: [],
-      chats: [],
-      todos: [
-        {
-          id: 'todo-12345678-1234-4234-8234-123456789abc',
-          revision: 0,
-          title: 'Water the plants',
-          notes: '',
-          dueAt: '2026-11-01T12:05:00.000Z',
-          createdAt: '2026-11-01T09:00:00.000Z',
-          updatedAt: '2026-11-01T09:00:00.000Z',
-        },
-      ],
-      reminderNotices: { events: true, todos: true, homeAssistant: true, held },
-      jira: { enabled: false, baseline: false },
-      archivedCount: 0,
-      doneTodos: 0,
-      capabilities: { chrome: false },
-    }),
-    quietChats: async () => new Set(),
-    instances: async () => [],
+    dashboard: async (): Promise<Dashboard> =>
+      emptyDashboard({
+        todos: [
+          {
+            id: 'todo-12345678-1234-4234-8234-123456789abc',
+            revision: 0,
+            title: 'Water the plants',
+            notes: '',
+            dueAt: '2026-11-01T12:05:00.000Z',
+            createdAt: '2026-11-01T09:00:00.000Z',
+            updatedAt: '2026-11-01T09:00:00.000Z',
+          },
+        ],
+        reminderNotices: { events: true, todos: true, homeAssistant: true, held },
+      }),
     link: {
       forward: () => 'https://lead.example.com',
       forwardNotice: async (notice) => {
@@ -879,6 +795,11 @@ const phoneOf = (token: string, environment: 'development' | 'production') => ({
   environment,
   relayCredential: credentialOf(token),
 });
+
+const registerStartable = async (push: ReturnType<typeof fakePush>) => {
+  await push.registerPhone(phoneOf(phoneToken, 'development'));
+  await push.registerActivityStart({ token: 'ef'.repeat(40), device: phoneToken });
+};
 
 const opened = (request: ApnsRelayRequest | undefined, pushKey: string) =>
   request?.type === 'alert' ? openEnvelope(request.enc, envelopeKey(pushKey)) : undefined;
@@ -951,20 +872,15 @@ const phones = async (
   const row = createMemorySecretRows()('push');
   let desk = AWAY;
   let commits = 0;
-  let current: Dashboard = {
+  let current: Dashboard = emptyDashboard({
     tickets,
     chats,
-    jira: { enabled: false, baseline: false },
-    archivedCount: 0,
-    doneTodos: 0,
-    capabilities: { chrome: false },
-  };
+  });
 
   const push = fakePush({
     row,
     dashboard: async () => current,
     commits: () => commits,
-    quietChats: async () => new Set(),
     instances: async () => [{ name: 'MacBook', url: 'https://pi-mac.example.com' }],
     ...(link ? { link } : {}),
     ...(needs ? { needs } : {}),
@@ -1147,16 +1063,7 @@ it('forgets a phone stored before the relay gave out credentials, which it would
 
   const push = fakePush({
     row,
-    dashboard: async () => ({
-      tickets: [],
-      chats: [],
-      jira: { enabled: false, baseline: false },
-      archivedCount: 0,
-      doneTodos: 0,
-      capabilities: { chrome: false },
-    }),
-    quietChats: async () => new Set(),
-    instances: async () => [],
+    dashboard: async () => emptyDashboard(),
     apnsRelayUrl: 'https://visor-push.example.com',
     fetch: fakeApnsRelay().fetch,
   });
@@ -1534,21 +1441,11 @@ it('reads its dashboard as the leader while only a linked Mac’s desktop app li
   let chats = [chat('running')];
 
   const push = fakePush({
-    row: createMemorySecretRows()('push'),
     dashboard: async () => {
       reads += 1;
 
-      return {
-        tickets: [],
-        chats,
-        jira: { enabled: false, baseline: false },
-        archivedCount: 0,
-        doneTodos: 0,
-        capabilities: { chrome: false },
-      };
+      return emptyDashboard({ chats });
     },
-    quietChats: async () => new Set(),
-    instances: async () => [],
     link: {
       forward: () => undefined,
       desks: async () => [{ instance: 'MacBook', active: false, visor }],
@@ -1579,16 +1476,7 @@ it('limits how many notices one linked instance has sent on each minute', async 
   const apns = fakeApnsRelay();
 
   const push = fakePush({
-    row: createMemorySecretRows()('push'),
-    dashboard: async () => ({
-      tickets: [],
-      chats: [],
-      jira: { enabled: false, baseline: false },
-      archivedCount: 0,
-      doneTodos: 0,
-      capabilities: { chrome: false },
-    }),
-    quietChats: async () => new Set(),
+    dashboard: async () => emptyDashboard(),
     instances: async () => [
       { name: 'MacBook', url: 'https://pi-mac.example.com' },
       { name: 'Tower', url: 'https://tower.example.com' },
@@ -1691,16 +1579,7 @@ it('persists the iPhone notifications opt-in toggle and sends nothing while off'
 
   const push = fakePush({
     row,
-    dashboard: async () => ({
-      tickets: [],
-      chats: [],
-      jira: { enabled: false, baseline: false },
-      archivedCount: 0,
-      doneTodos: 0,
-      capabilities: { chrome: false },
-    }),
-    quietChats: async () => new Set(),
-    instances: async () => [],
+    dashboard: async () => emptyDashboard(),
     apnsRelayUrl: 'https://visor-push.example.com',
     fetch: apns.fetch,
   });
@@ -1906,8 +1785,7 @@ it('keeps a Live Activity to end later while its phone, credential or rate limit
 it('keeps a Live Activity it started going on a waiting run after its first update can’t be sent', async () => {
   const { push, apns, show } = await phones([staged('waiting', 'plan')], []);
 
-  await push.registerPhone(phoneOf(phoneToken, 'development'));
-  await push.registerActivityStart({ token: 'ef'.repeat(40), device: phoneToken });
+  await registerStartable(push);
   await push.fire();
 
   setSystemTime(new Date('2026-11-20T12:00:00Z'));
@@ -1947,8 +1825,7 @@ it("starts a Live Activity in its own phone's environment when another phone reg
 it('starts a Live Activity with the push-to-start token when work begins running without one', async () => {
   const { push, apns, show } = await phones([staged('waiting', 'plan')], []);
 
-  await push.registerPhone(phoneOf(phoneToken, 'development'));
-  await push.registerActivityStart({ token: 'ef'.repeat(40), device: phoneToken });
+  await registerStartable(push);
   await push.fire();
 
   setSystemTime(new Date('2026-11-20T12:00:00Z'));
@@ -1999,14 +1876,10 @@ const liveEvents = (apns: ReturnType<typeof fakeApnsRelay>) =>
 it('tells the leader how each run here shows in its Live Activity, leaving whether the owner is at a Mac to the leader', async () => {
   const { push, seat } = await phones();
 
-  const dashboard: Dashboard = {
+  const dashboard: Dashboard = emptyDashboard({
     tickets: [staged('running', 'plan')],
     chats: [{ ...chat('running'), key: 'chat-beat', origin: 'heartbeat' }],
-    jira: { enabled: false, baseline: false },
-    archivedCount: 0,
-    doneTodos: 0,
-    capabilities: { chrome: false },
-  };
+  });
 
   const away = await push.linkedActivities(dashboard);
   const [key] = away.keys();
@@ -2052,18 +1925,8 @@ const leading = async ({ starts = true } = {}) => {
   let desks: { instance: string; active: boolean; visor: boolean }[] = [];
 
   const push = fakePush({
-    row: createMemorySecretRows()('push'),
-    dashboard: async () => ({
-      tickets: [],
-      chats: [],
-      jira: { enabled: false, baseline: false },
-      archivedCount: 0,
-      doneTodos: 0,
-      capabilities: { chrome: false },
-    }),
+    dashboard: async () => emptyDashboard(),
     commits: () => 0,
-    quietChats: async () => new Set(),
-    instances: async () => [],
     link: { forward: () => undefined, now: async () => linked, desks: async () => desks },
     apnsRelayUrl: 'https://visor-push.example.com',
     fetch: apns.fetch,
@@ -2210,18 +2073,8 @@ const withPanes = async () => {
   let desk = AWAY;
 
   const push = fakePush({
-    row: createMemorySecretRows()('push'),
-    dashboard: async () => ({
-      tickets: [],
-      chats: [],
-      jira: { enabled: false, baseline: false },
-      archivedCount: 0,
-      doneTodos: 0,
-      capabilities: { chrome: false },
-    }),
+    dashboard: async () => emptyDashboard(),
     commits: () => 0,
-    quietChats: async () => new Set(),
-    instances: async () => [],
     desk: async () => desk,
     agentPanes: () => panes,
     apnsRelayUrl: 'https://visor-push.example.com',
@@ -2230,8 +2083,7 @@ const withPanes = async () => {
 
   await push.start();
   await push.setApnsEnabled(true);
-  await push.registerPhone(phoneOf(phoneToken, 'development'));
-  await push.registerActivityStart({ token: 'ef'.repeat(40), device: phoneToken });
+  await registerStartable(push);
   await push.fire();
 
   return {
@@ -2327,8 +2179,7 @@ it('starts the Live Activity for an agent that began while the owner was at the 
 it("keeps a run that waits on the owner in an activity the server started, before the phone's token arrives", async () => {
   const { push, apns, show } = await phones([staged('waiting', 'plan')], []);
 
-  await push.registerPhone(phoneOf(phoneToken, 'development'));
-  await push.registerActivityStart({ token: 'ef'.repeat(40), device: phoneToken });
+  await registerStartable(push);
   await push.fire();
   show({ tickets: [staged('running', 'plan')] });
   await push.fire();
@@ -2347,8 +2198,7 @@ it('sends a phone one start until its activity hands back a token, however many 
   const { push, apns, show } = await phones([staged('waiting', 'plan')], []);
   const other = { ...staged('waiting', 'plan'), key: 'PROJ-8', summary: 'Second run' };
 
-  await push.registerPhone(phoneOf(phoneToken, 'development'));
-  await push.registerActivityStart({ token: 'ef'.repeat(40), device: phoneToken });
+  await registerStartable(push);
   show({ tickets: [staged('waiting', 'plan'), other] });
   await push.fire();
 
@@ -2368,8 +2218,7 @@ it('sends a phone one start until its activity hands back a token, however many 
 it("starts no Live Activity for the heartbeat's chat or while the owner is at a Mac, but does with the work open", async () => {
   const { push, apns, show, seat } = await phones([staged('waiting', 'plan')], [chat('waiting')]);
 
-  await push.registerPhone(phoneOf(phoneToken, 'development'));
-  await push.registerActivityStart({ token: 'ef'.repeat(40), device: phoneToken });
+  await registerStartable(push);
   await push.fire();
 
   show({ chats: [{ ...chat('running'), origin: 'heartbeat' }] });
@@ -2393,8 +2242,7 @@ it('starts the Live Activity for a run still working once the owner leaves the M
   const { push, apns, show, seat } = await phones([staged('waiting', 'plan')], []);
 
   setSystemTime(new Date('2026-11-20T12:00:00Z'));
-  await push.registerPhone(phoneOf(phoneToken, 'development'));
-  await push.registerActivityStart({ token: 'ef'.repeat(40), device: phoneToken });
+  await registerStartable(push);
   await push.fire();
 
   seat(WITH_REX);
@@ -2428,8 +2276,7 @@ it('starts no second Live Activity on a phone that has one when the owner leaves
   const other = { ...staged('running', 'plan'), key: 'PROJ-8', summary: 'Second run' };
 
   setSystemTime(new Date('2026-11-20T12:00:00Z'));
-  await push.registerPhone(phoneOf(phoneToken, 'development'));
-  await push.registerActivityStart({ token: 'ef'.repeat(40), device: phoneToken });
+  await registerStartable(push);
   await push.fire();
   show({ tickets: [staged('running', 'plan')] });
   await push.fire();
@@ -2453,22 +2300,12 @@ it('stops looking at the Mac again once no held run is working', async () => {
   let tickets = [staged('waiting', 'plan')];
 
   const push = fakePush({
-    row: createMemorySecretRows()('push'),
     dashboard: async () => {
       reads += 1;
 
-      return {
-        tickets,
-        chats: [],
-        jira: { enabled: false, baseline: false },
-        archivedCount: 0,
-        doneTodos: 0,
-        capabilities: { chrome: false },
-      };
+      return emptyDashboard({ tickets });
     },
     commits: () => commits,
-    quietChats: async () => new Set(),
-    instances: async () => [],
     desk: async () => desk,
     apnsRelayUrl: 'https://visor-push.example.com',
     fetch: apns.fetch,
@@ -2487,8 +2324,7 @@ it('stops looking at the Mac again once no held run is working', async () => {
   await step('12:00:00');
   await push.start();
   await push.setApnsEnabled(true);
-  await push.registerPhone(phoneOf(phoneToken, 'development'));
-  await push.registerActivityStart({ token: 'ef'.repeat(40), device: phoneToken });
+  await registerStartable(push);
   await step('12:00:00');
   await step('12:00:10', staged('running', 'implement'));
 
@@ -2515,8 +2351,7 @@ const liveAps = (apns: ReturnType<typeof fakeApnsRelay>) =>
 it("starts a Live Activity for a chat's turn, and ends it at once when the reply was read", async () => {
   const { push, apns, show } = await phones([], [chat('waiting')]);
 
-  await push.registerPhone(phoneOf(phoneToken, 'development'));
-  await push.registerActivityStart({ token: 'ef'.repeat(40), device: phoneToken });
+  await registerStartable(push);
   await push.fire();
 
   show({ chats: [{ ...chat('running'), origin: 'cron' }] });
@@ -2536,8 +2371,7 @@ it("starts a Live Activity for a chat's turn, and ends it at once when the reply
 it('keeps a chat with an unread reply until the owner opens it, then ends at once', async () => {
   const { push, apns, show } = await phones([], [chat('waiting')]);
 
-  await push.registerPhone(phoneOf(phoneToken, 'development'));
-  await push.registerActivityStart({ token: 'ef'.repeat(40), device: phoneToken });
+  await registerStartable(push);
   await push.fire();
 
   show({ chats: [chat('running')] });
@@ -2858,21 +2692,12 @@ it('tells the phone that dismissed a need only the count, and only when it moved
 
 it('clears a notice shown before a restart once it’s handled, and still lists what was cleared before it', async () => {
   const row = createMemorySecretRows()('push');
-  let current: Dashboard = {
-    tickets: [staged('running', 'plan')],
-    chats: [],
-    jira: { enabled: false, baseline: false },
-    archivedCount: 0,
-    doneTodos: 0,
-    capabilities: { chrome: false },
-  };
+  let current: Dashboard = emptyDashboard({ tickets: [staged('running', 'plan')] });
 
   const start = async () => {
     const push = fakePush({
       row,
       dashboard: async () => current,
-      quietChats: async () => new Set(),
-      instances: async () => [],
       link: { forward: () => undefined },
     });
 
@@ -2905,23 +2730,13 @@ const heldPush = async () => {
   const push = fakePush({
     row,
     dashboard: () => read.promise,
-    quietChats: async () => new Set(),
-    instances: async () => [],
     apnsRelayUrl: 'https://visor-push.example.com',
     fetch: fakeApnsRelay().fetch,
   });
 
   await push.start();
 
-  const answer = () =>
-    read.resolve({
-      tickets: [],
-      chats: [],
-      jira: { enabled: false, baseline: false },
-      archivedCount: 0,
-      doneTodos: 0,
-      capabilities: { chrome: false },
-    });
+  const answer = () => read.resolve(emptyDashboard());
 
   return { push, row, answer };
 };
@@ -2978,14 +2793,8 @@ it('keeps both browsers that subscribe at once', async () => {
   expect(push.settings().devices).toHaveLength(2);
 });
 
-const chatDashboard = (status: Ticket['status']): Dashboard => ({
-  tickets: [],
-  chats: [chat(status)],
-  jira: { enabled: false, baseline: false },
-  archivedCount: 0,
-  doneTodos: 0,
-  capabilities: { chrome: false },
-});
+const chatDashboard = (status: Ticket['status']): Dashboard =>
+  emptyDashboard({ chats: [chat(status)] });
 
 const finishingChat = (options: Pick<FakeOptions, 'desk'> = {}) => {
   const apns = fakeApnsRelay();
@@ -3002,8 +2811,6 @@ const finishingChat = (options: Pick<FakeOptions, 'desk'> = {}) => {
 
       return read.promise;
     },
-    quietChats: async () => new Set(),
-    instances: async () => [],
     apnsRelayUrl: 'https://visor-push.example.com',
     fetch: apns.fetch,
   });

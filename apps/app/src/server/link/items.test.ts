@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 
 import type { Ticket } from '@visor/shared/chats/ticket';
+import { emptyDashboard } from '@visor/shared/home/dashboard.fixture';
 import { LinkedItemsSchema } from '@visor/shared/link/link';
 
 import { linkedItems, runsInVms } from './items';
@@ -22,14 +23,9 @@ const chat: Ticket = {
 };
 
 test('a chat asking the owner goes to linked instances with its question', () => {
-  const { items } = linkedItems({
-    tickets: [],
-    chats: [chat, { ...chat, key: 'chat-2', question: 'Force push now?' }],
-    jira: { enabled: false, baseline: false },
-    archivedCount: 0,
-    doneTodos: 0,
-    capabilities: { chrome: false },
-  });
+  const { items } = linkedItems(
+    emptyDashboard({ chats: [chat, { ...chat, key: 'chat-2', question: 'Force push now?' }] }),
+  );
 
   expect(LinkedItemsSchema.parse({ items }).items).toEqual([
     {
@@ -45,17 +41,15 @@ test('a chat asking the owner goes to linked instances with its question', () =>
 });
 
 test("only a chat outside every project says another instance's frame may show it", () => {
-  const { items } = linkedItems({
-    tickets: [{ ...chat, key: 'TEST-2', kind: 'coding', status: 'running' }],
-    chats: [
-      { ...chat, key: 'chat-general', status: 'running' },
-      { ...chat, key: 'chat-repo', status: 'running', repository: '/code/visor' },
-    ],
-    jira: { enabled: false, baseline: false },
-    archivedCount: 0,
-    doneTodos: 0,
-    capabilities: { chrome: false },
-  });
+  const { items } = linkedItems(
+    emptyDashboard({
+      tickets: [{ ...chat, key: 'TEST-2', kind: 'coding', status: 'running' }],
+      chats: [
+        { ...chat, key: 'chat-general', status: 'running' },
+        { ...chat, key: 'chat-repo', status: 'running', repository: '/code/visor' },
+      ],
+    }),
+  );
 
   expect(items.map(({ key, readable }) => [key, readable])).toEqual([
     ['TEST-2', undefined],
@@ -70,18 +64,15 @@ test('a chat another instance asked for shows there only while it works, never a
     chat: { key: 'chat-origin', summary: 'Fix the login bug', path: '/chat/chat-origin' },
   };
 
-  const { items } = linkedItems({
-    tickets: [],
-    chats: [
-      { ...chat, key: 'chat-asked', question: 'Force push now?', linkedFrom },
-      { ...chat, key: 'chat-blocked', status: 'blocked', linkedFrom },
-      { ...chat, key: 'chat-working', status: 'running', linkedFrom },
-    ],
-    jira: { enabled: false, baseline: false },
-    archivedCount: 0,
-    doneTodos: 0,
-    capabilities: { chrome: false },
-  });
+  const { items } = linkedItems(
+    emptyDashboard({
+      chats: [
+        { ...chat, key: 'chat-asked', question: 'Force push now?', linkedFrom },
+        { ...chat, key: 'chat-blocked', status: 'blocked', linkedFrom },
+        { ...chat, key: 'chat-working', status: 'running', linkedFrom },
+      ],
+    }),
+  );
 
   expect(items.map(({ key }) => key)).toEqual(['chat-working']);
 });
@@ -93,14 +84,7 @@ test("a chat whose chat on another instance waits on the owner goes out saying w
     kind: 'question' as const,
   };
 
-  const { items } = linkedItems({
-    tickets: [],
-    chats: [{ ...chat, remoteWaiting }],
-    jira: { enabled: false, baseline: false },
-    archivedCount: 0,
-    doneTodos: 0,
-    capabilities: { chrome: false },
-  });
+  const { items } = linkedItems(emptyDashboard({ chats: [{ ...chat, remoteWaiting }] }));
 
   expect(LinkedItemsSchema.parse({ items }).items).toEqual([
     {
@@ -118,20 +102,17 @@ test("a chat whose chat on another instance waits on the owner goes out saying w
 test('a reply that reached the owner where they asked goes to linked instances only while it works', () => {
   const there = { origin: 'voice', repliedThere: true } as const;
 
-  const { items } = linkedItems({
-    tickets: [],
-    chats: [
-      { ...chat, ...there, key: 'chat-finished', unseenCompletion: true },
-      { ...chat, ...there, key: 'chat-asked', origin: 'discord', question: 'Which light?' },
-      { ...chat, ...there, key: 'chat-working', status: 'running' },
-      { ...chat, key: 'chat-missed', origin: 'discord', unseenCompletion: true },
-      { ...chat, key: 'chat-cron', origin: 'cron', repliedThere: true, unseenCompletion: true },
-    ],
-    jira: { enabled: false, baseline: false },
-    archivedCount: 0,
-    doneTodos: 0,
-    capabilities: { chrome: false },
-  });
+  const { items } = linkedItems(
+    emptyDashboard({
+      chats: [
+        { ...chat, ...there, key: 'chat-finished', unseenCompletion: true },
+        { ...chat, ...there, key: 'chat-asked', origin: 'discord', question: 'Which light?' },
+        { ...chat, ...there, key: 'chat-working', status: 'running' },
+        { ...chat, key: 'chat-missed', origin: 'discord', unseenCompletion: true },
+        { ...chat, key: 'chat-cron', origin: 'cron', repliedThere: true, unseenCompletion: true },
+      ],
+    }),
+  );
 
   expect(LinkedItemsSchema.parse({ items }).items).toEqual([
     {
@@ -207,14 +188,7 @@ test('an orchestrator carries its runs, each with the instance it lives on, its 
     runOf: { key: 'chat-split', summary: 'Split it', state: 'waiting' },
   };
 
-  const dashboard = {
-    tickets: [],
-    chats: [orchestrator, run],
-    jira: { enabled: false, baseline: false },
-    archivedCount: 0,
-    doneTodos: 0,
-    capabilities: { chrome: false },
-  };
+  const dashboard = emptyDashboard({ chats: [orchestrator, run] });
 
   const self = { url: 'https://mac.example.test', name: 'Mac' };
   const sent = LinkedItemsSchema.parse(linkedItems(dashboard, self)).items;
@@ -246,14 +220,9 @@ test('a run in a VM goes out as its split has it, though the VM’s own chat doe
     runOf: { key: 'chat-split', summary: 'Split it' },
   };
 
-  const dashboard = {
-    tickets: [],
+  const dashboard = emptyDashboard({
     chats: [{ ...chat, key: 'chat-split', status: 'running' as const }, run],
-    jira: { enabled: false, baseline: false },
-    archivedCount: 0,
-    doneTodos: 0,
-    capabilities: { chrome: false },
-  };
+  });
 
   const stored = {
     key: 'chat-line',
@@ -283,14 +252,9 @@ test('sends an idle orchestrator with runs on other instances as a split, and a 
   const archived = { ...idle, key: 'chat-archived', archivedAt: '2026-01-02T00:00:00.000Z' };
   const alone = { ...chat, key: 'chat-alone' };
 
-  const { items, splits } = linkedItems({
-    tickets: [],
-    chats: [idle, working, archived, alone],
-    jira: { enabled: false, baseline: false },
-    archivedCount: 0,
-    doneTodos: 0,
-    capabilities: { chrome: false },
-  });
+  const { items, splits } = linkedItems(
+    emptyDashboard({ chats: [idle, working, archived, alone] }),
+  );
 
   expect(items.map((item) => item.key)).toEqual(['chat-working']);
   expect(splits?.map((item) => item.key)).toEqual(['chat-idle']);
@@ -300,17 +264,14 @@ test('sends an idle orchestrator with runs on other instances as a split, and a 
 test('an unread answer goes with its id, and a read one with neither', () => {
   const answered = { ...chat, completion: { id: 'answer-1', at: chat.updatedAt } };
 
-  const { items } = linkedItems({
-    tickets: [],
-    chats: [
-      { ...answered, unseenCompletion: true },
-      { ...answered, key: 'chat-2', question: 'Force push now?' },
-    ],
-    jira: { enabled: false, baseline: false },
-    archivedCount: 0,
-    doneTodos: 0,
-    capabilities: { chrome: false },
-  });
+  const { items } = linkedItems(
+    emptyDashboard({
+      chats: [
+        { ...answered, unseenCompletion: true },
+        { ...answered, key: 'chat-2', question: 'Force push now?' },
+      ],
+    }),
+  );
 
   expect(
     items.map(({ key, unseenCompletion, completion }) => [key, unseenCompletion, completion]),

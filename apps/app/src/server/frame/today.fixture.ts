@@ -1,5 +1,4 @@
 import type { Ticket } from '@visor/shared/chats/ticket';
-import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { Todo } from '@visor/shared/todos/todo-list';
 
 export const NOW = Date.parse('2026-11-11T12:00:00Z');
@@ -33,15 +32,5 @@ export const todo = (overrides: Partial<Todo> = {}): Todo => ({
   revision: 3,
   createdAt: '2026-11-01T00:00:00.000Z',
   updatedAt: '2026-11-01T00:00:00.000Z',
-  ...overrides,
-});
-
-export const dashboard = (overrides: Partial<Dashboard> = {}): Dashboard => ({
-  tickets: [],
-  chats: [],
-  jira: { enabled: false, baseline: false },
-  archivedCount: 0,
-  doneTodos: 0,
-  capabilities: { chrome: false },
   ...overrides,
 });

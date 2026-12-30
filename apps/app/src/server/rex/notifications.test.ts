@@ -41,17 +41,22 @@ const peeking = (
     },
 });
 
-const noticeFor = async (
-  status: 'blocked' | 'done',
-  info: Partial<RexPaneInfo>,
-  peek?: TerminalChatPeek,
-  onScreen?: Pick<BlockedPrompt, 'approval'>,
-) => {
+type NotifierOptions = Parameters<typeof createRexNotifier>[0];
+
+const openNotifier = ({
+  rex,
+  ...options
+}: Partial<Omit<NotifierOptions, 'rex' | 'announce'>> & {
+  rex?: Partial<NotifierOptions['rex']>;
+}) => {
   let listener: RexStatusListener | undefined;
-  let current: RexStatus = 'working';
   const announced: PushNotice[] = [];
 
   const notifier = createRexNotifier({
+    terminalChat: peeking(undefined),
+    isViewing: () => false,
+    agents: createAgentPanes(),
+    ...options,
     rex: {
       hasSocket: () => true,
       watchSocket: () => () => {},
@@ -59,28 +64,44 @@ const noticeFor = async (
       watch: (next) => {
         listener = next;
 
-        return () => {};
+        return () => {
+          listener = undefined;
+        };
       },
-      paneInfo: async () => baseInfo({ ...info, status: current }),
+      paneInfo: async () => baseInfo(),
       screen: async () => ({ columns: 80, rows: 24, vt: '' }),
+      ...rex,
     },
-    terminalChat: peeking(peek, onScreen),
     announce: async (notice) => {
       announced.push(notice);
     },
-    isViewing: () => false,
-    agents: createAgentPanes(),
+  });
+
+  return { ...notifier, announced, listener: () => listener };
+};
+
+const noticeFor = async (
+  status: 'blocked' | 'done',
+  info: Partial<RexPaneInfo>,
+  peek?: TerminalChatPeek,
+  onScreen?: Pick<BlockedPrompt, 'approval'>,
+) => {
+  let current: RexStatus = 'working';
+
+  const notifier = openNotifier({
+    rex: { paneInfo: async () => baseInfo({ ...info, status: current }) },
+    terminalChat: peeking(peek, onScreen),
   });
 
   notifier.start();
 
-  const watching = await eventually(() => listener);
+  const watching = await eventually(notifier.listener);
 
   watching.status(BLOCK, 'working', SESSION);
   current = status;
   watching.status(BLOCK, status, SESSION);
 
-  const notice = await eventually(() => announced[0]);
+  const notice = await eventually(() => notifier.announced[0]);
 
   notifier.close();
 
@@ -228,8 +249,6 @@ test("says how a pane finished in its program's words, when it gave some", async
 });
 
 test('notifies once per transition into blocked, skips seeded/viewed/transient blips, and cleans up', async () => {
-  const announced: PushNotice[] = [];
-  let listener: RexStatusListener | undefined;
   const paneStatuses = new Map<string, RexStatus>([[BLOCK, 'blocked']]);
   let viewing = false;
   let viewingChecks = 0;
@@ -268,21 +287,11 @@ test('notifies once per transition into blocked, skips seeded/viewed/transient b
     popups: [],
   };
 
-  const notifier = createRexNotifier({
+  const notifier = openNotifier({
     rex: {
-      hasSocket: () => true,
-      watchSocket: () => () => {},
       sessions: async () => sessions,
-      watch: (next) => {
-        listener = next;
-
-        return () => {
-          listener = undefined;
-        };
-      },
       paneInfo: async (_session, block) =>
         baseInfo({ status: paneStatuses.get(block) ?? 'blocked' }),
-      screen: async () => ({ columns: 80, rows: 24, vt: '' }),
     },
     terminalChat: peeking({
       harness: 'antigravity',
@@ -296,9 +305,6 @@ test('notifies once per transition into blocked, skips seeded/viewed/transient b
         },
       ],
     }),
-    announce: async (notice) => {
-      announced.push(notice);
-    },
     isViewing: (target) => {
       if (target === rexPaneKey(SESSION, BLOCK)) {
         viewingChecks += 1;
@@ -308,48 +314,49 @@ test('notifies once per transition into blocked, skips seeded/viewed/transient b
 
       return false;
     },
-    agents: createAgentPanes(),
   });
+
+  const { announced } = notifier;
 
   const flushThroughMascot = async () => {
     const before = announced.length;
 
     paneStatuses.set(MASCOT_BLOCK, 'working');
-    listener!.status(MASCOT_BLOCK, 'working', SESSION);
+    notifier.listener()!.status(MASCOT_BLOCK, 'working', SESSION);
     paneStatuses.set(MASCOT_BLOCK, 'blocked');
-    listener!.status(MASCOT_BLOCK, 'blocked', SESSION);
+    notifier.listener()!.status(MASCOT_BLOCK, 'blocked', SESSION);
     await eventually(() => announced.length > before);
   };
 
   notifier.start();
-  await eventually(() => listener !== undefined);
+  await eventually(notifier.listener);
 
   paneStatuses.set(BLOCK, 'blocked');
-  listener!.status(BLOCK, 'blocked', SESSION);
+  notifier.listener()!.status(BLOCK, 'blocked', SESSION);
   await flushThroughMascot();
   expect(announced.filter((notice) => notice.tag === `rex:${BLOCK}`)).toHaveLength(0);
 
   paneStatuses.set(BLOCK, 'working');
-  listener!.status(BLOCK, 'working', SESSION);
+  notifier.listener()!.status(BLOCK, 'working', SESSION);
   paneStatuses.set(BLOCK, 'blocked');
-  listener!.status(BLOCK, 'blocked', SESSION);
+  notifier.listener()!.status(BLOCK, 'blocked', SESSION);
   paneStatuses.set(BLOCK, 'working');
-  listener!.status(BLOCK, 'working', SESSION);
+  notifier.listener()!.status(BLOCK, 'working', SESSION);
   await flushThroughMascot();
   expect(announced.filter((notice) => notice.tag === `rex:${BLOCK}`)).toHaveLength(0);
 
   viewing = true;
   paneStatuses.set(BLOCK, 'blocked');
-  listener!.status(BLOCK, 'blocked', SESSION);
+  notifier.listener()!.status(BLOCK, 'blocked', SESSION);
   await eventually(() => viewingChecks > 0);
   await flushThroughMascot();
   expect(announced.filter((notice) => notice.tag === `rex:${BLOCK}`)).toHaveLength(0);
 
   viewing = false;
   paneStatuses.set(BLOCK, 'working');
-  listener!.status(BLOCK, 'working', SESSION);
+  notifier.listener()!.status(BLOCK, 'working', SESSION);
   paneStatuses.set(BLOCK, 'blocked');
-  listener!.status(BLOCK, 'blocked', SESSION);
+  notifier.listener()!.status(BLOCK, 'blocked', SESSION);
   await eventually(() => announced.some((notice) => notice.tag === `rex:${BLOCK}`));
 
   const blockNotice = announced.find((notice) => notice.tag === `rex:${BLOCK}`);
@@ -359,7 +366,7 @@ test('notifies once per transition into blocked, skips seeded/viewed/transient b
   expect(blockNotice?.promptId).toMatch(/^[0-9a-f]{16}$/);
 
   notifier.close();
-  expect(listener).toBeUndefined();
+  expect(notifier.listener()).toBeUndefined();
 });
 
 test('waits for Rex to open its socket instead of retrying on a timer', async () => {
@@ -368,7 +375,7 @@ test('waits for Rex to open its socket instead of retrying on a timer', async ()
   let socketWatchStopped = false;
   let watched = 0;
 
-  const notifier = createRexNotifier({
+  const notifier = openNotifier({
     rex: {
       hasSocket: () => socketOpen,
       watchSocket: (next) => {
@@ -378,19 +385,12 @@ test('waits for Rex to open its socket instead of retrying on a timer', async ()
           socketWatchStopped = true;
         };
       },
-      sessions: async () => ({ available: true, sessions: [], keys: {}, popups: [] }),
       watch: () => {
         watched += 1;
 
         return () => {};
       },
-      paneInfo: async () => baseInfo(),
-      screen: async () => ({ columns: 80, rows: 24, vt: '' }),
     },
-    terminalChat: peeking(undefined),
-    announce: async () => {},
-    isViewing: () => false,
-    agents: createAgentPanes(),
   });
 
   notifier.start();
@@ -416,37 +416,22 @@ test('names the agent and directory when a terminal agent finishes', async () =>
 });
 
 test('announces a finished turn once, unless the pane is open or it never worked', async () => {
-  let listener: RexStatusListener | undefined;
   let viewing = false;
   const statuses = new Map<string, RexStatus>([[BLOCK, 'done']]);
-  const announced: PushNotice[] = [];
 
-  const notifier = createRexNotifier({
+  const notifier = openNotifier({
     rex: {
-      hasSocket: () => true,
-      watchSocket: () => () => {},
-      sessions: async () => ({ available: true, sessions: [], keys: {}, popups: [] }),
-      watch: (next) => {
-        listener = next;
-
-        return () => {
-          listener = undefined;
-        };
-      },
       paneInfo: async (_session, block) => baseInfo({ status: statuses.get(block) ?? 'idle' }),
-      screen: async () => ({ columns: 80, rows: 24, vt: '' }),
     },
     terminalChat: peeking({ harness: 'claude', name: 'Claude', tools: [] }),
-    announce: async (notice) => {
-      announced.push(notice);
-    },
     isViewing: (target) => viewing && target === rexPaneKey(SESSION, BLOCK),
-    agents: createAgentPanes(),
   });
+
+  const { announced } = notifier;
 
   const move = (block: string, status: RexStatus) => {
     statuses.set(block, status);
-    listener!.status(block, status, SESSION);
+    notifier.listener()!.status(block, status, SESSION);
   };
 
   const flush = async () => {
@@ -460,7 +445,7 @@ test('announces a finished turn once, unless the pane is open or it never worked
   const finished = () => announced.filter((notice) => notice.tag === `rex:${BLOCK}`);
 
   notifier.start();
-  await eventually(() => listener !== undefined);
+  await eventually(notifier.listener);
 
   move(BLOCK, 'idle');
   move(BLOCK, 'done');
@@ -488,8 +473,6 @@ test('announces a finished turn once, unless the pane is open or it never worked
 });
 
 test('keeps an agent working or waiting in a pane on the Live Activity, leaving out other programs, and holds it while Rex is away', async () => {
-  let listener: RexStatusListener | undefined;
-
   const statuses = new Map<string, RexStatus>([
     [BLOCK, 'working'],
     [MASCOT_BLOCK, 'working'],
@@ -513,10 +496,8 @@ test('keeps an agent working or waiting in a pane on the Live Activity, leaving 
 
   const agents = createAgentPanes();
 
-  const notifier = createRexNotifier({
+  const notifier = openNotifier({
     rex: {
-      hasSocket: () => true,
-      watchSocket: () => () => {},
       sessions: async () => ({
         available: true,
         sessions: [
@@ -546,35 +527,24 @@ test('keeps an agent working or waiting in a pane on the Live Activity, leaving 
         keys: {},
         popups: [],
       }),
-      watch: (next) => {
-        listener = next;
-
-        return () => {
-          listener = undefined;
-        };
-      },
       paneInfo: async (_session, block) =>
         baseInfo({ program: programs.get(block) ?? 'zsh', status: statuses.get(block) ?? 'idle' }),
-      screen: async () => ({ columns: 80, rows: 24, vt: '' }),
     },
-    terminalChat: peeking(undefined),
-    announce: async () => {},
-    isViewing: () => false,
     agents,
   });
 
   expect(agents.list()).toBeUndefined();
 
   notifier.start();
-  await eventually(() => listener !== undefined && agents.list()?.length === 1);
+  await eventually(() => notifier.listener() !== undefined && agents.list()?.length === 1);
   expect(agents.list()?.[0]).toMatchObject({ key: rexPaneKey(SESSION, BLOCK), status: 'running' });
 
   statuses.set(BLOCK, 'blocked');
-  listener!.status(BLOCK, 'blocked', SESSION);
+  notifier.listener()!.status(BLOCK, 'blocked', SESSION);
   await eventually(() => agents.list()?.[0]?.status === 'blocked');
   expect(agents.list()).toHaveLength(1);
 
-  listener!.ended();
+  notifier.listener()!.ended();
   expect(agents.list()).toHaveLength(1);
   notifier.close();
 });

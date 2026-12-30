@@ -19,6 +19,7 @@ import { startedChat } from '@visor/shared/chats/chats';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { needsOwner } from '@visor/shared/chats/ticket';
 import type { LinkedWaiting } from '@visor/shared/chats/ticket';
+import { emptyDashboard } from '@visor/shared/home/dashboard.fixture';
 import {
   LINK_CHAT_PATH,
   LINK_CHATS_PATH,
@@ -43,7 +44,7 @@ import { SHELL_ENTRY } from '~/server/conversation-shell/documents';
 import { profilePaths } from '~/server/database/profile-paths';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { readFrameChat } from '~/server/frame/chat';
-import { dashboard, NOW, ticket } from '~/server/frame/today.fixture';
+import { NOW, ticket } from '~/server/frame/today.fixture';
 import { savedLinks, signedPost } from '~/server/link/link-state.fixture';
 import { PeerRefusedError } from '~/server/link/peer-call';
 import {
@@ -638,7 +639,7 @@ test('a message to two instances shows each report once, and wakes the agent onc
 
   const framed = await readFrameChat(
     {
-      dashboard: async () => dashboard({ chats: [ticket({ key: chat.key, kind: 'chat' })] }),
+      dashboard: async () => emptyDashboard({ chats: [ticket({ key: chat.key, kind: 'chat' })] }),
       messages: async () => snapshot.messages,
     },
     NOW,

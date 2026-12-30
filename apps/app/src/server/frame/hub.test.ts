@@ -3,13 +3,14 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'bun:test';
 import { DEFAULT_FRAME_LAYOUT, FrameEventNames } from '@visor/frame-shared/wire/frame';
 import type { FrameToday, FrameVoice } from '@visor/frame-shared/wire/frame';
 import { NO_FRAME_SERVERS } from '@visor/frame-shared/wire/servers';
+import { emptyDashboard } from '@visor/shared/home/dashboard.fixture';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 
 import { createFrameHub } from './hub';
 import type { FrameSection, FrameSources, SectionSource } from './hub';
 import { createFrame } from './service';
-import { CLOCK, dashboard, todo } from './today.fixture';
+import { CLOCK, todo } from './today.fixture';
 
 const today = (title: string): FrameToday => ({
   events: [],
@@ -255,7 +256,7 @@ test('Today goes out without the weather while Home Assistant hangs', async () =
     secrets: createMemorySecretRows(),
     lan: () => undefined,
     authorities: async () => ({ authorities: [], keys: [] }),
-    dashboard: async () => dashboard({ todos: [todo()] }),
+    dashboard: async () => emptyDashboard({ todos: [todo()] }),
     watchCommits: () => () => {},
     weather: () => new Promise(() => {}),
     linked: async () => [],

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 
 import { FRAME_LIMITS, FrameTodaySchema } from '@visor/frame-shared/wire/frame';
 import type { CalendarSources } from '@visor/shared/calendar/calendar-sources';
+import { emptyDashboard } from '@visor/shared/home/dashboard.fixture';
 import type { LinkedNow } from '@visor/shared/link/link';
 import * as z from 'zod/mini';
 
@@ -13,7 +14,7 @@ import {
   notesText,
   unlistedTodoLinks,
 } from './today';
-import { CLOCK, dashboard, ticket, todo } from './today.fixture';
+import { CLOCK, ticket, todo } from './today.fixture';
 
 const event = (
   id: string,
@@ -42,7 +43,7 @@ const todayOf = (
 describe("the frame's Today", () => {
   test("lists today's events, all day first, without ones that ended", () => {
     const today = todayOf(
-      dashboard({
+      emptyDashboard({
         upcoming: upcoming([
           event('ev-1', 'Standup', {
             kind: 'timed',
@@ -106,7 +107,7 @@ describe("the frame's Today", () => {
       timeZone: 'America/New_York',
     });
 
-    const board = dashboard({
+    const board = emptyDashboard({
       upcoming: {
         events: [
           // 8 PM on the 11th in New York, which is already the 12th in UTC.
@@ -139,7 +140,7 @@ describe("the frame's Today", () => {
   });
 
   test('leaves tomorrow out when nothing timed is on, or Calendar is off', () => {
-    const board = dashboard({
+    const board = emptyDashboard({
       upcoming: upcoming([
         event('ev-1', 'Tomorrow', {
           kind: 'timed',
@@ -150,7 +151,7 @@ describe("the frame's Today", () => {
       ]),
     });
 
-    expect(todayOf(dashboard())).not.toHaveProperty('tomorrow');
+    expect(todayOf(emptyDashboard())).not.toHaveProperty('tomorrow');
     expect(todayOf({ ...board, sidebar: { off: ['calendar'] } })).not.toHaveProperty('tomorrow');
   });
 
@@ -158,7 +159,7 @@ describe("the frame's Today", () => {
 
   test('lists every open todo: overdue oldest first, today, upcoming, then undated', () => {
     const today = todayOf(
-      dashboard({
+      emptyDashboard({
         todos: [
           todo({ id: todoId(1) }),
           todo({ id: todoId(2), dueAt: '2026-12-04T09:00:00Z' }),
@@ -195,7 +196,7 @@ describe("the frame's Today", () => {
     // 3 AM on the 12th in UTC is still the evening of the 11th in New York.
     const late = todo({ id: todoId(1), dueAt: '2026-11-12T03:00:00Z' });
     const tomorrow = todo({ id: todoId(2), dueAt: '2026-11-12T15:00:00Z' });
-    const board = dashboard({ todos: [tomorrow, late] });
+    const board = emptyDashboard({ todos: [tomorrow, late] });
     const owner = { ...CLOCK, timeZone: 'America/New_York' };
 
     expect(todayOf(board, [], owner).todos.map(({ due }) => due)).toEqual([
@@ -213,7 +214,7 @@ describe("the frame's Today", () => {
       }),
     );
 
-    const listed = todayOf(dashboard({ todos: many })).todos;
+    const listed = todayOf(emptyDashboard({ todos: many })).todos;
 
     expect(listed).toHaveLength(FRAME_LIMITS.todos);
     expect(listed.every((item) => item.due)).toBe(true);
@@ -222,7 +223,10 @@ describe("the frame's Today", () => {
 
   test('todos turned off in the sidebar leave the frame too', () => {
     const today = todayOf(
-      dashboard({ todos: [todo({ dueAt: '2026-11-10T09:00:00Z' })], sidebar: { off: ['todos'] } }),
+      emptyDashboard({
+        todos: [todo({ dueAt: '2026-11-10T09:00:00Z' })],
+        sidebar: { off: ['todos'] },
+      }),
     );
 
     expect(today.todos).toEqual([]);
@@ -245,7 +249,7 @@ describe("the frame's Today", () => {
     };
 
     const today = buildToday(
-      dashboard({
+      emptyDashboard({
         tickets: [ticket(), ticket({ key: 'TEST-2', status: 'approval' })],
         chats: [ticket({ key: 'chat-1', kind: 'chat', summary: 'Plan the trip' })],
         crons: [
@@ -280,7 +284,7 @@ describe("the frame's Today", () => {
 
   test("gives each event its calendar, place and notes, Google's HTML as plain text", () => {
     const today = todayOf(
-      dashboard({
+      emptyDashboard({
         upcoming: {
           events: [
             {
@@ -343,7 +347,7 @@ describe("the frame's Today", () => {
 
   test('gives each todo its notes, clipped, and whether it repeats', () => {
     const today = todayOf(
-      dashboard({
+      emptyDashboard({
         todos: [
           todo({ notes: 'x'.repeat(FRAME_LIMITS.notes + 50) }),
           todo({
@@ -427,7 +431,7 @@ describe("the frame's Today", () => {
       },
     ] as const satisfies LinkedNow;
 
-    const board = dashboard({ tickets: [ticket({ updatedAt: '2026-11-12T09:00:00Z' })] });
+    const board = emptyDashboard({ tickets: [ticket({ updatedAt: '2026-11-12T09:00:00Z' })] });
 
     const today = buildToday(
       board,
@@ -476,7 +480,7 @@ describe("the frame's Today", () => {
       icon: 'laptop' as const,
     };
 
-    const board = dashboard({
+    const board = emptyDashboard({
       todos: [todo({ id: 'todo-local', title: 'Local todo', dueAt: '2026-11-11T11:00:00Z' })],
     });
 
@@ -529,7 +533,7 @@ describe("the frame's Today", () => {
   });
 
   test("gives a todo its links: chats by title, the frame's own when it may show them, then sites", () => {
-    const board = dashboard({
+    const board = emptyDashboard({
       tickets: [ticket()],
       chats: [
         ticket({ key: 'chat-home', kind: 'chat', summary: 'Porch lights' }),
@@ -568,7 +572,7 @@ describe("the frame's Today", () => {
   });
 
   test("a chat in Needs you opens as Working's does; a ticket waiting on the owner doesn't", () => {
-    const board = dashboard({
+    const board = emptyDashboard({
       tickets: [ticket({ status: 'approval' })],
       chats: [
         ticket({ key: 'chat-asks', kind: 'chat', status: 'waiting', question: 'Which porch?' }),
@@ -590,7 +594,7 @@ describe("the frame's Today", () => {
   });
 
   test('opens only chats outside every project, running or waiting on the owner', () => {
-    const board = dashboard({
+    const board = emptyDashboard({
       tickets: [ticket()],
       chats: [
         ticket({ key: 'chat-home', kind: 'chat', summary: 'Porch lights' }),
@@ -627,7 +631,7 @@ describe("the frame's Today", () => {
       }),
     );
 
-    const board = dashboard({ tickets });
+    const board = emptyDashboard({ tickets });
     const today = todayOf(board, frameNeeds(board, CLOCK, noAnswers));
 
     expect(today.needs).toHaveLength(FRAME_LIMITS.needs);
@@ -638,7 +642,7 @@ describe("the frame's Today", () => {
 
 describe("the frame's Needs you", () => {
   test('orders due todos, then agents longest waiting, with the actions each allows', () => {
-    const board = dashboard({
+    const board = emptyDashboard({
       tickets: [
         ticket({
           key: 'TEST-7',
@@ -699,12 +703,12 @@ describe("the frame's Needs you", () => {
   });
 
   test('leaves out what the owner dismissed', () => {
-    const board = dashboard({ todos: [todo({ dueAt: '2026-11-11T11:00:00Z' })] });
+    const board = emptyDashboard({ todos: [todo({ dueAt: '2026-11-11T11:00:00Z' })] });
     const [need] = frameNeeds(board, CLOCK, noAnswers);
 
     if (need?.source.kind !== 'item') throw new Error('Expected a todo need.');
 
-    const dismissed = dashboard({
+    const dismissed = emptyDashboard({
       ...board,
       needDismissals: [
         {
@@ -724,7 +728,7 @@ describe("the frame's Needs you", () => {
   });
 
   test('a server that is down or full comes after the agents, and can be dismissed', () => {
-    const board = dashboard({
+    const board = emptyDashboard({
       tickets: [ticket({ status: 'approval' })],
       servers: [
         { system: 'c0re', name: 'Core-Zero', kind: 'down', since: '2026-11-11T11:00:00.000Z' },
@@ -749,10 +753,10 @@ describe("the frame's Needs you", () => {
 
   test('a need changes its id when its conversation moves on', () => {
     const asking = ticket({ status: 'approval' });
-    const [before] = frameNeeds(dashboard({ tickets: [asking] }), CLOCK, noAnswers);
+    const [before] = frameNeeds(emptyDashboard({ tickets: [asking] }), CLOCK, noAnswers);
 
     const [after] = frameNeeds(
-      dashboard({ tickets: [{ ...asking, updatedAt: '2026-11-11T11:59:00Z' }] }),
+      emptyDashboard({ tickets: [{ ...asking, updatedAt: '2026-11-11T11:59:00Z' }] }),
       CLOCK,
       noAnswers,
     );

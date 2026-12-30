@@ -9,10 +9,10 @@ import { mixHex } from '@visor/shared/appearance/themes';
 import { ROSE_RED_SHARE } from '@visor/shared/calendar/calendar-sources';
 import type { CalendarList, CalendarSources } from '@visor/shared/calendar/calendar-sources';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { emptyDashboard } from '@visor/shared/home/dashboard.fixture';
 import * as z from 'zod/mini';
 
 import { buildFrameCalendar, frameCalendarRequest, todayDashboard } from './calendar';
-import { dashboard as fixtureDashboard } from './today.fixture';
 
 const THEME: FrameTheme = {
   id: 'one-dark',
@@ -451,15 +451,15 @@ const upcoming = { events: [], home: [] };
 
 it("Today looks again once a calendar's first read is done", async () => {
   const answers = [
-    fixtureDashboard({ upcoming: { ...upcoming, reading: true } }),
-    fixtureDashboard({ upcoming }),
+    emptyDashboard({ upcoming: { ...upcoming, reading: true } }),
+    emptyDashboard({ upcoming }),
   ];
 
   const ranges: unknown[] = [];
 
   const settled = await todayDashboard(
     {
-      dashboard: async () => answers.shift() ?? fixtureDashboard(),
+      dashboard: async () => answers.shift() ?? emptyDashboard(),
       calendar: {
         read: async (range) => {
           ranges.push(range);
@@ -481,7 +481,7 @@ it('a dashboard whose calendars answered is used at once', async () => {
 
   const settled = await todayDashboard(
     {
-      dashboard: async () => fixtureDashboard({ upcoming }),
+      dashboard: async () => emptyDashboard({ upcoming }),
       calendar: {
         read: async () => {
           reads++;

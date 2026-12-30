@@ -3,11 +3,12 @@ import { expect, test } from 'bun:test';
 import { FRAME_LIMITS, FrameChatWordsSchema } from '@visor/frame-shared/wire/frame';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Message } from '@visor/shared/chats/transcript';
+import { emptyDashboard } from '@visor/shared/home/dashboard.fixture';
 import type { LinkMember } from '@visor/shared/link/link';
 import * as z from 'zod/mini';
 
 import { readFrameChat } from './chat';
-import { dashboard, NOW, ticket } from './today.fixture';
+import { NOW, ticket } from './today.fixture';
 
 const chat = ticket({ key: 'chat-1', kind: 'chat', summary: 'Porch lights' });
 
@@ -18,7 +19,7 @@ const frameView = async (
 ) => {
   const view = await readFrameChat(
     {
-      dashboard: async () => dashboard({ chats: [shown] }),
+      dashboard: async () => emptyDashboard({ chats: [shown] }),
       messages: async () => messages,
       instances: () => members,
     },

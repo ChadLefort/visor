@@ -1,9 +1,8 @@
 import type { GithubPull, GithubPulls } from '@visor/shared/github/github';
 import { withStanding } from '@visor/shared/github/github-stage';
+import { emptyDashboard } from '@visor/shared/home/dashboard.fixture';
 import type { JiraIssue } from '@visor/shared/jira/jira-panel';
 import { DELIVERY_BOARD } from '@visor/shared/jira/jira-panel.fixture';
-
-import { dashboard } from '~/server/frame/today.fixture';
 
 import type { NeedsDependencies } from './service';
 
@@ -48,13 +47,13 @@ export const issue = (fields: Partial<JiraIssue> = {}): JiraIssue => ({
   ...fields,
 });
 
-export const jiraDashboard: typeof dashboard = (overrides = {}) =>
-  dashboard({ jira: { enabled: true, baseline: false, panel: true }, ...overrides });
+export const jiraDashboard: typeof emptyDashboard = (overrides = {}) =>
+  emptyDashboard({ jira: { enabled: true, baseline: false, panel: true }, ...overrides });
 
 export const needsDependencies = (
   overrides: Partial<NeedsDependencies> = {},
 ): NeedsDependencies => ({
-  dashboard: async () => dashboard(),
+  dashboard: async () => emptyDashboard(),
   linked: async () => [],
   pulls: async () => pulls([]),
   issues: async () => [],
