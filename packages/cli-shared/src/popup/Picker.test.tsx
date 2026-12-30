@@ -37,8 +37,7 @@ const openPicker = async (initial?: string, rows: Rows = CHAMBERS) => {
                     {
                       id: 'open',
                       start: <text>Pick a chamber</text>,
-                      run: () =>
-                        showPopup(<Picker title="Chambers" {...{ items, initial }} empty="" />),
+                      run: () => showPopup(<Picker title="Chambers" {...{ items, initial }} />),
                     },
                   ],
                 },

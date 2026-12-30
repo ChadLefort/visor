@@ -141,7 +141,7 @@ export const worktreesFixture = async (given: WorktreesFixture = {}) => {
   const dockerCalls: string[][] = [];
   let state = proxy;
 
-  const ok = (result: unknown) => ({ ok: true, result });
+  const ok = (result: unknown) => ({ ok: true as const, result });
 
   const prepare = async (input: object, onStep: OnStep = () => {}) => {
     const { root, name, branch } = PrepareSchema.parse(input);
@@ -150,7 +150,7 @@ export const worktreesFixture = async (given: WorktreesFixture = {}) => {
     try {
       await prepareVm(onStep);
     } catch (error) {
-      return { ok: false, error: String(error) };
+      return { ok: false as const, error: String(error) };
     }
 
     await runsInVm(workspace, root, 'own');
@@ -171,7 +171,7 @@ export const worktreesFixture = async (given: WorktreesFixture = {}) => {
       case 'prepare':
         return prepare(input, onStep);
       case 'start':
-        if (failStart) return { ok: false, error: failStart };
+        if (failStart) return { ok: false as const, error: failStart };
 
         running.set(
           workspace,
@@ -189,7 +189,7 @@ export const worktreesFixture = async (given: WorktreesFixture = {}) => {
 
         return ok({ removed: true });
       default:
-        return { ok: false, error: `The fixture has no ${command}.` };
+        return { ok: false as const, error: `The fixture has no ${command}.` };
     }
   };
 

@@ -1,19 +1,20 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { lstat, mkdir, readdir, rmdir, stat } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 
 import { errorMessage } from '@visor/cli-shared/error-message';
+import { exists } from '@visor/cli-shared/managed/files';
 import { getInstallCommand } from '@visor/cli-shared/managed/plan';
 import { saveRouting } from '@visor/cli-shared/managed/proxy/proxy';
+import { ensureWorktree } from '@visor/cli-shared/managed/workspaces/worktree';
 import { runCapture } from '@visor/cli-shared/process/shell';
 import type { ExecResult } from '@visor/cli-shared/process/shell';
 import type { Result } from '@visor/cli-shared/result';
 import { runsOffHost } from '@visor/shared/chats/ticket';
 import type { WorkspaceRuntime } from '@visor/shared/chats/ticket';
-import { WITHOUT_HOOKS } from '@visor/shared/git/project-hooks.node';
 import { parseWorktreeList } from '@visor/shared/git/worktree-list';
 import { lockedWorktreeRefusal } from '@visor/shared/git/worktree-record.node';
+import { ExecaError } from 'execa';
 
 import { copySetupFiles } from './copy';
 
@@ -73,81 +74,6 @@ export const listWorktrees = async (repo: string, worktreesRoot: string): Promis
       ? [{ name: path.slice(worktreesRoot.length + 1), path, branch: branch ?? '(detached)' }]
       : [],
   );
-};
-
-const validateWorktreeName = async (name: string): Promise<string | null> => {
-  if (!name) return 'Worktree name cannot be empty';
-
-  if (name.includes('/')) return "Worktree name cannot contain '/'";
-
-  const result = await runCapture('git', ['check-ref-format', '--branch', name]);
-
-  if (result.exitCode !== 0) return `Invalid git branch name: ${name}`;
-
-  return null;
-};
-
-const branchExists = async (repo: string, name: string): Promise<boolean> => {
-  const result = await runCapture('git', [
-    '-C',
-    repo,
-    'show-ref',
-    '--verify',
-    '--quiet',
-    `refs/heads/${name}`,
-  ]);
-
-  return result.exitCode === 0;
-};
-
-const verifyRef = async (repo: string, ref: string): Promise<boolean> => {
-  const result = await runCapture('git', [
-    '-C',
-    repo,
-    'rev-parse',
-    '--verify',
-    '--quiet',
-    `${ref}^{commit}`,
-  ]);
-
-  return result.exitCode === 0;
-};
-
-type NewWorktree = {
-  repo: string;
-  target: string;
-  name: string;
-  baseRef?: string;
-  runtime?: WorkspaceRuntime;
-};
-
-const createWorktree = async ({
-  repo,
-  target,
-  name,
-  baseRef,
-  runtime,
-}: NewWorktree): Promise<Result> => {
-  const gitArgs = ['-C', repo, ...WITHOUT_HOOKS, 'worktree', 'add', '--no-checkout'];
-
-  const addResult = baseRef
-    ? await runCapture('git', [...gitArgs, '--no-track', '-b', name, target, baseRef])
-    : await runCapture('git', [...gitArgs, target, name]);
-
-  if (addResult.exitCode !== 0) {
-    return toResult(addResult, `Failed to create worktree at ${target} from ${repo}`);
-  }
-
-  try {
-    await mkdir(target, { recursive: true });
-  } catch {
-    return { ok: false, error: `Failed to ensure worktree directory exists: ${target}` };
-  }
-
-  const hooks = runsOffHost(runtime) ? WITHOUT_HOOKS : [];
-  const checkoutResult = await runCapture('git', ['-C', target, ...hooks, 'checkout', '-f']);
-
-  return toResult(checkoutResult, `Failed to check out worktree at ${target}`);
 };
 
 export const removeWorktree = async (
@@ -218,50 +144,6 @@ export const getWorktreePaths = (config: { worktree?: WorktreeConfig }) => {
   };
 };
 
-const pathExists = async (path: string): Promise<boolean> => {
-  try {
-    await lstat(path);
-
-    return true;
-  } catch {
-    return false;
-  }
-};
-
-const ensureWorktreeTargetReady = async (
-  worktreesRoot: string,
-  target: string,
-): Promise<string | null> => {
-  try {
-    await mkdir(worktreesRoot, { recursive: true });
-    await mkdir(dirname(target), { recursive: true });
-
-    const rootStat = await stat(worktreesRoot);
-
-    if (!rootStat.isDirectory()) return `Worktree root is not a directory: ${worktreesRoot}`;
-  } catch {
-    return `Failed to create worktree root: ${worktreesRoot}`;
-  }
-
-  if (await pathExists(target)) {
-    try {
-      const targetStat = await stat(target);
-      const entries = targetStat.isDirectory() ? await readdir(target) : [];
-
-      if (!targetStat.isDirectory() || entries.length > 0) {
-        return `Target path already exists: ${target}`;
-      }
-
-      // git worktree add --no-checkout refuses even an empty existing target.
-      await rmdir(target);
-    } catch {
-      return `Target path already exists and is not usable: ${target}`;
-    }
-  }
-
-  return null;
-};
-
 const hasPackageJson = (target: string) => existsSync(join(target, 'package.json'));
 
 const getPartialCreateFailure = (error: string, targetPath: string) => ({
@@ -269,6 +151,9 @@ const getPartialCreateFailure = (error: string, targetPath: string) => ({
   error: `${error}. Worktree remains at ${targetPath}`,
   targetPath,
 });
+
+const gitFailure = (error: unknown) =>
+  (error instanceof ExecaError && String(error.stderr).trim()) || errorMessage(error);
 
 type WorktreeCreateOptions = {
   repo: string;
@@ -285,32 +170,24 @@ export const executeWorktreeCreate = async (
 ): Promise<{ success: boolean; error?: string; targetPath?: string; host?: string }> => {
   const { repo, worktreesRoot, name, selectedRef, scope, runtime } = options;
 
-  const nameError = await validateWorktreeName(name);
-
-  if (nameError) return { success: false, error: nameError };
+  if (name.includes('/')) return { success: false, error: "Worktree name cannot contain '/'" };
 
   const target = join(worktreesRoot, name);
-  const targetError = await ensureWorktreeTargetReady(worktreesRoot, target);
 
-  if (targetError) return { success: false, error: targetError };
+  if (await exists(target)) {
+    return { success: false, error: `Target path already exists: ${target}` };
+  }
 
-  const baseRef = scope === 'origin' ? `origin/${selectedRef}` : selectedRef;
-  const refValid = await verifyRef(repo, baseRef);
-
-  if (!refValid) return { success: false, error: `Could not resolve ref: ${baseRef}` };
-
-  const exists = await branchExists(repo, name);
-
-  const createResult = await createWorktree({
-    repo,
-    target,
-    name,
-    baseRef: exists ? undefined : baseRef,
-    runtime,
-  });
-
-  if (!createResult.ok) {
-    return { success: false, error: createResult.error || 'Failed to create worktree' };
+  try {
+    await ensureWorktree(target, {
+      sourceRepo: repo,
+      root: worktreesRoot,
+      branch: name,
+      base: scope === 'origin' ? `origin/${selectedRef}` : selectedRef,
+      mode: runtime,
+    });
+  } catch (error) {
+    return { success: false, error: gitFailure(error) };
   }
 
   return runsOffHost(runtime)

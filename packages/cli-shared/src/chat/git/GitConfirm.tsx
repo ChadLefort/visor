@@ -56,7 +56,6 @@ export const GitConfirm = ({ git }: { git: Git }) => {
       wide
       searchable={false}
       initial={CANCEL}
-      empty=""
       items={choicesFor(asking, git)}
     />
   );

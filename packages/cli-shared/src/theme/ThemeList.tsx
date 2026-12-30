@@ -29,7 +29,6 @@ export const ThemeList = () => {
         run: () => void choose(choice.id),
       }))}
       initial={chosen}
-      empty=""
       onReach={({ id }) => preview(id)}
     />
   );

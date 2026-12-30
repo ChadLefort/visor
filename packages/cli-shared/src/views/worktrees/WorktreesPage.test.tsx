@@ -431,7 +431,7 @@ test('its own VM is made after the worktree, says how far it is, then marks the 
   expect((await page.frame()).split('\n').find((line) => line.includes('login  '))).toContain('VM');
   expect(existsSync(join(root, 'login', 'README.md'))).toBeTrue();
   expect(requests('prepare')).toEqual([
-    { mode: 'vm', sourceRepo: repo, root, name: 'login', branch: 'login', setupFiles: [] },
+    { mode: 'vm', sourceRepo: repo, root, name: 'login', branch: 'login' },
   ]);
 });
 
@@ -558,7 +558,7 @@ test('a VM left unfinished says so after a restart, and R finishes it', async ()
   await page.sees('Shell here');
 
   expect(requests('prepare')).toEqual([
-    { mode: 'vm', sourceRepo: repo, root, name: 'box', branch: 'box', setupFiles: [] },
+    { mode: 'vm', sourceRepo: repo, root, name: 'box', branch: 'box' },
   ]);
 });
 

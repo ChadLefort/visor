@@ -24,7 +24,6 @@ export const RunsInPicker = ({ name, onPick }: RunsInPickerProps) => (
         run: () => onPick('vm'),
       },
     ]}
-    empty=""
   />
 );
 
@@ -48,7 +47,6 @@ export const ProfilePicker = ({ name, profiles, onPick }: ProfilePickerProps) =>
         run: () => onPick(id),
       })),
     ]}
-    empty=""
   />
 );
 
@@ -66,6 +64,5 @@ export const ServicesPicker = ({ services, onPick }: ServicesPickerProps) => (
         run: () => onPick([service]),
       })),
     ]}
-    empty=""
   />
 );

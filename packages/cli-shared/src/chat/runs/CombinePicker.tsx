@@ -74,7 +74,6 @@ export const CombinePicker = ({ runs, actions }: CombinePickerProps) => {
       wide
       searchable={false}
       initial="combine"
-      empty=""
       onLeave={() => open()}
       items={[
         ...runs.map(({ key, title, branch }) => ({

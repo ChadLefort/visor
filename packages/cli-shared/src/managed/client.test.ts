@@ -10,7 +10,7 @@ const docker = {
   },
 };
 
-const fixture = (reply: unknown) => {
+const fixture = (reply: Awaited<ReturnType<ManagedRunner>>) => {
   const calls: [string, object][] = [];
 
   const run: ManagedRunner = async (command, input) => {
@@ -61,39 +61,6 @@ describe('managedClient', () => {
     const { client } = fixture({ ok: false, error: 'This worktree uses VM mode.' });
 
     await expect(client.stop('/w/proj-1')).rejects.toThrow('This worktree uses VM mode.');
-  });
-
-  it('refuses an answer outside the protocol', async () => {
-    const { client } = fixture({ ok: true, result: { stopped: -1 } });
-
-    await expect(client.stop('/w/proj-1')).rejects.toThrow(
-      'visor managed stop gave an invalid answer.',
-    );
-  });
-
-  it('checks a request before running anything', async () => {
-    const { calls, client } = fixture({ ok: true, result: { removed: true } });
-
-    await expect(client.remove('relative/path')).rejects.toThrow();
-    expect(calls).toEqual([]);
-  });
-
-  it('fills in protocol defaults, like no setup files for a prepare', async () => {
-    const { calls, client } = fixture({
-      ok: true,
-      result: { workspace: '/w/proj-1', branch: 'PROJ-1', baseCommit: 'abc123' },
-    });
-
-    await client.prepare({
-      sourceRepo: '/repo',
-      root: '/w',
-      name: 'proj-1',
-      branch: 'PROJ-1',
-      mode: 'vm',
-      host: 'proj-1',
-    });
-
-    expect(calls[0]?.[1]).toMatchObject({ setupFiles: [], mode: 'vm', host: 'proj-1' });
   });
 });
 

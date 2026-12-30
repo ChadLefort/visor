@@ -4,6 +4,7 @@ import type { RowGroup } from '@visor/cli-shared/page/groups';
 import { RowName } from '@visor/cli-shared/page/RowName';
 import type { PageRow } from '@visor/cli-shared/page/rows';
 import { Says } from '@visor/cli-shared/page/Says';
+import { saysOf } from '@visor/cli-shared/page/says-of';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 
@@ -16,14 +17,6 @@ const PortFacts = ({ command, pid, folder }: Port) => (
     {folder && <Says text={folder} />}
   </box>
 );
-
-const saying = (ports: readonly Port[] | undefined, error: Error | null) => {
-  if (error) return { text: `${error.message}. Visor finds ports with lsof.`, failed: true };
-
-  if (!ports) return { text: 'Looking for dev servers...' };
-
-  return ports.length ? undefined : { text: 'No dev servers are running.' };
-};
 
 export const usePortGroup = () => {
   const hex = useHex();
@@ -56,7 +49,13 @@ export const usePortGroup = () => {
     icon: icons.plug,
     iconColor: 'info',
     note: ports?.length ? String(ports.length) : undefined,
-    says: saying(ports, error),
+    says: saysOf(
+      {
+        data: ports,
+        error: error && { message: `${error.message}. Visor finds ports with lsof.` },
+      },
+      { reading: 'Looking for dev servers...', none: 'No dev servers are running.' },
+    ),
     rows: (ports ?? []).map(row),
   };
 

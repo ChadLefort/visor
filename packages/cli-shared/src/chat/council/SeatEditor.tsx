@@ -37,7 +37,6 @@ const Fields = ({ council, seat, last, copies, onField }: FieldsProps) => {
       wide
       searchable={false}
       initial={last}
-      empty=""
       onLeave={() => open()}
       items={[
         field('agent', 'Agent', agent ?? 'General helper'),
@@ -77,7 +76,6 @@ const AgentPicker = ({ council, seat, onChange, onLeave }: ChoiceProps) => {
       about={seat.title}
       wide
       initial={agent ?? '/general'}
-      empty=""
       onLeave={onLeave}
       items={[
         {
@@ -103,7 +101,6 @@ const CopiesPicker = ({ seat, copies, onChange, onLeave }: ChoiceProps) => (
     about={seat.title}
     searchable={false}
     initial={String(seat.slot.count)}
-    empty=""
     onLeave={onLeave}
     items={Array.from({ length: copies }, (_, at) => ({
       id: String(at + 1),

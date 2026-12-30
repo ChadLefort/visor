@@ -9,17 +9,7 @@ import { useMemo } from 'react';
 
 const AI_USAGE_KEY = ['ai-usage'] as const;
 
-type ProviderProgress = Map<string, 'fetching' | 'done' | 'error'>;
-
 type AiUsageQueryResult = UseQueryResult<ProviderResult>;
-
-const getProgressStatus = (query: AiUsageQueryResult) => {
-  if (query.isPending || query.isFetching) return 'fetching';
-
-  if (query.isError) return 'error';
-
-  return 'done';
-};
 
 const getProviderResult = (
   provider: AiUsageProviderDefinition,
@@ -67,11 +57,11 @@ export const useAiUsageQuery = (config: AiUsageConfig) => {
     })),
   });
 
-  const progress = providers.reduce<ProviderProgress>((map, provider, index) => {
-    map.set(provider.id, getProgressStatus(queries[index]));
-
-    return map;
-  }, new Map());
+  const refreshing = new Set(
+    providers.flatMap(({ id }, index) =>
+      queries[index].isPending || queries[index].isFetching ? [id] : [],
+    ),
+  );
 
   const switchedOff = Object.values(config).every((on) => !on);
 
@@ -85,7 +75,7 @@ export const useAiUsageQuery = (config: AiUsageConfig) => {
         fetch: async () => result,
       })),
       loading: visor.isFetching,
-      progress: new Map(visor.data.map(({ id }) => [id, 'done'] as const)) as ProviderProgress,
+      refreshing: new Set<string>(),
       results: visor.data,
       refresh: () => queryClient.refetchQueries({ queryKey: AI_USAGE_KEY, type: 'active' }),
     };
@@ -100,11 +90,8 @@ export const useAiUsageQuery = (config: AiUsageConfig) => {
   return {
     switchedOff,
     providers,
-    loading:
-      visor.isPending ||
-      signedIn.isPending ||
-      queries.some((query) => query.isPending || query.isFetching),
-    progress,
+    loading: visor.isPending || signedIn.isPending || refreshing.size > 0,
+    refreshing,
     results,
     refresh: () => queryClient.refetchQueries({ queryKey: AI_USAGE_KEY, type: 'active' }),
   };

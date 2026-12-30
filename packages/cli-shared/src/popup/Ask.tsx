@@ -18,6 +18,5 @@ export const Ask = ({ title, body, yes, danger = false, onYes }: AskProps) => (
       ...(onYes ? [{ id: 'yes', label: yes, key: 'y', run: onYes }] : []),
       { id: 'cancel', label: 'Cancel', key: 'n', run: () => {} },
     ]}
-    empty=""
   />
 );

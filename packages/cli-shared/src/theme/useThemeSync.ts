@@ -1,49 +1,16 @@
 import type { ThemeMode } from '@opentui/core';
 import { useRenderer } from '@opentui/react';
+import { noop } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
+import { queryClient } from '../query-client';
 import { refreshAppearance, useThemeStore } from './appearance';
 import type { AppearanceClient } from './appearance';
 import { useHex } from './colors';
 
+const APPEARANCE_KEY = ['appearance'] as const;
+
 const REFRESH_MS = 2000;
-
-const throttledReads = (read: () => Promise<void>) => {
-  let reading = false;
-  let cooldown: ReturnType<typeof setTimeout> | undefined;
-  let wanted = false;
-  let stopped = false;
-
-  const request = () => {
-    if (stopped) return;
-
-    if (reading || cooldown !== undefined) {
-      wanted = true;
-
-      return;
-    }
-
-    wanted = false;
-    reading = true;
-    cooldown = setTimeout(() => {
-      cooldown = undefined;
-
-      if (wanted) request();
-    }, REFRESH_MS);
-    void read().finally(() => {
-      reading = false;
-
-      if (wanted) request();
-    });
-  };
-
-  const stop = () => {
-    stopped = true;
-    clearTimeout(cooldown);
-  };
-
-  return { request, stop };
-};
 
 export const useThemeSync = (client: AppearanceClient) => {
   const { panel } = useHex();
@@ -66,14 +33,24 @@ export const useThemeSync = (client: AppearanceClient) => {
   }, [renderer]);
 
   useEffect(() => {
-    const reads = throttledReads(() => refreshAppearance(client));
+    const read = () =>
+      void queryClient
+        .query({
+          queryKey: APPEARANCE_KEY,
+          queryFn: async () => {
+            await refreshAppearance(client);
 
-    reads.request();
-    renderer.on('focus', reads.request);
+            return true;
+          },
+          staleTime: REFRESH_MS,
+        })
+        .catch(noop);
+
+    read();
+    renderer.on('focus', read);
 
     return () => {
-      renderer.off('focus', reads.request);
-      reads.stop();
+      renderer.off('focus', read);
     };
   }, [client, renderer]);
 };

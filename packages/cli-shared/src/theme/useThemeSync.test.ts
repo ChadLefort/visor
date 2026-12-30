@@ -1,10 +1,11 @@
-import { afterEach, expect, it, vi } from 'bun:test';
+import { afterEach, expect, it, setSystemTime } from 'bun:test';
 import { setImmediate } from 'node:timers';
 
 import type { ThemeMode } from '@opentui/core';
 import { testRender } from '@opentui/react/test-utils';
-import { act, createElement, useEffect, useState } from 'react';
+import { act, createElement } from 'react';
 
+import { queryClient } from '../query-client';
 import { useThemeStore } from './appearance';
 import type { AppearanceClient } from './appearance';
 import { useThemeSync } from './useThemeSync';
@@ -14,7 +15,8 @@ const cleanups: (() => void)[] = [];
 afterEach(() => {
   for (const cleanup of cleanups.splice(0)) act(cleanup);
 
-  vi.useRealTimers();
+  queryClient.clear();
+  setSystemTime();
 });
 
 const visor = () => {
@@ -42,28 +44,14 @@ const visor = () => {
   };
 };
 
-// oxlint-disable-next-line visor/comments -- fake timers must be installed before the mount-time cooldown
-// The first read starts a cooldown as the hook mounts, so it mounts only once fake timers are in.
 const sync = async (client: AppearanceClient) => {
-  const gate: { open?: () => void } = {};
-
   const Sync = () => {
     useThemeSync(client);
 
     return null;
   };
 
-  const Gate = () => {
-    const [open, setOpen] = useState(false);
-
-    useEffect(() => {
-      gate.open = () => setOpen(true);
-    }, []);
-
-    return open ? createElement(Sync) : null;
-  };
-
-  const { renderer } = await testRender(createElement(Gate), { width: 1, height: 1 });
+  const { renderer } = await testRender(createElement(Sync), { width: 1, height: 1 });
   let closed = false;
 
   const close = () => {
@@ -74,8 +62,6 @@ const sync = async (client: AppearanceClient) => {
   };
 
   cleanups.push(close);
-  vi.useFakeTimers();
-  act(() => gate.open?.());
 
   return {
     focus: () => renderer.emit('focus'),
@@ -84,38 +70,25 @@ const sync = async (client: AppearanceClient) => {
   };
 };
 
-it('reads once more after focus that came while a read was still running', async () => {
-  const theme = visor();
-  const { focus } = await sync(theme.client);
-
-  focus();
-  focus();
-  expect(theme.count()).toBe(1);
-
-  vi.advanceTimersByTime(2500);
-  await theme.finish();
-  expect(theme.count()).toBe(2);
-});
-
-it('reads once the cooldown ends after focus that came during it, and not once closed', async () => {
+it('reads on focus at most every two seconds, and not once closed', async () => {
   const theme = visor();
   const { focus, close } = await sync(theme.client);
 
-  await theme.finish();
-
-  vi.advanceTimersByTime(500);
-  focus();
   focus();
   expect(theme.count()).toBe(1);
 
-  vi.advanceTimersByTime(1500);
+  await theme.finish();
+  focus();
+  expect(theme.count()).toBe(1);
+
+  setSystemTime(Date.now() + 2500);
+  focus();
   expect(theme.count()).toBe(2);
 
   await theme.finish();
-  vi.advanceTimersByTime(500);
-  focus();
   close();
-  vi.advanceTimersByTime(2000);
+  setSystemTime(Date.now() + 2500);
+  focus();
   expect(theme.count()).toBe(2);
 });
 

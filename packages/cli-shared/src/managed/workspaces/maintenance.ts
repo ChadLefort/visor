@@ -112,24 +112,14 @@ export const acquireWorkspaceProfile = async (
 ): Promise<Result<WorkspaceMaintenanceRelease>> => {
   const { profilesDirectory, maintenanceDirectory } = await prepareStateDirectories(cwd);
 
-  const initialMaintenance = await getActiveRecords(maintenanceDirectory);
-
-  if (initialMaintenance.length > 0) {
-    return {
-      ok: false,
-      error: 'Workspace maintenance is in progress. Wait for the fresh install to finish.',
-    };
-  }
-
   const markerPath = await createMarker(profilesDirectory);
-  const confirmedMaintenance = await getActiveRecords(maintenanceDirectory);
 
-  if (confirmedMaintenance.length > 0) {
+  if ((await getActiveRecords(maintenanceDirectory)).length > 0) {
     await releaseMarker(markerPath);
 
     return {
       ok: false,
-      error: 'Workspace maintenance started before the profile. Try again when it finishes.',
+      error: 'Workspace maintenance is in progress. Wait for the fresh install to finish.',
     };
   }
 
@@ -141,22 +131,17 @@ export const acquireWorkspaceMaintenance = async (
 ): Promise<Result<WorkspaceMaintenanceRelease>> => {
   const { profilesDirectory, maintenanceDirectory } = await prepareStateDirectories(cwd);
 
-  const initialMaintenance = await getActiveRecords(maintenanceDirectory);
-
-  if (initialMaintenance.length > 0) {
-    const owner = initialMaintenance[0].record.pid;
-
-    return { ok: false, error: `Workspace maintenance is already in progress (PID ${owner}).` };
-  }
-
   const markerPath = await createMarker(maintenanceDirectory);
-  const confirmedMaintenance = await getActiveRecords(maintenanceDirectory);
-  const competitors = confirmedMaintenance.filter(({ path }) => path !== markerPath);
+  const maintenance = await getActiveRecords(maintenanceDirectory);
+  const competitor = maintenance.find(({ path }) => path !== markerPath);
 
-  if (competitors.length > 0) {
+  if (competitor) {
     await releaseMarker(markerPath);
 
-    return { ok: false, error: 'Workspace maintenance is already in progress.' };
+    return {
+      ok: false,
+      error: `Workspace maintenance is already in progress (PID ${competitor.record.pid}).`,
+    };
   }
 
   const activeProfiles = await getActiveRecords(profilesDirectory);

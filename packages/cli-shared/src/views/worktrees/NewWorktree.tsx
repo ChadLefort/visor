@@ -55,7 +55,6 @@ export const NewWorktree = ({ taken, onChosen }: NewWorktreeProps) => {
         about="From which one?"
         wide
         items={branches(() => name, { local, origin })}
-        empty=""
         onLeave={() => setPicksBase(false)}
       />
     );

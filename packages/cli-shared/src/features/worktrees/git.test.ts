@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it } from 'bun:test';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -38,11 +38,14 @@ const create = (name: string, worktreesRoot = trees) =>
 const branches = () => listRefs(repo, 'local');
 
 it.each([
-  ['', 'Worktree name cannot be empty'],
-  ['foo/bar', "Worktree name cannot contain '/'"],
-  ['bad..name', 'Invalid git branch name: bad..name'],
+  ['', 'not a valid branch name'],
+  ['foo/bar', "cannot contain '/'"],
+  ['bad..name', 'not a valid branch name'],
 ])('refuses the name %j with %j and creates nothing', async (name, error) => {
-  expect(await create(name)).toEqual({ success: false, error });
+  expect(await create(name)).toEqual({
+    success: false,
+    error: expect.stringContaining(error),
+  });
   expect(await branches()).toEqual(['main']);
 });
 
@@ -69,32 +72,6 @@ it('creates worktrees on a new branch from a base or on a branch that exists, an
   expect(await listWorktrees(root, trees)).toEqual([]);
 });
 
-it.each([
-  ['vm', false],
-  ['host', true],
-] as const)(
-  "a worktree for the %s runs the repository's checkout hook: %p",
-  async (runtime, runs) => {
-    const ran = join(root, 'hook-ran');
-    const hook = join(repo, '.git', 'hooks', 'post-checkout');
-
-    await mkdir(join(repo, '.git', 'hooks'), { recursive: true });
-    await writeFile(hook, `#!/bin/sh\ntouch '${ran}'\n`, { mode: 0o755 });
-
-    const made = await executeWorktreeCreate({
-      repo,
-      worktreesRoot: trees,
-      name: 'hooked',
-      selectedRef: 'main',
-      scope: 'local',
-      runtime,
-    });
-
-    expect(made.success).toBe(true);
-    expect(existsSync(ran)).toBe(runs);
-  },
-);
-
 it("passes on git's reason when a worktree can't be created", async () => {
   expect((await create('taken')).success).toBe(true);
 
@@ -113,8 +90,24 @@ it('reports a base git cannot find, and creates nothing', async () => {
       selectedRef: 'missing-base',
       scope: 'local',
     }),
-  ).toEqual({ success: false, error: 'Could not resolve ref: missing-base' });
+  ).toEqual({
+    success: false,
+    error: expect.stringContaining('invalid reference: missing-base'),
+  });
   expect(await branches()).toEqual(['main']);
+});
+
+it('never takes over a worktree that is already at the target', async () => {
+  await create('taken');
+
+  expect(await create('taken')).toEqual({
+    success: false,
+    error: `Target path already exists: ${join(trees, 'taken')}`,
+  });
+});
+
+it('makes a worktree for a branch whose name the app would refuse', async () => {
+  expect(await create('dependabot-@types+node')).toMatchObject({ success: true });
 });
 
 it('removes a worktree with changes only when forced', async () => {

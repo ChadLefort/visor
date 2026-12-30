@@ -34,7 +34,6 @@ const ConfirmPassword = ({ password }: { password: string }) => {
           run: () => attempt(save),
         },
       ]}
-      empty=""
     />
   );
 };
@@ -59,7 +58,6 @@ export const AskPassword = () => {
           run: () => confirmPassword(password),
         },
       ]}
-      empty=""
     />
   );
 };

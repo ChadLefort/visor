@@ -23,7 +23,6 @@ export const RemovePicker = (props: RemovePickerProps) => {
       wide
       searchable={false}
       initial="cancel"
-      empty=""
       onLeave={onLeave}
       items={[
         { id: 'cancel', label: 'Cancel', mark: icons.back, run: onLeave },

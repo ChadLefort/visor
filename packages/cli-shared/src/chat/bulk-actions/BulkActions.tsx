@@ -25,7 +25,6 @@ const BulkMenu = ({ items }: BulkProps) => {
       title="Chat actions"
       about={`${chatCount(items.length)} selected`}
       searchable={false}
-      empty=""
       items={useBulkActions(items).map(({ icon, color, ...action }) => ({
         ...action,
         mark: <span fg={hex[color]}>{icon}</span>,

@@ -48,7 +48,6 @@ const FoundRepositories = ({ folder, found, onAdd }: FoundRepositoriesProps) => 
         run: () => onAdd([path]),
       })),
     ]}
-    empty=""
   />
 );
 

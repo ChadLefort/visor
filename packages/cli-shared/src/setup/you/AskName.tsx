@@ -30,7 +30,6 @@ export const AskName = ({ name: first, onName }: AskNameProps) => {
           run: () => onName(name),
         },
       ]}
-      empty=""
     />
   );
 };

@@ -51,7 +51,6 @@ const ActionsMenu = ({ ticket, groups, onLeave }: PageProps & { groups: Groups }
       about={ticket.summary}
       searchable={false}
       initial={last}
-      empty=""
       onLeave={onLeave}
       items={actions.map(({ icon, color, ...action }) => ({
         ...action,

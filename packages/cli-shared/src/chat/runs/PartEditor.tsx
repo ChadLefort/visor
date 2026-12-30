@@ -52,7 +52,6 @@ const Fields = ({ split, line, last, onField }: FieldsProps) => {
       wide
       searchable={false}
       initial={last}
-      empty=""
       onLeave={() => open()}
       items={[
         {

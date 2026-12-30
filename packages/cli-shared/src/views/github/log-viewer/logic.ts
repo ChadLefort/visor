@@ -28,16 +28,3 @@ export const logExcerpt = (lines: readonly VisibleGithubLogLine[]) => {
 
   return lines.slice(Math.max(0, end - EXCERPT), end);
 };
-
-export const buildGithubLogContentKeys = (lines: VisibleGithubLogLine[]) => {
-  const lineKeyCounts = new Map<string, number>();
-
-  return lines.map((line) => {
-    const signature = `${line.content}-${line.color}`;
-    const occurrence = lineKeyCounts.get(signature) ?? 0;
-
-    lineKeyCounts.set(signature, occurrence + 1);
-
-    return { line, key: `${signature}-${occurrence}` };
-  });
-};

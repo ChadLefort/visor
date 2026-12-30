@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 
 import type { ProviderResult } from '@visor/cli-shared/features/ai-usage/types';
-import { currentColors } from '@visor/cli-shared/theme/colors';
-import { usageColumns } from '@visor/cli-shared/views/ai-usage/provider-rows';
-import { getProviderStatusMessage } from '@visor/cli-shared/views/ai-usage/provider-status';
+import { troubleText, usageColumns } from '@visor/cli-shared/views/ai-usage/provider-rows';
 import {
   getVisibleUsageLimits,
   hasHiddenUsageLimits,
@@ -142,25 +140,13 @@ describe('usageColumns', () => {
   });
 });
 
-describe('provider status', () => {
-  it.each<[Partial<ProviderResult>, string]>([
-    [{ status: 'not-configured' }, 'Not configured'],
-    [{ status: 'error' }, 'Usage unavailable for this account.'],
-    [{ status: 'error', signInRequired: true }, 'Sign in again to read this account’s usage.'],
-    [
-      { status: 'error', errorReason: 'needs-cli' },
-      'Usage unavailable for now: install or update the provider’s CLI to see it.',
-    ],
-    [{ status: 'error', errorMessage: 'No token' }, 'Error: No token'],
-    [{ detail: 'Ready', limits: [] }, 'Ready'],
-    [{ limits: [] }, 'Active'],
-  ])('reads %j as %s', (overrides, text) => {
-    expect(
-      getProviderStatusMessage(currentColors(), { ...createResult('openai-codex'), ...overrides }),
-    ).toMatchObject({ text });
-  });
-
-  it('says nothing once there are limits to show', () => {
-    expect(getProviderStatusMessage(currentColors(), createResult('openai-codex'))).toBeNull();
-  });
+it.each<[Partial<ProviderResult>, string]>([
+  [{}, 'Usage unavailable for this account.'],
+  [{ errorMessage: 'No token' }, 'Usage unavailable: No token'],
+  [
+    { signInRequired: true, errorMessage: 'It expired.' },
+    'Sign in again to read this account’s usage. It expired.',
+  ],
+])('words the trouble in %j as %s', (trouble, text) => {
+  expect(troubleText({ ...createResult('openai-codex'), status: 'error', ...trouble })).toBe(text);
 });

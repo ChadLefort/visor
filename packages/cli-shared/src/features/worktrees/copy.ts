@@ -12,14 +12,15 @@ const ignoredDirectories = new Set(['.git', 'node_modules']);
 const shouldCopyEnvFile = (fileName: string): boolean =>
   localEnvFilePattern.test(fileName) || specialEnvFiles.has(fileName);
 
-type FileCollector = (rootDir: string, currentDir: string) => Promise<string[]>;
+type CollectOptions = {
+  include: (fileName: string, relPath: string) => boolean;
+  symlinks?: boolean;
+};
 
 const collectMatchingFiles = async (
   rootDir: string,
-  currentDir: string,
-  collector: FileCollector,
-  shouldIncludeFile: (fileName: string, relPath: string) => boolean,
-  includeSymlinks = false,
+  options: CollectOptions,
+  currentDir = rootDir,
 ): Promise<string[]> => {
   const entries = await readdir(currentDir, { withFileTypes: true });
 
@@ -31,13 +32,13 @@ const collectMatchingFiles = async (
         if (entry.isDirectory()) {
           if (ignoredDirectories.has(entry.name)) return [] as string[];
 
-          return collector(rootDir, fullPath);
+          return collectMatchingFiles(rootDir, options, fullPath);
         }
 
         const relPath = relative(rootDir, fullPath);
 
-        return (entry.isFile() || (includeSymlinks && entry.isSymbolicLink())) &&
-          shouldIncludeFile(entry.name, relPath)
+        return (entry.isFile() || (options.symlinks && entry.isSymbolicLink())) &&
+          options.include(entry.name, relPath)
           ? [relPath]
           : [];
       }),
@@ -45,8 +46,8 @@ const collectMatchingFiles = async (
   ).flat();
 };
 
-const collectLocalEnvFiles: FileCollector = (rootDir, currentDir) =>
-  collectMatchingFiles(rootDir, currentDir, collectLocalEnvFiles, shouldCopyEnvFile);
+const firstFailure = (results: Result[]): Result =>
+  results.find((result) => !result.ok) ?? { ok: true, data: undefined };
 
 const copyRelFile = async (srcRepo: string, dstDir: string, relPath: string): Promise<Result> => {
   const srcFile = join(srcRepo, relPath);
@@ -75,18 +76,16 @@ const copyRelFiles = async (
   dstDir: string,
   relPaths: string[],
 ): Promise<Result> => {
-  const results = await Promise.all(
-    relPaths.map((relPath) => copyRelFile(srcRepo, dstDir, relPath)),
+  return firstFailure(
+    await Promise.all(relPaths.map((relPath) => copyRelFile(srcRepo, dstDir, relPath))),
   );
-
-  return results.find((result) => !result.ok) ?? { ok: true, data: undefined };
 };
 
 const copyLocalEnvFiles = async (srcRepo: string, dstDir: string): Promise<Result> => {
   let envFiles: string[];
 
   try {
-    envFiles = await collectLocalEnvFiles(srcRepo, srcRepo);
+    envFiles = await collectMatchingFiles(srcRepo, { include: shouldCopyEnvFile });
   } catch {
     return { ok: false, error: 'Failed to scan local .env files' };
   }
@@ -116,15 +115,6 @@ const copyUntrackedFiles = async (srcRepo: string, dstDir: string): Promise<Resu
 
   return untracked.ok ? copyRelFiles(srcRepo, dstDir, untracked.data) : untracked;
 };
-
-const collectAgentsMdFiles: FileCollector = (rootDir, currentDir) =>
-  collectMatchingFiles(
-    rootDir,
-    currentDir,
-    collectAgentsMdFiles,
-    (fileName, relPath) => fileName === 'AGENTS.md' && relPath !== 'AGENTS.md',
-    true,
-  );
 
 const symlinkFromRepo = async (
   srcRepo: string,
@@ -166,23 +156,20 @@ const symlinkAgents = async (srcRepo: string, dstDir: string): Promise<Result> =
   if (!rootAgents.ok) return rootAgents;
 
   try {
-    const agentsFiles = await collectAgentsMdFiles(srcRepo, srcRepo);
+    const agentsFiles = await collectMatchingFiles(srcRepo, {
+      include: (fileName, relPath) => fileName === 'AGENTS.md' && relPath !== 'AGENTS.md',
+      symlinks: true,
+    });
 
-    const results = await Promise.all(
-      agentsFiles.map((relPath) => symlinkFromRepo(srcRepo, dstDir, relPath)),
+    return firstFailure(
+      await Promise.all(agentsFiles.map((relPath) => symlinkFromRepo(srcRepo, dstDir, relPath))),
     );
-
-    const failure = results.find((item) => !item.ok);
-
-    if (failure && !failure.ok) return failure;
   } catch {
     return {
       ok: false,
       error: 'Failed to symlink subdirectory AGENTS.md files',
     };
   }
-
-  return { ok: true, data: undefined };
 };
 
 export const copySetupFiles = async (srcRepo: string, dstDir: string): Promise<Result> => {
@@ -190,17 +177,13 @@ export const copySetupFiles = async (srcRepo: string, dstDir: string): Promise<R
 
   if (!agentsResult.ok) return agentsResult;
 
-  const optionalDirs = ['.claude', '.codex', '.pi', '.tasks', '.vscode'];
-  const optionalFiles = ['react-doctor.config.json'];
+  const optional = ['.claude', '.codex', '.pi', '.tasks', '.vscode', 'react-doctor.config.json'];
 
-  const results = await Promise.all([
-    ...optionalDirs.map((dir) => symlinkFromRepo(srcRepo, dstDir, dir)),
-    ...optionalFiles.map((file) => symlinkFromRepo(srcRepo, dstDir, file)),
-  ]);
+  const linked = firstFailure(
+    await Promise.all(optional.map((relPath) => symlinkFromRepo(srcRepo, dstDir, relPath))),
+  );
 
-  const failure = results.find((result) => !result.ok);
-
-  if (failure && !failure.ok) return failure;
+  if (!linked.ok) return linked;
 
   const envResult = await copyLocalEnvFiles(srcRepo, dstDir);
 

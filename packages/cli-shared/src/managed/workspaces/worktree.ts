@@ -93,10 +93,17 @@ const installOnHost = async (workspace: string, command: string, args: string[])
   return { output: all || (shortMessage ?? ''), exitCode };
 };
 
-const baseOf = async ({ base, sourceRepo }: ManagedRequest<'prepare'>) =>
-  base ?? defaultBranch(sourceRepo);
+const baseOf = async ({
+  base,
+  sourceRepo,
+}: Pick<ManagedRequest<'prepare'>, 'base' | 'sourceRepo'>) => base ?? defaultBranch(sourceRepo);
 
-const ensureWorktree = async (workspace: string, input: ManagedRequest<'prepare'>) => {
+type NewWorktree = Pick<
+  ManagedRequest<'prepare'>,
+  'sourceRepo' | 'root' | 'branch' | 'base' | 'mode'
+>;
+
+export const ensureWorktree = async (workspace: string, input: NewWorktree) => {
   const created = !(await exists(workspace));
 
   if (!(await findGitDir(input.sourceRepo))) {
@@ -108,10 +115,6 @@ const ensureWorktree = async (workspace: string, input: ManagedRequest<'prepare'
   }
 
   if (created) {
-    if (!/^[\w.-]+$/.test(input.name)) {
-      throw new ManagedError('Worktree names use letters, numbers, dots, dashes and underscores.');
-    }
-
     await mkdir(input.root, { recursive: true });
 
     const args = (await branchExists(input.sourceRepo, input.branch))
@@ -146,6 +149,11 @@ export const prepare = async (provider: ManagedProvider, input: ManagedRequest<'
   ];
 
   const workspace = join(input.root, input.name);
+
+  if (!/^[\w.-]+$/.test(input.name) && !(await exists(workspace))) {
+    throw new ManagedError('Worktree names use letters, numbers, dots, dashes and underscores.');
+  }
+
   const created = await ensureWorktree(workspace, input);
 
   await saveRouting(workspace, input.host, input.sourceRepo);

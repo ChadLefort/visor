@@ -53,7 +53,6 @@ export const ClaudePlan = ({ onLeave }: ClaudePlanProps) => {
             }),
         },
       ]}
-      empty=""
       onLeave={() => onLeave()}
     />
   );

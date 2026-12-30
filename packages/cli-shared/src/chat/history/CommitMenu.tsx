@@ -82,7 +82,6 @@ const PillPage = ({ git, status, go, leave, pill }: PageProps & { pill: GitPill 
       about={KINDS[pill.kind]}
       wide
       searchable={false}
-      empty=""
       onLeave={() => go({ kind: 'commit' })}
       items={[
         ...(checkout ? [offerItem(git)(checkout)] : []),
@@ -151,7 +150,6 @@ const CommitPage = (props: CommitPageProps) => {
       note={row.subject}
       wide
       searchable={false}
-      empty=""
       onLeave={leave}
       items={[
         ...first,

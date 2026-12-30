@@ -30,23 +30,29 @@ const STALE_REASONS: Record<StaleRoutes['reason'], (stale: StaleRoutes, repo: st
 
 const urlsText = (hosts: readonly string[]) => hosts.map((host) => `http://${host}`).join('\n');
 
+const useChange = () => {
+  const perform = usePerform();
+
+  return (doing: string, done: string, act: () => Promise<unknown>) =>
+    perform({
+      id: ADDRESSES,
+      doing,
+      act: async () => {
+        await act();
+
+        return { done };
+      },
+    });
+};
+
 const useProxyMoves = () => {
   const { run } = useApp().managed.docker;
-  const perform = usePerform();
+  const change = useChange();
 
   const start: Move = {
     key: 's',
     label: 'Turn on',
-    run: () =>
-      perform({
-        id: ADDRESSES,
-        doing: 'Turning on...',
-        act: async () => {
-          await ensureProxy(run);
-
-          return { done: 'Local addresses are on' };
-        },
-      }),
+    run: () => change('Turning on...', 'Local addresses are on', () => ensureProxy(run)),
   };
 
   const stop: Move = {
@@ -59,17 +65,7 @@ const useProxyMoves = () => {
           body="Every worktree loses its .localhost names until you turn them on again. Their services keep running on their ports."
           yes="Turn off"
           danger
-          onYes={() =>
-            perform({
-              id: ADDRESSES,
-              doing: 'Turning off...',
-              act: async () => {
-                await stopProxy(run);
-
-                return { done: 'Local addresses are off' };
-              },
-            })
-          }
+          onYes={() => change('Turning off...', 'Local addresses are off', () => stopProxy(run))}
         />,
       ),
   };
@@ -78,15 +74,9 @@ const useProxyMoves = () => {
     key: 'R',
     label: 'Restart',
     run: () =>
-      perform({
-        id: ADDRESSES,
-        doing: 'Restarting...',
-        act: async () => {
-          await stopProxy(run);
-          await ensureProxy(run);
-
-          return { done: 'Restarted the proxy' };
-        },
+      change('Restarting...', 'Restarted the proxy', async () => {
+        await stopProxy(run);
+        await ensureProxy(run);
       }),
   };
 
@@ -97,7 +87,7 @@ const useStaleRow = () => {
   const hex = useHex();
   const { config, managed } = useApp();
   const { repo, worktreesRoot } = getWorktreePaths(config);
-  const perform = usePerform();
+  const change = useChange();
 
   return (stale: StaleRoutes): PageRow => {
     const remove = () =>
@@ -108,15 +98,9 @@ const useStaleRow = () => {
           yes="Remove them"
           danger
           onYes={() =>
-            perform({
-              id: ADDRESSES,
-              doing: 'Removing old names...',
-              act: async () => {
-                await removeStale(managed, repo, worktreesRoot, stale);
-
-                return { done: 'Removed the old names' };
-              },
-            })
+            change('Removing old names...', 'Removed the old names', () =>
+              removeStale(managed, repo, worktreesRoot, stale),
+            )
           }
         />,
       );

@@ -50,7 +50,7 @@ type PickerProps = {
   field?: Field;
   confirm?: Confirm;
   maxRows?: number;
-  empty: string;
+  empty?: string;
   onKey?: (key: string, item?: PickerItem) => boolean;
   onReach?: (item: PickerItem) => void;
   onLeave?: () => void;
@@ -339,7 +339,7 @@ const usePickerRoom = (
 };
 
 export const Picker = (props: PickerProps) => {
-  const { title, about, note, items, empty, search, field, searchable = true } = props;
+  const { title, about, note, items, empty = '', search, field, searchable = true } = props;
   const { onKey, onLeave, confirm } = props;
   const hex = useHex();
   const { box, note: noteBox, shown, at, choose, write, writing, startWriting } = usePicker(props);

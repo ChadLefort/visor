@@ -16,7 +16,6 @@ export const CopyTicket = ({ ticket, onLeave }: CopyTicketProps) => {
       title="Copy"
       about={ticket.summary}
       searchable={false}
-      empty=""
       onLeave={onLeave}
       items={ticketCopies(ticket).flatMap((item) => {
         const link = jira?.state === 'available' ? jira.url : undefined;

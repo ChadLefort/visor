@@ -131,7 +131,6 @@ export const JiraLogin = ({ login, onSaved }: JiraLoginProps) => {
         onText: (text) => setTyped((before) => ({ ...before, [asked]: text })),
       }}
       items={items[asked]}
-      empty=""
       onLeave={closePopup}
     />
   );

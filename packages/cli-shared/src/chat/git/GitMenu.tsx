@@ -76,7 +76,6 @@ export const GitMenu = ({ git }: { git: Git }) => {
       note={standing(status)}
       wide
       searchable={false}
-      empty=""
       items={[
         ...branchMoves(git, state).filter((move) => move.id !== 'more'),
         ...operationMoves(git),

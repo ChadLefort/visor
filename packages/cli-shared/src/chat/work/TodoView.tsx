@@ -227,7 +227,6 @@ export const TodoView = ({ todo, onLeave }: TodoViewProps) => {
       searchable={false}
       note={[todo.title, todo.notes.trim(), refusal].filter(Boolean).join('\n\n')}
       initial={last}
-      empty=""
       onLeave={onLeave}
       items={[...starts, ...(todo.completedAt ? [] : [row]), ...details]}
     />

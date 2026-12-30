@@ -1,9 +1,5 @@
-import {
-  ManagedReplySchema,
-  ManagedRequests,
-  ManagedResults,
-} from '@visor/shared/cli/managed-protocol';
-import type { ManagedCommand } from '@visor/shared/cli/managed-protocol';
+import { ManagedResults } from '@visor/shared/cli/managed-protocol';
+import type { ManagedCommand, ManagedRequests } from '@visor/shared/cli/managed-protocol';
 import { execa } from 'execa';
 import type * as z from 'zod/mini';
 
@@ -19,7 +15,7 @@ export type ManagedRunner = (
   command: ManagedCommand,
   input: object,
   onStep?: OnStep,
-) => Promise<unknown>;
+) => Promise<{ ok: true; result: unknown } | { ok: false; error: string }>;
 
 export type ManagedDocker = {
   ready: () => Promise<boolean>;
@@ -30,7 +26,7 @@ class ManagedFailure extends Error {
   override name = 'ManagedFailure';
 }
 
-// Docker answers at once when it's up, so a Docker Desktop that's still starting doesn't hold Home.
+// oxlint-disable-next-line visor/comments -- Docker answers at once when it's up, so one that's still starting doesn't hold the Worktrees page.
 const DOCKER_TIMEOUT_MS = 10_000;
 
 type ProviderRegistration = {
@@ -94,19 +90,11 @@ const call = async <C extends ManagedCommand, S extends z.ZodMiniType>(
   schema: S,
   onStep?: OnStep,
 ): Promise<z.infer<S>> => {
-  const reply = ManagedReplySchema.safeParse(
-    await run(command, ManagedRequests[command].parse(input), onStep),
-  );
+  const reply = await run(command, input, onStep);
 
-  if (!reply.success) throw new ManagedFailure(`visor managed ${command} gave an invalid answer.`);
+  if (!reply.ok) throw new ManagedFailure(reply.error);
 
-  if (!reply.data.ok) throw new ManagedFailure(reply.data.error);
-
-  const result = schema.safeParse(reply.data.result);
-
-  if (!result.success) throw new ManagedFailure(`visor managed ${command} gave an invalid answer.`);
-
-  return result.data;
+  return schema.parse(reply.result);
 };
 
 type Request<C extends ManagedCommand> = z.input<(typeof ManagedRequests)[C]>;

@@ -8,7 +8,7 @@ import type { PageRow } from '@visor/cli-shared/page/rows';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { windowLabel } from '@visor/shared/models/usage-labels';
 
-import { getProviderStatusMessage } from '../ai-usage/provider-status';
+import { troubleText } from '../ai-usage/provider-rows';
 import { providerStyle } from '../ai-usage/provider-style';
 import { getVisibleUsageLimits, resetLabel } from '../ai-usage/usage-limits';
 import { noUsageText } from '../ai-usage/useAiUsageQuery';
@@ -26,7 +26,8 @@ const UsageLine = ({ result }: { result: ProviderResult }) => {
   const hex = useHex();
   const { icon, color } = providerStyle(result.family);
   const limit = fullestLimit(result);
-  const message = getProviderStatusMessage(hex, result);
+  const failed = result.status === 'error';
+  const idle = result.limits.length ? undefined : (result.detail ?? 'Active');
 
   return (
     <box flexDirection="row" gap={2} flexShrink={1}>
@@ -37,10 +38,12 @@ const UsageLine = ({ result }: { result: ProviderResult }) => {
       {limit && (
         <ProgressBar percentage={limit.used} width={BAR} color={getUsageColor(hex, limit.used)} />
       )}
-      <Line fg={message?.color ?? hex.muted}>
+      <Line fg={failed ? hex.error : hex.muted}>
         {limit
           ? [windowLabel(limit.label), resetLabel(limit)].filter(Boolean).join('  ')
-          : message?.text}
+          : failed
+            ? troubleText(result)
+            : idle}
       </Line>
     </box>
   );

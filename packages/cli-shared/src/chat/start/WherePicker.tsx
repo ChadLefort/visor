@@ -74,7 +74,6 @@ const ProjectPlaces = ({ project, chat, onLeave }: ProjectPlacesProps) => {
       title="Where Visor edits"
       about={project.name}
       wide
-      empty=""
       onLeave={onLeave}
       items={[
         {
@@ -129,7 +128,6 @@ const Places = ({ launch, chat, onView }: PlacesProps) => {
       title="Where Visor edits"
       about={launch.name}
       wide
-      empty=""
       onLeave={() => open()}
       items={[
         {

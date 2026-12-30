@@ -22,7 +22,6 @@ export const RuntimePicker = <Choice extends RunsInChoice>({
     about={about}
     searchable={false}
     initial={picked}
-    empty=""
     onLeave={onLeave}
     items={choices.map((choice) => ({
       id: choice.id,

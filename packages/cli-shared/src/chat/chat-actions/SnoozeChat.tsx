@@ -67,7 +67,6 @@ export const SnoozePicker = ({ about, onSnooze, onLeave }: SnoozeProps) => {
       about={about}
       searchable={false}
       initial={choosing === false ? 'custom' : undefined}
-      empty=""
       onLeave={onLeave}
       items={[
         ...SNOOZE_PRESETS.map(({ id, label }) => ({

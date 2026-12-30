@@ -119,7 +119,6 @@ const DeletePicker = ({ onDelete, onLeave }: DeletePickerProps) => (
     title={DELETE_TODO.title}
     note={DELETE_TODO.about}
     searchable={false}
-    empty=""
     onLeave={onLeave}
     items={[
       { id: 'keep', label: 'Keep it', run: onLeave },

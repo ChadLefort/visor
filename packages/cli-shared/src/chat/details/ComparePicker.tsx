@@ -36,7 +36,6 @@ export const ComparePicker = ({ chat, git }: CompareProps) => {
       title="Compare"
       searchable={false}
       initial={scope}
-      empty=""
       onLeave={() => open()}
       items={[
         ...scopeOptions(scope).map((id) => ({

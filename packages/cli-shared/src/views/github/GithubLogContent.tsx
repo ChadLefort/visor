@@ -4,7 +4,6 @@ import { useHex } from '@visor/cli-shared/theme/colors';
 import type { RefObject } from 'react';
 
 import type { VisibleGithubLogLine } from './log-viewer/logic';
-import { buildGithubLogContentKeys } from './log-viewer/logic';
 
 type GithubLogLinesProps = {
   lines: VisibleGithubLogLine[];
@@ -15,7 +14,6 @@ export const GithubLogLines = ({ lines, showLineNumbers = false }: GithubLogLine
   const hex = useHex();
 
   const lineNumbers = new Map(lines.map((line, index) => [index, line.lineNumber]));
-  const keyedLines = buildGithubLogContentKeys(lines);
 
   return (
     <line-number
@@ -27,8 +25,8 @@ export const GithubLogLines = ({ lines, showLineNumbers = false }: GithubLogLine
       width="100%"
     >
       <text width="100%">
-        {keyedLines.map(({ line, key }, index) => (
-          <span key={key} fg={hex[line.color]}>
+        {lines.map((line, index) => (
+          <span key={line.lineNumber} fg={hex[line.color]}>
             {index > 0 && <br />}
             <TerminalText text={line.content} color={hex[line.color]} bold={line.bold} />
           </span>

@@ -66,7 +66,6 @@ const GoTo = ({ sections, navigate }: GoToProps) => {
           run: () => navigate({ name: 'worktrees', at: path }),
         })),
       ]}
-      empty=""
     />
   );
 };

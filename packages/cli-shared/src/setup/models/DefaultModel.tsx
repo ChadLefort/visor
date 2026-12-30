@@ -21,6 +21,5 @@ export const DefaultModel = ({ models, chosen, onPick }: DefaultModelProps) => (
       current: favoriteKey(model) === chosen,
       run: () => onPick(model),
     }))}
-    empty=""
   />
 );

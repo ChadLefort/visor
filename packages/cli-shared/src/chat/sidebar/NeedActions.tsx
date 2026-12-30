@@ -24,7 +24,6 @@ const ActionsOf = ({ need }: { need: NeedsYouItem }) => {
       title={need.action}
       about={need.title}
       searchable={false}
-      empty=""
       items={[
         {
           id: 'open',

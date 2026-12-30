@@ -43,7 +43,6 @@ const PlaceStep = ({ question, isBusy, onPlace, onLeave }: PlaceStepProps) => {
       wide
       searchable={false}
       initial={placeId(suggestedPlace(runsIn, picked))}
-      empty=""
       onLeave={onLeave}
       items={savablePlaces(runsIn).map((choice) => ({
         id: placeId(choice.vm),
@@ -93,7 +92,6 @@ const FilesStep = ({ list, isBusy, onFiles, onLeave }: FilesStepProps) => {
       wide
       searchable={false}
       maxRows={FILE_ROWS}
-      empty=""
       onLeave={onLeave}
       onKey={(key, item) => {
         if (key !== 'space' || !item) return false;

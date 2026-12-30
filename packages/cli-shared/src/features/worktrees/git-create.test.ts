@@ -12,18 +12,19 @@ let installCode: number;
 const copy = mock(async (): Promise<Result> => ({ ok: true, data: undefined }));
 const postInstall = mock(async (): Promise<Result> => ({ ok: true, data: undefined }));
 
-const capture = mock(async (command: string, args: string[]) => {
-  if (args.includes('checkout')) {
-    const target = join(root, 'feature');
+const ensure = mock(async (target: string, _: { mode?: string }) => {
+  await mkdir(target, { recursive: true });
 
-    await mkdir(target, { recursive: true });
+  if (withPackage) await writeFile(join(target, 'package.json'), '{}');
 
-    if (withPackage) await writeFile(join(target, 'package.json'), '{}');
-  }
-
-  return { exitCode: command === 'fixture-install' ? installCode : 0, stdout: '', stderr: '' };
+  return true;
 });
 
+const capture = mock(async () => ({ exitCode: installCode, stdout: '', stderr: '' }));
+
+await mock.module('@visor/cli-shared/managed/workspaces/worktree', () => ({
+  ensureWorktree: ensure,
+}));
 await mock.module('@visor/cli-shared/process/shell', () => ({ runCapture: capture }));
 await mock.module('@visor/cli-shared/managed/plan', () => ({
   getInstallCommand: () => ({ command: 'fixture-install', args: ['install'] }),
@@ -82,8 +83,9 @@ it('leaves the setup and packages of a worktree for a VM to its VM', async () =>
   });
 
   expect(result).toEqual({ success: true, targetPath: target });
+  expect(ensure).toHaveBeenLastCalledWith(target, expect.objectContaining({ mode: 'vm' }));
   expect(copy).not.toHaveBeenCalled();
-  expect(capture.mock.calls.every(([command]) => command === 'git')).toBe(true);
+  expect(capture).not.toHaveBeenCalled();
   expect(postInstall).not.toHaveBeenCalled();
 });
 
@@ -93,7 +95,7 @@ it('does not install or run post-install for a worktree without a package manife
   const result = await create();
 
   expect(result.success).toBe(true);
-  expect(capture.mock.calls.every(([command]) => command === 'git')).toBe(true);
+  expect(capture).not.toHaveBeenCalled();
   expect(postInstall).not.toHaveBeenCalled();
 });
 
@@ -120,8 +122,6 @@ it.each(['copy', 'install', 'post-install'])(
 
     if (phase !== 'post-install') expect(postInstall).not.toHaveBeenCalled();
 
-    if (phase === 'copy') {
-      expect(capture.mock.calls.every(([command]) => command === 'git')).toBe(true);
-    }
+    if (phase === 'copy') expect(capture).not.toHaveBeenCalled();
   },
 );

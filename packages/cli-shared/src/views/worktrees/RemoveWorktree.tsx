@@ -79,7 +79,6 @@ export const RemoveWorktree = ({ worktree, onRemove }: RemoveWorktreeProps) => {
         ...(isFetching ? [] : removals),
         { id: 'cancel', label: 'Cancel', key: 'n', run: () => {} },
       ]}
-      empty=""
     />
   );
 };

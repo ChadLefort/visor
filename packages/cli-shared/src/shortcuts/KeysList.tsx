@@ -55,7 +55,6 @@ export const KeysList = ({ moves, sections, navigate, openGoTo }: KeysListProps)
             ]
           : []),
       ]}
-      empty=""
     />
   );
 };

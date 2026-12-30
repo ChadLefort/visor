@@ -31,7 +31,6 @@ export const WorkflowPicker = ({
       about={about}
       searchable={false}
       initial={chats ? 'chat' : workflow ? `workflow:${workflow}` : 'auto'}
-      empty=""
       onLeave={onLeave}
       items={[
         { id: 'auto', label: auto.name, current: !chats && !workflow, run: follow({}) },

@@ -3,6 +3,7 @@ import type { GithubPullChecks } from '@visor/cli-shared/features/github/api';
 import { useGithubQueries } from '@visor/cli-shared/features/github/queries';
 import { relativeTime } from '@visor/cli-shared/features/github/relative-time';
 import type { ListGroup, ListItem } from '@visor/cli-shared/page/ListPane';
+import { saysOf } from '@visor/cli-shared/page/says-of';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import type { CliColor } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
@@ -56,15 +57,7 @@ const runItem = (run: GithubRun): GithubItem => ({
   run,
 });
 
-type Read<T> = { data?: T[]; error: Error | null };
-
-const saying = <T,>({ data, error }: Read<T>, none: string) => {
-  if (error) return { text: error.message, failed: true };
-
-  if (!data) return { text: 'Reading...' };
-
-  return data.length ? undefined : { text: none };
-};
+const reading = 'Reading...';
 
 export const useGithubList = (repo: string | undefined): ListGroup<GithubItem>[] => {
   const queries = useGithubQueries();
@@ -80,7 +73,7 @@ export const useGithubList = (repo: string | undefined): ListGroup<GithubItem>[]
       icon: icons.eye,
       iconColor: 'blue',
       items: (reviews.data ?? []).map((pull) => pullItem(pull, false)),
-      says: saying(reviews, 'Nothing waits for you.'),
+      says: saysOf(reviews, { reading, none: 'Nothing waits for you.' }),
     },
     {
       id: 'mine',
@@ -88,7 +81,7 @@ export const useGithubList = (repo: string | undefined): ListGroup<GithubItem>[]
       icon: icons.pullRequest,
       iconColor: 'success',
       items: (mine.data ?? []).map((pull) => pullItem(pull, true)),
-      says: saying(mine, 'No open pull requests.'),
+      says: saysOf(mine, { reading, none: 'No open pull requests.' }),
     },
     {
       id: 'runs',
@@ -96,7 +89,7 @@ export const useGithubList = (repo: string | undefined): ListGroup<GithubItem>[]
       icon: icons.bolt,
       iconColor: 'warn',
       items: (runs.data ?? []).map(runItem),
-      says: saying(runs, 'Nothing has run lately.'),
+      says: saysOf(runs, { reading, none: 'Nothing has run lately.' }),
     },
   ];
 };

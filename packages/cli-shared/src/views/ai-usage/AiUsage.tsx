@@ -60,7 +60,7 @@ const LimitToWatch = ({ result, limit, width }: LimitToWatchProps) => {
 };
 
 const useUsageRows = (usage: ReturnType<typeof useAiUsageQuery>, showMore: boolean): PageRow[] => {
-  const { providers, results, progress } = usage;
+  const { providers, results, refreshing } = usage;
   const now = useNow(true, 15_000);
   const width = usePane().width - EDGES;
 
@@ -90,7 +90,7 @@ const useUsageRows = (usage: ReturnType<typeof useAiUsageQuery>, showMore: boole
         providerGroup(result, {
           columns,
           showMore,
-          refreshing: progress.get(result.id) === 'fetching',
+          refreshing: refreshing.has(result.id),
           now,
         }),
       ),

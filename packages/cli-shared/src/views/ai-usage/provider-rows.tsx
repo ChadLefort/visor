@@ -123,7 +123,7 @@ const Reading = ({ reading }: { reading: ProviderUsageReading }) => {
   );
 };
 
-const troubleText = (result: ProviderResult) => {
+export const troubleText = (result: ProviderResult) => {
   const { signInRequired, errorReason, errorMessage } = result;
 
   if (!errorMessage) return usageProblem(result);

@@ -45,7 +45,6 @@ const DaysPicker = ({ about, repeat, onChange, onLeave }: DaysProps) => {
       title="Repeats on"
       about={about}
       searchable={false}
-      empty=""
       onLeave={onLeave}
       items={WEEK_DAYS.map(({ day, name }) => ({
         id: name,
@@ -87,7 +86,6 @@ export const RepeatPicker = ({ todo, onChange, onLeave }: RepeatPickerProps) => 
       note={TODO_REPEAT_NOTE}
       searchable={false}
       initial={used}
-      empty=""
       onLeave={onLeave}
       items={TODO_REPEATS.map((kind) => ({
         id: kind,
