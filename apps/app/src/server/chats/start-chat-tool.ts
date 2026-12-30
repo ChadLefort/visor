@@ -5,7 +5,7 @@ import { hasStages, isChat, supportsRepository } from '@visor/shared/chats/ticke
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { MAX_ORIGIN_SUMMARY } from '@visor/shared/link/link';
 import type { LinkedChat, LinkedChatRequest, LinkMember } from '@visor/shared/link/link';
-import { parseModelReference } from '@visor/shared/models/model-options';
+import { requireModelReference } from '@visor/shared/models/model-options';
 import type { ModelChoice } from '@visor/shared/models/model-options';
 import { itemPage } from '@visor/shared/navigation/web-shell';
 import type { WorkflowConfig } from '@visor/shared/workflow/workflow-config';
@@ -77,9 +77,6 @@ export const inheritedBy = (item: StoredItem): ChatLimits => ({
 
 const startedOutput = (chat: Parameters<typeof startedChatText>[0]) =>
   textOutput(startedChatText(chat));
-
-const MODEL_FORMAT =
-  'Name the model as provider/model or provider/model:level, like anthropic/claude-opus-5-6:high.';
 
 export const repositoryOf = async (directory?: string) => {
   const repository = directory && (await repositoryIdentity(directory));
@@ -153,19 +150,11 @@ const primaryItem = async (
   return item;
 };
 
-const modelNamed = (name: string | undefined) => {
-  const model = name === undefined ? undefined : parseModelReference(name);
-
-  if (name !== undefined && !model) throw new Error(MODEL_FORMAT);
-
-  return model;
-};
-
 export const startChatFor =
   ({ start, startOn, readWorkflows }: StartChatDependencies) =>
   async (args: ChatArgs, api: ToolExecutionApi, context: Context) => {
     const item = await primaryItem(api, readWorkflows, context);
-    const model = modelNamed(args.model);
+    const model = args.model === undefined ? undefined : requireModelReference(args.model);
 
     if ((args.chat || args.instance) && !startOn) throw new Error(NOT_LINKED);
 

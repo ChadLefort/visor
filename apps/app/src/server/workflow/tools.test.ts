@@ -77,53 +77,31 @@ const linked = async (calls: Link[]) => {
   return (await app.conversations.snapshot(chat.key)).ticket;
 };
 
-test('a sandboxed chat cannot prepare a workspace, which runs on the host', async () => {
-  const asked: string[] = [];
-
-  const workspaces = {
-    listServices: async () => {
-      asked.push('list');
-
-      return [];
-    },
-    prepare: async () => {
-      asked.push('prepare');
-
-      throw new Error('prepared');
-    },
-  } as unknown as Workspaces;
-
-  const api = {
-    conversationId: 'chat',
-    snapshot: async () => ({ item: { kind: 'chat', sourceRepo: '/repo', sandboxed: true } }),
-  } as unknown as ToolExecutionApi;
-
-  const [tool] = createWorkspaceTools(
-    () => workspaces,
-    async () => loadConfig({}),
-    async () => [],
-    async () => () => DEFAULT_WORKFLOW,
-    noVm,
-    noCouncil,
-  );
-
-  await expect(
-    tool.execute({ branch: 'fix', services: [] }, api, BACKGROUND_CONTEXT),
-  ).rejects.toThrow("A sandboxed chat can't prepare a workspace");
-  expect(asked).toEqual([]);
-});
-
 const SERVICES = [
   { id: 'site-client', kind: 'client', dependencies: ['site-api'] },
   { id: 'site-api', kind: 'api', dependencies: [] },
 ] as const;
 
-const prepareIn = (services: string[]) => {
+const prepareIn = ({
+  item,
+  workflowOf = () => DEFAULT_WORKFLOW,
+  services = SERVICES,
+}: {
+  item: Record<string, unknown>;
+  workflowOf?: ReturnType<typeof workflowLookup>;
+  services?: typeof SERVICES | [];
+}) => {
+  const asked: string[] = [];
   const prepared: string[][] = [];
 
   const workspaces = {
-    listServices: async () => SERVICES,
+    listServices: async () => {
+      asked.push('list');
+
+      return services;
+    },
     prepare: async (_owner: unknown, request: { services: string[] }) => {
+      asked.push('prepare');
       prepared.push(request.services);
 
       return { workspace: '/worktree', branch: 'fix', services: [], notes: [], mode: 'host' };
@@ -132,7 +110,8 @@ const prepareIn = (services: string[]) => {
 
   const api = {
     conversationId: 'chat',
-    snapshot: async () => ({ item: { kind: 'chat', sourceRepo: '/repo' } }),
+    snapshot: async (doc: unknown) =>
+      doc === ItemDoc ? { item: { sourceRepo: '/repo', ...item } } : undefined,
     commit: async () => undefined,
     output: () => undefined,
   } as unknown as ToolExecutionApi;
@@ -141,28 +120,37 @@ const prepareIn = (services: string[]) => {
     () => workspaces,
     async () => loadConfig({}),
     async () => [],
-    async () => () => DEFAULT_WORKFLOW,
+    async () => workflowOf,
     noVm,
     noCouncil,
   );
 
   return {
+    asked,
     prepared,
-    run: () => tool.execute({ branch: 'fix', services }, api, BACKGROUND_CONTEXT),
+    run: (wanted: string[] = []) =>
+      tool.execute({ branch: 'fix', services: wanted }, api, BACKGROUND_CONTEXT),
   };
 };
 
-test('prepare_workspace refuses a service the repository lacks, naming the ones it can run', async () => {
-  const { prepared, run } = prepareIn(['site-api', 'site-web']);
+test('a sandboxed chat cannot prepare a workspace, which runs on the host', async () => {
+  const { asked, run } = prepareIn({ item: { kind: 'chat', sandboxed: true } });
 
-  await expect(run()).rejects.toThrow(
+  await expect(run()).rejects.toThrow("A sandboxed chat can't prepare a workspace");
+  expect(asked).toEqual([]);
+});
+
+test('prepare_workspace refuses a service the repository lacks, naming the ones it can run', async () => {
+  const { prepared, run } = prepareIn({ item: { kind: 'chat' } });
+
+  await expect(run(['site-api', 'site-web'])).rejects.toThrow(
     'This repository has no service site-web. It can run `site-client` (client, needs site-api); `site-api` (api).',
   );
   expect(prepared).toEqual([]);
 });
 
 test('prepare_workspace without services names the ones the repository can run', async () => {
-  const { prepared, run } = prepareIn([]);
+  const { prepared, run } = prepareIn({ item: { kind: 'chat' } });
   const result = await run();
 
   expect(prepared).toEqual([[]]);
@@ -179,72 +167,24 @@ test("prepare_workspace waits for a stage that can change files in the item's ow
   };
 
   const workflowOf = workflowLookup({ workflow: DEFAULT_WORKFLOW, workflows: [writableResearch] });
+  const item = { kind: 'coding', stage: 'research', status: 'running' };
 
-  const workspaces = {
-    listServices: async () => [],
-    prepare: async () => {
-      throw new Error('Prepared.');
-    },
-  } as unknown as Workspaces;
+  const own = prepareIn({ item: { ...item, workflow: 'hands-on' }, workflowOf, services: [] });
+  const usual = prepareIn({ item, workflowOf, services: [] });
 
-  const prepare = (workflow?: string) => {
-    const item = { kind: 'coding', sourceRepo: '/repo', stage: 'research', status: 'running' };
-
-    const api = {
-      conversationId: 'ticket',
-      snapshot: async (doc: unknown) =>
-        doc === ItemDoc ? { item: { ...item, ...(workflow ? { workflow } : {}) } } : undefined,
-    } as unknown as ToolExecutionApi;
-
-    const [tool] = createWorkspaceTools(
-      () => workspaces,
-      async () => loadConfig({}),
-      async () => [],
-      async () => workflowOf,
-      noVm,
-      noCouncil,
-    );
-
-    return tool.execute({ branch: 'fix', services: [] }, api, BACKGROUND_CONTEXT);
-  };
-
-  await expect(prepare('hands-on')).rejects.toThrow('Prepared.');
-  await expect(prepare()).rejects.toThrow(
+  await own.run();
+  expect(own.prepared).toEqual([[]]);
+  await expect(usual.run()).rejects.toThrow(
     'The worktree is created when Reproduce or Implement begins. This repository runs no services.',
   );
 });
 
 test('prepare_workspace names runnable services when refused in a read-only stage', async () => {
-  const prepared: unknown[] = [];
+  const { prepared, run } = prepareIn({
+    item: { kind: 'coding', stage: 'branch', status: 'running' },
+  });
 
-  const workspaces = {
-    listServices: async () => SERVICES,
-    prepare: async (input: unknown) => {
-      prepared.push(input);
-      throw new Error('Prepared.');
-    },
-  } as unknown as Workspaces;
-
-  const api = {
-    conversationId: 'ticket',
-    snapshot: async (doc: unknown) =>
-      doc === ItemDoc
-        ? { item: { kind: 'coding', sourceRepo: '/repo', stage: 'branch', status: 'running' } }
-        : undefined,
-  } as unknown as ToolExecutionApi;
-
-  const [tool] = createWorkspaceTools(
-    () => workspaces,
-    async () => loadConfig({}),
-    async () => [],
-    async () => () => DEFAULT_WORKFLOW,
-    noVm,
-    noCouncil,
-  );
-
-  await expect(
-    tool.execute({ branch: 'fix', services: [] }, api, BACKGROUND_CONTEXT),
-  ).rejects.toThrow(
+  await expect(run()).rejects.toThrow(
     'The worktree is created when Reproduce or Implement begins. This repository can run `site-client` (client, needs site-api); `site-api` (api).',
   );
   expect(prepared).toEqual([]);

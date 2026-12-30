@@ -9,7 +9,7 @@ import type { MentionAgentDefinition } from '@visor/shared/composer/mentions';
 import { isMissing } from '@visor/shared/fs-errors';
 import {
   modelReference,
-  parseModelReference,
+  requireModelReference,
   THINKING_LEVELS,
 } from '@visor/shared/models/model-options';
 import type { ThinkingLevel } from '@visor/shared/models/model-options';
@@ -264,14 +264,7 @@ export const resolveRequestedModel = async (
   requested: string,
   inherited: ThinkingLevel,
 ) => {
-  const parsed = parseModelReference(requested);
-
-  if (!parsed) {
-    throw new Error(
-      'Name the model as provider/model or provider/model:level, like anthropic/claude-opus-5-6:high.',
-    );
-  }
-
+  const parsed = requireModelReference(requested);
   const registered = api.models.getModel(parsed.provider, parsed.modelId);
 
   const available =

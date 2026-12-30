@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage, fauxText, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
-import { AgentDoc, configure, LiveDoc, MemoryStorage } from '@earendil-works/pi-durable';
+import { AgentDoc, configure, LiveDoc } from '@earendil-works/pi-durable';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { ConversationSnapshotSchema } from '@visor/shared/chats/conversation';
 import { turnFinished } from '@visor/shared/chats/turn';
@@ -44,10 +44,15 @@ type Transcript = {
 
 const ASSIGNMENT = 'Review the change.';
 
+const AGENT_OWNER = { id: 'owner', username: 'owner', name: 'Owner' };
+
 const reply = (text: string) => fauxAssistantMessage(text);
 
 const call = (name: string, input: Parameters<typeof fauxToolCall>[1]) =>
   fauxAssistantMessage(fauxToolCall(name, input), { stopReason: 'toolUse' });
+
+const handToReviewer = (background = true) =>
+  call('hand_off', { action: 'subagent', role: 'reviewer', prompt: ASSIGNMENT, background });
 
 const gate = () => {
   const { promise: opened, resolve: open } = Promise.withResolvers<void>();
@@ -121,6 +126,14 @@ const subagentConversation = async (app: Application, key: string) => {
 const reports = async (app: Application, key: string) =>
   (await app.conversations.snapshot(key)).messages.filter((message) => message.source === 'agent');
 
+const startTicket = (app: Application) =>
+  app.jira.createTicket({ key: 'PROJ-1', summary: 'Ticket PROJ-1', description: 'Fix it.' });
+
+const agentBecomes = (app: Application, key: string, status: string) =>
+  eventually(async () => (await app.conversations.snapshot(key)).agents?.[0]?.status === status, {
+    message: `Timed out waiting for the subagent to be ${status}.`,
+  });
+
 const waitingPrimary =
   (
     replies: string[],
@@ -157,12 +170,7 @@ const waitingPrimary =
 
     if (last?.role === 'user' && said(last).includes('Looks good to me.')) return report;
 
-    return call('hand_off', {
-      action: 'subagent',
-      role: 'reviewer',
-      prompt: ASSIGNMENT,
-      background: true,
-    });
+    return handToReviewer();
   };
 
 const removedTools = (tools: Awaited<ReturnType<typeof scope>>['tools']) =>
@@ -202,11 +210,7 @@ test('a background subagent works while its stage waits, and its report finishes
   const review = gate();
   const { app } = await openApp(waitingPrimary(replies, review));
 
-  await app().jira.createTicket({
-    key: 'PROJ-1',
-    summary: 'Ticket PROJ-1',
-    description: 'Fix it.',
-  });
+  await startTicket(app());
 
   await eventually(
     async () => {
@@ -254,23 +258,15 @@ test('a background report still arrives, once, after a restart while the subagen
 
     if (last?.role === 'user' && said(last).includes('Looks good to me.')) return reply('Thanks.');
 
-    return call('hand_off', {
-      action: 'subagent',
-      role: 'reviewer',
-      prompt: ASSIGNMENT,
-      background: true,
-    });
+    return handToReviewer();
   });
 
   const chat = await app().chats.createChat(
     { content: 'Get this reviewed.', mode: 'folder' },
-    { id: 'owner', username: 'owner', name: 'Owner' },
+    AGENT_OWNER,
   );
 
-  await eventually(
-    async () => (await app().conversations.snapshot(chat.key)).agents?.[0]?.status === 'running',
-    { message: 'Timed out waiting for the reviewer to start.' },
-  );
+  await agentBecomes(app(), chat.key, 'running');
   await eventually(
     async () =>
       (await app().conversations.snapshot(chat.key)).messages.at(-1)?.text ===
@@ -317,20 +313,10 @@ test('a report that came in while the primary worked holds the stage until it is
     }),
   );
 
-  await app().jira.createTicket({
-    key: 'PROJ-1',
-    summary: 'Ticket PROJ-1',
-    description: 'Fix it.',
-  });
-  await eventually(
-    async () => (await app().conversations.snapshot('PROJ-1')).agents?.[0]?.status === 'running',
-    { message: 'Timed out waiting for the reviewer to start.' },
-  );
+  await startTicket(app());
+  await agentBecomes(app(), 'PROJ-1', 'running');
   review.open();
-  await eventually(
-    async () => (await app().conversations.snapshot('PROJ-1')).agents?.[0]?.status === 'reported',
-    { message: 'Timed out waiting for the queued report.' },
-  );
+  await agentBecomes(app(), 'PROJ-1', 'reported');
   expect((await app().conversations.snapshot('PROJ-1')).pending).toEqual([]);
   primary.open();
   await eventually(
@@ -355,28 +341,13 @@ test('a report waiting when the owner stops the item is still there for their re
       return primary.reviewer(options?.signal).then(() => reply('Still going.'));
     }
 
-    return call('hand_off', {
-      action: 'subagent',
-      role: 'reviewer',
-      prompt: ASSIGNMENT,
-      background: true,
-    });
+    return handToReviewer();
   });
 
-  await app().jira.createTicket({
-    key: 'PROJ-1',
-    summary: 'Ticket PROJ-1',
-    description: 'Fix it.',
-  });
-  await eventually(
-    async () => (await app().conversations.snapshot('PROJ-1')).agents?.[0]?.status === 'running',
-    { message: 'Timed out waiting for the reviewer to start.' },
-  );
+  await startTicket(app());
+  await agentBecomes(app(), 'PROJ-1', 'running');
   review.open();
-  await eventually(
-    async () => (await app().conversations.snapshot('PROJ-1')).agents?.[0]?.status === 'reported',
-    { message: 'Timed out waiting for the queued report.' },
-  );
+  await agentBecomes(app(), 'PROJ-1', 'reported');
   await app().conversations.stop('PROJ-1');
   await eventually(async () => (await reports(app(), 'PROJ-1')).length === 1, {
     message: 'Timed out waiting for the report after Stop.',
@@ -409,19 +380,12 @@ test.each([undefined, false, true])(
         return reply(`Reviewed: ${said(last)}`);
       }
 
-      return last?.role === 'toolResult'
-        ? reply('Done.')
-        : call('hand_off', {
-            action: 'subagent',
-            role: 'reviewer',
-            prompt: ASSIGNMENT,
-            background: false,
-          });
+      return last?.role === 'toolResult' ? reply('Done.') : handToReviewer(false);
     });
 
     const chat = await app().chats.createChat(
       { content: 'Get this reviewed.', mode: 'folder' },
-      { id: 'owner', username: 'owner', name: 'Owner' },
+      AGENT_OWNER,
     );
 
     await eventually(
@@ -470,11 +434,7 @@ test('a named agent keeps its disallowed tools out even as an implementer', asyn
     join(root, '.pi', 'agents', 'Explore.md'),
     '---\ndescription: Read-only.\ndisallowed_tools: "edit, write"\n---\n\nLook around.\n',
   );
-  await app().jira.createTicket({
-    key: 'PROJ-1',
-    summary: 'Ticket PROJ-1',
-    description: 'Fix it.',
-  });
+  await startTicket(app());
   await eventually(
     async () => (await app().conversations.snapshot('PROJ-1')).messages.at(-1)?.text === 'Done.',
     { message: 'Timed out waiting for the subagent.' },
@@ -511,23 +471,15 @@ test('stopping the item stops its background subagent, and nothing reports after
 
     return transcript.messages.at(-1)?.role === 'toolResult'
       ? reply('Waiting for the review.')
-      : call('hand_off', {
-          action: 'subagent',
-          role: 'reviewer',
-          prompt: ASSIGNMENT,
-          background: true,
-        });
+      : handToReviewer();
   });
 
   const chat = await app().chats.createChat(
     { content: 'Get this reviewed.', mode: 'folder' },
-    { id: 'owner', username: 'owner', name: 'Owner' },
+    AGENT_OWNER,
   );
 
-  await eventually(
-    async () => (await app().conversations.snapshot(chat.key)).agents?.[0]?.status === 'running',
-    { message: 'Timed out waiting for the reviewer to start.' },
-  );
+  await agentBecomes(app(), chat.key, 'running');
   await app().conversations.stop(chat.key);
   review.open();
 
@@ -550,48 +502,29 @@ test('stopping the item stops its background subagent, and nothing reports after
 });
 
 const openDelegationApp = async () => {
-  const root = await mkdtemp(join(tmpdir(), 'visor-delegation-'));
-  const { options, faux } = createFixtureModels();
   const childStarted = Promise.withResolvers<void>();
 
-  faux.setResponses([
-    fauxAssistantMessage(
-      fauxToolCall('hand_off', {
+  const replies: Route[] = [
+    () =>
+      call('hand_off', {
         action: 'subagent',
         role: 'investigator',
         prompt: 'Look around.',
         background: false,
       }),
-      { stopReason: 'toolUse' },
-    ),
-    (_context, streamOptions) =>
+    (_transcript, options) =>
       new Promise((resolve) => {
-        streamOptions?.signal?.addEventListener('abort', () =>
-          resolve(fauxAssistantMessage('Stopped.')),
-        );
+        options?.signal?.addEventListener('abort', () => resolve(reply('Stopped.')));
         childStarted.resolve();
       }),
-    ...Array.from({ length: 10 }, () => fauxAssistantMessage('Waiting for the owner.')),
-  ]);
+  ];
 
-  const config = {
-    ...loadConfig({}),
-    jiraProjects: { PROJ: [root] },
-    database: join(root, 'state.sqlite'),
-  };
+  const { app } = await openApp(
+    (transcript, options) =>
+      replies.shift()?.(transcript, options) ?? reply('Waiting for the owner.'),
+  );
 
-  const app = await openFixtureApplication({
-    config,
-    storage: new MemoryStorage(),
-    modelOptions: options,
-  });
-
-  onTestFinished(async () => {
-    await app.close();
-    await rm(root, { recursive: true, force: true });
-  });
-
-  return { app, childStarted };
+  return { app: app(), childStarted };
 };
 
 const ticketId = async (app: Application) =>
@@ -814,13 +747,9 @@ test.each([
       stage === 'chat'
         ? await app().chats.createChat(
             { content: 'Hello.', folder: root, mode: 'folder' },
-            { id: 'owner', username: 'owner', name: 'Owner' },
+            AGENT_OWNER,
           )
-        : await app().jira.createTicket({
-            key: 'PROJ-1',
-            summary: 'Ticket PROJ-1',
-            description: 'Fix it.',
-          });
+        : await startTicket(app());
 
     await eventually(
       async () => (await app().conversations.snapshot(item.key)).messages.at(-1)?.text === 'Ready.',
@@ -909,14 +838,10 @@ const delegatedTurn = async (subagent: SubagentRoute, background = false) => {
 
     return transcript.messages.some((message) => message.role === 'toolResult')
       ? reply('Waiting.')
-      : call('hand_off', { action: 'subagent', role: 'reviewer', prompt: ASSIGNMENT, background });
+      : handToReviewer(background);
   });
 
-  await app().jira.createTicket({
-    key: 'PROJ-1',
-    summary: 'Ticket PROJ-1',
-    description: 'Fix it.',
-  });
+  await startTicket(app());
   await eventually(
     async () => (await app().conversations.snapshot('PROJ-1')).messages.at(-1)?.text === 'Done.',
     { message: 'Timed out waiting for the primary to hear back.' },
@@ -1060,12 +985,7 @@ test("a subagent's checklist leaves its primary's items in place", async () => {
     if (last?.role === 'user') return call('checklist', step('mine', 'completed'));
 
     if (last?.role === 'toolResult' && last.toolName === 'checklist') {
-      return call('hand_off', {
-        action: 'subagent',
-        role: 'reviewer',
-        prompt: ASSIGNMENT,
-        background: false,
-      });
+      return handToReviewer(false);
     }
 
     return last?.role === 'toolResult' && last.toolName === 'hand_off'
@@ -1073,11 +993,7 @@ test("a subagent's checklist leaves its primary's items in place", async () => {
       : reply('Done.');
   });
 
-  await app().jira.createTicket({
-    key: 'PROJ-1',
-    summary: 'Ticket PROJ-1',
-    description: 'Fix it.',
-  });
+  await startTicket(app());
   await eventually(
     async () => (await app().conversations.snapshot('PROJ-1')).ticket.results.length > 0,
     { message: 'Timed out waiting for the stage.' },
@@ -1136,11 +1052,7 @@ test('a subagent handed a checklist item is linked to it, and an unknown item is
     return reply('Done.');
   });
 
-  await app().jira.createTicket({
-    key: 'PROJ-1',
-    summary: 'Ticket PROJ-1',
-    description: 'Fix it.',
-  });
+  await startTicket(app());
   await eventually(
     async () => (await app().conversations.snapshot('PROJ-1')).ticket.results.length > 0,
     { message: 'Timed out waiting for the stage.' },
@@ -1173,8 +1085,6 @@ test('a stored list naming a tool Visor no longer has leaves the rest as they we
     'screen',
   ]);
 });
-
-const AGENT_OWNER = { id: 'owner', username: 'owner', name: 'Owner' };
 
 const extractAgentId = (text: string) => /\(id (\d+)\)/.exec(text)?.[1] ?? '';
 
@@ -1670,10 +1580,7 @@ test('a waiting question exposes status and question while a background subagent
 
   const chat = await app().chats.createChat({ content: 'Start.', mode: 'folder' }, AGENT_OWNER);
 
-  await eventually(
-    async () => (await app().conversations.snapshot(chat.key)).agents?.[0]?.status === 'running',
-    { message: 'Timed out waiting for background subagent to start.' },
-  );
+  await agentBecomes(app(), chat.key, 'running');
 
   watch(await app().dashboard(), new Set());
   askGate.open();

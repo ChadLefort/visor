@@ -1,7 +1,7 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { isChat } from '@visor/shared/chats/ticket';
-import { parseModelReference } from '@visor/shared/models/model-options';
+import { requireModelReference } from '@visor/shared/models/model-options';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 import type { SplitLine } from '@visor/shared/workflow/orchestration';
 import { findStage, workflowLookup } from '@visor/shared/workflow/workflow-config';
@@ -16,9 +16,6 @@ import { lineIds, parseLines } from './lines';
 import type { MoveDependencies } from './move';
 import type { Peers } from './remote-runs';
 import { checkSplitLines, checkStops } from './split';
-
-const MODEL_FORMAT =
-  'Name a model as provider/model or provider/model:level, like anthropic/claude-opus-5-6:high.';
 
 const proposalRefusal = (
   item: StoredItem,
@@ -59,16 +56,6 @@ export type PartArgs = {
   stopsAfter?: string;
 };
 
-const modelOf = (token: string | undefined) => {
-  if (token === undefined) return undefined;
-
-  const model = parseModelReference(token);
-
-  if (!model) throw new Error(MODEL_FORMAT);
-
-  return model;
-};
-
 const linesOf = (peers: Peers, args: readonly PartArgs[], used: readonly string[]): SplitLine[] => {
   const ids = lineIds(
     args.map((line) => line.title),
@@ -91,7 +78,7 @@ const linesOf = (peers: Peers, args: readonly PartArgs[], used: readonly string[
       ...(instance ? { instance: peers.named(instance).url } : {}),
       ...(chat ? { chat: true } : {}),
       ...(workflow && !chat ? { workflow } : {}),
-      ...(model ? { model: modelOf(model) } : {}),
+      ...(model ? { model: requireModelReference(model) } : {}),
     })),
   );
 };

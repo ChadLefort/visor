@@ -14,6 +14,7 @@ import { runTurn } from './turn';
 import type { ToolRequest, TurnEvent, TurnLimits, TurnRequest } from './turn';
 
 let folder = '';
+let store: AcpSessionStore;
 const lives: LiveSessions[] = [];
 
 const newLive = () => {
@@ -27,6 +28,7 @@ const newLive = () => {
 beforeEach(async () => {
   folder = await mkdtemp(join(tmpdir(), 'visor-turn-'));
   await mkdir(join(folder, 'work'));
+  store = new AcpSessionStore(join(folder, 'sessions.json'));
 });
 
 afterEach(async () => {
@@ -69,10 +71,18 @@ const sent = async () =>
         JSON.parse(line) as { method?: string; params?: Record<string, unknown>; answer?: unknown },
     );
 
+const promptText = async () => {
+  const prompt = (await sent()).find(({ method }) => method === 'session/prompt')?.params?.prompt;
+
+  return (prompt as { text: string }[] | undefined)?.[0]?.text;
+};
+
+const initializes = async () =>
+  (await sent()).filter(({ method }) => method === 'initialize').length;
+
 const run = async (
   over: Partial<TurnRequest>,
   env: NodeJS.ProcessEnv,
-  store: AcpSessionStore,
   ask: (question: { title: string }) => Promise<string | undefined> = async () => undefined,
   live?: LiveSessions,
 ) => {
@@ -92,8 +102,7 @@ const run = async (
 };
 
 it('sends only the owner message, streams what Antigravity does and runs in its yolo mode', async () => {
-  const store = new AcpSessionStore(join(folder, 'sessions.json'));
-  const { events } = await run({}, environment(), store);
+  const { events } = await run({}, environment());
   const calls = await sent();
 
   const prompt = calls.find(({ method }) => method === 'session/prompt');
@@ -120,18 +129,15 @@ it('sends only the owner message, streams what Antigravity does and runs in its 
 });
 
 it('leaves the mode alone when Antigravity offers no yolo one', async () => {
-  const store = new AcpSessionStore(join(folder, 'sessions.json'));
-
-  await run({}, environment({ FAKE_AGENT_MODES: 'default,auto_edit' }), store);
+  await run({}, environment({ FAKE_AGENT_MODES: 'default,auto_edit' }));
 
   expect((await sent()).some(({ method }) => method === 'session/set_mode')).toBe(false);
 });
 
 it('puts what Antigravity asks to the owner and answers with their choice, or its own reject option when they decline', async () => {
-  const store = new AcpSessionStore(join(folder, 'sessions.json'));
   const asked: string[] = [];
 
-  await run({}, environment({ FAKE_AGENT_ASK: '1' }), store, async ({ title }) => {
+  await run({}, environment({ FAKE_AGENT_ASK: '1' }), async ({ title }) => {
     asked.push(title);
 
     return 'allow';
@@ -143,12 +149,7 @@ it('puts what Antigravity asks to the owner and answers with their choice, or it
   });
 
   await rm(join(folder, 'agent.log'));
-  await run(
-    { sessionKey: 'chat-2' },
-    environment({ FAKE_AGENT_ASK: '1' }),
-    store,
-    async () => undefined,
-  );
+  await run({ sessionKey: 'chat-2' }, environment({ FAKE_AGENT_ASK: '1' }), async () => undefined);
 
   expect((await sent()).find(({ answer }) => answer)?.answer).toEqual({
     outcome: { outcome: 'selected', optionId: 'reject' },
@@ -163,17 +164,15 @@ const limits: TurnLimits = {
 };
 
 it("holds a limited chat to its tools: Antigravity runs in the mode that asks, gets a one-time yes for what the chat allows and a no for the rest, and the owner isn't asked", async () => {
-  const store = new AcpSessionStore(join(folder, 'sessions.json'));
   const live = newLive();
   const asked: string[] = [];
 
-  await run({}, environment(), store, undefined, live);
+  await run({}, environment(), undefined, live);
   await rm(join(folder, 'agent.log'));
 
   const { events } = await run(
     { limits, history: { before: 'one', after: 'two' } },
     environment(),
-    store,
     async ({ title }) => {
       asked.push(title);
 
@@ -184,14 +183,10 @@ it("holds a limited chat to its tools: Antigravity runs in the mode that asks, g
 
   const calls = await sent();
 
-  const text = (
-    calls.find(({ method }) => method === 'session/prompt')?.params?.prompt as { text: string }[]
-  )[0]?.text;
-
   expect(calls.find(({ method }) => method === 'session/set_mode')?.params).toMatchObject({
     modeId: 'default',
   });
-  expect(text).toBe('Visor limits your tools here.\n\nList the files');
+  expect(await promptText()).toBe('Visor limits your tools here.\n\nList the files');
   expect(calls.flatMap(({ answer }) => (answer ? [answer] : []))).toEqual([
     { outcome: { outcome: 'selected', optionId: 'allow' } },
     { outcome: { outcome: 'selected', optionId: 'reject' } },
@@ -207,47 +202,32 @@ it("holds a limited chat to its tools: Antigravity runs in the mode that asks, g
 });
 
 it('keeps a command like /compact first in a limited chat, so Antigravity still runs it', async () => {
-  const store = new AcpSessionStore(join(folder, 'sessions.json'));
+  await run({ limits, message: '/compact' }, environment());
 
-  await run({ limits, message: '/compact' }, environment(), store);
-
-  const prompt = (await sent()).find(({ method }) => method === 'session/prompt')?.params
-    ?.prompt as { text: string }[];
-
-  expect(prompt[0]?.text).toBe('/compact');
+  expect(await promptText()).toBe('/compact');
 });
 
 it("won't run a limited chat when Antigravity offers no mode that asks", async () => {
-  const store = new AcpSessionStore(join(folder, 'sessions.json'));
-
   await expect(
-    run({ limits }, environment({ FAKE_AGENT_MODES: 'auto_edit,yolo' }), store),
+    run({ limits }, environment({ FAKE_AGENT_MODES: 'auto_edit,yolo' })),
   ).rejects.toThrow('Antigravity offers no mode that asks before it runs its own tools');
   expect((await sent()).some(({ method }) => method === 'session/prompt')).toBe(false);
 });
 
 it('stops a limited turn when Antigravity runs what the chat forbids without asking, or leaves the mode that asks', async () => {
-  const store = new AcpSessionStore(join(folder, 'sessions.json'));
-
-  await expect(run({ limits }, environment({ FAKE_AGENT_UNASKED: '1' }), store)).rejects.toThrow(
+  await expect(run({ limits }, environment({ FAKE_AGENT_UNASKED: '1' }))).rejects.toThrow(
     `Antigravity ran its edit tool without asking, which this chat doesn't allow: ${NO_FILES}`,
   );
 
   await expect(
-    run({ limits, sessionKey: 'chat-2' }, environment({ FAKE_AGENT_LEAVE_MODE: '1' }), store),
+    run({ limits, sessionKey: 'chat-2' }, environment({ FAKE_AGENT_LEAVE_MODE: '1' })),
   ).rejects.toThrow('Antigravity left the mode that asks');
 });
 
 it('resumes its saved session while the owner messages match, and starts a fresh one with the kept conversation after an edit', async () => {
-  const store = new AcpSessionStore(join(folder, 'sessions.json'));
-
-  await run({}, environment(), store);
+  await run({}, environment());
   await rm(join(folder, 'agent.log'));
-  await run(
-    { message: 'And now?', history: { before: 'one', after: 'two' } },
-    environment(),
-    store,
-  );
+  await run({ message: 'And now?', history: { before: 'one', after: 'two' } }, environment());
 
   const resumed = await sent();
 
@@ -262,55 +242,49 @@ it('resumes its saved session while the owner messages match, and starts a fresh
       kept: async () => 'Owner: hi',
     },
     environment(),
-    store,
   );
 
   const edited = await sent();
-
-  const text =
-    (
-      edited.find(({ method }) => method === 'session/prompt')?.params?.prompt as { text: string }[]
-    )[0]?.text ?? '';
+  const text = await promptText();
 
   expect(edited.some(({ method }) => method === 'session/new')).toBe(true);
   expect(edited.some(({ method }) => method === 'session/resume')).toBe(false);
   expect(text).toContain('Owner: hi');
-  expect(text.endsWith('Edited')).toBe(true);
+  expect(text).toEndWith('Edited');
 });
 
 it('takes away the skill file Antigravity leaves in a chat directory with the directories it made, and nothing of the owner’s', async () => {
-  const store = new AcpSessionStore(join(folder, 'sessions.json'));
   const skills = join(folder, 'work', 'skills');
   const stray = join(skills, 'system', 'run-workflow');
 
-  await run({}, environment({ FAKE_AGENT_STRAY: '1' }), store);
+  await run({}, environment({ FAKE_AGENT_STRAY: '1' }));
 
   expect(existsSync(skills)).toBe(false);
 
   await mkdir(stray, { recursive: true });
   await writeFile(join(skills, 'system', 'mine.md'), 'mine');
   await writeFile(join(stray, 'NOTES.md'), 'notes');
-  await run({ sessionKey: 'chat-2' }, environment({ FAKE_AGENT_STRAY: '1' }), store);
+  await run({ sessionKey: 'chat-2' }, environment({ FAKE_AGENT_STRAY: '1' }));
 
   expect(existsSync(join(stray, 'SKILL.md'))).toBe(false);
   expect(await readFile(join(stray, 'NOTES.md'), 'utf8')).toBe('notes');
   expect(await readFile(join(skills, 'system', 'mine.md'), 'utf8')).toBe('mine');
 
   await writeFile(join(stray, 'SKILL.md'), 'mine');
-  await run({ sessionKey: 'chat-3' }, environment({ FAKE_AGENT_STRAY: '1' }), store);
+  await run({ sessionKey: 'chat-3' }, environment({ FAKE_AGENT_STRAY: '1' }));
 
   expect(existsSync(join(stray, 'SKILL.md'))).toBe(true);
 });
 
-it('keeps the chat session when the turn is stopped, so the next message continues it', async () => {
-  const store = new AcpSessionStore(join(folder, 'sessions.json'));
+it('keeps the chat session but closes its server when the turn is stopped, so the next message continues it', async () => {
+  const live = newLive();
   const stop = new AbortController();
 
   const turn = runTurn(
     request(),
     { onEvent: () => undefined, ask: async () => undefined },
     stop.signal,
-    { store, connect: connect(environment({ FAKE_AGENT_HANG: '1' })), live: newLive() },
+    { store, connect: connect(environment({ FAKE_AGENT_HANG: '1' })), live },
   );
 
   await eventually(async () => store.get('chat-1'));
@@ -318,10 +292,10 @@ it('keeps the chat session when the turn is stopped, so the next message continu
 
   await expect(turn).rejects.toThrow();
   expect(store.get('chat-1')).toMatchObject({ historyFingerprint: 'one' });
+  expect(live.take('chat-1')).toBeUndefined();
 });
 
 it('starts a new session with the kept conversation whenever it leaves a saved one, a changed directory included, and asks for it only then', async () => {
-  const store = new AcpSessionStore(join(folder, 'sessions.json'));
   let asked = 0;
 
   const kept = async () => {
@@ -330,9 +304,9 @@ it('starts a new session with the kept conversation whenever it leaves a saved o
     return 'Owner: hi';
   };
 
-  await run({ kept }, environment(), store);
+  await run({ kept }, environment());
   await rm(join(folder, 'agent.log'));
-  await run({ kept, history: { before: 'one', after: 'two' } }, environment(), store);
+  await run({ kept, history: { before: 'one', after: 'two' } }, environment());
 
   expect(asked).toBe(0);
 
@@ -341,22 +315,16 @@ it('starts a new session with the kept conversation whenever it leaves a saved o
   await run(
     { kept, cwd: join(folder, 'moved'), history: { before: 'two', after: 'three' } },
     environment(),
-    store,
   );
 
   const calls = await sent();
 
-  const text = (
-    calls.find(({ method }) => method === 'session/prompt')?.params?.prompt as { text: string }[]
-  )[0]?.text;
-
   expect(asked).toBe(1);
   expect(calls.some(({ method }) => method === 'session/new')).toBe(true);
-  expect(text).toContain('Owner: hi');
+  expect(await promptText()).toContain('Owner: hi');
 });
 
 it('hands the message over only once the session is ready, so a turn stopped while starting sent nothing', async () => {
-  const store = new AcpSessionStore(join(folder, 'sessions.json'));
   const stop = new AbortController();
   let handedOver = 0;
 
@@ -384,57 +352,26 @@ it('hands the message over only once the session is ready, so a turn stopped whi
   expect(handedOver).toBe(0);
   expect(store.get('chat-1')).toBeUndefined();
 
-  await run({}, environment(), store);
+  await run({}, environment());
   expect(store.get('chat-1')).toMatchObject({ historyFingerprint: 'one' });
 });
 
 it("keeps a chat's server for its next message, and starts another when what Antigravity was sent no longer matches", async () => {
-  const store = new AcpSessionStore(join(folder, 'sessions.json'));
   const live = newLive();
-  const started = async () => (await sent()).filter(({ method }) => method === 'initialize').length;
 
-  await run({}, environment(), store, undefined, live);
-  await run({ history: { before: 'one', after: 'two' } }, environment(), store, undefined, live);
+  await run({}, environment(), undefined, live);
+  await run({ history: { before: 'one', after: 'two' } }, environment(), undefined, live);
 
-  expect(await started()).toBe(1);
+  expect(await initializes()).toBe(1);
   expect((await sent()).filter(({ method }) => method === 'session/prompt')).toHaveLength(2);
 
-  await run(
-    { history: { before: 'edited', after: 'three' } },
-    environment(),
-    store,
-    undefined,
-    live,
-  );
+  await run({ history: { before: 'edited', after: 'three' } }, environment(), undefined, live);
 
-  expect(await started()).toBe(2);
-});
-
-it("closes a chat's server when its turn is stopped", async () => {
-  const store = new AcpSessionStore(join(folder, 'sessions.json'));
-  const live = newLive();
-  const stop = new AbortController();
-
-  const turn = runTurn(
-    request(),
-    { onEvent: () => undefined, ask: async () => undefined },
-    stop.signal,
-    { store, connect: connect(environment({ FAKE_AGENT_HANG: '1' })), live },
-  );
-
-  await eventually(async () => store.get('chat-1'));
-  stop.abort();
-  await expect(turn).rejects.toThrow();
-
-  expect(live.take('chat-1')).toBeUndefined();
+  expect(await initializes()).toBe(2);
 });
 
 it('ends a turn whose server a sign-out closed, and starts the next one on a new server', async () => {
-  const store = new AcpSessionStore(join(folder, 'sessions.json'));
   const live = newLive();
-
-  const initializes = async () =>
-    (await sent()).filter(({ method }) => method === 'initialize').length;
 
   let answer: (id?: string) => void = () => undefined;
 
@@ -443,7 +380,6 @@ it('ends a turn whose server a sign-out closed, and starts the next one on a new
   const running = run(
     {},
     environment({ FAKE_AGENT_ASK: '1' }),
-    store,
     () => {
       asked = true;
 
@@ -459,7 +395,7 @@ it('ends a turn whose server a sign-out closed, and starts the next one on a new
   answer('allow');
   await expect(running).rejects.toThrow();
 
-  await run({ history: { before: 'one', after: 'two' } }, environment(), store, undefined, live);
+  await run({ history: { before: 'one', after: 'two' } }, environment(), undefined, live);
 
   expect(await initializes()).toBe(2);
 });

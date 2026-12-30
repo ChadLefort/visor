@@ -56,3 +56,15 @@ export const parseModelReference = (token: string) => {
     ? { provider, modelId: rest.slice(0, colon), thinkingLevel: level }
     : { provider, modelId: rest };
 };
+
+export const requireModelReference = (token: string) => {
+  const model = parseModelReference(token);
+
+  if (!model) {
+    throw new Error(
+      'Name the model as provider/model or provider/model:level, like anthropic/claude-opus-5-6:high.',
+    );
+  }
+
+  return model;
+};
