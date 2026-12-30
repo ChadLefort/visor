@@ -89,8 +89,6 @@ final class PaneWindows: NSObject, NSWindowDelegate {
   func handBack(_ pane: PaneID) -> PaneHandedPage? { docking.removeValue(forKey: pane) }
 
   // oxlint-disable-next-line visor/comments -- NSWindow.makeKey gives the keys without reordering or activating
-  /// Gives a floating pane's window, or the main one, the keys where it stands, which neither raises it nor
-  /// activates the app.
   func focus(_ pane: PaneID?) { (pane.map { windows[$0] } ?? Self.main)?.makeKey() }
 
   func raise(_ pane: PaneID) { windows[pane]?.makeKeyAndOrderFront(nil) }
@@ -181,7 +179,6 @@ final class PaneWindows: NSObject, NSWindowDelegate {
   }
 
   // oxlint-disable-next-line visor/comments -- macOS lists windows by title in the Window menu and Mission Control
-  /// The Window menu and Mission Control list the window by its pane's name.
   private func name(_ window: PaneWindow, after model: PaneModel) {
     withObservationTracking {
       window.title = app.face(of: model).title
