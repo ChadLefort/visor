@@ -102,6 +102,13 @@ final class KeyMonitor {
       return .take
     }
 
+    if RowReturnView.takes(event) {
+      reset()
+      VimFocus.shared.keyboardActed(in: event.window)
+
+      return .take
+    }
+
     if let window = event.window, window.isPopover {
       VimFocus.shared.keyboardActed(in: window, lift: true)
       return .pass

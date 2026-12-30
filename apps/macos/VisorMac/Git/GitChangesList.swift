@@ -81,7 +81,7 @@ struct GitChangesList: View {
     .contentMargins(.vertical, Space.xs, for: .scrollContent)
     .scrollEdgeFades()
     .listSelectionHidden()
-    .onKeyPress(.return) {
+    .onRowReturn {
       guard let chosen else { return .ignored }
 
       primary(chosen)
@@ -199,6 +199,7 @@ private struct GitFileRow: View {
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(GitChangeCounts.spoken(row.name, file))
     .accessibilityAddTraits(.isButton)
+    .accessibilityAction(.default, open)
     .accessibilityAction(named: isStaged ? "Unstage" : "Stage", flip)
     .accessibilityIdentifier("\(isStaged ? "staged" : "unstaged"):\(file.path)")
   }

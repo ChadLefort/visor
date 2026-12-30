@@ -81,7 +81,7 @@ struct GitHistoryList: View {
       }
       .listStyle(.plain)
       .listSelectionHidden()
-      .onKeyPress(.return) {
+      .onRowReturn {
         guard let row = git.history.first(where: { $0.id == chosen }) else { return .ignored }
 
         open(row)
