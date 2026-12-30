@@ -1,4 +1,5 @@
 import { afterEach, expect, setSystemTime, test, vi } from 'bun:test';
+import { setImmediate as nextTurn } from 'node:timers/promises';
 
 import {
   EXTENSION_DELIVERY_ERRORS,
@@ -177,7 +178,8 @@ test('an unacknowledged capture expires rather than reporting successful enqueue
 
   const delivery = inbox.deliver(capture(), allowed).catch((error: unknown) => error);
 
-  expect((await inbox.poll('session', target.id)).captures).toEqual([]);
+  await nextTurn();
+  expect((await inbox.poll('session', target.id)).captures).toHaveLength(1);
   vi.advanceTimersByTime(EXTENSION_RECEIVER_POLICY.leaseMs);
   expect(await delivery).toMatchObject({
     message: expect.stringContaining('did not acknowledge'),
