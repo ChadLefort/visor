@@ -20,12 +20,15 @@ This release is about doing less, better. Visor is about 65,000 lines smaller, a
 - **VoiceOver names every button in the toolbar** and opens the change or commit you picked.
 - **Settings follow the instance.** Switching instances keeps Settings open and shows that instance's settings.
 - **Resizing Home's message box keeps up with your hand,** and lists no longer flash macOS's gray bar when you come back to them.
+- **Jira in a tab rests when nothing is happening.** It used to keep about half a processor core busy.
+- **What you type in a new tab stays** when it's the first one you open.
 
 ### Everywhere
 
 - **Settings, Storage** shows what fills Visor's database and removes archived chats. Removing a chat now really deletes it.
 - **Pages ask for less.** Commits, file search, pull request images, the model picker and long lists load or scroll with fewer requests and less work.
 - **Your favorite models follow you into a VM.** A chat in a VM lists the same favorites and hidden models as your other chats, and starring one there no longer drops the rest.
+- **A message to a terminal agent no longer hangs when Rex quits,** and Visor can stop while one is being sent.
 - **What failed says so.** Pages that couldn't load, saves that didn't go through and a browser pane that never opened now tell you why and offer to try again.
 - **Nothing you typed disappears quietly.** The iPhone asks before it drops an edited todo, event, cron, persona or memory, and removing a memory asks first.
 - **Read-only stages run fewer commands.** They refuse every `curl` and `rg` option that could write a file or start a program.

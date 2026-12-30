@@ -65,6 +65,8 @@ const settle = (pending: Map<string, Pending>, message: z.infer<typeof MessageSc
   else waiting.resolve(message.payload);
 };
 
+const connectionClosed = () => new RexError('closed', 'Rex closed the connection.');
+
 const failAll = (pending: Map<string, Pending>, error: Error) => {
   for (const waiting of pending.values()) waiting.reject(error);
 
@@ -76,6 +78,12 @@ const callOver = (ws: WebSocket, pending: Map<string, Pending>): RexControl['cal
 
   return (method, payload, schema) =>
     new Promise((settled, failed) => {
+      if (ws.readyState !== WebSocket.OPEN) {
+        failed(connectionClosed());
+
+        return;
+      }
+
       const id = String(++next);
 
       const deadline = setTimeout(() => {
@@ -145,7 +153,7 @@ const connect = (socket: string) =>
     ws.addEventListener('close', () => {
       clearTimeout(timer);
 
-      const closed = new RexError('closed', 'Rex closed the connection.');
+      const closed = connectionClosed();
 
       failAll(pending, closed);
       listener?.closed();

@@ -32,3 +32,25 @@ test('a call Rex never answers fails in time and closes the control it held', as
 
   await eventually(() => rex.controls().open === 0);
 });
+
+test('a call after the connection closed fails at once', async () => {
+  await using rex = await rexFixture();
+  const control = await openControl(rex.socket);
+
+  const closed = new Promise<void>((resolve) => {
+    control.listen({ event: () => {}, closed: resolve });
+  });
+
+  control.close();
+  await closed;
+
+  vi.useFakeTimers();
+
+  try {
+    await expect(control.call('session.list', {}, AnySchema)).rejects.toMatchObject({
+      code: 'closed',
+    });
+  } finally {
+    vi.useRealTimers();
+  }
+});

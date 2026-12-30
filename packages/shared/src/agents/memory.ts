@@ -163,7 +163,7 @@ export const MEMORY_WORDS = {
   intro:
     'Short notes Visor keeps between conversations, so a new one starts with what earlier ones learned.',
   about:
-    'Off, no conversation reads or saves memory and nothing is reviewed. The files stay on disk, and Persona still loads.',
+    'When off, no conversation reads or saves memory and nothing is reviewed. The files stay on disk, and Persona still loads.',
   reviewTitle: 'Review on a schedule',
   reviewAbout:
     "Checks each entry against its project's code, your instructions and the other entries, and flags what looks outdated. It never edits or removes an entry.",
