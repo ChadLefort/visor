@@ -3,17 +3,12 @@ import VisorKit
 
 struct JiraSettingsView: View {
   @Environment(AppModel.self) private var app
-  let store: SettingsStore
-
-  @State private var pickedBoardId: Int?
+  @State private var jira: JiraSettingsModel
   @State private var pickingDefaultBoard = false
-  @State private var switchingBoard = false
-  @State private var refreshingBoards = false
-  @State private var saving = false
-  @State private var savedBanner = false
-  @State private var refreshFailed: [String]?
-  @State private var actionError: String?
 
+  init(store: SettingsStore) { _jira = State(initialValue: JiraSettingsModel(store: store)) }
+
+  private var store: SettingsStore { jira.store }
   private var connectionRead: Cached<JiraConnection> { app.queries[JiraService.connection] }
   private var connected: Bool { connectionRead.value?.connected == true }
   private var boardListRead: Cached<JiraBoardList> { app.queries[JiraService.boardList] }
@@ -22,20 +17,20 @@ struct JiraSettingsView: View {
     SettingsList {
       JiraConnectionSections()
 
-      if let defaultBoard {
+      if let defaultBoard = jira.defaultBoard {
         boardSection(defaultBoard: defaultBoard)
         projectKeysSection(defaultBoard: defaultBoard)
 
-        let mapped = mappedBoard(defaultBoard: defaultBoard)
+        let mapped = jira.mappedBoard(defaultBoard: defaultBoard)
 
         JiraMappingSection(
           defaultBoard: defaultBoard,
-          otherBoards: otherBoards,
+          otherBoards: jira.otherBoards,
           mappedBoard: mapped.board,
-          pickedBoardId: $pickedBoardId,
-          disabled: saving || switchingBoard || refreshingBoards
+          pickedBoardId: $jira.pickedBoardId,
+          disabled: jira.busy
         ) { next in
-          stageBoard(next, isDefault: mapped.isDefault)
+          jira.stageBoard(next, isDefault: mapped.isDefault)
         }
       } else if store.problem == nil {
         GhostSections(
@@ -50,20 +45,20 @@ struct JiraSettingsView: View {
     .task {
       async let settingsLoad: Void = store.load(app.queries)
       async let connectionLoad: Void = connectionRead.load()
-      async let boardListLoad: Void = readBoards { await boardListRead.load() }
+      async let boardListLoad: Void = app.queries.readJiraBoards { await $0.load() }
       _ = await (settingsLoad, connectionLoad, boardListLoad)
     }
     .ringRefreshable {
       async let settingsLoad: Void = store.load(app.queries)
       async let connectionLoad: Void = connectionRead.refresh()
-      async let boardListLoad: Void = readBoards { await boardListRead.refresh() }
+      async let boardListLoad: Void = app.queries.readJiraBoards { await $0.refresh() }
       _ = await (settingsLoad, connectionLoad, boardListLoad)
     }
     .onDisappear { store.discard() }
     .pinnedBar(.bottom, inset: false) {
       if !store.pending.isEmpty {
         VStack(spacing: 6) {
-          if let validationProblem {
+          if let validationProblem = jira.validationProblem {
             Text(validationProblem)
               .font(.footnote)
               .foregroundStyle(Palette.red)
@@ -72,15 +67,12 @@ struct JiraSettingsView: View {
 
           SaveBar(
             count: store.pending.count,
-            canSave: validationProblem == nil && !saving,
-            discard: {
-              savedBanner = false
-              store.discard()
-            },
-            save: commitSave
+            canSave: jira.validationProblem == nil && !jira.saving,
+            discard: jira.discard,
+            save: { await jira.save(app.queries) }
           )
         }
-      } else if savedBanner {
+      } else if jira.savedBanner {
         Text(
           store.restartRequired
             ? "Saved. Restart Visor's backend to apply it."
@@ -95,7 +87,7 @@ struct JiraSettingsView: View {
       }
     }
     .sheet(isPresented: $pickingDefaultBoard) {
-      if let defaultBoard {
+      if let defaultBoard = jira.defaultBoard {
         JiraBoardPickerSheet(
           currentId: defaultBoard.id,
           boardList: boardListRead.value,
@@ -103,7 +95,7 @@ struct JiraSettingsView: View {
           onRetry: { Task { await boardListRead.refresh() } }
         ) { pickedId in
           pickingDefaultBoard = false
-          selectDefaultBoard(pickedId)
+          jira.selectDefaultBoard(pickedId, app.queries)
         }
       }
     }
@@ -120,22 +112,22 @@ struct JiraSettingsView: View {
             Text(defaultBoard.name).font(.footnote).foregroundStyle(Palette.muted)
           }
           Spacer()
-          if switchingBoard {
+          if jira.switchingBoard {
             LoadingRing(size: .small)
           } else {
             Image(systemName: "chevron.up.chevron.down").font(.caption).foregroundStyle(Palette.dim)
           }
         }
       }
-      .disabled(saving || switchingBoard || refreshingBoards || !connected)
+      .disabled(jira.busy || !connected)
 
       Button {
-        refreshBoards()
+        jira.refreshBoards(app.queries)
       } label: {
         HStack {
-          Label(refreshingBoards ? "Refreshing boards..." : "Refresh boards", systemImage: "arrow.clockwise")
+          Label(jira.refreshingBoards ? "Refreshing boards..." : "Refresh boards", systemImage: "arrow.clockwise")
           Spacer()
-          if refreshingBoards {
+          if jira.refreshingBoards {
             LoadingRing(size: .small)
           } else if let readDate = boardListRead.value?.readDate {
             Text(readDate.formatted(.relative(presentation: .named, unitsStyle: .abbreviated)))
@@ -144,13 +136,13 @@ struct JiraSettingsView: View {
           }
         }
       }
-      .disabled(saving || switchingBoard || refreshingBoards || !connected)
+      .disabled(jira.busy || !connected)
 
-      if let actionError {
+      if let actionError = jira.actionError {
         Text(actionError).font(.footnote).foregroundStyle(Palette.red)
       }
 
-      if let refreshFailed, !refreshFailed.isEmpty {
+      if let refreshFailed = jira.refreshFailed, !refreshFailed.isEmpty {
         Text("Couldn't refresh: \(refreshFailed.joined(separator: ", ")).")
           .font(.footnote)
           .foregroundStyle(Palette.yellow)
@@ -166,7 +158,7 @@ struct JiraSettingsView: View {
   }
 
   private func projectKeysSection(defaultBoard: JiraBoard) -> some View {
-    let keys = JiraBoard.linkedProjectKeys(in: [defaultBoard] + otherBoards)
+    let keys = jira.linkedKeys(defaultBoard: defaultBoard)
     let allProjects = app.dashboard?.projects ?? []
     let workflowChoices = WorkflowName.all(store.saved)
 
@@ -174,22 +166,22 @@ struct JiraSettingsView: View {
       ForEach(keys, id: \.self) { key in
         JiraKeyProjectRow(
           key: key,
-          linked: projectLinks[key] ?? [],
-          workflow: keyWorkflows[key] ?? WorkflowDraft.defaultId,
+          linked: jira.projectLinks[key] ?? [],
+          workflow: jira.keyWorkflows[key] ?? WorkflowDraft.defaultId,
           projects: allProjects,
           workflowChoices: workflowChoices,
-          disabled: saving || switchingBoard || refreshingBoards,
+          disabled: jira.busy,
           onChangeLinks: { paths in
-            var next = projectLinks
+            var next = jira.projectLinks
 
             next[key] = paths.isEmpty ? nil : paths
-            stageLinks(next)
+            jira.stageLinks(next)
           },
           onChangeWorkflow: { id in
-            var next = keyWorkflows
+            var next = jira.keyWorkflows
 
             next[key] = id == WorkflowDraft.defaultId ? nil : id
-            stageWorkflows(next)
+            jira.stageWorkflows(next)
           }
         )
       }
@@ -199,123 +191,6 @@ struct JiraSettingsView: View {
       Text("A ticket starts in its key's first project and follows its key's workflow.")
     }
     .listRowBackground(Palette.panel)
-  }
-
-  private var defaultBoard: JiraBoard? {
-    try? store.value(.jiraBoard)?.decode(JiraBoard.self)
-  }
-
-  private var otherBoards: [JiraBoard] {
-    (try? store.value(.jiraBoards)?.decode([JiraBoard].self)) ?? []
-  }
-
-  private var validationProblem: String? {
-    guard let defaultBoard else { return nil }
-
-    let boards = [defaultBoard] + otherBoards
-
-    return boards.contains(where: { !$0.hasShownStatus }) ? "Show at least one status on the board." : nil
-  }
-
-  private func mappedBoard(defaultBoard: JiraBoard) -> (board: JiraBoard, isDefault: Bool) {
-    guard let pickedBoardId, pickedBoardId != defaultBoard.id,
-      let matched = otherBoards.first(where: { $0.id == pickedBoardId })
-    else { return (defaultBoard, true) }
-
-    return (matched, false)
-  }
-
-  private var projectLinks: [String: [String]] {
-    (store.value(.jiraProjects)?.object ?? [:]).mapValues { $0.array?.compactMap(\.string) ?? [] }
-  }
-
-  private var keyWorkflows: [String: String] {
-    (store.value(.jiraWorkflows)?.object ?? [:]).compactMapValues(\.string)
-  }
-
-  private func stageLinks(_ next: [String: [String]]) {
-    savedBanner = false
-    let emptySaved = store.saved[SettingKey.jiraProjects.rawValue]?.object?.isEmpty == true
-    let encoded: JSONValue =
-      next.isEmpty
-      ? (emptySaved ? .object([:]) : .null)
-      : .object(next.mapValues { .array($0.map(JSONValue.string)) })
-
-    store.stage(.jiraProjects, encoded)
-  }
-
-  private func stageWorkflows(_ next: [String: String]) {
-    savedBanner = false
-    let emptySaved = store.saved[SettingKey.jiraWorkflows.rawValue]?.object?.isEmpty == true
-    let encoded: JSONValue =
-      next.isEmpty
-      ? (emptySaved ? .object([:]) : .null)
-      : .object(next.mapValues(JSONValue.string))
-
-    store.stage(.jiraWorkflows, encoded)
-  }
-
-  private func stageBoard(_ board: JiraBoard, isDefault: Bool) {
-    savedBanner = false
-
-    if isDefault {
-      store.stage(.jiraBoard, board.jsonValue)
-    } else {
-      let updated = otherBoards.map { $0.id == board.id ? board : $0 }
-
-      store.stage(.jiraBoards, .array(updated.map(\.jsonValue)))
-    }
-  }
-
-  private func commitSave() async {
-    guard !saving, validationProblem == nil, !store.pending.isEmpty else { return }
-
-    saving = true
-    savedBanner = false
-    defer { saving = false }
-    await store.save(app.queries)
-
-    if store.failure == nil, store.pending.isEmpty { savedBanner = true }
-  }
-
-  private func selectDefaultBoard(_ id: Int) {
-    Task {
-      switchingBoard = true
-      actionError = nil
-      savedBanner = false
-      defer { switchingBoard = false }
-
-      do {
-        try await app.queries.mutate(JiraService.defaultBoard(id))
-        await app.queries[SettingsService.snapshot].refresh()
-        if pickedBoardId == id { pickedBoardId = nil }
-      } catch {
-        actionError = "Couldn't change the default board: \(error.localizedDescription)"
-      }
-    }
-  }
-
-  private func readBoards(_ read: @MainActor () async -> Void) async {
-    await connectionRead.load()
-
-    if connected { await read() }
-  }
-
-  private func refreshBoards() {
-    Task {
-      refreshingBoards = true
-      refreshFailed = nil
-      actionError = nil
-      defer { refreshingBoards = false }
-
-      do {
-        let listed = try await app.queries.mutate(JiraService.refreshBoards)
-        refreshFailed = listed.failed
-        await app.queries[SettingsService.snapshot].refresh()
-      } catch {
-        actionError = "Couldn't refresh the boards: \(error.localizedDescription)"
-      }
-    }
   }
 }
 
