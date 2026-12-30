@@ -1,7 +1,12 @@
+import { QueryClientProvider } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
+import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 import { UiPreferencesContext } from '@visor/ui/preferences/context';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
+import { createRoot } from 'react-dom/client';
 
+import { EditorHostContext } from '../host';
 import type { EditorHost } from '../host';
 import { createEditorNavigation } from './file-opener';
 
@@ -49,4 +54,22 @@ export const FixturePreferences = ({
   return (
     <UiPreferencesContext value={{ vim, pets: false, setVim }}>{children}</UiPreferencesContext>
   );
+};
+
+export type EditorPageProps = { client: QueryClient; host: EditorHost; children?: ReactNode };
+
+export const EditorPage = ({ client, host, children }: EditorPageProps) => (
+  <QueryClientProvider client={client}>
+    <EditorHostContext value={host}>
+      <ContextMenuProvider>{children}</ContextMenuProvider>
+    </EditorHostContext>
+  </QueryClientProvider>
+);
+
+export const renderEditorPage = (page: ReactNode) => {
+  const element = document.createElement('main');
+
+  document.body.append(element);
+  element.style.cssText = 'display:flex;height:100vh';
+  createRoot(element).render(page);
 };

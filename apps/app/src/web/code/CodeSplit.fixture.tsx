@@ -1,158 +1,25 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { EditorHostContext } from '@visor/editor/host';
-import { editorSettings } from '@visor/editor/settings/store';
-import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { useEffect, useRef, useState } from 'react';
-import { createRoot } from 'react-dom/client';
+import { QueryClient } from '@tanstack/react-query';
 
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
-import { editorHost, preloadEditorHost } from './editor-host';
-
 import '~/web/assets/styles/styles.css';
-import '@visor/ui/assets/styles/tokens.css';
-import '@visor/ui/assets/styles/components.css';
-import '@visor/editor/testing/browser/assets/code.css';
 
-import { focusCodePane } from '@visor/editor/testing/browser/code-split.ts';
-import { CodePanes } from '@visor/editor/testing/browser/CodePanes.tsx';
-import { useCodePanes } from '@visor/editor/testing/browser/useCodePanes.ts';
-import { useSplitKeys } from '@visor/editor/testing/browser/useSplitKeys.ts';
-import { EditorDialogs } from '@visor/editor/testing/file-editor/EditorDialogs.tsx';
-import { openTab } from '@visor/editor/testing/tabs/code-tabs.ts';
-import { EditorTabs } from '@visor/editor/testing/tabs/EditorTabs.tsx';
-import { runShortcut, useRegisteredCommands } from '@visor/ui/commands/registry';
-import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
+import { CodeSplitPage } from '@visor/editor/testing/browser/CodeSplitPage.fixture.tsx';
+import { renderEditorPage } from '@visor/editor/testing/file-editor/editor-host.fixture.tsx';
 
 import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { LeaderKeys } from '~/web/vim/LeaderKeys';
 
-const asked = new URLSearchParams(location.search);
+import { editorHost, preloadEditorHost } from './editor-host';
 
-setVimMode((asked.get('vim') ?? 'on') === 'on');
-editorSettings.setState({ inApp: !asked.has('read-only') });
-Object.assign(window, { editorSettings });
+setVimMode(new URLSearchParams(location.search).get('vim') !== 'off');
 
-const DIRECTORY = '/repo';
-
-const FILES = [
-  'src/a.ts',
-  'src/b.ts',
-  'src/a.test.ts',
-  'package.json',
-  'bun.lock',
-  'Makefile',
-  'README.md',
-  'src/page.html',
-  'src/calls.ts',
-];
-
-const client = new QueryClient();
-
-window.addEventListener('keydown', (event) => {
-  if (!event.defaultPrevented && runShortcut(event)) {
-    event.preventDefault();
-  }
-});
-
-const CommandsReady = () => {
-  const ready = useRegisteredCommands().length > 0;
-
-  return ready ? <div hidden data-commands-ready /> : null;
-};
-
-const App = () => {
-  const [first, setFirst] = useState<{ file?: string; line?: number }>({ file: 'src/a.ts' });
-  const root = useRef<HTMLElement>(null);
-
-  const panes = useCodePanes({
-    folder: DIRECTORY,
-    linked: first.file,
-    first: first.file,
-    isMobile: asked.has('phone'),
-    terminal: 'code-0123456789abcdef',
-    docked: false,
-    closeDocked: () => {},
-    showFirst: (file, line) => setFirst({ file, line }),
-    focusEditor: (pane) => focusCodePane(root.current, pane),
-  });
-
-  const onKeyDownCapture = useSplitKeys({
-    split: panes.split,
-    moveTo: panes.moveTo,
-    leave: (_target, move) => {
-      if (move === 'left') Object.assign(window, { wentToTree: true });
-
-      return false;
-    },
-  });
-
-  useEffect(() => {
-    if (first.file) {
-      openTab(DIRECTORY, first.file);
-    }
-  }, [first.file]);
-
-  const showFile = panes.showFile;
-
-  useEffect(() => {
-    editorHost.navigation.connect({
-      files: () => FILES,
-      open: (path, line) => {
-        if (FILES.includes(path)) {
-          showFile(path, line);
-        }
-
-        return FILES.includes(path);
-      },
-    });
-  });
-
-  return (
-    <section
-      ref={root}
-      className="code-file-pane"
-      style={{ width: '100%' }}
-      {...{ [VIM.scope]: true }}
-      onKeyDownCapture={onKeyDownCapture}
-      data-code-file-pane
-    >
-      <EditorTabs
-        directory={DIRECTORY}
-        file={panes.focusedFile}
-        beside={panes.besideFile}
-        onOpen={panes.showFile}
-        onClosed={panes.showFile}
-        onReveal={() => {}}
-      />
-      <CodePanes
-        directory={DIRECTORY}
-        truncated={false}
-        file={first.file}
-        line={first.line}
-        inCode
-        panes={panes}
-      />
-      <EditorDialogs />
-      <CommandsReady />
-      <LeaderKeys />
-    </section>
-  );
-};
-
-const element = document.createElement('main');
-
-document.body.append(element);
-element.style.cssText = 'display:flex;height:100vh';
 await preloadEditorHost();
-createRoot(element).render(
+
+renderEditorPage(
   <PreferencesProvider>
-    <QueryClientProvider client={client}>
-      <EditorHostContext value={editorHost}>
-        <ContextMenuProvider>
-          <App />
-        </ContextMenuProvider>
-      </EditorHostContext>
-    </QueryClientProvider>
+    <CodeSplitPage client={new QueryClient()} host={editorHost}>
+      <LeaderKeys />
+    </CodeSplitPage>
   </PreferencesProvider>,
 );

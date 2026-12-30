@@ -1,29 +1,15 @@
-import { setDiagnostics } from '@codemirror/lint';
-import { EditorState, StateEffect } from '@codemirror/state';
-import type { Extension } from '@codemirror/state';
-import { EditorView } from '@codemirror/view';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { createRoot } from 'react-dom/client';
+import { QueryClient } from '@tanstack/react-query';
 
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
 import '~/web/assets/styles/styles.css';
-import '@visor/ui/assets/styles/tokens.css';
-import '@visor/ui/assets/styles/components.css';
-import '@visor/editor/testing/browser/assets/code.css';
 
-import { setLanguageSettings } from '@visor/editor/file-editor/language-settings';
-import { EditorHostContext } from '@visor/editor/host';
-import { editorSettings } from '@visor/editor/settings/store';
-import FileEditor from '@visor/editor/testing/file-editor/FileEditor.tsx';
-import { sanitizeDocs } from '@visor/editor/testing/lsp/docs.ts';
-import { runCommand, useCommands, useRegisteredCommands } from '@visor/ui/commands/registry';
-import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
-import { setKeybindings } from '@visor/ui/keys/keymap';
+import { renderEditorPage } from '@visor/editor/testing/file-editor/editor-host.fixture.tsx';
+import { FileEditorPage } from '@visor/editor/testing/file-editor/FileEditorPage.fixture.tsx';
+import { useCommands } from '@visor/ui/commands/registry';
 import { MacHostContext } from '@visor/ui/responsive/mac-host';
 import { FileSearch } from 'lucide-react';
-import { useState } from 'react';
 
 import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { recordingPhone } from '~/web/phone-host/phone-host.fixture';
@@ -35,31 +21,9 @@ import { phoneEditor } from './phone-editor';
 import { SnippetChips } from './SnippetChips';
 
 const asked = new URLSearchParams(location.search);
-
-setVimMode((asked.get('vim') ?? 'on') === 'on');
-
-const file = {
-  path: asked.get('path') ?? 'src/app.ts',
-  size: 60,
-  text: asked.get('text') ?? 'const first = 1;\nconst second = 2;\nconst third = 3;\n',
-  revision: 'r1',
-  ...(asked.get('encoding') ? { encoding: asked.get('encoding') ?? '' } : {}),
-  ...(asked.get('refused') ? { refused: asked.get('refused') ?? '' } : {}),
-  ...(asked.has('large') ? { large: true as const } : {}),
-};
-
-const openedFiles: string[] = [];
-
-editorHost.navigation.connect({
-  files: () => [],
-  open: (path) => {
-    openedFiles.push(path);
-
-    return true;
-  },
-});
-
 const client = new QueryClient();
+
+setVimMode(asked.get('vim') !== 'off');
 
 const conversation = (key: string, summary: string) => ({
   key,
@@ -73,33 +37,9 @@ const setConversations = (tickets: unknown[]) =>
   client.setQueryData(DASHBOARD_KEY, { tickets, chats: [] });
 
 setConversations([conversation('DEMO-1', 'Fix the thing')]);
-window.EventSource = class {
-  addEventListener() {}
-  removeEventListener() {}
-  close() {}
-} as unknown as typeof EventSource;
-
-const openView = () => EditorView.findFromDOM(document.querySelector<HTMLElement>('.cm-editor')!);
-
-const addToEditor = (extension: Extension) =>
-  openView()?.dispatch({ effects: StateEffect.appendConfig.of(extension) });
 
 Object.assign(window, {
-  markError: (from: number, to: number, message: string) => {
-    const view = openView();
-
-    view?.dispatch(setDiagnostics(view.state, [{ from, to, message, severity: 'error' }]));
-  },
-  selectionCount: () => openView()?.state.selection.ranges.length,
-  documentText: () => openView()?.state.doc.toString(),
-  openedFiles,
-  runCommand,
-  makeReadOnly: () => addToEditor(EditorState.readOnly.of(true)),
-  setKeybindings,
-  setLanguageSettings,
-  editorSettings,
   vimOff: () => setVimMode(false),
-  sanitizeDocs,
   noConversations: () => setConversations([]),
   withComments: (fields: Record<string, unknown>) =>
     setConversations([{ ...conversation('DEMO-1', 'Fix the thing'), ...fields }]),
@@ -126,24 +66,6 @@ const FindFiles = () => {
   return null;
 };
 
-const CommandsReady = () => {
-  const ready = useRegisteredCommands().some(({ id }) => id !== 'find-files');
-
-  return ready ? <div hidden data-commands-ready /> : null;
-};
-
-const Editor = () => {
-  const [shown, setShown] = useState(file);
-
-  Object.assign(window, {
-    changeOnDisk: (text: string) => setShown({ ...file, text, revision: `disk-${text}` }),
-  });
-
-  return (
-    <FileEditor directory="/repo" file={shown} readOnly={location.search.includes('read-only')} />
-  );
-};
-
 const { told: toPhone, host: phoneHost } = recordingPhone();
 const phone = asked.has('phone');
 
@@ -157,24 +79,14 @@ const host = phone
   ? { ...editorHost, surface: phoneEditor(client, () => {}, phoneHost).surface }
   : editorHost;
 
-const element = document.createElement('main');
-
-document.body.append(element);
-element.style.cssText = 'display:flex;height:100vh';
-createRoot(element).render(
+renderEditorPage(
   <PreferencesProvider>
-    <QueryClientProvider client={client}>
-      <MacHostContext value={asked.has('mac')}>
-        <EditorHostContext value={host}>
-          <ContextMenuProvider>
-            <Editor />
-            <SnippetChips folder="/repo" />
-            <LeaderKeys />
-            <FindFiles />
-            <CommandsReady />
-          </ContextMenuProvider>
-        </EditorHostContext>
-      </MacHostContext>
-    </QueryClientProvider>
+    <MacHostContext value={asked.has('mac')}>
+      <FileEditorPage client={client} host={host}>
+        <SnippetChips folder="/repo" />
+        <LeaderKeys />
+        <FindFiles />
+      </FileEditorPage>
+    </MacHostContext>
   </PreferencesProvider>,
 );
