@@ -16,7 +16,6 @@ import {
 import type {
   RexAction,
   RexNewSession,
-  RexRespond,
   RexSessionsEvent,
   RexStatus,
   RexStatusEvent,
@@ -27,11 +26,7 @@ import {
   TerminalChatKeyStepsSchema,
   TerminalChatStreamQuerySchema,
 } from '@visor/shared/terminal/terminal-chat';
-import type {
-  TerminalChatKeyStep,
-  TerminalChatSent,
-  TerminalChatStreamQuery,
-} from '@visor/shared/terminal/terminal-chat';
+import type { TerminalChatStreamQuery } from '@visor/shared/terminal/terminal-chat';
 import { TerminalInputSchema, TerminalSizeSchema } from '@visor/shared/terminal/terminals';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
@@ -216,37 +211,6 @@ const rexChatEvents = (
     },
   );
 
-const handleRexChatEvents = async (
-  c: Context<ApiEnv>,
-  rex: RexBridge,
-  terminalChat: TerminalChatService,
-  target: { session: string; block: string },
-  query: TerminalChatStreamQuery,
-  hooks: (c: Context<ApiEnv>) => StreamHooks,
-) => {
-  try {
-    const info = await rex.paneInfo(target.session, target.block);
-
-    return rexChatEvents(rex, terminalChat, c.req.raw, target, info, query, hooks(c));
-  } catch (error) {
-    return rexFailed(c, error);
-  }
-};
-
-const handleRexRespond = async (
-  c: Context<ApiEnv>,
-  rex: RexBridge,
-  terminalChat: TerminalChatService,
-  target: { session: string; block: string },
-  action: RexRespond,
-) => {
-  try {
-    return c.json(await respondToRexPane(rex, terminalChat, target, action));
-  } catch (error) {
-    return rexFailed(c, error);
-  }
-};
-
 const handleRexInput = async (c: Context<ApiEnv>, typing: () => Promise<unknown>) => {
   try {
     await typing();
@@ -261,51 +225,78 @@ const handleRexInput = async (c: Context<ApiEnv>, typing: () => Promise<unknown>
   return c.json({ ok: true });
 };
 
-const handleRexKeys = (
-  c: Context<ApiEnv>,
+const createChatRoutes = (
   rex: RexBridge,
+  hooks: (c: Context<ApiEnv>) => StreamHooks,
   terminalChat: TerminalChatService,
-  { steps, message }: { steps: TerminalChatKeyStep[]; message?: TerminalChatSent },
-) => {
-  const session = c.req.param('session') ?? '';
-  const block = c.req.param('block') ?? '';
+  known: KnownDirectory,
+) =>
+  new Hono<ApiEnv>()
+    .get('/:session/:block/chat/events', queryOf(TerminalChatStreamQuerySchema), async (c) => {
+      const target = c.req.param();
 
-  return handleRexInput(c, () =>
-    typeIntoRexPane(rex, terminalChat, { session, block }, steps, message),
-  );
-};
+      try {
+        const info = await rex.paneInfo(target.session, target.block);
 
-const handleRexSendNow = (
-  c: Context<ApiEnv>,
-  rex: RexBridge,
-  terminalChat: TerminalChatService,
-) => {
-  const session = c.req.param('session') ?? '';
-  const block = c.req.param('block') ?? '';
+        return rexChatEvents(
+          rex,
+          terminalChat,
+          c.req.raw,
+          target,
+          info,
+          c.req.valid('query'),
+          hooks(c),
+        );
+      } catch (error) {
+        return rexFailed(c, error);
+      }
+    })
+    .post('/:session/:block/chat/send-now', (c) => {
+      const { session, block } = c.req.param();
 
-  return handleRexInput(c, () =>
-    rex.withPane(session, block, (pane) =>
-      terminalChat.sendNow({
-        paneKey: rexPaneKey(session, block),
-        write: pane.write,
-        program: pane.program,
-      }),
-    ),
-  );
-};
+      return handleRexInput(c, () =>
+        rex.withPane(session, block, (pane) =>
+          terminalChat.sendNow({
+            paneKey: rexPaneKey(session, block),
+            write: pane.write,
+            program: pane.program,
+          }),
+        ),
+      );
+    })
+    .get('/:session/:block/composer', async (c) => {
+      try {
+        const { program, cwd } = await rex.paneInfo(c.req.param('session'), c.req.param('block'));
 
-const handleRexComposer = async (c: Context<ApiEnv>, rex: RexBridge, known: KnownDirectory) => {
-  try {
-    const { program, cwd } = await rex.paneInfo(
-      c.req.param('session') ?? '',
-      c.req.param('block') ?? '',
+        return c.json(await paneComposer(program, cwd, known));
+      } catch (error) {
+        return rexFailed(c, error);
+      }
+    })
+    .post(
+      '/:session/:block/keys',
+      jsonBody(TerminalChatKeyStepsSchema, { message: "Those aren't keys to type." }),
+      (c) => {
+        const { steps, message } = c.req.valid('json');
+
+        return handleRexInput(c, () =>
+          typeIntoRexPane(rex, terminalChat, c.req.param(), steps, message),
+        );
+      },
+    )
+    .post(
+      '/:session/:block/respond',
+      jsonBody(RexRespondSchema, { message: "That isn't a Rex response." }),
+      async (c) => {
+        try {
+          return c.json(
+            await respondToRexPane(rex, terminalChat, c.req.param(), c.req.valid('json')),
+          );
+        } catch (error) {
+          return rexFailed(c, error);
+        }
+      },
     );
-
-    return c.json(await paneComposer(program, cwd, known));
-  } catch (error) {
-    return rexFailed(c, error);
-  }
-};
 
 const createBlockRoutes = (
   rex: RexBridge,
@@ -332,18 +323,6 @@ const createBlockRoutes = (
         hooks(c),
       ),
     )
-    .get('/:session/:block/chat/events', queryOf(TerminalChatStreamQuerySchema), (c) =>
-      handleRexChatEvents(
-        c,
-        rex,
-        terminalChat,
-        { session: c.req.param('session'), block: c.req.param('block') },
-        c.req.valid('query'),
-        hooks,
-      ),
-    )
-    .post('/:session/:block/chat/send-now', (c) => handleRexSendNow(c, rex, terminalChat))
-    .get('/:session/:block/composer', (c) => handleRexComposer(c, rex, known))
     .get('/:session/:block/screen', async (c) => {
       try {
         return c.json(await rex.screen(c.req.param('session'), c.req.param('block')));
@@ -360,23 +339,6 @@ const createBlockRoutes = (
         ),
     )
     .post(
-      '/:session/:block/keys',
-      jsonBody(TerminalChatKeyStepsSchema, { message: "Those aren't keys to type." }),
-      (c) => handleRexKeys(c, rex, terminalChat, c.req.valid('json')),
-    )
-    .post(
-      '/:session/:block/respond',
-      jsonBody(RexRespondSchema, { message: "That isn't a Rex response." }),
-      (c) =>
-        handleRexRespond(
-          c,
-          rex,
-          terminalChat,
-          { session: c.req.param('session'), block: c.req.param('block') },
-          c.req.valid('json'),
-        ),
-    )
-    .post(
       '/:session/:block/fit',
       jsonBody(TerminalSizeSchema, { message: 'Terminal size is out of range.' }),
       (c) => {
@@ -384,7 +346,8 @@ const createBlockRoutes = (
 
         return c.json({ ok: true });
       },
-    );
+    )
+    .route('/', createChatRoutes(rex, hooks, terminalChat, known));
 
 export const createRexRoutes = (
   rex: RexBridge,

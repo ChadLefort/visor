@@ -6,11 +6,6 @@ import {
   TerminalChatKeyStepsSchema,
   TerminalChatStreamQuerySchema,
 } from '@visor/shared/terminal/terminal-chat';
-import type {
-  TerminalChatKeyStep,
-  TerminalChatSent,
-  TerminalChatStreamQuery,
-} from '@visor/shared/terminal/terminal-chat';
 import {
   AGENT_TERMINAL,
   PANE_TERMINAL,
@@ -20,7 +15,6 @@ import {
   TerminalInputSchema,
   TerminalSizeSchema,
 } from '@visor/shared/terminal/terminals';
-import type { StartAgent, StartPaneShell, TerminalSize } from '@visor/shared/terminal/terminals';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 
@@ -113,41 +107,6 @@ const TERMINAL = '/:id/:action{open|events|input|keys|resize|close}';
 const TERMINAL_CHAT = '/:id/chat/*';
 const sized = jsonBody(TerminalSizeSchema, { message: 'Terminal size is out of range.' });
 
-const terminalChatEvents = (
-  terminalChat: TerminalChatService,
-  terminals: Terminals,
-  request: Request,
-  id: string,
-  {
-    cwd,
-    program,
-    pid,
-    sessionId,
-    agentId,
-    limit,
-  }: { cwd?: string; program: string; pid?: number } & TerminalChatStreamQuery,
-  hooks: StreamHooks,
-) =>
-  ownedEventStream(
-    request,
-    hooks,
-    { backlog: MAX_CHAT_BACKLOG_BYTES, ping: PAGE_PING },
-    ({ send }) =>
-      terminalChat.followPane(
-        {
-          paneKey: `terminal:${id}`,
-          program,
-          cwd,
-          pid,
-          readScreen: () => terminals.replay(id),
-          sessionId,
-          agentId,
-          limit,
-        },
-        (snapshot) => send(TERMINAL_CHAT_EVENTS.snapshot, JSON.stringify(snapshot)),
-      ),
-  );
-
 const guardKnownId = async (c: Context<ApiEnv>, next: () => Promise<void>) => {
   const id = c.req.param('id');
 
@@ -156,144 +115,84 @@ const guardKnownId = async (c: Context<ApiEnv>, next: () => Promise<void>) => {
   await next();
 };
 
-const terminalComposer = async (
-  c: Context<ApiEnv>,
-  terminals: Terminals,
-  known: KnownDirectory,
-) => {
-  const id = c.req.param('id') ?? '';
-  const active = await terminals.foreground(id);
-
-  return c.json(
-    await paneComposer(active?.program ?? '', active?.cwd ?? terminals.folder(id), known),
-  );
+type ChatRouteOptions = {
+  directories: TerminalDirectories;
+  terminals: Terminals;
+  panes: ReturnType<typeof createPaneShells>;
+  hooks: (c: Context<ApiEnv>) => StreamHooks;
+  terminalChat: TerminalChatService;
+  known: KnownDirectory;
 };
 
-const terminalSendNow = async (
-  c: Context<ApiEnv>,
-  terminals: Terminals,
-  terminalChat: TerminalChatService,
-) => {
-  const id = c.req.param('id') ?? '';
+const createChatRoutes = ({
+  directories,
+  terminals,
+  panes,
+  hooks,
+  terminalChat,
+  known,
+}: ChatRouteOptions) =>
+  new Hono<ApiEnv>()
+    .get('/:id/chat/events', queryOf(TerminalChatStreamQuerySchema), async (c) => {
+      const id = c.req.param('id');
+      const active = await terminals.foreground(id);
 
-  await terminalChat.sendNow({
-    paneKey: `terminal:${id}`,
-    write: (data) => terminals.write(id, data),
-    program: async () => (await terminals.foreground(id))?.program ?? '',
-  });
+      const cwd =
+        active?.cwd ?? terminals.folder(id) ?? (await directory(directories, id, terminals, panes));
 
-  return c.json({ ok: true });
-};
+      return ownedEventStream(
+        c.req.raw,
+        hooks(c),
+        { backlog: MAX_CHAT_BACKLOG_BYTES, ping: PAGE_PING },
+        ({ send }) =>
+          terminalChat.followPane(
+            {
+              paneKey: `terminal:${id}`,
+              program: active?.program ?? '',
+              cwd,
+              pid: active?.pid,
+              readScreen: () => terminals.replay(id),
+              ...c.req.valid('query'),
+            },
+            (snapshot) => send(TERMINAL_CHAT_EVENTS.snapshot, JSON.stringify(snapshot)),
+          ),
+      );
+    })
+    .post('/:id/chat/send-now', async (c) => {
+      const id = c.req.param('id');
 
-const startAgentTerminal = async (
-  c: Context<ApiEnv>,
-  agents: TerminalDirectories['agents'],
-  terminals: Terminals,
-  input: StartAgent,
-) => {
-  const started = await agents.start(terminals, input);
+      await terminalChat.sendNow({
+        paneKey: `terminal:${id}`,
+        write: (data) => terminals.write(id, data),
+        program: async () => (await terminals.foreground(id))?.program ?? '',
+      });
 
-  return 'error' in started ? c.json(started, 400) : c.json(started);
-};
+      return c.json({ ok: true });
+    })
+    .get('/:id/composer', async (c) => {
+      const id = c.req.param('id');
+      const active = await terminals.foreground(id);
 
-const startPaneTerminal = async (
-  c: Context<ApiEnv>,
-  panes: ReturnType<typeof createPaneShells>,
-  input: StartPaneShell,
-) => {
-  const started = await panes.start(input);
+      return c.json(
+        await paneComposer(active?.program ?? '', active?.cwd ?? terminals.folder(id), known),
+      );
+    })
+    .post(
+      '/:id/keys',
+      jsonBody(TerminalChatKeyStepsSchema, { message: "Those aren't keys to type." }),
+      async (c) => {
+        const id = c.req.param('id');
+        const { steps, message } = c.req.valid('json');
 
-  return 'error' in started
-    ? c.json({ error: started.error }, 'status' in started ? started.status : 409)
-    : c.json(started);
-};
+        await terminalChat.typeMessage(
+          { paneKey: `terminal:${id}`, write: (data) => terminals.write(id, data) },
+          steps,
+          message,
+        );
 
-const openChatEvents = async (
-  c: Context<ApiEnv>,
-  directories: TerminalDirectories,
-  terminals: Terminals,
-  panes: ReturnType<typeof createPaneShells>,
-  terminalChat: TerminalChatService,
-  hooks: (c: Context<ApiEnv>) => StreamHooks,
-  query: TerminalChatStreamQuery,
-) => {
-  const id = c.req.param('id') ?? '';
-  const active = await terminals.foreground(id);
-
-  const cwd =
-    active?.cwd ?? terminals.folder(id) ?? (await directory(directories, id, terminals, panes));
-
-  return terminalChatEvents(
-    terminalChat,
-    terminals,
-    c.req.raw,
-    id,
-    { cwd, program: active?.program ?? '', pid: active?.pid, ...query },
-    hooks(c),
-  );
-};
-
-const typeTerminalKeys = async (
-  c: Context<ApiEnv>,
-  terminals: Terminals,
-  terminalChat: TerminalChatService,
-  { steps, message }: { steps: readonly TerminalChatKeyStep[]; message?: TerminalChatSent },
-) => {
-  const id = c.req.param('id') ?? '';
-
-  await terminalChat.typeMessage(
-    { paneKey: `terminal:${id}`, write: (data) => terminals.write(id, data) },
-    steps,
-    message,
-  );
-
-  return c.json({ ok: true });
-};
-
-const openTerminal = async (
-  c: Context<ApiEnv>,
-  directories: TerminalDirectories,
-  terminals: Terminals,
-  panes: ReturnType<typeof createPaneShells>,
-  size: TerminalSize,
-) => {
-  const id = c.req.param('id') ?? '';
-  const cwd = await directory(directories, id, terminals, panes);
-
-  if (!cwd) return c.json(unknownTerminal, 400);
-
-  const command = panes.consumeCommand(id);
-  const folder = terminals.open(id, cwd, size);
-
-  if (command) terminals.write(id, `${command}\r`);
-
-  return c.json({ ok: true, folder });
-};
-
-const closeTerminal = (
-  c: Context<ApiEnv>,
-  terminals: Terminals,
-  panes: ReturnType<typeof createPaneShells>,
-) => {
-  const id = c.req.param('id') ?? '';
-
-  terminals.close(id);
-  panes.forget(id);
-
-  return c.json({ ok: true });
-};
-
-const writeTerminalInput = (c: Context<ApiEnv>, terminals: Terminals, data: string) => {
-  terminals.write(c.req.param('id') ?? '', data);
-
-  return c.json({ ok: true });
-};
-
-const resizeTerminal = (c: Context<ApiEnv>, terminals: Terminals, size: TerminalSize) => {
-  terminals.resize(c.req.param('id') ?? '', size);
-
-  return c.json({ ok: true });
-};
+        return c.json({ ok: true });
+      },
+    );
 
 export const createTerminalRoutes = (
   directories: TerminalDirectories,
@@ -318,39 +217,63 @@ export const createTerminalRoutes = (
     .post(
       '/agents',
       jsonBody(StartAgentSchema, { message: "That isn't an agent to start." }),
-      (c) => startAgentTerminal(c, directories.agents, terminals, c.req.valid('json')),
+      async (c) => {
+        const started = await directories.agents.start(terminals, c.req.valid('json'));
+
+        return 'error' in started ? c.json(started, 400) : c.json(started);
+      },
     )
     .post(
       '/panes',
       jsonBody(StartPaneShellSchema, { message: "That isn't a place for a shell." }),
-      (c) => startPaneTerminal(c, panes, c.req.valid('json')),
+      async (c) => {
+        const started = await panes.start(c.req.valid('json'));
+
+        return 'error' in started
+          ? c.json({ error: started.error }, 'status' in started ? started.status : 409)
+          : c.json(started);
+      },
     )
     .get('/panes', queryOf(PaneShellsQuerySchema), async (c) =>
       c.json({ shells: await panes.list(c.req.valid('query').host) }),
     )
     .use(TERMINAL, guardKnownId)
     .use(TERMINAL_CHAT, guardKnownId)
-    .get('/:id/chat/events', queryOf(TerminalChatStreamQuerySchema), (c) =>
-      openChatEvents(c, directories, terminals, panes, terminalChat, hooks, c.req.valid('query')),
-    )
-    .post('/:id/chat/send-now', (c) => terminalSendNow(c, terminals, terminalChat))
-    .get('/:id/composer', (c) => terminalComposer(c, terminals, known))
     .get('/:id/events', (c) => terminalEvents(terminals, c.req.raw, c.req.param('id'), hooks(c)))
-    .post('/:id/close', (c) => closeTerminal(c, terminals, panes))
+    .post('/:id/close', (c) => {
+      terminals.close(c.req.param('id'));
+      panes.forget(c.req.param('id'));
+
+      return c.json({ ok: true });
+    })
     .post(
       '/:id/input',
       jsonBody(TerminalInputSchema, { message: 'Terminal input is text.' }),
-      (c) => writeTerminalInput(c, terminals, c.req.valid('json').data),
+      (c) => {
+        terminals.write(c.req.param('id'), c.req.valid('json').data);
+
+        return c.json({ ok: true });
+      },
     )
-    .post(
-      '/:id/keys',
-      jsonBody(TerminalChatKeyStepsSchema, { message: "Those aren't keys to type." }),
-      (c) => typeTerminalKeys(c, terminals, terminalChat, c.req.valid('json')),
-    )
-    .post('/:id/resize', sized, (c) => resizeTerminal(c, terminals, c.req.valid('json')))
-    .post('/:id/open', sized, (c) =>
-      openTerminal(c, directories, terminals, panes, c.req.valid('json')),
-    );
+    .post('/:id/resize', sized, (c) => {
+      terminals.resize(c.req.param('id'), c.req.valid('json'));
+
+      return c.json({ ok: true });
+    })
+    .post('/:id/open', sized, async (c) => {
+      const id = c.req.param('id');
+      const cwd = await directory(directories, id, terminals, panes);
+
+      if (!cwd) return c.json(unknownTerminal, 400);
+
+      const command = panes.consumeCommand(id);
+      const folder = terminals.open(id, cwd, c.req.valid('json'));
+
+      if (command) terminals.write(id, `${command}\r`);
+
+      return c.json({ ok: true, folder });
+    })
+    .route('/', createChatRoutes({ directories, terminals, panes, hooks, terminalChat, known }));
 };
 
 export type TerminalsApp = ReturnType<typeof createTerminalRoutes>;
