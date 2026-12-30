@@ -241,4 +241,8 @@ test('in the Mac app a diff’s comment that failed while scrolled away says so 
   await scrollDiff(page, 0);
   await expect(box.getByRole('alert')).toHaveText('The agent is away');
   await expect(box.locator('.cm-content')).toHaveText('Keep me');
+
+  await page.locator('[data-column-number="3"]').first().click();
+  await expect(box.locator('label').first()).toHaveText('Comment on new line 3');
+  await expect(box.getByRole('alert')).toHaveCount(0);
 });

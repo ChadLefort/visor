@@ -772,6 +772,7 @@ const useLineComments = (
     }
 
     setRangeError('');
+    setFailure('');
 
     const compose = surface?.compose;
 
