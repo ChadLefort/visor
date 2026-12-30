@@ -47,20 +47,6 @@ test('errors and fatal records are reported with their template and Error, never
   ]);
 });
 
-test('the model and provider a failure ran on become tags, and no other value does', () => {
-  const [report] = sunk(
-    record('error', { model: 'claude-x', provider: 'anthropic', prompt: 'private words', id: 3 }),
-  );
-
-  expect(report).toEqual({
-    category: 'visor.http',
-    level: 'error',
-    template: '{route} failed with {kind}',
-    error: undefined,
-    tags: { model: 'claude-x', provider: 'anthropic' },
-  });
-});
-
 test('lower levels are not reported', () => {
   expect(sunk(record('warning', {}), record('info', {}), record('debug', {}))).toEqual([]);
 });

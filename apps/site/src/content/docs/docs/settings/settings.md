@@ -303,16 +303,13 @@ To stop it, turn off **Say when a new version is out** in Settings, Advanced. It
 
 Visor can send crash and error reports to Sentry (sentry.io). Reporting is off by default; nothing loads or leaves your computer until you enable **Send error reports** (saves immediately). It's in Settings, Advanced in the web app and Settings, Error reports in the Mac and iPhone apps.
 
-Reports include:
-
-- **Errors.** The error message, capped at 200 characters, and the stack trace of Visor's own code, without local directories or URLs. Also the Visor version and build, OS and browser. Visor strips filenames, paths, links, IP addresses, host names, email addresses, ticket keys, quoted text and secret-like strings from the message.
-- **Agent run stats (backend).** Model, provider, duration, pass/fail and tool durations/outcomes. MCP tools are reported only as `"mcp"`. Only runs started after enabling reports are counted.
+Reports include the error message, capped at 200 characters, and the stack trace of Visor's own code, without local directories or URLs. Also the Visor version and build, OS and browser. Visor strips filenames, paths, links, IP addresses, host names, email addresses, ticket keys, quoted text and secret-like strings from the message.
 
 Reports never include code, file contents, prompts, chat messages, tool arguments or results, token counts or file paths. They never say who you are, which screens you open or what you click. They also leave out IP addresses, hostnames, session recordings, screenshots, HTTP requests, breadcrumbs, and the device's name, model or language.
 
 These report when enabled:
 
-- **Backend.** Uncaught errors, failed requests, Pi Durable failures (with model and provider), error-level logs and run stats.
+- **Backend.** Uncaught errors, failed requests, Pi Durable failures and error-level logs.
 - **Web app.** Uncaught errors, page errors and unexpected failed requests.
 - **Mac and iPhone apps.** Crashes, server-error responses and other failures the app records, such as a live connection that keeps failing, a Keychain error or a reply it can't read. The app keeps no copy of the setting. It starts reporting only once your Visor server says reports are on, and stops whenever it can't reach the server. A crash before that answer goes unreported.
 

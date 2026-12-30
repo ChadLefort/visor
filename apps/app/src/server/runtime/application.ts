@@ -82,8 +82,6 @@ import { checkOwnerDirectory } from '~/server/directories/owner-directories';
 import { createDiscordReplies } from '~/server/discord/replies';
 import { openDiscord } from '~/server/discord/runtime';
 import type { DiscordService } from '~/server/discord/service';
-import { errorReporter } from '~/server/error-reports/reporter';
-import { createRunStats } from '~/server/error-reports/run-stats';
 import { createErrorReports } from '~/server/error-reports/runtime';
 import { createConfinement } from '~/server/files/confinement';
 import type { Confinement } from '~/server/files/confinement';
@@ -726,7 +724,6 @@ const createAgentServices = (
     endRemovedMcpClients: access.endRemovedClients,
     antigravity,
     compactions: createManualCompactions(late.harness),
-    runStats: createRunStats(errorReporter),
   };
 };
 
@@ -877,7 +874,6 @@ const openRuntime = async (
       {
         setUp: setUpProfile,
         now: options.now,
-        runStats: services.runStats,
         shell: options.chatShell,
       },
     ),

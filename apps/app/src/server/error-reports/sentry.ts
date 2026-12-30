@@ -9,12 +9,9 @@ import {
 
 import { createSerial } from '~/server/runtime/serialize';
 
-import { sampleTrace, scrubSpan } from './tracing';
 import { neverInferringIp } from './transport';
 
 type Sentry = typeof SentryBun;
-
-type Span = ReturnType<Sentry['startInactiveSpan']>;
 
 // A warning, not an error: the log sink reports errors, and a failing reporter mustn't report itself.
 const logger = getLogger(['visor', 'error-reports']);
@@ -26,22 +23,8 @@ export type Reporting = {
   load: () => Promise<Sentry>;
 };
 
-export type SpanOptions = {
-  name: string;
-  op: string;
-  attributes: Record<string, string>;
-  under?: SpanHandle;
-};
-
-export type SpanHandle = {
-  end: (failed?: boolean) => void;
-  set: (attributes: Record<string, string>) => void;
-  readonly span: Span;
-};
-
 export type Report = {
   category: string;
-  tags?: Record<string, string>;
   level: 'error' | 'fatal';
   // Message template before interpolation so interpolated values never reach Sentry.
   template: string;
@@ -62,8 +45,6 @@ const initOptions = (
   dataCollection: REPORT_DATA_COLLECTION,
   transport: (options) => neverInferringIp(loaded.makeFetchTransport(options)),
   beforeSend: scrubReport,
-  tracesSampler: sampleTrace,
-  beforeSendSpan: scrubSpan,
   enableRuntimeChannelInjection: false,
   initialScope: { contexts: { os: { name: process.platform, version: release() } } },
   integrations: [
@@ -115,32 +96,7 @@ export const createErrorReporter = () => {
         }),
       ),
     running: () => running,
-    startSpan: ({ name, op, attributes, under }: SpanOptions): SpanHandle | undefined => {
-      if (!running || !sentry) {
-        return undefined;
-      }
-
-      const span = sentry.startInactiveSpan({
-        name,
-        op,
-        attributes,
-        parentSpan: under?.span ?? null,
-        forceTransaction: !under,
-      });
-
-      return {
-        span,
-        set: (more) => span.setAttributes(more),
-        end: (failed) => {
-          if (failed) {
-            span.setStatus({ code: 2, message: 'internal_error' });
-          }
-
-          span.end();
-        },
-      };
-    },
-    capture: ({ category, tags, level, template, error }: Report) => {
+    capture: ({ category, level, template, error }: Report) => {
       if (!running || !sentry) {
         return;
       }
@@ -149,11 +105,6 @@ export const createErrorReporter = () => {
 
       withScope((scope) => {
         scope.setTag('logger', category);
-
-        for (const [name, value] of Object.entries(tags ?? {})) {
-          scope.setTag(name, value);
-        }
-
         scope.setLevel(level);
 
         if (error) {

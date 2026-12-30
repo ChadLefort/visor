@@ -22,9 +22,6 @@ import { openNodeSqliteStorage } from '@earendil-works/pi-durable/storage/sqlite
 import { getLogger } from '@logtape/logtape';
 
 import { profilePaths } from '~/server/database/profile-paths';
-import { errorReporter } from '~/server/error-reports/reporter';
-import { createRunStats, observeRunEnds } from '~/server/error-reports/run-stats';
-import type { RunStats } from '~/server/error-reports/run-stats';
 import { chatShell } from '~/server/processes/environment';
 import type { Config } from '~/server/runtime/config';
 import { durableId } from '~/server/runtime/durable-ids';
@@ -47,10 +44,9 @@ export const openStorage = async (config: Config, storage?: Storage) => {
 
 export type ProfileSetup = (tx: Tx, root: ConversationId) => Promise<void>;
 
-const logDurableReport = (report: Report, runStats: RunStats) => {
+const logDurableReport = (report: Report) => {
   const task = 'task' in report ? report.task : undefined;
   const logger = getLogger(['visor', 'durable']);
-  const running = task && runStats.modelOf(task.conversationId);
 
   if (!task) {
     logger.error('Pi Durable reported {type}.', { type: report.kind, error: report.error });
@@ -63,7 +59,6 @@ const logDurableReport = (report: Report, runStats: RunStats) => {
     kind: task.kind,
     id: task.id,
     error: report.error,
-    ...running,
   });
 };
 
@@ -80,12 +75,10 @@ export const openHarness = async (
   {
     setUp,
     now,
-    runStats = createRunStats(errorReporter),
     shell = chatShell,
   }: {
     setUp: ProfileSetup;
     now?: (() => number) | undefined;
-    runStats?: RunStats;
     shell?: ((cwd: string) => ExecutionEnv) | undefined;
   },
 ) => {
@@ -109,19 +102,10 @@ export const openHarness = async (
       },
       env: async ({ cwd }) => shell(await directoryOrHome(cwd)),
       now,
-      onReport: (report) => logDurableReport(report, runStats),
+      onReport: logDurableReport,
     },
     context,
   );
-
-  const observation = observeRunEnds(harness, runStats);
-  const close = harness.close.bind(harness);
-
-  harness.close = (closeContext) => {
-    observation.detach();
-
-    return close(closeContext);
-  };
 
   try {
     const root = await harness.root(context, {

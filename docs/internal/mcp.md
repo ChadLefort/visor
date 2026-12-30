@@ -37,7 +37,7 @@ Tool descriptions are written for Visor's own chats, whose system prompt explain
 
 ## How a call runs
 
-`gate.ts` runs every call as a nested `pi.tool` task (`ToolTask`) in the caller's chat, the same task a code mode script's call gets. That one task resolves the tool among the chat's tools, and repairs and validates the arguments with `validateToolArguments`. It runs every `beforeTool` and `afterTool` hook (the workflow guard, run stats, repeated blocks), records intent, applies the tool's replay rule and bounds the output. The SDK is handed a schema that advertises each tool's parameters but validates nothing, so there is one validator and no AJV compile.
+`gate.ts` runs every call as a nested `pi.tool` task (`ToolTask`) in the caller's chat, the same task a code mode script's call gets. That one task resolves the tool among the chat's tools, and repairs and validates the arguments with `validateToolArguments`. It runs every `beforeTool` and `afterTool` hook (the workflow guard, repeated blocks), records intent, applies the tool's replay rule and bounds the output. The SDK is handed a schema that advertises each tool's parameters but validates nothing, so there is one validator and no AJV compile.
 
 - **A chat token's call** goes through `api.executeTool` of the running `antigravity` tool call, which `createAntigravity` tracks per chat (`TurnHost.during`). With no turn running the call is refused.
 - **A client token's call** has no model turn to belong to, so `mcpCallTask` (`durable.mcp-call`) stands in as the owner of the nested task. When it settles it appends a `durable.mcp-call` entry with the call and its result, which `snapshot-messages.ts` shows as tool cards and the chat's model never reads.

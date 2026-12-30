@@ -8,7 +8,6 @@ export const ERROR_REPORT_FACTS = {
     "The stack trace, from Visor's own code",
     "Visor's version and build",
     'Your operating system, and your browser when you use Visor on the web',
-    'For each agent run, its model and provider, how long it took, whether it failed, and the name of each tool it called, except for tools from MCP servers, which are only called "mcp"',
   ],
   never: [
     'Your code, file contents, prompts or chat messages',

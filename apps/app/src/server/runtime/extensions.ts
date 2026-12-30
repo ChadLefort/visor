@@ -42,8 +42,6 @@ import { profilePaths } from '~/server/database/profile-paths';
 import type { DeviceScreens } from '~/server/devices/screens';
 import { createDiscordExtension } from '~/server/discord/extension';
 import type { DiscordReplyTask } from '~/server/discord/reply-task';
-import { createRunStatsExtension, ownToolNames } from '~/server/error-reports/run-stats';
-import type { RunStats } from '~/server/error-reports/run-stats';
 import type { Confinement } from '~/server/files/confinement';
 import type { GoogleConfigStore } from '~/server/google/config';
 import type { GwsRunner } from '~/server/google/gws';
@@ -142,7 +140,6 @@ type ExtensionDependencies = {
   fast: FastMode;
   nativeTools: NativeToolsGate;
   antigravity: Pick<Antigravity, 'extension'>;
-  runStats: RunStats;
   modelAvailability: ModelAvailabilityStore;
   scripts: Scripts;
   speech: Speech;
@@ -326,7 +323,6 @@ const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffT
     imageLabelsExtension,
     oversizedImagesExtension,
     webpExtension,
-    createRunStatsExtension(dependencies.runStats, (tool) => toolName(tool)),
     createWorkflowExtension(dependencies, handOff),
     defineExtension({ name: 'durable.crons', tasks: [dependencies.cronTask] }),
     createMemoryExtension(dependencies.agentMemory),
@@ -366,8 +362,6 @@ const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffT
     failedScriptExtension,
     toolOrderExtension,
   ];
-
-  const toolName = ownToolNames(extensions);
 
   return steadyRunSections(extensions);
 };

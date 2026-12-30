@@ -59,13 +59,11 @@ test('an error tells Sentry never to infer where it came from', async () => {
   expect(event?.[1].user).toBeUndefined();
 });
 
-test('spans tell Sentry never to infer an address or a browser from the connection', async () => {
-  const { reporter, sent, stop } = await running();
+test('a trace is never sampled or sent', async () => {
+  const { sent, stop } = await running();
 
-  reporter.startSpan({ name: 'invoke_agent', op: 'gen_ai.invoke_agent', attributes: {} })?.end();
+  Sentry.startSpan({ name: 'GET /api/chats', op: 'http.server' }, () => {});
   await stop();
 
-  const [container] = itemsOf(sent, 'span');
-
-  expect(container?.[1].ingest_settings).toEqual({ infer_ip: 'never', infer_user_agent: 'never' });
+  expect(sent).toEqual([]);
 });
