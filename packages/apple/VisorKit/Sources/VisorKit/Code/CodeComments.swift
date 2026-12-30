@@ -27,6 +27,17 @@ public struct CodeThread: Decodable, Sendable, Hashable, Identifiable {
     public let at: String
   }
 
+  public struct Spot: Decodable, Sendable, Hashable {
+    public let side: GithubReviewComment.Side
+    public let line: Int
+
+    public func sits(on line: PatchFile.Line) -> Bool {
+      let place = GithubReviewComment.place(of: line)
+
+      return place?.side == side && place?.line == self.line
+    }
+  }
+
   public let id: String
   public let by: String
   public let path: String
@@ -43,6 +54,7 @@ public struct CodeThread: Decodable, Sendable, Hashable, Identifiable {
   public let resolved: Resolved?
   public let replies: [Reply]
   public let replyable: Bool
+  public let spot: Spot?
 
   public var fromAgent: Bool { by == "agent" }
   public var isResolved: Bool { resolved != nil }
@@ -70,6 +82,7 @@ public struct CodeCommentReport: Decodable, Sendable {
   public let folder: String
   public let path: String?
   public let threads: [CodeThread]
+  public let conversations: [CodeConversation]?
 }
 
 public struct CodeCommentRequest: Decodable, Sendable, Hashable, Identifiable {
@@ -92,7 +105,23 @@ public struct CodeCommentDraft: Codable, Sendable, Hashable, Identifiable {
   public let oldSide: String?
   public let scope: String?
 
+  public init?(on line: PatchFile.Line, of path: String, in folder: String, comparing scope: String) {
+    guard let place = GithubReviewComment.place(of: line) else { return nil }
+
+    self.folder = folder
+    self.path = path
+    first = place.line
+    last = place.line
+    text = line.text
+    note = ""
+    whole = nil
+    oldSide = place.side == .old ? scope : nil
+    self.scope = scope
+  }
+
   public var isOnDiff: Bool { scope != nil }
+
+  public var spot: CodeThread.Spot { .init(side: oldSide == nil ? .new : .old, line: last) }
 
   public var id: String { "\(path):\(first)-\(last)\(oldSide == nil ? "" : " old")" }
 }

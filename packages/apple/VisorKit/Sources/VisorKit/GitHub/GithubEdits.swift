@@ -36,7 +36,7 @@ extension GithubReviewer {
 }
 
 public struct GithubReviewComment: Encodable, Sendable, Hashable, Identifiable {
-  public enum Side: String, Encodable, Sendable { case old, new }
+  public enum Side: String, Codable, Sendable { case old, new }
 
   public let id: UUID
   public let path: String

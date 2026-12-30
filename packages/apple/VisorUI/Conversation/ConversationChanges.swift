@@ -11,7 +11,7 @@ struct ConversationChanges: View {
 
   var body: some View {
     Group {
-      if let client = model.client, let url = url(client) {
+      if let client = model.client, let url = Self.page(client, key: model.key) {
         EditorPage(url: url, client: client, editor: diff)
           #if !os(macOS)
             .ignoresSafeArea(edges: .bottom)
@@ -111,11 +111,14 @@ struct ConversationChanges: View {
     }
   }
 
-  private func url(_ client: VisorClient) -> URL? {
+  static func page(_ client: VisorClient, key: String) -> URL? {
     var parts = URLComponents(url: client.server.origin, resolvingAgainstBaseURL: false)
 
-    parts?.path = "/changes/\(model.key)"
+    parts?.path = "/changes/\(key)"
     parts?.queryItems = [.init(name: "phone", value: "true")]
+    #if os(macOS)
+      parts?.queryItems?.append(.init(name: "mac", value: "true"))
+    #endif
 
     return parts?.url
   }

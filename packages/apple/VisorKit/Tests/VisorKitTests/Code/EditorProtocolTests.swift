@@ -29,6 +29,10 @@ func readsEveryMessageThePagePosts(_ raw: JSONValue) throws {
   case .comments(let report):
     #expect(report.path == raw["path"]?.string)
     #expect(report.threads.map(\.label) == each(raw, "threads", "label"))
+    #expect(
+      report.threads.map { $0.spot.map { Double($0.line) } }
+        == raw["threads"]?.array?.map { $0["spot"]?["line"]?.number })
+    #expect((report.conversations ?? []).map(\.key) == each(raw, "conversations", "key"))
   case .compose(let request):
     #expect(request.label == raw["label"]?.string)
     #expect(request.conversations.count == raw["conversations"]?.array?.count)

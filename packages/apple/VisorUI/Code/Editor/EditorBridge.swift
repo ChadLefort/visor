@@ -11,6 +11,7 @@ final class EditorBridge {
   var dialog = false
   var problem: String?
   var threads: [CodeThread] = []
+  var conversations: [CodeConversation] = []
   var composing: CodeCommentRequest?
   var reading: String?
   var listing = false
@@ -116,6 +117,10 @@ final class EditorBridge {
   }
 
   func run(_ command: EditorCommand) {
+    #if os(macOS)
+      if let web { web.window?.makeFirstResponder(web) }
+    #endif
+
     Task { _ = try? await call(.run, command.rawValue) }
   }
 
@@ -132,6 +137,7 @@ final class EditorBridge {
     guard report.folder == directory else { return }
 
     threads = report.threads.ordered()
+    conversations = report.conversations ?? []
   }
 
   func openTab(_ path: String) {
