@@ -38,6 +38,10 @@ private final class TakerView: ClickThroughView {
     guard let window else { return }
 
     saved = SavedFocus(in: window)
+
+    // oxlint-disable-next-line visor/comments -- an open NSPopover is the key window, and SwiftUI focuses only in that one
+    if !window.isKeyWindow { window.makeKey() }
+
     window.makeFirstResponder(nil)
     focus()
     Task { @MainActor [weak self] in self?.field = SavedFocus.owner(of: window.firstResponder) }

@@ -382,11 +382,13 @@
         isPresented: Binding(get: { isPresented && !closing }, set: { if !$0 { close() } }),
         attachmentAnchor: attachmentAnchor, arrowEdge: arrowEdge
       ) {
-        popover().onKeyPress(.escape) {
-          isPresented = false
+        popover()
+          .onKeyPress(.escape) {
+            isPresented = false
 
-          return .handled
-        }
+            return .handled
+          }
+          .modifier(ClosesUnderCover(isPresented: $isPresented))
       }
     }
 
@@ -397,6 +399,22 @@
 
         if isPresented { isPresented = false }
       }
+    }
+  }
+
+  extension EnvironmentValues {
+    @Entry var underModal = false
+  }
+
+  // oxlint-disable-next-line visor/comments -- NSPopover closes on a click, never on a key
+  /// A shortcut can open the palette or another place while a popover is open, which would leave it over them.
+  private struct ClosesUnderCover: ViewModifier {
+    @Binding var isPresented: Bool
+    @Environment(\.underModal) private var underModal
+    @Environment(\.vimCovered) private var covered
+
+    func body(content: Content) -> some View {
+      content.onChange(of: underModal || covered) { _, hidden in if hidden { isPresented = false } }
     }
   }
 

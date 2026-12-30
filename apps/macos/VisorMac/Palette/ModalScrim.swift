@@ -63,6 +63,7 @@ private struct UnderModal: ViewModifier {
     let blurred = WindowModal.active(in: app, keyboard: keyboard)?.coversPage == true
 
     content
+      .environment(\.underModal, blurred)
       .blur(radius: blurred ? 6 : 0)
       .animation(DeskMotion.fade, value: blurred)
   }
@@ -107,6 +108,7 @@ private struct ToolbarUnderModal: ViewModifier {
     let active = WindowModal.active(in: app, keyboard: keyboard)
 
     content
+      .environment(\.underModal, active?.coversPage ?? false)
       .opacity(active?.toolbarOpacity ?? 1)
       .allowsHitTesting(!(active?.coversPage ?? false))
       .animation(DeskMotion.fade, value: active)
