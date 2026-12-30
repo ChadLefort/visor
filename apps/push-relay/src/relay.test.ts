@@ -503,7 +503,7 @@ it('sends Apple only its own placeholder and the sealed alert, and takes nothing
   for (const extra of [
     { aps: { alert: { title: 'Approve?' }, category: 'VISOR_APPROVAL' } },
     { payload: { aps: {} } },
-    { path: '/development/PROJ-7' },
+    { path: '/work/PROJ-7' },
     { device: token },
   ]) {
     expect((await handler.fetch(pushRequest(await alertTo(token, extra)), env)).status).toBe(400);

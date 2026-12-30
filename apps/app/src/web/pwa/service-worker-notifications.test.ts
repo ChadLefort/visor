@@ -97,7 +97,7 @@ it('opens a notification ticket in an existing app window and rejects external t
   });
 
   for (const url of [
-    'http://foreign.example/development/PROJ-123',
+    'http://foreign.example/work/PROJ-123',
     'https://foreign.example/api/tickets',
     '/api/tickets/PROJ-123/stop',
     'http://[',
@@ -142,7 +142,7 @@ it('opens any other page a notice points to through the app, or a new window', a
 
 it("opens another instance's page inside the app, which opens first if it isn't already", async () => {
   const { dispatch, openWindow, setWindows } = notificationWorker();
-  const mac = 'https://pi-mac.example.com/development/PROJ-7';
+  const mac = 'https://pi-mac.example.com/work/PROJ-7';
 
   await dispatch('/chat/chat-1');
   await dispatch(mac);

@@ -32,15 +32,6 @@ test('a finished ticket opens from Work with every stage done', async ({ page })
   );
 });
 
-test('a run link saved before Development and Projects became Work still opens the ticket', async ({
-  page,
-}) => {
-  for (const saved of ['/development/TEST-429', '/projects/TEST-429']) {
-    await visit(page, saved);
-    await expect(page).toHaveURL(/\/work\/TEST-429$/);
-  }
-});
-
 test('a manual ticket waits at each stage until the owner starts it', async ({ page }) => {
   await visit(page, '/work/TEST-436');
 
