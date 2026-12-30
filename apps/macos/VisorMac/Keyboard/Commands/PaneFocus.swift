@@ -270,11 +270,7 @@ enum PaneFocus {
   /// Whether a click reaches the view. The workspace keeps a place it left built behind the shown one, so a list or
   /// an editor counts only then.
   static func isShown(_ view: NSView) -> Bool {
-    let target = view is any KeyedRows ? view.scrollAround ?? view : view
-    let frame = target.convert(target.bounds, to: nil)
-    let hit = view.window?.contentView?.superview?.hitTest(CGPoint(x: frame.midX, y: frame.midY))
-
-    return hit?.isDescendant(of: target) == true
+    (view is any KeyedRows ? view.scrollAround ?? view : view).takesClicks
   }
 
   private static func codeEditor(in view: NSView, inside rect: CGRect) -> CodeEditorWebView? {

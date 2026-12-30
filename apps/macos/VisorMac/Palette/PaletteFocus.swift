@@ -50,6 +50,10 @@ private final class TakerView: ClickThroughView {
 
     let now = window.firstResponder
 
-    if now === window || SavedFocus.owner(of: now) === field { _ = saved?.restore(in: window) }
+    guard now === window || SavedFocus.owner(of: now) === field, saved?.restore(in: window) == true else { return }
+
+    // oxlint-disable-next-line visor/comments -- the palette still takes clicks while AppKit removes it
+    // The palette may have opened another page over the one that had the keys, which shows once the palette is gone.
+    Task { @MainActor in PageKeysView.giveUp(in: window) }
   }
 }
