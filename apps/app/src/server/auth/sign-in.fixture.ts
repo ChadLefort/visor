@@ -41,7 +41,6 @@ export const createAuthRoutesFixture = async ({
     authenticated: async (request) =>
       Boolean(await f.auth.session(request.headers, request.signal)),
     closeStreams: () => {},
-    signedOut: () => {},
     publicOrigins,
   });
 

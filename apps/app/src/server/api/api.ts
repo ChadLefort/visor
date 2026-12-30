@@ -81,7 +81,6 @@ import { createJiraImageRoutes, createJiraRoutes } from '~/server/jira/route';
 import { createKeybindingRoutes } from '~/server/keybindings/route';
 import { createLinkRoutes } from '~/server/link/route';
 import { createBackgroundRoutes } from '~/server/local-backend/background-route';
-import { forgetEnvironmentOnSignOut } from '~/server/local-backend/environment-copy';
 import { createLocalTaskRoutes } from '~/server/local-tasks/route';
 import { createMcpClientRoutes } from '~/server/mcp/clients-route';
 import { createMcpRoute } from '~/server/mcp/route';
@@ -635,7 +634,6 @@ export const createApiHandler = (app: Application, config: Config, auth: Profile
       auth,
       authenticated: (request) => authenticated(context, request),
       closeStreams: closeAll,
-      signedOut: () => void forgetEnvironmentOnSignOut(),
       publicOrigins: () => app.sharing.trustedOrigins(),
     }),
     rechecks: createSessionRechecks(),

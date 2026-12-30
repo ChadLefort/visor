@@ -58,7 +58,6 @@ it('checks the current password and signs out other password sessions while pres
     closeStreams: () => {
       closed++;
     },
-    signedOut: () => {},
     publicOrigins: async () => [],
   });
 
@@ -115,7 +114,6 @@ it('limits current-password guesses for an authenticated session', async () => {
     auth: f.auth,
     authenticated: async (request) => Boolean(await f.auth.session(request.headers)),
     closeStreams: () => {},
-    signedOut: () => {},
     publicOrigins: async () => [],
   });
 

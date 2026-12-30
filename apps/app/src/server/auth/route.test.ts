@@ -22,7 +22,6 @@ const fixture = async () => {
     auth: f.auth,
     authenticated: async () => true,
     closeStreams: () => {},
-    signedOut: () => {},
     publicOrigins: async () => [],
   });
 

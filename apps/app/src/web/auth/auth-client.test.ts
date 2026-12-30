@@ -37,7 +37,6 @@ const mountAuthClient = async (origin = 'http://localhost:4310') => {
     authenticated: async (request) =>
       Boolean(await fixture.auth.session(request.headers, request.signal)),
     closeStreams: () => {},
-    signedOut: () => {},
     publicOrigins: async () => [],
   });
 

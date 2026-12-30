@@ -150,7 +150,6 @@ type AuthRouteOptions = {
   auth: ProfileAuthentication;
   authenticated: (request: Request) => Promise<boolean>;
   closeStreams: () => void;
-  signedOut: () => void;
   publicOrigins: PublicOrigins;
 };
 
@@ -202,16 +201,13 @@ const signIn = async ({ auth, attempts }: AuthRouteContext, request: Request, ad
 };
 
 const signOut = async (
-  { auth, authenticated, closeStreams, signedOut }: AuthRouteContext,
+  { auth, authenticated, closeStreams }: AuthRouteContext,
   request: Request,
 ) => {
   const signedIn = await authenticated(request);
   const response = await auth.signOut(request.headers, request.signal);
 
-  if (signedIn) {
-    closeStreams();
-    signedOut();
-  }
+  if (signedIn) closeStreams();
 
   if (response.status >= 500) {
     logger.error('Sign-out answered {status}.', { status: response.status });

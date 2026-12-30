@@ -836,7 +836,6 @@ it('offers single sign-on only where the provider sends the browser back', async
     auth: f.auth,
     authenticated: async () => false,
     closeStreams: () => {},
-    signedOut: () => {},
     publicOrigins: async () => [reached],
   });
 
@@ -1463,7 +1462,6 @@ it('requires __Secure- state cookies on the HTTPS sharing origin while leaving l
     auth: f.auth,
     authenticated: async (request) => Boolean(await f.auth.session(request.headers)),
     closeStreams: () => {},
-    signedOut: () => {},
     publicOrigins: async () => [sharingOrigin],
   });
 
