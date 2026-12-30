@@ -74,9 +74,15 @@ export const placeAgentComments = (
 };
 
 export const placeComments = (session: FileSession) => {
-  const { view, status } = session;
+  const { view, status, folder: directory } = session;
 
   if (!view) return;
+
+  if (sentComments(directory).some(({ id }) => id === status.commenting?.id)) {
+    closeComment(session);
+
+    return;
+  }
 
   const editing = status.commenting;
   const drawn = session.native?.sheets ? [] : commentsInFile(session);
@@ -314,8 +320,6 @@ const sendFromBox = async (session: FileSession, note: string, key?: string) => 
   if (!comment) return;
 
   const summary = await session.agent.sendComment(comment, key);
-
-  if (session.status.commenting?.id === comment.id) closeComment(session);
 
   session.announce(`Sent to ${summary}`);
 };

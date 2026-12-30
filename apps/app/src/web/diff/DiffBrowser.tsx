@@ -38,7 +38,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import type { CSSProperties, FC, ReactNode, RefObject } from 'react';
+import type { CSSProperties, Dispatch, FC, ReactNode, RefObject, SetStateAction } from 'react';
 import {
   Button,
   CheckboxButton,
@@ -726,8 +726,10 @@ const useLineComments = (
   const [rangeError, setRangeError] = useState('');
   const saved = review.draft.comments.filter((comment) => comment.scope === scope);
 
-  const comments =
-    editing && !saved.some((comment) => comment.id === editing.id) ? [...saved, editing] : saved;
+  const unsaved =
+    editing && !saved.some((comment) => comment.id === editing.id) ? editing : undefined;
+
+  const comments = unsaved ? [...saved, unsaved] : saved;
 
   const startComment = (name: string, range: SelectedLineRange) => {
     const file = files.find((item) => item.name === name);
@@ -753,7 +755,7 @@ const useLineComments = (
       line: lines.start,
       endLine: lines.end,
       text: excerpt,
-      note: '',
+      note: unsaved?.note ?? '',
       ...(lines.side === 'old' ? { oldSide: scope } : {}),
     });
   };
@@ -950,7 +952,7 @@ const boxButtons = (
       saveLabel: 'Send',
       onSave: async (note: string) => {
         await send({ ...comment, note });
-        onEdit(undefined);
+        onEdit((current) => (current?.note === note ? undefined : current));
       },
       second: { label: saveLabel, onPress: save },
     };
@@ -998,7 +1000,7 @@ type DraftCommentsProps = {
   editing?: CodeComment | undefined;
   review: ReviewDraftState;
   sendNow?: DiffSendNow | undefined;
-  onEdit: (comment: CodeComment | undefined) => void;
+  onEdit: Dispatch<SetStateAction<CodeComment | undefined>>;
 };
 
 const DraftComments: FC<DraftCommentsProps> = ({
@@ -1023,6 +1025,8 @@ const DraftComments: FC<DraftCommentsProps> = ({
           key={comment.id}
           label={`Comment on ${commentLocation(editing)}`}
           initialText={editing.note ?? ''}
+          // oxlint-disable-next-line visor/comments -- Pierre unmounts annotations of files scrolled out of view
+          onChange={(note) => onEdit({ ...editing, note })}
           {...boxButtons({ sendNow, review, onEdit }, editing)}
           onCancel={() => onEdit(undefined)}
         />

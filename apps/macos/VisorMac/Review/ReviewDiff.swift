@@ -23,6 +23,8 @@ final class ReviewDiff {
     if let nextScope {
       scope = nextScope
       comments?.compare(nextScope)
+    } else if let page = comments?.page {
+      Task { await page.refresh() }
     }
 
     let activeScope = scope

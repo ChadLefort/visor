@@ -62,7 +62,8 @@ export const ReviewCommentEditor: FC<ReviewCommentEditorProps> = ({
   second,
   onCancel,
 }) => {
-  const [text, setText] = useState(initialText);
+  const [opened] = useState(initialText);
+  const [text, setText] = useState(opened);
   const { sending, failure, ready, submit } = useSubmitting(text);
 
   return (
@@ -80,7 +81,7 @@ export const ReviewCommentEditor: FC<ReviewCommentEditorProps> = ({
             if (event.key === 'Escape') {
               event.stopPropagation();
 
-              if (text === initialText && !sending) onCancel();
+              if (text === opened && !sending) onCancel();
             } else if (matchesAction(event, 'edit.save') && text.trim()) {
               event.preventDefault();
               void submit(onSave);
@@ -98,6 +99,7 @@ export const ReviewCommentEditor: FC<ReviewCommentEditorProps> = ({
           setText(next);
           onChange?.(next);
         }}
+        isDisabled={sending}
         maxLength={MAX_REVIEW_TEXT}
         placeholder="What should change here?"
         autoFocus

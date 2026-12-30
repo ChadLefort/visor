@@ -15,7 +15,7 @@ const PATCH = [
 
 type Card = { label: string | null; text?: string; status?: string | null; resolved: boolean };
 
-const diffBackend = async (page: Page) => {
+const diffBackend = async (page: Page, patch = PATCH) => {
   const asks: string[] = [];
 
   await fakeBackend(page, async (request) => {
@@ -33,7 +33,7 @@ const diffBackend = async (page: Page) => {
       ? Response.json({
           scope: 'working',
           available: true,
-          patch: PATCH,
+          patch,
           branch: 'demo',
           base: 'abc',
           capturedAt: '2026-01-01T00:00:00.000Z',
@@ -80,6 +80,18 @@ test('a diff shows sent and agent comments on its lines, with what’s resolved'
   expect(cards.map(({ text }) => text)).not.toContain('Note on old-elsewhere');
 });
 
+// oxlint-disable-next-line visor/comments -- Pierre redraws lines when its worker answers and drops the hover button
+const openBox = (page: Page, line: number) =>
+  expect(async () => {
+    await page.mouse.move(0, 0);
+    await page.locator(`[data-line="${line}"]`).first().hover();
+    await page
+      .locator('[data-gutter-utility-slot] button, [data-utility-button]')
+      .filter({ visible: true })
+      .first()
+      .click({ timeout: 500 });
+  }).toPass();
+
 test('in the Mac app a diff’s comment is written under its line, sent or kept for the review', async ({
   page,
   openFixture,
@@ -92,8 +104,7 @@ test('in the Mac app a diff’s comment is written under its line, sent or kept 
   const box = page.locator('.review-comment-editor');
 
   const comment = async (text: string) => {
-    await page.locator('[data-line="1"]').first().hover();
-    await page.locator('[data-gutter-utility-slot] button, [data-utility-button]').first().click();
+    await openBox(page, 1);
     await expect(box.locator('.cm-content')).toBeFocused();
     await page.keyboard.type(text);
   };
@@ -118,4 +129,35 @@ test('in the Mac app a diff’s comment is written under its line, sent or kept 
     'Delete',
   ]);
   expect(asks).toHaveLength(1);
+});
+
+test('in the Mac app a diff’s half-written comment survives scrolling away and moves to another line', async ({
+  page,
+  openFixture,
+}) => {
+  const below = Array.from({ length: 40 }, (_, index) =>
+    PATCH.replaceAll('app.ts', `b${index}.ts`),
+  );
+
+  await diffBackend(page, [PATCH, ...below].join(''));
+  await openFixture(new URL('./CommentDiff.fixture.tsx', import.meta.url), { search: '?mac' });
+
+  const box = page.locator('.review-comment-editor');
+
+  const scrollTo = (top: number) =>
+    page.locator('.diff-preview').evaluate((element, to) => element.scrollTo(0, to), top);
+
+  await expect(page.locator('.review-comment')).toHaveCount(3);
+  await openBox(page, 1);
+  await expect(box.locator('.cm-content')).toBeFocused();
+  await page.keyboard.type('Half a thought');
+
+  await scrollTo(5000);
+  await expect(box).toHaveCount(0);
+  await scrollTo(0);
+  await expect(box.locator('.cm-content')).toHaveText('Half a thought');
+
+  await page.locator('[data-column-number="3"]').first().click();
+  await expect(box.locator('label').first()).toHaveText('Comment on new line 3');
+  await expect(box.locator('.cm-content')).toHaveText('Half a thought');
 });

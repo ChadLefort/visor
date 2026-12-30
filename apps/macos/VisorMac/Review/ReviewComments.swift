@@ -8,6 +8,7 @@ import VisorKit
 final class ReviewComments {
   let page: EditorBridge
   private(set) var writing: CodeCommentDraft?
+  private(set) var sending = false
   var note = ""
   var to: CodeConversation?
 
@@ -21,15 +22,22 @@ final class ReviewComments {
   }
 
   func compare(_ scope: String) {
-    close()
-
     if page.changes == nil { page.compareOnceLoaded(scope) } else { page.compare(scope) }
   }
 
   func write(_ draft: CodeCommentDraft?) {
+    guard !sending else { return }
+
     if writing == nil { to = page.conversations.first }
 
     writing = draft
+  }
+
+  func send(_ draft: CodeCommentDraft, app: AppModel) async -> Bool {
+    sending = true
+    defer { sending = false }
+
+    return await page.send(draft, note: note, to: to, app: app)
   }
 
   func close() {
@@ -37,9 +45,9 @@ final class ReviewComments {
     note = ""
   }
 
-  func notes(in file: PatchFile) -> [DiffNote] {
+  func notes(in file: PatchFile, comparing scope: String) -> [DiffNote] {
     page.threads.filter { $0.path == file.path }.map(DiffNote.comment)
-      + [writing].compactMap(\.self).filter { $0.path == file.path }.map(DiffNote.writing)
+      + [writing].compactMap(\.self).filter { $0.path == file.path && $0.scope == scope }.map(DiffNote.writing)
   }
 }
 
@@ -53,7 +61,6 @@ struct ReviewCommentsPage: View {
         .id(ObjectIdentifier(comments))
         .frame(width: 0, height: 0)
         .accessibilityHidden(true)
-        .onChange(of: model.ticket?.updatedAt) { Task { await comments.page.refresh() } }
     }
   }
 }
@@ -66,7 +73,8 @@ struct ReviewFileLines: View {
 
   var body: some View {
     let comments = review.comments
-    let text = review.patch.text(of: file, layout: layout, notes: comments?.notes(in: file) ?? [])
+    let notes = comments?.notes(in: file, comparing: review.scope) ?? []
+    let text = review.patch.text(of: file, layout: layout, notes: notes)
 
     DiffFileLines(text: text, colors: review.patch.colors[file.path], comment: comment) { note in
       if let comments {
@@ -86,7 +94,7 @@ struct ReviewFileLines: View {
   }
 
   private var comment: ((PatchFile.Line) -> Void)? {
-    guard let comments = review.comments, comments.page.ready else { return nil }
+    guard let comments = review.comments, comments.page.ready, !comments.page.conversations.isEmpty else { return nil }
 
     return { line in
       comments.write(
@@ -108,10 +116,11 @@ private struct ReviewCommentBox: View {
     ) {
       MarkdownText(text: $0)
     } save: {
-      await comments.page.send(draft, note: comments.note, to: comments.to, app: app)
+      await comments.send(draft, app: app)
     } close: {
-      if comments.writing == draft { comments.close() }
+      comments.close()
     }
+    .disabled(comments.sending)
   }
 }
 
@@ -214,12 +223,8 @@ private struct ReviewCommentCard: View {
           .buttonStyle(BoardButtonStyle(small: true))
       }
 
-      Button("Dismiss") {
-        Task {
-          if thread.fromAgent { await page.change(thread, "dismiss", app: app) } else { await page.dismiss(thread) }
-        }
-      }
-      .buttonStyle(BoardButtonStyle(small: true))
+      Button("Dismiss") { Task { await page.dismiss(thread, app: app) } }
+        .buttonStyle(BoardButtonStyle(small: true))
     }
     .padding(.horizontal, PageCard.side)
     .padding(.top, 10)

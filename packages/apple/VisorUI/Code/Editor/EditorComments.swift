@@ -73,7 +73,9 @@ extension EditorBridge {
     if changed != nil { _ = try? await call(.refresh) }
   }
 
-  func dismiss(_ thread: CodeThread) async {
+  func dismiss(_ thread: CodeThread, app: AppModel) async {
+    if thread.fromAgent { return await change(thread, "dismiss", app: app) }
+
     _ = try? await call(.dismiss, ["folder": directory, "id": thread.id])
   }
 
@@ -138,9 +140,7 @@ struct CommentThreadActions: View {
     }
 
     Button("Dismiss", systemImage: "trash", role: .destructive) {
-      Task {
-        if thread.fromAgent { await editor.change(thread, "dismiss", app: app) } else { await editor.dismiss(thread) }
-      }
+      Task { await editor.dismiss(thread, app: app) }
       close()
     }
   }
