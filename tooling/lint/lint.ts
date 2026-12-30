@@ -1,10 +1,9 @@
 import { run } from '../repo';
-import { runAndroidApiPathLint } from './android-api-paths';
 import { runChatFolderLint } from './chat-folders';
 import { runCommentLint } from './comment-lint';
 import { cliDoctorRules, doctorRules } from './doctor-rules';
 import { runFeatureDirectoryLint } from './feature-directories';
-import { runRequestLimitLint } from './request-limits';
+import { runKotlinLint } from './kotlin-rules';
 
 if (process.argv.length > 2) {
   console.error('Usage: bun run lint');
@@ -57,6 +56,4 @@ if (!process.exitCode) process.exitCode = runFeatureDirectoryLint();
 
 if (!process.exitCode) process.exitCode = runChatFolderLint();
 
-if (!process.exitCode) process.exitCode = runAndroidApiPathLint();
-
-if (!process.exitCode) process.exitCode = runRequestLimitLint();
+if (!process.exitCode) process.exitCode = runKotlinLint();
