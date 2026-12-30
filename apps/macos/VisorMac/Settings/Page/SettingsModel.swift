@@ -9,10 +9,11 @@ final class SettingsModel {
   private static let pageKey = "settings.page"
 
   let store = SettingsStore()
-  let voices = Resource<[SpeechVoice]>()
-  let logins = ModelLogins()
+  private(set) var voices = Resource<[SpeechVoice]>()
+  private(set) var logins = ModelLogins()
   var instructionDrafts: [String: String] = [:]
   var query = ""
+  @ObservationIgnored private var loadedOrigin: URL?
   var page: String { didSet { UserDefaults.standard.set(page, forKey: Self.pageKey) } }
 
   init() { page = UserDefaults.standard.string(forKey: Self.pageKey) ?? Self.account }
@@ -23,6 +24,16 @@ final class SettingsModel {
 
   func pages(_ app: AppModel) -> SettingsPages {
     SettingsPages(app: app, store: store, voices: voices, logins: logins)
+  }
+
+  func load(_ app: AppModel) async {
+    if let origin = app.server?.origin, origin != loadedOrigin {
+      loadedOrigin = origin
+      voices = Resource()
+      logins = ModelLogins()
+    }
+
+    await pages(app).load()
   }
 
   func groups(_ app: AppModel) -> [SettingsGroup] {

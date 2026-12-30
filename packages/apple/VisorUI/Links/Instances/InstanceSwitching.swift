@@ -85,14 +85,18 @@ extension AppModel {
     #if os(iOS)
       panes.switchVisor(from: outgoing, to: incoming)
     #else
+      let inSettings = path.last == .settings
+
       if let outgoing {
         var trimmed = paths
 
-        if trimmed[shownTab]?.last == .settings { trimmed[shownTab]?.removeLast() }
+        if inSettings { trimmed[shownTab]?.removeLast() }
         savedNavigation[outgoing] = Navigation(tab: shownTab, paths: trimmed)
       }
 
       switchVisor(savedNavigation[incoming] ?? Navigation())
+
+      if inSettings { show(shownTab.path + path + [.settings]) }
     #endif
   }
 
@@ -182,7 +186,7 @@ extension AppModel {
   func openThere(_ routes: [Route], on instance: LinkMember) {
     if ownVisor != nil, instance.url == ownURL {
       switchHome()
-      show(routes)
+      showOverSettings(routes)
 
       return
     }
@@ -196,8 +200,14 @@ extension AppModel {
     Task {
       await switchTo(instance)
 
-      if viewing?.url == instance.url { show(routes) }
+      if viewing?.url == instance.url { showOverSettings(routes) }
     }
+  }
+
+  private func showOverSettings(_ routes: [Route]) {
+    if path.last == .settings { path.removeLast() }
+
+    show(routes)
   }
 
   func openLinked(_ item: LinkedItem, on instance: LinkMember) { path.append(route(to: item, on: instance)) }

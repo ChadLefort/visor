@@ -57,7 +57,7 @@ The Linux app also turns sharing on at startup when your own certificate files a
 
 ## Name and switch instances
 
-[Link instances](#link-instances) to switch between them. Until an instance is linked, its web app can also list others by address, with **Add an instance** in Settings, Instances. Switch from the sidebar (at the top in the web app, at the bottom in the Mac app), from the Command Palette, or with **Option-Command-1-9** (**Alt+Shift+1-9** off macOS). On iPhone, you can also switch directly from the instance menu at the top of Home.
+[Link instances](#link-instances) to switch between them. Until an instance is linked, its web app can also list others by address, with **Add an instance** in Settings, Instances. Switch from the sidebar (at the top in the web app, at the bottom in the Mac app), from the Command Palette, or with **Option-Command-1-9** (**Alt+Shift+1-9** off macOS). On iPhone, you can also switch directly from the instance menu at the top of Home. In the Mac app, switching while Settings is open shows the other instance's settings.
 
 Give each instance a distinct name and badge (a colored initial, a hardware icon like laptop/desktop/server, or an OS icon such as Apple, Windows, Ubuntu, Debian, Fedora, Arch, NixOS, Linux or Raspberry Pi). Sidebar and Needs you rows identify remote instances by their badge.
 

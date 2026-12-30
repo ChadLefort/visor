@@ -129,7 +129,7 @@ struct RouteScreen: View {
       } ghost: {
         BotGhost()
       }
-    case .settings: SettingsView()
+    case .settings: SettingsView().id(app.server?.origin)
     case .directory(let directory, _): DirectoryView(directory: directory)
     case .file(let directory, let path): FileView(directory: directory, path: path)
     case .container(let systemId, let systemName, let ref, let containerId, let name):

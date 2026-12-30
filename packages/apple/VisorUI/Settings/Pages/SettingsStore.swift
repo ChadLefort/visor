@@ -6,9 +6,10 @@ import VisorKit
 @Observable
 final class SettingsStore {
   private var queries: QueryStore?
-  private(set) var pending: [SettingKey: JSONValue] = [:]
+  private var staged: [URL?: [SettingKey: JSONValue]] = [:]
   var failure: String?
 
+  var pending: [SettingKey: JSONValue] { staged[queries?.client?.server.origin] ?? [:] }
   var read: Cached<SettingsSnapshot>? { queries?[SettingsService.snapshot] }
   var snapshot: SettingsSnapshot? { read?.value }
   var problem: String? { read?.problem }
@@ -30,7 +31,7 @@ final class SettingsStore {
   func stage(_ key: SettingKey, _ value: JSONValue) {
     if let number = value.number, key.range?.allows(number) == false { return }
 
-    pending[key] = value == (saved[key.rawValue] ?? .null) ? nil : value
+    staged[queries?.client?.server.origin, default: [:]][key] = value == (saved[key.rawValue] ?? .null) ? nil : value
   }
 
   func text(_ key: SettingKey) -> Binding<String> {
@@ -44,7 +45,7 @@ final class SettingsStore {
     )
   }
 
-  func discard() { pending = [:] }
+  func discard() { staged[queries?.client?.server.origin] = nil }
 
   func names(_ key: SettingKey) -> [String] { value(key)?.array?.compactMap(\.string) ?? [] }
 
@@ -68,8 +69,9 @@ final class SettingsStore {
   }
 
   func write(_ queries: QueryStore, now: [SettingKey: JSONValue] = [:], remove: Set<SettingKey> = []) async throws {
-    let staged = now.isEmpty && remove.isEmpty
-    let chosen = staged ? pending : now
+    let origin = queries.client?.server.origin
+    let all = now.isEmpty && remove.isEmpty
+    let chosen = all ? staged[origin] ?? [:] : now
     var changes: [String: JSONValue?] = [:]
 
     for (key, value) in chosen { changes.updateValue(value == .null ? nil : value, forKey: key.rawValue) }
@@ -77,8 +79,8 @@ final class SettingsStore {
     for key in remove { changes.updateValue(nil, forKey: key.rawValue) }
 
     _ = try await queries.mutate(SettingsService.change(changes))
-    pending = pending.filter { key, value in
-      staged ? chosen[key] != value : now[key] == nil && !remove.contains(key)
+    staged[origin] = staged[origin]?.filter { key, value in
+      all ? chosen[key] != value : now[key] == nil && !remove.contains(key)
     }
   }
 }

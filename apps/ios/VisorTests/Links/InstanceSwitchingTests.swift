@@ -237,6 +237,25 @@ struct InstanceSwitchingTests {
     #expect(app.path == [.conversation("studio-chat")])
   }
 
+  @Test func unsavedSettingsStayWithTheirInstance() async throws {
+    let (home, remote) = try makeClients()
+    let homeQueries = QueryStore(client: home, disk: nil)
+    let remoteQueries = QueryStore(client: remote, disk: nil)
+    let store = SettingsStore()
+
+    await store.load(homeQueries)
+    store.stage(.cloneFolder, .string("~/mac"))
+
+    await store.load(remoteQueries)
+    #expect(store.pending.isEmpty)
+
+    store.stage(.cloneFolder, .string("~/studio"))
+    store.discard()
+
+    await store.load(homeQueries)
+    #expect(store.pending == [.cloneFolder: .string("~/mac")])
+  }
+
   @Test func returningHomeCancelsInFlightSwitch() async throws {
     let (home, remote) = try makeClients()
     let app = AppModel(showing: home)
