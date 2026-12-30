@@ -82,11 +82,7 @@ export const CallPicker: FC<CallPickerProps> = (props) => {
         empty={pending ? 'Finding calls…' : EMPTY[direction]}
         error={failure ? errorText(failure) : undefined}
         header={<Directions direction={direction} onChange={setDirection} />}
-        onOpen={({ id }) => {
-          const place = places.find((item) => item.id === id);
-
-          if (place) onOpen(place);
-        }}
+        onOpen={onOpen}
         onClose={onClose}
       />
     </div>

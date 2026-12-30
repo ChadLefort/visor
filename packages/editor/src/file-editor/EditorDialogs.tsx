@@ -6,8 +6,8 @@ import { Autocomplete, ListBox, ListBoxItem } from 'react-aria-components';
 import { FinderOverlay, FinderPrompt } from '../finder/FinderParts';
 import { useEditorHost } from '../host';
 import { CallPicker } from '../symbols/CallPicker';
-import { ReferencePicker } from '../symbols/LocationPicker';
-import { PlacePicker, ProjectSymbolPicker } from '../symbols/PlacePickers';
+import { LocationPicker, ReferencePicker } from '../symbols/LocationPicker';
+import { ProjectSymbolPicker } from '../symbols/ProjectSymbolPicker';
 import type { EditorDialog } from './file-opener';
 import '../finder/assets/finder.css';
 
@@ -104,7 +104,14 @@ export const EditorDialogs: FC = () => {
   }
 
   if (dialog?.kind === 'places') {
-    return <PlacePicker {...dialog} onOpen={closingFirst(dialog.onOpen)} onClose={close} />;
+    return (
+      <LocationPicker
+        {...dialog}
+        rows={dialog.places}
+        onOpen={closingFirst(dialog.onOpen)}
+        onClose={close}
+      />
+    );
   }
 
   if (dialog?.kind === 'calls') {

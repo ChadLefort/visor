@@ -12,16 +12,16 @@ import type { CodeLocation } from '../lsp/file-editor-lsp';
 import { codeFileOptions } from '../queries';
 import '../finder/assets/finder.css';
 
-type LocationPickerProps = {
+type LocationPickerProps<T extends Row> = {
   directory: string;
   label: string;
   placeholder: string;
-  rows: Row[];
+  rows: T[];
   empty?: string;
   error?: string;
   header?: ReactNode;
   onQuery?: (query: string) => void;
-  onOpen: (row: Row) => void;
+  onOpen: (row: T) => void;
   onClose: () => void;
 };
 
@@ -66,7 +66,7 @@ const usePreviewKeys = (onClose: () => void) => {
   return { preview, keys };
 };
 
-export const LocationPicker: FC<LocationPickerProps> = ({
+export const LocationPicker = <T extends Row>({
   directory,
   label,
   placeholder,
@@ -77,7 +77,7 @@ export const LocationPicker: FC<LocationPickerProps> = ({
   onQuery,
   onOpen,
   onClose,
-}) => {
+}: LocationPickerProps<T>) => {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Key>();
   const { preview, keys } = usePreviewKeys(onClose);
@@ -165,11 +165,7 @@ export const ReferencePicker: FC<ReferencePickerProps> = ({
       label={`References to ${name}`}
       placeholder={`Filter references to ${name}`}
       rows={rows}
-      onOpen={(row) => {
-        const found = rows.find(({ id }) => id === row.id);
-
-        if (found) onOpen(found.location);
-      }}
+      onOpen={({ location }) => onOpen(location)}
       onClose={onClose}
     />
   );

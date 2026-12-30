@@ -4,45 +4,9 @@ import { useState } from 'react';
 import type { FC } from 'react';
 
 import type { PlaceRow } from '../file-editor/file-opener';
-import type { Row } from '../finder/FinderResults';
 import { codeKeys } from '../queries';
 import { LocationPicker } from './LocationPicker';
 import { useListedPlaces } from './useListedPlaces';
-
-const openingFrom =
-  (places: readonly PlaceRow[], onOpen: (place: PlaceRow) => void) =>
-  ({ id }: Row) => {
-    const place = places.find((item) => item.id === id);
-
-    if (place) onOpen(place);
-  };
-
-type PlacePickerProps = {
-  directory: string;
-  label: string;
-  placeholder: string;
-  places: PlaceRow[];
-  onOpen: (place: PlaceRow) => void;
-  onClose: () => void;
-};
-
-export const PlacePicker: FC<PlacePickerProps> = ({
-  directory,
-  label,
-  placeholder,
-  places,
-  onOpen,
-  onClose,
-}) => (
-  <LocationPicker
-    directory={directory}
-    label={label}
-    placeholder={placeholder}
-    rows={places}
-    onOpen={openingFrom(places, onOpen)}
-    onClose={onClose}
-  />
-);
 
 type ProjectSymbolPickerProps = {
   directory: string;
@@ -85,7 +49,7 @@ export const ProjectSymbolPicker: FC<ProjectSymbolPickerProps> = ({
       empty={pending ? 'Searching…' : 'No matches.'}
       error={failure ? errorText(failure) : undefined}
       onQuery={setQuery}
-      onOpen={openingFrom(places, onOpen)}
+      onOpen={onOpen}
       onClose={onClose}
     />
   );

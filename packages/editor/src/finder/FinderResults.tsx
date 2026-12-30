@@ -85,18 +85,18 @@ const ResultRow: FC<{ row: Row }> = ({ row }) => {
   );
 };
 
-type FinderResultsProps = {
-  rows: Row[];
-  active?: Row;
+type FinderResultsProps<T extends Row> = {
+  rows: T[];
+  active?: T;
   error?: string;
   empty: string;
-  renderRow?: (row: Row) => ReactNode;
+  renderRow?: (row: T) => ReactNode;
   busy?: boolean;
   onSelect: (key: Key | undefined) => void;
-  onOpen: (row: Row) => void;
+  onOpen: (row: T) => void;
 };
 
-export const FinderResults: FC<FinderResultsProps> = ({
+export const FinderResults = <T extends Row>({
   rows,
   active,
   error,
@@ -105,7 +105,7 @@ export const FinderResults: FC<FinderResultsProps> = ({
   busy,
   onSelect,
   onOpen,
-}) => (
+}: FinderResultsProps<T>) => (
   <div className="finder-results" aria-busy={busy || undefined}>
     {error && (
       <p className="finder-error" role="alert">
