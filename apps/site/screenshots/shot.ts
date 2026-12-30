@@ -15,10 +15,8 @@ export type Demo = {
 export type Shot = {
   name: string;
   demo: 'seeded' | 'fresh' | 'frame';
-  screen?: 'frame';
   usesFrame?: boolean;
   now?: string;
-  file?: string;
   path: (demo: Demo) => string;
   prepare?: (page: Page, demo: Demo) => Promise<void>;
   realClock?: boolean;

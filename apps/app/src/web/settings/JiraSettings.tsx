@@ -102,9 +102,9 @@ const Connection: FC = () => {
                   </span>
                 </>
               )}
-              <span className="jira-connection-status" data-connected={data.connected || undefined}>
+              <span className="jira-connection-status" data-connected>
                 <span aria-hidden="true" />
-                {data.connected ? 'Connected' : 'Not connected'}
+                Connected
               </span>
             </dd>
           </div>

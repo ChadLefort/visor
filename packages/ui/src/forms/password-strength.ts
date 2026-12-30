@@ -164,12 +164,7 @@ const isWeakWordPattern = (value: string) => {
 
   if (uniqueTokens.size === 1 && tokens.length >= 2) return true;
 
-  return [...uniqueTokens].every(
-    (token) =>
-      WEAK_WORDS.has(token) ||
-      WEAK_WORDS.has(decodeLeet(token, LEET_MAP_I)) ||
-      WEAK_WORDS.has(decodeLeet(token, LEET_MAP_L)),
-  );
+  return [...uniqueTokens].every((token) => WEAK_WORDS.has(token));
 };
 
 const disallowTokens = (disallow: readonly string[]) => {

@@ -35,12 +35,6 @@ import { TreeFilter } from './TreeFilter';
 import { useTreeActions } from './useTreeActions';
 import type { TreeActions } from './useTreeActions';
 
-const ancestors = (path?: string) =>
-  (path ?? '')
-    .split('/')
-    .slice(0, -1)
-    .map((_, index, parts) => parts.slice(0, index + 1).join('/'));
-
 // The tree has no Page Down, so half and whole pages move by rows.
 const rowMotion = (motion: MotionKey, half: number): MotionKey => {
   switch (motion.motion) {
@@ -60,7 +54,7 @@ const rowMotion = (motion: MotionKey, half: number): MotionKey => {
 type TreeModel = ReturnType<typeof useFileTree>['model'];
 
 const showRow = (model: TreeModel, selected: string) => {
-  for (const path of ancestors(selected)) {
+  for (const path of directoriesOf([selected])) {
     const item = model.getItem(path);
 
     if (item && 'expand' in item && !item.isExpanded()) item.expand();
@@ -571,7 +565,7 @@ const useTreeModel = ({ editable, files, listing, selected, latest }: TreeOption
     paths: listing,
     gitStatus: listedStatus(files),
     initialExpansion: 'closed',
-    initialExpandedPaths: ancestors(selected),
+    initialExpandedPaths: directoriesOf(selected ? [selected] : []),
     initialSelectedPaths: selected ? [selected] : [],
     ...TREE_ROWS,
     unsafeCSS: TREE_CSS,

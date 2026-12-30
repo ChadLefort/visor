@@ -361,7 +361,7 @@ const save = async (file: string, png: Buffer) => {
 
 const take = async (browser: Browser, demo: Demo, shot: Shot) => {
   const context = await browser.newContext({
-    ...(shot.screen === 'frame' ? FRAME_VIEW : VIEW),
+    ...(shot.demo === 'frame' ? FRAME_VIEW : VIEW),
     baseURL: demo.origin,
     colorScheme: 'dark',
     reducedMotion: 'reduce',
@@ -391,7 +391,7 @@ const take = async (browser: Browser, demo: Demo, shot: Shot) => {
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(500);
     await scrub(page);
-    await save(shot.file ?? `assets/screenshots/${shot.name}.webp`, await page.screenshot());
+    await save(`assets/screenshots/${shot.name}.webp`, await page.screenshot());
   } finally {
     await context.close();
   }

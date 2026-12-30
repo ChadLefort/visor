@@ -178,11 +178,9 @@ const openTab = async (page: Page, tab: string) => {
     .waitFor();
 };
 
-const frameShot = (name: string, prepare: (page: Page) => Promise<void>, file?: string): Shot => ({
+const frameShot = (name: string, prepare: (page: Page) => Promise<void>): Shot => ({
   name,
   demo: 'frame',
-  screen: 'frame',
-  ...(file ? { file } : {}),
   path: (demo) => shotsOf(demo).url,
   prepare: async (page) => {
     // Set before the page loads again, so the camera's view, a frame of its own, has it too.
@@ -192,15 +190,11 @@ const frameShot = (name: string, prepare: (page: Page) => Promise<void>, file?: 
   },
 });
 
-const tabShot = (name: string, tab: string, ready: string, file?: string) =>
-  frameShot(
-    name,
-    async (page) => {
-      await openTab(page, tab);
-      await visible(page, ready);
-    },
-    file,
-  );
+const tabShot = (name: string, tab: string, ready: string) =>
+  frameShot(name, async (page) => {
+    await openTab(page, tab);
+    await visible(page, ready);
+  });
 
 const answerSettings = async (page: Page, { origin, data }: FrameShots) => {
   const events = Object.entries(data.sections)

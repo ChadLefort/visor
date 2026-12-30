@@ -193,9 +193,6 @@ export const TerminalBody: FC<TerminalBodyProps> = ({
   </div>
 );
 
-// oxlint-disable-next-line visor/comments -- the view reconnects when this changes
-const keepFolder = () => {};
-
 type TerminalShellProps = {
   id: string;
   takeFocus: boolean;
@@ -218,7 +215,6 @@ export const TerminalShell: FC<TerminalShellProps> = ({ id, takeFocus, onExit, o
           key={id}
           id={id}
           takeFocus={takeFocus}
-          onDirectory={keepFolder}
           onExit={() => {
             closeChat();
             onExit();

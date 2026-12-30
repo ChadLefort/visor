@@ -36,25 +36,21 @@ export const addSelection = (session: FileSession, view: EditorView, text: strin
   addToMessage(session, { path: session.path, line, text });
 };
 
-export const reviewHost = (session: FileSession, id: string) => {
+const hostNode = (session: FileSession, id: string, className: string) => {
   const host = session.commentHosts.get(id) ?? document.createElement('div');
 
-  host.className = 'file-editor-comment file-review-slot';
+  host.className = className;
   host.dataset.fileEditorComment = '';
   session.commentHosts.set(id, host);
 
   return host;
 };
 
-export const commentHost = (session: FileSession, id: string) => {
-  const host = session.commentHosts.get(id) ?? document.createElement('div');
+export const reviewHost = (session: FileSession, id: string) =>
+  hostNode(session, id, 'file-editor-comment file-review-slot');
 
-  host.className = 'review-line-thread file-editor-comment';
-  host.dataset.fileEditorComment = '';
-  session.commentHosts.set(id, host);
-
-  return host;
-};
+export const commentHost = (session: FileSession, id: string) =>
+  hostNode(session, id, 'review-line-thread file-editor-comment');
 
 const commentsInFile = ({ folder: directory, path, status }: FileSession) =>
   [

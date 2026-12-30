@@ -26,7 +26,7 @@ const LinkedLists = ({ selected }: { selected: string }) => {
         selected={selected}
         onSelect={() => {}}
       />
-      <SnoozedList items={[]} remote={remote.snoozed} selected={selected} onSelect={() => {}} />
+      <SnoozedList items={[]} selected={selected} onSelect={() => {}} />
     </>
   );
 };

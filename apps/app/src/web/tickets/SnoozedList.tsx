@@ -1,6 +1,5 @@
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { linkedRowKey } from '@visor/shared/needs-you/listed-needs';
-import type { RemoteItem } from '@visor/shared/needs-you/priority';
 import { displayTime } from '@visor/shared/time/display-time';
 import { IconButton } from '@visor/ui/controls/controls';
 import { AlarmClockOff } from 'lucide-react';
@@ -40,19 +39,12 @@ const Unsnooze: FC<{ item: Ticket }> = ({ item }) => {
 
 type SnoozedListProps = {
   items: Ticket[];
-  remote?: RemoteItem[];
   selected: string;
   onSelect: (key: string) => void;
 };
 
-export const SnoozedList: FC<SnoozedListProps> = ({
-  items,
-  remote: provided,
-  selected,
-  onSelect,
-}) => {
-  const linked = useLinkedItems();
-  const remote = provided ?? linked.snoozed;
+export const SnoozedList: FC<SnoozedListProps> = ({ items, selected, onSelect }) => {
+  const { snoozed: remote } = useLinkedItems();
   const { collapsed, listId, onToggle } = useSectionFold('snoozedCollapsed');
   const total = items.length + remote.length;
 

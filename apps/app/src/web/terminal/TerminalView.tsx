@@ -151,7 +151,7 @@ const startTerminal = (
 type TerminalViewProps = {
   id: string;
   takeFocus?: boolean;
-  onDirectory: (directory: string) => void;
+  onDirectory?: (directory: string) => void;
   onExit: () => void;
   onLost?: () => void;
 };
@@ -168,6 +168,7 @@ export const TerminalView: FC<TerminalViewProps> = ({
   const [exited, setExited] = useState(false);
   const [error, setError] = useState<unknown>();
   const ended = useEffectEvent(onExit);
+  const opened = useEffectEvent((directory: string) => onDirectory?.(directory));
 
   const lost = useEffectEvent((reason?: unknown) => {
     setExited(true);
@@ -188,10 +189,10 @@ export const TerminalView: FC<TerminalViewProps> = ({
       ended: () => ended(),
       lost: (reason) => lost(reason),
       failed: setError,
-      opened: onDirectory,
+      opened: (directory) => opened(directory),
       takeFocus: () => wantsFocus(),
     });
-  }, [id, generation, onDirectory, theme]);
+  }, [id, generation, theme]);
 
   const restart = () => {
     setExited(false);

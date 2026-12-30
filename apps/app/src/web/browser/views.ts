@@ -25,8 +25,6 @@ import type { GoneConversations } from './profiles';
 import { startPage } from './start-page';
 
 type WebviewElement = HTMLElement & {
-  /** Electrobun's own: the native view's id once it has started. */
-  webviewId?: number | null;
   loadURL: (url: string) => void;
   loadHTML: (html: string) => void;
   goBack: () => void;
