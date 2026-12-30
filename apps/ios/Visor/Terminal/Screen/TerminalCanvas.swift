@@ -166,9 +166,7 @@ final class TerminalCanvas: UIView, UIKeyInput {
     if offsetY > 0 || terminal.hasRowsAbove { fadeTop(to: frame.background, in: context) }
   }
 
-  // oxlint-disable-next-line visor/comments -- SwiftUI's soft scroll edge doesn't reach the terminal's own canvas
-  /// SwiftUI's soft scroll edge doesn't reach this canvas, so rows that go on above it would stop in a hard line under
-  /// the bar. A first row with nothing above it stays clear.
+  // oxlint-disable-next-line visor/comments -- SwiftUI's soft scroll edge doesn't reach this canvas, so rows that go on above it would stop in a hard line under the bar
   private func fadeTop(to background: TerminalColor, in context: CGContext) {
     let color = background.platformColor
     let colors = [color.cgColor, color.withAlphaComponent(0).cgColor] as CFArray

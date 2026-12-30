@@ -854,7 +854,7 @@ test('a worktree on this computer skips hooks while a VM shares it, or Visor can
 
   expect(await passesOn()).toBe(true);
 
-  const vm = { name: 'vm', running: true, network: '', image: '', desktop: false };
+  const vm = { name: 'vm', running: true, network: '', image: '' };
 
   listed.push({ ...vm, folder: dirname(await realpath(folder)), clone: false });
   expect(await passesOn()).toBe(false);

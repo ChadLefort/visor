@@ -2,9 +2,7 @@
   import SwiftUI
   import UIKit
 
-  // oxlint-disable-next-line visor/comments -- names what SwiftUI's own modifiers can't do here
-  /// Tells when a swipe tried to close the sheet it is in while `interactiveDismissDisabled` kept it open. SwiftUI
-  /// says nothing of it, and its `dismissalConfirmationDialog` lets an iPhone's sheet close.
+  // oxlint-disable-next-line visor/comments -- SwiftUI doesn't tell when `interactiveDismissDisabled` refused a swipe, and its `dismissalConfirmationDialog` lets an iPhone's sheet close
   struct RefusedSwipe: UIViewRepresentable {
     let refused: () -> Void
 
@@ -23,8 +21,7 @@
 
       let owner = sequence(first: self as UIResponder, next: \.next).lazy.compactMap { $0 as? UIViewController }.first
 
-      // oxlint-disable-next-line visor/comments -- UIKit makes a presentation controller for whoever asks
-      // A controller inside the sheet makes up a presentation controller of its own when asked for one.
+      // oxlint-disable-next-line visor/comments -- a controller inside the sheet makes up a presentation controller of its own when asked for one
       guard let sheet = owner?.presentingViewController?.presentedViewController?.presentationController,
         sheet.delegate !== listener
       else { return }
