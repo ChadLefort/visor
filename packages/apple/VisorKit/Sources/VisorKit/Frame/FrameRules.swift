@@ -131,7 +131,6 @@ public struct FrameRules: Decodable, Sendable {
 
     public let opacity: Bounds
     public let blur: Bounds
-    public let strongLift: Int
   }
 
   public struct DialRanges: Decodable, Sendable {
@@ -147,8 +146,6 @@ public struct FrameRules: Decodable, Sendable {
   public struct Stream: Decodable, Sendable {
     public let pingMs: Int
     public let silenceMs: Int
-    public let firstRetryMs: Int
-    public let lastRetryMs: Int
     public let serversEvent: String
   }
 
@@ -180,12 +177,9 @@ public struct FrameRules: Decodable, Sendable {
   public let lightWhites: [FrameWhiteSpec]
   public let dialRanges: DialRanges
   public let stream: Stream
-  public let scales: [String]
   public let scaleChoices: [ContractChoice]
   public let photoFits: [String]
   public let photoFitWords: [String: PhotoFitWords]
-  public let updateStates: [String]
-  public let trusts: [String]
   public let cardKinds: [String]
   public let cardLibrary: [FrameLibraryEntry]
   public let cardLabels: [String: String]

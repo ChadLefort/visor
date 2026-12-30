@@ -8,13 +8,15 @@ public indirect enum RexSplit: Equatable, Sendable {
 
   public static let whole = CGRect(x: 0, y: 0, width: 1, height: 1)
 
-  public func removing(_ id: String) -> RexSplit? {
+  public func removing(_ id: String) -> RexSplit? { filtering { $0 != id } }
+
+  func filtering(_ keeps: (String) -> Bool) -> RexSplit? {
     switch self {
-    case .pane(let pane):
-      return pane == id ? nil : self
+    case .pane(let id):
+      return keeps(id) ? self : nil
     case .split(let axis, let ratio, let first, let second):
-      guard let kept = first.removing(id) else { return second.removing(id) }
-      guard let other = second.removing(id) else { return kept }
+      guard let kept = first.filtering(keeps) else { return second.filtering(keeps) }
+      guard let other = second.filtering(keeps) else { return kept }
 
       return .split(axis, ratio: ratio, first: kept, second: other)
     }
@@ -40,55 +42,15 @@ public indirect enum RexSplit: Equatable, Sendable {
     }
   }
 
-  public func pruning(keeping kept: Set<String>) -> RexSplit? {
-    switch self {
-    case .pane(let id):
-      return kept.contains(id) ? self : nil
-    case .split(let axis, let ratio, let first, let second):
-      guard let before = first.pruning(keeping: kept) else { return second.pruning(keeping: kept) }
-      guard let after = second.pruning(keeping: kept) else { return before }
-
-      return .split(axis, ratio: ratio, first: before, second: after)
-    }
-  }
-
-  public func frames(in bounds: CGRect = RexSplit.whole) -> [(id: String, frame: CGRect)] {
+  public func frames(in bounds: CGRect = whole, gap: Double = 0) -> [(id: String, frame: CGRect)] {
     switch self {
     case .pane(let id):
       return [(id, bounds)]
     case .split(let axis, let ratio, let first, let second):
-      let (head, tail) = bounds.divided(
-        atDistance: (axis == .across ? bounds.width : bounds.height) * ratio,
-        from: axis == .across ? .minXEdge : .minYEdge)
-
-      return first.frames(in: head) + second.frames(in: tail)
-    }
-  }
-
-  public func frames(in bounds: CGRect, gap: Double) -> [(id: String, frame: CGRect)] {
-    guard gap > 0 else { return frames(in: bounds) }
-
-    switch self {
-    case .pane(let id):
-      return [(id, bounds)]
-    case .split(let axis, let ratio, let first, let second):
-      let span = axis == .across ? bounds.width : bounds.height
-      let room = max(0, span - gap)
-      let leading = (room * min(max(ratio, 0), 1)).rounded()
-      let head: CGRect
-      let tail: CGRect
-
-      if axis == .across {
-        head = CGRect(x: bounds.minX, y: bounds.minY, width: leading, height: bounds.height)
-        tail = CGRect(
-          x: bounds.minX + leading + gap, y: bounds.minY, width: max(0, bounds.width - leading - gap),
-          height: bounds.height)
-      } else {
-        head = CGRect(x: bounds.minX, y: bounds.minY, width: bounds.width, height: leading)
-        tail = CGRect(
-          x: bounds.minX, y: bounds.minY + leading + gap, width: bounds.width,
-          height: max(0, bounds.height - leading - gap))
-      }
+      let edge: CGRectEdge = axis == .across ? .minXEdge : .minYEdge
+      let share = max(0, (axis == .across ? bounds.width : bounds.height) - gap) * ratio
+      let (head, rest) = bounds.divided(atDistance: gap > 0 ? share.rounded() : share, from: edge)
+      let tail = rest.divided(atDistance: gap, from: edge).remainder
 
       return first.frames(in: head, gap: gap) + second.frames(in: tail, gap: gap)
     }

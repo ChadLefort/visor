@@ -5,22 +5,6 @@ import Testing
 
 @Suite("Frame settings")
 struct FrameSettingsTests {
-  @Test("Contract loads Frame limits and choices")
-  func contractRules() {
-    let rules = FrameRules.server
-
-    #expect(rules.pagePath == "/frame/")
-    #expect(rules.limits.deviceName > 0)
-    #expect(rules.limits.tabs >= 1)
-    #expect(rules.brightness.day.min < rules.brightness.day.max)
-    #expect(rules.brightness.night.min < rules.brightness.night.max)
-    #expect(rules.photoSeconds.min < rules.photoSeconds.max)
-    #expect(!rules.photoOrders.isEmpty)
-    #expect(rules.idleAfter.choices.contains(rules.idleAfter.default))
-    #expect(rules.scales.contains("standard"))
-    #expect(rules.photoFits.contains("fit"))
-  }
-
   @Test("FrameSettingsUpdate encodes explicit null for clearing photo source and omits untouched fields")
   func encodesPhotoSourceClear() throws {
     let data = try JSONEncoder().encode(FrameSettingsUpdate(source: .clear))

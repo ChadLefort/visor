@@ -24,7 +24,7 @@ extension RexSessions.Window {
     let tiled = panes.filter { !$0.floating }
     let tiledIDs = Set(tiled.map(\.id))
 
-    if let pruned = layout?.pruning(keeping: tiledIDs) {
+    if let pruned = layout?.filtering(tiledIDs.contains) {
       for (id, frame) in pruned.frames(in: bounds, gap: gap) { result[id] = frame }
     }
 

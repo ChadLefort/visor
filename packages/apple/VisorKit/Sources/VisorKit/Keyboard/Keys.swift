@@ -1,6 +1,6 @@
 import Foundation
 
-public struct KeyChord: Hashable, Sendable {
+public struct KeyChord: Hashable, Decodable, Sendable {
   public let mod: Bool
   public let ctrl: Bool
   public let alt: Bool

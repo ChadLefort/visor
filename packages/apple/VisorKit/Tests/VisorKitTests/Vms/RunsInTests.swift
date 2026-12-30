@@ -206,11 +206,9 @@ private struct ForkCases: Decodable {
   #expect(refusal("openai-codex", true) == nil)
   #expect(VmModels.refusal(nil, listed: nil, inVm: true) == nil)
 
-  let packaged = try JSONDecoder().decode(
-    ModelOption.self,
-    from: Data(
-      #"{"provider":"aperture","id":"glados","name":"GLaDOS","contextWindow":null,"thinkingLevels":[],"notInVm":true}"#
-        .utf8))
+  let packaged = try decoded(
+    #"{"provider":"aperture","id":"glados","name":"GLaDOS","contextWindow":null,"thinkingLevels":[],"notInVm":true}"#,
+    as: ModelOption.self)
   let chosen = ModelReference(packaged)
 
   #expect(VmModels.refusal(chosen, listed: packaged, inVm: true)?.contains("Pi package") == true)
@@ -261,11 +259,8 @@ extension StubbedNetworkTests {
     let answers = [#"{"vm":null,"choices":[]}"#, #"{"vm":"/work/site","choices":[]}"#]
 
     StubProtocol.handler = { _ in (200, ["Content-Type": "application/json"], answers[0]) }
-    defer { StubProtocol.handler = nil }
 
-    let server = Server(origin: try #require(URL(string: "https://glados.aperture.example")))
-    let queries = QueryStore(
-      client: VisorClient(server: server, cookie: nil, configuration: stubConfiguration()), disk: nil)
+    let queries = QueryStore(client: try stubbed("https://glados.aperture.example"), disk: nil)
     let todo = { (revision: Int) in
       let json = """
         {"id":"t1","title":"Fix the lift","notes":"","revision":\(revision),"createdAt":"2026-11-01T00:00:00Z",
@@ -284,18 +279,19 @@ extension StubbedNetworkTests {
   }
 
   @Test func aRebuildSaysItWasConfirmedOnlyWhenItWas() async throws {
-    #expect(try await sent(VmsService.rebuild("/work", confirmed: true)).body["confirmed"] == .bool(true))
-    #expect(try await sent(VmsService.rebuild("/work", confirmed: false)).body == ["folder": .string("/work")])
+    #expect(try await sent(VmsService.act(.rebuild, on: "/work", confirmed: true)).body["confirmed"] == .bool(true))
+    #expect(
+      try await sent(VmsService.act(.rebuild, on: "/work", confirmed: false)).body == ["folder": .string("/work")])
   }
 
   @Test func longVmWorkOutlastsTheServersOwnLimit() async throws {
     let limits = Contract.shared.vms.limitsMs
 
-    #expect(try await sent(VmsService.rebuild("/work", confirmed: true)).timeout > limits.rebuild / 1000)
-    #expect(try await sent(VmsService.remove("/work")).timeout > limits.remove / 1000)
+    #expect(try await sent(VmsService.act(.rebuild, on: "/work", confirmed: true)).timeout > limits.rebuild / 1000)
+    #expect(try await sent(VmsService.act(.remove, on: "/work")).timeout > limits.remove / 1000)
 
-    for action in [VmsService.start("/work"), VmsService.restart("/work")] {
-      #expect(try await sent(action).timeout > limits.usual / 1000)
+    for action in [VmAction.start, .restart] {
+      #expect(try await sent(VmsService.act(action, on: "/work")).timeout > limits.usual / 1000)
     }
   }
 
@@ -328,8 +324,7 @@ extension StubbedNetworkTests {
   }
 
   @Test func allowingAHostNamesTheVmAndThePort() async throws {
-    let host = try JSONDecoder().decode(
-      BlockedHost.self, from: Data(#"{"host":"cake.example","port":443,"count":2,"lastAt":"2026-01-01"}"#.utf8))
+    let host = try decoded(#"{"host":"cake.example","port":443,"count":2,"lastAt":"2026-01-01"}"#, as: BlockedHost.self)
 
     #expect(host.words(\.host) == "cake.example:443 is blocked")
     #expect(
@@ -344,11 +339,8 @@ extension StubbedNetworkTests {
     _ mutation: Mutation<Value>, answer: String = site
   ) async throws -> (body: [String: JSONValue], timeout: Double) {
     StubProtocol.handler = { _ in (200, ["Content-Type": "application/json"], answer) }
-    defer { StubProtocol.handler = nil }
 
-    let client = VisorClient(
-      server: Server(origin: try #require(URL(string: "https://glados.aperture.example"))), cookie: nil,
-      configuration: stubConfiguration())
+    let client = try stubbed("https://glados.aperture.example")
 
     _ = try await mutation.send(client)
 

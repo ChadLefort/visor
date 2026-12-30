@@ -64,11 +64,6 @@ public struct Vm: Decodable, Sendable, Hashable, Identifiable {
 
   public var label: String { RunsIn.label(folder) }
 
-  public var folderName: String {
-    let last = folder.split(separator: "/").last
-    return last.map(String.init) ?? folder
-  }
-
   public var networkTier: VmNetwork? { VmNetwork(rawValue: network) }
 
   public var networkLabel: String {
@@ -78,24 +73,6 @@ public struct Vm: Decodable, Sendable, Hashable, Identifiable {
   public var shortImage: String { ServerText.shortImage(image) }
 
   func holds(_ path: String) -> Bool { path == folder || path.hasPrefix(folder + "/") }
-}
-
-public struct VmFetchResult: Decodable, Sendable, Hashable {
-  public struct Repo: Decodable, Sendable, Hashable {
-    public let path: String
-    public let remote: String
-    public let branches: [String]
-  }
-
-  public struct Branch: Decodable, Sendable, Hashable, Identifiable {
-    public let name: String
-    public let repos: [String]
-
-    public var id: String { name }
-  }
-
-  public let repos: [Repo]
-  public let branches: [Branch]
 }
 
 public struct VmBroughtBack: Decodable, Sendable, Hashable {

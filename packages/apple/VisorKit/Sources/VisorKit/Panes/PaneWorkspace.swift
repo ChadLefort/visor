@@ -9,10 +9,6 @@ public struct PaneWorkspace: Codable, Identifiable, Equatable, Sendable {
   public private(set) var maximized: PaneID?
   public private(set) var focusOrder: [PaneID]
 
-  private enum CodingKeys: String, CodingKey {
-    case id, name, root, focused, maximized, focusOrder
-  }
-
   public init(id: String = PaneID().raw, name: String = "", pane: PaneID) {
     self.id = id
     self.name = Self.ownName(name)
@@ -34,17 +30,6 @@ public struct PaneWorkspace: Codable, Identifiable, Equatable, Sendable {
     self.root = root
     self.focused = focused.flatMap { panes.contains($0) ? $0 : nil } ?? first
     focusOrder = [self.focused]
-  }
-
-  public init(from decoder: Decoder) throws {
-    let box = try decoder.container(keyedBy: CodingKeys.self)
-
-    id = try box.decode(String.self, forKey: .id)
-    name = Self.ownName(try box.decode(String.self, forKey: .name))
-    root = try box.decode(PaneNode.self, forKey: .root)
-    focused = try box.decode(PaneID.self, forKey: .focused)
-    maximized = try box.decodeIfPresent(PaneID.self, forKey: .maximized)
-    focusOrder = try box.decode([PaneID].self, forKey: .focusOrder)
   }
 
   public var panes: [PaneID] { root.leaves }

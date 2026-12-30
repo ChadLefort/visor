@@ -20,15 +20,6 @@ extension AppModel {
 
     defer { vmWork[place] = nil }
 
-    let failed = action.failed(vm)
-
-    return switch action {
-    case .start: await attempt(failed, VmsService.start(vm.folder)) != nil
-    case .stop: await attempt(failed, VmsService.stop(vm.folder)) != nil
-    case .restart: await attempt(failed, VmsService.restart(vm.folder)) != nil
-    case .rebuild: await attempt(failed, VmsService.rebuild(vm.folder, confirmed: confirmed)) != nil
-    case .remove: await attempt(failed, VmsService.remove(vm.folder)) != nil
-    case .fetch: await attempt(failed, VmsService.fetch(vm.folder)) != nil
-    }
+    return await attempt(action.failed(vm), VmsService.act(action, on: vm.folder, confirmed: confirmed)) != nil
   }
 }

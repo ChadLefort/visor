@@ -116,14 +116,7 @@ public struct VimMotionReader: Sendable {
     var started = false
 
     for entry in VimRules.shared.motions {
-      let sequences: [[VimRules.Chord]] =
-        keys.map { map in
-          map.sequences(entry.action).map { chords in
-            chords.map { VimRules.Chord(mod: $0.mod, ctrl: $0.ctrl, alt: $0.alt, shift: $0.shift, key: $0.key) }
-          }
-        } ?? entry.keys
-
-      for chords in sequences where chords.count >= presses.count {
+      for chords in keys?.sequences(entry.action) ?? entry.keys where chords.count >= presses.count {
         let fits = zip(chords, presses).allSatisfy { $0.matches($1) }
 
         if fits && chords.count == presses.count, let motion = VimMotion(rawValue: entry.motion) {

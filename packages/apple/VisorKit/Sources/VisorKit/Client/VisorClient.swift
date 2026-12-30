@@ -392,14 +392,10 @@ public final class VisorClient: Sendable {
         return
       }
 
-      let delegate = EventStreamTaskDelegate(host: host, continuation: continuation)
       let task = session.dataTask(with: urlRequest)
 
-      task.delegate = delegate
-      continuation.onTermination = { _ in
-        delegate.cancel()
-        task.cancel()
-      }
+      task.delegate = EventStreamTaskDelegate(host: host, continuation: continuation)
+      continuation.onTermination = { _ in task.cancel() }
       task.resume()
     }
   }

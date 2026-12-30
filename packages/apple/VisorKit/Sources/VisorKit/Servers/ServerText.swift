@@ -91,19 +91,7 @@ public enum ServerText {
   }
 
   public static func shortImage(_ image: String) -> String {
-    if image.hasPrefix("docker.io/library/") {
-      return String(image.dropFirst("docker.io/library/".count))
-    }
-
-    if image.hasPrefix("docker.io/") {
-      return String(image.dropFirst("docker.io/".count))
-    }
-
-    if image.hasPrefix("library/") {
-      return String(image.dropFirst("library/".count))
-    }
-
-    return image
+    image.replacing(/^(docker\.io\/)?(library\/)?/, with: "")
   }
 
   public static func statusUptimeSeconds(_ status: String?) -> Double {

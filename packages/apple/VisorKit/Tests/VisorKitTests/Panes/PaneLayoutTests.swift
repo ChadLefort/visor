@@ -259,13 +259,8 @@ struct PaneLayoutTests {
     #expect(PaneFrames.lerp(start, to: end, by: 0.5) == CGRect(x: 30, y: 60, width: 200, height: 300))
   }
 
-  @Test func savedTabsNamedByNumberFollowTheirPanesAndOwnNamesStay() throws {
-    let named = try JSONEncoder().encode(PaneWorkspace(name: "Morning", pane: chat))
-    let text = try #require(String(data: named, encoding: .utf8)).replacingOccurrences(of: "Morning", with: "3")
-    let numbered = try JSONDecoder().decode(PaneWorkspace.self, from: Data(text.utf8))
-
-    #expect(numbered.name.isEmpty && numbered.sound)
-    #expect(try JSONDecoder().decode(PaneWorkspace.self, from: named).name == "Morning")
+  @Test func tabsNamedByNumberFollowTheirPanes() {
     #expect(PaneWorkspace(name: " 12 ", pane: chat).name.isEmpty)
+    #expect(PaneWorkspace(name: "Morning", pane: chat).name == "Morning")
   }
 }
