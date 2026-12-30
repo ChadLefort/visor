@@ -172,7 +172,7 @@ test('keeps the JS heap flat over 500 photo swaps and 500 stream updates', async
       ...home,
       entities: home.entities.map((entity) =>
         entity.id === 'light.porch'
-          ? { ...entity, state: index % 2 ? 'on' : 'off', brightness: index % 100 }
+          ? { ...entity, dimmable: true, state: index % 2 ? 'on' : 'off', brightness: index % 100 }
           : entity,
       ),
     });

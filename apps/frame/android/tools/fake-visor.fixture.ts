@@ -58,6 +58,7 @@ const fullHome = (home: { areas: { id: string; name: string }[]; entities: Entit
       name: 'Office lights',
       area: 'office',
       state: 'on',
+      dimmable: true,
       brightness: 28,
       sensitive: false,
     },
