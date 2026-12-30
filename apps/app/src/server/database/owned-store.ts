@@ -43,17 +43,15 @@ const assertPrivateSidecars = async (database: string) => {
 
 export type PinnedProfile = Readonly<{
   path: string;
-  signal: AbortSignal;
   assertCurrent: () => Promise<void>;
 }>;
 
 type ProfileOwnershipOptions = {
   database: string;
   create?: boolean;
-  onCompromised?: () => void;
 };
 
-type ProfileState = { published: boolean; active: boolean };
+type ProfileState = { active: boolean };
 
 type ProfileFile = Awaited<ReturnType<typeof open>>;
 
@@ -75,21 +73,6 @@ const canonicalProfilePath = async (input: ProfileOwnershipOptions) => {
   return path;
 };
 
-const ownProfile = (
-  path: string,
-  input: ProfileOwnershipOptions,
-  compromised: AbortController,
-  state: ProfileState,
-) =>
-  lockProfile(path, () => {
-    compromised.abort(new Error('Exclusive application storage ownership was lost.'));
-
-    if (input.onCompromised) input.onCompromised();
-    else if (state.published) {
-      throw new Error('Exclusive application storage ownership was lost.');
-    }
-  });
-
 const createProfileFile = async (path: string) => {
   try {
     const created = await open(
@@ -109,13 +92,11 @@ const profileGuard =
     path: string,
     descriptor: ProfileFile,
     held: BigIntStats,
-    signal: AbortSignal,
     state: ProfileState,
   ) =>
   async () => {
     if (!state.active) throw new Error('Private profile ownership has ended.');
 
-    signal.throwIfAborted();
     await assertPrivate(dirname(path), 'directory');
 
     const current = await assertPrivate(path, 'file');
@@ -135,43 +116,33 @@ const profileGuard =
     }
 
     await assertPrivateSidecars(path);
-    signal.throwIfAborted();
   };
 
 const profileOwnership = (
   profile: PinnedProfile,
   descriptor: ProfileFile,
-  signal: AbortSignal,
   state: ProfileState,
-  release: () => Promise<void>,
+  release: () => void,
 ) => ({
   profile,
-  publish: () => {
-    signal.throwIfAborted();
-    state.published = true;
-  },
   close: async () => {
     state.active = false;
 
     try {
       await descriptor.close();
     } finally {
-      await release();
+      release();
     }
   },
 });
 
 const acquireProfile = async (input: ProfileOwnershipOptions) => {
   const path = await canonicalProfilePath(input);
-  const compromised = new AbortController();
-  const { signal } = compromised;
-  const state: ProfileState = { published: false, active: true };
-  const release = await ownProfile(path, input, compromised, state);
+  const state: ProfileState = { active: true };
+  const release = await lockProfile(path);
   let file: ProfileFile | undefined;
 
   try {
-    signal.throwIfAborted();
-
     if (input.create) await createProfileFile(path);
 
     const before = await assertPrivate(path, 'file');
@@ -186,18 +157,18 @@ const acquireProfile = async (input: ProfileOwnershipOptions) => {
       throw new Error('Profile identity changed.');
     }
 
-    const guard = profileGuard(path, descriptor, held, signal, state);
+    const guard = profileGuard(path, descriptor, held, state);
 
-    const profile: PinnedProfile = Object.freeze({ path, signal, assertCurrent: guard });
+    const profile: PinnedProfile = Object.freeze({ path, assertCurrent: guard });
 
     await guard();
 
-    return profileOwnership(profile, descriptor, signal, state, release);
+    return profileOwnership(profile, descriptor, state, release);
   } catch (error) {
     try {
       await file?.close();
     } finally {
-      await release();
+      release();
     }
 
     throw error;
@@ -227,21 +198,12 @@ export const withProfileLock = async <T>(
   work: (path: string) => Promise<T>,
 ): Promise<T> => {
   const path = await canonicalProfilePath({ database, create: true });
-  const compromised = new AbortController();
-  const state: ProfileState = { published: false, active: true };
-  const release = await ownProfile(path, { database }, compromised, state);
+  const release = await lockProfile(path);
 
   try {
-    compromised.signal.throwIfAborted();
-
-    const result = await work(path);
-
-    compromised.signal.throwIfAborted();
-
-    return result;
+    return await work(path);
   } finally {
-    state.active = false;
-    await release();
+    release();
   }
 };
 
@@ -275,8 +237,6 @@ export const openOwnedStore = async (
     const sqlite = connection;
     const access = new DatabaseAccess();
     let closing: Promise<void> | undefined;
-
-    ownership.publish();
 
     return {
       path: profile.path,

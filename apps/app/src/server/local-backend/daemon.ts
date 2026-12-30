@@ -158,11 +158,10 @@ const startLoadedDaemon = async (
     .startDesktopApplication(
       { resourcesPath, profilePath },
       {
-        prepareProfile: ({ profilePath, onCompromised }) =>
+        prepareProfile: ({ profilePath }) =>
           modules.prepareSharedProfile({
             root: profilePath,
             port: options.port,
-            onCompromised,
             allowUpgrade: true,
           }),
         loadServer: async (path) => {

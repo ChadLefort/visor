@@ -104,8 +104,6 @@ export const createRemovedHistory = ({
           if (!working(family)) deleteRows(family, EVERYTHING);
         });
 
-        // oxlint-disable-next-line visor/comments -- proper-lockfile refreshes the profile lock on a timer, and SQLite work here blocks timers
-        // The profile lock goes stale unless its timer runs between chats.
         await nextTurn();
       }
     },

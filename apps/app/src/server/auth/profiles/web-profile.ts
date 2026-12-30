@@ -7,13 +7,8 @@ import { lazyOsIdentity } from '../os-identity';
 import { prepareLocalProfile } from './prepared-profile';
 import { prepareSharedProfile, sharedDeviceCredential } from './shared-profile';
 
-export const prepareWebLocalProfile = async (input: {
-  database?: string;
-  onCompromised?: () => void;
-}) => {
-  if (!input.database) {
-    return prepareSharedProfile({ onCompromised: input.onCompromised });
-  }
+export const prepareWebLocalProfile = async (input: { database?: string }) => {
+  if (!input.database) return prepareSharedProfile();
 
   const database = resolve(input.database);
 
@@ -37,6 +32,5 @@ export const prepareWebLocalProfile = async (input: {
   return prepareLocalProfile({
     database,
     device,
-    onCompromised: input.onCompromised,
   });
 };

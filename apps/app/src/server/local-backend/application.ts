@@ -1,7 +1,6 @@
 import { dirname, isAbsolute, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { getLogger } from '@logtape/logtape';
 import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 import type { isApiPath } from '@visor/shared/navigation/web-shell';
 import * as z from 'zod/mini';
@@ -13,8 +12,6 @@ import type { PreparedLocalProfile } from '~/server/auth/profiles/prepared-profi
 import type { rejectUntrustedRequest } from '~/server/auth/request-policy';
 import type { framePageResponse } from '~/server/frame/page';
 import { markStartup } from '~/server/runtime/startup-timing';
-
-const logger = getLogger(['visor', 'backend']);
 
 type DesktopStartOptions = { resourcesPath: string; profilePath: string };
 
@@ -82,10 +79,7 @@ type DesktopListenerOptions = {
 };
 
 type DesktopDependencies = {
-  prepareProfile: (input: {
-    profilePath: string;
-    onCompromised: () => void;
-  }) => Promise<PreparedLocalProfile>;
+  prepareProfile: (input: { profilePath: string }) => Promise<PreparedLocalProfile>;
   loadServer: (path: string) => Promise<DesktopServerEntry>;
   listen: (options: DesktopListenerOptions) => { stop: (force: boolean) => void | Promise<void> };
 };
@@ -242,14 +236,6 @@ export const startDesktopApplication = async (
     state.accepting = false;
   };
 
-  const onCompromised = () => {
-    rejectNewRequests();
-    void entry?.closeRuntime().catch((error: unknown) => {
-      logger.error('Visor shutdown failed; ownership retained: {error}', { error });
-      process.exitCode = 1;
-    });
-  };
-
   try {
     const [serverResult, profileResult] = await Promise.allSettled([
       dependencies
@@ -264,14 +250,12 @@ export const startDesktopApplication = async (
 
           return loaded;
         }),
-      dependencies
-        .prepareProfile({ profilePath: options.profilePath, onCompromised })
-        .then((prepared) => {
-          profile = prepared;
-          markStartup('profile');
+      dependencies.prepareProfile({ profilePath: options.profilePath }).then((prepared) => {
+        profile = prepared;
+        markStartup('profile');
 
-          return prepared;
-        }),
+        return prepared;
+      }),
     ]);
 
     if (serverResult.status === 'rejected') throw serverResult.reason;

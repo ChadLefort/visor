@@ -1,12 +1,12 @@
 import { Database } from 'bun:sqlite';
 import { afterEach, expect, it } from 'bun:test';
-import { existsSync } from 'node:fs';
 import { chmod, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { openOwnedStore, withPinnedProfile } from './owned-store';
 import type { PinnedProfile } from './owned-store';
+import { profileHeld } from './profile-lock';
 
 const roots: string[] = [];
 
@@ -112,7 +112,7 @@ for (const fault of ['callback', 'replacement', 'sidecar'] as const) {
     const ended = saved;
 
     expect(await stillHolds(ended)).toBe(false);
-    expect(existsSync(`${f.database}.lock`)).toBe(false);
+    expect(await profileHeld(f.database)).toBe(false);
 
     if (fault === 'sidecar') await rm(`${f.database}-wal`);
 

@@ -34,11 +34,10 @@ const drizzleKit = join(root, '../../node_modules/drizzle-kit/bin.cjs');
 
 export class DatabaseCliError extends Error {}
 
-const runDrizzleKit = async (args: string[], studioDatabase?: string, signal?: AbortSignal) => {
+const runDrizzleKit = async (args: string[], studioDatabase?: string) => {
   const env = { ...process.env };
 
-  // oxlint-disable-next-line visor/comments -- drizzle.config.ts reads VISOR_STUDIO_DATABASE
-  // drizzle.config.ts reads the database from here, and only Studio is given one.
+  // oxlint-disable-next-line visor/comments -- drizzle.config.ts reads VISOR_STUDIO_DATABASE, and only Studio is given one
   delete env.VISOR_STUDIO_DATABASE;
 
   if (studioDatabase) env.VISOR_STUDIO_DATABASE = studioDatabase;
@@ -49,19 +48,7 @@ const runDrizzleKit = async (args: string[], studioDatabase?: string, signal?: A
     stdio: ['inherit', 'inherit', 'inherit'],
   });
 
-  // oxlint-disable-next-line visor/comments -- another backend can take the database once its lock is lost
-  // Losing the file's lock ends it, since another backend may own the file by then.
-  const stop = () => child.kill();
-
-  signal?.addEventListener('abort', stop, { once: true });
-
-  try {
-    if ((await child.exited) !== 0) throw new DatabaseCliError(`drizzle-kit ${args[0]} failed.`);
-  } finally {
-    signal?.removeEventListener('abort', stop);
-  }
-
-  signal?.throwIfAborted();
+  if ((await child.exited) !== 0) throw new DatabaseCliError(`drizzle-kit ${args[0]} failed.`);
 };
 
 const JournalSchema = z.object({ entries: z.array(z.unknown()) });
@@ -147,11 +134,7 @@ const studio = async (args: string[]) => {
     withPinnedProfile({ database }, (profile) =>
       // oxlint-disable-next-line visor/comments -- the SQLite driver decodes % in a database path
       // A file URL, not the path: the driver decodes `%` in a path, which could name another file.
-      runDrizzleKit(
-        ['studio', '--host', '127.0.0.1'],
-        pathToFileURL(profile.path).href,
-        profile.signal,
-      ),
+      runDrizzleKit(['studio', '--host', '127.0.0.1'], pathToFileURL(profile.path).href),
     ),
   );
 };

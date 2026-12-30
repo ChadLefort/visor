@@ -7,9 +7,9 @@ import { CURRENT_SQLITE_SCHEMA_VERSION } from '@earendil-works/pi-durable/storag
 import { backupsDirectory } from '@visor/shared/profile/profile-directories.node';
 import { exists } from '@visor/shared/profile/profile-files.node';
 import { drizzle } from 'drizzle-orm/bun-sqlite';
-import lockfile from 'proper-lockfile';
 
 import { embeddedMigrations, migrateDatabase } from '~/server/database/migrate';
+import { lockProfile } from '~/server/database/profile-lock';
 import * as schema from '~/server/database/schema';
 
 import { backupNames, createBackup, deleteBackup, readBackups } from './backups';
@@ -144,16 +144,14 @@ test('a profile let go within the wait is restored', async () => {
   await withProfile(home.path, 'now');
   await writePending(home.path, { action: 'restore', name, at: minutesFrom(-1) });
 
-  const release = await lockfile.lock(join(home.path, '.config/visor/state.sqlite'), {
-    realpath: false,
-  });
+  const release = await lockProfile(join(home.path, '.config/visor/state.sqlite'));
 
   let waits = 0;
 
   await backUpAtStart(
     starting(home.path, {
       sleep: async () => {
-        if (++waits === 2) await release();
+        if (++waits === 2) release();
       },
     }),
   );
@@ -177,12 +175,12 @@ test('a profile still held after the wait puts the request back for the next sta
   await writeState(home.path, { build: '0.1.0 (aaaaaaa)' });
   await writePending(home.path, request);
 
-  const release = await lockfile.lock(database, { realpath: false });
+  const release = await lockProfile(database);
 
   try {
     await backUpAtStart(starting(home.path));
   } finally {
-    await release();
+    release();
   }
 
   expect(await read(database)).toBe('now');

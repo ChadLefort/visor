@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 
+import { profileHeld } from '~/server/database/profile-lock';
+
 import type * as Entry from './runtime.server';
 
 const [phase = '', failure = ''] = (process.argv[2] ?? '').split(':');
 const database = process.env.VISOR_DATABASE ?? '';
-const lock = `${database}.lock`;
 
 const RUNTIME = new URL('./runtime.server.ts', import.meta.url).href;
 
@@ -39,14 +40,14 @@ const lifecycle = async () => {
   const [a, b] = await Promise.all([opening, reload.getRuntime()]);
 
   assert.equal(a, b, 'HMR created another harness.');
-  assert(existsSync(lock), 'Missing ownership lock.');
+  assert(await profileHeld(database), 'Missing ownership lock.');
   assert.equal(
     (await a.app.dashboard()).tickets.length,
     0,
     'Startup admitted a ticket without Start.',
   );
   await Promise.all([second.closeRuntime(), reload.closeRuntime()]);
-  assert(!existsSync(lock), 'Ownership lock leaked.');
+  assert(!(await profileHeld(database)), 'Ownership lock leaked.');
   await assert.rejects(reload.getRuntime(), Error, 'Runtime reopened during shutdown.');
 };
 
@@ -64,7 +65,7 @@ const cancelledStartup = async () => {
 
   await assert.rejects(opening, Error, 'Cancelled startup initialized.');
   await assert.rejects(closing, Error, 'Listener failure disappeared.');
-  assert(!existsSync(lock), 'Shutdown released before cleanup.');
+  assert(!(await profileHeld(database)), 'Shutdown released before cleanup.');
   assert.throws(runtime.getRuntimeConfig, Error, 'Cancelled startup published configuration.');
   await assert.rejects(runtime.getRuntime(), Error, 'Stopped runtime reopened.');
 };
@@ -97,7 +98,7 @@ const failedDrain = async () => {
 
   assert.equal(entry.closeRuntime(), closing);
   await assert.rejects(closing, /close cleanly/);
-  assert(existsSync(lock), 'Failed drain released ownership.');
+  assert(await profileHeld(database), 'Failed drain released ownership.');
   await assert.rejects(entry.getRuntime(), /shutting down/);
   assert.throws(entry.getRuntimeConfig);
 
@@ -133,7 +134,7 @@ const startupRetained = async () => {
 
   await assert.rejects(opening);
   await assert.rejects(closing, /close cleanly/);
-  assert(existsSync(lock), 'Failed startup cleanup released ownership.');
+  assert(await profileHeld(database), 'Failed startup cleanup released ownership.');
   assert.equal(ended, false, 'A startup that kept ownership ended the runtime.');
   await close();
 };

@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { access, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -13,6 +13,7 @@ import type { PreparedLocalProfile } from '~/server/auth/profiles/prepared-profi
 import { prepareSharedProfile } from '~/server/auth/profiles/shared-profile';
 import { rejectUntrustedRequest } from '~/server/auth/request-policy';
 import { openOwnedStore } from '~/server/database/owned-store';
+import { profileHeld } from '~/server/database/profile-lock';
 import { framePageResponse } from '~/server/frame/page';
 
 import { startDesktopApplication } from './application';
@@ -75,11 +76,11 @@ const fixtureEntry = (state: FixtureState): DesktopServerEntry => ({
 
 const fixturePrepareProfile =
   (state: FixtureState): Parameters<typeof startDesktopApplication>[1]['prepareProfile'] =>
-  async ({ profilePath, onCompromised }) => {
+  async ({ profilePath }) => {
     state.calls.push('profile');
 
     const profile = await prepareSharedProfile(
-      { root: profilePath, onCompromised },
+      { root: profilePath },
       {
         owner: () => ({ username: 'fixture.owner', name: 'Fixture Owner' }),
         identity: async () => ({ uid: process.getuid?.() ?? 0, device: hashKey('fixture Mac') }),
@@ -202,7 +203,7 @@ test('native startup transfers one owned safe profile, serves resources, gates a
   expect(app.close()).toBe(first);
   await first;
   expect(f.calls.slice(-3)).toEqual(['close', 'stop', 'release']);
-  await expect(access(`${f.profile().store.path}.lock`)).rejects.toThrow();
+  expect(await profileHeld(f.profile().store.path)).toBe(false);
 });
 
 test('shutdown during listener startup closes the newly owned listener before releasing storage', async () => {

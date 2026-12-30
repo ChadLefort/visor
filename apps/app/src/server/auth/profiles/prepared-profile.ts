@@ -17,7 +17,6 @@ type LocalProfileInput = {
   device?: DeviceOptions;
   freshOwner?: LocalOwnerName;
   initialSettings?: SettingsValues;
-  onCompromised?: () => void;
   allowUpgrade?: boolean;
 };
 
@@ -39,7 +38,6 @@ const openLocalStore = async (input: LocalProfileInput) => {
       device: input.device,
       owner: input.freshOwner,
       settings: input.initialSettings,
-      onCompromised: input.onCompromised,
       allowUpgrade: input.allowUpgrade,
     });
 
@@ -48,7 +46,6 @@ const openLocalStore = async (input: LocalProfileInput) => {
 
   return openOwnedStore({
     database: input.database,
-    onCompromised: input.onCompromised,
     allowUpgrade: input.allowUpgrade,
   });
 };

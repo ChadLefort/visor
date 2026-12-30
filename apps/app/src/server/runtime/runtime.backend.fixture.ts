@@ -5,6 +5,7 @@ import { readFile, realpath } from 'node:fs/promises';
 
 import { capture } from '~/lib/processes/capture';
 import { hashKey } from '~/server/auth/key-hash';
+import { profileHeld } from '~/server/database/profile-lock';
 import { sharedProfilePaths } from '~/server/database/profile-paths';
 import { connectBackend } from '~/server/local-backend/control';
 
@@ -45,7 +46,7 @@ if (phase === 'bind-failure') {
     }),
   );
   assert(!existsSync(descriptor));
-  assert(!existsSync(`${database}.lock`));
+  assert(!(await profileHeld(database)));
 } else {
   const listener = await entry.bindRuntimeListener(() => {
     const server = Bun.serve({
@@ -78,7 +79,7 @@ if (phase === 'bind-failure') {
       assert.equal(String(process.pid), process.env.VISOR_FIXTURE_PID);
       await entry.closeRuntime();
       assert(!existsSync(descriptor));
-      assert(!existsSync(`${database}.lock`));
+      assert(!(await profileHeld(database)));
     } else {
       process.env.VISOR_FIXTURE_BOOT_ID = backend.bootId;
       process.env.VISOR_FIXTURE_PID = String(process.pid);
@@ -126,7 +127,7 @@ if (phase === 'bind-failure') {
 
       assert(!stdout.includes('VITE'), 'Launcher started Vite against an existing backend.');
       assert.equal(await readFile(descriptor, 'utf8'), published);
-      assert(existsSync(`${database}.lock`), 'Launcher released existing profile ownership.');
+      assert(await profileHeld(database), 'Launcher released existing profile ownership.');
 
       const preserved = await connectBackend({ root });
 
@@ -145,7 +146,7 @@ if (phase === 'bind-failure') {
     };
     await assert.rejects(client.shutdown());
     assert(existsSync(descriptor), 'Failed drain removed discovery proof.');
-    assert(existsSync(`${database}.lock`), 'Failed drain released profile ownership.');
+    assert(await profileHeld(database), 'Failed drain released profile ownership.');
     await assert.rejects(client.claimSession());
     await assert.rejects(entry.closeRuntime());
     assert.equal(await endsWithin(200), false, 'A failed drain ended the runtime.');
@@ -156,12 +157,12 @@ if (phase === 'bind-failure') {
     assert(await endsWithin(5000), 'backend:stop never ended the runtime.');
     await entry.closeRuntime();
     assert(!existsSync(descriptor));
-    assert(!existsSync(`${database}.lock`));
+    assert(!(await profileHeld(database)));
   } else {
     await entry.closeRuntime();
     assert(await endsWithin(1000), 'Closing never ended the runtime.');
     assert(!existsSync(descriptor));
-    assert(!existsSync(`${database}.lock`));
+    assert(!(await profileHeld(database)));
   }
 }
 

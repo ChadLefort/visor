@@ -112,7 +112,6 @@ type BootstrapInput = {
   device: DeviceOptions;
   owner: LocalOwnerName;
   settings?: SettingsValues;
-  onCompromised?: () => void;
   allowUpgrade?: boolean;
 };
 
@@ -135,7 +134,6 @@ export const openBootstrappedStore = async (input: BootstrapInput) => {
 
   const store = await openOwnedStore({
     database,
-    onCompromised: input.onCompromised,
     allowUpgrade: input.allowUpgrade,
   });
 

@@ -9,7 +9,7 @@ import { backupsDirectory } from '@visor/shared/profile/profile-directories.node
 import type { Platform } from '@visor/shared/profile/profile-files.node';
 import { VISOR_PROFILE } from '@visor/shared/profile/profile-layout';
 
-import { PROFILE_LOCK_STALE_MS, profileHeld } from '~/server/database/profile-lock';
+import { profileHeld } from '~/server/database/profile-lock';
 import { sharedProfilePaths } from '~/server/database/profile-paths';
 import { inspectStorageFormat } from '~/server/database/storage-format';
 import type { StorageFormat } from '~/server/database/storage-format';
@@ -42,7 +42,7 @@ import type { BackupState, Pending, PinnedUpgrade } from './state';
 const logger = getLogger(['visor', 'backend', 'backups']);
 
 /** A backend restarting into this one may still be letting go of the lock for this long. */
-const LOCK_WAIT_MS = PROFILE_LOCK_STALE_MS + 2000;
+const LOCK_WAIT_MS = 12_000;
 
 const LOCK_CHECK_MS = 500;
 

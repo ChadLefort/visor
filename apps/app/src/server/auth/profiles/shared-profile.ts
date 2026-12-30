@@ -53,7 +53,6 @@ export const prepareSharedProfile = async (
   input: {
     root?: string;
     port?: number;
-    onCompromised?: () => void;
     allowUpgrade?: boolean;
   } = {},
   platform: {
@@ -75,7 +74,6 @@ export const prepareSharedProfile = async (
     },
     freshOwner: (platform.owner ?? osOwner)(),
     initialSettings: parseSettings({ port: input.port, setupComplete: false }),
-    onCompromised: input.onCompromised,
     allowUpgrade: input.allowUpgrade,
   });
 };

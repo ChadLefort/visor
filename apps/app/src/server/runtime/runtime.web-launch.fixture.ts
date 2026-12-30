@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
 import { chmod, readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { hashKey } from '~/server/auth/key-hash';
 import { LOCAL_LAUNCH_COMPLETE_PATH } from '~/server/auth/launch/local-launch-route';
 import { prepareLocalProfile } from '~/server/auth/profiles/prepared-profile';
+import { profileHeld } from '~/server/database/profile-lock';
 import { defaultSettings } from '~/server/settings/settings';
 
 import {
@@ -155,13 +155,13 @@ if (phase === 'opener-failure') {
 if (phase === 'cleanup-failure') {
   await chmod(file, 0o644);
   await assert.rejects(closeRuntime(), /close cleanly/);
-  assert(existsSync(`${database}.lock`));
+  assert(await profileHeld(database));
   await chmod(file, 0o600);
   await runtime.profile.close();
 } else {
   await closeRuntime();
   assert.deepEqual(await readdir(launches), []);
-  assert(!existsSync(`${database}.lock`));
+  assert(!(await profileHeld(database)));
 }
 
 console.log(`web-launch-${phase}-ok`);

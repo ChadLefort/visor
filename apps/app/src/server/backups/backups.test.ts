@@ -34,7 +34,7 @@ test('a backup holds the profile but its log, locks and sockets, and only what V
   }
 
   await put(join(profile, 'credentials/tls/key.pem'), 'key');
-  await mkdir(join(profile, 'state.sqlite.lock'));
+  await put(join(profile, 'state.sqlite.owner.lock'), '');
   await mkdir(join(profile, 'runtime'));
 
   for (const file of ['auth.json', 'models.json', 'settings.json', 'sessions/one.jsonl']) {

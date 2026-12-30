@@ -1,6 +1,5 @@
 import { Database } from 'bun:sqlite';
 import { afterEach, expect, it, spyOn } from 'bun:test';
-import { existsSync } from 'node:fs';
 
 import type { SqliteExecutor } from '@earendil-works/pi-durable/storage/sqlite';
 import { eventually } from '@visor/testing/eventually.fixture';
@@ -9,6 +8,7 @@ import { createAuthFixture } from '~/server/auth/auth.fixture';
 import { createSettingsRepository } from '~/server/settings/repository';
 
 import { DatabaseAccess } from './access';
+import { profileHeld } from './profile-lock';
 import { createSqliteFacade } from './sqlite-facade';
 
 const cleanups: (() => Promise<void>)[] = [];
@@ -213,10 +213,10 @@ it('keeps the owner lock until a running transaction settles and the native conn
 
   await expect(fixture.store.access.run(() => 1)).rejects.toThrow('closed');
   expect(fixture.store.connection.query('SELECT 1 AS value').get()).toEqual({ value: 1 });
-  expect(existsSync(`${fixture.database}.lock`)).toBe(true);
+  expect(await profileHeld(fixture.database)).toBe(true);
   release.resolve();
   await Promise.all([transaction, closing]);
-  expect(existsSync(`${fixture.database}.lock`)).toBe(false);
+  expect(await profileHeld(fixture.database)).toBe(false);
 });
 
 it('bounds waiting admissions instead of accepting an unbounded queue', async () => {

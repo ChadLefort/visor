@@ -1,8 +1,5 @@
 import { afterEach, expect, it } from 'bun:test';
-import { utimes } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-
-import lockfile from 'proper-lockfile';
 
 import { childHome, removeChildHomes } from '~/lib/processes/bun-child.fixture';
 
@@ -71,31 +68,12 @@ it('a killed server leaves the profile free at once', async () => {
   await store.close();
 });
 
-it('a live server keeps the profile even when its lock looks abandoned', async () => {
+it('a live server keeps the profile even when it stops answering', async () => {
   const database = await profile();
   const server = await openElsewhere(database);
-  const longAgo = new Date(Date.now() - 60_000);
 
   server.kill('SIGSTOP');
-  await utimes(`${database}.lock`, longAgo, longAgo);
 
   expect(await profileHeld(database)).toBe(true);
   await expect(openOwnedStore({ database })).rejects.toMatchObject({ code: 'ELOCKED' });
-});
-
-it('an older Visor that only holds the lock directory is not pushed out', async () => {
-  const database = await profile();
-
-  await (await openOwnedStore({ database, create: true })).close();
-
-  const release = await lockfile.lock(database, { realpath: false });
-
-  expect(await profileHeld(database)).toBe(true);
-  await expect(openOwnedStore({ database })).rejects.toMatchObject({ code: 'ELOCKED' });
-
-  await release();
-
-  const store = await openOwnedStore({ database });
-
-  await store.close();
 });

@@ -1,7 +1,6 @@
 import { Database } from 'bun:sqlite';
 import type { Statement } from 'bun:sqlite';
 import { afterEach, expect, it, mock, spyOn } from 'bun:test';
-import { existsSync } from 'node:fs';
 import { chmod, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -47,7 +46,7 @@ it('finalizes retained ORM and uncached native prepared statements before releas
   await fixture.store.close();
   expect(() => query.get()).toThrow();
   expect(() => raw.get()).toThrow();
-  expect(existsSync(`${fixture.database}.lock`)).toBe(false);
+  expect(await profileHeld(fixture.database)).toBe(false);
 
   const reopened = await openOwnedStore({ database: fixture.database });
 
@@ -70,7 +69,7 @@ for (const mode of ['normal', 'failed-open'] as const) {
         '--eval',
         `
     import {Database} from 'bun:sqlite';
-    import {existsSync,chmodSync} from 'node:fs';
+    import {chmodSync} from 'node:fs';
     const {openOwnedStore}=await import(${JSON.stringify(module)});
     const path=process.env.VISOR_DATABASE;
     const realClose=Database.prototype.close;
@@ -88,8 +87,9 @@ for (const mode of ['normal', 'failed-open'] as const) {
       Object.defineProperty(store.connection,'close',{value:fail});
       await store.close().then(()=>{throw new Error('Expected close failure');},()=>{});
     }
-    if(!strict||!connection||!existsSync(path+'.lock'))throw new Error('Ownership released after failed native close');
-    await openOwnedStore({database:path}).then(()=>{throw new Error('A second owner entered');},()=>{});
+    Object.defineProperty(Database.prototype,'close',{value:realClose});
+    if(!strict||!connection)throw new Error('Expected a strict native close');
+    await openOwnedStore({database:path}).then(()=>{throw new Error('A second owner entered');},(error)=>{if(error.code!=='ELOCKED')throw error;});
     realClose.call(connection,true);
     console.log('strict-close-lock-retained');
   `,
@@ -146,7 +146,7 @@ it('strictly closes statements retained during failed initialization before rele
   if (!retained) throw new Error('Missing retained initialization statement.');
 
   expect(() => retained?.get()).toThrow();
-  expect(existsSync(`${database}.lock`)).toBe(false);
+  expect(await profileHeld(database)).toBe(false);
 });
 
 it('refuses a newer Pi Durable schema before applying pending Drizzle migrations', async () => {
@@ -281,5 +281,4 @@ it('withProfileLock holds ownership across database file replacement and blocks 
   });
 
   expect(await profileHeld(database)).toBe(false);
-  expect(existsSync(`${database}.lock`)).toBe(false);
 });

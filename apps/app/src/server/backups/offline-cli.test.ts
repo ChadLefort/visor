@@ -1,12 +1,11 @@
 import { afterEach, expect, setSystemTime, test } from 'bun:test';
-import { existsSync } from 'node:fs';
 import { chmod, mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { PI_AGENT } from '@visor/shared/profile/profile-layout';
 import { requireTestHome } from '@visor/testing/isolation/isolation';
-import lockfile from 'proper-lockfile';
 
+import { lockProfile, profileHeld } from '~/server/database/profile-lock';
 import { readStartupError, writeStartupError } from '~/server/local-backend/startup-error';
 
 import { createBackup } from './backups';
@@ -88,7 +87,7 @@ test('restores a backup offline while the backend is stopped and clears stale wa
   expect(readState(home.path).missedUpgradeBackup).toBeUndefined();
   expect(readState(home.path).pinnedUpgrade).toBeUndefined();
   expect(await readStartupError(root, 0)).toBeUndefined();
-  expect(existsSync(join(root, 'state.sqlite.lock'))).toBe(false);
+  expect(await profileHeld(join(root, 'state.sqlite'))).toBe(false);
   expect(lines.at(-1)).toContain(`== restored ${backup.name}.`);
 
   await rm(config);
@@ -111,14 +110,14 @@ test('refuses offline restore while the backend holds the profile lock or argume
 
   await put(database, 'after');
 
-  const release = await lockfile.lock(database, { realpath: false });
+  const release = await lockProfile(database);
 
   try {
     await expect(runOfflineBackupCli(['restore', backup.name], () => {})).rejects.toThrow(
       'Stop the Visor backend before restoring a backup.',
     );
   } finally {
-    await release();
+    release();
   }
 
   expect(await read(database)).toBe('after');

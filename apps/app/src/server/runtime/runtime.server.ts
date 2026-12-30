@@ -294,17 +294,11 @@ const closeOnSignals = () => {
 };
 
 const openProfile = async (options?: RuntimeOptions) => {
-  const onCompromised = () => {
-    logger.fatal('Visor storage lock lost. Stopping the server.');
-    process.exitCode = 1;
-    closeInBackground();
-  };
-
   const profile =
     options?.profile ??
     (await (options?.database
-      ? prepareLocalProfile({ database: options.database, onCompromised })
-      : prepareWebLocalProfile({ database: process.env.VISOR_DATABASE, onCompromised })));
+      ? prepareLocalProfile({ database: options.database })
+      : prepareWebLocalProfile({ database: process.env.VISOR_DATABASE })));
 
   state.profile = profile;
 
