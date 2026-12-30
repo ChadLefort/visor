@@ -35,34 +35,33 @@ export const buildIos = async (device?: string) => {
 export const measureIos = async (origin: string, device?: string, realChat?: string) => {
   const lan = device ? forwardOnLan(origin, await discoverLanAddress()) : undefined;
   const directory = await mkdtemp(join(tmpdir(), 'visor-ios-bench-'));
+  const chats = join(directory, 'chats.json');
   const out = join(directory, 'measurements.json');
 
   try {
+    await Bun.write(
+      chats,
+      JSON.stringify({
+        CHAT: LONG_CHAT_TITLE,
+        REPLY: longChatReply(LONG_CHAT_TURNS),
+        HEAVY_CHAT: HEAVY_CHAT_TITLE,
+        HEAVY_REPLY: heavyChatReply(HEAVY_CHAT_ROUNDS),
+        STUDY_CHAT: SHAPED_CHATS['long-study-chat'].title,
+        STUDY_REPLY: SHAPED_CHATS['long-study-chat'].end,
+        TICKET_CHAT: SHAPED_CHATS['long-ticket-chat'].title,
+        TICKET_REPLY: SHAPED_CHATS['long-ticket-chat'].end,
+        ...(realChat && { REAL_CHAT: realChatTitle(realChat), REAL_REPLY: REAL_CHAT_END }),
+      }),
+    );
+
     const output = await runIosBench(
       [
         'test',
         '--server',
         lan?.origin ?? origin,
         ...(lan ? ['--header', lan.header] : []),
-        '--chat',
-        LONG_CHAT_TITLE,
-        '--reply',
-        longChatReply(LONG_CHAT_TURNS),
-        '--heavy-chat',
-        HEAVY_CHAT_TITLE,
-        '--heavy-reply',
-        heavyChatReply(HEAVY_CHAT_ROUNDS),
-        '--study-chat',
-        SHAPED_CHATS['long-study-chat'].title,
-        '--study-reply',
-        SHAPED_CHATS['long-study-chat'].end,
-        '--ticket-chat',
-        SHAPED_CHATS['long-ticket-chat'].title,
-        '--ticket-reply',
-        SHAPED_CHATS['long-ticket-chat'].end,
-        ...(realChat
-          ? ['--real-chat', realChatTitle(realChat), '--real-reply', REAL_CHAT_END]
-          : []),
+        '--chats',
+        chats,
         '--out',
         out,
       ],

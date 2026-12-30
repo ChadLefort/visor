@@ -1,12 +1,15 @@
+// oxlint-disable-next-line visor/comments -- xcodebuild runs the UI tests, on a simulator or a phone
 // The iPhone app's side of `bun run bench --only ios`, which runs it twice: `build` builds the UI
 // tests and a Release app for its size, and `test` runs PerformanceTests against the bench's demo
-// and prints one line of Apple's measurements, which the bench reads. A simulator run makes its own
+// and writes Apple's measurements to `--out`, which the bench reads. A simulator run makes its own
 // iPhone 17 and deletes it after. `--device <udid>` builds and runs on that phone instead. Both
 // install Visor Bench (`packages/apple/Bench.xcconfig`), never over the Visor on the phone.
 import { existsSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
+
+import { z } from 'zod';
 
 import { ROOT } from '../repo';
 import { BENCH_APP, bytesIn, env, OPTIMIZED, xcodebuild as runXcodebuild } from './bench-build';
@@ -43,39 +46,13 @@ const build = (device: string | undefined) => {
 
 type Run = {
   server: string;
-  chat: string;
-  reply: string;
-  heavyChat: string;
-  heavyReply: string;
-  studyChat: string;
-  studyReply: string;
-  ticketChat: string;
-  ticketReply: string;
-  realChat?: string;
-  realReply?: string;
+  chats: Record<string, string>;
   out: string;
   device?: string;
   header?: string;
 };
 
-const measure = (
-  {
-    server,
-    chat,
-    reply,
-    heavyChat,
-    heavyReply,
-    studyChat,
-    studyReply,
-    ticketChat,
-    ticketReply,
-    realChat,
-    realReply,
-    header,
-  }: Run,
-  destination: string,
-  results: string,
-) => {
+const measure = ({ server, chats, header }: Run, destination: string, results: string) => {
   xcodebuild(
     'test-without-building',
     [
@@ -92,20 +69,9 @@ const measure = (
     ],
     {
       TEST_RUNNER_VISOR_SERVER: server,
-      TEST_RUNNER_VISOR_BENCH_CHAT: chat,
-      TEST_RUNNER_VISOR_BENCH_REPLY: reply,
-      TEST_RUNNER_VISOR_BENCH_HEAVY_CHAT: heavyChat,
-      TEST_RUNNER_VISOR_BENCH_HEAVY_REPLY: heavyReply,
-      TEST_RUNNER_VISOR_BENCH_STUDY_CHAT: studyChat,
-      TEST_RUNNER_VISOR_BENCH_STUDY_REPLY: studyReply,
-      TEST_RUNNER_VISOR_BENCH_TICKET_CHAT: ticketChat,
-      TEST_RUNNER_VISOR_BENCH_TICKET_REPLY: ticketReply,
-      ...(realChat && realReply
-        ? {
-            TEST_RUNNER_VISOR_BENCH_REAL_CHAT: realChat,
-            TEST_RUNNER_VISOR_BENCH_REAL_REPLY: realReply,
-          }
-        : {}),
+      ...Object.fromEntries(
+        Object.entries(chats).map(([name, value]) => [`TEST_RUNNER_VISOR_BENCH_${name}`, value]),
+      ),
       ...(header ? { TEST_RUNNER_VISOR_DEMO_HEADER: header } : {}),
     },
   );
@@ -169,7 +135,10 @@ const test = async (run: Run) => {
 };
 
 const USAGE = `Usage: bun tooling/ios/ios-bench.ts build [--device udid]
-       bun tooling/ios/ios-bench.ts test --server origin --chat title --reply text --heavy-chat title --heavy-reply text --study-chat title --study-reply text --ticket-chat title --ticket-reply text --out file [--real-chat title --real-reply text] [--device udid] [--header 'Name: value']`;
+       bun tooling/ios/ios-bench.ts test --server origin --chats file --out file [--device udid] [--header 'Name: value']
+
+--chats names a JSON file whose entries reach the tests as VISOR_BENCH_<name>: CHAT and REPLY, with
+HEAVY_, STUDY_, TICKET_ and, for a real chat, REAL_ ones beside them`;
 
 const { positionals, values } = parseArgs({
   args: process.argv.slice(2),
@@ -177,16 +146,7 @@ const { positionals, values } = parseArgs({
   options: {
     device: { type: 'string' },
     server: { type: 'string' },
-    chat: { type: 'string' },
-    reply: { type: 'string' },
-    'heavy-chat': { type: 'string' },
-    'heavy-reply': { type: 'string' },
-    'study-chat': { type: 'string' },
-    'study-reply': { type: 'string' },
-    'ticket-chat': { type: 'string' },
-    'ticket-reply': { type: 'string' },
-    'real-chat': { type: 'string' },
-    'real-reply': { type: 'string' },
+    chats: { type: 'string' },
     out: { type: 'string' },
     header: { type: 'string' },
   },
@@ -201,28 +161,12 @@ if (command === 'build' && positionals.length === 1) {
   command === 'test' &&
   positionals.length === 1 &&
   values.server &&
-  values.chat &&
-  values.reply &&
-  values['heavy-chat'] &&
-  values['heavy-reply'] &&
-  values['study-chat'] &&
-  values['study-reply'] &&
-  values['ticket-chat'] &&
-  values['ticket-reply'] &&
+  values.chats &&
   values.out
 ) {
   await test({
     server: values.server,
-    chat: values.chat,
-    reply: values.reply,
-    heavyChat: values['heavy-chat'],
-    heavyReply: values['heavy-reply'],
-    studyChat: values['study-chat'],
-    studyReply: values['study-reply'],
-    ticketChat: values['ticket-chat'],
-    ticketReply: values['ticket-reply'],
-    realChat: values['real-chat'],
-    realReply: values['real-reply'],
+    chats: z.record(z.string(), z.string()).parse(await Bun.file(values.chats).json()),
     out: values.out,
     device: values.device,
     header: values.header,
