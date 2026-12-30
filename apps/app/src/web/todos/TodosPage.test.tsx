@@ -459,8 +459,7 @@ it('a schedule made from a repeating todo shows on its next occurrence, its firs
     expect(document.querySelector('.item-agent')?.textContent).toContain('Morning briefing'),
   );
 
-  await page.click('More ways to do it');
-  await page.click(await page.menuItem('Do on a schedule'));
+  await page.click('Do on a schedule');
   await waitFor(() =>
     expect(page.query('.cron-context').textContent).toContain('Take the vitamins'),
   );

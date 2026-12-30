@@ -39,7 +39,7 @@ Set these up in a browser or the Linux app. In Settings, Account, click **Manage
 
 ## Sign-in settings
 
-On the web, **Sign-in** in Settings, Account shows password status, device sign-in status and your active session type. The Mac app shows them in Settings, Authentication. Don't turn off device sign-in unless a password is set. That's **Turn off device sign-in** on the web, and **Turn off…** beside **Sign in without a password** in the Mac app. To reset a forgotten password, clear 2FA, passkeys or single sign-on, or get back in after a lockout, follow [password recovery](/docs/settings/machines/#change-or-recover-the-password) on the machine Visor runs on.
+On the web, **Sign-in** in Settings, Account shows password status, device sign-in status and your active session type. The Mac app shows them in Settings, Authentication. Don't turn off device sign-in unless a password is set. Once off, it can't be turned back on. That's **Turn off device sign-in** on the web, and **Turn off…** beside **Sign in without a password** in the Mac app. To reset a forgotten password, clear 2FA, passkeys or single sign-on, or get back in after a lockout, follow [password recovery](/docs/settings/machines/#change-or-recover-the-password) on the machine Visor runs on.
 
 ## Signing out
 

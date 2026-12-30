@@ -69,7 +69,7 @@ export const LocalTrustSettings: FC<LocalTrustSettingsProps> = ({
       >
         <legend>Device sign-in</legend>
         <p className="settings-section-description">
-          Password sessions and running tasks carry on.
+          Password sessions and running tasks carry on. Once off, it can&apos;t be turned back on.
         </p>
         <LocalTrustNotices metadata={metadata} reading={reading} />
         <div className="settings-action-row">

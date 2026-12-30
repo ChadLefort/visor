@@ -50,6 +50,13 @@ private func cases() throws -> KeyCases {
   }
 }
 
+@Test func aKeyThatStartsAnotherIsLabelledOnBoth() {
+  let labels = KeyBindings(saved: ["nav.down": .array([.string("g")])]).clashLabels
+
+  #expect(labels["nav.down"] == KeyMap.action("nav.first").map { [$0.label] })
+  #expect(labels["nav.first"] == KeyMap.action("nav.down").map { [$0.label] })
+}
+
 @Test func puttingAKeyBackSavesNothing() throws {
   let close = try #require(KeyMap.action("panes.close"))
   let changed = KeyBindings(saved: [:]).setting(close, to: ["Mod+Alt+w"])

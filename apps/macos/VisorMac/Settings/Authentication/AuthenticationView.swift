@@ -57,7 +57,7 @@ struct AuthenticationView: View {
       }
     } message: {
       Text(
-        "The app on the computer Visor runs on asks for your password again. Password sessions and running tasks carry on."
+        "The app on the computer Visor runs on asks for your password again. Password sessions and running tasks carry on. Once off, it can't be turned back on."
       )
     }
     .confirmationDialog("Unlink single sign-on?", isPresented: $unlinking, titleVisibility: .visible) {

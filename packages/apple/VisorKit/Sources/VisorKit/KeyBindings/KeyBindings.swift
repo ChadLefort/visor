@@ -102,16 +102,16 @@ public struct KeyBindings: Equatable, Sendable {
   }
 
   public var clashLabels: [String: [String]] {
-    var byKey: [String: [KeyAction]] = [:]
+    var byStart: [String: [(action: KeyAction, key: String)]] = [:]
 
     for action in KeyMap.actions {
-      for key in keys(action) { byKey[key, default: []].append(action) }
+      for key in keys(action) { byStart[Self.presses(key)[0], default: []].append((action, key)) }
     }
 
     var labels: [String: [String]] = [:]
 
-    for (key, users) in byKey where users.count > 1 {
-      for action in users {
+    for users in byStart.values where users.count > 1 {
+      for (action, key) in users {
         for other in clashes(action, key) where !(labels[action.id] ?? []).contains(other.label) {
           labels[action.id, default: []].append(other.label)
         }

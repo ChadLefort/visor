@@ -113,7 +113,12 @@ for (const [device, viewport] of [
       const list = page.getByRole('navigation', { name: 'Artifacts' });
 
       if (device === 'phone') {
-        await expect(list).toBeHidden();
+        await expect(list).toHaveCount(0);
+        await page.getByRole('button', { name: 'Show another artifact' }).click();
+        await page.getByRole('menuitemradio', { name: 'Login redirect image' }).click();
+        await expect(
+          dialog(page, 'Login redirect image').frameLocator('iframe').getByText('Go home'),
+        ).toBeVisible();
 
         return;
       }

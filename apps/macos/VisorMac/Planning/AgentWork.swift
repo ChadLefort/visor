@@ -10,12 +10,7 @@ struct AgentWork: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Space.xs) {
-      if let start {
-        HStack(spacing: Space.xs) {
-          StartChatButton(start: start)
-          moreWays
-        }
-      }
+      if let start { StartChatButton(start: start) }
 
       ForEach(schedules) { cron in
         Button {
@@ -26,7 +21,7 @@ struct AgentWork: View {
         .buttonStyle(.plain)
       }
 
-      if start == nil { schedule }
+      Button("Do on a schedule", systemImage: "clock") { scheduling = true }
     }
     .buttonStyle(BoardButtonStyle())
     .accessibilityElement(children: .contain)
@@ -36,23 +31,6 @@ struct AgentWork: View {
   }
 
   private var schedules: [Cron] { (app.dashboard?.crons ?? []).filter { $0.covers(item.id) } }
-
-  private var schedule: some View {
-    Button("Do on a schedule", systemImage: "clock") { scheduling = true }
-  }
-
-  private var moreWays: some View {
-    Menu {
-      schedule
-    } label: {
-      Image(systemName: "ellipsis")
-    }
-    .menuStyle(.button)
-    .menuIndicator(.hidden)
-    .fixedSize()
-    .accessibilityLabel("More ways to do it")
-    .hint("More ways to do it")
-  }
 }
 
 private struct ScheduleChip: View {

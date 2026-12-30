@@ -1,11 +1,9 @@
 import type { Cron } from '@visor/shared/crons/crons';
-import { IconButton } from '@visor/ui/controls/controls';
 import { preloadable } from '@visor/ui/preloadable';
-import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
-import { Clock, MoreHorizontal } from 'lucide-react';
+import { Clock } from 'lucide-react';
 import { Suspense, useState } from 'react';
 import type { FC } from 'react';
-import { Button, Menu, MenuItem, MenuTrigger } from 'react-aria-components';
+import { Button } from 'react-aria-components';
 
 import { useStartNewChat } from '~/web/chats/hooks';
 import { nextLabel } from '~/web/crons/next-run';
@@ -30,19 +28,6 @@ type AgentRowProps = {
   isDisabled?: boolean;
   startsChat?: boolean;
 };
-
-const MoreWays: FC<{ onSchedule: () => void }> = ({ onSchedule }) => (
-  <MenuTrigger>
-    <IconButton label="More ways to do it">
-      <MoreHorizontal size={18} />
-    </IconButton>
-    <ResponsivePopover title="More ways to do it" className="popover" placement="bottom end">
-      <Menu aria-label="More ways to do it" onAction={onSchedule}>
-        <MenuItem id="schedule">Do on a schedule</MenuItem>
-      </Menu>
-    </ResponsivePopover>
-  </MenuTrigger>
-);
 
 export const AgentRow: FC<AgentRowProps> = ({
   sourceId,
@@ -81,7 +66,10 @@ export const AgentRow: FC<AgentRowProps> = ({
           <span className="item-schedule-next">· {nextLabel(cron)}</span>
         </Button>
       ))}
-      <MoreWays onSchedule={() => setScheduling(true)} />
+      <Button className="button" onPress={() => setScheduling(true)}>
+        <Clock size={15} aria-hidden="true" />
+        Do on a schedule
+      </Button>
       <Suspense fallback={null}>
         {scheduling && <ScheduledAgentDialog {...schedule} onClose={() => setScheduling(false)} />}
         {editing && <CronEditor cron={editing} onClose={() => setEditing(undefined)} />}

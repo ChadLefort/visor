@@ -92,11 +92,7 @@ it('agent work starts only from Start or a schedule, the schedule starting off',
   expect(due.searchParams.get('date')).toBe('2099-07-14');
   await waitFor(() => page.query('.item-agent'));
   expect(screen.queryByRole('button', { name: 'Do with an agent' })).toBeNull();
-  await page.click('More ways to do it');
-  expect((await screen.findAllByRole('menuitem')).map((item) => item.textContent)).toEqual([
-    'Do on a schedule',
-  ]);
-  await page.click(await page.menuItem('Do on a schedule'));
+  await page.click('Do on a schedule');
   await waitFor(() =>
     expect(page.query('.cron-context').textContent).toContain('Context for each run'),
   );

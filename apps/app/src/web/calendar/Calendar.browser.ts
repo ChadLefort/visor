@@ -928,9 +928,7 @@ for (const recurring of [false, true]) {
     const save = button(page, 'Save schedule');
 
     await openDetails(page);
-    await button(page, 'More ways to do it').click();
-    await expect(page.locator('[role="menu"]:focus-within')).toBeAttached();
-    await choose(page, 'Do on a schedule');
+    await button(page, 'Do on a schedule').click();
     await waitText(page, 'Context for each run');
     await expect(page.locator('.cron-editor .cm-content[contenteditable="true"]')).toBeAttached();
     await expect(page.locator('.cron-editor input').first()).toBeFocused();

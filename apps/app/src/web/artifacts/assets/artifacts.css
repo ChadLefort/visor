@@ -213,14 +213,6 @@
 }
 
 @media (--phone) {
-  .artifact-dialog {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .artifact-list {
-    display: none;
-  }
-
   .artifact-toolbar .button span,
   .artifact-toolbar a.button {
     font-size: var(--text-sm);

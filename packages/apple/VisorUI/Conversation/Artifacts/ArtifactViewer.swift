@@ -227,26 +227,11 @@ struct ArtifactViewer: View {
 
   #if os(macOS)
     @ViewBuilder private func deskActions(_ artifact: ArtifactSummary) -> some View {
-      let artifacts = model.artifacts
-
       Group {
-        if artifacts.count > 1 {
-          Menu("Artifacts", systemImage: "list.bullet") {
-            Picker(
-              "Artifact",
-              selection: Binding(
-                get: { artifact.id },
-                set: {
-                  chosen = $0
-                  version = nil
-                })
-            ) {
-              ForEach(artifacts) { Text($0.title).tag($0.id) }
-            }
-            .pickerStyle(.inline)
-          }
-          .labelStyle(.iconOnly)
-          .hint("Show another artifact")
+        if model.artifacts.count > 1 {
+          Menu("Artifacts", systemImage: "list.bullet") { others(artifact).pickerStyle(.inline) }
+            .labelStyle(.iconOnly)
+            .hint("Show another artifact")
         }
 
         if artifact.versions.count > 1 {
@@ -272,6 +257,20 @@ struct ArtifactViewer: View {
     }
   #endif
 
+  private func others(_ artifact: ArtifactSummary) -> some View {
+    Picker(
+      "Artifact",
+      selection: Binding(
+        get: { artifact.id },
+        set: {
+          chosen = $0
+          version = nil
+        })
+    ) {
+      ForEach(model.artifacts) { Text($0.title).tag($0.id) }
+    }
+  }
+
   private func versions(_ artifact: ArtifactSummary) -> some View {
     Picker("Version", selection: $version) {
       ForEach(Array(artifact.versions.enumerated()), id: \.element) { index, item in
@@ -283,6 +282,8 @@ struct ArtifactViewer: View {
   #if !os(macOS)
     private func menu(_ artifact: ArtifactSummary) -> some View {
       Menu("More", systemImage: "ellipsis") {
+        if model.artifacts.count > 1 { others(artifact).pickerStyle(.menu) }
+
         if artifact.versions.count > 1 { versions(artifact) }
 
         Button("Delete", systemImage: "trash", role: .destructive) { deleting = true }

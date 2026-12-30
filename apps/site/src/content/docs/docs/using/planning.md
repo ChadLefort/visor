@@ -29,7 +29,7 @@ Once that work has finished, the button reads **Open the finished run** or **Sta
 
 Workflow, model, and effort choices beside Start save with the todo. In the Mac and iPhone apps they're **Runs as** and **Model** in the todo, without effort. Todo notes support Markdown plus `@` mentions for workflows, subagents, and linked project files, which the web app offers as you type. Todos you did not write, such as agent-created todos, disable mentions and skills until you edit them. The web app marks them **Sent as written**.
 
-With synced todos, any linked instance can start a todo independently. Use the instance chip beside Start, or **Runs on** in the Mac and iPhone apps, to target another linked instance that has the repository and todo access. Choose **Do on a schedule**, under **More ways to do it** in the web app, to open the [schedule form](#schedule-agent-work-explicitly).
+With synced todos, any linked instance can start a todo independently. Use the instance chip beside Start, or **Runs on** in the Mac and iPhone apps, to target another linked instance that has the repository and todo access. Choose **Do on a schedule** to open the [schedule form](#schedule-agent-work-explicitly).
 
 ## Use the calendar
 

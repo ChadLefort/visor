@@ -24,6 +24,7 @@ import {
   ExternalLink,
   FileCode2,
   FileText,
+  List,
   Network,
   PanelLeft,
   Shapes,
@@ -195,6 +196,51 @@ const ArtifactList: React.FC<ArtifactListProps> = ({ id, artifacts, selectedId, 
   </nav>
 );
 
+type ToolbarMenuProps<Id extends string | number> = {
+  title: string;
+  trigger: React.ReactElement;
+  items: readonly { id: Id; text: string }[];
+  selected?: Id;
+  onPick: (id: Id) => void;
+};
+
+const ToolbarMenu = <Id extends string | number>({
+  title,
+  trigger,
+  items,
+  selected,
+  onPick,
+}: ToolbarMenuProps<Id>) => (
+  <MenuTrigger>
+    {trigger}
+    <ResponsivePopover title={title} className="run-actions-popover">
+      <Menu
+        className="run-actions-menu"
+        aria-label={title}
+        selectionMode="single"
+        disallowEmptySelection
+        selectedKeys={selected === undefined ? [] : [selected]}
+      >
+        {items.map(({ id, text }) => (
+          <MenuItem
+            key={id}
+            id={id}
+            textValue={text}
+            onAction={() => {
+              if (id !== selected) onPick(id);
+            }}
+          >
+            <span className="menu-option-check" aria-hidden="true">
+              {id === selected && <Check size={16} />}
+            </span>
+            <Text slot="label">{text}</Text>
+          </MenuItem>
+        ))}
+      </Menu>
+    </ResponsivePopover>
+  </MenuTrigger>
+);
+
 type ArtifactVersionPickerProps = {
   artifact: ArtifactSummary;
   version?: number;
@@ -202,52 +248,33 @@ type ArtifactVersionPickerProps = {
 };
 
 const ArtifactVersionPicker: React.FC<ArtifactVersionPickerProps> = ({
-  artifact,
+  artifact: { id, versions },
   version: chosen,
   onSelect,
 }) => {
-  const version = chosen ?? artifact.versions[0];
+  const version = chosen ?? versions[0];
+  const name = (item?: number) => `Version ${item}${item === versions[0] ? ' (latest)' : ''}`;
 
   return (
-    <MenuTrigger>
-      <Button className="button button-quiet artifact-version">
-        Version {version}
-        {version === artifact.versions[0] ? ' (latest)' : ''}
-      </Button>
-      <ResponsivePopover title="Version" className="run-actions-popover">
-        <Menu
-          className="run-actions-menu"
-          aria-label="Version"
-          selectionMode="single"
-          disallowEmptySelection
-          selectedKeys={version === undefined ? [] : [version]}
-          onAction={(key) => {
-            if (typeof key === 'number' && key !== version) {
-              onSelect({ id: artifact.id, version: key });
-            }
-          }}
-        >
-          {artifact.versions.map((item, index) => (
-            <MenuItem key={item} id={item} textValue={`Version ${item}`}>
-              <span className="menu-option-check" aria-hidden="true">
-                {item === version && <Check size={16} />}
-              </span>
-              <Text slot="label">
-                Version {item}
-                {index === 0 ? ' (latest)' : ''}
-              </Text>
-            </MenuItem>
-          ))}
-        </Menu>
-      </ResponsivePopover>
-    </MenuTrigger>
+    <ToolbarMenu
+      title="Version"
+      trigger={<Button className="button button-quiet artifact-version">{name(version)}</Button>}
+      items={versions.map((item) => ({ id: item, text: name(item) }))}
+      selected={version}
+      onPick={(next) => onSelect({ id, version: next })}
+    />
   );
 };
 
-type ArtifactToolbarProps = ArtifactVersionPickerProps & { src: string; onDelete: () => void };
+type ArtifactToolbarProps = ArtifactVersionPickerProps & {
+  artifacts: readonly ArtifactSummary[];
+  src: string;
+  onDelete: () => void;
+};
 
 const ArtifactToolbar: React.FC<ArtifactToolbarProps> = ({
   artifact,
+  artifacts,
   version,
   src,
   onSelect,
@@ -262,6 +289,19 @@ const ArtifactToolbar: React.FC<ArtifactToolbarProps> = ({
         {ARTIFACT_KIND_LABELS[artifact.kind]} · {displayTime(artifact.updatedAt)}
       </span>
     </div>
+    {useIsMobile() && artifacts.length > 1 && (
+      <ToolbarMenu
+        title="Artifacts"
+        trigger={
+          <IconButton label="Show another artifact">
+            <List size={18} />
+          </IconButton>
+        }
+        items={artifacts.map(({ id, title }) => ({ id, text: title }))}
+        selected={artifact.id}
+        onPick={(id) => onSelect({ id })}
+      />
+    )}
     {artifact.versions.length > 1 && (
       <ArtifactVersionPicker artifact={artifact} version={version} onSelect={onSelect} />
     )}
@@ -394,16 +434,15 @@ export const ArtifactViewer: React.FC<ArtifactViewerProps> = ({
 }) => {
   const listId = useId();
   const mainRef = useRef<HTMLDivElement>(null);
-  const isMobile = useIsMobile();
   const navigationWidth = useSidebarWidth('navigation');
   const sidebar = useSidebarLayout();
-  const hasList = artifacts.length > 1;
+  const hasList = !useIsMobile() && artifacts.length > 1;
   const listed = hasList && !sidebar.collapsed;
   const artifact = artifacts.find((item) => item.id === selected?.id);
   const version = selected?.version ?? artifact?.versions[0];
   const src = artifact ? artifactPath(ticketKey, artifact.id, version) : undefined;
 
-  useArtifactSidebarCommand(Boolean(artifact) && hasList && !isMobile, sidebar);
+  useArtifactSidebarCommand(Boolean(artifact) && hasList, sidebar);
 
   useEffect(() => {
     if (!listed) {
@@ -440,6 +479,7 @@ export const ArtifactViewer: React.FC<ArtifactViewerProps> = ({
           <div ref={mainRef} className="artifact-main">
             <ArtifactToolbar
               artifact={artifact}
+              artifacts={artifacts}
               version={version}
               src={src}
               onSelect={onSelect}
