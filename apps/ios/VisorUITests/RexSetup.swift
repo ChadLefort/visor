@@ -1,6 +1,5 @@
 import XCTest
 
-// oxlint-disable-next-line visor/comments
 /// Sets up the Rex demo's sessions through Visor's API, as the app asks it to, so each Rex test starts
 /// from what it needs whatever the tests before it left.
 enum RexSetup {

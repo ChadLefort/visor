@@ -151,7 +151,6 @@ struct ConversationActionItems: View {
   }
 }
 
-// oxlint-disable-next-line visor/comments
 // A swipe draws a destructive button in the system red over its tint, and a menu in a swipe never opens, so these
 // buttons take no role and their choices open a dialog.
 private struct ConversationSwipeButtons: View {

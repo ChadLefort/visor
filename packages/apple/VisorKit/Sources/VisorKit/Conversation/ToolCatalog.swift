@@ -32,7 +32,6 @@ public enum ToolCatalog {
     return info.hidden == true || info.hiddenUnless.map { flag(message, $0) == false } ?? false
   }
 
-  // oxlint-disable-next-line visor/comments
   /// Questions from other agents' transcripts carry no `waiting` flag, and every one of them waits.
   static func waits(_ message: Message) -> Bool? {
     guard message.toolName == "ask" else { return nil }

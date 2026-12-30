@@ -127,7 +127,6 @@ private let blockedChat = Data(
     "agents":[{"id":"a1","name":"Check tests","state":"running"}]}]}
   """#.utf8)
 
-// oxlint-disable-next-line visor/comments
 // Leaves out a working pane, whose spinner animates and differs between runs.
 private let cakeSessions = Data(
   #"""

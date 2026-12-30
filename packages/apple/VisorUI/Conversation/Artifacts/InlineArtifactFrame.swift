@@ -67,7 +67,6 @@ final class InlineArtifactHost: InlineHostView {
     override var isFlipped: Bool { true }
 
     // oxlint-disable-next-line visor/comments -- AppKit lays a new row out before the transcript puts it in its place
-    // A new row is laid out before the transcript puts it in its place.
     override func layout() {
       super.layout()
       DispatchQueue.main.async { [weak self] in self?.openIfSeen() }

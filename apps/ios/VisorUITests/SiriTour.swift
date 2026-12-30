@@ -56,7 +56,6 @@ final class SiriTour: XCTestCase {
     XCTAssertFalse(started.identifier.instanceIdentifier.isEmpty)
     XCTAssertFalse(startedTitle.isEmpty)
 
-    // oxlint-disable-next-line visor/comments
     // A chat just started waits on no approval, so it answers without asking for a yes.
     let fresh = visor.entities["ConversationEntity"].makeReference(identifier: started.identifier.instanceIdentifier)
     let approveResult = try await visor.intents["ApproveConversationIntent"].makeIntent(target: fresh).run()

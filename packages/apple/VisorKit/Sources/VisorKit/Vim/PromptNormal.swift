@@ -94,7 +94,6 @@ struct PromptNormal {
     }
 
     // oxlint-disable-next-line visor/comments -- Vim's cw changes to the end of the word rather than up to the next
-    // cw changes to the end of the word, as Vim's does, rather than up to the next.
     let key = insert && target == "w" && line.kind(cursor) != 0 ? "e" : target
 
     guard let motion = line.motion(key, from: cursor, count: count) else { return nil }

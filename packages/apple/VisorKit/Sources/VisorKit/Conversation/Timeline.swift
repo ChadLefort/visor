@@ -50,7 +50,6 @@ public enum TimelineItem: Sendable, Hashable, Identifiable {
     }
   }
 
-  // oxlint-disable-next-line visor/comments
   // SwiftUI tracks what a view's body reads, so a row with no artifacts never reads the latest ones and
   // doesn't redraw each time the snapshot that holds them changes.
   public func claudeArtifacts(latest: @autoclosure () -> [String: ClaudeArtifact]) -> [ClaudeArtifact] {

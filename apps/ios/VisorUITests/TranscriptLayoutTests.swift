@@ -16,7 +16,6 @@ final class TranscriptLayoutTests: DemoTestCase {
     }
   }
 
-  // oxlint-disable-next-line visor/comments
   // SelectableLine wraps a non-editable UITextView, so XCTest exposes its text in `value`. Earlier replies can end the
   // same way, so the chat's end is the lowest match.
   private var end: CGRect? {
@@ -114,7 +113,6 @@ final class TranscriptLayoutTests: DemoTestCase {
     XCTAssertTrue(found.isEmpty, "Rows overlap after \(step): \(found.prefix(3).joined(separator: "; "))")
   }
 
-  // oxlint-disable-next-line visor/comments
   // Rows above come on screen with estimated heights as the reader scrolls up, and measuring them must never move
   // what is already on screen, under a held finger or in a fling. A reply's prose is one text view, so its blocks are
   // what the scroll follows.
@@ -191,7 +189,6 @@ final class TranscriptLayoutTests: DemoTestCase {
       "Nothing on screen to follow at step \(step): \(pieces.map { "\($0.text.prefix(20)) \($0.frame)" })")
   }
 
-  // oxlint-disable-next-line visor/comments
   // Tool rows and pictures repeat their labels, so the piece followed is the match nearest where it should be.
   private func located(
     _ tracked: (text: String, frame: CGRect), near y: CGFloat

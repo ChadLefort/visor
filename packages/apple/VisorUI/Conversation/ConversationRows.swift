@@ -1,7 +1,6 @@
 import SwiftUI
 import VisorKit
 
-// oxlint-disable-next-line visor/comments
 /// Collection view cells don't inherit the SwiftUI environment, so everything the rows read is handed to each one here.
 struct ConversationRows: View {
   @Environment(AppModel.self) private var app
@@ -144,7 +143,6 @@ struct ConversationRows: View {
       if let proposal = model.council?.proposal { entries.append(.proposal(proposal)) }
     #endif
 
-    // oxlint-disable-next-line visor/comments
     // Sites come from this phone's own Visor, so a linked instance's worktree has none here.
     if model.instance == nil, model.ticket?.workspace != nil { entries.append(.sites) }
 

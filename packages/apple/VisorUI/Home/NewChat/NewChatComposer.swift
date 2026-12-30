@@ -410,7 +410,6 @@ struct NewChatComposer: View {
       focused = true
     #endif
     // oxlint-disable-next-line visor/comments -- SwiftUI puts the caret near the start on focus
-    // SwiftUI puts the caret near the start as the field takes focus, so it moves to the end after.
     draft.buffer.moveCaretToEnd()
 
     if docked { app.compose = nil }

@@ -68,7 +68,6 @@ final class PerformanceTests: DemoTestCase {
 
   private var homeRow: XCUIElement { app.buttons.matching(identifier: "need-row").firstMatch }
 
-  // oxlint-disable-next-line visor/comments
   // SelectableLine wraps a non-editable UITextView, so XCTest exposes its text in `value`.
   private func reply(startingWith start: String) -> XCUIElement {
     app.textViews.matching(NSPredicate(format: "value BEGINSWITH %@", start)).firstMatch
@@ -161,7 +160,6 @@ final class PerformanceTests: DemoTestCase {
 
   func testScrollHeavyChat() { measureScrolling(heavyChat) }
 
-  // oxlint-disable-next-line visor/comments
   /// The demo's scripted model answers "next pass on the chamber board" with a turn of tool calls,
   /// file writes, edits and pictures, about 27 entries added one by one to a chat whose transcript is
   /// already longer than the page the server sends. Each pass ends with a reply that counts it.
@@ -220,7 +218,6 @@ final class PerformanceTests: DemoTestCase {
 
   func testStreamIntoRealChat() throws { measureLivePasses(into: try exportedChat()) }
 
-  // oxlint-disable-next-line visor/comments
   /// The demo's scripted model streams about 5 KB for "explain it at length", into the long chat.
   /// XCTest runs a class's tests in name order, so the turns it adds come after the tests that only
   /// read the chat.
@@ -244,7 +241,6 @@ final class PerformanceTests: DemoTestCase {
     }
   }
 
-  // oxlint-disable-next-line visor/comments
   /// From the start of the demo's 20 KB reply to "explain every chamber" until it finishes, with two
   /// flicks back through the long chat on the way. The flicks close the composer and its Stop, so the
   /// title's Working says when the reply ends.

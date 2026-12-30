@@ -130,7 +130,6 @@ final class GitTests: DemoTestCase {
     XCTAssertTrue(app.buttons["composer-field"].waitForExistence(timeout: 20), "The chat Visor started didn't open")
   }
 
-  // oxlint-disable-next-line visor/comments
   /// Rebasing TEST-431's branch onto TEST-433's, which changed the same greeting, stops on a conflict.
   func testConflict() async throws {
     struct Rebase: Encodable, Sendable {

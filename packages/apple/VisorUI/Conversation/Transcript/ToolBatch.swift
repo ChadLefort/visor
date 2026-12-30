@@ -9,7 +9,6 @@ struct ToolBatchView: View {
   let calls: [ToolCall]
   var onAsk: ((String) -> Void)?
 
-  // oxlint-disable-next-line visor/comments
   // The header sits this far inside the panel in both states, and the panel reaches as far into the gutter, so the
   // summary stays in the reply column and nothing in the header moves as the batch opens.
   static let inset: CGFloat = 14
@@ -180,7 +179,6 @@ extension View {
   }
 #endif
 
-// oxlint-disable-next-line visor/comments
 // Rows fading out draw below the shrunk batch. A transcript cell clips them as it eases shut; elsewhere the batch does.
 private struct BatchClip: ViewModifier {
   let cellClips: Bool

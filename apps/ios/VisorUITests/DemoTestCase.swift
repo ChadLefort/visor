@@ -7,10 +7,8 @@ enum Demo {
   private static let environment = ProcessInfo.processInfo.environment
 
   static let server = environment["VISOR_SERVER"] ?? "http://127.0.0.1:3142"
-  // oxlint-disable-next-line visor/comments
   /// The demo standing in for GLaDOS with its fixture Rex, which `bun run ios:ui` starts.
   static let linkedServer = environment["VISOR_LINKED_SERVER"]
-  // oxlint-disable-next-line visor/comments
   /// The demo linked to GLaDOS whose Rex server is its own, which `bun run ios:ui` starts.
   static let rexServer = environment["VISOR_REX_SERVER"] ?? server
   static let shots = environment["VISOR_SHOTS"]

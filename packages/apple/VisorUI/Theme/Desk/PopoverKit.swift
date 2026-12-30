@@ -7,7 +7,6 @@
     static let short: CGFloat = 300
     static let rich: CGFloat = 400
     // oxlint-disable-next-line visor/comments -- the system popover corner radius on macOS
-    /// The system popover's corner.
     static let radius: CGFloat = 18
   }
 

@@ -220,7 +220,6 @@ final class ConversationModel {
     Task { await attempt(what, on: client, in: app, action) }
   }
 
-  // oxlint-disable-next-line visor/comments
   // A refused stream stays, so a wake asks again. An ended session is the app's to renew, which a cold
   // launch from a link meets before the dashboard has, and the chat then opens on the renewed client.
   private func refused(_ error: VisorError, typeSize: DynamicTypeSize) {

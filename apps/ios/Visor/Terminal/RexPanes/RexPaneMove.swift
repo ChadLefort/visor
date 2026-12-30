@@ -64,7 +64,6 @@ extension View {
 
 extension AppModel {
   // oxlint-disable-next-line visor/comments -- iOS sends a drop and the drag's end in either order
-  // The system sends the drop and the drag's end in either order.
   func endPaneMove(dropped: Bool) {
     guard let mover = terminals.paneMove else { return }
 

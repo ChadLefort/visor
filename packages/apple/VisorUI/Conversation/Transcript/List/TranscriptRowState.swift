@@ -1,7 +1,6 @@
 import SwiftUI
 import VisorKit
 
-// oxlint-disable-next-line visor/comments
 /// Kept by the transcript rather than the rows: a cell that scrolls away is reused for another row, which would
 /// close what it had open.
 @Observable

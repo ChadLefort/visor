@@ -73,7 +73,6 @@ final class TranscriptController: UIViewController, UICollectionViewDelegate, UI
     collection.delegate = self
     collection.laidOut = { [weak self] in self?.laidOut() }
 
-    // oxlint-disable-next-line visor/comments
     // A row draws at its own height and says when that changes, so a cell sized before its content settled is
     // sized again rather than drawing over the next row.
     let registration = UICollectionView.CellRegistration<TranscriptCell, String> { [weak self] cell, _, id in
@@ -132,7 +131,6 @@ final class TranscriptController: UIViewController, UICollectionViewDelegate, UI
     applyWaiting()
   }
 
-  // oxlint-disable-next-line visor/comments
   // Rows wait while the list is off screen, as behind a full-screen cover, so no cell is reused under what it presents.
   private func applyWaiting() {
     guard let waiting, let dataSource, collection.window != nil, collection.bounds.width > 0 else { return }
@@ -182,7 +180,6 @@ final class TranscriptController: UIViewController, UICollectionViewDelegate, UI
     return (height * scale).rounded(.up) / scale
   }
 
-  // oxlint-disable-next-line visor/comments
   // A row that changes its own height does it here. The list takes its new layout at once and only the cells' layers
   // ease there: animating the layout in a UIKit block also animates the views SwiftUI draws the row with, which slide.
   private func change(_ id: String, _ body: () -> Void) {
@@ -382,7 +379,6 @@ final class TranscriptController: UIViewController, UICollectionViewDelegate, UI
 }
 
 private final class TranscriptCollectionView: UICollectionView {
-  // oxlint-disable-next-line visor/comments
   // The list runs under the bars and the composer, whose room the content insets keep. A hosted row would also take
   // the safe area where its cell sits and draw its content that much lower, over the next row.
   override var safeAreaInsets: UIEdgeInsets { .zero }

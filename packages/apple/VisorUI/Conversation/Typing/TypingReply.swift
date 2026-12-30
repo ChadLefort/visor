@@ -11,7 +11,6 @@ final class ReplyTyping {
   @ObservationIgnored private var settled = Settled(length: 0, parts: [])
   @ObservationIgnored private var received = Received(length: 0, from: 0, blocks: [])
   private(set) var finished = false
-  // oxlint-disable-next-line visor/comments
   // SwiftUI reports a reply that starts off screen only once it comes on, so until then this is nil.
   var visible: Bool?
 
@@ -194,7 +193,6 @@ struct TypingReply: View {
           }
         }
       }
-      // oxlint-disable-next-line visor/comments
       // A threshold is a share of the view's own height, so a reply many screens tall never passes it;
       // the reply types at its end, so the end is what has to be on screen.
       .overlay(alignment: .bottom) {

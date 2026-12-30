@@ -114,7 +114,7 @@ struct IslandBody: View {
 
         HStack(spacing: 10) {
           if let claim = run.claim {
-            Button(intent: StopActivityRunIntent(claim)) {
+            Button(intent: ActivityRunIntent(claim, approves: false)) {
               ActivityButtonLabel(
                 title: "Stop", tint: SurfaceColors.onBlack.red, ground: SurfaceColors.onBlack.red.opacity(0.15),
                 height: 30)
@@ -135,7 +135,7 @@ private struct AskButtons: View {
   var body: some View {
     HStack(spacing: 10) {
       if run.status == .approval, let claim = run.claim, claim.stageId != nil {
-        Button(intent: ApproveActivityRunIntent(claim)) {
+        Button(intent: ActivityRunIntent(claim, approves: true)) {
           ActivityButtonLabel(title: "Approve", tint: colors.onAccent, ground: colors.accent, height: 32)
         }
         .buttonStyle(.plain)
@@ -208,7 +208,7 @@ private struct LockScreenRunRow: View {
       if run.status == .running {
         RunTime(run: run, color: tint)
       } else if run.status == .approval, let claim = run.claim, claim.stageId != nil {
-        Button(intent: ApproveActivityRunIntent(claim)) { Text("Approve") }
+        Button(intent: ActivityRunIntent(claim, approves: true)) { Text("Approve") }
           .font(.caption.weight(.semibold)).tint(tint)
       } else {
         Text(run.status.word).font(.caption.weight(.semibold)).foregroundStyle(tint)
@@ -280,7 +280,7 @@ struct ActivityLockScreen: View {
             Doing(detail: state.detail, dot: Palette.accent, text: Palette.muted)
             Spacer(minLength: 4)
             if let claim = run.claim {
-              Button(intent: StopActivityRunIntent(claim)) {
+              Button(intent: ActivityRunIntent(claim, approves: false)) {
                 Label("Stop", systemImage: "stop.fill")
               }
               .font(.caption.weight(.semibold)).tint(Palette.red)

@@ -29,7 +29,6 @@ struct ArtifactCard: View {
     let artifact = saved.summary(in: model.artifacts)
 
     Button {
-      // oxlint-disable-next-line visor/comments
       // A composer still focused under the sheet takes the viewer's first tap, so its More menu wouldn't open.
       app.dropFieldFocus()
       openArtifact?.open(saved.id, nil)
@@ -78,7 +77,6 @@ extension EnvironmentValues {
 }
 
 extension View {
-  // oxlint-disable-next-line visor/comments
   // Presented from a transcript row, the viewer was rebuilt, page and all, when a keyboard left or its More menu
   // opened, so the conversation presents it.
   func presentsArtifacts() -> some View { modifier(ArtifactPresenter()) }
@@ -379,7 +377,6 @@ private struct ArtifactPage: View {
   }
 }
 
-// oxlint-disable-next-line visor/comments
 // Loaded by address, not as a string, so the server's `sandbox` policy applies and the page runs on an opaque origin.
 final class ArtifactPageDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
   let url: URL

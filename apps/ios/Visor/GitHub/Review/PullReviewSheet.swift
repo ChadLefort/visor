@@ -2,7 +2,6 @@ import SwiftUI
 import VisorKit
 
 // oxlint-disable-next-line visor/comments -- GitHub refuses an author's own approval
-/// GitHub doesn't let authors approve or ask for changes on their own pull request.
 struct PullReviewSheet: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss

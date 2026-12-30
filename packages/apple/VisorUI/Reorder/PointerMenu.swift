@@ -1,7 +1,6 @@
 import SwiftUI
 
 // oxlint-disable-next-line visor/comments -- a pointer can't trigger SwiftUI swipe actions
-// A pointer can't reach a row's swipe actions.
 extension View {
   @ViewBuilder
   func pointerMenu<Items: View>(@ViewBuilder _ items: @escaping () -> Items) -> some View {

@@ -35,7 +35,6 @@ final class JiraIssuePage {
   }
 
   // oxlint-disable-next-line visor/comments -- Jira's API has no comment threads
-  // Jira's API has no threads.
   func reply(to item: JiraComment) {
     let quote = item.body.trimmingCharacters(in: .whitespacesAndNewlines).split(
       separator: "\n", omittingEmptySubsequences: false

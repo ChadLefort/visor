@@ -9,7 +9,6 @@ public enum MessageRole: String, OpenEnum, Sendable, CaseIterable {
 public struct ImageAttachment: Codable, Sendable, Hashable {
   public let mimeType: String
   public let data: String?
-  // oxlint-disable-next-line visor/comments
   /// A same-origin path the server serves the picture's bytes at, for a picture it sent by reference.
   public let url: String?
   // oxlint-disable-next-line visor/comments -- read from the picture's own header

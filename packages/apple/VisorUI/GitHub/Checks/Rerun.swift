@@ -2,7 +2,6 @@ import SwiftUI
 import VisorKit
 
 // oxlint-disable-next-line visor/comments -- GitHub bills re-runs against Actions minutes
-/// It asks first, since a re-run spends the repository's Actions minutes.
 enum Rerun: Hashable {
   case failed, all
   case job(GithubJob)

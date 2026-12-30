@@ -1,7 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// Re-runs ask first since they spend the repository's Actions minutes.
 struct RunView: View {
   @Environment(AppModel.self) private var app
   @Environment(\.openURL) private var openURL

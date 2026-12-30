@@ -5,7 +5,6 @@ import VisorKit
 
 @testable import Visor
 
-// oxlint-disable-next-line visor/comments
 // Joins the serialized snapshot suite because it changes the app's theme.
 extension Snapshots {
   private static func edited(_ text: String) -> VisorTheme {

@@ -11,7 +11,6 @@ private struct HoldToTalk: ViewModifier {
   @Binding var touching: Bool
   let tapped: () -> Void
   // oxlint-disable-next-line visor/comments -- SwiftUI skips onEnded for a cancelled touch and resets GestureState
-  // Down while a finger is, and reset when the system cancels the touch, which skips `onEnded`.
   @GestureState private var pressed = false
   @State private var waiting: Task<Void, Never>?
 

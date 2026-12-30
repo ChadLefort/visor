@@ -241,7 +241,6 @@ public struct GithubPullDetail: Decodable, Sendable, Hashable {
   public let viewer: String
   public let body: String
   // oxlint-disable-next-line visor/comments -- GitHub asks for triage access to change labels
-  /// Changing labels takes triage access to the repository.
   public let labelable: Bool?
   public let checks: [GithubCheck]
   public let comments: [GithubComment]
@@ -318,7 +317,6 @@ public struct GithubJobLog: Decodable, Sendable, Hashable {
   }
 
   // oxlint-disable-next-line visor/comments -- GitHub Actions endgroup lines carry no text
-  /// The runner's group ends carry nothing.
   static func lines(_ lines: [String]) -> [Line] {
     lines.compactMap { line in
       let stamp = line.firstMatch(of: #/^\x{FEFF}?\d{4}-\d\d-\d\dT(\d\d:\d\d:\d\d)[\d:.]*Z ?/#)

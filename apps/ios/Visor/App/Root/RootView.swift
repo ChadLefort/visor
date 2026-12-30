@@ -6,8 +6,6 @@ struct RootView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
-    @Bindable var app = app
-
     Group {
       if app.signedOut {
         SignInView()
@@ -60,8 +58,6 @@ struct AppStack: View {
   @GestureState(resetTransaction: Transaction(animation: .snappy)) private var drag: CGFloat = 0
 
   var body: some View {
-    @Bindable var app = app
-
     GeometryReader { geometry in
       let width = min(geometry.size.width * 0.82, 330)
       let shown = max(0, min(width, (app.sidebarOpen ? width : 0) + drag))
@@ -76,8 +72,6 @@ struct AppStack: View {
             .padding(.bottom, Self.windowInsets.bottom)
             .frame(width: width)
             .offset(x: (shown - width) * 0.25)
-            .allowsHitTesting(shown > 0)
-            .accessibilityHidden(shown == 0)
         }
 
         // The tabs' shadow, drawn by a plain shape behind them: a shadow on the tabs themselves would
@@ -257,7 +251,7 @@ struct Sidebar: View {
       }
 
       Button {
-        go([.settings])
+        app.show([.settings])
       } label: {
         HStack(spacing: 12) {
           AccountAvatar(owner: app.owner, size: 34)
@@ -294,7 +288,7 @@ struct Sidebar: View {
 
   private func count(_ number: Int, _ label: String, symbol: String, tint: Color, opens route: Route) -> some View {
     Button {
-      go([route])
+      app.show([route])
     } label: {
       let icon = Text(Image(systemName: symbol)).foregroundStyle(tint)
       let count = Text(" \(number)").foregroundStyle(tint).fontWeight(.semibold)
@@ -320,7 +314,7 @@ struct Sidebar: View {
 
   private func conversation(_ item: Ticket) -> some View {
     Button {
-      go([.conversation(item.key)])
+      app.show([.conversation(item.key)])
     } label: {
       ConversationRow(item: item)
     }
@@ -358,7 +352,7 @@ struct Sidebar: View {
     let open = app.path.first.flatMap(Place.init(root:)) == item
 
     return Button {
-      go(item.path)
+      app.show(item.path)
     } label: {
       HStack(spacing: 12) {
         RowIcon(symbol: item.symbol, mark: item.mark)
@@ -373,10 +367,6 @@ struct Sidebar: View {
     .listRowBackground(open ? Palette.panel : Color.clear)
     .accessibilityAddTraits(open ? .isSelected : [])
     .accessibilityIdentifier("place-\(item.rawValue)")
-  }
-
-  private func go(_ path: [Route]) {
-    app.show(path)
   }
 }
 

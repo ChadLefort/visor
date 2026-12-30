@@ -274,7 +274,6 @@ extension Message {
     return SuggestedReplies(id: asked.id, question: question?.isEmpty == false ? question : nil, replies: replies)
   }
 
-  // oxlint-disable-next-line visor/comments
   /// The stream sends a call's result as its own message without the arguments, so a result is read
   /// with its call.
   private static func lastCall(

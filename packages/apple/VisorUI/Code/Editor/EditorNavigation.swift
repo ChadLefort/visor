@@ -4,7 +4,6 @@ import WebKit
 
 extension WKSecurityOrigin {
   // oxlint-disable-next-line visor/comments -- WebKit reports a default port as 0
-  /// WebKit gives a scheme's default port as 0.
   func matches(_ origin: URL) -> Bool {
     let scheme = origin.scheme?.lowercased() ?? ""
     let port = { (port: Int?) in port ?? (scheme == "https" ? 443 : 80) }

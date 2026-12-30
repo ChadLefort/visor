@@ -26,7 +26,6 @@ struct DictationReveal: View {
             .onGeometryChange(for: Bool.self) {
               $0.size.height > limit + 0.5
             } action: { overflows in
-              // oxlint-disable-next-line visor/comments
               // Past its last line the field scrolls to the end, which the words drawn here can't follow.
               if overflows { done() }
             }

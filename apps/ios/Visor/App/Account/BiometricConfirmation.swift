@@ -2,17 +2,12 @@ import Foundation
 import LocalAuthentication
 
 enum BiometricConfirmation {
-  struct Cancelled: LocalizedError {
-    var errorDescription: String? { "Approval wasn't confirmed." }
-  }
+  nonisolated struct Failure: LocalizedError {
+    let errorDescription: String?
 
-  struct Unavailable: LocalizedError {
-    var errorDescription: String? { "Set a passcode or Face ID on this iPhone to approve from widgets." }
-  }
-
-  struct Failed: LocalizedError {
-    let reason: String
-    var errorDescription: String? { reason }
+    static let cancelled = Failure(errorDescription: "Approval wasn't confirmed.")
+    static let unavailable = Failure(
+      errorDescription: "Set a passcode or Face ID on this iPhone to approve from widgets.")
   }
 
   nonisolated static func confirm(reason: String) async throws {
@@ -25,7 +20,7 @@ enum BiometricConfirmation {
         if error?.code == LAError.passcodeNotSet.rawValue { return }
       #endif
 
-      throw Unavailable()
+      throw Failure.unavailable
     }
 
     let verified: Bool
@@ -35,16 +30,16 @@ enum BiometricConfirmation {
     } catch let laError as LAError {
       switch laError.code {
       case .userCancel, .appCancel, .systemCancel, .userFallback:
-        throw Cancelled()
+        throw Failure.cancelled
       case .biometryNotAvailable, .biometryNotEnrolled, .passcodeNotSet:
-        throw Unavailable()
+        throw Failure.unavailable
       default:
-        throw Failed(reason: laError.localizedDescription)
+        throw Failure(errorDescription: laError.localizedDescription)
       }
     } catch {
-      throw Failed(reason: error.localizedDescription)
+      throw Failure(errorDescription: error.localizedDescription)
     }
 
-    guard verified else { throw Cancelled() }
+    guard verified else { throw Failure.cancelled }
   }
 }

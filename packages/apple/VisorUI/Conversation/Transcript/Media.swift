@@ -152,7 +152,6 @@ final class MediaStore {
     return image
   }
 
-  // oxlint-disable-next-line visor/comments
   // UIImage(data:) decodes in the frame that first draws it, on the main thread, which stalls a scrolling transcript
   // for a full screenshot, so a picture is decoded here first.
   @concurrent private static func decoded(
@@ -177,7 +176,6 @@ final class MediaStore {
       var height = properties[kCGImagePropertyPixelHeight] as? CGFloat, width > 0, height > 0
     else { return nil }
 
-    // oxlint-disable-next-line visor/comments
     // EXIF orientations 5 to 8 turn the picture a quarter, so it shows its stored height across.
     if let orientation = properties[kCGImagePropertyOrientation] as? Int, (5...8).contains(orientation) {
       swap(&width, &height)

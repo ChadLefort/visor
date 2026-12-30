@@ -200,7 +200,6 @@ public struct ConversationFeed: Sendable {
   }
 }
 
-// oxlint-disable-next-line visor/comments
 // The server's value sits under a snapshot's `value` and a patch's `append.items`, so a summary
 // leaves those out to say where in the value it went wrong.
 private struct Nested: Error {

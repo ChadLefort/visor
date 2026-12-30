@@ -113,22 +113,24 @@ struct ApproveIntent: LiveActivityIntent {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- AppIntents reads parameters from each concrete intent
-/// A Live Activity button's claim on a run. Each intent declares its own parameters, which is where
-/// AppIntents reads them.
-nonisolated protocol RunClaimIntent: LiveActivityIntent {
-  var key: String { get set }
-  var stageId: String? { get set }
-  var stage: String { get set }
-  var runTitle: String { get set }
-  var instanceURL: String? { get set }
-  var instanceName: String? { get set }
-  var mac: String { get set }
-}
+struct ActivityRunIntent: LiveActivityIntent {
+  static let title: LocalizedStringResource = "Stop or Approve"
+  static let isDiscoverable = false
+  static let authenticationPolicy = IntentAuthenticationPolicy.requiresAuthentication
 
-nonisolated extension RunClaimIntent {
-  init(_ run: RunClaim) {
-    self.init()
+  @Parameter(title: "Approves") var approves: Bool
+  @Parameter(title: "Conversation") var key: String
+  @Parameter(title: "Stage") var stageId: String?
+  @Parameter(title: "Stage name") var stage: String
+  @Parameter(title: "Title") var runTitle: String
+  @Parameter(title: "Instance") var instanceURL: String?
+  @Parameter(title: "Instance name") var instanceName: String?
+  @Parameter(title: "Signature") var mac: String
+
+  init() {}
+
+  init(_ run: RunClaim, approves: Bool) {
+    self.approves = approves
     key = run.key
     stageId = run.stageId
     stage = run.stage
@@ -138,54 +140,17 @@ nonisolated extension RunClaimIntent {
     mac = run.mac
   }
 
-  var claim: RunClaim {
-    RunClaim(
+  @MainActor
+  func perform() async throws -> some IntentResult {
+    let claim = RunClaim(
       key: key, stageId: stageId, stage: stage, title: runTitle,
       instance: instanceURL.map { RunsActivity.Run.Instance(url: $0, name: instanceName ?? "") }, mac: mac)
-  }
-}
 
-struct StopActivityRunIntent: RunClaimIntent {
-  static let title: LocalizedStringResource = "Stop"
-  static let isDiscoverable = false
-  static let authenticationPolicy = IntentAuthenticationPolicy.requiresAuthentication
-
-  @Parameter(title: "Conversation") var key: String
-  @Parameter(title: "Stage") var stageId: String?
-  @Parameter(title: "Stage name") var stage: String
-  @Parameter(title: "Title") var runTitle: String
-  @Parameter(title: "Instance") var instanceURL: String?
-  @Parameter(title: "Instance name") var instanceName: String?
-  @Parameter(title: "Signature") var mac: String
-
-  init() {}
-
-  @MainActor
-  func perform() async throws -> some IntentResult {
-    try await VisorIntents.handler?.stop(claim)
-
-    return .result()
-  }
-}
-
-struct ApproveActivityRunIntent: RunClaimIntent {
-  static let title: LocalizedStringResource = "Approve"
-  static let isDiscoverable = false
-  static let authenticationPolicy = IntentAuthenticationPolicy.requiresAuthentication
-
-  @Parameter(title: "Conversation") var key: String
-  @Parameter(title: "Stage") var stageId: String?
-  @Parameter(title: "Stage name") var stage: String
-  @Parameter(title: "Title") var runTitle: String
-  @Parameter(title: "Instance") var instanceURL: String?
-  @Parameter(title: "Instance name") var instanceName: String?
-  @Parameter(title: "Signature") var mac: String
-
-  init() {}
-
-  @MainActor
-  func perform() async throws -> some IntentResult {
-    try await VisorIntents.handler?.approve(claim)
+    if approves {
+      try await VisorIntents.handler?.approve(claim)
+    } else {
+      try await VisorIntents.handler?.stop(claim)
+    }
 
     return .result()
   }

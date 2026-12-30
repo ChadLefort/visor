@@ -167,7 +167,6 @@ extension SiteWebView {
       browser.trust = verdict.note
 
       // oxlint-disable-next-line visor/comments -- WebKit may not report a certificate iOS rejects
-      // WebKit may never report a certificate iOS turns down, and the page would just stay blank.
       if verdict.rejected {
         current = nil
         waiting?.cancel()

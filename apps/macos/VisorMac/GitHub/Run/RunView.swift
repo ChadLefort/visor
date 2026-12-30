@@ -2,7 +2,6 @@ import SwiftUI
 import VisorKit
 
 // oxlint-disable-next-line visor/comments -- GitHub Actions re-runs bill the repository's minutes
-/// Re-runs ask first, since they spend the repository's Actions minutes.
 struct RunView: View {
   @Environment(AppModel.self) private var app
   @Environment(\.windowVisibility) private var window

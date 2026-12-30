@@ -1,7 +1,6 @@
 import SwiftUI
 import UIKit
 
-// oxlint-disable-next-line visor/comments
 /// SwiftUI's selectable Text takes no edit menu items, so a reply's prose is a UITextView to offer Comment.
 struct SelectableLine: UIViewRepresentable {
   let spec: SelectableSpec
@@ -40,7 +39,6 @@ struct SelectableLine: UIViewRepresentable {
     coordinator.show(spec, in: view)
   }
 
-  // oxlint-disable-next-line visor/comments
   // SwiftUI can ask for a size before it updates the view with a new spec, so the spec is shown first.
   // A stack also asks at zero and unbounded widths on every layout pass; zero would set the text one
   // letter a line, so it takes the unbounded answer's height.
@@ -65,7 +63,6 @@ struct SelectableLine: UIViewRepresentable {
     private var fits: [CGFloat: CGSize] = [:]
     private let storage = NSTextStorage()
 
-    // oxlint-disable-next-line visor/comments
     // TextKit 1 lays the whole text out when asked its size, where TextKit 2 estimates the height of
     // what it hasn't laid out yet, and its layout manager is what draws a quote's bar.
     func makeView() -> ProseTextView {
@@ -132,7 +129,6 @@ struct SelectableLine: UIViewRepresentable {
       return UIAction { _ in openURL(url) }
     }
 
-    // oxlint-disable-next-line visor/comments
     // VoiceOver reaches neither the edit menu nor a link inside a block, so each block offers them.
     private func actions(_ words: String, _ links: [ProseLink]) -> [UIAccessibilityCustomAction] {
       var actions = links.map { link in
