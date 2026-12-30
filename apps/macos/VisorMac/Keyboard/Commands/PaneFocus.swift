@@ -36,6 +36,12 @@ enum PaneFocus {
     return responder.isDescendant(of: inspector.viewController.view)
   }
 
+  static func hasInspector(_ pane: PaneID, in window: NSWindow) -> Bool {
+    let drawer = VimFocus.shared.anchorView(for: .inspector, in: window)
+
+    return (drawer?.windowPart as? PaneContainerView)?.pane == pane
+  }
+
   static func focusPaneBody(_ pane: PaneID, in given: NSWindow? = nil) {
     guard let window = Self.window(given), let room = room(of: .pane(pane), in: window) else { return }
 

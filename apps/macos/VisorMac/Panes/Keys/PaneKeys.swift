@@ -228,6 +228,8 @@ enum PaneKeys {
       if let move = PaneFocus.inspectorMove(side, in: window) { return run(true, move) }
 
       if store.neighbor(side) == nil { return run {} }
+    } else if side == .right, PaneFocus.hasInspector(store.shown.focused, in: window) {
+      return run { PaneFocus.focus(.inspector, in: window) }
     }
 
     if Keyboard.shared.preferences.vim, let move = BrowserFocus.move(side, in: window) { return run(true, move) }
