@@ -37,18 +37,14 @@ const ok = { ok: true } as const;
 
 export const createInstructionsRoutes = (instructions: Instructions) =>
   new Hono<ApiEnv>()
-    .get('/instructions', async (c) => c.json(await instructions.readAll()))
+    .get('/instructions', async (c) => c.json(await instructions.read()))
     .post(
       '/instructions',
       jsonBody(InstructionsChangeSchema, {
         message: `Provide the instructions as text, up to ${INSTRUCTIONS_LIMIT.toLocaleString('en-US')} characters.`,
         limit: BODY_LIMIT,
       }),
-      async (c) => {
-        const { name, text } = c.req.valid('json');
-
-        return c.json(await instructions.save(name, text));
-      },
+      async (c) => c.json(await instructions.save(c.req.valid('json').text)),
     );
 
 export type InstructionsApp = ReturnType<typeof createInstructionsRoutes>;
@@ -56,7 +52,7 @@ export type InstructionsApp = ReturnType<typeof createInstructionsRoutes>;
 const ProjectQuery = z.object({ project: z.string().min(1).max(4096) });
 
 const readProjectFile = async (project: string) => {
-  const file = await createInstructions(project).read('AGENTS.md');
+  const file = await createInstructions(project).read();
   const [, loaded] = PROJECT_INSTRUCTION_NAMES;
 
   return file.state === 'missing' && (await Bun.file(join(project, loaded)).exists())
@@ -81,7 +77,7 @@ export const createProjectInstructionsRoutes = (projects: () => Promise<string[]
       async (c) => {
         const { project, text } = c.req.valid('json');
 
-        return c.json(await (await of(project)).save('AGENTS.md', text));
+        return c.json(await (await of(project)).save(text));
       },
     );
 };

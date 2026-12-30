@@ -100,12 +100,10 @@ const useSaveInstructions = (
           ? projectInstructionsApi['project-instructions'].$post({
               json: { project: project.path, text },
             })
-          : instructionsApi.instructions.$post({ json: { name: file.name, text } }),
+          : instructionsApi.instructions.$post({ json: { text } }),
       ),
     onSuccess: (next) => {
-      client.setQueryData(instructionsOptions(project?.path).queryKey, (files) =>
-        files?.map((it) => (it.name === next.name ? next : it)),
-      );
+      client.setQueryData(instructionsOptions(project?.path).queryKey, next);
       onSaved();
     },
     onError: (error) => toast.error(`Couldn't save ${file.name}`, { error }),
@@ -127,7 +125,7 @@ type FileEditorProps = {
 
 export const FileEditor: FC<FileEditorProps> = ({ file, project, draft, onDraft }) => {
   const title = useId();
-  const about = aboutInstructions(file.name, Boolean(project));
+  const about = aboutInstructions(Boolean(project));
   const problem = problemOf(file);
   const text = draft ?? file.text;
   const [preview] = useState(() => draft === undefined && Boolean(file.text.trim()));
@@ -142,7 +140,7 @@ export const FileEditor: FC<FileEditorProps> = ({ file, project, draft, onDraft 
       <Location
         path={file.path}
         target={file.target}
-        remember={locationHeights(file.name, project?.path)}
+        remember={locationHeights(Boolean(project))}
         after={file.state === 'missing' && 'No file yet; saving creates it.'}
       >
         {about.description}

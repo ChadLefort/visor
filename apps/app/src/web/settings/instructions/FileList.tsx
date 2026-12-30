@@ -39,10 +39,6 @@ const FileLink: FC<FileLinkProps> = ({ project, file, current, children }) => (
   </li>
 );
 
-const INSTRUCTIONS_NOTES: Record<InstructionsFile['name'], string> = {
-  'AGENTS.md': 'Goes first',
-};
-
 type DefinitionRowData = {
   id: string;
   file: DefinitionFile;
@@ -185,7 +181,7 @@ const DefinitionGroup: FC<DefinitionGroupProps> = ({
 
 type FileListProps = {
   project?: Project;
-  instructions: InstructionsFile[];
+  instructions: InstructionsFile;
   subagents: SubagentFile[];
   councils: CouncilFiles;
   current: string;
@@ -207,25 +203,22 @@ export const FileList: FC<FileListProps> = ({
   <nav className="instructions-list" aria-label="Files">
     <h3>Instructions</h3>
     <ul {...{ [VIM.list]: true }}>
-      {instructions.map((file) => (
-        <FileLink
-          key={file.name}
-          project={project?.path}
-          file={file.name}
-          current={current === file.name}
-        >
-          <span className="instructions-row-name">
-            <FileText size={16} aria-hidden="true" />
-            {file.name}
-          </span>
-          <span className="instructions-row-note">
-            {project ? "At the project's root" : INSTRUCTIONS_NOTES[file.name]}
-          </span>
-          {unsaved.has(draftKey(project?.path, file.name)) && (
-            <span className="badge">Unsaved</span>
-          )}
-        </FileLink>
-      ))}
+      <FileLink
+        project={project?.path}
+        file={instructions.name}
+        current={current === instructions.name}
+      >
+        <span className="instructions-row-name">
+          <FileText size={16} aria-hidden="true" />
+          {instructions.name}
+        </span>
+        <span className="instructions-row-note">
+          {project ? "At the project's root" : 'Goes first'}
+        </span>
+        {unsaved.has(draftKey(project?.path, instructions.name)) && (
+          <span className="badge">Unsaved</span>
+        )}
+      </FileLink>
     </ul>
     <DefinitionGroup
       project={project}

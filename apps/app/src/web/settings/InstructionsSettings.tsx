@@ -109,7 +109,7 @@ const useScope = () => {
 
 type FilesProps = {
   project?: Project;
-  instructions: InstructionsFile[];
+  instructions: InstructionsFile;
   subagents: SubagentFiles;
   councils: CouncilFiles;
   drafts: Readonly<Record<string, string>>;
@@ -120,7 +120,6 @@ type FilesProps = {
 type Opened = {
   subagent?: SubagentFile;
   council?: CouncilFile;
-  file?: InstructionsFile;
   id: string;
 };
 
@@ -137,13 +136,12 @@ const useOpened = (
   const own = <F extends { scope: string }>(file: F) => file.scope === scope;
   const subagent = subagents.files.find((it) => own(it) && subagentFileId(it) === fileId);
   const council = councils.files.find((it) => own(it) && councilFileId(it) === fileId);
-  const file = instructions.find((it) => it.name === fileId) ?? instructions[0];
 
   if (subagent) return { subagent, id: subagentFileId(subagent) };
 
   if (council) return { council, id: councilFileId(council) };
 
-  return { file, id: file?.name ?? '' };
+  return { id: instructions.name };
 };
 
 const visorDirectory = (directories: SubagentFiles['folders'], project: Project | undefined) =>
@@ -232,8 +230,8 @@ const Files: FC<FilesProps> = ({
           onMoved={(next) => open(next && councilFileId(next))}
         />
       )}
-      {!opened.subagent && !opened.council && opened.file && (
-        <FileEditor key={key} {...edits} file={opened.file} />
+      {!opened.subagent && !opened.council && (
+        <FileEditor key={key} {...edits} file={instructions} />
       )}
       {adding && (
         <NewFile
@@ -268,15 +266,10 @@ export const InstructionsSettings: FC<SectionProps> = ({
     instructions.data &&
       subagents.data &&
       councils.data && {
-        [LIST_COUNTS.files]: instructions.data.length,
+        [LIST_COUNTS.missing]: Number(instructions.data.state === 'missing'),
+        [LIST_COUNTS.empty]: Number(!instructions.data.text.trim()),
         [LIST_COUNTS.subagents]: subagents.data.files.length,
         [LIST_COUNTS.councils]: councils.data.files.length,
-        ...Object.fromEntries(
-          instructions.data.flatMap((file) => [
-            [`instructions:${file.name}:missing`, Number(file.state === 'missing')],
-            [`instructions:${file.name}:empty`, Number(!file.text.trim())],
-          ]),
-        ),
       },
   );
 

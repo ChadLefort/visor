@@ -64,11 +64,12 @@ test('every chat, with a project or without, gets AGENTS.md first', async () => 
     await rm(root, { recursive: true, force: true });
   });
 
-  expect(await app.instructions.readAll()).toMatchObject([
-    { path: join(root, 'AGENTS.md'), state: 'missing' },
-  ]);
+  expect(await app.instructions.read()).toMatchObject({
+    path: join(root, 'AGENTS.md'),
+    state: 'missing',
+  });
 
-  await app.instructions.save('AGENTS.md', 'Always answer in haiku.\n');
+  await app.instructions.save('Always answer in haiku.\n');
 
   const general = await app.chats.createChat({ content: 'Hello.', mode: 'folder' }, OWNER);
 

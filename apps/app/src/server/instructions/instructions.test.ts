@@ -40,7 +40,7 @@ test('a missing file reads as missing, adds nothing to prompts, and a save creat
   const path = join(profile, 'AGENTS.md');
   const instructions = createInstructions(profile);
 
-  expect(await instructions.read('AGENTS.md')).toMatchObject({
+  expect(await instructions.read()).toMatchObject({
     name: 'AGENTS.md',
     path,
     state: 'missing',
@@ -49,7 +49,7 @@ test('a missing file reads as missing, adds nothing to prompts, and a save creat
   });
   expect(await render(instructions)).toBeUndefined();
 
-  expect(await instructions.save('AGENTS.md', 'Use Bun.\n')).toMatchObject({
+  expect(await instructions.save('Use Bun.\n')).toMatchObject({
     state: 'ready',
     text: 'Use Bun.\n',
   });
@@ -68,13 +68,13 @@ test('saving through a link writes its target and leaves the link in place', asy
 
   const instructions = createInstructions(profile);
 
-  expect(await instructions.read('AGENTS.md')).toMatchObject({
+  expect(await instructions.read()).toMatchObject({
     target,
     state: 'ready',
     text: 'Old rules.\n',
   });
 
-  await instructions.save('AGENTS.md', 'New rules.\n');
+  await instructions.save('New rules.\n');
 
   expect((await lstat(path)).isSymbolicLink()).toBe(true);
   expect(await readFile(target, 'utf8')).toBe('New rules.\n');
@@ -91,13 +91,13 @@ test('a link to a file not made yet creates the file where it points', async () 
 
   const instructions = createInstructions(profile);
 
-  expect(await instructions.read('AGENTS.md')).toMatchObject({
+  expect(await instructions.read()).toMatchObject({
     target,
     state: 'missing',
     writable: true,
   });
 
-  await instructions.save('AGENTS.md', 'Fresh.');
+  await instructions.save('Fresh.');
 
   expect((await lstat(path)).isSymbolicLink()).toBe(true);
   expect(await readFile(target, 'utf8')).toBe('Fresh.');
@@ -112,8 +112,8 @@ test('a file Visor cannot write reads as such, and saving it fails plainly', asy
 
   const instructions = createInstructions(profile);
 
-  expect(await instructions.read('AGENTS.md')).toMatchObject({ state: 'ready', writable: false });
-  await expect(instructions.save('AGENTS.md', 'Changed.')).rejects.toThrow(
+  expect(await instructions.read()).toMatchObject({ state: 'ready', writable: false });
+  await expect(instructions.save('Changed.')).rejects.toThrow(
     `Couldn't save ${path}: Visor doesn't have permission to write it.`,
   );
   expect(await readFile(path, 'utf8')).toBe('Locked.\n');
@@ -127,23 +127,12 @@ test('a directory where the file should be reads as unreadable and adds nothing'
 
   const instructions = createInstructions(profile);
 
-  expect(await instructions.read('AGENTS.md')).toMatchObject({ state: 'unreadable', text: '' });
+  expect(await instructions.read()).toMatchObject({ state: 'unreadable', text: '' });
   expect(await render(instructions)).toBeUndefined();
 });
 
-test('a change names the file and is text within the limit', () => {
-  expect(InstructionsChangeSchema.parse({ name: 'AGENTS.md', text: '' })).toEqual({
-    name: 'AGENTS.md',
-    text: '',
-  });
-  expect(InstructionsChangeSchema.safeParse({ name: 'APPEND_SYSTEM.md', text: 'x' }).success).toBe(
-    false,
-  );
-  expect(
-    InstructionsChangeSchema.safeParse({ name: 'AGENTS.md', text: 'x'.repeat(60_001) }).success,
-  ).toBe(false);
-  expect(InstructionsChangeSchema.safeParse({ name: 'SYSTEM.md', text: 'x' }).success).toBe(false);
-  expect(
-    InstructionsChangeSchema.safeParse({ name: 'AGENTS.md', text: 'x', extra: true }).success,
-  ).toBe(false);
+test('a change is only text, within the limit', () => {
+  expect(InstructionsChangeSchema.parse({ text: '' })).toEqual({ text: '' });
+  expect(InstructionsChangeSchema.safeParse({ text: 'x'.repeat(60_001) }).success).toBe(false);
+  expect(InstructionsChangeSchema.safeParse({ text: 'x', extra: true }).success).toBe(false);
 });

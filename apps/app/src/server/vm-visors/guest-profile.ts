@@ -50,15 +50,14 @@ export const giveSettings = async (
   await answerOf(await request('/api/settings', sent('PUT', { revision, settings: next })));
 };
 
-const InstructionsSchema = z.array(z.object({ name: z.string(), text: z.string() }));
+const InstructionsSchema = z.object({ text: z.string() });
 
 export const giveInstructions = async (request: Request, profile: string) => {
-  const name = 'AGENTS.md';
-  const text = await createInstructions(profile).text(name);
+  const text = await createInstructions(profile).text();
 
   const held = z.parse(InstructionsSchema, await answerOf(await request('/api/instructions')));
 
-  if (held.find((file) => file.name === name)?.text.trim() === text) return;
+  if (held.text.trim() === text) return;
 
-  await answerOf(await request('/api/instructions', sent('POST', { name, text })));
+  await answerOf(await request('/api/instructions', sent('POST', { text })));
 };

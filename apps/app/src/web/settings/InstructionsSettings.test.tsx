@@ -50,7 +50,7 @@ const AGENTS: InstructionsFile = {
 const render = (
   at: string,
   files: {
-    instructions: InstructionsFile[];
+    instructions: InstructionsFile;
     project?: InstructionsFile;
     subagents?: SubagentFile[];
     councils?: Partial<CouncilFiles>;
@@ -110,15 +110,7 @@ const button = (name: string) =>
 
 it('a file Visor cannot write says so, and its edits cannot be saved', async () => {
   const { element } = await render('/settings/instructions', {
-    instructions: [
-      {
-        name: 'AGENTS.md',
-        path: '/profile/AGENTS.md',
-        state: 'missing',
-        writable: false,
-        text: '',
-      },
-    ],
+    instructions: { ...AGENTS, state: 'missing', writable: false, text: '' },
   });
 
   await waitFor(() => element('.notice-error'));
@@ -137,7 +129,7 @@ it("a project lists its own definitions over every project's, and opens one with
   const { element } = await render(
     `/settings/instructions?project=${encodeURIComponent(PROJECT)}&file=pi/Reviewer`,
     {
-      instructions: [],
+      instructions: AGENTS,
       project: {
         name: 'AGENTS.md',
         path: `${PROJECT}/AGENTS.md`,
@@ -194,7 +186,7 @@ it("a project lists its own definitions over every project's, and opens one with
 
 it('lists councils after subagents, and opens one on its preview with what it runs above', async () => {
   const { element } = await render('/settings/instructions?file=council/pi/co/co-review', {
-    instructions: [AGENTS],
+    instructions: AGENTS,
     councils: {
       files: [
         council({ name: 'co-review', replaced: true }),
@@ -240,7 +232,7 @@ it('lists councils after subagents, and opens one on its preview with what it ru
 
 it('a council with a mistake shows it and keeps Save off', async () => {
   const { element } = await render('/settings/instructions?file=council/pi/co/broken', {
-    instructions: [AGENTS],
+    instructions: AGENTS,
     councils: {
       files: [
         council({
@@ -265,7 +257,7 @@ it('a council with a mistake shows it and keeps Save off', async () => {
 
 it('New under Councils names one, which Visor writes to its directory and opens', async () => {
   const posted: { path: string; body: unknown }[] = [];
-  const view = await render('/settings/instructions', { instructions: [AGENTS] }, posted);
+  const view = await render('/settings/instructions', { instructions: AGENTS }, posted);
   const head = await waitFor(() => view.byText('nav .instructions-list-head', 'Councils'));
 
   await view.user.click(head.querySelector('button') ?? head);

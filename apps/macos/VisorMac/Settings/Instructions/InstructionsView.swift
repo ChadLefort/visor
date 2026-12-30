@@ -6,7 +6,7 @@ struct InstructionsView: View {
   @Environment(SettingsModel.self) private var kept
   @Environment(\.pageColumnSpec) private var column
   @State private var project: String?
-  @State private var instructions = Resource<[InstructionsFile]>()
+  @State private var instructions = Resource<InstructionsFile>()
   @State private var subagents = Resource<DefinitionFiles>()
   @State private var councils = Resource<DefinitionFiles>()
   @State private var picked: InstructionsPick? = .instructions
@@ -75,7 +75,7 @@ struct InstructionsView: View {
             name: "AGENTS.md",
             detail: project == nil ? "Goes first" : "At the project's root"
           )
-          .instructionsRow(chosen: picked == .instructions, unsaved: unsaved(instructions.value?.first?.path))
+          .instructionsRow(chosen: picked == .instructions, unsaved: unsaved(instructions.value?.path))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(picked == .instructions ? .isSelected : [])
@@ -232,7 +232,7 @@ struct InstructionsView: View {
   private var editor: some View {
     switch picked {
     case .instructions:
-      if let file = instructions.value?.first {
+      if let file = instructions.value {
         InstructionsFileEditor(
           title: "AGENTS.md", path: file.path, target: file.target, about: about(file), placeholder: placeholder,
           text: file.text, writable: file.writable,
@@ -241,7 +241,7 @@ struct InstructionsView: View {
         ) { text in
           let saved = try await app.client?.saveInstructions(text, project: project)
 
-          if let saved { instructions.set([saved]) }
+          if let saved { instructions.set(saved) }
         }
         .id(file.path)
       } else {

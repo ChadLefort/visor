@@ -31,16 +31,14 @@ export const definitionCheckKey = (noun: string, name: string, text: string | un
 export const instructionsOptions = (project?: string) =>
   queryOptions({
     queryKey: [...INSTRUCTIONS_KEY, 'files', project ?? null],
-    queryFn: async ({ signal }): Promise<InstructionsFile[]> =>
+    queryFn: ({ signal }): Promise<InstructionsFile> =>
       project
-        ? [
-            await call(
-              projectInstructionsApi['project-instructions'].$get(
-                { query: { project } },
-                { init: { signal } },
-              ),
+        ? call(
+            projectInstructionsApi['project-instructions'].$get(
+              { query: { project } },
+              { init: { signal } },
             ),
-          ]
+          )
         : call(instructionsApi.instructions.$get(undefined, { init: { signal } })),
   });
 
@@ -88,13 +86,14 @@ export const councilFileId = (file: Pick<CouncilFile, 'folder' | 'file'>) =>
   `council/${file.folder}/${file.file}`;
 
 export const LIST_COUNTS = {
-  files: 'instructions:files',
+  missing: 'instructions:missing',
+  empty: 'instructions:empty',
   subagents: 'instructions:subagents',
   councils: 'instructions:councils',
 } as const;
 
-export const locationHeights = (name: string, project: string | undefined) =>
-  `settings:instructions:${project ? 'project' : name}`;
+export const locationHeights = (inProject: boolean) =>
+  `settings:instructions:${inProject ? 'project' : 'global'}`;
 
 export const EDITOR_PLACE = 'instructions';
 

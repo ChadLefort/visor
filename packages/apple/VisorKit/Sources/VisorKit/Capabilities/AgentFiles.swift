@@ -67,14 +67,14 @@ public enum DefinitionKind: String, Sendable, Hashable, CaseIterable {
 }
 
 extension VisorClient {
-  public func instructions(project: String?) async throws -> [InstructionsFile] {
+  public func instructions(project: String?) async throws -> InstructionsFile {
     guard let project else { return try await get("/api/instructions") }
 
-    return [try await get(Self.path("/api/project-instructions", ["project": project]))]
+    return try await get(Self.path("/api/project-instructions", ["project": project]))
   }
 
   public func saveInstructions(_ text: String, project: String?) async throws -> InstructionsFile {
-    guard let project else { return try await post("/api/instructions", ["name": "AGENTS.md", "text": text]) }
+    guard let project else { return try await post("/api/instructions", ["text": text]) }
 
     return try await post("/api/project-instructions", ["project": project, "text": text])
   }

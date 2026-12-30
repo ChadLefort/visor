@@ -1,6 +1,5 @@
 import { useSearch } from '@tanstack/react-router';
-import { INSTRUCTIONS_NAMES } from '@visor/shared/agents/instructions';
-import type { InstructionsName } from '@visor/shared/agents/instructions';
+import { INSTRUCTIONS_NAME } from '@visor/shared/agents/instructions';
 import { Bone, Lines, range, skeleton, wave } from '@visor/ui/feedback/Skeleton';
 import type { FC, ReactNode } from 'react';
 import { Button } from 'react-aria-components';
@@ -78,11 +77,7 @@ const GroupBones: FC<{ title: string; count: number; first: number; folder?: Rea
   </>
 );
 
-const ListBones: FC<{ inProject: boolean; folder: ReactNode }> = ({
-  inProject,
-  folder: directory,
-}) => {
-  const files = useRememberedCount(LIST_COUNTS.files, inProject ? 1 : INSTRUCTIONS_NAMES.length);
+const ListBones: FC<{ folder: ReactNode }> = ({ folder: directory }) => {
   const subagents = useRememberedCount(LIST_COUNTS.subagents, 0);
   const councils = useRememberedCount(LIST_COUNTS.councils, 0);
 
@@ -90,26 +85,24 @@ const ListBones: FC<{ inProject: boolean; folder: ReactNode }> = ({
     <div className="instructions-list">
       <h3>Instructions</h3>
       <ul>
-        {range(files).map((index) => (
-          <RowBones key={index} index={index} />
-        ))}
+        <RowBones index={0} />
       </ul>
-      <GroupBones title="Subagents" count={subagents} first={files} folder={directory} />
-      <GroupBones title="Councils" count={councils} first={files + subagents} />
+      <GroupBones title="Subagents" count={subagents} first={1} folder={directory} />
+      <GroupBones title="Councils" count={councils} first={1 + subagents} />
     </div>
   );
 };
 
-const FileBones: FC<{ name: InstructionsName; inProject: boolean }> = ({ name, inProject }) => {
-  const missing = useRememberedCount(`instructions:${name}:missing`, 1) > 0;
-  const empty = useRememberedCount(`instructions:${name}:empty`, 1) > 0;
-  const heights = useRememberedHeights(locationHeights(name, inProject ? 'project' : undefined));
+const FileBones: FC<{ inProject: boolean }> = ({ inProject }) => {
+  const missing = useRememberedCount(LIST_COUNTS.missing, 1) > 0;
+  const empty = useRememberedCount(LIST_COUNTS.empty, 1) > 0;
+  const heights = useRememberedHeights(locationHeights(inProject));
 
   return (
     <div className="instructions-editor">
-      <h2>{name}</h2>
+      <h2>{INSTRUCTIONS_NAME}</h2>
       <p className="settings-section-description" style={heightOf(heights, 0)}>
-        {aboutInstructions(name, inProject).description}
+        {aboutInstructions(inProject).description}
         <br />
         <Bone width="24ch" className="settings-inline-bone" />
         {missing && (
@@ -119,13 +112,13 @@ const FileBones: FC<{ name: InstructionsName; inProject: boolean }> = ({ name, i
           </>
         )}
       </p>
-      <EditorBones name={name} previewed={!missing && !empty} />
+      <EditorBones name={INSTRUCTIONS_NAME} previewed={!missing && !empty} />
       <div className="settings-actions instructions-actions">
         <Button className="button button-quiet" isDisabled>
           Discard
         </Button>
         <Button className="button button-primary" isDisabled>
-          Save {name}
+          Save {INSTRUCTIONS_NAME}
         </Button>
       </div>
     </div>
@@ -134,13 +127,11 @@ const FileBones: FC<{ name: InstructionsName; inProject: boolean }> = ({ name, i
 
 export const InstructionsSkeleton: FC<{ folder: ReactNode }> = ({ folder: directory }) => {
   const inProject = useSearch({ strict: false, select: (search) => Boolean(search.project) });
-  const file = useSearch({ strict: false, select: (search) => search.file });
-  const name = INSTRUCTIONS_NAMES.find((it) => it === file) ?? 'AGENTS.md';
 
   return (
     <div className="instructions-panes" {...skeleton('Loading instructions and subagents')}>
-      <ListBones inProject={inProject} folder={directory} />
-      <FileBones name={name} inProject={inProject} />
+      <ListBones folder={directory} />
+      <FileBones inProject={inProject} />
     </div>
   );
 };

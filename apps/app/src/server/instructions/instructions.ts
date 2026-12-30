@@ -4,8 +4,8 @@ import { dirname, join, resolve } from 'node:path';
 
 import { defineExtension, section } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
-import { INSTRUCTIONS_NAMES } from '@visor/shared/agents/instructions';
-import type { InstructionsFile, InstructionsName } from '@visor/shared/agents/instructions';
+import { INSTRUCTIONS_NAME } from '@visor/shared/agents/instructions';
+import type { InstructionsFile } from '@visor/shared/agents/instructions';
 import { errorCode, isMissing } from '@visor/shared/fs-errors';
 import { RequestError } from '@visor/shared/responses';
 
@@ -57,12 +57,13 @@ const saveFailure = (error: unknown) => {
  * a link.
  */
 export const createInstructions = (directory: string) => {
-  const read = async (name: InstructionsName): Promise<InstructionsFile> => {
-    const path = join(directory, name);
+  const path = join(directory, INSTRUCTIONS_NAME);
+
+  const read = async (): Promise<InstructionsFile> => {
     const [target, { state, text }] = await Promise.all([linkTarget(path), readText(path)]);
 
     return {
-      name,
+      name: INSTRUCTIONS_NAME,
       path,
       ...(target ? { target } : {}),
       state,
@@ -73,11 +74,8 @@ export const createInstructions = (directory: string) => {
 
   return {
     read,
-    readAll: () => Promise.all(INSTRUCTIONS_NAMES.map(read)),
-    text: async (name: InstructionsName) => (await readText(join(directory, name))).text.trim(),
-    save: async (name: InstructionsName, text: string) => {
-      const path = join(directory, name);
-
+    text: async () => (await readText(path)).text.trim(),
+    save: async (text: string) => {
       try {
         await writeFile(path, text);
       } catch (error) {
@@ -87,7 +85,7 @@ export const createInstructions = (directory: string) => {
         );
       }
 
-      return read(name);
+      return read();
     },
   };
 };
@@ -99,7 +97,7 @@ export const createInstructionsExtension = (instructions: Instructions) =>
     name: 'durable.instructions',
     sections: [
       section('global_instructions', async () => {
-        const text = await instructions.text('AGENTS.md');
+        const text = await instructions.text();
 
         return text ? `${PREFACE}\n\n${text}` : undefined;
       }),

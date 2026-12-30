@@ -70,7 +70,7 @@ type Sent = { path: string; body: Record<string, unknown> };
 
 test.use({ viewport: { width: 1280, height: 1000 } });
 
-type Backend = { instructions: InstructionsFile[]; subagents?: SubagentFile[] };
+type Backend = { instructions: InstructionsFile; subagents?: SubagentFile[] };
 
 const fakeFiles = (initial: Backend) => {
   let instructions = initial.instructions;
@@ -85,11 +85,9 @@ const fakeFiles = (initial: Backend) => {
     sent.push({ path, body });
 
     if (path === '/api/instructions') {
-      instructions = instructions.map((file) =>
-        file.name === name ? { ...file, text, state: 'ready' } : file,
-      );
+      instructions = { ...instructions, text, state: 'ready' };
 
-      return instructions.find((file) => file.name === name);
+      return instructions;
     }
 
     if (path === '/api/subagent-files/check') return check(name, text);
@@ -203,7 +201,7 @@ test('the file saves, and an unsaved edit survives a look at another file and ho
   page,
   openFixture,
 }) => {
-  const { sent } = await open(page, openFixture, { instructions: [LINKED], subagents: [REVIEWER] });
+  const { sent } = await open(page, openFixture, { instructions: LINKED, subagents: [REVIEWER] });
 
   await expect(editor(page)).toHaveText('Use Bun.');
   await expect(page.locator('.instructions-editor .settings-section-description')).toHaveText(
@@ -228,7 +226,7 @@ test('the file saves, and an unsaved edit survives a look at another file and ho
   await expect(editor(page)).toHaveText('Prefer short replies. Use Bun.');
   await saveButton(page, 'AGENTS.md').click();
   await expect(saveButton(page, 'AGENTS.md')).toBeDisabled();
-  expect(sent.at(-1)?.body).toEqual({ name: 'AGENTS.md', text: 'Prefer short replies. Use Bun.' });
+  expect(sent.at(-1)?.body).toEqual({ text: 'Prefer short replies. Use Bun.' });
   await expect(row(page, 'AGENTS.md')).not.toContainText('Unsaved');
   await expect(page.locator('.instructions-unsaved')).toHaveCount(0);
 
@@ -243,7 +241,7 @@ test('a saved file or definition opens on Preview, and unsaved text or a new def
   page,
   openFixture,
 }) => {
-  await open(page, openFixture, { instructions: [LINKED], subagents: [REVIEWER] });
+  await open(page, openFixture, { instructions: LINKED, subagents: [REVIEWER] });
 
   await selected(page, 'Preview');
   await expect(page.locator('.markdown-editor-preview')).toContainText('Use Bun.');
@@ -285,7 +283,7 @@ test('a saved file or definition opens on Preview, and unsaved text or a new def
 });
 
 test('an AGENTS.md not made yet opens on Write', async ({ page, openFixture }) => {
-  await open(page, openFixture, { instructions: [{ ...LINKED, state: 'missing', text: '' }] });
+  await open(page, openFixture, { instructions: { ...LINKED, state: 'missing', text: '' } });
 
   await selected(page, 'Write');
 });
@@ -294,7 +292,7 @@ test('with Vim on, i on a previewed file goes to Write and types', async ({
   page,
   openFixture,
 }) => {
-  await open(page, openFixture, { instructions: [LINKED] });
+  await open(page, openFixture, { instructions: LINKED });
   await page.evaluate('setVimMode(true)');
 
   await page.getByRole('tab', { name: 'Preview' }).focus();
@@ -306,7 +304,7 @@ test('with Vim on, i on a previewed file goes to Write and types', async ({
 });
 
 test('a failed refetch keeps the editor and its unsaved text', async ({ page, openFixture }) => {
-  const { backend } = await open(page, openFixture, { instructions: [LINKED] });
+  const { backend } = await open(page, openFixture, { instructions: LINKED });
 
   await type(page, 'Prefer short replies. ');
   await expect(saveButton(page, 'AGENTS.md')).toBeEnabled();
@@ -326,7 +324,7 @@ test("a definition with a mistake can't be saved until Visor can read it", async
   const { sent } = await open(
     page,
     openFixture,
-    { instructions: [LINKED], subagents: [REVIEWER, BROKEN] },
+    { instructions: LINKED, subagents: [REVIEWER, BROKEN] },
     `?project=${encodeURIComponent(PROJECT)}&file=visor/Scout`,
   );
 
@@ -362,7 +360,7 @@ test('a new definition is named, opens, renames and is deleted with what stays s
   openFixture,
 }) => {
   const { sent } = await open(page, openFixture, {
-    instructions: [LINKED],
+    instructions: LINKED,
     subagents: [REVIEWER],
   });
 
@@ -407,15 +405,14 @@ for (const width of [1440, 390]) {
     openFixture,
   }) => {
     const files = fakeFiles({
-      instructions: [{ ...LINKED, target: undefined }],
+      instructions: { ...LINKED, target: undefined },
       subagents: [REVIEWER],
     });
 
     await rememberCounts(page, {
-      'instructions:files': 1,
       'instructions:subagents': 1,
-      'instructions:AGENTS.md:missing': 0,
-      'instructions:AGENTS.md:empty': 0,
+      'instructions:missing': 0,
+      'instructions:empty': 0,
     });
 
     const release = await openHeldSection(page, openFixture, 'instructions', files.handleRequest, {
@@ -432,7 +429,7 @@ test('Vim reaches the list, the open file and its actions, and steps through the
   page,
   openFixture,
 }) => {
-  await open(page, openFixture, { instructions: [LINKED], subagents: [REVIEWER] });
+  await open(page, openFixture, { instructions: LINKED, subagents: [REVIEWER] });
   await type(page, 'Prefer short replies. ');
   await page.evaluate('setVimMode(true)');
   await page.locator('.settings-nav a.active').focus();
@@ -541,7 +538,7 @@ test('the list reads apart: headings as labels, names at a row size, places one 
 }) => {
   await page.setViewportSize({ width: 1288, height: 704 });
   await open(page, openFixture, {
-    instructions: [LINKED],
+    instructions: LINKED,
     subagents: [...PROJECT_AGENTS, ...GLOBAL_AGENTS],
   });
   await page.getByRole('navigation', { name: 'Projects' }).getByRole('link').nth(1).click();
@@ -630,7 +627,7 @@ for (const [width, height] of [
   }) => {
     await page.setViewportSize({ width, height });
     await open(page, openFixture, {
-      instructions: [{ ...LINKED, text: LONG }],
+      instructions: { ...LINKED, text: LONG },
       subagents: [{ ...REVIEWER, text: `${definition('Reviewer')}\n${LONG}` }],
     });
     await page.evaluate(() => document.fonts.ready);
@@ -664,7 +661,7 @@ for (const [width, height] of [
     await keepDraggedHeights(page);
     await page.setViewportSize({ width, height });
     await open(page, openFixture, {
-      instructions: [{ ...LINKED, text: LONG }],
+      instructions: { ...LINKED, text: LONG },
       subagents: [REVIEWER],
     });
     await page.evaluate('setVimMode(true)');
@@ -695,7 +692,7 @@ test('on a short window the editor keeps its minimum and the page scrolls', asyn
   openFixture,
 }) => {
   await page.setViewportSize({ width: 1214, height: 520 });
-  await open(page, openFixture, { instructions: [{ ...LINKED, text: LONG }] });
+  await open(page, openFixture, { instructions: { ...LINKED, text: LONG } });
   expect(await fill(page)).toMatchObject({
     height: 280,
     editor: 12,
@@ -708,7 +705,7 @@ test('Agents directory sits under Subagents for every project, and saves as a se
   page,
   openFixture,
 }) => {
-  const files = fakeFiles({ instructions: [LINKED], subagents: [REVIEWER] });
+  const files = fakeFiles({ instructions: LINKED, subagents: [REVIEWER] });
   const settings = fakeSettings(settingsFixture);
   let listReads = 0;
 
@@ -756,7 +753,7 @@ test('a settings search for Agents directory opens Instructions and subagents on
   page,
   openFixture,
 }) => {
-  await open(page, openFixture, { instructions: [LINKED] }, '?project=%2Fworkspace%2Fpi');
+  await open(page, openFixture, { instructions: LINKED }, '?project=%2Fworkspace%2Fpi');
   await page.getByRole('searchbox', { name: 'Search settings' }).fill('Agents directory');
   await page
     .getByRole('region', { name: 'Search results' })
@@ -769,7 +766,7 @@ test("when the subagents can't be read, Agents directory is still there to put r
   page,
   openFixture,
 }) => {
-  const files = fakeFiles({ instructions: [LINKED] });
+  const files = fakeFiles({ instructions: LINKED });
 
   await openSettings(page, openFixture, '/settings/models', (request) =>
     new URL(request.url).pathname === '/api/subagent-files'
@@ -789,7 +786,7 @@ test('the project instructions length saves at once from its popover and resets'
   page,
   openFixture,
 }) => {
-  const files = fakeFiles({ instructions: [LINKED], subagents: [REVIEWER] });
+  const files = fakeFiles({ instructions: LINKED, subagents: [REVIEWER] });
   const settings = fakeSettings(settingsFixture);
 
   await openSettings(page, openFixture, '/settings/instructions', (request) =>
