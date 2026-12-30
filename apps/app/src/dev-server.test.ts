@@ -1,9 +1,9 @@
 import { afterEach, expect, test } from 'bun:test';
-import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { childHome, removeChildHomes } from './lib/processes/bun-child.fixture';
+import { profileHeld } from './server/database/profile-lock';
 
 afterEach(removeChildHomes);
 
@@ -53,7 +53,7 @@ const drainOnceListening = async (child: ReturnType<typeof spawnDevServer>, data
     stdout += new TextDecoder().decode(chunk);
 
     if (stdout.includes('Local:')) {
-      expect(existsSync(`${database}.lock`)).toBe(true);
+      expect(await profileHeld(database)).toBe(true);
       child.send('drain-development');
       break;
     }
@@ -83,7 +83,7 @@ test('development IPC drains the real Vite runtime before another process acquir
       expect(status, await errors).toBe(0);
       expect(await output).toContain('Local:');
       expect(await errors).not.toContain('error:');
-      expect(existsSync(`${database}.lock`)).toBe(false);
+      expect(await profileHeld(database)).toBe(false);
     } finally {
       child.kill();
       await child.exited;
