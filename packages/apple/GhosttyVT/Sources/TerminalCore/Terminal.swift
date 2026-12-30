@@ -353,6 +353,10 @@ public final class Terminal {
     return Array(buffer.prefix(written))
   }
 
+  public var hasRowsAbove: Bool {
+    (value(GHOSTTY_TERMINAL_DATA_SCROLLBAR, as: GhosttyTerminalScrollbar.self)?.offset ?? 0) > 0
+  }
+
   public var atBottom: Bool { value(GHOSTTY_TERMINAL_DATA_VIEWPORT_ACTIVE, as: Bool.self) ?? true }
 
   public func encode(_ key: TerminalKey, modifiers: TerminalModifiers = []) -> [UInt8] {

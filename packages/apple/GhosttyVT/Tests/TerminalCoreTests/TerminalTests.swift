@@ -136,9 +136,13 @@ private let escape: UInt8 = 0x1B
 @MainActor @Test func scrollsBackAndReturns() throws {
   let terminal = try Terminal(columns: 10, rows: 2)
 
+  terminal.write("line")
+  #expect(!terminal.hasRowsAbove)
+
   for line in 0..<10 { terminal.write("line \(line)\r\n") }
 
   #expect(terminal.atBottom)
+  #expect(terminal.hasRowsAbove)
 
   terminal.scroll(by: -3)
 

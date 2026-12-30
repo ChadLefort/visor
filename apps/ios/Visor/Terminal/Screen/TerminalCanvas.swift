@@ -19,6 +19,7 @@ final class TerminalCanvas: UIView, UIKeyInput {
   // oxlint-disable-next-line visor/comments -- keeps its rows while its pane is dragged, or every step would resize the real shell
   var holdsGrid = false { didSet { if holdsGrid != oldValue { setNeedsLayout() } } }
   var preview: Preview?
+  private static let fadeHeight: CGFloat = 20
   private var offsetX: CGFloat = 0
   private var offsetY: CGFloat = 0
 
@@ -161,6 +162,21 @@ final class TerminalCanvas: UIView, UIKeyInput {
     painter.draw(frame, columns: span.columns, focused: isFirstResponder, in: context)
 
     drawHandles(in: context)
+
+    if offsetY > 0 || terminal.hasRowsAbove { fadeTop(to: frame.background, in: context) }
+  }
+
+  // oxlint-disable-next-line visor/comments -- SwiftUI's soft scroll edge doesn't reach the terminal's own canvas
+  /// SwiftUI's soft scroll edge doesn't reach this canvas, so rows that go on above it would stop in a hard line under
+  /// the bar. A first row with nothing above it stays clear.
+  private func fadeTop(to background: TerminalColor, in context: CGContext) {
+    let color = background.platformColor
+    let colors = [color.cgColor, color.withAlphaComponent(0).cgColor] as CFArray
+
+    guard let gradient = CGGradient(colorsSpace: nil, colors: colors, locations: nil) else { return }
+
+    context.translateBy(x: offsetX, y: offsetY)
+    context.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: Self.fadeHeight), options: [])
   }
 
   // MARK: Gestures
