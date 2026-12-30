@@ -35,7 +35,12 @@ const DAILY = Array.from({ length: 8 }, (_, index) => ({
 
 const fixture = (configured = true, options: FakeHomeOptions = {}) => {
   const home = startFakeHome({
-    states: { 'weather.home': { s: 'sunny', a: { temperature: 44, temperature_unit: '°F' } } },
+    states: {
+      'weather.home': {
+        s: 'sunny',
+        a: { temperature: 44, temperature_unit: '°F', supported_features: 3 },
+      },
+    },
     forecasts: { hourly: HOURLY, daily: DAILY },
     ...options,
   });

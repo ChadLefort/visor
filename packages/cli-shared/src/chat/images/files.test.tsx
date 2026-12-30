@@ -217,7 +217,7 @@ test('keeps files with the draft, and pastes a folder as text', async () => {
 test('stops at the number of files a message holds, and says what the server refused', async () => {
   const chat = await open({}, { '/api/uploads': uploads() });
 
-  const { enter, frame, press, refusePath, sees, sent } = chat;
+  const { enter, press, refusePath, sees, sent, until } = chat;
 
   refusePath('/api/uploads', 'That file is empty.');
   await attachNotes(chat);
@@ -229,7 +229,7 @@ test('stops at the number of files a message holds, and says what the server ref
   await sees('ctrl+s Attach 11 files');
   await press('s', { ctrl: true });
   await sees('Attach up to 10 files.');
-  expect((await frame()).match(/notes\.txt {2}\d+ B ×/g)).toHaveLength(10);
+  await until((frame) => frame.match(/notes\.txt {2}\d+ B ×/g)?.length === 10);
 });
 
 test('sends a pasted path as text, and never the file behind it', async () => {

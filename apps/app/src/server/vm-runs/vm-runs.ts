@@ -249,7 +249,7 @@ const endRun = async (
 
   if (request.action === 'release') parts.passing().expect(id, { origin: 'agent' });
 
-  const over = { key: id, ...(remove ? { removed: true as const } : {}) };
+  const over = { key: id };
 
   if (!owed) return over;
 
@@ -294,10 +294,7 @@ const callOffRun = async (
 ): Promise<LinkedRunReply> => {
   if (!(await parts.store.callOff(id, request.attempt))) return actOnRun(parts, id, request);
 
-  return {
-    key: id,
-    ...(request.action === 'release' && request.remove ? { removed: true as const } : {}),
-  };
+  return { key: id };
 };
 
 const actOnRun = async (parts: Parts, id: string, request: AfterStart): Promise<LinkedRunReply> => {

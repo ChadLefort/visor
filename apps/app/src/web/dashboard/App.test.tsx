@@ -126,49 +126,36 @@ it('selects conversation and focus views', async () => {
 });
 
 it('orders conversation tools before details and focus, with More last in normal and focus views', async () => {
-  const customElements = Object.getOwnPropertyDescriptor(globalThis, 'customElements');
+  for (const kind of ['coding', 'chat', 'general'] as const) {
+    const ticket: Ticket = {
+      ...generalTicket,
+      kind,
+      repository: kind === 'general' ? undefined : '/fixture/repository',
+    };
 
-  Object.defineProperty(globalThis, 'customElements', {
-    configurable: true,
-    value: { get: (name: string) => name === 'electrobun-webview' },
-  });
+    for (const zen of [false, true]) {
+      const html = await renderApp(`/work/${ticket.key}?zen=${zen}`, ticket);
 
-  try {
-    for (const kind of ['coding', 'chat', 'general'] as const) {
-      const ticket: Ticket = {
-        ...generalTicket,
-        kind,
-        repository: kind === 'general' ? undefined : '/fixture/repository',
-      };
+      const toolbar = insideDiv(html, 'aria-label="Conversation controls"');
 
-      for (const zen of [false, true]) {
-        const html = await renderApp(`/work/${ticket.key}?zen=${zen}`, ticket);
+      const labels = Array.from(
+        toolbar?.matchAll(/aria-label="([^"]+)"/g) ?? [],
+        (match) => match[1],
+      );
 
-        const toolbar = insideDiv(html, 'aria-label="Conversation controls"');
+      const expected = [
+        'Show terminal',
+        'Open device',
+        zen ? 'Show run details' : 'Hide run details',
+        zen ? 'Exit focus conversation' : 'Focus conversation',
+        'More conversation actions',
+      ];
 
-        const labels = Array.from(
-          toolbar?.matchAll(/aria-label="([^"]+)"/g) ?? [],
-          (match) => match[1],
-        );
+      if (kind !== 'general') expected.unshift('Git', 'Browse code');
 
-        const expected = [
-          'Show terminal',
-          'Open browser',
-          'Open device',
-          zen ? 'Show run details' : 'Hide run details',
-          zen ? 'Exit focus conversation' : 'Focus conversation',
-          'More conversation actions',
-        ];
+      if (kind !== 'chat') expected.unshift('Workflow mode: Manual');
 
-        if (kind !== 'general') expected.unshift('Git', 'Browse code');
-
-        if (kind !== 'chat') expected.unshift('Workflow mode: Manual');
-
-        expect(labels).toEqual(expected);
-      }
+      expect(labels).toEqual(expected);
     }
-  } finally {
-    if (customElements) Object.defineProperty(globalThis, 'customElements', customElements);
-    else Reflect.deleteProperty(globalThis, 'customElements');
   }
 });
