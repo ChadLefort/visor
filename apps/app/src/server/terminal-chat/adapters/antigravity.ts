@@ -2,6 +2,7 @@ import { readdir, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import type { Message } from '@visor/shared/chats/transcript';
 import {
   JsonObjectSchema,
   LooseFlagSchema,
@@ -17,10 +18,10 @@ import { homeDirectory } from '~/server/runtime/home';
 import {
   cleanUserText,
   extractTextBlocks,
+  finalizeTranscript,
   looseRecord,
   normalizeCwd,
   normalizeToolName,
-  parseJsonLines,
   readHeadLines,
   sanitizeSessionId,
   toolCallMessage,
@@ -41,14 +42,14 @@ import {
   jsonLinesTranscript,
   jsonSettings,
   metaByModification,
-  openReadonlySqlite,
   readLiveSettings,
   recordModel,
   recordThought,
   selectCandidatesForCwd,
   TokenCountSchema,
+  withReadonlySqlite,
 } from './shared';
-import type { LiveSettings, TranscriptParseState } from './shared';
+import type { TranscriptParseState } from './shared';
 import type {
   FileTranscriptAdapter,
   ParsedTranscript,
@@ -182,11 +183,8 @@ const parseWorkspaceUri = (raw: string): string | undefined => {
 
 const readConversationSummaries = (env: NodeJS.ProcessEnv): Map<string, ConversationSummary> => {
   const summaries = new Map<string, ConversationSummary>();
-  const db = openReadonlySqlite(summariesPath(env));
 
-  if (!db) return summaries;
-
-  try {
+  return withReadonlySqlite(summariesPath(env), summaries, (db) => {
     const rows = db
       .query<SummaryRow, []>(
         'SELECT conversation_id, title, workspace_uris, parent_conversation_id, nesting_depth FROM conversation_summaries',
@@ -204,13 +202,9 @@ const readConversationSummaries = (env: NodeJS.ProcessEnv): Map<string, Conversa
         isSubagent: row.parent_conversation_id.trim().length > 0 || row.nesting_depth > 0,
       });
     }
-  } catch {
-    return summaries;
-  } finally {
-    db.close();
-  }
 
-  return summaries;
+    return summaries;
+  });
 };
 
 const entryKind = (entry: AntigravityEntry) => entry.type || entry.step_type;
@@ -536,52 +530,14 @@ const handleGenericResult = (entry: AntigravityEntry, id: string, state: Transcr
   state.messages.push(toolResultMessage(id, callId, open.name, output, entry.error));
 };
 
-type AntigravityParseExtras = {
-  errors?: readonly AntigravityErrorStep[];
-  settingsModel?: LiveSettings;
-};
-
-const emitErrorStep = (errorStep: AntigravityErrorStep, state: TranscriptParseState) => {
-  state.messages.push({
-    id: `agy-error-${errorStep.idx}`,
-    role: 'system',
-    text: errorStep.text,
-    error: true,
-  });
-};
-
 const parseAntigravityTranscript = (
   entries: readonly AntigravityEntry[],
   limit: number,
-  extras?: AntigravityParseExtras,
 ): ParsedTranscript => {
   const state = createParseState();
 
-  const firstStep = entries
-    .map((entry) => entry.step_index)
-    .find((step): step is number => step !== undefined);
-
-  const pendingErrors = (extras?.errors ?? []).filter(
-    (errorStep) => firstStep === undefined || errorStep.idx >= firstStep,
-  );
-
-  let errorCursor = 0;
-
-  const flushErrorsBefore = (stepIndex: number) => {
-    while (errorCursor < pendingErrors.length) {
-      const errorStep = pendingErrors[errorCursor];
-
-      if (!errorStep || errorStep.idx >= stepIndex) break;
-
-      emitErrorStep(errorStep, state);
-      errorCursor += 1;
-    }
-  };
-
   entries.forEach((entry, index) => {
     const stepIndex = entry.step_index;
-
-    if (stepIndex !== undefined) flushErrorsBefore(stepIndex);
 
     const id = stepIndex !== undefined ? `agy-step-${stepIndex}` : `agy-${index}`;
     const kind = entryKind(entry);
@@ -603,12 +559,40 @@ const parseAntigravityTranscript = (
     else if (kind === 'GENERIC') handleGenericResult(entry, id, state);
   });
 
-  for (const errorStep of pendingErrors.slice(errorCursor)) {
-    emitErrorStep(errorStep, state);
-  }
+  return finishParsedTranscript(state, limit);
+};
 
-  // `/model` updates settings.json immediately without writing a PLANNER_RESPONSE until the next turn.
-  return applyLiveSettings(finishParsedTranscript(state, limit), extras?.settingsModel);
+const stepOf = ({ id }: Message) => {
+  const step = /^agy-step-(\d+)/.exec(id)?.[1];
+
+  return step === undefined ? undefined : Number(step);
+};
+
+const errorMessage = ({ idx, text }: AntigravityErrorStep): Message => ({
+  id: `agy-error-${idx}`,
+  role: 'system',
+  text,
+  error: true,
+});
+
+const withErrorSteps = (
+  parsed: ParsedTranscript,
+  errors: readonly AntigravityErrorStep[],
+  limit: number,
+): ParsedTranscript => {
+  const firstStep = parsed.messages.map(stepOf).find((step) => step !== undefined) ?? 0;
+  const waiting = errors.filter(({ idx }) => idx >= firstStep);
+
+  const placed = parsed.messages.flatMap((message) => {
+    const step = stepOf(message) ?? 0;
+    const passed = waiting.filter(({ idx }) => idx < step).length;
+
+    return [...waiting.splice(0, passed).map(errorMessage), message];
+  });
+
+  const cut = finalizeTranscript([...placed, ...waiting.map(errorMessage)], parsed.tools, limit);
+
+  return { ...parsed, ...cut, hasEarlier: parsed.hasEarlier || cut.hasEarlier };
 };
 
 const extraAntigravityWatchPaths = (sessionId: string | null, env: NodeJS.ProcessEnv): string[] => {
@@ -637,12 +621,10 @@ const enrichAntigravity = async (
     ? readAntigravityConversationErrors(antigravityDir(context.env), context.sessionId)
     : [];
 
-  if (errors.length === 0) return applyLiveSettings(parsed, settingsModel);
-
-  return parseAntigravityTranscript(
-    parseJsonLines(context.raw, AntigravityEntrySchema),
-    context.limit,
-    { errors, settingsModel },
+  // `/model` updates settings.json immediately without writing a PLANNER_RESPONSE until the next turn.
+  return applyLiveSettings(
+    errors.length ? withErrorSteps(parsed, errors, context.limit) : parsed,
+    settingsModel,
   );
 };
 
@@ -660,23 +642,14 @@ const RUNNING_STATUSES = new Set([
   'CASCADE_RUN_STATUS_CANCELING',
 ]);
 
-const readChildRows = (env: NodeJS.ProcessEnv, parentId: string): ChildRow[] => {
-  const db = openReadonlySqlite(summariesPath(env));
-
-  if (!db) return [];
-
-  try {
-    return db
+const readChildRows = (env: NodeJS.ProcessEnv, parentId: string): ChildRow[] =>
+  withReadonlySqlite(summariesPath(env), [], (db) =>
+    db
       .query<ChildRow, [string]>(
         'SELECT conversation_id, title, agent_name, status, killed FROM conversation_summaries WHERE parent_conversation_id = ?',
       )
-      .all(parentId);
-  } catch {
-    return [];
-  } finally {
-    db.close();
-  }
-};
+      .all(parentId),
+  );
 
 const subagentMeta = metaByModification(antigravityMeta);
 
@@ -736,9 +709,7 @@ export const antigravityAdapter: FileTranscriptAdapter = {
   harness: 'antigravity',
   rootDir: antigravityRoot,
   discover: discoverAntigravity,
-  ...jsonLinesTranscript(AntigravityEntrySchema, (entries, limit) =>
-    parseAntigravityTranscript(entries, limit),
-  ),
+  ...jsonLinesTranscript(AntigravityEntrySchema, parseAntigravityTranscript),
   extraWatchPaths: extraAntigravityWatchPaths,
   enrich: enrichAntigravity,
   // oxlint-disable-next-line visor/comments -- agy binds Alt+M (ESC m) as prompt.submit_alternate and treats a split ESC as cancel

@@ -308,7 +308,6 @@ describe('claudeAdapter.parse', () => {
 
       const overridden = await claudeAdapter.enrich?.(base, {
         sessionId: 's1',
-        raw: '',
         env: { HOME: home },
         limit: 60,
       });
@@ -319,7 +318,6 @@ describe('claudeAdapter.parse', () => {
 
       const kept = await claudeAdapter.enrich?.(base, {
         sessionId: 's1',
-        raw: '',
         env: { HOME: home },
         limit: 60,
       });
@@ -340,7 +338,7 @@ describe('claudeAdapter.parse', () => {
         JSON.stringify({ effortLevel: 'xhigh' }),
       );
 
-      const context = { sessionId: 's1', raw: '', env: { HOME: home }, limit: 60 };
+      const context = { sessionId: 's1', env: { HOME: home }, limit: 60 };
       const empty = { messages: [], tools: [], hasEarlier: false };
 
       expect((await claudeAdapter.enrich?.(empty, context))?.thinkingLevel).toBe('xhigh');
@@ -745,7 +743,6 @@ describe('a session moved to the background', () => {
 
       const enriched = await claudeAdapter.enrich?.(parsed, {
         sessionId: null,
-        raw: '',
         env: { HOME: home },
         limit: 60,
         pid: 4242,

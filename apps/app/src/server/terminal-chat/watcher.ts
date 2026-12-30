@@ -30,9 +30,7 @@ const safeWatch = (
   }
 };
 
-const fileStamp = async (filePath: string | undefined) => {
-  if (!filePath) return '';
-
+const fileStamp = async (filePath: string) => {
   const info = await stat(filePath).catch(() => undefined);
 
   return info ? `${info.size}:${info.mtimeMs}` : 'missing';
@@ -48,54 +46,25 @@ const dirStamp = async (dir: string) => {
   return `${entries.length}:${info?.mtimeMs ?? 0}`;
 };
 
-const extraStamp = async (paths: readonly string[]) =>
-  paths.length > 0 ? (await Promise.all(paths.map(fileStamp))).join('\0') : '';
-
-const createWatcherPool = (
-  dir: string,
-  filePath: string | undefined,
-  extraPaths: readonly string[],
-  trigger: () => void,
-) => {
-  let dirWatcher: FSWatcher | undefined;
-  let fileWatcher: FSWatcher | undefined;
-  const extraWatchers = new Map<string, FSWatcher>();
+const createWatcherPool = (paths: readonly string[], trigger: () => void) => {
+  const watchers = new Map<string, FSWatcher>();
 
   const attach = () => {
-    if (!dirWatcher) {
-      const watcher = safeWatch(dir, trigger, () => {
-        if (dirWatcher === watcher) dirWatcher = undefined;
+    for (const path of paths) {
+      if (watchers.has(path)) continue;
+
+      const watcher = safeWatch(path, trigger, () => {
+        if (watchers.get(path) === watcher) watchers.delete(path);
       });
 
-      dirWatcher = watcher;
-    }
-
-    if (filePath && !fileWatcher) {
-      const watcher = safeWatch(filePath, trigger, () => {
-        if (fileWatcher === watcher) fileWatcher = undefined;
-      });
-
-      fileWatcher = watcher;
-    }
-
-    for (const extraPath of extraPaths) {
-      if (extraWatchers.has(extraPath)) continue;
-
-      const watcher = safeWatch(extraPath, trigger, () => {
-        if (extraWatchers.get(extraPath) === watcher) extraWatchers.delete(extraPath);
-      });
-
-      if (watcher) extraWatchers.set(extraPath, watcher);
+      if (watcher) watchers.set(path, watcher);
     }
   };
 
   const close = () => {
-    dirWatcher?.close();
-    fileWatcher?.close();
+    for (const watcher of watchers.values()) watcher.close();
 
-    for (const watcher of extraWatchers.values()) watcher.close();
-
-    extraWatchers.clear();
+    watchers.clear();
   };
 
   return { attach, close };
@@ -111,9 +80,11 @@ export const watchTranscript = ({
 }: WatchTranscriptOptions) => {
   let closed = false;
   let debounce: ReturnType<typeof setTimeout> | undefined;
-  let lastFileStamp = '';
-  let lastDirStamp = '';
-  let lastExtraStamp = '';
+  let lastStamp = '';
+  const files = [...(filePath ? [filePath] : []), ...extraPaths];
+
+  const readStamp = async () =>
+    (await Promise.all([dirStamp(dir), ...files.map(fileStamp)])).join('\0');
 
   const trigger = () => {
     if (closed) return;
@@ -127,17 +98,13 @@ export const watchTranscript = ({
     }, debounceMs);
   };
 
-  const watchers = createWatcherPool(dir, filePath, extraPaths, trigger);
+  const watchers = createWatcherPool([dir, ...files], trigger);
 
   watchers.attach();
 
-  void Promise.all([fileStamp(filePath), dirStamp(dir), extraStamp(extraPaths)]).then(
-    ([file, directory, extra]) => {
-      lastFileStamp = file;
-      lastDirStamp = directory;
-      lastExtraStamp = extra;
-    },
-  );
+  void readStamp().then((stamp) => {
+    lastStamp = stamp;
+  });
 
   const tick = async () => {
     if (closed) return;
@@ -151,16 +118,10 @@ export const watchTranscript = ({
       return;
     }
 
-    const [file, directory, extra] = await Promise.all([
-      fileStamp(filePath),
-      dirStamp(dir),
-      extraStamp(extraPaths),
-    ]);
+    const stamp = await readStamp();
 
-    if (file !== lastFileStamp || directory !== lastDirStamp || extra !== lastExtraStamp) {
-      lastFileStamp = file;
-      lastDirStamp = directory;
-      lastExtraStamp = extra;
+    if (stamp !== lastStamp) {
+      lastStamp = stamp;
       trigger();
     }
   };

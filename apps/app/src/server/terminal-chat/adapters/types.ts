@@ -69,7 +69,6 @@ export type ParsedTranscript = {
 
 export type TranscriptEnrichContext = {
   sessionId: string | null;
-  raw: string;
   env: NodeJS.ProcessEnv;
   limit: number;
   pid?: number;

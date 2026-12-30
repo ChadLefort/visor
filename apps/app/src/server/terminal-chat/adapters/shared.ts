@@ -99,7 +99,7 @@ const openAndRead = (address: string, flags: number) => {
   }
 };
 
-export const openReadonlySqlite = (dbPath: string): Database | undefined => {
+const openReadonlySqlite = (dbPath: string): Database | undefined => {
   try {
     return openAndRead(dbPath, constants.SQLITE_OPEN_READONLY);
   } catch {
@@ -111,6 +111,24 @@ export const openReadonlySqlite = (dbPath: string): Database | undefined => {
     } catch {
       return undefined;
     }
+  }
+};
+
+export const withReadonlySqlite = <T>(
+  dbPath: string,
+  fallback: T,
+  read: (db: Database) => T,
+): T => {
+  const db = openReadonlySqlite(dbPath);
+
+  if (!db) return fallback;
+
+  try {
+    return read(db);
+  } catch {
+    return fallback;
+  } finally {
+    db.close();
   }
 };
 

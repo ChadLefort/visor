@@ -459,7 +459,6 @@ describe('Antigravity error steps and live settings model', () => {
 
         return antigravityAdapter.enrich?.(antigravityAdapter.parse(raw, 60), {
           sessionId: 'conv-1',
-          raw,
           env: { HOME: home },
           limit: 60,
         });
@@ -487,6 +486,19 @@ describe('Antigravity error steps and live settings model', () => {
         'agy-step-12',
         'agy-step-14',
       ]);
+
+      const cut = await antigravityAdapter.enrich?.(antigravityAdapter.parse(raw, 3), {
+        sessionId: 'conv-1',
+        env: { HOME: home },
+        limit: 3,
+      });
+
+      expect(cut?.messages.map(({ id }) => id)).toEqual([
+        'agy-error-13',
+        'agy-step-14',
+        'agy-error-15',
+      ]);
+      expect(cut?.hasEarlier).toBe(true);
 
       const olderSettings = await enrichedWithSettingsAt('2026-11-27T09:00:00Z');
 

@@ -130,7 +130,7 @@ const unsupportedSnapshot = (program: string, status?: RexStatus): TerminalChatS
 type TailState = {
   filePath?: string;
   offset: number;
-  raw: string;
+  length: number;
   reader?: TranscriptReader;
   parsed?: ParsedTranscript;
 };
@@ -138,7 +138,7 @@ type TailState = {
 const resetTail = (tail: TailState) => {
   tail.filePath = undefined;
   tail.offset = 0;
-  tail.raw = '';
+  tail.length = 0;
   tail.reader = undefined;
   tail.parsed = undefined;
 };
@@ -153,7 +153,7 @@ const startTail = async (adapter: FileTranscriptAdapter, filePath: string, tail:
   reader.add(text);
   tail.filePath = filePath;
   tail.offset = offset;
-  tail.raw = text;
+  tail.length = text.length;
   tail.reader = reader;
   tail.parsed = undefined;
 
@@ -165,14 +165,14 @@ const followTail = async (adapter: FileTranscriptAdapter, filePath: string, tail
 
   const next = await readRange(filePath, tail.offset);
 
-  if (next.reset || tail.raw.length + next.text.length > DEFAULT_MAX_BYTES + TAIL_ROOM_BYTES) {
+  if (next.reset || tail.length + next.text.length > DEFAULT_MAX_BYTES + TAIL_ROOM_BYTES) {
     return startTail(adapter, filePath, tail);
   }
 
   if (next.text) {
     tail.reader.add(next.text);
     tail.offset = next.offset;
-    tail.raw += next.text;
+    tail.length += next.text.length;
     tail.parsed = undefined;
   }
 
@@ -441,7 +441,6 @@ const emitWaitingSnapshot = async (
   const enriched = context.adapter.enrich
     ? await context.adapter.enrich(base, {
         sessionId: null,
-        raw: '',
         env,
         limit,
         pid: context.target.pid,
@@ -487,7 +486,6 @@ const readTranscript = async (
   agentId: string | undefined,
 ): Promise<ParsedTranscript | undefined> => {
   const { context, limit, tail, isClosed } = state;
-  let raw = '';
   let base: ParsedTranscript;
 
   if (context.adapter.readSession) {
@@ -501,7 +499,6 @@ const readTranscript = async (
 
       if (isClosed()) return undefined;
 
-      raw = tail.raw;
       base = tail.parsed ??= reader.parse(limit, agentId);
     } else {
       base = context.adapter.parse('', limit, agentId);
@@ -513,7 +510,6 @@ const readTranscript = async (
   return context.adapter.enrich
     ? await context.adapter.enrich(base, {
         sessionId: transcript.id,
-        raw,
         env,
         limit,
         pid: context.target.pid,
@@ -761,7 +757,7 @@ const startPaneFollower = (context: FollowerContext) => {
   const { target, matcher, debounceMs, pollMs, onSnapshot } = context;
   const limit = target.limit ?? TERMINAL_CHAT_LIMITS.default;
   const serial = createSerial();
-  const tail: TailState = { offset: 0, raw: '' };
+  const tail: TailState = { offset: 0, length: 0 };
   const emitter = createEmitter(context.harness, onSnapshot);
 
   let closed = false;
@@ -872,7 +868,7 @@ const readPeekTranscript = async (
   env: NodeJS.ProcessEnv,
 ) => {
   if (adapter.readSession) {
-    return { parsed: await adapter.readSession(selected.id, env, PEEK_LIMIT), raw: '' };
+    return adapter.readSession(selected.id, env, PEEK_LIMIT);
   }
 
   const safe = await assertSafeTranscriptFile(root, selected.filePath).catch(() => undefined);
@@ -883,7 +879,7 @@ const readPeekTranscript = async (
 
   if (!initial) return undefined;
 
-  return { parsed: adapter.parse(initial.text, PEEK_LIMIT), raw: initial.text };
+  return adapter.parse(initial.text, PEEK_LIMIT);
 };
 
 const peekTranscript = async (
@@ -916,14 +912,13 @@ const peekTranscript = async (
   if (!read) return { harness, name: info.name, tools: [] };
 
   const parsed = adapter.enrich
-    ? await adapter.enrich(read.parsed, {
+    ? await adapter.enrich(read, {
         sessionId: match.selected.id,
-        raw: read.raw,
         env,
         limit: PEEK_LIMIT,
         pid: target.pid,
       })
-    : read.parsed;
+    : read;
 
   return {
     harness,

@@ -234,7 +234,6 @@ describe('codexAdapter.parse', () => {
 
       const enriched = await codexAdapter.enrich?.(base, {
         sessionId: 'cx-1',
-        raw: '',
         env: { HOME: home },
         limit: 60,
       });
@@ -270,7 +269,7 @@ describe('codexAdapter.parse', () => {
         ].join('\n'),
       );
 
-      const context = { sessionId: 'cx-1', raw: '', env: { HOME: home }, limit: 60 };
+      const context = { sessionId: 'cx-1', env: { HOME: home }, limit: 60 };
 
       expect(
         (await codexAdapter.enrich?.({ messages: [], tools: [], hasEarlier: false }, context))

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { piAdapter } from './pi';
-import { metaByModification, openReadonlySqlite } from './shared';
+import { metaByModification, withReadonlySqlite } from './shared';
 
 test("reads another agent's closed database in a folder it can't write to", () => {
   const folder = mkdtempSync(join(tmpdir(), 'visor-closed-db-'));
@@ -25,10 +25,11 @@ test("reads another agent's closed database in a folder it can't write to", () =
 
   chmodSync(folder, 0o500);
 
-  const database = openReadonlySqlite(file);
+  const read = withReadonlySqlite<unknown>(file, undefined, (database) =>
+    database.query('SELECT title FROM chats').get(),
+  );
 
-  expect(database?.query('SELECT title FROM chats').get()).toEqual({ title: 'Bake the cake' });
-  database?.close();
+  expect(read).toEqual({ title: 'Bake the cake' });
 });
 
 test('reads a transcript head again only after the file changes', async () => {

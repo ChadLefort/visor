@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { MAX_IMAGES } from '@visor/shared/images/attachments';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
 import type { TerminalChatModel } from '@visor/shared/terminal/terminal-chat';
+import { tryParse } from '@visor/shared/try-parse';
 import { JsonObjectSchema, LooseFlagSchema, looseList, LooseTextSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
@@ -24,13 +25,13 @@ import {
   applyLiveSettings,
   createParseState,
   finishParsedTranscript,
-  openReadonlySqlite,
   qualifyProviderModel,
   readLiveSettings,
   recordModel,
   recordThought,
   selectCandidatesForCwd,
   TokenCountSchema,
+  withReadonlySqlite,
 } from './shared';
 import type { TranscriptParseState } from './shared';
 import type {
@@ -131,24 +132,15 @@ const ModelListSchema = looseList(looseRecord(PROVIDER_MODEL_FIELDS));
 
 const ModelStateSchema = looseRecord({ recent: ModelListSchema, favorite: ModelListSchema });
 
-const parseJson = (raw: string): unknown => {
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return undefined;
-  }
-};
+const parseJson = (raw: string) => tryParse((): unknown => JSON.parse(raw));
 
 const discoverOpenCode = async (
   cwd: string | undefined,
   env: NodeJS.ProcessEnv,
 ): Promise<TranscriptCandidate[]> => {
   const dbPath = opencodeDbPath(env);
-  const db = openReadonlySqlite(dbPath);
 
-  if (!db) return [];
-
-  try {
+  return withReadonlySqlite<TranscriptCandidate[]>(dbPath, [], (db) => {
     const rows = db
       .query<SessionRow, [number]>(
         'SELECT id, directory, title, time_created, time_updated FROM session WHERE parent_id IS NULL AND time_archived IS NULL ORDER BY time_updated DESC LIMIT ?',
@@ -175,11 +167,7 @@ const discoverOpenCode = async (
     }
 
     return selectCandidatesForCwd(all, cwd, MAX_CANDIDATES);
-  } catch {
-    return [];
-  } finally {
-    db.close();
-  }
+  });
 };
 
 const extractOpenCodeTokens = (tokens: z.output<typeof TokensSchema>): number =>
@@ -396,6 +384,8 @@ const readOpenCodeRows = (db: Database, sessionId: string, windowLimit: number) 
   return { total, messageRows, partsByMessage };
 };
 
+const EMPTY: ParsedTranscript = { messages: [], tools: [], hasEarlier: false };
+
 const readOpenCodeSession = async (
   sessionId: string,
   env: NodeJS.ProcessEnv,
@@ -403,13 +393,9 @@ const readOpenCodeSession = async (
 ): Promise<ParsedTranscript> => {
   const safeId = sanitizeSessionId(sessionId);
 
-  if (!safeId) return { messages: [], tools: [], hasEarlier: false };
+  if (!safeId) return EMPTY;
 
-  const db = openReadonlySqlite(opencodeDbPath(env));
-
-  if (!db) return { messages: [], tools: [], hasEarlier: false };
-
-  try {
+  return withReadonlySqlite(opencodeDbPath(env), EMPTY, (db) => {
     const { total, messageRows, partsByMessage } = readOpenCodeRows(
       db,
       safeId,
@@ -435,11 +421,7 @@ const readOpenCodeSession = async (
       : read;
 
     return total > messageRows.length ? { ...parsed, hasEarlier: true } : parsed;
-  } catch {
-    return { messages: [], tools: [], hasEarlier: false };
-  } finally {
-    db.close();
-  }
+  });
 };
 
 export const parseOpenCodeModelState = (raw: string): TerminalChatModel[] => {
@@ -521,11 +503,8 @@ const listOpenCodeSubagents = async (
   env: NodeJS.ProcessEnv,
 ): Promise<SubagentListing> => {
   const dbPath = opencodeDbPath(env);
-  const db = openReadonlySqlite(dbPath);
 
-  if (!db) return NO_SUBAGENTS;
-
-  try {
+  return withReadonlySqlite(dbPath, NO_SUBAGENTS, (db) => {
     const rows = db
       .query<SessionRow, [string]>(
         'SELECT id, directory, title, time_created, time_updated FROM session WHERE parent_id = ?',
@@ -543,11 +522,7 @@ const listOpenCodeSubagents = async (
       .filter((agent): agent is TranscriptSubagent => agent !== undefined);
 
     return { ...NO_SUBAGENTS, agents };
-  } catch {
-    return NO_SUBAGENTS;
-  } finally {
-    db.close();
-  }
+  });
 };
 
 export const opencodeAdapter: SessionTranscriptAdapter = {

@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 
 import { sanitizeSessionId } from '../normalize';
-import { openReadonlySqlite } from './shared';
+import { withReadonlySqlite } from './shared';
 
 const ERROR_STEP_TYPE = 17;
 const utf8 = new TextDecoder();
@@ -136,11 +136,7 @@ export const readAntigravityConversationErrors = (
 
   if (!safeId) return [];
 
-  const db = openReadonlySqlite(antigravityConversationDbPath(antigravityDir, safeId));
-
-  if (!db) return [];
-
-  try {
+  return withReadonlySqlite(antigravityConversationDbPath(antigravityDir, safeId), [], (db) => {
     const rows = db
       .query<ErrorStepRow, [number]>(
         'SELECT idx, step_payload FROM steps WHERE step_type = ? AND step_payload IS NOT NULL ORDER BY idx ASC',
@@ -158,9 +154,5 @@ export const readAntigravityConversationErrors = (
     }
 
     return errors;
-  } catch {
-    return [];
-  } finally {
-    db.close();
-  }
+  });
 };
