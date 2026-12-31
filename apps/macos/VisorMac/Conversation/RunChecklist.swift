@@ -75,12 +75,6 @@ struct Checklist: View {
     DetailsSection("Checklist") {
       Text("\(done.count) of \(todos.count) done").foregroundStyle(Palette.dim)
     } content: {
-      SegmentedBar(fraction: Double(done.count) / Double(todos.count))
-        .padding(.bottom, Space.sm)
-        .accessibilityElement()
-        .accessibilityLabel("Checklist progress")
-        .accessibilityValue("\(done.count) of \(todos.count) done")
-
       ForEach(open.isEmpty ? done : open) { row($0) }
 
       if !open.isEmpty, !done.isEmpty {

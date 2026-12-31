@@ -7,32 +7,6 @@ enum SidebarSectionInsets {
   static let header = Space.xs
 }
 
-struct FocusedPlaceMark: View {
-  let place: Place
-  let settings: Bool
-  @Environment(\.appearsActive) private var active
-  @Environment(\.colorSchemeContrast) private var contrast
-
-  var body: some View {
-    let title = settings ? "Settings" : place.title
-
-    Group {
-      if !settings, let mark = place.mark {
-        mark.image.renderingMode(.template).resizable().scaledToFit().frame(width: 15, height: 15)
-      } else {
-        Image(systemName: settings ? "gearshape" : place.symbol).font(.system(size: 14, weight: .medium))
-      }
-    }
-    .foregroundStyle(PaneLook.ring(active: active, strong: contrast == .increased))
-    .frame(width: 28, height: 28)
-    .padding(.leading, Space.xs)
-    .help("The focused pane shows \(title)")
-    .accessibilityElement()
-    .accessibilityLabel("Focused pane, \(title)")
-    .transition(.opacity)
-  }
-}
-
 extension View {
   func sidebarScroll(_ key: String) -> some View { background { SidebarScrollProbe(key: key) } }
 }

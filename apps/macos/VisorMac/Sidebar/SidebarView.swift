@@ -75,8 +75,6 @@ private struct SidebarTree: View {
 
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 0) {
-        if paneStore.chrome { FocusedPlaceMark(place: place, settings: settings) }
-
         Spacer(minLength: 0)
 
         if panel == .places {
