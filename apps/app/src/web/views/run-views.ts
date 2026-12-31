@@ -9,5 +9,5 @@ export const StartingChat = preloadable(() =>
 );
 
 export const EvidencePanel = preloadable(() =>
-  import('~/web/runs/RunDetails').then((module) => module.EvidencePanel),
+  import('~/web/runs/details/RunDetails').then((module) => module.EvidencePanel),
 );

@@ -78,7 +78,7 @@ setVimMode(false);
 
 const Fixture = () => (
   <>
-    <Conversation snapshot={parent} controls={null} />
+    <Conversation snapshot={parent} />
     <SideChat />
   </>
 );

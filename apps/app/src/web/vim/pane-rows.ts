@@ -23,7 +23,7 @@ const STOP = [
 
 export const ROW_TARGET = `${STOP}, ${VIM_SELECTOR.list}`;
 
-const APART = `${KEY_OVERLAY}, ${VIM_SELECTOR.columns}, ${VIM_SELECTOR.scroll}, ${VIM_SELECTOR.scope}`;
+const APART = `${VIM_SELECTOR.columns}, ${VIM_SELECTOR.scroll}, ${VIM_SELECTOR.scope}`;
 
 const GROUP = `section, details, [role="group"], ${VIM_SELECTOR.list}, ${COLLECTION}`;
 const JUMP = 8;
@@ -43,7 +43,9 @@ const paneOf = (element: Element) => {
     : [pane];
 };
 
-const stopsIn = (pane: readonly HTMLElement[]) => {
+const overlayOf = (element: Element) => element.closest(KEY_OVERLAY);
+
+const stopsIn = (pane: readonly HTMLElement[], overlay: Element | null) => {
   const parts = new Set(pane);
 
   return pane
@@ -53,6 +55,7 @@ const stopsIn = (pane: readonly HTMLElement[]) => {
         usable(stop) &&
         !stop.parentElement?.closest(STOP) &&
         !stop.closest(APART) &&
+        overlayOf(stop) === overlay &&
         parts.has(closestPane(stop)),
     );
 };
@@ -129,10 +132,12 @@ const rowIndex = (index: number, length: number, { motion, count }: RowMotion) =
 };
 
 export const moveThroughPane = (target: Element, motion: RowMotion) => {
-  if (target.closest(APART)) return false;
+  const overlay = overlayOf(target);
+
+  if (target.closest(APART) || (overlay && target.closest(COLLECTION))) return false;
 
   const pane = paneOf(target);
-  const stops = stopsIn(pane);
+  const stops = stopsIn(pane, overlay);
   const at = stops.findIndex((stop) => stop.contains(target));
 
   if (

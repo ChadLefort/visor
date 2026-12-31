@@ -1,38 +1,4 @@
 @import '@visor/ui/assets/styles/media.css';
-.planning-links {
-  display: grid;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.planning-links li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  gap: var(--space-1) var(--space-2);
-}
-
-.planning-links li > svg {
-  margin-top: var(--space-1);
-  color: var(--muted);
-}
-
-.planning-links li > span {
-  grid-column: 2;
-  font-size: var(--text-sm);
-}
-
-.planning-links a {
-  color: var(--text);
-  overflow-wrap: anywhere;
-}
-
-.planning-links a:hover {
-  color: var(--accent);
-}
-
 .item-modal {
   --form-modal-width: 640px;
 }

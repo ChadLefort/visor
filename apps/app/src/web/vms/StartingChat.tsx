@@ -2,7 +2,7 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 import { VM_WORDS } from '@visor/shared/vms/vm-words';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { useState } from 'react';
-import type { FC, ReactNode } from 'react';
+import type { FC } from 'react';
 import { Button } from 'react-aria-components';
 
 import { useMessageSides } from '~/web/conversation/message-sides';
@@ -34,17 +34,15 @@ const Failed: FC<FailedProps> = ({ ticket, error }) => {
 type StartingChatProps = {
   ticket: Ticket;
   starting: NonNullable<Ticket['starting']>;
-  title?: ReactNode;
 };
 
-export const StartingChat: FC<StartingChatProps> = ({ ticket, starting, title }) => {
+export const StartingChat: FC<StartingChatProps> = ({ ticket, starting }) => {
   const { vmState, createdAt } = ticket;
   const { message, error } = starting;
   const sides = useMessageSides();
 
   return (
     <div className="starting-chat">
-      {title}
       <div className="timeline-content" {...sides}>
         <MessageItem message={{ id: 'first', role: 'user', text: message }} />
         {error ? (

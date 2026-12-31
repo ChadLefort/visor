@@ -84,9 +84,7 @@ const PAGE_HEADER = {
 
 const CONVERSATION = {
   'run title': '.run-header h1',
-  'run links': '.ticket-links',
-  lifecycle: '.lifecycle',
-  'panel heading': '.conversation-panel .panel-heading',
+  'run links': '.run-links',
   timeline: '.timeline-region',
   composer: '.conversation-bottom',
   details: '.evidence-panel',

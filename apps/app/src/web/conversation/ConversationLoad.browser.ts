@@ -6,9 +6,7 @@ const ENTRY = new URL('./ConversationLoad.fixture.tsx', import.meta.url);
 
 const PARTS = [
   '.run-header h1',
-  '.ticket-links',
-  '.lifecycle',
-  '.conversation-panel .panel-heading',
+  '.run-links',
   '.timeline-region',
   '.conversation-bottom',
   '.stage-activity',
@@ -86,7 +84,7 @@ for (const item of ['ticket', 'chat'] as const) {
       expect(loading['.stage-activity']).toHaveLength(1);
       expect(loading['.conversation-progress']).toHaveLength(1);
       await expect(page.locator('.conversation-progress > .progress-group')).toHaveCount(2);
-    } else expect(loading['.lifecycle']).toHaveLength(0);
+    }
 
     const loaded = await release(page);
 
@@ -112,9 +110,7 @@ test('a ticket with no checklist or agents keeps its composer and timeline top w
   expect(loaded['.conversation-progress']).toHaveLength(0);
   expectSameBoxes(loading, loaded, [
     '.run-header h1',
-    '.ticket-links',
-    '.lifecycle',
-    '.conversation-panel .panel-heading',
+    '.run-links',
     '.composer-wrap',
     '.evidence-panel',
   ]);
@@ -157,10 +153,10 @@ for (const [item, search] of [
       .poll(() => page.evaluate(() => localStorage.getItem('visor:runs:shapes') ?? ''))
       .toContain('"details"');
 
-    const parts = [...PARTS, '.ticket-links > *', '.evidence-panel > *'];
+    const parts = [...PARTS, '.run-links > *', '.details-section', '.usage-strip'];
 
     await open(page, openFixture, { search });
-    await expect(page.locator('.evidence-panel details[open]').first()).toBeAttached();
+    await expect(page.locator('.details-section').first()).toBeAttached();
 
     const loading = await boxes(page, parts);
 
@@ -168,7 +164,7 @@ for (const [item, search] of [
 
     const loaded = await boxes(page, parts);
 
-    expect(loading['.evidence-panel > *']?.length).toBeGreaterThan(1);
+    expect(loading['.details-section']?.length).toBeGreaterThan(1);
     expectSameBoxes(loading, loaded, parts);
   });
 }

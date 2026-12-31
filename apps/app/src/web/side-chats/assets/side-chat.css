@@ -3,10 +3,28 @@
   min-height: 0;
 }
 
-.side-chat .panel-heading {
-  padding-top: max(var(--space-3), var(--safe-top));
+.side-chat-heading {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--bar-height);
+  padding: max(var(--space-1), var(--safe-top)) var(--space-4) var(--space-1);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.side-chat-heading > h2 {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-md);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .side-chat-actions {
+  display: flex;
   flex-shrink: 0;
+  gap: var(--space-1);
 }

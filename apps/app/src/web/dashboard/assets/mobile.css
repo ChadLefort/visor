@@ -158,8 +158,6 @@
 }
 
 .side-sheet-overlay .evidence-panel {
-  display: block;
-  border: 0;
   background: transparent;
 }
 
@@ -443,16 +441,6 @@
     box-shadow: none;
   }
 
-  .app-shell .run-header {
-    flex-shrink: 0;
-    padding: 12px 14px;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .app-shell .ticket-key {
-    font-size: 12px;
-  }
-
   .app-shell .run-workspace {
     display: flex;
     flex: 1;
@@ -463,12 +451,6 @@
     flex: 1;
     width: 100%;
     min-height: 0;
-  }
-
-  .app-shell .panel-heading {
-    min-height: 44px;
-    flex-shrink: 0;
-    padding: 9px var(--space-4);
   }
 
   .app-shell .timeline {
@@ -485,8 +467,7 @@
 
   /* A 44px button holds an 18px icon, so the first and last overhang to put their icons on the
      same edge as the text and cards below. */
-  .app-shell :is(.topbar, .conversation-heading-title) > :first-child .mobile-sheet-trigger,
-  .app-shell .conversation-heading-title > .mobile-sheet-trigger {
+  .app-shell .topbar > :first-child .mobile-sheet-trigger {
     margin-left: -13px;
   }
 

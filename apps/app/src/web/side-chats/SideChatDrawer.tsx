@@ -10,6 +10,7 @@ import { Dialog, ModalOverlay } from 'react-aria-components';
 
 import { ArtifactsProvider } from '~/web/artifacts/ArtifactsContext';
 import { ClaudeArtifactsProvider } from '~/web/artifacts/ClaudeArtifactCard';
+import { ConnectedTab } from '~/web/browser/extension/ConnectedTab';
 import { openConversation } from '~/web/code/open-conversation';
 import { Conversation } from '~/web/conversation/Conversation';
 import { ConversationSkeleton } from '~/web/conversation/ConversationSkeleton';
@@ -72,6 +73,14 @@ export const SideChatDrawer: FC<SideChatDrawerProps> = ({ chatKey }) => {
     conversationsOf(dashboard).find(({ key }) => key === chatKey),
   ).data;
 
+  const heading = (
+    <header className="side-chat-heading">
+      <h2>{data?.ticket.summary ?? listed?.summary ?? 'Side chat'}</h2>
+      <ConnectedTab conversationKey={chatKey} />
+      <SideChatControls chatKey={chatKey} />
+    </header>
+  );
+
   return (
     <ModalOverlay
       className="agent-sheet-overlay"
@@ -91,7 +100,12 @@ export const SideChatDrawer: FC<SideChatDrawerProps> = ({ chatKey }) => {
           {!data && <UnreadNotice chatKey={chatKey} ticket={listed} snapshot={snapshot} />}
           {listed?.starting && <StartingChat ticket={listed} starting={listed.starting} />}
           {!data && !listed?.starting && !snapshot.error && (
-            <ConversationSkeleton label="Opening the side chat" chat details={false} />
+            <ConversationSkeleton
+              label="Opening the side chat"
+              chat
+              heading={heading}
+              details={false}
+            />
           )}
           {data && (
             <ArtifactsProvider ticketKey={chatKey} artifacts={data.artifacts ?? []}>
@@ -104,11 +118,7 @@ export const SideChatDrawer: FC<SideChatDrawerProps> = ({ chatKey }) => {
                     vm: vmOf(data.ticket),
                   }}
                 >
-                  <Conversation
-                    snapshot={data}
-                    title={data.ticket.summary}
-                    controls={<SideChatControls chatKey={chatKey} />}
-                  />
+                  <Conversation snapshot={data} heading={heading} />
                 </ConversationMentions>
               </ClaudeArtifactsProvider>
             </ArtifactsProvider>

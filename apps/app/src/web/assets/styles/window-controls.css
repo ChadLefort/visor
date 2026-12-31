@@ -16,7 +16,7 @@
 :root[data-window-controls]
   :is(
     .code-mode:not(.pane) .code-toolbar,
-    .zen-mode .conversation-panel > .panel-heading,
+    .zen-mode .run-header,
     .side-sheet-right .side-sheet-heading,
     .app-shell[data-terminal='full'] .terminal-heading,
     .pull-panel-frame[data-expanded] :is(.diff-toolbar, .checks-heading),
@@ -35,7 +35,7 @@
 
 :root[data-window-controls]
   :is(
-    .zen-mode .conversation-panel > .panel-heading,
+    .zen-mode .run-header,
     .side-sheet-right .side-sheet-heading,
     .app-shell[data-terminal='full'] .terminal-heading,
     .pull-panel-frame[data-expanded] :is(.diff-toolbar, .checks-heading),

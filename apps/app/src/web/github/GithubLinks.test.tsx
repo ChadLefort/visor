@@ -1,10 +1,11 @@
 /** @vitest-environment happy-dom */
 import { expect, it } from 'bun:test';
 
-import { screen, waitFor, within } from '@testing-library/react';
+import { within } from '@testing-library/react';
 import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 
-import { ResourceLinks } from '~/web/ci/ResourceLinks';
+import { useLinkedItems } from '~/web/linked/linked-items';
+import { LinkedRows } from '~/web/linked/LinkedRows';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
 const github = {
@@ -15,58 +16,30 @@ const github = {
 
 const website = { kind: 'url' as const, target: 'https://example.test/preview', title: 'Preview' };
 
-const EXPECTED = [
-  { label: 'GitHub issue', brand: true, external: 1, target: '_blank' },
-  { label: 'Preview', brand: false, external: 1, target: '_blank' },
-];
-
-const describeLink = (link: Element, label: Element | null) => ({
-  label: label?.textContent?.trim(),
-  brand: link.firstElementChild?.getAttribute('fill') === 'currentColor',
-  external: [...link.querySelectorAll('svg')].filter((icon) =>
-    icon.classList.contains('lucide-external-link'),
-  ).length,
-  target: link.getAttribute('target'),
-});
-
 const noServices = (request: Request) =>
   new URL(request.url).pathname.startsWith('/api/')
     ? Response.json({ error: 'No live services.' }, { status: 404 })
     : undefined;
 
-it('GitHub resource links keep their labels and external indicators, alone and in the menu', async () => {
-  const { aria } = await renderWebComponent(
-    <main>
-      <section aria-label="GitHub">
-        <ResourceLinks ticket={{ ...generalTicket, links: [github] }} />
-      </section>
-      <section aria-label="Website">
-        <ResourceLinks ticket={{ ...generalTicket, links: [website] }} />
-      </section>
-      <section aria-label="Both">
-        <ResourceLinks ticket={{ ...generalTicket, links: [github, website] }} />
-      </section>
-    </main>,
-    { handleRequest: noServices },
-  );
+const Links = () => {
+  const { linked } = useLinkedItems({ ...generalTicket, links: [github, website] });
 
-  const single = ['GitHub', 'Website'].map((name) => {
-    const link = within(screen.getByRole('region', { name })).getByRole('link');
+  return linked.map(({ title, items }) => <LinkedRows key={title} items={items} label={title} />);
+};
 
-    return describeLink(link, link);
-  });
+it('marks GitHub links with its brand and opens every link outside Visor', async () => {
+  const { container } = await renderWebComponent(<Links />, { handleRequest: noServices });
 
-  expect(single).toEqual(EXPECTED);
+  const links = within(container)
+    .getAllByRole('link')
+    .map((link) => ({
+      title: link.querySelector('.linked-row-title')?.textContent,
+      brand: link.querySelector('svg')?.getAttribute('fill') === 'currentColor',
+      target: link.getAttribute('target'),
+    }));
 
-  const trigger = within(screen.getByRole('region', { name: 'Both' })).getByRole('button', {
-    name: 'Links',
-  });
-
-  const menu = aria.createTester('Menu', { root: trigger, interactionType: 'keyboard' });
-
-  await menu.open();
-  await waitFor(() => expect(menu.getOptions()).toHaveLength(2));
-  expect(
-    menu.getOptions().map((item) => describeLink(item, item.querySelector('[slot=label]'))),
-  ).toEqual(EXPECTED);
+  expect(links).toEqual([
+    { title: 'GitHub issue', brand: true, target: '_blank' },
+    { title: 'Preview', brand: false, target: '_blank' },
+  ]);
 });

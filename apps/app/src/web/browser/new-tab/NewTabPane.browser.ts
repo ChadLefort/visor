@@ -86,7 +86,7 @@ test('Vim reaches every section and the panel, and j and k step rows', async ({
   await expect(field(page)).toBeFocused();
 
   await page.keyboard.press('Control+k');
-  await expect(page.locator('.browser-tabs :focus')).toBeAttached();
+  await expect(page.locator('.browser-toolbar :focus')).toBeAttached();
 
   await page.getByRole('button', { name: 'Customize' }).click();
   await field(page).click();

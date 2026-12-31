@@ -7,27 +7,15 @@ import { useStore } from 'zustand';
 import { sizeOf } from '~/web/shared/element-size';
 import { recentShapes } from '~/web/shared/remembered-heights';
 
-const DETAILS_SECTIONS = [
-  'details',
-  'planning',
-  'results',
-  'artifacts',
-  'session',
-  'setup',
-] as const;
+const DETAILS_SECTIONS = ['about', 'linked', 'progress', 'artifacts', 'where', 'setup'] as const;
 
 export type DetailsSectionId = (typeof DETAILS_SECTIONS)[number];
-
-const FOLDED: ReadonlySet<DetailsSectionId> = new Set(['results']);
-
-export const opensFolded = (id: DetailsSectionId) => FOLDED.has(id);
 
 const SectionSchema = z.object({ id: z.enum(DETAILS_SECTIONS), height: z.number() });
 
 const RunShapeSchema = z.object({
   key: z.string(),
   chat: z.boolean(),
-  runsIn: z.optional(z.string()),
   links: z.optional(z.array(z.number())),
   stage: z.optional(z.number()),
   progress: z.optional(z.number()),
@@ -56,13 +44,10 @@ const height = (element: Element | null | undefined) => (element ? sizeOf(elemen
 const detailsOf = (panel: Element) => {
   const sections: DetailsSection[] = [];
 
-  for (const element of panel.querySelectorAll<HTMLElement>(':scope > [data-details-section]')) {
+  for (const element of panel.querySelectorAll<HTMLElement>('[data-details-section]')) {
     const id = DETAILS_SECTIONS.find((name) => name === element.dataset.detailsSection);
-    const open = !(element instanceof HTMLDetailsElement) || element.open;
 
-    if (!id || open === opensFolded(id)) return undefined;
-
-    if (height(element)) sections.push({ id, height: height(element) });
+    if (id && height(element)) sections.push({ id, height: height(element) });
   }
 
   return sections;
@@ -70,7 +55,6 @@ const detailsOf = (panel: Element) => {
 
 const measure = (run: HTMLElement, key: string, chat: boolean): RunShape => {
   const header = run.querySelector(':scope > [data-run-shape="header"]');
-  const runsIn = header?.querySelector('[data-run-shape="runs-in"]')?.textContent;
   const links = header?.querySelector('[data-run-shape="links"]');
   const bottom = run.querySelector('[data-run-shape="bottom"]');
   const panel = run.querySelector('[data-run-shape="details"] [data-run-shape="evidence"]');
@@ -79,7 +63,6 @@ const measure = (run: HTMLElement, key: string, chat: boolean): RunShape => {
   return {
     key,
     chat,
-    ...(runsIn && { runsIn }),
     ...(links && {
       links: [...links.children].map((link) => sizeOf(link, 'width')),
     }),

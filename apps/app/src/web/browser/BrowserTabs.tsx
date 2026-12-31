@@ -1,5 +1,5 @@
 import { IconButton } from '@visor/ui/controls/controls';
-import { Plus, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import type { ComponentPropsWithRef, FC } from 'react';
 import { ToggleButton, ToggleButtonGroup } from 'react-aria-components';
 
@@ -50,13 +50,5 @@ export const BrowserTabs: FC<BrowserTabsProps> = ({ tabs, ...bar }) => (
         <X size={13} />
       </IconButton>
     ))}
-    <IconButton
-      className="browser-tab-new"
-      label="New tab"
-      style={{ order: tabs.tabs.length * 2 }}
-      onPress={() => tabs.add()}
-    >
-      <Plus size={15} />
-    </IconButton>
   </div>
 );

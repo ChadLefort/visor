@@ -11,8 +11,10 @@ test.use({
 
 const FIXTURE = new URL('./composer/PhoneComposer.fixture.tsx', import.meta.url);
 
-const panel = (page: Page) => page.locator('.conversation-panel');
-const heading = (page: Page) => page.locator('.conversation-panel > .panel-heading');
+const HEIGHT = 93;
+
+const panel = (page: Page) => page.locator('.active-run');
+const heading = (page: Page) => page.locator('.run-header');
 const timeline = (page: Page) => page.getByRole('region', { name: 'Conversation messages' });
 const title = (page: Page) => page.getByRole('button', { name: 'Plan the release' });
 
@@ -36,16 +38,16 @@ const shownBy = async (page: Page) => {
   return Math.round((bar?.y ?? 0) + (bar?.height ?? 0) - (box?.y ?? 0));
 };
 
-test('a slim bar names the chat, with what else has news, and opens the navigation sheet', async ({
+test('the bar names the chat, with what else has news, and opens the navigation sheet', async ({
   page,
   openFixture,
 }) => {
   await open(page, openFixture);
-  expect(Math.round((await heading(page).boundingBox())?.height ?? 0)).toBe(52);
+  expect(Math.round((await heading(page).boundingBox())?.height ?? 0)).toBe(HEIGHT);
   await expect(title(page)).toHaveAttribute('aria-haspopup', 'dialog');
-  await expect(heading(page).locator('.run-title-meta')).toContainText('2 unseen');
+  await expect(heading(page).locator('.run-title-unseen')).toContainText('2 unseen');
 
-  const block = heading(page).locator('.run-title[data-switch]');
+  const block = heading(page).locator('.run-title-switch');
 
   for (const target of [block, page.getByRole('button', { name: 'Open navigation' })]) {
     expect((await target.boundingBox())?.height).toBeGreaterThanOrEqual(44);
@@ -66,7 +68,7 @@ test('the bar stays pinned at the top while scrolling the transcript, without sh
   openFixture,
 }) => {
   await open(page, openFixture);
-  await expect.poll(() => shownBy(page)).toBe(52);
+  await expect.poll(() => shownBy(page)).toBe(HEIGHT);
 
   const [initialHeading, initialTimeline] = await Promise.all([
     heading(page).boundingBox(),
@@ -130,7 +132,7 @@ addEventListener('message', (event) => {
   );
 
   const framed = page.frameLocator('iframe');
-  const bar = framed.locator('.conversation-panel > .panel-heading');
+  const bar = framed.locator('.run-header');
 
   await expect(framed.getByRole('region', { name: 'Conversation messages' })).toBeVisible();
   await expect.poll(async () => Math.round((await bar.boundingBox())?.y ?? 0)).toBe(83);

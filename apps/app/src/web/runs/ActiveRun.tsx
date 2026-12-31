@@ -21,7 +21,11 @@ import { useOpenClaudeArtifact } from '~/web/artifacts/claude-artifact-open';
 import { ClaudeArtifactsProvider } from '~/web/artifacts/ClaudeArtifactCard';
 import { useStartNewChat } from '~/web/chats/hooks';
 import { unseenChats } from '~/web/chats/unseen-chats';
-import { ConversationSkeleton, RunSkeleton } from '~/web/conversation/ConversationSkeleton';
+import {
+  ConversationSkeleton,
+  RunSkeleton,
+  ToolbarSkeleton,
+} from '~/web/conversation/ConversationSkeleton';
 import { ConversationMentions } from '~/web/conversation/mentions/conversation-mentions';
 import { FocusToggle } from '~/web/dashboard/FocusToggle';
 import { focusToggle, terminalToggle } from '~/web/dashboard/layout-toggles';
@@ -34,10 +38,10 @@ import { useFramedInstance } from '~/web/instances/frame';
 import { useConversationSeen } from '~/web/notifications/useConversationSeen';
 import { useDetailsHidden } from '~/web/preferences/layout';
 import { isChatKey, useTerminalLayout } from '~/web/router/workspace-state';
+import { RunHeader } from '~/web/runs/header/RunHeader';
 import { RunPanelContext, runPanelTab, tabFor } from '~/web/runs/run-panel';
 import type { RunPanelTab } from '~/web/runs/run-panel';
 import { useRememberRunShape } from '~/web/runs/run-shape';
-import { RunHeader, RunTitle } from '~/web/runs/RunHeader';
 import { RunPanel } from '~/web/runs/RunPanel';
 import { SidePaneContext, useRunSpace, useSidePanes } from '~/web/runs/side-panes/layout';
 import { SidePaneToggle } from '~/web/runs/side-panes/SidePane';
@@ -375,27 +379,54 @@ const RunControls = ({ ticket, snapshot, run, ...props }: RunControlsProps) => {
 
 type RunBodyProps = ActiveRunProps & { ticket: Ticket; run: RunState };
 
-const RunBody = ({ ticket, run, ...props }: RunBodyProps) => {
+const RunBar = ({ ticket, run, ...props }: RunBodyProps) => {
   const { ticketKey, dashboard, onSelect, zen, ticketsOpen, onTicketsOpenChange } = props;
+  const isMobile = useIsMobile();
+  const snapshot = run.snapshot.data;
+
+  return (
+    <RunHeader
+      ticket={ticket}
+      todos={snapshot?.todos}
+      agents={snapshot?.agents}
+      browserPane={run.panes.browserVisibility}
+      navigation={
+        zen && (
+          <TicketSheet
+            dashboard={dashboard}
+            selected={ticketKey}
+            onSelect={onSelect}
+            zen
+            isOpen={ticketsOpen}
+            onOpenChange={onTicketsOpenChange}
+          />
+        )
+      }
+      switcher={
+        isMobile && zen
+          ? { onOpen: () => onTicketsOpenChange(true), unseen: unseenChats(dashboard, ticketKey) }
+          : undefined
+      }
+    >
+      {snapshot ? (
+        <RunControls {...props} ticket={ticket} snapshot={snapshot} run={run} />
+      ) : (
+        run.snapshot.isPending && !ticket.starting && <ToolbarSkeleton chat={isChat(ticket)} />
+      )}
+    </RunHeader>
+  );
+};
+
+const RunBody = ({ ticket, run, ...props }: RunBodyProps) => {
+  const { ticketKey, dashboard } = props;
   const { snapshot, panes } = run;
   const startNewChat = useStartNewChat();
-  const isMobile = useIsMobile();
-
-  const switcher =
-    isMobile && zen
-      ? { onOpen: () => onTicketsOpenChange(true), unseen: unseenChats(dashboard, ticketKey) }
-      : undefined;
-
-  const title = zen || isMobile ? <RunTitle ticket={ticket} switcher={switcher} /> : undefined;
-
-  const opening = (
-    <ConversationSkeleton label={`Opening ${ticketKey}`} chat={isChat(ticket)} title={title} />
-  );
+  const opening = <ConversationSkeleton label={`Opening ${ticketKey}`} chat={isChat(ticket)} />;
 
   if (ticket.starting) {
     return (
       <Suspense fallback={opening}>
-        <StartingChat ticket={ticket} starting={ticket.starting} title={title} />
+        <StartingChat ticket={ticket} starting={ticket.starting} />
       </Suspense>
     );
   }
@@ -409,20 +440,6 @@ const RunBody = ({ ticket, run, ...props }: RunBodyProps) => {
           key={ticketKey}
           snapshot={snapshot.data}
           onNewChat={() => startNewChat(ticket.repository)}
-          title={title}
-          navigation={
-            zen ? (
-              <TicketSheet
-                dashboard={dashboard}
-                selected={ticketKey}
-                onSelect={onSelect}
-                zen
-                isOpen={ticketsOpen}
-                onOpenChange={onTicketsOpenChange}
-              />
-            ) : undefined
-          }
-          controls={<RunControls {...props} ticket={ticket} snapshot={snapshot.data} run={run} />}
         />
         {/* Hidden, the column would still render and refetch as the reply streams. */}
         {run.detailsColumn && run.panel.open && (
@@ -517,7 +534,7 @@ export const ActiveRun = (props: ActiveRunProps) => {
       snapshot={snapshot.data}
     >
       <section ref={seenRoot} className="active-run" aria-label={`Run ${ticketKey}`}>
-        {!zen && <RunHeader ticket={ticket} />}
+        <RunBar {...props} ticket={ticket} run={run} />
         <UnreadNotice chatKey={ticketKey} ticket={ticket} snapshot={snapshot} />
         <div
           className="run-workspace"

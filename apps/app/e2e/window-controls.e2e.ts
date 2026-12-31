@@ -56,7 +56,7 @@ const press = (page: Page, name: string) =>
 
 const openMessages = async (page: Page) => {
   await visit(page, await chatPath(page.request, LOGIN_CHAT));
-  await expect(page.getByRole('button', { name: 'Failed Checks' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Checks, Failed' })).toBeVisible();
 };
 
 const readChat = async (page: Page) => {

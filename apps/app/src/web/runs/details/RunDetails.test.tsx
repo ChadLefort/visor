@@ -12,9 +12,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { ClaudeArtifactsProvider } from '~/web/artifacts/ClaudeArtifactCard';
 import { activitySnapshot } from '~/web/conversation/activity-data.fixture';
+import { RunHeader } from '~/web/runs/header/RunHeader';
 
 import { EvidencePanel } from './RunDetails';
-import { RunHeader } from './RunHeader';
 
 const markup = async (ui: ReactNode) => {
   const router = createRouter({
@@ -52,7 +52,7 @@ test.each([
     </>,
   );
 
-  expect(html.includes('Open on phone')).toBe(offered);
+  expect(html.includes('Open App on phone')).toBe(offered);
 });
 
 const renderPanel = async (ticket: object) => {
@@ -62,6 +62,13 @@ const renderPanel = async (ticket: object) => {
 
   return markup(<EvidencePanel snapshot={snapshot} />);
 };
+
+test('Where shows the worktree, with a button that copies its path', async () => {
+  const html = await renderPanel({ kind: 'chat', workspace: '/repo/change' });
+
+  expect(html).toMatch(/linked-row-detail[^>]*>\/repo\/change</);
+  expect(html).toContain('aria-label="Copy path"');
+});
 
 test('stage results name their stages, and where the work went back to', async () => {
   const at = '2026-01-01T00:00:00Z';
@@ -150,7 +157,7 @@ test('lists claude.ai artifacts alongside Visor artifacts with a combined count'
     </ClaudeArtifactsProvider>,
   );
 
-  expect(html).toContain('<span class="subtle-count">2</span>');
+  expect(html).toMatch(/Artifacts<\/h2>2</);
   expect(html).toContain('Local summary');
   expect(html).toContain('Cloud canvas');
   expect(html).toContain('href="https://claude.ai/code/artifact/cloud_1"');

@@ -39,7 +39,7 @@ const Fixture = () => {
           <div className="active-run">
             <div className="run-workspace">
               <section className="conversation-panel" data-conversation-panel>
-                <div className="panel-heading" data-panel-heading>
+                <div className="run-header" data-panel-heading>
                   A question needs your answer
                 </div>
                 <div className="timeline-region">

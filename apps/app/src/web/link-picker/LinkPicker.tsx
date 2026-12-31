@@ -47,18 +47,21 @@ export const LinkPicker: FC<LinkPickerProps> = ({
   );
 };
 
-type LinkPopoverProps = Pick<LinkPickerProps, 'placement'> & {
+type LinkPopoverProps = Pick<
+  PopoverProps,
+  'placement' | 'triggerRef' | 'isOpen' | 'onOpenChange'
+> & {
   title: string;
   search: LinkSearchProps;
 };
 
-const LinkPopover: FC<LinkPopoverProps> = ({ title, placement, search }) => (
+export const LinkPopover: FC<LinkPopoverProps> = ({ title, search, ...popover }) => (
   <ResponsivePopover
     title={title}
     className="run-actions-popover link-picker-popover"
-    placement={placement}
     maxHeight={MENU_HEIGHT}
     dialogClassName="picker-dialog"
+    {...popover}
   >
     <Suspense fallback={<p className="picker-note">Searching…</p>}>
       <LinkSearch {...search} />

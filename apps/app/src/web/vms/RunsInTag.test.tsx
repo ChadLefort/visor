@@ -11,7 +11,7 @@ import { RunsInTag } from './RunsInTag';
 
 const chat: Ticket = { ...generalTicket, kind: 'chat', key: 'chat-tests' };
 
-it('names the VM a chat runs in, archived too, or says this computer', async () => {
+it('names the VM a chat runs in, archived too, and nothing on this computer', async () => {
   const inVm = await renderWebComponent(
     <RunsInTag
       ticket={{
@@ -26,6 +26,7 @@ it('names the VM a chat runs in, archived too, or says this computer', async () 
   expect(screen.getByText('bookshop VM')).toBeTruthy();
   inVm.unmount();
 
-  await renderWebComponent(<RunsInTag ticket={chat} />);
-  expect(screen.getByText('This computer')).toBeTruthy();
+  const onHost = await renderWebComponent(<RunsInTag ticket={chat} />);
+
+  expect(onHost.container.textContent).toBe('');
 });

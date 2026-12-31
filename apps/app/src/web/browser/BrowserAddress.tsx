@@ -26,7 +26,7 @@ const AddressSuggestions: FC = () => (
 
 type NavigationProps = {
   onBack: () => void;
-  onForward: () => void;
+  onForward?: () => void;
   onReload?: () => void;
 };
 
@@ -35,9 +35,11 @@ const NavigationButtons: FC<NavigationProps> = ({ onBack, onForward, onReload })
     <IconButton placement="top" label="Back" onPress={onBack}>
       <ArrowLeft size={17} />
     </IconButton>
-    <IconButton placement="top" label="Forward" onPress={onForward}>
-      <ArrowRight size={17} />
-    </IconButton>
+    {onForward && (
+      <IconButton placement="top" label="Forward" onPress={onForward}>
+        <ArrowRight size={17} />
+      </IconButton>
+    )}
     <IconButton placement="top" label="Reload" isDisabled={!onReload} onPress={onReload}>
       <RotateCw size={16} />
     </IconButton>

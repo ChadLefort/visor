@@ -5,7 +5,7 @@ import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 
 import { setVimMode } from '~/web/keys/vim-mode.fixture';
-import { RunHeader } from '~/web/runs/RunHeader';
+import { RunHeader } from '~/web/runs/header/RunHeader';
 import { openPage } from '~/web/testing/page.fixture';
 import { useVimNavigation } from '~/web/vim/useVimNavigation';
 

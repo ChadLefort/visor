@@ -78,7 +78,7 @@ const OrchestratorFixture = ({ snapshot }: { snapshot: ConversationSnapshot }) =
 
   return (
     <main id="main-content" style={{ display: 'flex', flexDirection: 'column', height: '100dvh' }}>
-      <Conversation snapshot={snapshot} controls={null} />
+      <Conversation snapshot={snapshot} />
     </main>
   );
 };

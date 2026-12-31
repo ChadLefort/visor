@@ -48,7 +48,7 @@ const readEarlier = async (page: Page) => {
   return start - 400;
 };
 
-const heading = '.desktop-run-details summary >> nth=0';
+const heading = '.evidence-panel button >> nth=0';
 
 const frame = (page: Page) =>
   page.evaluate(() => {
@@ -120,24 +120,23 @@ test.describe('the transcript', () => {
   test('details motions stay in details, and stop at its ends', async ({ page }) => {
     const held = await readEarlier(page);
 
+    const first = page.locator(heading);
+    const last = page.locator('.usage-summary');
+
     await focus(page, heading);
-    await press(page, 'j');
-    await focusedText(page, 'Session');
-    expect(await timelineTop(page)).toBe(held);
-    await press(page, 'k');
-    await focusedText(page, 'Chat details');
-    await press(page, '}');
-    await focusedText(page, 'Session');
-    await press(page, '{');
-    await focusedText(page, 'Chat details');
     await press(page, 'G');
-    await focusedText(page, 'Session');
+    await expect(last).toBeFocused();
+    expect(await timelineTop(page)).toBe(held);
     await press(page, 'j');
-    await focusedText(page, 'Session');
+    await expect(last).toBeFocused();
     await typeSequence(page, 'gg');
-    await focusedText(page, 'Chat details');
+    await expect(first).toBeFocused();
     await press(page, 'k');
-    await focusedText(page, 'Chat details');
+    await expect(first).toBeFocused();
+    await press(page, '}');
+    await expect(last).toBeFocused();
+    await press(page, '{');
+    await expect(first).toBeFocused();
     expect(await timelineTop(page)).toBe(held);
   });
 

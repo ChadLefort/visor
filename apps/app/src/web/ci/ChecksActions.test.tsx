@@ -7,23 +7,26 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 
 import { PullChecks } from '~/web/github/PullChecks';
+import { useLinkedItems } from '~/web/linked/linked-items';
+import { LinkedPill } from '~/web/linked/LinkedPill';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { checksApi } from './checks-api.fixture';
 import type { ChecksApiOptions } from './checks-api.fixture';
-import { ChecksButton } from './ChecksDialog';
 
 type View = 'conversation' | 'pr';
 
+const CHECKED = {
+  ...generalTicket,
+  key: 'PROJ-1',
+  pullRequest: { number: 42, url: 'https://github.com/example/fixture/pull/42' },
+};
+
+const HeaderChecks = () => <LinkedPill items={useLinkedItems(CHECKED)} />;
+
 const Checks = ({ view }: { view: View }) =>
   view === 'conversation' ? (
-    <ChecksButton
-      ticket={{
-        ...generalTicket,
-        key: 'PROJ-1',
-        pullRequest: { number: 42, url: 'https://github.com/example/fixture/pull/42' },
-      }}
-    />
+    <HeaderChecks />
   ) : (
     <PullChecks
       repository="example/fixture"
@@ -61,7 +64,7 @@ const openChecks = async (view: View, options: ChecksApiOptions = {}) => {
   });
 
   if (view === 'conversation') {
-    await rendered.user.click(await screen.findByRole('button', { name: /Checks$/ }));
+    await rendered.user.click(await screen.findByRole('button', { name: /^Checks/ }));
   }
 
   await waitFor(() => expect(document.querySelector('.checks-job-actions')).not.toBeNull());

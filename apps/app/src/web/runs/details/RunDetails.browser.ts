@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, fakeBackend, sheetSettled, test } from '@visor/testing/browser/browser.fixture';
 
 import { activitySnapshot } from '~/web/conversation/activity-data.fixture';
@@ -106,103 +106,81 @@ const fitsWidth = (page: Page) =>
 
 const evidence = (page: Page) => page.locator('.evidence-panel');
 
-const menuSettled = async (page: Page) => {
-  await expect(page.getByRole('menu')).toBeVisible();
+const linkedMenu = async (page: Page) => {
+  await page.locator('.run-header').getByRole('button', { name: 'Everything linked' }).click();
 
-  if ((page.viewportSize()?.width ?? 0) < 500) await sheetSettled(page);
-  else await expect(page.locator('[role=menu]:focus-within')).toBeAttached();
+  const menu = page.getByRole('dialog', { name: 'Linked', exact: true });
 
-  return page.getByRole('menu');
+  await expect(menu).toBeVisible();
+
+  return menu;
 };
 
-const linksMenu = async (page: Page) => {
-  await page.locator('.run-header').getByRole('button', { name: 'Links', exact: true }).click();
-
-  return menuSettled(page);
-};
-
-const expectResourcesAtWidth = async (page: Page, width: number) => {
-  await page.setViewportSize({ width, height: 900 });
+const expectResources = async (page: Page, within: Locator) => {
+  await expect(within).toContainText('example.com/preview');
+  await expect(within).toContainText('proj-5011.app.example.localhost/');
+  await expect(within).toContainText('extra-db');
+  await expect(within).not.toContainText('proj-5011.api');
   expect(await fitsWidth(page)).toBe(true);
-  await expect(evidence(page).locator('.container-chip')).toHaveAttribute('title', 'extra-db');
-  await expect(page.locator('.context-property a[target="_blank"]')).toHaveCount(2);
-  await expect(evidence(page)).toContainText('extra-db');
-
-  const menu = await linksMenu(page);
-
-  await expect(menu.locator('[href="https://example.com/preview"]')).toBeAttached();
-  await expect(menu.locator('[href="http://proj-5011.app.example.localhost/"]')).toHaveAttribute(
-    'target',
-    '_blank',
-  );
-  await expect(menu).not.toContainText('proj-5011.api');
-  await page.keyboard.press('Escape');
-  await expect(menu).toHaveCount(0);
 };
 
-test('header and details expose resources at desktop and phone widths', async ({
-  page,
-  openFixture,
-}) => {
-  await fakeRun(page);
+for (const width of [1280, 390]) {
+  test(`the header's menu and the details list the same resources at ${width}`, async ({
+    page,
+    openFixture,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await fakeRun(page);
+    await openFixture(new URL('./RunDetails.fixture.tsx', import.meta.url));
 
-  await openFixture(new URL('./RunDetails.fixture.tsx', import.meta.url));
-  await expect(page.locator('.run-header .container-chip')).toBeVisible();
+    const listed = evidence(page).getByRole('list', { name: 'Linked' });
 
-  for (const width of [1280, 390]) await expectResourcesAtWidth(page, width);
-});
+    await expect(listed.locator('[href="https://example.com/preview"]')).toHaveAttribute(
+      'target',
+      '_blank',
+    );
+    await expectResources(page, listed);
+    await expectResources(page, await linkedMenu(page));
+  });
+}
 
-const openPhoneFromDetails = async (page: Page) => {
-  const storeClient = page.locator('button[aria-label="Open on phone: store-client"]');
-
-  await expect(storeClient).toBeVisible();
-  await expect(page.locator('[aria-label="Open on phone: store-api"]')).toHaveCount(0);
-  await storeClient.click();
-
-  const failed = page.getByRole('alertdialog', { name: "Couldn't open store-client on the phone" });
-
-  await expect(failed).toContainText('Start store-api first.');
-  await failed.getByRole('button', { name: 'Try again' }).click();
-  await expect(page.locator('.context-property a[href="http://10.0.1.2:3100"]')).toBeAttached();
-  await expect(page.locator('.context-property a[href="http://10.0.0.2:3100"]')).toHaveAttribute(
-    'target',
-    '_blank',
-  );
-  await expect(evidence(page)).toContainText('store-client on phone');
-  await expect(failed).toHaveCount(0);
-};
-
-const openPhoneFromHeader = async (page: Page) => {
-  const menu = await linksMenu(page);
-
-  await expect(menu.locator('[href="http://10.0.1.2:3100"]')).toContainText(
-    'store-client on phone',
-  );
-  await menu.locator('[aria-label="Open web on phone"]').click();
-  await expect(page.locator('.context-property a[href="http://10.0.1.2:3101"]')).toBeAttached();
-};
+const openPhone = (within: Locator, service: string) =>
+  within.getByRole('button', { name: `Open ${service} on phone` });
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 900 }, isMobile: true });
 
-  test('phone actions show errors, update both resource views and fit a phone screen', async ({
+  test('phone actions show errors and update the details and the menu', async ({
     page,
     openFixture,
   }) => {
     const changes = await fakeRun(page, true);
 
     await openFixture(new URL('./RunDetails.fixture.tsx', import.meta.url));
-    await openPhoneFromDetails(page);
-    await openPhoneFromHeader(page);
+    await expect(openPhone(evidence(page), 'store-api')).toHaveCount(0);
+    await openPhone(evidence(page), 'store-client').click();
+
+    const failed = page.getByRole('alertdialog', {
+      name: "Couldn't open store-client on the phone",
+    });
+
+    await expect(failed).toContainText('Start store-api first.');
+    await failed.getByRole('button', { name: 'Try again' }).click();
+    await expect(evidence(page).locator('[href="http://10.0.0.2:3100"]')).toContainText(
+      'store-client on phone',
+    );
+    await expect(failed).toHaveCount(0);
+
+    const menu = await linkedMenu(page);
+
+    await expect(menu).toContainText('10.0.1.2:3100');
+    await sheetSettled(page);
+    await menu.getByRole('row', { name: 'Open web on phone' }).click();
+    await expect(evidence(page).locator('[href="http://10.0.1.2:3101"]')).toBeAttached();
     expect(changes).toEqual([
       { service: 'store-client' },
       { service: 'store-client' },
       { service: 'web' },
     ]);
-
-    for (const width of [390, 1280]) {
-      await page.setViewportSize({ width, height: 900 });
-      expect(await fitsWidth(page)).toBe(true);
-    }
   });
 });

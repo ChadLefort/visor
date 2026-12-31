@@ -6,15 +6,14 @@
   margin-block: 0;
 }
 
-.run-header-skeleton .run-heading-row {
+.run-link-skeleton {
+  display: inline-flex;
+  flex: none;
   align-items: center;
-}
-
-.stage-state-reserved {
-  width: 0;
-  padding-inline: 0;
-  overflow: hidden;
-  visibility: hidden;
+  height: 100%;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
 }
 
 @media (--phone) {
@@ -26,13 +25,6 @@
 
 .evidence-skeleton-section {
   overflow: hidden;
-}
-
-.evidence-skeleton-section:not(details),
-.evidence-skeleton-lines {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--evidence-inset);
 }
 
 .timeline:has(> [data-messages-skeleton]),

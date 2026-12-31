@@ -88,7 +88,7 @@ type HomeEventPartProps = { event: ExternalEvent; when: string | undefined; sour
 type HomeEventFactsProps = HomeEventPartProps & { look: CalendarLook };
 
 const HomeEventFacts: FC<HomeEventFactsProps> = ({ event, when, source, look }) => (
-  <ul className="planning-links" aria-label="Event details">
+  <ul className="calendar-facts" aria-label="Event details">
     {when && (
       <li>
         <CalendarDays size={16} aria-hidden="true" />

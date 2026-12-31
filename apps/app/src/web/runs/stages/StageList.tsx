@@ -1,28 +1,10 @@
 import { lifecycleSteps } from '@visor/shared/chats/lifecycle-steps';
 import type { Ticket, TicketStatus } from '@visor/shared/chats/ticket';
-import {
-  Check,
-  ChevronRight,
-  MessageCircleQuestion,
-  Minus,
-  Pause,
-  Square,
-  TriangleAlert,
-} from 'lucide-react';
+import { Check, MessageCircleQuestion, Minus, Pause, Square, TriangleAlert } from 'lucide-react';
 import type * as React from 'react';
-import {
-  Button,
-  Dialog,
-  DialogTrigger,
-  Disclosure,
-  DisclosurePanel,
-  Heading,
-  Popover,
-} from 'react-aria-components';
+import { Button, Dialog, DialogTrigger, Popover } from 'react-aria-components';
 
-import { runHeaderProps } from '~/web/runs/header-pane';
-import type { usePaneJump } from '~/web/vim/usePaneJump';
-import './assets/lifecycle.css';
+import '../assets/stages.css';
 
 const STAGE_ICONS = {
   completed: Check,
@@ -87,48 +69,10 @@ const LifecycleSteps: React.FC<LifecycleStepsProps> = ({ steps }) => (
   </ol>
 );
 
-type LifecycleProps = { ticket: Ticket };
+type StageListProps = { ticket: Ticket };
 
-export const StageList: React.FC<LifecycleProps> = ({ ticket }) => (
+export const StageList: React.FC<StageListProps> = ({ ticket }) => (
   <section className="stage-list" aria-label="Stage progress">
     <LifecycleSteps steps={lifecycleSteps(ticket)} />
   </section>
 );
-
-type RunLifecycleProps = LifecycleProps & { jump?: ReturnType<typeof usePaneJump> };
-
-export const Lifecycle: React.FC<RunLifecycleProps> = ({ ticket, jump }) => {
-  const steps = lifecycleSteps(ticket);
-  const current = steps.find((step) => step.current);
-  const label = ticket.status === 'completed' ? 'Completed' : (current?.label ?? 'Progress');
-
-  const statusLabel = ticket.status === 'running' ? 'Running' : current?.statusLabel;
-
-  return (
-    <section className="lifecycle" aria-label="Development lifecycle" {...runHeaderProps} {...jump}>
-      <div className="lifecycle-desktop">
-        <LifecycleSteps steps={steps} />
-      </div>
-      <Disclosure className="lifecycle-mobile">
-        <Heading level={2} className="lifecycle-heading">
-          <Button
-            slot="trigger"
-            className="lifecycle-toggle"
-            data-state={ticket.status}
-            aria-label={`Stage progress: ${label}${statusLabel ? `, ${statusLabel}` : ''}`}
-          >
-            <span className="lifecycle-current-icon" aria-hidden="true">
-              <StageMarker state={ticket.status} number={0} />
-            </span>
-            <span>{label}</span>
-            {statusLabel && <span className="lifecycle-current-status">· {statusLabel}</span>}
-            <ChevronRight size={16} className="lifecycle-chevron" aria-hidden="true" />
-          </Button>
-        </Heading>
-        <DisclosurePanel className="lifecycle-panel">
-          <LifecycleSteps steps={steps} />
-        </DisclosurePanel>
-      </Disclosure>
-    </section>
-  );
-};

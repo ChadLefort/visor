@@ -19,6 +19,7 @@ test('/btw opens a side chat about the conversation without sending it anything'
 
   const content = page
     .getByRole('region', { name: 'Conversation', exact: true })
+    .first()
     .locator('.cm-content');
 
   const drawer = page.locator('.side-chat [role="dialog"]');

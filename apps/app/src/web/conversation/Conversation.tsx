@@ -17,12 +17,11 @@ import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { LiveMascot } from '@visor/ui/marks/LiveMascot';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { scrollDistance } from '@visor/ui/vim/scroll-distance';
-import { Clock3, MessageSquare, SendHorizontal, SlidersHorizontal, X } from 'lucide-react';
+import { Clock3, MessageSquare, SendHorizontal, X } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import { Button } from 'react-aria-components';
 
-import { ConnectedTab } from '~/web/browser/extension/ConnectedTab';
 import { useDirectoryComments } from '~/web/code/comment-threads';
 import { useEarlierMessages } from '~/web/conversation/useEarlierMessages';
 import { CouncilCard } from '~/web/council/CouncilCard';
@@ -30,7 +29,6 @@ import { snapshotKey } from '~/web/data/query-keys';
 import { commitMarkdown } from '~/web/git/commit-markdown';
 import { SplitCard } from '~/web/orchestration/SplitCard';
 import { useAddRun } from '~/web/orchestration/useAddRun';
-import { runHeaderProps } from '~/web/runs/header-pane';
 import { StageActivity } from '~/web/runs/StageActivity';
 import { RunStatusline } from '~/web/runs/statusline/RunStatusline';
 import { useTicketAction, useWithdrawMessage } from '~/web/runs/ticket-actions';
@@ -69,9 +67,7 @@ import './assets/messages.css';
 
 type ConversationProps = {
   snapshot: ConversationSnapshot;
-  controls: ReactNode;
-  navigation?: ReactNode;
-  title?: ReactNode;
+  heading?: ReactNode;
   onNewChat?: () => void;
 };
 
@@ -159,13 +155,7 @@ const useTimelineScroll = () => {
   return { ...scrolling, ...keys, scroll };
 };
 
-export const Conversation = ({
-  snapshot: latest,
-  controls,
-  navigation,
-  title,
-  onNewChat,
-}: ConversationProps) => {
+export const Conversation = ({ snapshot: latest, heading, onNewChat }: ConversationProps) => {
   const { snapshot, ...older } = useEarlierMessages(latest);
 
   const settled =
@@ -181,7 +171,6 @@ export const Conversation = ({
 
   const { viewport, ...timeline } = useTimelineScroll();
   const earlier = useEarlierScroll(viewport, snapshot.messages[0]?.id, older);
-  const titleId = useId();
 
   return (
     <QuoteProvider key={snapshot.ticket.key}>
@@ -189,14 +178,8 @@ export const Conversation = ({
         <MarkdownMore
           value={hasCheckout(snapshot.ticket) ? commitMarkdown(snapshot.ticket.key) : undefined}
         >
-          <section className="conversation-panel" aria-labelledby={titleId} data-conversation-panel>
-            <ConversationHeading
-              titleId={titleId}
-              snapshot={snapshot}
-              controls={controls}
-              navigation={navigation}
-              title={title}
-            />
+          <section className="conversation-panel" aria-label="Conversation" data-conversation-panel>
+            {heading}
             <TimelineRegion
               snapshot={snapshot}
               activity={activity}
@@ -286,37 +269,6 @@ const TimelineRegion = ({
             : undefined
         }
       />
-    </div>
-  );
-};
-
-type ConversationHeadingProps = Pick<
-  ConversationProps,
-  'snapshot' | 'controls' | 'navigation' | 'title'
-> & { titleId: string };
-
-const ConversationHeading = ({
-  titleId,
-  snapshot,
-  controls,
-  navigation,
-  title,
-}: ConversationHeadingProps) => {
-  const jump = usePaneJump({ leader: 'leader.go-conversation-toolbar', icon: SlidersHorizontal });
-
-  return (
-    <div className="panel-heading" {...runHeaderProps} {...jump} data-panel-heading>
-      <div className="conversation-heading-title">
-        {navigation ?? (!title && <MessageSquare size={18} />)}
-        <h2 id={titleId}>{title ?? 'Conversation'}</h2>
-        {!title && (
-          <span className="subtle-count" title="Messages shown">
-            {snapshot.messages.length}
-          </span>
-        )}
-        <ConnectedTab conversationKey={snapshot.ticket.key} />
-      </div>
-      {controls}
     </div>
   );
 };
