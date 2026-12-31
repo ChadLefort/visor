@@ -27,6 +27,7 @@ import {
   ClipboardList,
   FileCheck2,
   FolderGit2,
+  Globe,
   Link2,
   Minus,
   PanelRight,
@@ -194,18 +195,19 @@ const TicketWorkspace = ({ ticket }: TicketDetailsProps) => {
           <CopyButton label={`Copy ${container.target}`} value={container.target} />
         </div>
       ))}
-      {links.map((service) => (
-        <div className="context-property" key={service.target}>
-          <span>{service.title}</span>
-          <a className="mono" href={service.target} target="_blank" rel="noreferrer">
-            {isGithubUrl(service.target) && (
-              <>
-                <GithubIcon size={14} />{' '}
-              </>
-            )}
-            {service.target}
-          </a>
-        </div>
+      {links.map(({ target, title }) => (
+        <a
+          className="context-link"
+          key={target}
+          href={target}
+          target="_blank"
+          rel="noreferrer"
+          title={target}
+        >
+          {isGithubUrl(target) ? <GithubIcon size={14} /> : <Globe size={14} aria-hidden />}
+          <span className="context-link-title">{title}</span>
+          <span className="context-link-address mono">{target.replace(/^https?:\/\//, '')}</span>
+        </a>
       ))}
       <TicketPhone ticket={ticket} />
     </>
