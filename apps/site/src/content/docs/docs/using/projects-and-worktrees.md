@@ -79,7 +79,7 @@ Worktrees are on your computer, or in the project's [VM](/docs/using/vms/#run-a-
 
 ## Open a worktree's dev servers
 
-In the web app, a conversation's header links the dev servers that Visor runs in its worktree, and its details show their full URLs. In the Mac and iPhone apps, running ones are buttons at the end of the conversation that open in Visor's browser.
+In the web app, the links button in a conversation's header lists the dev servers that Visor runs in its worktree under **Running**. In the Mac and iPhone apps, running ones are buttons at the end of the conversation that open in Visor's browser.
 
 Visor runs the dev server of an Astro project, one with `astro` in its root `package.json`. A `visor` CLI built for your own repositories can add their servers. In any other project the agent starts the project's own dev script when its work needs one, and Visor doesn't list, name or stop that server.
 
@@ -89,7 +89,7 @@ The names need Docker, because the proxy behind them is a container called `viso
 
 Run `visor proxy`, or open **Local addresses** on the terminal's [Worktrees page](/docs/settings/cli/#worktrees), to turn the proxy on or off, restart it or remove names nothing serves any more. `visor proxy status` prints its state without the terminal UI, and `visor proxy start` or `visor proxy stop` manage it directly.
 
-**Open on phone**, in the web app's header links and details and in the terminal chat, turns on local network access for a client and lists its URLs for your phone until the services stop or you remove the conversation. It works for worktrees on your computer, not for ones in a VM. On Linux, an Astro dev server with a `.localhost` name listens on your network without it, because the proxy's container can't reach it otherwise.
+**Open on phone**, under **Running** in the web app and in the terminal chat, turns on local network access for a client and lists its URLs for your phone until the services stop or you remove the conversation. It works for worktrees on your computer, not for ones in a VM. On Linux, an Astro dev server with a `.localhost` name listens on your network without it, because the proxy's container can't reach it otherwise.
 
 ## Remove work and clean up
 

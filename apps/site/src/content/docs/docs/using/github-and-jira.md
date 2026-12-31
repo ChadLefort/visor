@@ -66,7 +66,7 @@ Copy a ticket key or link from its Jira page, details panel, or sidebar menu, an
 
 ## Read usage and cache metrics
 
-The details panel's Session section reports API-priced cost, cached input share, cache misses where a response read back under half the prior prompt, and context size.
+The bottom of the details panel shows the cost, context and cached share. Click it for the rest. It reports API-priced cost, cached input share, cache misses where a response read back under half the prior prompt, and context size.
 
 The Usage page reads provider limits, balances, spend, and banked Codex resets through `visor`, and charts what each provider and model spent over time, in your chats, in agents you run outside Visor and on linked instances; see [model settings](/docs/connect/models/#usage).
 

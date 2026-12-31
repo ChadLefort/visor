@@ -176,7 +176,7 @@ In the Linux app, sign-ins persist on disk by profile:
 - **General chats.** Share one dedicated profile. See [general chats and memory](/docs/using/bot/#general-chats-and-memory).
 - **Other conversations.** Non-project directory chats get an isolated profile removed with the conversation.
 
-**Sign out of this browser**, in the toolbar (the **More** menu in the Mac app), clears the active profile after confirmation and reloads open pages.
+**Sign out of this browser**, in the **More** menu, clears the active profile after confirmation and reloads open pages.
 
 ### Chats from linked instances
 

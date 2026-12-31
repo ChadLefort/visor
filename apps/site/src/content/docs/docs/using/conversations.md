@@ -3,7 +3,7 @@ title: Conversations
 description: Write messages, run shell commands, mention models and instances, and use shortcuts and the terminal.
 ---
 
-![A ticket's conversation waiting at the Publish stage, with the stage bar, the agent's work, a Start Publish button and the ticket details panel](../../../../assets/screenshots/conversation.webp)
+![A ticket's conversation waiting at the Publish stage, with its stage and links under the title, the agent's work, a Start Publish button and the details panel](../../../../assets/screenshots/conversation.webp)
 
 ## App shortcuts
 
@@ -138,7 +138,7 @@ The same **+ Link** picker works across Visor, using radio selection where only 
 
 ### Link a running chat
 
-Once started, a chat's linked tickets, pull requests, todos, and events move to the conversation header alongside **+ Link**, or under **+** in the composer on phones. The Mac app's header shows **+ Link** only once the chat has a link or a VM. Until then, use **Link a ticket or page…** in the toolbar's **More** menu, or **+** in the composer, then **Link**. Adding or removing links updates immediately, and removing the primary ticket promotes the next ticket.
+Once started, a chat's links show in one button under its title. It has the ticket's and the pull request's icons in the color of their status, the pull request's checks, and how many links there are. Click an icon to open that ticket or pull request, or the checks to read them. Click the number for the whole list, with todos, events, pages, the VM and **Link something…**. The details panel has the same list under **Linked**, where **+** adds a link. Until a chat has a link, use that **+**, or **+** in the composer, then **Link**. Adding or removing links updates immediately, and removing the primary ticket promotes the next ticket.
 
 In the web app, right-click a chip to open it locally, open it in Jira or GitHub, or remove the link. In the Mac app, right-click a ticket or pull request chip to open it or copy its link. To remove a link there, open the **+ Link** picker and click the checked row.
 

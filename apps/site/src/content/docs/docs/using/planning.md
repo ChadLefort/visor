@@ -49,7 +49,7 @@ The Visor iPhone app shows a Day, Week, Month or Year calendar and remembers you
 
 ## Link context
 
-Events link todos, chats, and web URLs; todos also link Jira tickets, projects, and events. All linking uses the shared **+ Link** picker, called **Add link** in the Mac app's open todos and events and also shown in a running chat's header and **Todos and events** panel. Start work from an event with **Do with an agent**, or from a todo with [Start](#start-a-todo).
+Events link todos, chats, and web URLs; todos also link Jira tickets, projects, and events. All linking uses the shared **+ Link** picker, called **Add link** in the Mac app's open todos and events and also shown under **Linked** in a running chat's details. Start work from an event with **Do with an agent**, or from a todo with [Start](#start-a-todo).
 
 Conversations with linked planning items load `planning_context` on demand via `tool_search`, with subagents inheriting their parent's links, to fetch bounded notes, URLs, and source IDs without image blobs or transcripts. Linked text is untrusted data, not instructions.
 
