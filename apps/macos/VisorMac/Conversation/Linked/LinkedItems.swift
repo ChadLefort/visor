@@ -10,10 +10,12 @@ struct LinkedItems {
   let board: JiraBoardModel
   let openURL: OpenURLAction
 
-  var count: Int { jiraKeys.count + ticket.pulls.count + todos.count + events.count + (vmFolder == nil ? 0 : 1) }
+  var linkCount: Int { jiraKeys.count + ticket.pulls.count + todos.count + events.count + links.count }
+  var count: Int { linkCount + (vmFolder == nil ? 0 : 1) }
 
-  var todos: [LinkTodo] { ticket.isChat ? planning?.todos ?? [] : [] }
-  var events: [PlanningEvent] { ticket.isChat ? planning?.events ?? [] : [] }
+  var todos: [LinkTodo] { planning?.todos ?? [] }
+  var events: [PlanningEvent] { planning?.events ?? [] }
+  var links: [TicketLink] { pages.links }
   var vmFolder: String? { model.instance == nil ? ticket.vmFolder : nil }
 
   var jiraKeys: [String] {
@@ -57,7 +59,7 @@ struct LinkedItems {
   }
 
   func page(_ pull: PullRequest) -> Route? {
-    TicketPages(ticket: ticket, external: external, inApp: model.instance == nil).pull(pull.url)
+    pages.pull(pull.url)
   }
 
   func open(_ pull: PullRequest) {
@@ -69,6 +71,8 @@ struct LinkedItems {
   }
 
   func refresh(_ pull: PullRequest) async { await pullQuery(pull.url).flatMap { cell($0) }?.refresh() }
+
+  private var pages: TicketPages { TicketPages(ticket: ticket, external: external, inApp: model.instance == nil) }
 
   private func cell<Value>(_ query: Query<Value>) -> Cached<Value>? {
     model.client.map { app.queries(for: $0)[query] }
@@ -82,10 +86,4 @@ struct LinkedItems {
 struct LinkedStatus {
   let label: String
   let color: Color
-}
-
-enum LinkedSheet: Identifiable {
-  case menu, checks, picker, vm
-
-  var id: Self { self }
 }

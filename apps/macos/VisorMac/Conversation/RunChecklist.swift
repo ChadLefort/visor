@@ -75,12 +75,7 @@ struct Checklist: View {
     DetailsSection("Checklist") {
       Text("\(done.count) of \(todos.count) done").foregroundStyle(Palette.dim)
     } content: {
-      Capsule().fill(Palette.borderSubtle).frame(height: 4)
-        .overlay(alignment: .leading) {
-          GeometryReader { track in
-            Capsule().fill(Palette.accent).frame(width: track.size.width * Double(done.count) / Double(todos.count))
-          }
-        }
+      SegmentedBar(fraction: Double(done.count) / Double(todos.count))
         .padding(.bottom, Space.sm)
         .accessibilityElement()
         .accessibilityLabel("Checklist progress")
@@ -89,22 +84,7 @@ struct Checklist: View {
       ForEach(open.isEmpty ? done : open) { row($0) }
 
       if !open.isEmpty, !done.isEmpty {
-        Button {
-          DeskMotion.panel { showsDone.toggle() }
-        } label: {
-          HStack(spacing: Space.sm) {
-            Image(systemName: "chevron.right")
-              .font(.system(size: 10, weight: .semibold))
-              .rotationEffect(.degrees(showsDone ? 90 : 0))
-              .frame(width: TodoLine.mark)
-            Text("\(done.count) done")
-            Spacer(minLength: 0)
-          }
-          .foregroundStyle(Palette.muted)
-          .contentShape(.rect)
-        }
-        .accessibilityValue(showsDone ? "Shown" : "Folded")
-        .drawerRow()
+        FoldRow("\(done.count) done", open: $showsDone)
 
         if showsDone { ForEach(done) { row($0) } }
       }
@@ -139,6 +119,32 @@ struct Checklist: View {
 
     model.addTodo(subject)
     adding = ""
+  }
+}
+
+struct FoldRow: View {
+  let title: String
+  @Binding var open: Bool
+
+  init(_ title: String, open: Binding<Bool>) {
+    self.title = title
+    _open = open
+  }
+
+  var body: some View {
+    Button {
+      DeskMotion.panel { open.toggle() }
+    } label: {
+      HStack(spacing: Space.sm) {
+        FoldChevron(open: open).frame(width: TodoLine.mark)
+        Text(title)
+        Spacer(minLength: 0)
+      }
+      .foregroundStyle(Palette.muted)
+      .contentShape(.rect)
+    }
+    .accessibilityValue(open ? "Shown" : "Folded")
+    .drawerRow()
   }
 }
 

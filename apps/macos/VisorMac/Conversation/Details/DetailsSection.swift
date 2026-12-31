@@ -25,24 +25,23 @@ struct DetailsSection<Content: View, Accessory: View>: View {
     VStack(alignment: .leading, spacing: 0) {
       if ruled { DeskDivider().padding(.top, Space.xs) }
 
-      Button {
-        DeskMotion.panel { open.toggle() }
-      } label: {
-        HStack(spacing: Space.xs) {
+      HStack(spacing: Space.xs) {
+        Button {
+          DeskMotion.panel { open.toggle() }
+        } label: {
           SidebarSectionLabel(title, count: count, open: open)
-
-          Spacer(minLength: Space.xs)
-
-          accessory.font(.desk(.caption)).foregroundStyle(Palette.muted)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(.rect)
         }
-        .padding(.top, Space.sm)
-        .padding(.bottom, Space.xs)
-        .frame(minHeight: 36)
-        .contentShape(.rect)
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityValue(open ? "Expanded" : "Collapsed")
+
+        accessory.font(.desk(.caption)).foregroundStyle(Palette.muted)
       }
-      .buttonStyle(.plain)
-      .accessibilityAddTraits(.isHeader)
-      .accessibilityValue(open ? "Expanded" : "Collapsed")
+      .padding(.top, Space.sm)
+      .padding(.bottom, Space.xs)
+      .frame(minHeight: 36)
 
       if open { content.padding(.bottom, Space.sm) }
     }

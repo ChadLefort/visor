@@ -19,30 +19,18 @@ struct ConversationFocusRow<Title: View>: View {
 }
 
 struct ConversationLinks: View {
-  @Environment(AppModel.self) private var app
   @Environment(ConversationModel.self) private var model
   @Environment(Keyboard.self) private var keyboard
-  @Environment(\.openURL) private var openURL
   let external: TicketLinks?
   let subtitle: String?
   let todos: [ConversationTodo]
   var height: CGFloat = 28
   let open: Bool
   let toggle: () -> Void
-  @State private var board = JiraBoardModel()
   @State private var sheet: LinkedSheet?
 
   var body: some View {
-    let items = model.ticket.map {
-      LinkedItems(
-        app: app, model: model, ticket: $0, external: external, planning: planned?.value, board: board,
-        openURL: openURL)
-    }
-
-    row(items)
-      .environment(\.barControlHeight, height)
-      .task(id: model.ticket?.updatedAt) { await planned?.load() }
-      .task(id: items?.reads) { await items?.load() }
+    LinkedReader(external: external) { row($0) }.environment(\.barControlHeight, height)
   }
 
   // oxlint-disable-next-line visor/comments -- a stack asks for its content's least width, where a ViewThatFits fits no choice and builds them all; an overlay asks the real width
@@ -80,11 +68,5 @@ struct ConversationLinks: View {
 
       if model.instance == nil { ConnectedTabBadge(conversation: model.key) }
     }
-  }
-
-  private var planned: Cached<LinkedPlanning>? {
-    guard let ticket = model.ticket, ticket.isChat, let client = model.client else { return nil }
-
-    return app.queries(for: client)[ChatsService.planning(ticket.key)]
   }
 }

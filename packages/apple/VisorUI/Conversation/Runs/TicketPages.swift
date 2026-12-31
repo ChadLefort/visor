@@ -28,13 +28,16 @@ struct TicketPages {
         mono: true, mark: repository == nil ? nil : LinkKind.pull.mark, page: self.pull(pull.url),
         url: URL(string: pull.url))
     }
-    let links = (ticket.links ?? []).map { link in
+
+    return tickets + pulls + links
+  }
+
+  var links: [TicketLink] {
+    (ticket.links ?? []).map { link in
       TicketLink(
         id: "link:\(link.target)", symbol: link.url != nil ? LinkKind.url.symbol : "shippingbox",
         title: link.title ?? link.target, detail: link.title == nil ? nil : link.target, url: link.url)
     }
-
-    return tickets + pulls + links
   }
 }
 
