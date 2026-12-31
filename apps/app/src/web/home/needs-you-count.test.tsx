@@ -16,7 +16,6 @@ import { needsYouItems } from '@visor/shared/needs-you/needs-you';
 import { needDismissal } from '@visor/shared/needs-you/needs-you-dismissals';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { DevelopmentOverview } from '~/web/dashboard/WorkspaceStatus';
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { pullsOptions } from '~/web/github/queries';
 import { HomeOverview } from '~/web/home/HomeOverview';
@@ -61,9 +60,6 @@ const render = async (dashboard = data) => {
         <main id="home">
           <HomeOverview />
         </main>
-        <header id="topbar">
-          <DevelopmentOverview dashboard={dashboard} />
-        </header>
       </>
     ),
   });
@@ -93,12 +89,11 @@ const counts = (html: string) => {
   return {
     sidebar: count(/Needs you (\d+)/),
     home: count(/(\d+) things need you/),
-    topbar: count(/(\d+) need you/),
   };
 };
 
-it('counts the same Needs you in the sidebar, on Home and in the top bar', async () => {
-  expect(counts(await render())).toEqual({ sidebar: 3, home: 3, topbar: 3 });
+it('counts the same Needs you in the sidebar and on Home', async () => {
+  expect(counts(await render())).toEqual({ sidebar: 3, home: 3 });
 });
 
 it('leaves dismissed rows out of every count', async () => {
@@ -116,7 +111,7 @@ it('leaves dismissed rows out of every count', async () => {
     ],
   });
 
-  expect(counts(html)).toEqual({ sidebar: 2, home: 2, topbar: 2 });
+  expect(counts(html)).toEqual({ sidebar: 2, home: 2 });
   expect(html).toContain('Show dismissed (1)');
 });
 
@@ -153,6 +148,6 @@ it('leaves replies that reached the owner on Home Assistant or Discord out of ev
     ],
   });
 
-  expect(counts(html)).toEqual({ sidebar: 5, home: 5, topbar: 5 });
+  expect(counts(html)).toEqual({ sidebar: 5, home: 5 });
   expect(html).not.toContain('Show dismissed');
 });

@@ -29,7 +29,7 @@ struct VmChip: View {
             .foregroundStyle(running ? Palette.green.mix(with: Palette.text, by: 0.35) : Palette.muted)
         }
       }
-      .padding(.horizontal, 6)
+      .padding(.horizontal, 10)
       .font(.desk(.caption))
       .lineLimit(1)
       .headerChip(open: open)

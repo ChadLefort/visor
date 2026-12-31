@@ -113,7 +113,7 @@
     min-height: 0;
   }
 
-  .app-shell:not(.zen-mode) .desktop-development-overview,
+  .app-shell:not(.zen-mode) .jira-watcher,
   .app-shell:not(.zen-mode) .run-header,
   .app-shell:not(.zen-mode) .lifecycle {
     flex-shrink: 0;

@@ -75,7 +75,7 @@ struct ConversationTitle: View {
   @Environment(ConversationModel.self) private var model
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 1) {
+    VStack(alignment: .leading, spacing: 3) {
       if titled {
         HStack(spacing: 6) {
           if let ticket = model.ticket, ActivityStatus(ticket) == .running || ActivityStatus(ticket).needsOwner {
@@ -93,7 +93,6 @@ struct ConversationTitle: View {
 
       ConversationLinks(external: external) {
         Text(subtitle).font(.desk(.caption)).foregroundStyle(Palette.dim).lineLimit(1)
-          .frame(height: HeaderLinks.height)
       }
     }
   }
@@ -104,7 +103,7 @@ struct ToolbarTitle<Title: View>: View {
   @Environment(DrawerWidths.self) private var drawers
 
   var body: some View {
-    title().frame(width: min(560, max(220, drawers.window - 860)), alignment: .leading).padding(.leading, Space.xs)
+    title().frame(width: min(820, max(220, drawers.window - 750)), alignment: .leading).padding(.leading, Space.xs)
   }
 }
 

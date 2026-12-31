@@ -128,6 +128,10 @@ private struct Workspace: View {
 /// The window's one page and the pages behind it, a view of its own so that nothing around the panes that take its
 /// place runs again when the focus moves between them.
 private struct DockedPages: View {
+  private static func toolbarRoom(on place: Place) -> CGFloat {
+    place == .code ? 1200 : DesktopLayout.shared.asideBreakpoint
+  }
+
   @Environment(AppModel.self) private var app
   @Environment(PaneStore.self) private var paneStore
   @Environment(VimFocus.self) private var vimFocus
@@ -181,7 +185,7 @@ private struct DockedPages: View {
     }
     // oxlint-disable-next-line visor/comments -- NSSplitView gives a column its content's minimum width, so a wide page would push the sidebar off the window's leading edge
     .frame(minWidth: 0, maxWidth: .infinity)
-    .onGeometryChange(for: Bool.self) { [room = ToolbarOverview.room(on: place)] in
+    .onGeometryChange(for: Bool.self) { [room = Self.toolbarRoom(on: place)] in
       $0.size.width < room
     } action: {
       narrow = $0
@@ -286,21 +290,10 @@ private struct WindowItems: ViewModifier {
               let path = docked.paths[place] ?? []
 
               if path.last != .settings, !paneStore.chrome {
-                // oxlint-disable-next-line visor/comments -- AppKit keeps the size it measured for an overflowed item, so one that shrinks would stay in the overflow menu after a resize
                 if roomy, let jira = app.dashboard?.jira, jira.enabled {
                   ToolbarItem(placement: .navigation) {
-                    HStack(spacing: 0) {
-                      ToolbarOverview()
-                      JiraWatcher(jira: jira).padding(.leading, Space.xs)
-                    }
-                    .vimControls(.topBar)
-                    .underPaneMap()
-                    .vimLandingDim(.toolbar)
-                  }
-                  .sharedBackgroundVisibility(.hidden)
-                } else {
-                  ToolbarItem(placement: .navigation) {
-                    ToolbarOverview()
+                    JiraWatcher(jira: jira)
+                      .padding(.leading, Space.sm)
                       .vimControls(.topBar)
                       .underPaneMap()
                       .vimLandingDim(.toolbar)

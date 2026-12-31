@@ -44,7 +44,6 @@ const PARTS = {
   'side lists': '.desktop-ticket-sidebar .sidebar-route-content',
   'side headings': '.desktop-ticket-sidebar .sidebar-work-list .ticket-heading',
   'top title': '.topbar .breadcrumbs',
-  chips: '.topbar .workspace-summary > *',
   topbar: '.topbar',
   run: '.main-content > .active-run',
   greeting: '.new-chat-splash h1',

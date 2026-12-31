@@ -68,8 +68,6 @@ const SHELL = {
   'rail last': 'nav.workspace-views > :last-child',
   'rail foot': '.sidebar-rail > :last-child',
   'top title': '.topbar .breadcrumbs',
-  'chip runs': '.workspace-summary > :nth-child(1)',
-  'chip needs': '.workspace-summary > :nth-child(2)',
   'top actions': '.topbar-actions',
   'side needs': '.sidebar-priority',
   'side lists': '.sidebar-route-content',

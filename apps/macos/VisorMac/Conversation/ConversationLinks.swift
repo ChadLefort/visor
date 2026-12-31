@@ -63,7 +63,7 @@ nonisolated private enum ChipFit: Equatable, Sendable {
 }
 
 struct HeaderLinks: View {
-  static let height: CGFloat = 24
+  static let height: CGFloat = 28
 
   @Environment(AppModel.self) private var app
   @Environment(ConversationModel.self) private var model
@@ -97,28 +97,18 @@ struct HeaderLinks: View {
             ScrollView(.horizontal) { chips(.dots) }.scrollIndicators(.hidden).scrollEdgeFades(.horizontal)
           }
         }
-        // oxlint-disable-next-line visor/comments -- a chip's words start where the title does, so its padding hangs outside the row
-        .padding(.leading, -HeaderChipLabel.side)
     }
   }
 
   private func chips(_ fit: ChipFit) -> some View {
-    HStack(spacing: 2) {
+    HStack(spacing: Space.xs) {
       if model.instance == nil, let vmFolder = ticket.vmFolder {
         VmChip(folder: vmFolder, compact: fit != .full).transition(.opacity)
       }
 
       ForEach(jiraKeys, id: \.self) { key in jiraChip(key, fit: fit) }
 
-      if ticket.pulls.count > 1 {
-        pullsMenu
-      } else if let pull = ticket.pulls.first {
-        pullChip(pull, fit: fit)
-      }
-
-      if let shown, let detail = pullDetail(shown.url), let repository = PullRequestURL.parts(shown.url) {
-        checksChip(detail, repository: "\(repository.owner)/\(repository.name)")
-      }
+      if !ticket.pulls.isEmpty { pullsBox(fit) }
 
       if ticket.isChat {
         ForEach(planning?.todos ?? [], id: \.id) { todo in
@@ -135,6 +125,22 @@ struct HeaderLinks: View {
       if ticket.isChat, !keyboard.focusing { linkButton }
     }
     .fixedSize()
+  }
+
+  private func pullsBox(_ fit: ChipFit) -> some View {
+    HStack(spacing: 0) {
+      if ticket.pulls.count > 1 {
+        pullsMenu
+      } else if let pull = ticket.pulls.first {
+        pullChip(pull, fit: fit)
+      }
+
+      if let shown, let detail = pullDetail(shown.url), let repository = PullRequestURL.parts(shown.url) {
+        ChipDivider()
+        checksButton(detail, repository: "\(repository.owner)/\(repository.name)")
+      }
+    }
+    .headerChip(open: checking)
   }
 
   private var linkButton: some View {
@@ -194,7 +200,9 @@ struct HeaderLinks: View {
     } label: {
       HeaderChipLabel(
         mark: .jira, title: key,
-        status: issue.map { ($0.status, board.stage($0.status, $0.statusCategory, app.queries)) }, fit: fit)
+        status: issue.map { ($0.status, board.stage($0.status, $0.statusCategory, app.queries)) }, fit: fit
+      )
+      .headerChip()
     }
     .help(issue.map { "Open \(key) · \($0.status)" } ?? "Open \(key)")
     .itemActions {
@@ -244,13 +252,15 @@ struct HeaderLinks: View {
     }
   }
 
-  private func checksChip(_ detail: GithubPullDetail, repository: String) -> some View {
+  private func checksButton(_ detail: GithubPullDetail, repository: String) -> some View {
     Button {
       checking = true
     } label: {
-      CheckGlyph(state: detail.pull.checks, size: 14).padding(.horizontal, 5)
+      CheckGlyph(state: detail.pull.checks, size: 14)
+        .padding(.horizontal, 8)
+        .frame(maxHeight: .infinity)
+        .contentShape(Rectangle())
     }
-    .headerChip(open: checking)
     .accessibilityLabel("Checks")
     .help("The pull request's checks")
     .anchoredPopover(isPresented: $checking, arrowEdge: .bottom) {
@@ -296,7 +306,7 @@ struct HeaderLinks: View {
 }
 
 private struct HeaderChipLabel: View {
-  static let side: CGFloat = 6
+  static let side: CGFloat = 10
 
   let mark: BrandMark
   let title: String
@@ -304,23 +314,36 @@ private struct HeaderChipLabel: View {
   let fit: ChipFit
 
   var body: some View {
-    HStack(spacing: 6) {
-      mark.image.resizable().scaledToFit().frame(width: 13, height: 13).foregroundStyle(Palette.muted)
-      Text(title).foregroundStyle(Palette.text)
+    HStack(spacing: 0) {
+      HStack(spacing: 6) {
+        mark.image.resizable().scaledToFit().frame(width: 14, height: 14).foregroundStyle(Palette.muted)
+        Text(title).foregroundStyle(Palette.text)
+      }
+      .padding(.horizontal, Self.side)
 
       if let status {
-        Circle().fill(Palette.stage(status.stage)).frame(width: 7, height: 7)
+        ChipDivider()
 
-        if fit == .full {
-          Text(status.label).foregroundStyle(Palette.stage(status.stage).mix(with: Palette.text, by: 0.3))
+        HStack(spacing: 6) {
+          Circle().fill(Palette.stage(status.stage)).frame(width: 7, height: 7)
+
+          if fit == .full {
+            Text(status.label).foregroundStyle(Palette.stage(status.stage).mix(with: Palette.text, by: 0.3))
+          }
         }
+        .padding(.horizontal, Self.side)
+        .frame(maxHeight: .infinity)
+        .background(Palette.text.opacity(0.05))
       }
     }
-    .padding(.horizontal, Self.side)
     .font(.desk(.caption))
     .lineLimit(1)
-    .headerChip()
+    .contentShape(Rectangle())
   }
+}
+
+private struct ChipDivider: View {
+  var body: some View { Rectangle().fill(Palette.text.opacity(0.1)).frame(width: 1) }
 }
 
 extension View {
@@ -332,11 +355,13 @@ private struct HeaderChip: ViewModifier {
   @State private var hovering = false
 
   func body(content: Content) -> some View {
-    let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
+    let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
 
     content
       .frame(height: HeaderLinks.height)
-      .background(Palette.text.opacity(hovering || open ? 0.08 : 0), in: shape)
+      .background(Palette.text.opacity(hovering ? 0.06 : 0))
+      .clipShape(shape)
+      .controlGlass(in: shape, tint: open ? Palette.accent.opacity(0.3) : nil)
       .contentShape(shape)
       .fixedSize()
       .onHover { hovering = $0 }

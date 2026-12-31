@@ -15,7 +15,7 @@ import { usePaneJump } from '~/web/vim/usePaneJump';
 import { FocusToggle } from './FocusToggle';
 import { TicketSheet } from './sheet/TicketSheet';
 import type { WorkspaceState } from './useWorkspace';
-import { DevelopmentOverview, WorkspaceActions } from './WorkspaceStatus';
+import { JiraWatcher, WorkspaceActions } from './WorkspaceStatus';
 
 type TopbarProps = { workspace: WorkspaceState; canLogout: boolean };
 
@@ -104,9 +104,7 @@ export const WorkspaceHeader = ({ workspace, canLogout }: TopbarProps) => {
           />
         )}
       </div>
-      <div className="desktop-development-overview">
-        <DevelopmentOverview dashboard={dashboard.data} />
-      </div>
+      {dashboard.data && <JiraWatcher jira={dashboard.data.jira} />}
       <WorkspaceActions
         connection={connection}
         dashboard={dashboard.data}

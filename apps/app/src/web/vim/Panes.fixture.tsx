@@ -94,8 +94,8 @@ const App = () => {
           style={{ display: 'flex' }}
         >
           <strong>Development</strong>
-          <Button>Active runs</Button>
-          <Button>Need you</Button>
+          <Button>Command palette</Button>
+          <Button>New pane</Button>
           <Button>Notifications</Button>
           <Button>Sign out</Button>
         </header>

@@ -72,7 +72,7 @@ struct ConnectedTabBadge: View {
       .foregroundStyle(tint)
       .padding(.horizontal, Space.xs)
       .frame(height: HeaderLinks.height)
-      .background(tint.opacity(warns ? 0.14 : 0), in: .capsule)
+      .background(tint.opacity(warns ? 0.14 : 0))
       .headerChip()
     }
     .buttonStyle(.plain)

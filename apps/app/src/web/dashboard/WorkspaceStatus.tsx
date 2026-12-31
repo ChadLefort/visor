@@ -1,13 +1,8 @@
 import type { Dashboard } from '@visor/shared/home/dashboard';
-import { itemNeed } from '@visor/shared/needs-you/listed-needs';
-import type { Need } from '@visor/shared/needs-you/listed-needs';
 import { displayTime } from '@visor/shared/time/display-time';
 import { IconButton } from '@visor/ui/controls/controls';
-import { Bone } from '@visor/ui/feedback/Skeleton';
-import { Activity, GitBranch, LogOut, Radio, Search, ShieldCheck } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import { GitBranch, LogOut, Radio, Search } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
-import { Button } from 'react-aria-components';
 
 import type { useSignOut } from '~/web/auth/useSignOut';
 import { openPaletteForTouch } from '~/web/commands/CommandPalette';
@@ -17,9 +12,6 @@ import type { useEventStream } from '~/web/data/event-stream';
 import { Notifications } from '~/web/notifications/Notifications';
 import { useOpenNotification } from '~/web/notifications/useNotificationNavigation';
 import { NewPaneButton } from '~/web/panes/window/NewPaneButton';
-import { useWorking } from '~/web/tickets/attention';
-import { useNeeds } from '~/web/tickets/needs-you';
-import { NeedsMenu } from '~/web/tickets/NeedsMenu';
 
 const DOWN_LABELS = { reconnecting: 'Reconnecting...', offline: 'Offline, retrying' };
 
@@ -96,78 +88,16 @@ export const WorkspaceActions: FC<WorkspaceActionsProps> = ({
   );
 };
 
-type SummaryBadgeProps = {
-  icon: LucideIcon;
-  label: string;
-  plural?: string;
-  loaded: boolean;
-  title: string;
-  needs: Need[];
-};
+export const JiraWatcher: FC<{ jira: Dashboard['jira'] }> = ({ jira }) => {
+  if (!jira.enabled) return null;
 
-const SummaryBadge: FC<SummaryBadgeProps> = ({
-  icon: Icon,
-  label,
-  plural,
-  loaded,
-  title,
-  needs,
-}) => {
-  const count = needs.length;
-
-  const content = (
-    <>
-      <Icon size={17} />
-      <strong>{loaded ? count : <Bone width="1ch" />}</strong>
+  return (
+    <section className="jira-watcher" aria-label="Jira watcher">
       <span>
-        {label}
-        {plural && (
-          <span className="summary-badge-plural" data-hidden={count === 1 || undefined}>
-            {plural}
-          </span>
-        )}
+        <GitBranch size={15} />
+        {jira.baseline ? 'Jira watcher active' : 'Jira watcher initializing'}
       </span>
-    </>
-  );
-
-  if (!count) return <div className="summary-badge">{content}</div>;
-
-  return (
-    <NeedsMenu title={title} needs={needs} placement="bottom start">
-      <Button className="summary-badge">{content}</Button>
-    </NeedsMenu>
-  );
-};
-
-export const DevelopmentOverview = ({ dashboard }: { dashboard?: Dashboard }) => {
-  const working = useWorking(dashboard);
-  const needs = useNeeds().all;
-  const jira = dashboard?.jira;
-
-  return (
-    <section className="workspace-summary" aria-label="Development overview">
-      <SummaryBadge
-        icon={Activity}
-        label="active run"
-        plural="s"
-        loaded={Boolean(dashboard)}
-        title="Active runs"
-        needs={working.map(itemNeed)}
-      />
-      <SummaryBadge
-        icon={ShieldCheck}
-        label="need you"
-        loaded={Boolean(dashboard)}
-        title="Needs you"
-        needs={needs}
-      />
-      {jira?.enabled && (
-        <div className="jira-summary">
-          <GitBranch size={17} />
-          <span>{jira.baseline ? 'Jira watcher active' : 'Jira watcher initializing'}</span>
-        </div>
-      )}
-      {jira?.enabled && jira.lastPoll && (
+      {jira.lastPoll && (
         <time dateTime={jira.lastPoll}>Last poll {displayTime(jira.lastPoll)}</time>
       )}
     </section>

@@ -128,7 +128,7 @@ test('h, l, j and k move between a header’s controls, and the top bar’s', as
   await typeSequence(page, 'gg');
   await focused(page, 'PROJ-1');
 
-  await control(page, 'Active runs').focus();
+  await control(page, 'Command palette').focus();
   await page.keyboard.press('l');
   await page.keyboard.press('l');
   await focused(page, 'Notifications');
@@ -199,7 +199,7 @@ test('a pane hidden and shown again is between the panes around it again', async
 });
 
 test('Ctrl+J reaches every stacked conversation pane from the top bar', async ({ page }) => {
-  await control(page, 'Active runs').focus();
+  await control(page, 'Command palette').focus();
 
   for (const selector of [
     '[data-vim-pane="run-header"]',
@@ -363,7 +363,7 @@ test('a pane’s own view draws no ring when a pane key focuses it, and its rows
 
   for (const [keys, text] of [
     [' wn', 'Chat'],
-    [' wt', 'Active runs'],
+    [' wt', 'Command palette'],
     [' wa', 'Details'],
   ]) {
     await typeSequence(page, keys);

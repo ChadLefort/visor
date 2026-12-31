@@ -2,7 +2,7 @@
   min-width: 0;
 }
 
-.topbar:has(.pane-tabs) .desktop-development-overview {
+.topbar:has(.pane-tabs) .jira-watcher {
   flex-shrink: 0;
 }
 

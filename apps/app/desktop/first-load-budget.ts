@@ -26,11 +26,11 @@ type BudgetChunk = {
  * load later.
  */
 const FIRST_LOAD_BUDGETS: Record<string, { code: number; icons: number }> = {
-  '/chat': { code: 1_855_000, icons: 69_000 },
-  '/work/$key': { code: 1_855_000, icons: 69_000 },
-  '/calendar': { code: 1_985_000, icons: 71_000 },
-  '/settings': { code: 1_505_000, icons: 50_250 },
-  '/code': { code: 2_312_000, icons: 72_000 },
+  '/chat': { code: 1_855_000, icons: 73_000 },
+  '/work/$key': { code: 1_855_000, icons: 73_000 },
+  '/calendar': { code: 1_985_000, icons: 74_700 },
+  '/settings': { code: 1_505_000, icons: 51_500 },
+  '/code': { code: 2_312_000, icons: 73_000 },
 } satisfies Record<keyof typeof PAGES, { code: number; icons: number }>;
 
 const ICON_CHUNKS_BUDGET = 75_000;

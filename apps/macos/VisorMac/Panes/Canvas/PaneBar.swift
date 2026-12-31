@@ -16,7 +16,7 @@ struct PageOwnsBar: PaneValue {
 }
 
 struct PaneBar<Content: View>: View {
-  static var height: Double { 54 }
+  static var height: Double { 62 }
   static var closeWidth: Double { PaneHeaderButton.side + 16 }
 
   let model: PaneModel

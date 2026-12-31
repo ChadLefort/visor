@@ -300,20 +300,15 @@
   display: none;
 }
 
-.desktop-development-overview {
-  min-width: 0;
-  margin: 0 auto 0 var(--space-6);
-}
-
-.workspace-summary {
+.jira-watcher {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
+  margin: 0 auto 0 var(--space-6);
 }
 
-.workspace-summary > div,
-.summary-badge {
+.jira-watcher > span {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -326,41 +321,11 @@
   white-space: nowrap;
 }
 
-.workspace-summary > div > svg,
-.summary-badge > svg {
-  width: 15px;
-  height: 15px;
+.jira-watcher svg {
   color: var(--accent);
 }
 
-.workspace-summary > :nth-child(2) > svg {
-  color: var(--warning);
-}
-
-button.summary-badge {
-  border: 0;
-  cursor: pointer;
-}
-
-button.summary-badge[data-hovered],
-button.summary-badge[data-pressed] {
-  background: var(--surface-hover);
-  color: var(--text);
-}
-
-.workspace-summary strong {
-  /* Room for two digits from the first paint, so the count landing never widens the chip. */
-  min-width: 2ch;
-  color: var(--text);
-  font: 500 var(--text-sm) var(--mono);
-  text-align: center;
-}
-
-.summary-badge-plural[data-hidden] {
-  visibility: hidden;
-}
-
-.workspace-summary time {
+.jira-watcher time {
   color: var(--dim);
   font-size: var(--text-xs);
   /* A 20px line on 14px text as a ratio, so the smaller text keeps the same proportions. */
