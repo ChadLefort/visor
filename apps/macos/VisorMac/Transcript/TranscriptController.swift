@@ -274,9 +274,9 @@ final class TranscriptController: NSViewController, TranscriptScrolling {
 
     let rewraps = rows.rowWidth(across: viewport.width) != rows.rowWidth(across: across)
 
-    glide.take(viewport.width, after: across) { [weak self] in self?.arrange() }
+    glide.take(viewport.width, after: across, in: list) { [weak self] in self?.arrange() }
 
-    if viewport.width != across, !(glide.phase == .slides && rewraps) {
+    if viewport.width != across, !(glide.sliding && rewraps) {
       if rewraps {
         if held == nil, !following, placed { held = anchors() }
 
@@ -342,7 +342,7 @@ final class TranscriptController: NSViewController, TranscriptScrolling {
 
       let shown = visibleMargin()
       let outcome = fillRange(
-        glide.phase == .follows ? shown : around(0.5), mustMeasure: shown, budgetStart: budgetStart)
+        glide.sliding ? shown : around(0.5), mustMeasure: shown, budgetStart: budgetStart)
 
       hitBudget = outcome.deferred
       changed = outcome.changed
@@ -437,7 +437,7 @@ final class TranscriptController: NSViewController, TranscriptScrolling {
     return rows.indexes(from: viewport.minY - insets.top - reach, to: viewport.maxY - insets.top + reach)
   }
 
-  private var moving: Bool { scroll.userScrolling || jumping || glide.phase == .follows }
+  private var moving: Bool { scroll.userScrolling || jumping || glide.sliding }
 
   private func measureAheadSoon() {
     guard !measuringAhead, !moving, nextUnmeasured() != nil else { return }
