@@ -15,9 +15,12 @@ struct JiraView: View {
   @State private var page = JiraBoardPage()
   @State private var pickingBoard = false
   @State private var cursor: String?
+  @State private var width: CGFloat = 0
 
   static let gap = Space.sm
-  static let toolbarRoom: CGFloat = 1160
+
+  static func peopleRoom(_ count: Int) -> CGFloat { 500 + 85 * CGFloat(count) }
+  static func toolbarRoom(people: Int) -> CGFloat { peopleRoom(people) + 250 }
 
   static func laneWidth(in width: CGFloat, count: Int, minWidth: CGFloat = DesktopLayout.shared.jiraColumn) -> CGFloat {
     let count = CGFloat(max(count, 1))
@@ -31,7 +34,8 @@ struct JiraView: View {
   var body: some View {
     Group { content }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
-      .pageTools(room: Self.toolbarRoom) { tools }
+      .pageTools(room: Self.toolbarRoom(people: people.count)) { tools }
+      .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
       .pageTitle("Jira", subtitle: subtitle)
       .onChange(of: page.narrowing.text) { if page.narrowing.text.isEmpty { page.results = nil } }
       .overlay {
@@ -63,7 +67,10 @@ struct JiraView: View {
     PageGap()
 
     if shown == .board {
-      PageTool { PeopleFilter(people: people, chosen: $page.narrowing.people) }
+      PageTool {
+        PeopleFilter(
+          people: people, fits: width >= Self.peopleRoom(people.count), chosen: $page.narrowing.people)
+      }
 
       PageTool { filters }
     }
@@ -234,36 +241,57 @@ struct JiraView: View {
 
 private struct PeopleFilter: View {
   let people: [JiraBoardFilter.Person]
+  let fits: Bool
   @Binding var chosen: Set<String>
 
   var body: some View {
-    HStack(spacing: Space.xxs) {
-      ForEach(people) { item in
-        let on = chosen.contains(item.id)
-        let name = item.person?.name ?? "Unassigned"
-
-        Button {
-          if on { chosen.remove(item.id) } else { chosen.insert(item.id) }
-        } label: {
-          Group {
-            if let person = item.person {
-              PersonPhoto(name: person.name, photo: person.avatar, source: .jira, size: ControlHeight.regular - 4)
-            } else {
-              Image(systemName: "person").font(.system(size: 13)).foregroundStyle(Palette.muted)
-            }
-          }
-          .frame(width: ControlHeight.regular, height: ControlHeight.regular)
-          .opacity(on || chosen.isEmpty ? 1 : 0.5)
-          .overlay { Circle().strokeBorder(on ? Palette.accent : .clear, lineWidth: 1.5) }
-          .contentShape(.circle)
-        }
-        .buttonStyle(.plain)
-        .hint(name)
-        .accessibilityLabel(name)
-        .accessibilityAddTraits(on ? .isSelected : [])
-      }
+    if fits {
+      HStack(spacing: Space.xs) { ForEach(people) { chip($0) } }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Filter by person")
+    } else {
+      FilterPill(title: title, active: !chosen.isEmpty, group: FilterGroup(title: nil, rows: people.map(row)))
     }
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel("Filter by person")
   }
+
+  private var title: String {
+    let picked = people.filter { chosen.contains($0.id) }
+
+    return picked.count == 1 ? picked[0].firstName : picked.isEmpty ? "People" : "\(picked.count) people"
+  }
+
+  private func chip(_ item: JiraBoardFilter.Person) -> some View {
+    let on = chosen.contains(item.id)
+
+    return Button {
+      toggle(item)
+    } label: {
+      HStack(spacing: Space.xs) {
+        if let person = item.person {
+          PersonPhoto(name: person.name, photo: person.avatar, source: .jira, size: 20).padding(.leading, -Space.xxs)
+        } else {
+          Image(systemName: "person").font(.system(size: 13))
+        }
+
+        Text(item.firstName)
+      }
+      .filterChip(on: on)
+    }
+    .buttonStyle(.plain)
+    .help(item.name)
+    .accessibilityLabel(item.name)
+    .accessibilityAddTraits(on ? .isSelected : [])
+  }
+
+  private func row(_ item: JiraBoardFilter.Person) -> FilterRow {
+    FilterRow(id: item.id, title: item.name, selected: chosen.contains(item.id)) { toggle(item) }
+  }
+
+  private func toggle(_ item: JiraBoardFilter.Person) { chosen.formSymmetricDifference([item.id]) }
+}
+
+extension JiraBoardFilter.Person {
+  fileprivate var name: String { person?.name ?? "Unassigned" }
+
+  fileprivate var firstName: String { name.split(separator: " ").first.map(String.init) ?? name }
 }
