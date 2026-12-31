@@ -12,10 +12,8 @@ struct PaneHeader: View {
   let focused: Bool
   let pointed: Bool
   @Environment(AppModel.self) private var app
-  @Environment(PaneStore.self) private var store
   @State private var fit = HeaderFit()
   @FocusState private var keyed: Bool
-  @GestureState private var dragging = false
 
   var body: some View {
     #if DEBUG
@@ -69,24 +67,11 @@ struct PaneHeader: View {
     .padding(.leading, 14)
     .padding(.trailing, shown ? Self.buttonsWidth + 8 : 8)
     .frame(height: Self.height)
-    .contentShape(Rectangle())
-    .onTapGesture(count: 2) { store.toggleMaximized(model.id) }
-    .gesture(
-      DragGesture(minimumDistance: 6)
-        .updating($dragging) { _, state, _ in state = true }
-        .onChanged { _ in PaneDrag.shared.carry(PaneDragItem(pane: model.id, title: face.title, icon: face.icon)) }
-        .onEnded { _ in PaneDrag.shared.release() }
-    )
-    .onChange(of: dragging) {
-      let drag = PaneDrag.shared
-
-      if !dragging, drag.item?.pane == model.id || drag.isCancelled { drag.abort() }
-    }
+    .paneHandle(model)
     .overlay(alignment: .trailing) {
       PaneHeaderButtons(pane: model.id, shown: shown).opacity(shown ? 1 : 0).focused($keyed).padding(.trailing, 8)
         .animation(shown ? DeskMotion.hover : nil, value: shown)
     }
-    .contextMenu { PaneMenu(pane: model.id) }
     .overlay(alignment: .bottom) { Palette.text.opacity(0.06).frame(height: 1) }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(face.title)
@@ -173,8 +158,7 @@ private struct PaneHeaderButtons: View {
       }
       .disabled(!PaneWindows.shared.room)
 
-      PaneHeaderButton(symbol: "xmark", label: "Close", key: "panes.close") { store.close(pane) }
-        .asksBeforeEndingProgram(at: pane)
+      PaneCloseButton(pane: pane)
     }
   }
 }

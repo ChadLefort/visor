@@ -365,16 +365,19 @@ final class PaneCanvasView: NSView {
     else { return false }
 
     let at = host.convert(event.locationInWindow, from: nil)
+    let model = store.models[host.pane]
+    let barHeight = model.map(store.app.barHeight) ?? PaneHeader.height
+    let buttons = model.map(store.app.ownsBar) == true ? PaneBar<EmptyView>.closeWidth : PaneHeader.buttonsWidth
 
     if event.type == .otherMouseDown {
-      guard event.buttonNumber == 2, at.y < PaneHeader.height else { return false }
+      guard event.buttonNumber == 2, at.y < barHeight else { return false }
 
       store.close(host.pane)
 
       return true
     }
 
-    if at.y < PaneHeader.height, at.x > host.bounds.width - PaneHeader.buttonsWidth { return false }
+    if at.y < barHeight, at.x > host.bounds.width - buttons { return false }
 
     if host.pane != workspace.focused {
       store.focus(host.pane, keys: false)

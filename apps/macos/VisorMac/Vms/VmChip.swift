@@ -19,29 +19,17 @@ struct VmChip: View {
     Button {
       open.toggle()
     } label: {
-      HStack(spacing: 0) {
-        HStack(spacing: 6) {
-          Image(systemName: "server.rack")
-            .font(.system(size: 12))
-            .foregroundStyle(Palette.muted)
-          Text(RunsIn.label(folder)).foregroundStyle(Palette.text)
+      HStack(spacing: 6) {
+        Image(systemName: "server.rack").font(.system(size: 11)).foregroundStyle(Palette.muted)
+        Text(RunsIn.label(folder)).foregroundStyle(Palette.text)
+        Circle().fill(running ? Palette.green : Palette.dim).frame(width: 7, height: 7)
+
+        if !compact {
+          Text(statusText)
+            .foregroundStyle(running ? Palette.green.mix(with: Palette.text, by: 0.35) : Palette.muted)
         }
-        .padding(.horizontal, 10)
-
-        Rectangle().fill(Palette.text.opacity(0.1)).frame(width: 1)
-
-        HStack(spacing: 6) {
-          Circle().fill(running ? Palette.green : Palette.dim).frame(width: 7, height: 7)
-
-          if !compact {
-            Text(statusText)
-              .foregroundStyle(running ? Palette.green.mix(with: Palette.text, by: 0.35) : Palette.muted)
-          }
-        }
-        .padding(.horizontal, compact ? 9 : 10)
-        .frame(maxHeight: .infinity)
-        .background(Palette.text.opacity(0.05))
       }
+      .padding(.horizontal, 6)
       .font(.desk(.caption))
       .lineLimit(1)
       .headerChip(open: open)

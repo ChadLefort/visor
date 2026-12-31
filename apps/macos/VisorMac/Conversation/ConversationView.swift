@@ -57,7 +57,7 @@ private struct ConversationPage: View {
     #endif
     ConversationContents(
       visit: visit, title: summary, place: focusPlace, links: links, layout: layout, pane: paneModel?.id,
-      composing: $composing, showChanges: { open(.changes) }
+      composing: $composing, showChanges: { open(.changes) }, toggleChecklist: toggleChecklist
     )
     .id(visit.id)
     .keepsTranscripts(covered: showsDiff)
@@ -71,7 +71,14 @@ private struct ConversationPage: View {
         drawer.id(visit.id)
       }
     )
-    .pageTools { toolbar }
+    .pageTools { if paneModel == nil || showsDiff { toolbar } }
+    .paneBar(!showsDiff) { fit in
+      if let paneModel {
+        ConversationBar(
+          visit: visit, title: summary, subtitle: place, external: links?.value, pane: paneModel.id, fit: fit,
+          drawerOpen: showsDrawer, toggleChecklist: toggleChecklist, toggleChanges: toggleChanges)
+      }
+    }
     .shownOnTop(visit.commit == nil)
     .gitDestinations(git, client: model.client)
     .opensAgents($visit.agent)
@@ -160,23 +167,14 @@ private struct ConversationPage: View {
     return "\(summary) · \(files.count) \(files.count == 1 ? "file" : "files"), +\(added) −\(removed)\(against)"
   }
 
-  private var pillSubtitle: String {
+  private var place: String {
     guard let ticket = model.ticket else { return model.instance?.name ?? "" }
 
-    let keyPart = ticket.isLocal && !ticket.isChat ? "Local · \(ticket.kind.label)" : ticket.shownKey
-    let stagePart = ticket.isChat ? nil : ticket.stageName
-    let parts = [model.instance?.name, keyPart, stagePart].compactMap(\.self)
-
-    return parts.isEmpty && pillProject == nil ? (model.working ? "Working" : "Chat") : parts.joined(separator: " · ")
+    return [
+      model.instance?.name, app.project(at: ticket.repository)?.name ?? (ticket.isChat ? "Chat" : ticket.shownKey),
+    ]
+    .compactMap(\.self).joined(separator: " · ")
   }
-
-  private var pillProject: Project? {
-    guard let ticket = model.ticket, ticket.isChat else { return nil }
-
-    return app.project(at: ticket.repository)
-  }
-
-  private var keys: KeyMap { keyboard.preferences.keys }
 
   @PageToolsBuilder private var toolbar: some PageTools {
     if showsDiff {
@@ -195,25 +193,24 @@ private struct ConversationPage: View {
       }
     } else {
       PageTool(.leading) {
-        ConversationTitlePill(
-          title: summary, subtitle: pillSubtitle, project: pillProject, vm: model.ticket?.vm, working: model.working,
-          staged: model.ticket?.kind.hasStages == true,
-          todos: model.todos,
-          open: visit.showsChecklist, shortcut: keys.labels("mac.checklist").first, toggle: toggleChecklist
-        )
-        .id(visit.id)
-        .windowLightsClearance()
+        ToolbarTitle { ConversationTitle(title: summary, subtitle: place, external: links?.value) }
+          .vimControls(.runHeader)
+          .environment(model)
+          .id(visit.id)
+          .windowLightsClearance()
       }
     }
 
-    if !showsDiff, let ticket = model.ticket, ticket.kind.hasStages {
+    if !showsDiff {
       PageTool {
-        DeskSegments(
-          label: "Mode", selection: Binding(get: { ticket.mode }, set: { model.setMode($0) }),
-          choices: [(WorkflowMode.manual, "Manual"), (.auto, "Auto")]
+        ProgressButton(
+          ticket: model.ticket, todos: model.todos, open: visit.showsChecklist, toggle: toggleChecklist
         )
         .id(visit.id)
-        .help("Manual waits for you before each stage; auto carries on")
+      }
+
+      if let ticket = model.ticket, ticket.kind.hasStages {
+        PageTool { ModeMenu(ticket: ticket).environment(model).id(visit.id) }
       }
     }
 
@@ -289,36 +286,19 @@ private struct ConversationPage: View {
         git: git, diff: diff, client: model.client, comparing: $visit.comparing, drawerOpen: showsDrawer)
     }
 
-    PageToolGroup {
-      Button("Stop", systemImage: "stop.fill") { model.stopTurn() }
-        .foregroundStyle(Palette.red)
-        .keyboardShortcut(model.working ? KeyboardShortcut(".", modifiers: .command) : nil)
-        .hint("Stop")
-    }
-    .hidden(!model.working)
+    PageToolGroup { TurnStopButton().environment(model) }
+      .hidden(!model.working)
 
-    if !showsDiff { runItems }
-  }
-
-  @PageToolsBuilder private var runItems: some PageTools {
-    PageToolGroup {
-      RunButtons(
-        model: model, pane: paneModel?.id, store: paneStore, keys: keys, drawerOpen: showsDrawer,
-        toggleChanges: toggleChanges)
-    }
-
-    if model.instance == nil, let ticket = model.ticket {
+    if !showsDiff {
       PageToolGroup {
-        Menu("More", systemImage: "ellipsis") {
-          MoreActions(visit: visit, ticket: ticket)
+        RunButtons(pane: paneModel?.id, drawerOpen: showsDrawer, toggleChanges: toggleChanges).environment(model)
+      }
+
+      PageToolGroup {
+        ConversationMore(visit: visit) {
+          Button("Checklist", systemImage: "checklist", action: toggleChecklist)
         }
-        .menuIndicator(.hidden)
-        .hint("More")
-        .anchoredPopover(isPresented: $visit.forking, arrowEdge: .bottom) {
-          PiForkSheet(ticket: ticket).environment(model)
-        }
-        .anchoredPopover(isPresented: $visit.linking, arrowEdge: .bottom) { ChatLinkPicker().environment(model) }
-        .modifier(LeavingPrompts(ticket: ticket, prompt: $visit.prompt))
+        .environment(model)
       }
     }
   }
@@ -351,98 +331,8 @@ private struct ConversationPage: View {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- SwiftUI makes an NSMenu of these for the overflow menu each time they update, so in a view of their own only their chat updates them
-private struct MoreActions: View {
-  let visit: ConversationVisit
-  let ticket: Ticket
-
-  var body: some View {
-    if ticket.isChat {
-      Button("Link a ticket or page…", systemImage: "link") { visit.linking = true }
-        .help("Link a ticket, pull request, todo or event")
-    }
-
-    if ticket.canForkToPi {
-      Button("Fork to Pi", systemImage: "arrow.up.forward.app") { visit.forking = true }
-        .help("Copy this conversation into the Pi CLI")
-    }
-
-    ConversationActionItems(item: ticket) { visit.prompt = $0 }
-  }
-}
-
 struct DiffReview: Hashable, Identifiable {
   var scope: String?
 
   var id: String { scope ?? "" }
-}
-
-// oxlint-disable-next-line visor/comments -- SwiftUI replaces dismiss whenever a destination updates, so ConversationView reading it would update its Git pages and never settle
-private struct LeavingPrompts: ViewModifier {
-  @Environment(\.dismiss) private var dismiss
-  let ticket: Ticket
-  @Binding var prompt: ConversationPrompt?
-
-  func body(content: Content) -> some View {
-    content.conversationPrompts(ticket, prompt: $prompt, removed: { dismiss() })
-  }
-}
-
-private struct RunButtons: View {
-  let model: ConversationModel
-  let pane: PaneID?
-  let store: PaneStore
-  let keys: KeyMap
-  @Binding var drawerOpen: Bool
-  let toggleChanges: () -> Void
-
-  private var coding: Bool { model.ticket?.checkout != nil }
-
-  var body: some View {
-    if coding { changes }
-
-    panes
-
-    details
-  }
-
-  private var changes: some View {
-    Button {
-      toggleChanges()
-    } label: {
-      Label {
-        Text("Changes")
-      } icon: {
-        Image.gitBranch
-      }
-    }
-    .shortcut(coding ? "app.diff" : nil, in: keys)
-    .hint("Changes", action: "app.diff")
-  }
-
-  @ViewBuilder private var panes: some View {
-    if model.instance == nil {
-      let browser = store.linkedPane(for: model.key, kind: .browser)
-      let browserLabel = browser.map { store.isLinkedPaneFocused($0) ? "Close browser" : "Focus browser" } ?? "Browser"
-
-      Button(browserLabel, systemImage: "globe") {
-        store.toggleLinkedPane(for: model.key, kind: .browser, from: pane)
-      }
-      .shortcut("app.browser", in: keys)
-      .hint(browserLabel, action: "app.browser")
-
-      let device = store.linkedPane(for: model.key, kind: .device)
-      let deviceLabel = device.map { store.isLinkedPaneFocused($0) ? "Close device" : "Focus device" } ?? "Open device"
-
-      Button(deviceLabel, systemImage: "iphone") {
-        store.toggleLinkedPane(for: model.key, kind: .device, from: pane)
-      }
-      .hint(deviceLabel)
-    }
-  }
-
-  private var details: some View {
-    Toggle("Details", systemImage: "sidebar.right", isOn: $drawerOpen)
-      .hint(drawerOpen ? "Hide details" : "Show details", action: "app.details")
-  }
 }

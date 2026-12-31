@@ -73,6 +73,13 @@ final class PaneConversations {
     return visit
   }
 
+  func opens(_ route: Route) -> Bool {
+    switch route {
+    case .conversation, .linked: visits[route] == nil
+    default: false
+    }
+  }
+
   func leave(for path: [Route]) { visits = visits.filter { path.contains($0.key) } }
 }
 

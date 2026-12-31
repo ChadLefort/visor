@@ -12,7 +12,7 @@ A subagent is a helper conversation started for one assignment. It shares the pa
 - Pass `resume` with an existing subagent's id to continue a finished or stopped subagent with its history, or steer one that is still running. You can also open a subagent and write in the box at its foot, or start a message with `@agent:<id>`. A council member takes messages from you only while it runs.
 - Subagents inherit the parent's tools, optionally narrowed by definition, and read-only stage limits, but never receive conversation-only tools like `stage` or `ask`. See [agent tools](/docs/using/agent-tools/#chats-on-other-instances).
 - In the web app, each subagent appears in the Agents panel above the composer, which reopens when a subagent starts or resumes, and opens in its own sheet.
-- In the Mac app, subagents are behind a button at the top right of the conversation, under **Subagents** in **Details**, and under **Agents** in the checklist that opens from the conversation's title. One opens in the drawer on the right, with **Transcript** and **Result** once it has reported. The iPhone app has the same button and checklist, and opens a subagent in a sheet.
+- In the Mac app, subagents are behind a button at the top right of the conversation, under **Subagents** in **Details**, and under **Agents** in the checklist that opens from the conversation's progress button. One opens in the drawer on the right, with **Transcript** and **Result** once it has reported. The iPhone app has the same button and checklist, and opens a subagent in a sheet.
 
 Without a definition, a subagent runs as a general helper using the conversation's model and tools.
 

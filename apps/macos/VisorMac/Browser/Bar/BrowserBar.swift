@@ -13,12 +13,18 @@ nonisolated struct BarRoom: Equatable {
 
     slots = max(0, Int((width - taken) / 52))
   }
+
+  init(paneWidth width: Double, adding: Bool) {
+    wide = width >= 620
+    slots = max(0, Int((width - (wide ? 420 : 340) - (adding ? 44 : 0)) / 42))
+  }
 }
 
 struct BrowserBar: View {
   let session: BrowserSession
   let tab: BrowserTab
   let room: BarRoom
+  var pane: PaneID?
   @Environment(PaneStore.self) private var paneStore
   @State private var signingOut = false
   @State private var adding = ExtensionRequest()
@@ -48,7 +54,7 @@ struct BrowserBar: View {
         .overlay {
           if room.wide { title.allowsHitTesting(false) }
         }
-      } else if room.wide {
+      } else if pane != nil || room.wide {
         HStack(spacing: Space.xs) {
           navigation
           BrowserAddress(session: session, tab: tab)
@@ -69,14 +75,6 @@ struct BrowserBar: View {
     .labelStyle(.iconOnly)
     .font(.desk(.row))
     .foregroundStyle(Palette.text)
-    .padding(.horizontal, Space.floatInset)
-    .padding(.bottom, Space.xs)
-    .overlay(alignment: .bottom) {
-      Rectangle()
-        .fill(Palette.borderSubtle)
-        .frame(height: 1)
-        .padding(.horizontal, Space.floatInset)
-    }
     .asksToAdd(adding)
     .confirmationDialog("Sign out of this browser?", isPresented: $signingOut) {
       Button("Sign out", role: .destructive) {
@@ -94,9 +92,13 @@ struct BrowserBar: View {
       Button("Back", systemImage: "chevron.backward") { tab.back() }
         .disabled(!tab.canGoBack)
         .hint("Back")
-      Button("Forward", systemImage: "chevron.forward") { tab.forward() }
-        .disabled(!tab.canGoForward)
-        .hint("Forward")
+
+      if pane == nil || room.wide || tab.canGoForward {
+        Button("Forward", systemImage: "chevron.forward") { tab.forward() }
+          .disabled(!tab.canGoForward)
+          .hint("Forward")
+      }
+
       Button("Reload", systemImage: "arrow.clockwise") { tab.reload() }
         .disabled(tab.address == nil)
         .hint("Reload", keys: "⌘R")
@@ -124,7 +126,7 @@ struct BrowserBar: View {
       BrowserBarItem.all(in: session, on: tab), slots: room.slots)
 
     return HStack(spacing: Space.xs) {
-      AddExtensionButton(tab: tab, wide: room.wide, request: adding)
+      AddExtensionButton(tab: tab, wide: room.wide && pane == nil, request: adding)
 
       ForEach(shown) { item in
         button(item).itemActions {
@@ -214,6 +216,12 @@ struct BrowserBar: View {
 
   private func more(holding rest: [BrowserBarItem]) -> some View {
     Menu("More", systemImage: "ellipsis") {
+      if pane != nil {
+        Button("New tab", systemImage: "plus") { session.newTab() }
+
+        Divider()
+      }
+
       if tab.address != nil, !rest.isEmpty {
         ForEach(rest) { hidden($0) }
 
@@ -232,11 +240,30 @@ struct BrowserBar: View {
 
       customizeBar
       Button("Sign out of this browser…", systemImage: "rectangle.portrait.and.arrow.right") { signingOut = true }
+
+      if let pane { paneItems(pane) }
     }
     .menuStyle(.button)
     .menuIndicator(.hidden)
     .fixedSize()
     .hint("More")
+  }
+
+  @ViewBuilder
+  private func paneItems(_ pane: PaneID) -> some View {
+    if let conversation = paneStore.models[pane]?.linkedConversation {
+      Divider()
+
+      Button("Go to its chat", systemImage: "bubble.left") {
+        paneStore.focusConversation(conversation, from: pane)
+      }
+    }
+
+    if !paneStore.floats(pane) {
+      Divider()
+
+      PaneMenu(pane: pane)
+    }
   }
 
   @ViewBuilder
@@ -266,10 +293,11 @@ struct BarButtonStyle: ButtonStyle {
   let width: CGFloat
   @State private var hovered = false
   @Environment(\.isEnabled) private var enabled
+  @Environment(\.barControlHeight) private var height
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .frame(width: width, height: ControlHeight.regular - Self.inset * 2)
+      .frame(width: height < ControlHeight.regular ? 34 : width, height: height - Self.inset * 2)
       .background(Palette.text.opacity(enabled && hovered ? 0.06 : 0), in: .capsule)
       .opacity(enabled ? (configuration.isPressed ? 0.6 : 1) : 0.35)
       .contentShape(.capsule)

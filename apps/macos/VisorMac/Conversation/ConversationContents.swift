@@ -10,6 +10,8 @@ struct ConversationContents: View {
   let pane: PaneID?
   var composing: FocusState<Bool>.Binding
   let showChanges: () -> Void
+  let toggleChecklist: () -> Void
+  @Environment(Keyboard.self) private var keyboard
   @Environment(\.accessibilityReduceMotion) private var still
 
   private var model: ConversationModel { visit.model }
@@ -36,13 +38,15 @@ struct ConversationContents: View {
     }
     .safeAreaBar(edge: .top, spacing: 0) {
       VStack(spacing: 0) {
-        if !showsDiff {
-          ConversationHeader(external: links?.value) { ChatFocusTitle(title: title, place: place) }
-            .vimControls(.runHeader)
+        if !showsDiff, keyboard.focusing {
+          ConversationFocusRow(external: links?.value, open: visit.showsChecklist, toggle: toggleChecklist) {
+            ChatFocusTitle(title: title, place: place)
+          }
+          .vimControls(.runHeader)
         }
       }
     }
-    .overlay(alignment: .topLeading) { ChecklistOverlay(visit: visit, composing: composing) }
+    .overlay(alignment: .topTrailing) { ChecklistOverlay(visit: visit, composing: composing) }
     .animation(DeskMotion.panel(still: still), value: visit.showsChecklist)
     .task(id: model.ticket != nil) { if model.ticket != nil { await links?.watch() } }
     .takesAsks(model) { asked in
@@ -79,7 +83,7 @@ private struct ChecklistOverlay: View {
 
   var body: some View {
     if visit.showsChecklist, !visit.showsDiff, visit.model.loaded {
-      ZStack(alignment: .topLeading) {
+      ZStack(alignment: .topTrailing) {
         Color.clear
           .ignoresSafeArea(edges: [.bottom, .horizontal])
           .contentShape(.rect)
@@ -91,9 +95,9 @@ private struct ChecklistOverlay: View {
           visit.closeChecklist()
           composing.wrappedValue = true
         }
-        .frame(maxWidth: min(600, max((paneWidth ?? 1200) - 44, 300)))
+        .frame(maxWidth: min(560, max((paneWidth ?? 1200) - 24, 300)))
         .padding(.top, Space.xs)
-        .padding(.leading, 22)
+        .padding(.trailing, 12)
         .transition(DeskMotion.palette(still: still))
       }
     }

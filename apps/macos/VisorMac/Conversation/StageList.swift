@@ -1,44 +1,24 @@
 import SwiftUI
 import VisorKit
 
-struct StageBar: View {
+struct StageList: View {
   let ticket: Ticket
 
   var body: some View {
-    ViewThatFits(in: .horizontal) {
-      row(scrolls: false) { _ in true }
-      row(scrolls: false) { !$0.finished }
-      row(scrolls: true, names: \.isCurrent)
+    VStack(alignment: .leading, spacing: Space.xs) {
+      ForEach(Array(ticket.stageSteps.enumerated()), id: \.element.id) { index, step in
+        HStack(spacing: 10) {
+          StageMarker(step: step, number: index + 1, ticket: ticket)
+          StageName(step: step).font(.desk(.row))
+          Spacer(minLength: 0)
+          StageBadge(step: step, ticket: ticket)
+        }
+        .frame(minHeight: 26)
+      }
     }
+    .padding(.leading, 3)
     .accessibilityElement(children: .contain)
-    .accessibilityLabel("Stage \(ticket.stageName)")
-  }
-
-  private func row(scrolls: Bool, names: @escaping (StageStep) -> Bool) -> some View {
-    let steps = ticket.stageSteps
-
-    return StepRow(
-      steps: steps, current: steps.first(where: \.isCurrent)?.id, finished: \.finished, scrolls: scrolls
-    ) { index, step in
-      StageHead(step: step, number: index + 1, ticket: ticket, named: names(step))
-    } badge: { step in
-      if names(step) { StageBadge(step: step, ticket: ticket) }
-    }
-  }
-}
-
-private struct StageHead: View {
-  let step: StageStep
-  let number: Int
-  let ticket: Ticket
-  let named: Bool
-
-  var body: some View {
-    HStack(spacing: Space.xs) {
-      StageMarker(step: step, number: number, ticket: ticket)
-      if named { StageName(step: step).font(.desk(.row)) }
-    }
-    .hint(step.stage.name, shown: !named)
+    .accessibilityLabel("Stages")
   }
 }
 
@@ -154,10 +134,11 @@ extension StageStep {
     return false
   }
 
-  fileprivate var finished: Bool {
-    if case .completed = state { return true }
-
-    return false
+  var passed: Bool {
+    switch state {
+    case .completed, .skipped: true
+    default: false
+    }
   }
 }
 

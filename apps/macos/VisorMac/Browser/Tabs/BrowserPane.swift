@@ -10,24 +10,41 @@ struct BrowserPaneView: View {
   var showsTabs = true
   @Environment(\.paneFocused) private var focused
   @Environment(\.vimCovered) private var covered
+  @Environment(\.paneModel) private var holder
   @Environment(\.accessibilityReduceMotion) private var still
   @State private var room = BarRoom(width: 800, adding: false)
 
   private var session: BrowserSession { model.session }
+  private var paneModel: PaneModel? { pane == nil ? nil : holder }
 
   var body: some View {
     VStack(spacing: 0) {
+      if let paneModel, let tab = session.shown {
+        PaneBar(model: paneModel) { _ in
+          BrowserBar(session: session, tab: tab, room: room, pane: paneModel.id).vimControls(.browserBar)
+        }
+      }
+
       if let conversation = model.conversation, let pane {
         LinkedConversationBanner(conversation: conversation, pane: pane, kind: "browser")
       }
 
       if let client = app.client {
-        if showsTabs { BrowserTabStrip(session: session, client: client).vimControls(.browserBar) }
+        if showsTabs, pane == nil || session.tabs.count > 1 {
+          BrowserTabStrip(session: session, client: client).vimControls(.browserBar)
+        }
 
         if let tab = session.shown {
-          BrowserBar(session: session, tab: tab, room: room)
-            .vimControls(.browserBar)
-            .padding(.top, showsTabs ? 0 : Space.xs)
+          if pane == nil {
+            BrowserBar(session: session, tab: tab, room: room)
+              .vimControls(.browserBar)
+              .padding(.top, showsTabs ? 0 : Space.xs)
+              .padding(.horizontal, Space.floatInset)
+              .padding(.bottom, Space.xs)
+              .overlay(alignment: .bottom) {
+                Rectangle().fill(Palette.borderSubtle).frame(height: 1).padding(.horizontal, Space.floatInset)
+              }
+          }
 
           MediaBar(tab: tab).id(tab.id)
 
@@ -63,8 +80,9 @@ struct BrowserPaneView: View {
       if session.tabs.count > 1 { Color.clear.vimTabs(step: step) }
     }
     .onGeometryChange(for: BarRoom.self) {
-      [adding = session.shown.flatMap { AddExtensionButton.offers(on: $0) } != nil] in
-      BarRoom(width: $0.size.width, adding: adding)
+      [inPane = pane != nil, adding = session.shown.flatMap { AddExtensionButton.offers(on: $0) } != nil] in
+      inPane
+        ? BarRoom(paneWidth: $0.size.width, adding: adding) : BarRoom(width: $0.size.width, adding: adding)
     } action: {
       room = $0
     }
@@ -80,6 +98,11 @@ struct BrowserPaneView: View {
           model.start(client)
         }
         .mounted(at: .sidebar)
+    }
+    .background {
+      if showsTabs {
+        Button("New tab") { session.newTab() }.keyboardShortcut("t", modifiers: [.command, .option]).hidden()
+      }
     }
     .paneValue(
       \.pageHistory,
@@ -212,8 +235,7 @@ private struct BrowserTabStrip: View {
       Button("New tab", systemImage: "plus") { session.newTab() }
         .labelStyle(.iconOnly)
         .barCapsule()
-        .hint("New tab")
-        .keyboardShortcut("t", modifiers: [.command, .option])
+        .hint("New tab", keys: "⌥⌘T")
     }
     .padding(.horizontal, Space.floatInset)
     .padding(.top, Space.xs)

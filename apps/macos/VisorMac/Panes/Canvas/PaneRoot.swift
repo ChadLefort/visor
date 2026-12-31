@@ -47,6 +47,7 @@ private struct PaneFrameView: View {
   let shown: Bool
   let dragging: Bool
   let ringed: Bool
+  @Environment(AppModel.self) private var app
   @Environment(PaneStore.self) private var store
   @Environment(Keyboard.self) private var keyboard
   @State private var hovering = false
@@ -60,7 +61,7 @@ private struct PaneFrameView: View {
       width ?? (floating ? nil : store.shown.frames(in: store.bounds).panes[model.id].map { Double($0.width) })
 
     VStack(spacing: 0) {
-      if !floating, !(focused && keyboard.focusing) {
+      if !floating, !(focused && keyboard.focusing), !app.ownsBar(model) {
         PaneHeader(model: model, focused: focused, pointed: hovering)
       }
 

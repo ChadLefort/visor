@@ -17,6 +17,7 @@ struct MacProgressPanel: View {
   private var todos: [ConversationTodo] { model.todos }
   private var agents: [StageAgent] { model.helpers }
   private var runs: [Run] { model.split?.runs ?? [] }
+  private var staged: Ticket? { model.ticket.flatMap { $0.kind.hasStages ? $0 : nil } }
   private var doneCount: Int { todos.filter(\.done).count }
   private var runningCount: Int { agents.filter(\.running).count }
 
@@ -48,22 +49,24 @@ struct MacProgressPanel: View {
       if !now.isSubset(of: before) { folded.ids.remove("agents") }
     }
     .accessibilityElement(children: .contain)
-    .accessibilityLabel("Checklist")
+    .accessibilityLabel(staged == nil ? "Checklist" : "Stages and checklist")
   }
 
   private var header: some View {
     HStack(spacing: 10) {
-      Image(systemName: "checklist")
+      Image(systemName: staged == nil ? "checklist" : "arrow.triangle.branch")
         .font(.system(size: 16, weight: .medium))
         .foregroundStyle(Palette.muted)
         .accessibilityHidden(true)
 
-      Text("Checklist")
+      Text(staged == nil ? "Checklist" : "Stages")
         .font(.desk(.reading, weight: .semibold))
         .foregroundStyle(Palette.muted)
 
-      if !todos.isEmpty {
-        countPill("\(doneCount)/\(todos.count)", color: Palette.text)
+      if let staged {
+        countPill("\(staged.stageSteps.filter(\.passed).count)/\(staged.stages.count)", color: Palette.text)
+      } else if !todos.isEmpty {
+        todoCount
       }
 
       Spacer(minLength: 0)
@@ -88,7 +91,15 @@ struct MacProgressPanel: View {
   private var scrollableBody: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
-        checklistSection
+        if let staged {
+          StageList(ticket: staged).padding(.top, Space.xs)
+
+          divider
+
+          sectionHeader("todos", symbol: "checklist", title: "Checklist") { if !todos.isEmpty { todoCount } }
+        }
+
+        if staged == nil || !folded.ids.contains("todos") { checklistSection }
 
         if !agents.isEmpty { agentsSection }
 
@@ -252,6 +263,8 @@ struct MacProgressPanel: View {
     }
     .padding(.top, 10)
   }
+
+  private var todoCount: some View { countPill("\(doneCount)/\(todos.count)", color: Palette.text) }
 
   private var divider: some View {
     Rectangle().fill(Palette.border).frame(height: 1).padding(.vertical, 12)

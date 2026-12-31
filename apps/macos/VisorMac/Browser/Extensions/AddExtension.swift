@@ -42,6 +42,7 @@ struct AddExtensionButton: View {
   let tab: BrowserTab
   let wide: Bool
   let request: ExtensionRequest
+  @Environment(\.barControlHeight) private var height
 
   static func offers(on tab: BrowserTab) -> String? {
     tab.address.flatMap(StoreExtension.id(at:)).flatMap { id in
@@ -60,7 +61,7 @@ struct AddExtensionButton: View {
           if wide { Text("Add to Visor").font(.desk(.body, weight: .medium)) }
         }
         .padding(.horizontal, Space.sm)
-        .frame(height: ControlHeight.regular - BarButtonStyle.inset * 2)
+        .frame(height: height - BarButtonStyle.inset * 2)
         .contentShape(.capsule)
       }
       .fixedSize()

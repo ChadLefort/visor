@@ -1,15 +1,47 @@
 import SwiftUI
 import VisorKit
 
-struct ConversationHeader<FocusTitle: View>: View {
-  @Environment(AppModel.self) private var app
+struct ConversationFocusRow<Title: View>: View {
   @Environment(ConversationModel.self) private var model
-  @Environment(Keyboard.self) private var keyboard
   let external: TicketLinks?
-  @ViewBuilder let focusTitle: () -> FocusTitle
+  let open: Bool
+  let toggle: () -> Void
+  @ViewBuilder let title: () -> Title
 
   var body: some View {
-    row.task(id: model.ticket?.updatedAt) { await planned?.load() }
+    HStack(spacing: Space.xs) {
+      title().frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+
+      ConversationLinks(external: external) { EmptyView() }.fixedSize()
+
+      ProgressButton(ticket: model.ticket, todos: [], open: open, toggle: toggle)
+    }
+    .environment(\.barControlHeight, 32)
+    .readingColumn()
+    .padding(.vertical, Space.sm)
+  }
+}
+
+struct ConversationLinks<Empty: View>: View {
+  @Environment(AppModel.self) private var app
+  @Environment(ConversationModel.self) private var model
+  let external: TicketLinks?
+  @ViewBuilder let empty: () -> Empty
+
+  var body: some View {
+    let linked = model.ticket.flatMap { hasLinks($0) ? $0 : nil }
+
+    HStack(spacing: Space.xs) {
+      if let linked {
+        HeaderLinks(ticket: linked, external: external, planning: planned?.value)
+      } else {
+        empty()
+
+        if model.instance == nil { ConnectedTabBadge(conversation: model.key, compact: false) }
+      }
+    }
+    .frame(height: HeaderLinks.height)
+    .task(id: model.ticket?.updatedAt) { await planned?.load() }
   }
 
   private var planned: Cached<LinkedPlanning>? {
@@ -22,52 +54,16 @@ struct ConversationHeader<FocusTitle: View>: View {
 
   private func hasLinks(_ ticket: Ticket) -> Bool {
     (model.instance == nil && ticket.vmFolder != nil) || !ticket.pulls.isEmpty || !ticket.chatTickets.isEmpty
-      || hasPlanning || model.starting != nil
-      || (!ticket.isChat && (external?.jira.available != nil || ticket.source == "jira"))
-  }
-
-  @ViewBuilder private var row: some View {
-    let linked = model.ticket.flatMap { hasLinks($0) ? $0 : nil }
-    let staged = model.ticket.flatMap { $0.kind.hasStages ? $0 : nil }
-
-    if linked != nil || staged != nil || keyboard.focusing {
-      VStack(alignment: .leading, spacing: 0) {
-        HStack(spacing: Space.xs) {
-          if keyboard.focusing {
-            focusTitle().frame(maxWidth: .infinity, minHeight: HeaderLinks.height, alignment: .leading)
-          }
-
-          connectedTab.layoutPriority(1)
-
-          if let linked { HeaderLinks(ticket: linked, external: external, planning: planned?.value) }
-        }
-
-        if let staged {
-          StageBar(ticket: staged).padding(.top, linked != nil || keyboard.focusing ? Space.sm : 0)
-        }
-      }
-      .readingColumn()
-      .padding(.top, Space.sm)
-      .padding(.bottom, Space.sm)
-    } else if model.ticket != nil {
-      connectedTab.readingColumn()
-    }
-  }
-
-  @ViewBuilder private var connectedTab: some View {
-    if model.instance == nil { ConnectedTabBadge(conversation: model.key) }
+      || hasPlanning || (!ticket.isChat && (external?.jira.available != nil || ticket.source == "jira"))
   }
 }
 
 nonisolated private enum ChipFit: Equatable, Sendable {
-  case full
-  case short
-  case dots
-  case plain
+  case full, short, dots
 }
 
-private struct HeaderLinks: View {
-  static let height: CGFloat = 30
+struct HeaderLinks: View {
+  static let height: CGFloat = 24
 
   @Environment(AppModel.self) private var app
   @Environment(ConversationModel.self) private var model
@@ -90,27 +86,24 @@ private struct HeaderLinks: View {
 
   @ViewBuilder private var row: some View {
     if keyboard.focusing {
-      ViewThatFits(in: .horizontal) {
-        chips(.plain)
-        ScrollView(.horizontal) { chips(.plain) }.scrollIndicators(.hidden).scrollEdgeFades(.horizontal)
-      }
-      .frame(height: Self.height)
+      chips(.short)
     } else {
       Color.clear
         .frame(height: Self.height)
-        .overlay(alignment: .trailing) {
+        .overlay(alignment: .leading) {
           ViewThatFits(in: .horizontal) {
             chips(.full)
             chips(.short)
-            chips(.dots)
             ScrollView(.horizontal) { chips(.dots) }.scrollIndicators(.hidden).scrollEdgeFades(.horizontal)
           }
         }
+        // oxlint-disable-next-line visor/comments -- a chip's words start where the title does, so its padding hangs outside the row
+        .padding(.leading, -HeaderChipLabel.side)
     }
   }
 
   private func chips(_ fit: ChipFit) -> some View {
-    HStack(spacing: Space.xs) {
+    HStack(spacing: 2) {
       if model.instance == nil, let vmFolder = ticket.vmFolder {
         VmChip(folder: vmFolder, compact: fit != .full).transition(.opacity)
       }
@@ -135,9 +128,11 @@ private struct HeaderLinks: View {
         ForEach(planning?.events ?? [], id: \.id) { event in
           planningChip("calendar", event.title, fit: fit) { app.path.append(.calendar) }
         }
-
-        if fit != .plain { linkButton }
       }
+
+      if model.instance == nil { ConnectedTabBadge(conversation: model.key, compact: fit != .full) }
+
+      if ticket.isChat, !keyboard.focusing { linkButton }
     }
     .fixedSize()
   }
@@ -146,10 +141,12 @@ private struct HeaderLinks: View {
     Button {
       linking = true
     } label: {
-      Label("Link", systemImage: "plus").labelStyle(HeaderChipLabelStyle())
+      Image(systemName: "plus").font(.system(size: 11, weight: .medium)).foregroundStyle(Palette.muted)
+        .padding(.horizontal, HeaderChipLabel.side)
     }
     .headerChip(open: linking)
     .disabled(model.opener != nil)
+    .accessibilityLabel("Link")
     .help("Link a ticket, pull request, todo or event")
     .anchoredPopover(isPresented: $linking, arrowEdge: .bottom) { ChatLinkPicker().environment(model) }
   }
@@ -217,7 +214,7 @@ private struct HeaderLinks: View {
       open(pull)
     } label: {
       HeaderChipLabel(
-        mark: .github, title: fit == .dots || fit == .plain ? pull.number.issueReference : Self.label(pull),
+        mark: .github, title: pull.number.issueReference,
         status: detail.map { ($0.statusLabel, $0.stage) }, fit: fit)
     }
     .help(detail.map { "Open the pull request · \($0.statusLabel)" } ?? "Open the pull request")
@@ -251,14 +248,10 @@ private struct HeaderLinks: View {
     Button {
       checking = true
     } label: {
-      HStack(spacing: 6) {
-        CheckGlyph(state: detail.pull.checks, size: 14)
-        Text("Checks").foregroundStyle(Palette.text)
-      }
-      .font(.desk(.caption))
-      .padding(.horizontal, 10)
+      CheckGlyph(state: detail.pull.checks, size: 14).padding(.horizontal, 5)
     }
     .headerChip(open: checking)
+    .accessibilityLabel("Checks")
     .help("The pull request's checks")
     .anchoredPopover(isPresented: $checking, arrowEdge: .bottom) {
       PullChecksView(repository: repository, checks: detail.checks) {
@@ -283,7 +276,7 @@ private struct HeaderLinks: View {
       }
       .font(.desk(.caption))
       .lineLimit(1)
-      .padding(.horizontal, 10)
+      .padding(.horizontal, HeaderChipLabel.side)
     }
     .headerChip()
     .hint(title, shown: fit == .dots)
@@ -303,50 +296,30 @@ private struct HeaderLinks: View {
 }
 
 private struct HeaderChipLabel: View {
+  static let side: CGFloat = 6
+
   let mark: BrandMark
   let title: String
   let status: (label: String, stage: String)?
   let fit: ChipFit
 
   var body: some View {
-    HStack(spacing: 0) {
-      HStack(spacing: 6) {
-        mark.image.resizable().scaledToFit().frame(width: 14, height: 14).foregroundStyle(Palette.muted)
-        Text(title).foregroundStyle(Palette.text)
-      }
-      .padding(.horizontal, 10)
+    HStack(spacing: 6) {
+      mark.image.resizable().scaledToFit().frame(width: 13, height: 13).foregroundStyle(Palette.muted)
+      Text(title).foregroundStyle(Palette.text)
 
-      if let status, fit == .plain {
-        Circle().fill(Palette.stage(status.stage)).frame(width: 7, height: 7).padding(.trailing, 10)
-      } else if let status {
-        Rectangle().fill(Palette.text.opacity(0.1)).frame(width: 1)
+      if let status {
+        Circle().fill(Palette.stage(status.stage)).frame(width: 7, height: 7)
 
-        HStack(spacing: 6) {
-          Circle().fill(Palette.stage(status.stage)).frame(width: 7, height: 7)
-
-          if fit == .full {
-            Text(status.label).foregroundStyle(Palette.stage(status.stage).mix(with: Palette.text, by: 0.3))
-          }
+        if fit == .full {
+          Text(status.label).foregroundStyle(Palette.stage(status.stage).mix(with: Palette.text, by: 0.3))
         }
-        .padding(.horizontal, fit == .full ? 10 : 9)
-        .frame(maxHeight: .infinity)
-        .background(Palette.text.opacity(0.05))
       }
     }
+    .padding(.horizontal, Self.side)
     .font(.desk(.caption))
     .lineLimit(1)
     .headerChip()
-  }
-}
-
-private struct HeaderChipLabelStyle: LabelStyle {
-  func makeBody(configuration: Configuration) -> some View {
-    HStack(spacing: 6) {
-      configuration.icon.foregroundStyle(Palette.muted)
-      configuration.title.foregroundStyle(Palette.text)
-    }
-    .font(.system(size: 12))
-    .padding(.horizontal, 10)
   }
 }
 
@@ -356,21 +329,16 @@ extension View {
 
 private struct HeaderChip: ViewModifier {
   let open: Bool
-  @Environment(Keyboard.self) private var keyboard
   @State private var hovering = false
 
   func body(content: Content) -> some View {
-    let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
-    let sized = content.frame(height: HeaderLinks.height).clipShape(shape)
+    let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
 
-    Group {
-      if keyboard.focusing {
-        sized.background(Palette.text.opacity(hovering || open ? 0.08 : 0), in: shape).onHover { hovering = $0 }
-      } else {
-        sized.controlGlass(in: shape, tint: open ? Palette.accent.opacity(0.3) : nil)
-      }
-    }
-    .contentShape(shape)
-    .fixedSize()
+    content
+      .frame(height: HeaderLinks.height)
+      .background(Palette.text.opacity(hovering || open ? 0.08 : 0), in: shape)
+      .contentShape(shape)
+      .fixedSize()
+      .onHover { hovering = $0 }
   }
 }

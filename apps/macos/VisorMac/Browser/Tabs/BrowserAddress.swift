@@ -5,6 +5,7 @@ import VisorKit
 struct BrowserAddress: View {
   @Environment(AppModel.self) private var app
   @Environment(Keyboard.self) private var keyboard
+  @Environment(\.barControlHeight) private var height
   let session: BrowserSession
   let tab: BrowserTab
 
@@ -29,7 +30,7 @@ struct BrowserAddress: View {
       }
     }
     .padding(.horizontal, Space.sm)
-    .frame(maxWidth: .infinity, minHeight: ControlHeight.regular, maxHeight: ControlHeight.regular)
+    .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
     .background { loadingFill }
     .overlay(alignment: .bottom) { loadingLine }
     .clipShape(.capsule)

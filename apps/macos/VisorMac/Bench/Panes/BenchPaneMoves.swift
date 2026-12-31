@@ -22,19 +22,15 @@
     }
   }
 
-  private enum PaneButton: Int {
-    case close, float, maximize, splitDown, splitRight
-  }
-
   extension BenchScript {
     private var store: PaneStore { .shared }
 
     func splitPane() async throws -> BenchSample {
       let count = store.shown.panes.count
 
-      let sample = try await click(
-        "A split", [BenchClick(point: try button(.splitRight)) { self.store.shown.panes.count > count }],
-        shown: { true })
+      let sample = try await frames.timed(
+        "The pane didn't split.", until: { self.store.shown.panes.count > count },
+        act: { self.store.split(.right, from: self.store.shown.focused) })
 
       try await grabDividers()
 
@@ -45,7 +41,7 @@
       let closing = store.shown.focused
 
       let sample = try await click(
-        "Closing a pane", [BenchClick(point: try button(.close)) { !self.store.shown.panes.contains(closing) }],
+        "Closing a pane", [BenchClick(point: try closeButton()) { !self.store.shown.panes.contains(closing) }],
         shown: { true })
 
       try await grabDividers()
@@ -56,9 +52,9 @@
     func floatPane() async throws -> BenchSample {
       let pane = store.shown.focused
 
-      return try await click(
-        "A floating pane", [BenchClick(point: try button(.float)) { self.store.floats(pane) }],
-        shown: { PaneWindows.shared.floatingWindow(for: pane)?.isVisible == true })
+      return try await frames.timed(
+        "The pane didn't float.", until: { PaneWindows.shared.floatingWindow(for: pane)?.isVisible == true },
+        act: { PaneWindows.shared.float(pane) })
     }
 
     func dockPane() async throws -> BenchSample {
@@ -113,19 +109,20 @@
       return carried + dropped
     }
 
-    private func button(_ button: PaneButton) throws -> CGPoint {
-      let side = PaneHeaderButton.side
-      let frame = try frame(of: store.shown.focused)
+    private func closeButton() throws -> CGPoint {
+      let pane = store.shown.focused
+      let frame = try frame(of: pane)
 
-      return CGPoint(
-        x: frame.maxX - 8 - side / 2 - (side + 2) * Double(button.rawValue), y: frame.maxY - PaneHeader.height / 2)
+      return CGPoint(x: frame.maxX - 8 - PaneHeaderButton.side / 2, y: frame.maxY - barHeight(of: pane) / 2)
     }
 
     func header(of pane: PaneID) throws -> CGPoint {
       let frame = try frame(of: pane)
 
-      return CGPoint(x: frame.minX + frame.width / 3, y: frame.maxY - PaneHeader.height / 2)
+      return CGPoint(x: frame.minX + frame.width / 3, y: frame.maxY - barHeight(of: pane) / 2)
     }
+
+    private func barHeight(of pane: PaneID) -> Double { store.models[pane].map(app.barHeight) ?? PaneHeader.height }
 
     private func frame(of pane: PaneID) throws -> CGRect {
       guard let frame = store.canvas?.screenFrame(of: pane) else { throw BenchFailure("The window shows no pane.") }

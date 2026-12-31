@@ -12,6 +12,7 @@ struct PaneValues {
   var gitKeys: GitKeys?
   var pageHistory: PageHistory?
   var diffKeys: DiffKeys?
+  var pageBar: PageOwnsBar?
 }
 
 @Observable

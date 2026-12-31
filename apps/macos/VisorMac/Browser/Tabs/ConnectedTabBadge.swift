@@ -7,6 +7,7 @@ struct ConnectedTabBadge: View {
   @Environment(\.windowVisibility) private var window
   @Environment(\.paneModel) private var paneModel
   let conversation: String
+  let compact: Bool
 
   private var read: Cached<[ControlledTab]> {
     app.queries[BrowserExtensionService.tabs(of: conversation)]
@@ -37,7 +38,7 @@ struct ConnectedTabBadge: View {
     let place = tabs.count > 1 ? "\(tabs.count) tabs" : first.host
     let label = "An agent can control Chrome" + (place.map { " on \($0)" } ?? "")
 
-    return badge(tint: Palette.yellow, arrow: linked != nil, help: label, label: label) {
+    return badge(tint: Palette.yellow, warns: true, arrow: linked != nil, help: label, label: label) {
       if let place { Text(place).lineLimit(1) }
     } action: {
       _ = store.openLinkedPane(for: conversation, kind: .browser, from: paneModel?.id, focusing: true)
@@ -47,16 +48,18 @@ struct ConnectedTabBadge: View {
   private func paneBadge(_ pane: PaneID, browser: BrowserPaneModel) -> some View {
     let place = browser.subtitle ?? browser.title
 
-    return badge(tint: Palette.accent, arrow: true, help: "Focus linked browser pane", label: "Browser pane: \(place)")
-    {
-      Text(place).lineLimit(1).truncationMode(.tail).frame(maxWidth: 160)
+    return badge(
+      tint: Palette.accent, warns: false, arrow: !compact, help: "Focus linked browser pane",
+      label: "Browser pane: \(place)"
+    ) {
+      if !compact { Text(place).lineLimit(1).truncationMode(.tail).frame(maxWidth: 160) }
     } action: {
       store.focusPane(pane)
     }
   }
 
   private func badge<Place: View>(
-    tint: Color, arrow: Bool, help: String, label: String, @ViewBuilder place: () -> Place,
+    tint: Color, warns: Bool, arrow: Bool, help: String, label: String, @ViewBuilder place: () -> Place,
     action: @escaping () -> Void
   ) -> some View {
     Button(action: action) {
@@ -68,9 +71,9 @@ struct ConnectedTabBadge: View {
       .font(.desk(.caption, weight: .medium))
       .foregroundStyle(tint)
       .padding(.horizontal, Space.xs)
-      .frame(height: 24)
-      .background(tint.opacity(0.14), in: .capsule)
-      .contentShape(.capsule)
+      .frame(height: HeaderLinks.height)
+      .background(tint.opacity(warns ? 0.14 : 0), in: .capsule)
+      .headerChip()
     }
     .buttonStyle(.plain)
     .help(help)

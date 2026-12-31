@@ -113,7 +113,7 @@ struct PageTool<Content: View>: PageTools {
   }
 }
 
-private struct PageToolToggle: ToggleStyle {
+struct PageToolToggle: ToggleStyle {
   func makeBody(configuration: Configuration) -> some View {
     Button {
       configuration.isOn.toggle()
@@ -268,11 +268,9 @@ private struct PageToolbar<Tools: PageTools>: ViewModifier {
   func body(content: Content) -> some View {
     if pane == nil {
       content.toolbar { if !behind, frames.opened(.toolbar) { tools.items } }
-    } else if tools.isEmpty {
-      content
     } else {
       VStack(spacing: 0) {
-        if !keyboard.focusing || pane.map({ !paneStore.leads($0.id) }) == true {
+        if !tools.isEmpty, !keyboard.focusing || pane.map({ !paneStore.leads($0.id) }) == true {
           PageBar(leading: tools.bar(.leading), trailing: tools.bar(.trailing))
         }
 

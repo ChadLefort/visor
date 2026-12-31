@@ -52,7 +52,7 @@ Runs can use subagents and inherit the orchestrator's guard rules, but cannot sp
 
 ### The Runs panel
 
-In the web app, the Runs panel sits at the top of the progress block above the composer. In the Mac and iPhone apps, **Runs** is a section in **Details** and in the checklist, which opens when you click the conversation's title. ⌘⇧C opens the checklist on the Mac too.
+In the web app, the Runs panel sits at the top of the progress block above the composer. In the Mac and iPhone apps, **Runs** is a section in **Details** and in the checklist, which opens from the progress button on the Mac and the conversation's title on the iPhone. ⌘⇧C opens the checklist on the Mac too.
 
 ![A chat in the web app whose three runs are working: the Runs panel above the composer lists each with its workflow and Review as the stage it stops after, and Add a run beside the heading](../../../../assets/screenshots/runs.webp)
 
