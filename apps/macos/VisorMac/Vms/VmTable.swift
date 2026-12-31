@@ -71,9 +71,7 @@ private struct VmControls: View {
 
       Spacer(minLength: Space.md)
 
-      Button("Refresh", systemImage: "arrow.clockwise") { Task { await refresh() } }
-        .buttonStyle(BoardButtonStyle())
-        .help("Reload VMs")
+      RefreshButton(refresh: refresh).buttonStyle(ToolbarButtonStyle(iconOnly: true))
     }
   }
 }
@@ -111,7 +109,7 @@ private struct VmsTable: View {
 
           if vm.clone {
             Text("clone")
-              .font(.system(size: 10.5, weight: .medium))
+              .font(.desk(.tag, weight: .medium))
               .foregroundStyle(Palette.accent)
               .padding(.horizontal, 6)
               .padding(.vertical, 2)

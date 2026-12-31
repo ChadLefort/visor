@@ -119,6 +119,10 @@ public struct KeyMap: Equatable, Sendable {
     sequences(id).map { $0.map(\.macLabel).joined(separator: " ") }
   }
 
+  public func titled(_ label: String, _ id: String) -> String {
+    labels(id).first.map { "\(label) (\($0))" } ?? label
+  }
+
   public static func sequence(_ text: String) -> [KeyChord]? {
     let chords = text.split(separator: " ", omittingEmptySubsequences: false).map { KeyChord(String($0)) }
 

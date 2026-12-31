@@ -113,7 +113,7 @@ struct VimMappingsSection: View {
 
   private func keyPill(_ text: String) -> some View {
     Text(text)
-      .font(.system(size: 13, design: .monospaced))
+      .font(.mono(.note))
       .foregroundStyle(Palette.text)
       .padding(.horizontal, 10)
       .frame(height: 26)

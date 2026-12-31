@@ -144,7 +144,7 @@ extension View {
   func usageTools(
     crumbs: UsageCrumbs? = nil, range: Binding<UsageRange>, refresh: UsageRefresh = UsageRefresh()
   ) -> some View {
-    pageTools {
+    pageTools(room: 760) {
       if let crumbs { PageTool(.leading) { crumbs } }
 
       PageGap()
@@ -154,10 +154,9 @@ extension View {
       }
 
       PageTool {
-        Button("Refresh usage", systemImage: "arrow.clockwise") { Task { await refresh.run() } }
+        RefreshButton(refresh: refresh.run)
           .buttonStyle(ToolbarButtonStyle(iconOnly: true))
           .disabled(refresh.busy)
-          .hint("Refresh usage")
       }
     }
   }

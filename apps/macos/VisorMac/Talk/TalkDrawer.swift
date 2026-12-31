@@ -111,7 +111,7 @@ private struct TalkDrawer: View {
         Image(systemName: "xmark")
           .font(.system(size: 12, weight: .semibold))
           .foregroundStyle(Palette.muted)
-          .frame(width: 32, height: 32)
+          .frame(width: ControlHeight.regular, height: ControlHeight.regular)
           .background(Palette.text.opacity(0.08), in: .circle)
           .contentShape(.circle)
       }

@@ -73,7 +73,7 @@ struct AddPhoneSheet: View {
         symbol: android ? "globe" : "safari")
       step(expiry, symbol: "clock")
     }
-    .font(.system(size: 13))
+    .font(.desk(.note))
     .foregroundStyle(Palette.muted)
   }
 

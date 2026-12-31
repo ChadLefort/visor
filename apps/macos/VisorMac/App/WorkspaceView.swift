@@ -71,7 +71,6 @@ private struct Workspace: View {
   @State private var settings = SettingsModel()
   @State private var kept = KeptPages()
   @State private var narrow = false
-  @State private var roomy = false
 
   var body: some View {
     #if DEBUG
@@ -88,12 +87,11 @@ private struct Workspace: View {
         .toolbar(removing: .sidebarToggle)
         .navigationDrawer()
     } detail: {
-      DockedPages(kept: kept, narrow: $narrow, roomy: $roomy)
+      DockedPages(kept: kept, narrow: $narrow)
         .paneHost { PaneArea() }
         // oxlint-disable-next-line visor/comments -- around the stack these stay put as places change, but a pushed page hides them, so each declares its own
-        .windowItems(app)
+        .windowItems()
         .environment(\.toolbarNarrow, narrow)
-        .environment(\.toolbarRoomy, roomy)
         .blursUnderModal()
     }
     .overlay(alignment: .topLeading) {
@@ -137,7 +135,6 @@ private struct DockedPages: View {
   @Environment(VimFocus.self) private var vimFocus
   let kept: KeptPages
   @Binding var narrow: Bool
-  @Binding var roomy: Bool
 
   var body: some View {
     let docked = paneStore.docked.navigation
@@ -176,10 +173,9 @@ private struct DockedPages: View {
           .shownOnTop(top)
           .blursUnderModal()
           .environment(\.toolbarNarrow, narrow)
-          .environment(\.toolbarRoomy, roomy)
           .toolbarTitleDisplayMode(.inline)
           .navigationBarBackButtonHidden()
-          .windowItems(app)
+          .windowItems()
           .modifier(WindowBackButton(app: app))
       }
     }
@@ -189,11 +185,6 @@ private struct DockedPages: View {
       $0.size.width < room
     } action: {
       narrow = $0
-    }
-    .onGeometryChange(for: Bool.self) { [room = JiraWatcher.room(on: place, pushed: !stack.isEmpty)] in
-      $0.size.width >= room
-    } action: {
-      roomy = $0
     }
     .id(app.server?.origin.absoluteString ?? "")
     .vimFocusRing(!paneChrome && vimFocus.showsPaneBodyRing(for: .content), radius: Space.md)
@@ -265,16 +256,12 @@ private struct SidebarLayerOverlay: View {
 
 extension View {
   // oxlint-disable-next-line visor/comments -- SwiftUI lists toolbar items outer view first and an overlay's after the content's, so in an overlay these follow the page's own
-  fileprivate func windowItems(_ app: AppModel) -> some View {
-    modifier(WindowItems(app: app))
+  fileprivate func windowItems() -> some View {
+    modifier(WindowItems())
   }
 }
 
 private struct WindowItems: ViewModifier {
-  let app: AppModel
-  @Environment(PaneStore.self) private var paneStore
-  @Environment(\.toolbarRoomy) private var roomy
-
   func body(content: Content) -> some View {
     // oxlint-disable-next-line visor/comments -- without the system title the toolbar has no flexible room; outside the page, this comes before its items and keeps them trailing
     content
@@ -285,24 +272,7 @@ private struct WindowItems: ViewModifier {
             .allowsHitTesting(false)
             .accessibilityHidden(true)
             .toolbar {
-              let docked = paneStore.docked.navigation
-              let place = docked.shown(among: app.tabs)
-              let path = docked.paths[place] ?? []
-
-              if path.last != .settings, !paneStore.chrome {
-                if roomy, let jira = app.dashboard?.jira, jira.enabled {
-                  ToolbarItem(placement: .navigation) {
-                    JiraWatcher(jira: jira)
-                      .padding(.leading, Space.sm)
-                      .vimControls(.topBar)
-                      .underPaneMap()
-                      .vimLandingDim(.toolbar)
-                  }
-                  .sharedBackgroundVisibility(.hidden)
-                }
-              }
-
-              ToolbarItem(placement: .primaryAction) { TrailingWindowTools() }
+              ToolbarItem(placement: .primaryAction) { TrailingWindowTools().vimControls(.topBar) }
                 .sharedBackgroundVisibility(.hidden)
                 .visibilityPriority(.high)
 

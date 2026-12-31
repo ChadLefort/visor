@@ -163,7 +163,7 @@ struct MenuBarContent: View {
           icon.frame(width: 15, height: 15)
 
           VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.system(size: 13)).foregroundStyle(Palette.text)
+            Text(title).font(.desk(.note)).foregroundStyle(Palette.text)
             Text(detail).font(.desk(.note)).foregroundStyle(Palette.muted)
           }
           .lineLimit(1)

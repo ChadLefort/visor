@@ -17,6 +17,7 @@ struct JiraView: View {
   @State private var cursor: String?
 
   static let gap = Space.sm
+  static let toolbarRoom: CGFloat = 1160
 
   static func laneWidth(in width: CGFloat, count: Int, minWidth: CGFloat = DesktopLayout.shared.jiraColumn) -> CGFloat {
     let count = CGFloat(max(count, 1))
@@ -30,7 +31,7 @@ struct JiraView: View {
   var body: some View {
     Group { content }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
-      .pageTools { tools }
+      .pageTools(room: Self.toolbarRoom) { tools }
       .pageTitle("Jira", subtitle: subtitle)
       .onChange(of: page.narrowing.text) { if page.narrowing.text.isEmpty { page.results = nil } }
       .overlay {
@@ -45,7 +46,11 @@ struct JiraView: View {
 
     let count = page.onBoard(board, backlog: showsBacklog, app).count
 
-    return count == 1 ? "1 ticket" : "\(count) tickets"
+    let checked = dashboard?.jira?.lastPoll.flatMap(ISO8601.date).map {
+      " · checked \($0.formatted(date: .omitted, time: .shortened))"
+    }
+
+    return (count == 1 ? "1 ticket" : "\(count) tickets") + (checked ?? "")
   }
 
   @PageToolsBuilder private var tools: some PageTools {

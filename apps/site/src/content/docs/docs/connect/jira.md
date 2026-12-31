@@ -36,7 +36,7 @@ Each device remembers its own board and opens the default board until you pick o
 
 Visor refreshes a board's columns each time you open it while keeping your status mappings. First-time opens get automatic stage guesses that you can adjust under [Map the workflow](#map-the-workflow).
 
-A board's backlog is hidden until you click the **Backlog** chip in the toolbar, which counts the tickets it hides. On iPhone, it's **Show the backlog** in the **Filter** menu. Each device remembers your choice, for each board in the web app and for all boards at once in the Mac and iPhone apps. Visor uses Jira's Kanban backlog if present, otherwise a first column named Backlog or a first To do column followed by another To do column. Search, Needs you, My tickets and intake still include backlog tickets.
+A board's backlog is hidden until you turn it on. In the web app, click the **Backlog** chip in the toolbar, which counts the tickets it hides. In the Mac app, it's **Backlog** under **Filter**. On iPhone, it's **Show the backlog** in the **Filter** menu. Each device remembers your choice, for each board in the web app and for all boards at once in the Mac and iPhone apps. Visor uses Jira's Kanban backlog if present, otherwise a first column named Backlog or a first To do column followed by another To do column. Search, Needs you, My tickets and intake still include backlog tickets.
 
 ## Settings, Jira
 

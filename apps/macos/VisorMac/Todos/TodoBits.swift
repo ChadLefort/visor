@@ -66,7 +66,7 @@ struct TodoCapture: View {
             linking ? Palette.text : Palette.muted
           )
           .padding(.horizontal, Space.sm)
-          .frame(height: 34)
+          .frame(height: ControlHeight.regular)
           .overlay {
             Capsule().strokeBorder(
               linking ? Palette.text.opacity(0.3) : Palette.border, style: StrokeStyle(dash: [4, 3]))

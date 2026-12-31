@@ -176,7 +176,7 @@
         .font(.desk(.note, weight: prominent ? .semibold : .regular))
         .foregroundStyle(prominent ? Palette.onAccent : Palette.text)
         .padding(.horizontal, Space.md)
-        .frame(height: 32)
+        .frame(height: ControlHeight.regular)
         .background(background(configuration), in: .capsule)
         .contentShape(.capsule)
         .opacity(enabled ? 1 : 0.5)

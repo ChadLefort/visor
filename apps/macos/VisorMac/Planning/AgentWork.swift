@@ -51,8 +51,8 @@ private struct ScheduleChip: View {
     .font(.desk(.body))
     .foregroundStyle(Palette.text)
     .padding(.horizontal, Space.sm)
-    .frame(height: 32)
-    .rowHighlight(radius: 16)
+    .frame(height: ControlHeight.regular)
+    .rowHighlight(radius: ControlHeight.regular / 2)
     .overlay { Capsule().strokeBorder(Palette.border) }
     .contentShape(.capsule)
   }

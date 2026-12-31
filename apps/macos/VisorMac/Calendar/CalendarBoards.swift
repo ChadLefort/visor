@@ -81,7 +81,7 @@ struct MonthBoard: View {
     return VStack(alignment: .leading, spacing: Self.between) {
       HStack {
         Text(date.formatted(.dateTime.day()))
-          .font(.system(size: 13, weight: isToday(date) ? .bold : .regular))
+          .font(.desk(.note, weight: isToday(date) ? .bold : .regular))
           .foregroundStyle(isToday(date) ? Palette.onAccent : inside ? Palette.text : Palette.dim)
           .frame(minWidth: 24, minHeight: 24)
           .background(isToday(date) ? Palette.accent : .clear, in: .capsule)
@@ -391,7 +391,7 @@ private struct DayTitle: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Space.xxs) {
       if isToday(day) { Text("Today").font(.desk(.body, weight: .medium)).foregroundStyle(Palette.teal) }
-      Text(day.formatted(.dateTime.weekday(.wide).month(.wide).day())).font(.system(size: 18, weight: .semibold))
+      Text(day.formatted(.dateTime.weekday(.wide).month(.wide).day())).font(.desk(.heading, weight: .semibold))
         .foregroundStyle(Palette.text)
     }
   }

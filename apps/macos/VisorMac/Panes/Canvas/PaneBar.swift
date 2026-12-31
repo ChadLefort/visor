@@ -7,9 +7,6 @@ nonisolated enum PaneBarFit: Equatable, Sendable {
   init(width: Double) { self = width >= 900 ? .wide : width >= 620 ? .regular : .narrow }
 }
 
-extension EnvironmentValues {
-}
-
 struct PageOwnsBar: PaneValue {
   let depth: Int
 

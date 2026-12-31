@@ -79,7 +79,6 @@ private struct CodeEditor: View {
     .animation(DeskMotion.enter, value: editor.selected)
     .commentSheets(editor)
     .onChange(of: ObjectIdentifier(editor), initial: true) { editor.reveal = showInTree }
-    .pageTitle(title, subtitle: subtitle)
     .paneValue(\.pageHistory, pushed ? nil : fileHistory(editor))
     .pageTools {
       if !pushed {
@@ -88,6 +87,7 @@ private struct CodeEditor: View {
         if session.git != nil { gitTool }
       }
     }
+    .pageTitle(session.directory?.name ?? "Code")
     .editorFailureAlert($editorProblem)
     .task(id: app.client?.server.origin) {
       await session.show(directory, file: file, line: line, client: app.client)
@@ -200,18 +200,6 @@ private struct CodeEditor: View {
       .buttonStyle(ToolbarButtonStyle(iconOnly: true))
       .hint(paneTreeOpen ? "Hide file tree" : "Show file tree")
     }
-  }
-
-  private var title: String {
-    session.editor.active.map { ($0 as NSString).lastPathComponent } ?? session.directory?.name ?? "Code"
-  }
-
-  private var subtitle: String? {
-    guard let name = session.directory?.name, let active = session.editor.active else { return nil }
-
-    let folders = (active as NSString).deletingLastPathComponent
-
-    return ([name] + folders.split(separator: "/").map(String.init) + [title]).joined(separator: " › ")
   }
 
   @PageToolsBuilder private func tools(_ editor: EditorBridge) -> some PageTools {

@@ -46,8 +46,6 @@ struct CalendarView: View {
         Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(Palette.yellow)
       }
 
-      if inline { controls }
-
       HStack(alignment: .top, spacing: Space.sm) {
         board(period).frame(maxWidth: .infinity, maxHeight: .infinity)
 
@@ -70,44 +68,18 @@ struct CalendarView: View {
     .calendarOpening($opened, feed: feed)
     .environment(feed)
     .toggleStyle(.switch)
-    .pageTitle("Calendar", subtitle: title(period))
-    .pageTools {
-      if !inline {
-        steps
-        modes
-        PageGap()
-        legend
-        viewing
-      }
+    .pageTools(room: CalendarRoom.toolbar) {
+      steps
+      modes
+      PageGap()
+      legend
+      viewing
     }
+    .pageTitle("Calendar", subtitle: title(period))
   }
 
   private var room: CalendarRoom { CalendarRoom(width: width, mode: mode) }
-  private var inline: Bool { room.inline }
   private var showsDayPanel: Bool { dayPanel && room.fitsDayPanel }
-
-  private var controls: some View {
-    ViewThatFits(in: .horizontal) {
-      controlRow { modes.bar(.leading) }
-
-      controlRow {
-        BoardPicker(
-          title: "Calendar view", inBar: true, selection: $mode, choices: CalendarMode.allCases.map { ($0, $0.title) }
-        )
-        .vimControls(.pageTools)
-      }
-    }
-    .environment(\.toolbarItemSpaced, true)
-  }
-
-  private func controlRow(@ViewBuilder modes: () -> some View) -> some View {
-    HStack(spacing: Space.xs) {
-      steps.bar(.leading)
-      modes()
-      Spacer(minLength: 0)
-      viewing.bar(.trailing)
-    }
-  }
 
   private var dayList: some View {
     CalendarDayList(
@@ -231,8 +203,7 @@ private struct CalendarRoom {
   let width: CGFloat
   let mode: CalendarMode
 
-  // oxlint-disable-next-line visor/comments -- NSToolbar folds what it has no room for into its overflow menu, so in a narrow window or pane these controls take a row over the board
-  var inline: Bool { width > 0 && width < 1000 }
+  static let toolbar: CGFloat = 1000
 
   var fitsDayPanel: Bool { mode != .agenda && width - CalendarDayList.width(in: width) >= 760 }
 }
@@ -248,8 +219,6 @@ struct CalendarGhost: View {
     let showsDayPanel = dayPanel && room.fitsDayPanel
 
     VStack(alignment: .leading, spacing: Space.sm) {
-      if room.inline { Color.clear.frame(height: ControlHeight.regular) }
-
       HStack(alignment: .top, spacing: Space.sm) {
         board(listsDay: showsDayPanel).frame(maxWidth: .infinity, maxHeight: .infinity)
 
@@ -261,6 +230,7 @@ struct CalendarGhost: View {
       .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
     }
     .calendarPage()
+    .pageToolsGhost(room: CalendarRoom.toolbar)
   }
 
   @ViewBuilder private func board(listsDay: Bool) -> some View {

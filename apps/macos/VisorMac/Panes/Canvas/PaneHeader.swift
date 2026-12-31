@@ -5,8 +5,8 @@ import VisorKit
 struct PaneHeader: View {
   static let height = 38.0
   static let buttonsWidth = 2 * PaneHeaderButton.side + 2 + 8
-  @MainActor private static let titleFont = NSFont.systemFont(ofSize: 13, weight: .semibold)
-  @MainActor private static let subtitleFont = NSFont.systemFont(ofSize: 12)
+  @MainActor private static let titleFont = NSFont.systemFont(ofSize: DeskText.note.rawValue, weight: .semibold)
+  @MainActor private static let subtitleFont = NSFont.systemFont(ofSize: DeskText.note.rawValue)
 
   let model: PaneModel
   let focused: Bool
@@ -256,20 +256,28 @@ private struct PaneHeaderButtonStyle: ButtonStyle {
 struct PaneMenu: View {
   let pane: PaneID
   @Environment(PaneStore.self) private var store
+  @Environment(Keyboard.self) private var keyboard
 
   var body: some View {
     let alone = store.shown.panes.count == 1
     let others = store.workspaces.filter { $0.id != store.shownID }
 
-    Button("Split right") { store.split(.right, from: pane) }.disabled(!store.canSplit(.right, from: pane))
+    Button(title("Split right", "panes.split-right")) { store.split(.right, from: pane) }.disabled(
+      !store.canSplit(.right, from: pane))
 
-    Button("Split down") { store.split(.down, from: pane) }.disabled(!store.canSplit(.down, from: pane))
+    Button(title("Split down", "panes.split-down")) { store.split(.down, from: pane) }.disabled(
+      !store.canSplit(.down, from: pane))
 
-    Button(store.shown.maximized == pane ? "Restore" : "Maximize") { store.toggleMaximized(pane) }.disabled(alone)
+    Button(title(store.shown.maximized == pane ? "Restore" : "Maximize", "panes.maximize")) {
+      store.toggleMaximized(pane)
+    }
+    .disabled(alone)
 
-    Button("Move to own window") { PaneWindows.shared.float(pane) }.disabled(!PaneWindows.shared.room)
+    Button(title("Move to own window", "panes.float")) { PaneWindows.shared.float(pane) }.disabled(
+      !PaneWindows.shared.room)
 
-    Button("Change content…") { store.changeContent(pane) }.disabled(!store.canChangeContent(pane))
+    Button(title("Change content…", "panes.change-content")) { store.changeContent(pane) }.disabled(
+      !store.canChangeContent(pane))
 
     Menu("Move pane") {
       Button("Left") { store.move(pane, .left) }.disabled(!store.canMove(pane, .left))
@@ -288,9 +296,13 @@ struct PaneMenu: View {
 
     Divider()
 
-    Button("Close pane") { store.close(pane) }
+    Button(title("Close pane", "panes.close")) { store.close(pane) }
 
     Button("Close other panes") { store.closeOthers(pane) }.disabled(alone)
+  }
+
+  private func title(_ label: String, _ action: String) -> String {
+    keyboard.preferences.keys.titled(label, action)
   }
 }
 

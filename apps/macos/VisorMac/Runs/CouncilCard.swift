@@ -29,7 +29,7 @@ struct CouncilCard: View {
         Text(lineup.modeLabel).font(.desk(.note, weight: .semibold)).foregroundStyle(Palette.muted)
           .padding(.horizontal, 7).padding(.vertical, 2)
           .background(Palette.panelLight, in: .capsule)
-        Text(proposal.path).font(.system(size: 12, design: .monospaced)).foregroundStyle(Palette.dim)
+        Text(proposal.path).font(.mono(.note)).foregroundStyle(Palette.dim)
           .lineLimit(1).truncationMode(.middle)
       }
 

@@ -331,7 +331,7 @@ struct InstructionsView: View {
       ContentUnavailableView("Couldn't load", systemImage: "exclamationmark.triangle", description: Text(problem))
     } else {
       VStack(alignment: .leading, spacing: Space.sm) {
-        Text("AGENTS.md").font(.system(size: 18, weight: .semibold))
+        Text("AGENTS.md").font(.desk(.heading, weight: .semibold))
         Text(GhostSamples.line(4)).font(.desk(.note))
 
         ForEach(0..<10, id: \.self) { line in

@@ -17,12 +17,7 @@ struct ImageGenerationView: View {
 
       if let status = logins.status.value {
         if let provider = status.images {
-          Section {
-            providerRow(provider)
-          } footer: {
-            Text("Uses your ChatGPT plan's image quota, separate from your OpenAI model sign-in.")
-          }
-          .settingsSpan()
+          Section { providerRow(provider) }.settingsSpan()
         } else {
           Section {
             Text("Image generation sign-in is not available on this Visor.").foregroundStyle(Palette.muted)
@@ -53,7 +48,8 @@ struct ImageGenerationView: View {
 
       VStack(alignment: .leading, spacing: 3) {
         Text(provider.name).font(.desk(.body, weight: .medium)).foregroundStyle(Palette.text)
-        Text(Self.signInLabel(provider)).font(.desk(.note)).foregroundStyle(Palette.dim).lineLimit(1)
+        Text("Uses your ChatGPT plan's image quota, separate from your OpenAI model sign-in.")
+          .font(.desk(.note)).foregroundStyle(Palette.muted)
       }
 
       Spacer(minLength: Space.md)
@@ -84,21 +80,5 @@ struct ImageGenerationView: View {
       }
     }
     .padding(.vertical, Space.xxs)
-  }
-
-  private static func signInLabel(_ provider: ModelLoginProvider) -> String {
-    guard let signIn = provider.signIn else { return "API key" }
-
-    if signIn == provider.name { return "Your account" }
-
-    if let open = signIn.lastIndex(of: "("),
-      let close = signIn.lastIndex(of: ")"),
-      open < close,
-      close == signIn.index(before: signIn.endIndex)
-    {
-      return String(signIn[signIn.index(after: open)..<close])
-    }
-
-    return signIn
   }
 }

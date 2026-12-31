@@ -141,7 +141,7 @@ extension View {
   fileprivate func serversTools(
     mode: Binding<ServersMode>, range: Binding<String>, beszel: String?, hidden: Bool = false
   ) -> some View {
-    pageTools {
+    pageTools(room: 960) {
       if !hidden {
         PageTool(.leading) {
           DeskSegments(label: "View", selection: mode, choices: ServersMode.allCases.map { ($0, $0.title) }, tabs: true)

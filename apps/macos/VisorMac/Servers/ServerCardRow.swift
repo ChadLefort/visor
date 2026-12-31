@@ -9,7 +9,7 @@ struct ServerCardRow: View {
     VStack(alignment: .leading, spacing: 14) {
       HStack(spacing: 10) {
         Circle().fill(ServerState.color(system.status)).frame(width: 9, height: 9)
-        Text(system.name).font(.system(size: 18, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(1)
+        Text(system.name).font(.desk(.heading, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(1)
           .fixedSize()
 
         if let os = system.os, !os.isEmpty {

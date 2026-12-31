@@ -11,7 +11,6 @@ struct TodosView: View {
   @State private var cursor: String?
   @State private var showsDone = false
   @State private var narrow = false
-  @State private var inlineTools = false
 
   var body: some View {
     let todos = dashboard?.todos ?? []
@@ -25,20 +24,13 @@ struct TodosView: View {
 
     list(todos: todos, kept: kept, rows: rows, jira: jira)
       .entryDetails(item: $opened, detents: { _ in [] }) { todo in TodoDrawer(todo: todo) { opened = nil } }
-      .onGeometryChange(for: Bool.self) { [room = Self.toolbarRoom] in
-        $0.size.width > 0 && $0.size.width < room
-      } action: {
-        inlineTools = $0
+      .pageTools(room: Self.toolbarRoom) {
+        PageTool(.leading) { grouping }
+        PageGap()
+        PageTool { filterMenu(work: work, jira: jira).button }
+        PageTool { DeskSearchField(prompt: "Search todos", text: $filter.text) }
       }
       .pageTitle("Todos", subtitle: dashboard == nil ? nil : "\(todos.filter { !$0.done }.count) open")
-      .pageTools {
-        if !inlineTools {
-          PageGap()
-          PageTool(.leading) { grouping }
-          PageTool { filterMenu(work: work, jira: jira).button }
-          PageTool { DeskSearchField(prompt: Self.searchPrompt, text: $filter.text) }
-        }
-      }
       .task { await TodoProgress.watch(app) }
       .task { await settings.watch() }
   }
@@ -69,18 +61,7 @@ struct TodosView: View {
         }
       }
     ) {
-      if inlineTools {
-        HStack(spacing: Space.xs) {
-          DeskSearchField(prompt: Self.searchPrompt, text: $filter.text, width: nil)
-          filterMenu(work: rows.work, jira: jira).button
-          grouping
-        }
-        .environment(\.toolbarItemSpaced, true)
-        .vimControls(.pageTools)
-        .todoPageRow(bottom: Space.sm)
-      }
-
-      TodoCapture(withLinks: true).frame(height: TodoCapture.height).todoPageRow()
+      TodoCapture(withLinks: true).frame(height: TodoCapture.height).todoPageRow(top: Space.xs)
 
       if dashboard == nil {
         TodoRowsGhost(narrow: narrow)
@@ -140,7 +121,6 @@ struct TodosView: View {
       filter: $filter, open: (dashboard?.todos ?? []).filter { !$0.done }, work: work, jiraProjects: jira)
   }
 
-  private static let searchPrompt = "Search todos"
   fileprivate static let toolbarRoom: CGFloat = 900
   fileprivate static let narrowRoom: CGFloat = 620
 
@@ -280,16 +260,13 @@ struct TodosGhost: View {
     let narrow = width > 0 && width - 2 * PageColumn.margin(in: width) < TodosView.narrowRoom
 
     List {
-      if width > 0, width < TodosView.toolbarRoom {
-        Color.clear.frame(height: ControlHeight.regular).todoPageRow(bottom: Space.sm)
-      }
-
-      TodoCaptureGhost().frame(height: TodoCapture.height).todoPageRow()
+      TodoCaptureGhost().frame(height: TodoCapture.height).todoPageRow(top: Space.xs)
       TodoRowsGhost(narrow: narrow)
     }
     .environment(\.defaultMinListRowHeight, 0)
     .listPage()
     .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
+    .pageToolsGhost(room: TodosView.toolbarRoom)
   }
 }
 
@@ -422,11 +399,12 @@ extension View {
 }
 
 extension TodoFilterMenu {
-  var button: some View { FilterButton(active: filter.narrows, groups: groups) }
+  var button: some View { FilterButton(active: filter.narrows, groups: groups, clear: clear) }
 
   private var groups: [FilterGroup] {
     let projects = TodoFilter.projects(open, jiraProjects: jiraProjects, name: name)
-    var groups = [
+
+    return [
       FilterGroup(
         title: "State",
         rows: states.map { state in toggle(state.rawValue, state.label, count(state), picked(state)) }),
@@ -435,16 +413,7 @@ extension TodoFilterMenu {
         rows: projects.map { toggle($0.path, $0.name, $0.count, picked($0.path)) }),
       FilterGroup(title: nil, rows: [toggle("general", "General", open.filter(TodoFilter.isGeneral).count, general)]),
     ]
-
-    if filter.narrows {
-      groups.append(
-        FilterGroup(
-          title: nil,
-          rows: [FilterRow(id: "clear", title: "Clear filters", symbol: "xmark", selected: false, pick: clear)]
-        ))
-    }
-
-    return groups.filter { !$0.rows.isEmpty }
+    .filter { !$0.rows.isEmpty }
   }
 
   private func toggle(_ id: String, _ title: String, _ count: Int, _ on: Binding<Bool>) -> FilterRow {

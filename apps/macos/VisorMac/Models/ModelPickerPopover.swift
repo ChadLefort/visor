@@ -182,7 +182,7 @@ struct ModelPopover: View {
       }
     }
     .padding(.horizontal, Space.sm)
-    .frame(minHeight: 34)
+    .frame(minHeight: ControlHeight.regular)
     .background(Palette.panelDark, in: shape)
     .overlay { shape.strokeBorder(Palette.border, lineWidth: 1) }
     .vimFieldRing(mode: vimMode, in: shape)
@@ -198,7 +198,7 @@ struct ModelPopover: View {
       Image(systemName: favoritesOnly ? "star.fill" : "star")
         .font(.system(size: 13.5))
         .foregroundStyle(favoritesOnly ? Palette.yellow : Palette.muted)
-        .frame(width: 34, height: 34)
+        .frame(width: ControlHeight.regular, height: ControlHeight.regular)
         .background(favoritesOnly ? Palette.yellow.opacity(0.14) : Palette.panelDark, in: shape)
         .overlay {
           shape.strokeBorder(favoritesOnly ? Palette.yellow.opacity(0.45) : Palette.border, lineWidth: 1)
@@ -545,7 +545,7 @@ private struct ModelPickerRow: View {
 
   private func tag(_ text: String, tint: Color) -> some View {
     Text(text)
-      .font(.system(size: 10.5, weight: .medium))
+      .font(.desk(.tag, weight: .medium))
       .foregroundStyle(tint)
       .padding(.horizontal, 6)
       .padding(.vertical, 2)

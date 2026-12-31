@@ -5,7 +5,7 @@ struct JiraGhost: View {
   @State private var drag = BoardDrag()
 
   var body: some View {
-    JiraBoardGhost(board: nil, drag: drag)
+    JiraBoardGhost(board: nil, drag: drag).pageToolsGhost(room: JiraView.toolbarRoom)
   }
 }
 

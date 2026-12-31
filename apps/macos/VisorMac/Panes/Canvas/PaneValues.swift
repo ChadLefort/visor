@@ -14,8 +14,13 @@ extension View {
     modifier(PaneValued(path: path, value: value))
   }
 
-  func pageTools(@PageToolsBuilder _ tools: () -> some PageTools) -> some View {
-    modifier(PageToolbar(tools: tools()))
+  // oxlint-disable-next-line visor/comments -- NSToolbar folds what it has no room for into its overflow menu, so a page narrower than `room` has its tools in a row over it
+  func pageTools(room: CGFloat = 0, @PageToolsBuilder _ tools: () -> some PageTools) -> some View {
+    modifier(PageToolbar(room: room, tools: tools()))
+  }
+
+  func pageToolsGhost(room: CGFloat = 0) -> some View {
+    pageTools(room: room) { PageTool { Color.clear.frame(width: 1).accessibilityHidden(true) } }
   }
 }
 
@@ -257,7 +262,9 @@ enum PageToolsBuilder {
 }
 
 private struct PageToolbar<Tools: PageTools>: ViewModifier {
+  let room: CGFloat
   let tools: Tools
+  @State private var tight = false
   @Environment(\.launchFrames) private var frames
   @Environment(Keyboard.self) private var keyboard
   @Environment(PaneStore.self) private var paneStore
@@ -266,16 +273,26 @@ private struct PageToolbar<Tools: PageTools>: ViewModifier {
 
   @ViewBuilder
   func body(content: Content) -> some View {
-    if pane == nil {
-      content.toolbar { if !behind, frames.opened(.toolbar) { tools.items } }
-    } else {
-      VStack(spacing: 0) {
-        if !tools.isEmpty, !keyboard.focusing || pane.map({ !paneStore.leads($0.id) }) == true {
-          PageBar(leading: tools.bar(.leading), trailing: tools.bar(.trailing))
+    if let pane {
+      row(over: content, shown: !keyboard.focusing || !paneStore.leads(pane.id))
+    } else if room > 0 {
+      row(over: content, shown: tight)
+        .onGeometryChange(for: Bool.self) { [room] in
+          $0.size.width > 0 && $0.size.width < room
+        } action: {
+          tight = $0
         }
+        .toolbar { if !tight, !behind, frames.opened(.toolbar) { tools.items } }
+    } else {
+      content.toolbar { if !behind, frames.opened(.toolbar) { tools.items } }
+    }
+  }
 
-        content.frame(maxWidth: .infinity, maxHeight: .infinity)
-      }
+  private func row(over content: Content, shown: Bool) -> some View {
+    VStack(spacing: 0) {
+      if shown, !tools.isEmpty { PageBar(leading: tools.bar(.leading), trailing: tools.bar(.trailing)) }
+
+      content.frame(maxWidth: .infinity, maxHeight: .infinity)
     }
   }
 }

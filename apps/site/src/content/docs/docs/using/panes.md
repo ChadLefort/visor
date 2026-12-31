@@ -19,7 +19,7 @@ You can also drag things in. Take a chat from the sidebar or a page from the rai
 
 In the web app, you can also right-click a chat, ticket or scheduled job in the sidebar and choose **Open in new pane**. A click in the sidebar or the command palette opens in the pane you're in. If you're in a terminal, it opens in the last page pane you used, or beside the terminal when the tab has no page. In the Mac app, a click from a terminal goes to the tab that already shows that page, then to the last page pane in this tab, and otherwise opens a new tab. A chat, a ticket's conversation or Code shows in one pane at a time, so opening it again takes you to that pane.
 
-To put something else in a pane, press ⌥⌘R (Ctrl+Alt+R off a Mac). You can also click **Change what's here** in its header, which the Mac app calls **Change content**. A chat or browser pane on the Mac has it in its **More** menu, with split, maximize and move. In the Mac app you can ask Visor to arrange the window, such as "open the terminal below this chat".
+To put something else in a pane, press ⌥⌘R (Ctrl+Alt+R off a Mac). In the web app you can also click **Change what's here** in its header. In the Mac app, open the **…** menu in its header and choose **Change content**. Split, maximize and move are there too. In the Mac app you can ask Visor to arrange the window, such as "open the terminal below this chat".
 
 ## Shortcuts
 
@@ -69,7 +69,7 @@ Press ⌥⌘Return, or drag the pane's header out of the window. To bring it bac
 
 ## The pane map
 
-Press `` ` `` to see every pane in the tab at once, with the panes in their own windows below. In a text box or a terminal that key types a character, so click the pane count at the top right instead.
+Press `` ` `` to see every pane in the tab at once, with the panes in their own windows below. In a text box or a terminal that key types a character, so click the small map of your panes at the top right instead.
 
 In the map, press a pane's number to go to it. The arrow keys, or `h`, `j`, `k` and `l`, pick a pane, and Return goes to it. The other keys act on the picked pane:
 

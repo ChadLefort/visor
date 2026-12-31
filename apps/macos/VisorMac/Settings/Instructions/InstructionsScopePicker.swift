@@ -52,7 +52,7 @@ private struct ProjectInstructionsLimitButton: View {
       Text("Project files load up to \(value.formatted()) characters")
         .font(.desk(.note))
         .padding(.horizontal, Space.sm)
-        .frame(height: 32)
+        .frame(height: ControlHeight.regular)
     }
     .buttonStyle(QuietButtonStyle(selected: open))
     .anchoredPopover(isPresented: $open, arrowEdge: .bottom) {

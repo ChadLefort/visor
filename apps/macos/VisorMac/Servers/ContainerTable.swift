@@ -78,45 +78,33 @@ struct ContainerControls: View {
     let stopped = items.count { ServerText.isContainerStopped($0.status) }
 
     VStack(alignment: .leading, spacing: Space.sm) {
-      ViewThatFits(in: .horizontal) {
-        HStack(spacing: Space.xs) {
-          search
-          filterChips(unhealthy: unhealthy, updatable: updatable, stopped: stopped)
-          Spacer(minLength: Space.md)
-          sortPicker
-        }
-
-        VStack(alignment: .leading, spacing: Space.xs) {
-          HStack(spacing: Space.xs) {
-            search
-            Spacer(minLength: Space.xs)
-            sortPicker
-          }
-
-          if unhealthy + updatable + stopped > 0 {
-            ScrollView(.horizontal) {
-              HStack(spacing: Space.xs) {
-                filterChips(unhealthy: unhealthy, updatable: updatable, stopped: stopped)
-              }
-            }
-            .scrollIndicators(.hidden)
-            .scrollEdgeFades(.horizontal)
-          }
-        }
+      HStack(spacing: Space.xs) {
+        search
+        Spacer(minLength: Space.xs)
+        sortPicker
       }
 
-      if hosts.count > 1 {
+      if unhealthy + updatable + stopped > 0 || hosts.count > 1 {
         ScrollView(.horizontal) {
           HStack(spacing: Space.xs) {
-            hostChip(nil, name: "All hosts")
-            ForEach(hosts, id: \.id) { hostChip($0.id, name: $0.name) }
+            filterChips(unhealthy: unhealthy, updatable: updatable, stopped: stopped)
+            hostChips
           }
         }
         .scrollIndicators(.hidden)
         .scrollEdgeFades(.horizontal)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Filter by host")
       }
+    }
+  }
+
+  @ViewBuilder private var hostChips: some View {
+    if hosts.count > 1 {
+      HStack(spacing: Space.xs) {
+        hostChip(nil, name: "All hosts")
+        ForEach(hosts, id: \.id) { hostChip($0.id, name: $0.name) }
+      }
+      .accessibilityElement(children: .contain)
+      .accessibilityLabel("Filter by host")
     }
   }
 
@@ -131,6 +119,7 @@ struct ContainerControls: View {
       if unhealthy > 0 { chip(.unhealthy, label: "Unhealthy (\(unhealthy))", danger: true) }
       if updatable > 0 { chip(.updatable, label: "Updates (\(updatable))") }
       if stopped > 0 { chip(.stopped, label: "Stopped (\(stopped))") }
+      if hosts.count > 1 { Palette.border.frame(width: 1, height: 16).padding(.horizontal, Space.xs) }
     }
   }
 

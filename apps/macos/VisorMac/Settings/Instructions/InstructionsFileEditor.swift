@@ -98,7 +98,7 @@ struct InstructionsFileEditor: View {
         }
 
         Text(title)
-          .font(.system(size: 18, weight: .semibold))
+          .font(.desk(.heading, weight: .semibold))
           .foregroundStyle(definition?.kind.toneColor(for: look?.color) ?? Palette.text)
       }
 

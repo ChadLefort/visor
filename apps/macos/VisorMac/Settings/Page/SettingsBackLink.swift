@@ -11,7 +11,7 @@ struct SettingsBackLink: View {
         Text(title).font(.desk(.body, weight: .medium))
       }
       .padding(.horizontal, Space.xs)
-      .frame(height: 32)
+      .frame(height: ControlHeight.regular)
     }
     .buttonStyle(QuietButtonStyle())
     .accessibilityLabel("Back to \(title)")

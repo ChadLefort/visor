@@ -152,7 +152,7 @@ extension View {
   fileprivate func githubTools(
     _ list: GithubList, shown: Binding<GithubShown>, deploys: Bool, _ queries: QueryStore
   ) -> some View {
-    pageTools {
+    pageTools(room: 1160) {
       PageTool(.leading) {
         DeskSegments(
           label: "List", selection: shown,

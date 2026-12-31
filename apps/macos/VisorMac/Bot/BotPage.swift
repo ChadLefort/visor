@@ -47,7 +47,7 @@ private struct BotFrame<Content: View>: View {
   var body: some View {
     content
       .frame(maxWidth: .infinity, maxHeight: .infinity)
-      .pageTools {
+      .pageTools(room: 960) {
         PageTool(.leading) {
           DeskSegments(
             label: "Bot sections", selection: $tab, choices: BotPage.Tab.allCases.map { (value: $0, title: $0.title) },

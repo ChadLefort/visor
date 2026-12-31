@@ -77,7 +77,7 @@ struct EventPanelHeader<Lead: View, Title: View>: View {
         lead
 
         title
-          .font(.system(size: 20, weight: .semibold))
+          .font(.desk(.heading, weight: .semibold))
           .foregroundStyle(Palette.text)
           .frame(maxWidth: .infinity, alignment: .leading)
       }

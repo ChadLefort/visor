@@ -24,24 +24,20 @@ struct NewPaneToolbarButton: View {
   private var menuItems: some View {
     let keys = keyboard.preferences.keys
 
-    Button(title("Split right", key: keys.labels("panes.split-right").first), systemImage: "rectangle.split.2x1") {
+    Button(keys.titled("Split right", "panes.split-right"), systemImage: "rectangle.split.2x1") {
       store.split(.right)
     }
     .disabled(!store.canSplit(.right))
 
-    Button(title("Split down", key: keys.labels("panes.split-down").first), systemImage: "rectangle.split.1x2") {
+    Button(keys.titled("Split down", "panes.split-down"), systemImage: "rectangle.split.1x2") {
       store.split(.down)
     }
     .disabled(!store.canSplit(.down))
 
     Divider()
 
-    Button(title("Pane map", key: keys.labels("panes.map").first), systemImage: "square.grid.2x2") {
+    Button(keys.titled("Pane map", "panes.map"), systemImage: "square.grid.2x2") {
       PaneMap.shared.toggle()
     }
-  }
-
-  private func title(_ label: String, key: String?) -> String {
-    key.map { "\(label) (\($0))" } ?? label
   }
 }

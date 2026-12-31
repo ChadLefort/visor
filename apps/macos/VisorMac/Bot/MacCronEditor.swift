@@ -160,7 +160,7 @@ struct MacCronEditor: View {
           Label("Delete", systemImage: "trash")
             .font(.desk(.body, weight: .medium))
             .padding(.horizontal, Space.sm)
-            .frame(height: 32)
+            .frame(height: ControlHeight.regular)
         }
         .buttonStyle(QuietButtonStyle())
         .disabled(saving)
