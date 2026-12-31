@@ -15,15 +15,14 @@ struct ConversationBar: View {
   let toggleChanges: () -> Void
 
   var body: some View {
-    ConversationTitle(title: title, subtitle: subtitle, external: external, titled: !store.floats(pane))
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .vimControls(.runHeader)
+    ConversationTitle(
+      title: title, subtitle: subtitle, external: external, titled: !store.floats(pane), open: visit.showsChecklist,
+      toggle: toggleChecklist
+    )
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .vimControls(.runHeader)
 
     HStack(spacing: Space.xs) {
-      ProgressButton(
-        ticket: model.ticket, todos: model.todos, named: fit != .narrow, open: visit.showsChecklist,
-        toggle: toggleChecklist)
-
       if fit != .narrow, let ticket = model.ticket, ticket.kind.hasStages { ModeMenu(ticket: ticket) }
 
       if model.working { TurnStopButton().barCapsule() }
@@ -72,6 +71,9 @@ struct ConversationTitle: View {
   let subtitle: String
   let external: TicketLinks?
   var titled = true
+  var pillHeight: CGFloat = 28
+  let open: Bool
+  let toggle: () -> Void
   @Environment(ConversationModel.self) private var model
 
   var body: some View {
@@ -91,9 +93,8 @@ struct ConversationTitle: View {
         .help(title)
       }
 
-      ConversationLinks(external: external) {
-        Text(subtitle).font(.desk(.caption)).foregroundStyle(Palette.dim).lineLimit(1)
-      }
+      ConversationLinks(
+        external: external, subtitle: subtitle, todos: model.todos, height: pillHeight, open: open, toggle: toggle)
     }
   }
 }
@@ -103,7 +104,7 @@ struct ToolbarTitle<Title: View>: View {
   @Environment(DrawerWidths.self) private var drawers
 
   var body: some View {
-    title().frame(width: min(820, max(220, drawers.window - 750)), alignment: .leading).padding(.leading, Space.xs)
+    title().frame(width: min(560, max(220, drawers.window - 740)), alignment: .leading).padding(.leading, Space.xs)
   }
 }
 
@@ -124,9 +125,9 @@ struct ProgressButton: View {
       let finished = ticket.status == .completed
 
       button(done: done, of: steps.count, tint: finished ? Palette.accent : ticket.stageTint) {
-        Text(finished ? "Completed" : ticket.stageName).fontWeight(.semibold).foregroundStyle(Palette.text)
+        if named { Text(finished ? "Completed" : ticket.stageName).fontWeight(.semibold).foregroundStyle(Palette.text) }
 
-        if !finished, let state = ticket.stageStateLabel {
+        if named, !finished, let state = ticket.stageStateLabel {
           Text(state).foregroundStyle(ticket.stageTint)
         } else {
           Text("\(done)/\(steps.count)").foregroundStyle(Palette.muted).monospacedDigit()
@@ -148,19 +149,17 @@ struct ProgressButton: View {
   private func button(done: Int, of total: Int, tint: Color, @ViewBuilder words: () -> some View) -> some View {
     Button(action: toggle) {
       HStack(spacing: 7) {
-        ProgressRing(share: total > 0 ? Double(done) / Double(total) : 0, tint: tint, side: named ? 15 : 18)
+        ProgressRing(share: total > 0 ? Double(done) / Double(total) : 0, tint: tint, side: 15)
 
-        if named {
-          words().font(.desk(.body))
+        words().font(.desk(.body))
 
-          Image(systemName: open ? "chevron.up" : "chevron.down")
-            .font(.system(size: 10, weight: .semibold))
-            .foregroundStyle(Palette.muted)
-        }
+        Image(systemName: open ? "chevron.up" : "chevron.down")
+          .font(.system(size: 10, weight: .semibold))
+          .foregroundStyle(Palette.muted)
       }
       .lineLimit(1)
-      .padding(.horizontal, named ? 12 : 0)
-      .frame(minWidth: height, minHeight: height)
+      .padding(.horizontal, 10)
+      .frame(height: height)
       .fixedSize()
       .background(Palette.text.opacity(hovering ? 0.06 : 0), in: .capsule)
       .controlGlass(in: .capsule, tint: open ? Palette.accent.opacity(0.3) : nil)

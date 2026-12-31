@@ -193,22 +193,19 @@ private struct ConversationPage: View {
       }
     } else {
       PageTool(.leading) {
-        ToolbarTitle { ConversationTitle(title: summary, subtitle: place, external: links?.value) }
-          .vimControls(.runHeader)
-          .environment(model)
-          .id(visit.id)
-          .windowLightsClearance()
+        ToolbarTitle {
+          ConversationTitle(
+            title: summary, subtitle: place, external: links?.value, pillHeight: 24, open: visit.showsChecklist,
+            toggle: toggleChecklist)
+        }
+        .vimControls(.runHeader)
+        .environment(model)
+        .id(visit.id)
+        .windowLightsClearance()
       }
     }
 
     if !showsDiff {
-      PageTool {
-        ProgressButton(
-          ticket: model.ticket, todos: model.todos, open: visit.showsChecklist, toggle: toggleChecklist
-        )
-        .id(visit.id)
-      }
-
       if let ticket = model.ticket, ticket.kind.hasStages {
         PageTool { ModeMenu(ticket: ticket).environment(model).id(visit.id) }
       }

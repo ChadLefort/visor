@@ -1,56 +1,18 @@
 import SwiftUI
 import VisorKit
 
-struct VmChip: View {
+struct VmPanel: View {
   @Environment(AppModel.self) private var app
   @Environment(PaneStore.self) private var paneStore
   @Environment(\.paneModel) private var paneModel
   let folder: String
-  let compact: Bool
-  @State private var open = false
+  let close: () -> Void
   @State private var confirming: VmAction?
 
   private var vms: Cached<[Vm]> { app.queries[VmsService.list] }
   private var vm: Vm? { vms.value?.first { $0.folder == folder } }
 
-  private var running: Bool { vm?.running ?? false }
-
   var body: some View {
-    Button {
-      open.toggle()
-    } label: {
-      HStack(spacing: 6) {
-        Image(systemName: "server.rack").font(.system(size: 11)).foregroundStyle(Palette.muted)
-        Text(RunsIn.label(folder)).foregroundStyle(Palette.text)
-        Circle().fill(running ? Palette.green : Palette.dim).frame(width: 7, height: 7)
-
-        if !compact {
-          Text(statusText)
-            .foregroundStyle(running ? Palette.green.mix(with: Palette.text, by: 0.35) : Palette.muted)
-        }
-      }
-      .padding(.horizontal, 10)
-      .font(.desk(.caption))
-      .lineLimit(1)
-      .headerChip(open: open)
-    }
-    .buttonStyle(.plain)
-    .help(vm.map { "\($0.name) · \($0.running ? "Running" : "Stopped") · \($0.networkLabel)" } ?? "VM")
-    .anchoredPopover(isPresented: $open, arrowEdge: .bottom) {
-      popover
-    }
-    .task(id: folder) { await vms.load() }
-  }
-
-  private var statusText: String {
-    guard let vm else { return "VM" }
-
-    let state = vm.running ? "Running" : "Stopped"
-
-    return vm.network.isEmpty ? state : "\(state) · \(vm.networkLabel)"
-  }
-
-  private var popover: some View {
     PopoverPanel(width: PopoverWidth.short) {
       PopoverHeading(RunsIn.label(folder), note: vm.map { $0.running ? "Running" : "Stopped" })
 
@@ -76,7 +38,7 @@ struct VmChip: View {
           .padding(.vertical, Space.xs)
         } else {
           PopoverRow("Open SSH terminal") {
-            open = false
+            close()
             paneStore.openVmTerminal(folder: vm.folder, name: vm.name, from: paneModel?.id)
           } lead: {
             Image(systemName: "apple.terminal").font(.system(size: 13)).foregroundStyle(Palette.muted)
@@ -149,7 +111,7 @@ struct VmChip: View {
           .padding(.vertical, Space.xs)
       }
     }
-    .onDisappear { confirming = nil }
+    .task(id: folder) { await vms.load() }
   }
 
   private func confirmation(

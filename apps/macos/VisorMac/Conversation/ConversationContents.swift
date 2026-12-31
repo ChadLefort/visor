@@ -46,7 +46,7 @@ struct ConversationContents: View {
         }
       }
     }
-    .overlay(alignment: .topTrailing) { ChecklistOverlay(visit: visit, composing: composing) }
+    .overlay(alignment: .topLeading) { ChecklistOverlay(visit: visit, composing: composing) }
     .animation(DeskMotion.panel(still: still), value: visit.showsChecklist)
     .task(id: model.ticket != nil) { if model.ticket != nil { await links?.watch() } }
     .takesAsks(model) { asked in
@@ -83,7 +83,7 @@ private struct ChecklistOverlay: View {
 
   var body: some View {
     if visit.showsChecklist, !visit.showsDiff, visit.model.loaded {
-      ZStack(alignment: .topTrailing) {
+      ZStack(alignment: .topLeading) {
         Color.clear
           .ignoresSafeArea(edges: [.bottom, .horizontal])
           .contentShape(.rect)
@@ -97,7 +97,7 @@ private struct ChecklistOverlay: View {
         }
         .frame(maxWidth: min(560, max((paneWidth ?? 1200) - 24, 300)))
         .padding(.top, Space.xs)
-        .padding(.trailing, 12)
+        .padding(.leading, 12)
         .transition(DeskMotion.palette(still: still))
       }
     }
