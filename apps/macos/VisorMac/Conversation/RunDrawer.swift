@@ -46,7 +46,7 @@ struct RunDrawer: View {
           }
         }
       case .changes:
-        ChatCommitsBar(model: model, git: git).padding(.vertical, Space.xs)
+        ChatCommitsBar(model: model, git: git)
 
         GitChangesTab(git: git, client: model.client)
       case .history:

@@ -38,8 +38,9 @@ struct ChatCommitsBar: View {
     return app.queries[VmsService.list].value?.first { $0.clone && $0.folder == folder }
   }
 
+  // oxlint-disable-next-line visor/comments -- SwiftUI never starts a task on a Group that holds nothing, so a stack that's always there loads the VMs
   var body: some View {
-    Group {
+    VStack(spacing: 0) {
       if let vm {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
           Text(VmWords.shared.commitsStay).foregroundStyle(Palette.muted).lineLimit(1)
@@ -55,6 +56,9 @@ struct ChatCommitsBar: View {
           #endif
         }
         .font(.footnote)
+        #if os(macOS)
+          .padding(.vertical, Space.xs)
+        #endif
       }
     }
     .task(id: model.ticket?.vm) {

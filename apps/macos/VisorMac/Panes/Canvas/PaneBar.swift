@@ -12,7 +12,9 @@ extension EnvironmentValues {
 }
 
 struct PageOwnsBar: PaneValue {
-  var stamp: Bool { true }
+  let depth: Int
+
+  var stamp: Int { depth }
 }
 
 struct PaneBar<Content: View>: View {
@@ -69,9 +71,11 @@ extension AppModel {
     switch pane.showing {
     case .browser: return pane.browserPane?.session.shown != nil
     case .page:
-      guard let page = pages(in: pane).last else { return false }
+      let pages = pages(in: pane)
 
-      return pane.values.pageBar != nil || pane.conversations.opens(page)
+      guard let page = pages.last else { return false }
+
+      return pane.values.pageBar?.depth == pages.count || pane.conversations.opens(page)
     default: return false
     }
   }
@@ -110,6 +114,7 @@ private struct PaneBarred<Bar: View>: ViewModifier {
   let shown: Bool
   let bar: (PaneBarFit) -> Bar
   @Environment(\.paneModel) private var pane
+  @Environment(\.paneDepth) private var depth
   @Environment(\.vimCovered) private var covered
   @Environment(Keyboard.self) private var keyboard
   @Environment(PaneStore.self) private var store
@@ -122,7 +127,7 @@ private struct PaneBarred<Bar: View>: ViewModifier {
 
         content.frame(maxWidth: .infinity, maxHeight: .infinity)
       }
-      .paneValue(\.pageBar, shown && !covered ? PageOwnsBar() : nil)
+      .paneValue(\.pageBar, shown && !covered ? PageOwnsBar(depth: depth) : nil)
     } else {
       content
     }
