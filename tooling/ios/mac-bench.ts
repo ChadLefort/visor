@@ -30,6 +30,7 @@ const SUITES = [
   'frames',
   'shaped',
   'places',
+  'home',
   'lists',
   'panes',
   'code',
