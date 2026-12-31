@@ -75,6 +75,66 @@ test('a title line and one line under it, and a narrow header drops the stage na
   await expect(page.locator(WORKFLOW).getByRole('group', { name: 'Linked' })).toBeVisible();
 });
 
+const linksOverlap = (page: Page) =>
+  page.locator('.run-links').evaluateAll((rows) =>
+    rows.map((row) => {
+      const spans = [...row.children].map((child) => {
+        const boxes = [child, ...child.querySelectorAll('button, svg, button > span')]
+          .map((part) => part.getBoundingClientRect())
+          .filter(({ width }) => width > 0);
+
+        return {
+          left: Math.min(...boxes.map(({ left }) => left)),
+          right: Math.max(...boxes.map(({ right }) => right)),
+        };
+      });
+
+      const end = row.getBoundingClientRect().right;
+
+      return spans.some(({ right }, index) => right > (spans[index + 1]?.left ?? end + 1));
+    }),
+  );
+
+const CHECKLIST = 'Checklist, 0 of 3 done';
+
+for (const width of [280, 390, 900]) {
+  test(`a long linked title leaves the checklist clear at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+
+    const header = page.locator('[aria-label="Checklist"]');
+
+    await expect(header.getByRole('button', { name: CHECKLIST })).toBeVisible();
+    await expect(header.getByRole('button', { name: '1 linked' })).toBeVisible();
+    expect(await linksOverlap(page)).toEqual([false, false, false]);
+  });
+}
+
+test('with Vim on, j and k walk the checklist from the moment it opens', async ({
+  page,
+  openFixture,
+}) => {
+  await openFixture(FIXTURE, { search: '?vim' });
+  await page.getByRole('button', { name: CHECKLIST }).focus();
+  await page.keyboard.press('Enter');
+
+  const row = (name: string) =>
+    page.getByRole('dialog', { name: 'Checklist' }).locator(`[aria-label^="${name}"]`);
+
+  await expect(row('Pack the cubes')).toBeVisible();
+  await page.keyboard.press('j');
+  await expect(row('Pack the cubes')).toBeFocused();
+  await page.keyboard.press('j');
+  await expect(row('Label the boxes')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('One label for each.')).toBeVisible();
+  await page.keyboard.press('Shift+G');
+  await expect(row('Ship them')).toBeFocused();
+  await page.keyboard.press('k');
+  await expect(row('Label the boxes')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: CHECKLIST })).toBeFocused();
+});
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true });
 

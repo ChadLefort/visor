@@ -1,5 +1,6 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { Link, linkOptions, useNavigate } from '@tanstack/react-router';
+import type { LinkProps } from '@tanstack/react-router';
 import { chatTickets } from '@visor/shared/chats/chats';
 import { resourceContainers } from '@visor/shared/chats/resources';
 import { isChat, runsOffHost } from '@visor/shared/chats/ticket';
@@ -56,7 +57,6 @@ import type { SidePaneVisibility } from '~/web/runs/side-panes/state';
 import { useKnownVms } from '~/web/vms/hooks';
 
 type OpenProps = Pick<ComponentPropsWithRef<'a'>, 'className' | 'aria-label' | 'children'> & {
-  onClick?: () => void;
   'data-stage'?: WorkStage;
 };
 
@@ -71,6 +71,7 @@ export type LinkedItem = {
   statusLabel?: string;
   stage?: WorkStage;
   open?: (props: OpenProps) => JSX.Element;
+  go?: () => void;
   menu?: (ContextMenuItem | undefined)[];
   remove?: () => void;
 };
@@ -81,27 +82,30 @@ const ICON = { size: 16, 'aria-hidden': true } as const;
 
 const openExternal = (url: string) => window.open(url, '_blank', 'noopener,noreferrer');
 
-const outward =
-  (href: string) =>
-  ({ children, ...props }: OpenProps) => (
+type Opens = Required<Pick<LinkedItem, 'open' | 'go'>>;
+
+const outward = (href: string): Opens => ({
+  open: ({ children, ...props }) => (
     <a {...props} href={href} target="_blank" rel="noopener noreferrer">
       {children}
     </a>
-  );
+  ),
+  go: () => openExternal(href),
+});
 
-const pressed =
-  (onPress: () => void, isDisabled = false) =>
-  ({ className, children, 'aria-label': label, onClick }: OpenProps) => (
-    <Button
-      className={className}
-      aria-label={label}
-      isDisabled={isDisabled}
-      onClick={onClick}
-      onPress={onPress}
-    >
+const inward = (navigate: ReturnType<typeof useNavigate>, link: LinkProps): Opens => ({
+  open: (props) => <Link {...props} {...link} />,
+  go: () => void navigate(link),
+});
+
+const pressed = (go: () => void, isDisabled = false): Pick<LinkedItem, 'open' | 'go'> => ({
+  open: ({ className, children, 'aria-label': label }) => (
+    <Button className={className} aria-label={label} isDisabled={isDisabled} onPress={go}>
       {children}
     </Button>
-  );
+  ),
+  go: isDisabled ? undefined : go,
+});
 
 const externally = (label: string, url: string): ContextMenuItem => ({
   id: 'external',
@@ -119,19 +123,17 @@ const useTickets = (ticket: Ticket, unlink: Unlink): LinkedItem[] => {
   const board = useJiraBoard();
   const chat = isChat(ticket);
 
-  const linked = chat
-    ? chatTickets(ticket)
-    : ticket.source === 'jira'
-      ? [{ key: ticket.key, summary: ticket.summary }]
-      : [];
+  const own = !chat && ticket.source === 'jira' ? [ticket] : [];
+
+  const linked = [...own, ...chatTickets(ticket).filter(({ key }) => key !== own[0]?.key)];
 
   const external = useQuery({ ...ticketLinksOptions(ticket), enabled: linked.length > 0 }).data;
   const issues = useQueries({ queries: linked.map(({ key }) => issueOptions(key)) });
 
   return linked.map(({ key, summary }, index) => {
     const issue = issues[index]?.data;
-    const site = chat ? external?.linkedJira?.[key] : external?.jira;
-    const link = linkOptions({ to: '/jira/$key', params: { key } });
+    const site = own[index] ? external?.jira : external?.linkedJira?.[key];
+    const opens = inward(navigate, linkOptions({ to: '/jira/$key', params: { key } }));
 
     return {
       id: key,
@@ -142,14 +144,9 @@ const useTickets = (ticket: Ticket, unlink: Unlink): LinkedItem[] => {
       status: issue && <JiraStatus status={issue.status} category={issue.statusCategory} inline />,
       statusLabel: issue?.status,
       stage: issue && statusStage(issue.status, board, issue.statusCategory),
-      open: (props) => <Link {...props} {...link} />,
+      ...opens,
       menu: [
-        {
-          id: 'open',
-          label: `Open ${key}`,
-          icon: SquareKanban,
-          onAction: () => void navigate(link),
-        },
+        { id: 'open', label: `Open ${key}`, icon: SquareKanban, onAction: opens.go },
         site?.state === 'available' ? externally('Open in Jira', site.url) : undefined,
         { id: 'copy-key', label: 'Copy key', icon: Copy, onAction: () => void copyText(key) },
         site?.state === 'available'
@@ -181,7 +178,11 @@ const usePulls = ({ ticket, locked, unlink, detailOf }: PullsOptions) => {
     const { url, number } = pull;
     const label = pullLabel(pull, pulls);
     const target = parsePullPrefix(url);
-    const link = target && linkOptions({ to: '/github/$owner/$repo/pull/$number', params: target });
+
+    const page =
+      target &&
+      inward(navigate, linkOptions({ to: '/github/$owner/$repo/pull/$number', params: target }));
+
     const detail = detailOf(url);
     const isRemovable = (isChat(ticket) || pulls.length > 1) && !locked.includes(url);
 
@@ -194,13 +195,13 @@ const usePulls = ({ ticket, locked, unlink, detailOf }: PullsOptions) => {
       status: detail && <PullStatus pull={detail} />,
       statusLabel: detail && pullStatusLabel(detail),
       stage: detail && pullStage(detail),
-      open: link ? (props) => <Link {...props} {...link} /> : outward(url),
+      ...(page ?? outward(url)),
       menu: [
-        link && {
+        page && {
           id: 'open',
           label: `Open ${label}`,
           icon: GitPullRequest,
-          onAction: () => void navigate(link),
+          onAction: page.go,
         },
         externally(isGithubUrl(url) ? 'Open in GitHub' : 'Open in browser', url),
       ],
@@ -222,9 +223,10 @@ type PlanningOptions = {
   planning: ReturnType<typeof useChatPlanningLinks>['planning'];
   locked: ReturnType<typeof useChatLinkPicker>['locked'];
   unlink: Unlink;
+  navigate: ReturnType<typeof useNavigate>;
 };
 
-const planningItems = ({ planning, locked, unlink }: PlanningOptions): LinkedItem[] => [
+const planningItems = ({ planning, locked, unlink, navigate }: PlanningOptions): LinkedItem[] => [
   ...(planning?.todos ?? []).map((todo): LinkedItem => {
     const due = todoStatus(todo);
 
@@ -234,8 +236,8 @@ const planningItems = ({ planning, locked, unlink }: PlanningOptions): LinkedIte
       icon: todo.completed ? <Check {...ICON} /> : <ListTodo {...ICON} />,
       title: todo.title,
       status: due && when(due),
-      open: (props) => <Link {...props} to="/todos" search={{ todo: todo.id }} />,
-      remove: locked?.todo?.includes(todo.id) ? undefined : unlink({ kind: 'todo', item: todo }),
+      ...inward(navigate, linkOptions({ to: '/todos', search: { todo: todo.id } })),
+      remove: locked.todo.includes(todo.id) ? undefined : unlink({ kind: 'todo', item: todo }),
     };
   }),
   ...(planning?.events ?? []).map((event): LinkedItem => ({
@@ -244,14 +246,13 @@ const planningItems = ({ planning, locked, unlink }: PlanningOptions): LinkedIte
     icon: <CalendarDays {...ICON} />,
     title: event.title,
     status: when(eventStatus(event)),
-    open: (props) => <Link {...props} to="/calendar" search={eventSearch(event)} />,
-    remove: locked?.event?.includes(event.id) ? undefined : unlink({ kind: 'event', item: event }),
+    ...inward(navigate, linkOptions({ to: '/calendar', search: eventSearch(event) })),
+    remove: locked.event.includes(event.id) ? undefined : unlink({ kind: 'event', item: event }),
   })),
 ];
 
 const usePages = (ticket: Ticket): LinkedItem[] => {
   const links = useResourceLinks(ticket);
-  const phone = usePhone(ticket);
 
   return [
     ...links.map(({ target, title }): LinkedItem => ({
@@ -260,14 +261,7 @@ const usePages = (ticket: Ticket): LinkedItem[] => {
       icon: isGithubUrl(target) ? <GithubIcon size={16} /> : <ExternalLink {...ICON} />,
       title,
       detail: target.replace(/^https?:\/\//, ''),
-      open: outward(target),
-    })),
-    ...phone.clients.map(({ service }): LinkedItem => ({
-      id: `phone:${service}`,
-      name: service,
-      icon: <Smartphone {...ICON} />,
-      title: `Open ${service} on phone`,
-      open: pressed(() => phone.open(service), phone.change.isPending),
+      ...outward(target),
     })),
     ...resourceContainers(ticket).map(({ target, title }): LinkedItem => ({
       id: target,
@@ -278,6 +272,18 @@ const usePages = (ticket: Ticket): LinkedItem[] => {
       status: <CopyButton label={`Copy ${target}`} value={target} />,
     })),
   ];
+};
+
+const usePhoneItems = (ticket: Ticket): LinkedItem[] => {
+  const phone = usePhone(ticket);
+
+  return phone.clients.map(({ service }) => ({
+    id: `phone:${service}`,
+    name: service,
+    icon: <Smartphone {...ICON} />,
+    title: `Open ${service} on phone`,
+    ...pressed(() => phone.open(service), phone.change.isPending),
+  }));
 };
 
 const useVm = (ticket: Ticket): LinkedItem[] => {
@@ -316,7 +322,7 @@ const browserItems = (
       title: URL.parse(browser.url)?.host || 'New tab',
       detail: 'Browser pane',
       status: when(visibility.shown ? 'Shown' : 'Hidden'),
-      open: pressed(visibility.toggle, visibility.pending),
+      ...pressed(visibility.toggle, visibility.pending),
     },
   ];
 };
@@ -335,7 +341,7 @@ const checksItem = (checks: ReturnType<typeof useChecks>['checks']): LinkedItem[
             </span>
           ),
           statusLabel: CHECK_STATE[checks.state].label,
-          open: pressed(checks.open),
+          ...pressed(checks.open),
         },
       ]
     : [];
@@ -344,14 +350,16 @@ export const useLinkedItems = (reported: Ticket, browserPane?: SidePaneVisibilit
   const links = useChatLinkChanges(reported);
   const planning = useChatPlanningLinks(reported.key);
   const { ticket } = links;
+  const navigate = useNavigate();
   const picker = useChatLinkPicker({ ticket, links, planning });
   const unlink: Unlink = (choice) => () => picker.onUnlink(choice);
   const { checks, detailOf } = useChecks(ticket);
   const { locked } = picker;
   const tickets = useTickets(ticket, unlink);
-  const pulls = usePulls({ ticket, locked: locked?.pull ?? [], unlink, detailOf });
-  const planned = planningItems({ planning: planning.planning, locked, unlink });
+  const pulls = usePulls({ ticket, locked: locked.pull, unlink, detailOf });
+  const planned = planningItems({ planning: planning.planning, locked, unlink, navigate });
   const pages = usePages(ticket);
+  const phone = usePhoneItems(ticket);
   const vm = useVm(ticket);
   const checking = checksItem(checks);
 
@@ -359,7 +367,7 @@ export const useLinkedItems = (reported: Ticket, browserPane?: SidePaneVisibilit
     { title: tickets.length > 1 ? 'Tickets' : 'Ticket', items: tickets },
     { title: pulls.length > 1 ? 'Pull requests' : 'Pull request', items: [...pulls, ...checking] },
     { title: 'Planning', items: planned },
-    { title: 'Links', items: pages },
+    { title: 'Links', items: [...pages, ...phone] },
   ];
 
   const running = {
@@ -371,9 +379,10 @@ export const useLinkedItems = (reported: Ticket, browserPane?: SidePaneVisibilit
     ticket: tickets[0],
     pull: pulls.find(({ id }) => id === ticket.pullRequest?.url) ?? pulls.at(-1),
     checks,
+    first: [...planned, ...pages][0],
     linked: linked.filter(({ items }) => items.length > 0),
     menu: linked.toSpliced(2, 0, running).filter(({ items }) => items.length > 0),
-    count: tickets.length + pulls.length + planned.length + pages.length + vm.length,
+    count: tickets.length + pulls.length + planned.length + pages.length,
     picker: isChat(ticket) ? picker : undefined,
   };
 };

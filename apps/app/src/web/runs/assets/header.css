@@ -91,16 +91,6 @@
   }
 }
 
-.run-links .ticket-key {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  color: var(--muted);
-  font-size: var(--text-xs);
-  white-space: nowrap;
-}
-
 .push-hold {
   display: inline-flex;
   flex: none;

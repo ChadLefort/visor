@@ -6,7 +6,6 @@ import { pathInVm } from '@visor/shared/vms/in-vm';
 import { ticketRunsInLabel } from '@visor/shared/vms/runs-in';
 import { VM_WORDS } from '@visor/shared/vms/vm-words';
 import { CopyButton } from '@visor/ui/controls/controls';
-import { copyText } from '@visor/ui/controls/useCopy';
 import { FolderGit2, GitBranch, Laptop, Server } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 
@@ -37,19 +36,14 @@ const projectItem = (ticket: Ticket): LinkedItem => {
     name: 'project',
     icon: <FolderGit2 {...ICON} />,
     title: ticket.repository ? repositoryName(ticket.repository) : 'No project',
-    detail: isChat(ticket) && ticket.repository ? editsIn(ticket) : undefined,
-    hint: path ?? ticket.repository,
-    status: ticket.plainFolder ? undefined : runsIn(ticket),
-    menu: path
-      ? [
-          {
-            id: 'copy-path',
-            label: 'Copy path',
-            icon: FolderGit2,
-            onAction: () => void copyText(path),
-          },
-        ]
-      : [],
+    detail: path ?? (isChat(ticket) && ticket.repository ? editsIn(ticket) : undefined),
+    hint: ticket.repository,
+    status: (
+      <>
+        {!ticket.plainFolder && runsIn(ticket)}
+        {path && <CopyButton label="Copy path" value={path} />}
+      </>
+    ),
   };
 };
 

@@ -17,7 +17,7 @@
   min-height: 0;
 }
 
-.zen-mode:has(.run-header .run-toolbar) .workspace-main > .topbar {
+.zen-mode:has(.run-header) .workspace-main > .topbar {
   display: none;
 }
 

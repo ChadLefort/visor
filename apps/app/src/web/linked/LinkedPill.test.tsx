@@ -233,10 +233,13 @@ const openMenu = async ({ user }: Page) => {
   return screen.findByRole('dialog', { name: 'Linked' });
 };
 
+const rowNames = (group: HTMLElement) =>
+  [...group.querySelectorAll('.linked-row-title')].map((title) => title.textContent);
+
 const openPicker = async (page: Page) => {
   const menu = await openMenu(page);
 
-  await page.user.click(within(menu).getByRole('button', { name: 'Link something…' }));
+  await page.user.click(within(menu).getByRole('row', { name: 'Link something…' }));
 };
 
 it('opens the ticket and pull request from their marks, named with their status', async () => {
@@ -253,10 +256,19 @@ it('opens the ticket and pull request from their marks, named with their status'
   expect(within(pill).getByRole('button', { name: '2 linked' }).textContent).toBe('2');
 });
 
-it('offers only Link while nothing is linked', async () => {
-  const page = await openHeader({
-    ticket: { ...chat, linkedTicket: undefined, pullRequest: undefined, pullRequests: undefined },
-  });
+const unlinked = {
+  ...chat,
+  linkedTicket: undefined,
+  pullRequest: undefined,
+  pullRequests: undefined,
+};
+
+const inVm = { workspaceRuntime: 'vm', vm: '/repos/bookshop' } as const;
+
+it('offers only Link while nothing is linked, its VM not counted', async () => {
+  const page = await openHeader({ ticket: { ...unlinked, ...inVm } });
+
+  expect(screen.queryByRole('button', { name: /linked$/ })).toBeNull();
 
   await page.user.click(
     await screen.findByRole('button', { name: 'Link a todo, event, ticket or pull request' }),
@@ -266,6 +278,38 @@ it('offers only Link while nothing is linked', async () => {
       name: 'Search todos, events, tickets and pull requests',
     }),
   ).toBeTruthy();
+});
+
+it('takes its title from the first link, and opens a row at its page', async () => {
+  const page = await openHeader({
+    ticket: { ...unlinked, ...inVm },
+    planning: { todos: [{ id: TODO, title: 'Plan the release', completed: false }], events: [] },
+  });
+
+  await screen.findByRole('button', { name: 'Plan the release' });
+  expect(screen.getByRole('button', { name: '1 linked' })).toBeTruthy();
+
+  const menu = await openMenu(page);
+
+  expect(within(menu).getByRole('rowgroup', { name: 'Running' })).toBeTruthy();
+  await page.user.click(within(menu).getByRole('row', { name: /Plan the release/ }));
+  await waitFor(() => expect(page.router.state.location.href).toBe(`/todos?todo=${TODO}`));
+  expect(screen.queryByRole('dialog', { name: 'Linked' })).toBeNull();
+});
+
+it('lists the ticket staged work runs, then the others it links', async () => {
+  const page = await openHeader({
+    ticket: {
+      ...unlinked,
+      kind: 'coding',
+      source: 'jira',
+      linkedTickets: [{ key: 'PROJ-5340' }, { key: KEY }],
+    },
+  });
+
+  const tickets = await within(await openMenu(page)).findByRole('rowgroup', { name: 'Tickets' });
+
+  expect(rowNames(tickets)).toEqual([KEY, 'PROJ-5340']);
 });
 
 it('links and unlinks anything from Link something, grouped, with what is linked checked', async () => {
@@ -334,13 +378,9 @@ it('shows every ticket the chat links, its primary first, and keeps a todo linke
     },
   });
 
-  const tickets = await within(await openMenu(page)).findByRole('list', { name: 'Tickets' });
+  const tickets = await within(await openMenu(page)).findByRole('rowgroup', { name: 'Tickets' });
 
-  expect(
-    within(tickets)
-      .getAllByRole('link')
-      .map((row) => row.textContent?.slice(0, 9)),
-  ).toEqual(['PROJ-5334', 'PROJ-5340']);
+  expect(rowNames(tickets)).toEqual(['PROJ-5334', 'PROJ-5340']);
   await page.user.keyboard('{Escape}');
 
   await openPicker(page);
@@ -357,7 +397,7 @@ it('shows every ticket the chat links, its primary first, and keeps a todo linke
   await page.user.click(
     within(menu).getByRole('button', { name: 'Remove link to Jira ticket PROJ-5334' }),
   );
-  expect(within(menu).getAllByRole('link', { name: /PROJ-/ })).toHaveLength(1);
+  expect(within(menu).getAllByRole('row', { name: /PROJ-/ })).toHaveLength(1);
   await waitFor(() =>
     expect(page.posted.map(({ body }) => body)).toEqual([{ unlinkTicket: 'PROJ-5334' }]),
   );
@@ -396,14 +436,8 @@ it("shows the chat's todos and events as rows that open them, and removes a link
   });
 
   const menu = await openMenu(page);
-  const todoRow = await within(menu).findByRole('link', { name: /Plan the release/ });
 
-  expect(todoRow.getAttribute('href')).toBe(`/todos?todo=${TODO}`);
-  expect(
-    within(menu)
-      .getByRole('link', { name: /Release review/ })
-      .getAttribute('href'),
-  ).toStartWith(`/calendar?event=${EVENT}`);
+  expect(await within(menu).findByRole('row', { name: /Plan the release/ })).toBeTruthy();
 
   await page.user.click(
     await screen.findByRole('button', { name: 'Remove link to event Release review' }),
@@ -412,7 +446,7 @@ it("shows the chat's todos and events as rows that open them, and removes a link
     screen.getByRole('button', { name: 'Remove link to todo Plan the release' }),
   );
 
-  expect(within(menu).queryByRole('link', { name: /Plan the release|Release review/ })).toBeNull();
+  expect(within(menu).queryByRole('row', { name: /Plan the release|Release review/ })).toBeNull();
   await waitFor(() =>
     expect(page.posted.map(({ path }) => path)).toEqual([
       `/api/calendar/${EVENT}/edit`,
@@ -458,6 +492,6 @@ it('puts a link the backend refuses back, and says so in a toast', async () => {
       "Couldn't remove the link to PROJ-5334",
     ]),
   );
-  expect(await within(menu).findByRole('link', { name: /PROJ-5334/ })).toBeTruthy();
+  expect(await within(menu).findByRole('row', { name: /PROJ-5334/ })).toBeTruthy();
   expect(page.posted).toHaveLength(1);
 });

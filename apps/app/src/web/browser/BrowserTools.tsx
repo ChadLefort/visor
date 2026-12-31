@@ -3,6 +3,7 @@ import type { ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
 import { IconButton, ToggleIconButton } from '@visor/ui/controls/controls';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import {
+  ArrowRight,
   Camera,
   CodeXml,
   LogOut,
@@ -83,6 +84,7 @@ type PageToolsProps = {
   page?: BrowserPage;
   picker: Picker;
   folded: boolean;
+  onForward: () => void;
 };
 
 const usePageSections = ({
@@ -91,10 +93,18 @@ const usePageSections = ({
   page,
   picker,
   folded,
+  onForward,
 }: PageToolsProps): ContextMenuSections => {
   const { favorites, toggle } = useFavorites();
 
-  if (!page) return [];
+  const forward = folded && {
+    id: 'forward',
+    label: 'Forward',
+    icon: ArrowRight,
+    onAction: onForward,
+  };
+
+  if (!page) return [[forward]];
 
   const { url } = page;
   // Another site's window.open goes to the default browser, since the pane can't play H.264 and AAC.
@@ -103,6 +113,7 @@ const usePageSections = ({
 
   return [
     [
+      forward,
       folded && {
         id: 'pick',
         label: pickLabel(picker),

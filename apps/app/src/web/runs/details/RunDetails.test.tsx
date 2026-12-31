@@ -63,6 +63,13 @@ const renderPanel = async (ticket: object) => {
   return markup(<EvidencePanel snapshot={snapshot} />);
 };
 
+test('Where shows the worktree, with a button that copies its path', async () => {
+  const html = await renderPanel({ kind: 'chat', workspace: '/repo/change' });
+
+  expect(html).toMatch(/linked-row-detail[^>]*>\/repo\/change</);
+  expect(html).toContain('aria-label="Copy path"');
+});
+
 test('stage results name their stages, and where the work went back to', async () => {
   const at = '2026-01-01T00:00:00Z';
 

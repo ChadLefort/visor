@@ -80,20 +80,16 @@ const readLinks = async (
   const item = await itemFor(dependencies, key, context);
   const result = pullLinks(key, item.pullRequest?.url);
 
+  const tickets = chatTickets(item);
+  const site = dependencies.jiraSite();
+  const link = (linked: string) => jiraBrowseLink(linked, site);
+
   if (isChat(item)) {
-    const tickets = chatTickets(item);
-
-    const site = dependencies.jiraSite();
-
-    const link = (linked: string) => jiraBrowseLink(linked, site);
-
     if (item.linkedTicket) result.jira = link(item.linkedTicket.key);
+  } else if (item.source === 'jira') result.jira = link(key);
 
-    if (tickets.length) {
-      result.linkedJira = Object.fromEntries(tickets.map(({ key }) => [key, link(key)]));
-    }
-  } else if (item.source === 'jira') {
-    result.jira = jiraBrowseLink(key, dependencies.jiraSite());
+  if (tickets.length) {
+    result.linkedJira = Object.fromEntries(tickets.map(({ key }) => [key, link(key)]));
   }
 
   return result;

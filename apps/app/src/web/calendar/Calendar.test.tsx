@@ -417,7 +417,7 @@ it('Home Assistant events show in the month with their own kind and open read-on
 
   expect({
     title: dialog.querySelector('h2')?.textContent,
-    facts: [...dialog.querySelectorAll('.planning-links li')].map((item) => item.textContent),
+    facts: [...dialog.querySelectorAll('.calendar-facts li')].map((item) => item.textContent),
     editable: dialog.querySelectorAll('input, textarea').length,
     location: location(),
   }).toEqual({
@@ -546,7 +546,7 @@ it('a Google event shows in the month and opens read-only, with a link back to G
   const dialog = one('.home-event-modal');
 
   expect({
-    facts: [...dialog.querySelectorAll('.planning-links li')].map((item) => item.textContent),
+    facts: [...dialog.querySelectorAll('.calendar-facts li')].map((item) => item.textContent),
     link: [...dialog.querySelectorAll('a')].find((link) =>
       link.textContent?.includes('Open in Google Calendar'),
     )?.href,

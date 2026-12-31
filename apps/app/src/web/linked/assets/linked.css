@@ -2,9 +2,8 @@
 
 .linked-pill {
   display: inline-flex;
-  flex: none;
+  flex: 0 1 auto;
   min-width: 0;
-  max-width: 100%;
   height: 28px;
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
@@ -17,17 +16,20 @@
 }
 
 .linked-pill[data-empty] {
+  flex: none;
   border-style: dashed;
   background: transparent;
 }
 
 .linked-mark {
   display: inline-flex;
+  flex: none;
 }
 
 .linked-part {
   position: relative;
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: var(--space-1);
   min-width: 0;
@@ -87,7 +89,12 @@ a.linked-part:focus-visible {
   outline-offset: var(--focus-ring-offset);
 }
 
+.linked-first {
+  flex: 0 1 auto;
+}
+
 .linked-first > span {
+  min-width: 0;
   max-width: 24ch;
   overflow: hidden;
   color: var(--text);
@@ -105,10 +112,10 @@ a.linked-part:focus-visible {
 
 .linked-menu {
   padding: var(--space-2);
+  outline: none;
 }
 
-.linked-group > h3 {
-  margin: 0;
+.linked-group-title {
   padding: var(--space-2) var(--space-2) var(--space-1);
   color: var(--dim);
   font-size: var(--text-xs);
@@ -127,6 +134,11 @@ a.linked-part:focus-visible {
   align-items: center;
   min-width: 0;
   border-radius: var(--radius-sm);
+  outline: none;
+}
+
+.linked-row[data-hovered] {
+  cursor: pointer;
 }
 
 .linked-row-open {
@@ -202,22 +214,25 @@ a.linked-part:focus-visible {
 
 .linked-more {
   margin-top: var(--space-2);
+}
+
+.linked-more .linked-row-open {
   color: var(--accent);
 }
 
 @media (hover: hover) {
   .linked-row:hover,
-  .linked-row:focus-within,
-  .linked-more[data-hovered] {
+  .linked-row:focus-within {
     background: var(--surface-hover);
   }
 
-  .linked-row:not(:hover, :focus-within) > .linked-row-remove {
+  .linked-row:not(:hover, :focus-within) .linked-row-remove {
     position: absolute;
     opacity: 0;
   }
 }
 
+.linked-row[data-focus-visible],
 .linked-row-open:is(a:focus-visible, [data-focus-visible]) {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);

@@ -117,11 +117,8 @@ const linkedMenu = async (page: Page) => {
 };
 
 const expectResources = async (page: Page, within: Locator) => {
-  await expect(within.locator('[href="https://example.com/preview"]')).toHaveAttribute(
-    'target',
-    '_blank',
-  );
-  await expect(within.locator('[href="http://proj-5011.app.example.localhost/"]')).toBeAttached();
+  await expect(within).toContainText('example.com/preview');
+  await expect(within).toContainText('proj-5011.app.example.localhost/');
   await expect(within).toContainText('extra-db');
   await expect(within).not.toContainText('proj-5011.api');
   expect(await fitsWidth(page)).toBe(true);
@@ -135,7 +132,14 @@ for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await fakeRun(page);
     await openFixture(new URL('./RunDetails.fixture.tsx', import.meta.url));
-    await expectResources(page, evidence(page).getByRole('list', { name: 'Linked' }));
+
+    const listed = evidence(page).getByRole('list', { name: 'Linked' });
+
+    await expect(listed.locator('[href="https://example.com/preview"]')).toHaveAttribute(
+      'target',
+      '_blank',
+    );
+    await expectResources(page, listed);
     await expectResources(page, await linkedMenu(page));
   });
 }
@@ -169,9 +173,9 @@ test.describe('on a phone', () => {
 
     const menu = await linkedMenu(page);
 
-    await expect(menu.locator('[href="http://10.0.1.2:3100"]')).toBeAttached();
+    await expect(menu).toContainText('10.0.1.2:3100');
     await sheetSettled(page);
-    await openPhone(menu, 'web').click();
+    await menu.getByRole('row', { name: 'Open web on phone' }).click();
     await expect(evidence(page).locator('[href="http://10.0.1.2:3101"]')).toBeAttached();
     expect(changes).toEqual([
       { service: 'store-client' },

@@ -21,6 +21,10 @@
   cursor: pointer;
 }
 
+.stage-control:not([data-state]) {
+  flex: none;
+}
+
 .stage-control:is([data-state='approval'], [data-state='waiting']) {
   --stage-accent: var(--warning);
 }
@@ -79,6 +83,7 @@
   display: grid;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
+  outline: none;
 }
 
 .stage-popover-body > .stage-list + .stage-checklist {

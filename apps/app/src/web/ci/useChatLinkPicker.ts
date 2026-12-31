@@ -39,7 +39,7 @@ const useLocked = ({ ticket, planning }: ChatLinkPicker, listed: Todo[] | undefi
   };
 };
 
-export const useChatLinkPicker = (picker: ChatLinkPicker): LinkSearchProps => {
+export const useChatLinkPicker = (picker: ChatLinkPicker) => {
   const { ticket, planning } = picker;
   const todos = useDashboardPart(({ todos }) => todos ?? []).data;
 
@@ -54,5 +54,5 @@ export const useChatLinkPicker = (picker: ChatLinkPicker): LinkSearchProps => {
     locked: useLocked(picker, todos),
     onLink: (choice) => changeLink(picker, choice, true),
     onUnlink: (choice) => changeLink(picker, choice, false),
-  };
+  } satisfies LinkSearchProps;
 };

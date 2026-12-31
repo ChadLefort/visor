@@ -5,6 +5,7 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 import type { ConversationTodo } from '@visor/shared/todos/todos';
 import { Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
+import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronDown } from 'lucide-react';
 import type { FC } from 'react';
 import { Button, DialogTrigger } from 'react-aria-components';
@@ -47,6 +48,8 @@ const checklistWords = (todos: readonly ConversationTodo[]): ProgressWords => {
   };
 };
 
+const focusOnOpen = (body: HTMLElement | null) => body?.focus({ preventScroll: true });
+
 type StageControlProps = {
   ticket: Ticket;
   todos: ConversationTodo[];
@@ -87,7 +90,12 @@ export const StageControl: FC<StageControlProps> = ({ ticket, todos, agents }) =
         placement="bottom start"
         dialogClassName="picker-dialog"
       >
-        <div className="stage-popover-body">
+        <div
+          ref={focusOnOpen}
+          className="stage-popover-body"
+          tabIndex={-1}
+          {...{ [VIM.list]: 'controls' }}
+        >
           {staged && <StageList ticket={ticket} />}
           <section className="stage-checklist" aria-label="Checklist">
             {staged && <h3>Checklist</h3>}

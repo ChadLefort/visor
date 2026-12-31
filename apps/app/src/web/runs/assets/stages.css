@@ -1,7 +1,4 @@
 .stages {
-  display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  min-width: 880px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -10,9 +7,7 @@
 .stage {
   position: relative;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 6px;
   min-width: 0;
   color: var(--dim);
 }
@@ -20,10 +15,6 @@
 .stage::after {
   content: '';
   position: absolute;
-  top: 13px;
-  right: calc(-50% + 21px);
-  left: calc(50% + 21px);
-  height: 1px;
   background: var(--border);
 }
 
@@ -36,28 +27,28 @@
   z-index: 1;
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
   flex-shrink: 0;
   border: 1px solid var(--border);
   border-radius: 50%;
   background: var(--sidebar);
   color: inherit;
-  font: 12px var(--mono);
+  font-family: var(--mono);
+  font-size: var(--text-xs);
+  line-height: normal;
 }
 
 .stage-label {
-  font-size: 16px;
   line-height: 1.25;
 }
 
 .stage-state {
-  min-height: 24px;
-  padding: 2px;
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, currentColor 12%, transparent);
   color: inherit;
-  font-size: 13px;
-  line-height: 20px;
-  text-align: center;
+  font-size: var(--text-xs);
+  line-height: 18px;
+  white-space: nowrap;
 }
 
 .stage[data-state='completed'] .stage-marker {
@@ -121,8 +112,6 @@
 
 .stage-skip-reason {
   border: 0;
-  border-radius: var(--radius-xs);
-  background: transparent;
   text-decoration: underline dotted;
   text-underline-offset: 3px;
 }
@@ -160,28 +149,23 @@
 .stage-list .stages {
   display: flex;
   flex-direction: column;
-  min-width: 0;
 }
 
 .stage-list .stage {
-  flex-direction: row;
   gap: var(--space-3);
   min-height: 36px;
 }
 
 .stage-list .stage::after {
   top: calc(50% + 11px);
-  right: auto;
   bottom: calc(-50% + 11px);
   left: 10px;
   width: 1px;
-  height: auto;
 }
 
 .stage-list .stage-marker {
   width: 22px;
   height: 22px;
-  font-size: var(--text-xs);
 }
 
 .stage-list .stage-marker svg {
@@ -201,14 +185,4 @@
 
 .stage-list .stage-current .stage-label {
   font-weight: 600;
-}
-
-.stage-list .stage-state {
-  min-height: 0;
-  padding: 1px var(--space-2);
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, currentColor 12%, transparent);
-  font-size: var(--text-xs);
-  line-height: 18px;
-  white-space: nowrap;
 }

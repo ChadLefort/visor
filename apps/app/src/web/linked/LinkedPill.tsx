@@ -11,7 +11,7 @@ import { CiStatusIcon } from '~/web/github/CiStatusIcon';
 import { LinkPopover } from '~/web/link-picker/LinkPicker';
 
 import type { LinkedItem, LinkedItems } from './linked-items';
-import { LinkedRows } from './LinkedRows';
+import { LinkedMenu } from './LinkedMenu';
 import { useItemMenu } from './useItemMenu';
 import './assets/linked.css';
 
@@ -63,67 +63,39 @@ const Part: FC<PartProps & { isExpanded?: boolean }> = ({
   </TooltipTrigger>
 );
 
-type LinkedMenuProps = Pick<LinkedItems, 'menu' | 'picker'> & {
-  onLeave: () => void;
-  onPick: () => void;
-};
-
-const LinkedMenu: FC<LinkedMenuProps> = ({ menu, picker, onLeave, onPick }) => (
-  <div className="linked-menu">
-    {menu.map(({ title, items }) => (
-      <section key={title} className="linked-group">
-        <h3>{title}</h3>
-        <LinkedRows items={items} label={title} onLeave={onLeave} />
-      </section>
-    ))}
-    {picker && (
-      <Button className="linked-row-open linked-more" onPress={onPick}>
-        <span className="linked-row-icon">
-          <Plus size={16} aria-hidden="true" />
-        </span>
-        Link something…
-      </Button>
-    )}
-  </div>
-);
-
 type OverlayProps = { isExpanded: boolean; showMenu: () => void };
 
 const Parts: FC<{ items: LinkedItems } & OverlayProps> = ({
-  items: { ticket, pull, checks, menu, count },
+  items: { ticket, pull, checks, first, count },
   ...overlay
-}) => {
-  const first = (ticket ?? pull) ? undefined : menu[0]?.items[0];
-
-  return (
-    <>
-      <Part
-        label="Everything linked"
-        hint="Everything linked to this conversation"
-        isExpanded={overlay.isExpanded}
-        onPress={overlay.showMenu}
-      >
-        <Link2 size={15} aria-hidden="true" />
+}) => (
+  <>
+    <Part
+      label="Everything linked"
+      hint="Everything linked to this conversation"
+      isExpanded={overlay.isExpanded}
+      onPress={overlay.showMenu}
+    >
+      <Link2 size={15} aria-hidden="true" />
+    </Part>
+    {ticket && <Mark item={ticket} />}
+    {pull && <Mark item={pull} />}
+    {checks && (
+      <Part label={`Checks, ${CHECK_STATE[checks.state].label}`} onPress={checks.open}>
+        <CiStatusIcon state={checks.state} />
       </Part>
-      {ticket && <Mark item={ticket} />}
-      {pull && <Mark item={pull} />}
-      {checks && (
-        <Part label={`Checks, ${CHECK_STATE[checks.state].label}`} onPress={checks.open}>
-          <CiStatusIcon state={checks.state} />
-        </Part>
-      )}
-      {first && (
-        <Button className="linked-part linked-first" onPress={overlay.showMenu}>
-          <span>{first.title}</span>
-        </Button>
-      )}
-      <Part label={`${count} linked`} isExpanded={overlay.isExpanded} onPress={overlay.showMenu}>
-        <span className="linked-count">{count}</span>
-        <ChevronDown size={14} aria-hidden="true" />
-      </Part>
-    </>
-  );
-};
+    )}
+    {first && !ticket && !pull && (
+      <Button className="linked-part linked-first" onPress={overlay.showMenu}>
+        <span>{first.title}</span>
+      </Button>
+    )}
+    <Part label={`${count} linked`} isExpanded={overlay.isExpanded} onPress={overlay.showMenu}>
+      <span className="linked-count">{count}</span>
+      <ChevronDown size={14} aria-hidden="true" />
+    </Part>
+  </>
+);
 
 export const LinkedPill: FC<{ items: LinkedItems }> = ({ items }) => {
   const { checks, menu, count, picker } = items;

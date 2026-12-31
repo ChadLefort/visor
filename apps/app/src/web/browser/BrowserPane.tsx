@@ -86,6 +86,11 @@ const PaneStatus: FC<PaneStatusProps> = ({ picker, error }) => (
   </>
 );
 
+const historyOf = (view: () => ReturnType<typeof desktopBrowserView>) => ({
+  onBack: () => view()?.goBack(),
+  onForward: () => view()?.goForward(),
+});
+
 type BrowserPaneProps = {
   ticketKey: string;
   browser: NonNullable<Ticket['browser']>;
@@ -120,10 +125,8 @@ export const BrowserPane: FC<BrowserPaneProps> = ({
 
   const bar = url ? {} : { [VIM.pane]: 'browser-bar' };
 
-  const navigation = {
-    onBack: () => view()?.goBack(),
-    onForward: folded ? undefined : () => view()?.goForward(),
-  };
+  const { onBack, onForward } = historyOf(view);
+  const navigation = { onBack, onForward: folded ? undefined : onForward };
 
   return (
     <SidePane
@@ -158,6 +161,7 @@ export const BrowserPane: FC<BrowserPaneProps> = ({
           page={url ? { url, title: open?.title ?? '', icon: open?.favicon } : undefined}
           picker={picker}
           folded={folded}
+          onForward={onForward}
           onNewTab={() => tabs.add()}
           expanded={expanded}
           onExpandedChange={onExpandedChange}

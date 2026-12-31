@@ -35,9 +35,11 @@ for (const width of [320, 420, 900]) {
     expect(address).toBeGreaterThan(90);
 
     await page.getByRole('button', { name: 'More browser actions' }).click();
-    await expect(page.getByRole('menuitem', { name: 'Capture the page for Visor' })).toHaveCount(
-      width < 520 ? 1 : 0,
-    );
+
+    for (const name of ['Forward', 'Capture the page for Visor']) {
+      await expect(page.getByRole('menuitem', { name })).toHaveCount(width < 520 ? 1 : 0);
+    }
+
     await expect(page.getByRole('menuitem', { name: 'New tab' })).toBeVisible();
     await keepScreen(page, `browser-bar-${width}`);
   });

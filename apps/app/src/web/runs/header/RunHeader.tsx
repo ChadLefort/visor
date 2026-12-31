@@ -1,5 +1,5 @@
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
-import { hasStages, isChat, PUSH_HOLD, TICKET_KINDS } from '@visor/shared/chats/ticket';
+import { PUSH_HOLD } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { ConversationTodo } from '@visor/shared/todos/todos';
 import { ChevronDown, Hand, Heading, SlidersHorizontal } from 'lucide-react';
@@ -54,9 +54,6 @@ const PushHold: FC = () => (
   </span>
 );
 
-const caption = (ticket: Ticket) =>
-  ticket.source === 'local' ? `Local · ${TICKET_KINDS[ticket.kind].label}` : ticket.key;
-
 type RunLinksProps = {
   ticket: Ticket;
   todos?: ConversationTodo[];
@@ -66,13 +63,11 @@ type RunLinksProps = {
 
 const RunLinks: FC<RunLinksProps> = ({ ticket, todos = [], agents = [], browserPane }) => {
   const items = useLinkedItems(ticket, browserPane);
-  const bare = !items.count && !hasStages(ticket) && !isChat(ticket);
 
   return (
     <div className="run-links" data-run-shape="links">
       <StageControl ticket={ticket} todos={todos} agents={agents} />
       <LinkedPill items={items} />
-      {bare && <span className="mono ticket-key">{caption(ticket)}</span>}
       {ticket.pushHold && <PushHold />}
       <RunsInTag ticket={ticket} />
       {ticket.lane === 'split' && <OrchestratorBadge />}
