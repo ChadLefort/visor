@@ -10,16 +10,24 @@ struct AccountView: View {
 
   var body: some View {
     SettingsList {
-      Section { identity }.settingsBare()
-
       Section {
         VStack(alignment: .leading, spacing: Space.lg) {
-          ProfilePhotoField()
+          HStack(alignment: .top, spacing: Space.md) {
+            ProfilePhotoField().frame(maxWidth: .infinity, alignment: .leading)
+
+            Button("Sign out", systemImage: "rectangle.portrait.and.arrow.right") { signingOut = true }
+              .buttonStyle(BoardButtonStyle())
+              .fixedSize()
+              .help("This Mac forgets its sign-in. Other devices stay signed in.")
+          }
+
           nameField
         }
         .padding(.vertical, Space.xs)
       } header: {
         Text("Profile")
+      } footer: {
+        if let owner = app.owner { Text("Signed in as @\(owner.username)") }
       }
       .settingsSpan()
 
@@ -45,26 +53,9 @@ struct AccountView: View {
     .onChange(of: app.owner?.name) { name = $1 ?? "" }
   }
 
-  private var identity: some View {
-    HStack(spacing: Space.md) {
-      AccountAvatar(owner: app.owner, size: 40)
-
-      VStack(alignment: .leading, spacing: 2) {
-        Text(app.owner?.name ?? "").font(.desk(.title, weight: .semibold)).foregroundStyle(Palette.text)
-        Text(app.owner.map { "@\($0.username)" } ?? "").font(.desk(.row)).foregroundStyle(Palette.muted)
-      }
-
-      Spacer(minLength: Space.md)
-
-      Button("Sign out", systemImage: "rectangle.portrait.and.arrow.right") { signingOut = true }
-        .buttonStyle(BoardButtonStyle())
-        .help("This Mac forgets its sign-in. Other devices stay signed in.")
-    }
-  }
-
   private var nameField: some View {
     VStack(alignment: .leading, spacing: Space.xs) {
-      Text("Name").font(.desk(.row, weight: .semibold)).foregroundStyle(Palette.text)
+      Text("Name").font(.desk(.body, weight: .semibold)).foregroundStyle(Palette.text)
 
       HStack(spacing: Space.sm) {
         TextField("Name", text: $name, prompt: Text("Your name"))

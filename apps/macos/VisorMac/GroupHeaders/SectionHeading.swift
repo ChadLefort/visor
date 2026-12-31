@@ -12,7 +12,7 @@ struct SectionHeading<Icon: View>: View {
       Text(title).lineLimit(1)
       CountBubble(note: count.formatted()).accessibilityHidden(true)
     }
-    .font(.desk(.row, weight: .semibold))
+    .font(.desk(.body, weight: .semibold))
     .foregroundStyle(Palette.muted)
     .padding(.horizontal, Space.xxs)
     .accessibilityElement(children: .combine)

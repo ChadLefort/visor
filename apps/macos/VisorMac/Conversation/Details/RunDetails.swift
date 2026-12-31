@@ -76,7 +76,7 @@ struct StartedLine: View {
         Calendar.current.isDateInToday(started)
           ? "Started at \(time)" : "Started \(started.formatted(.dateTime.month(.abbreviated).day())) at \(time)"
       )
-      .font(.desk(.caption))
+      .font(.desk(.note))
       .foregroundStyle(Palette.dim)
     }
   }

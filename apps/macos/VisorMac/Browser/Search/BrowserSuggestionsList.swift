@@ -65,22 +65,22 @@ struct BrowserSuggestionsList: View {
     } content: {
       VStack(alignment: .leading, spacing: 2) {
         Text(title)
-          .font(.desk(.row, weight: .semibold))
+          .font(.desk(.body, weight: .semibold))
           .foregroundStyle(Palette.text)
           .lineLimit(1)
 
         HStack(spacing: 4) {
           if case .openTab = candidate.source {
             Text("Switch to tab")
-              .font(.desk(.caption, weight: .medium))
+              .font(.desk(.note, weight: .medium))
               .foregroundStyle(Palette.accent)
             Text("·")
-              .font(.desk(.caption))
+              .font(.desk(.note))
               .foregroundStyle(Palette.dim)
           }
 
           Text(host)
-            .font(.desk(.caption))
+            .font(.desk(.note))
             .foregroundStyle(Palette.dim)
             .lineLimit(1)
         }
@@ -97,12 +97,12 @@ struct BrowserSuggestionsList: View {
     } content: {
       VStack(alignment: .leading, spacing: 1) {
         Text(title)
-          .font(.desk(.row, weight: .medium))
+          .font(.desk(.body, weight: .medium))
           .foregroundStyle(Palette.text)
           .lineLimit(1)
 
         Text(host)
-          .font(.desk(.caption))
+          .font(.desk(.note))
           .foregroundStyle(Palette.dim)
           .lineLimit(1)
       }
@@ -125,7 +125,7 @@ struct BrowserSuggestionsList: View {
         .foregroundStyle(Palette.muted)
     } content: {
       searchLabel(prefix: split.prefix, rest: split.rest)
-        .font(.desk(.row))
+        .font(.desk(.body))
         .foregroundStyle(Palette.text)
         .lineLimit(1)
         .frame(maxWidth: .infinity, alignment: .leading)

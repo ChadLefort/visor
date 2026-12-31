@@ -107,11 +107,11 @@ struct LinkedGroupSection: View {
 
           HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
             if watchedUpdate, update?.state == .updated {
-              Image(systemName: "checkmark").font(.desk(.caption)).foregroundStyle(Palette.green).accessibilityHidden(
+              Image(systemName: "checkmark").font(.desk(.note)).foregroundStyle(Palette.green).accessibilityHidden(
                 true)
             }
 
-            Text(said.joined(separator: " · ")).font(.desk(.caption)).foregroundStyle(Palette.muted)
+            Text(said.joined(separator: " · ")).font(.desk(.note)).foregroundStyle(Palette.muted)
               .monospacedDigit()
               .fixedSize(horizontal: false, vertical: true)
           }
@@ -188,7 +188,7 @@ struct LinkInviteRow: View {
   var body: some View {
     SettingsAction(title: title, detail: code == nil ? nil : Linking.words.inviteHelp) {
       if let code {
-        Text(code).font(.mono(.caption)).lineLimit(1).truncationMode(.middle).frame(maxWidth: 220)
+        Text(code).font(.mono(.note)).lineLimit(1).truncationMode(.middle).frame(maxWidth: 220)
           .textSelection(.enabled)
         Button("Copy code", systemImage: "doc.on.doc") { Clipboard.copy(code) }
       } else {

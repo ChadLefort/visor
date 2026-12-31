@@ -7,7 +7,7 @@ struct HomeUsageCornerSetting: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Space.xs) {
-      Text("Usage ring").heading(.section).padding(.bottom, Space.xxs)
+      Text("Usage ring").heading().padding(.bottom, Space.xxs)
 
       DeskSegments(
         label: "Usage ring",
@@ -18,7 +18,7 @@ struct HomeUsageCornerSetting: View {
         },
         choices: HomeUsageCorner.allCases.map { ($0, $0.label) })
 
-      Text("Your tightest model limit, in a corner of Home.").font(.desk(.caption)).foregroundStyle(Palette.muted)
+      Text("Your tightest model limit, in a corner of Home.").font(.desk(.note)).foregroundStyle(Palette.muted)
         .fixedSize(horizontal: false, vertical: true)
     }
     .frame(maxWidth: .infinity, alignment: .leading)

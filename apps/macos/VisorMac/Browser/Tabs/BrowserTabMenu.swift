@@ -16,7 +16,7 @@ struct BrowserTabMenu: View {
         BrowserFavicon(image: shown.favicon)
 
         Text(shown.label)
-          .font(.desk(.body, weight: .medium))
+          .font(.desk(.note, weight: .medium))
           .foregroundStyle(Palette.text)
           .lineLimit(1)
           .frame(maxWidth: .infinity, alignment: .leading)
@@ -36,7 +36,7 @@ struct BrowserTabMenu: View {
           .foregroundStyle(Palette.muted)
       }
       .padding(.horizontal, Space.sm)
-      .frame(height: ControlHeight.small)
+      .frame(height: ControlHeight.regular)
       .controlGlass(in: .capsule, tint: open ? Palette.accent.opacity(0.3) : nil)
       .contentShape(.capsule)
     }
@@ -120,12 +120,12 @@ private struct BrowserTabRow: View {
 
         VStack(alignment: .leading, spacing: 3) {
           Text(tab.label)
-            .font(.desk(.row, weight: chosen ? .semibold : .medium))
+            .font(.desk(.body, weight: chosen ? .semibold : .medium))
             .foregroundStyle(Palette.text)
 
           if let address = tab.address {
             Text(BrowserAddressFormatting.compactHost(for: address) + (address.path == "/" ? "" : address.path))
-              .font(.desk(.caption))
+              .font(.desk(.note))
               .foregroundStyle(Palette.dim)
           }
         }

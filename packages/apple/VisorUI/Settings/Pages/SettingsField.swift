@@ -17,7 +17,7 @@ struct SettingsField<Field: View>: View {
 
     var body: some View {
       VStack(alignment: .leading, spacing: Space.xs) {
-        Text(title).font(.desk(.row, weight: .medium)).foregroundStyle(Palette.text)
+        Text(title).font(.desk(.body, weight: .medium)).foregroundStyle(Palette.text)
         field.labelsHidden().boardField().frame(maxWidth: Self.width)
       }
     }

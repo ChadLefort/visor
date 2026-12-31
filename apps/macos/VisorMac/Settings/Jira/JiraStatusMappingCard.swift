@@ -29,13 +29,13 @@ struct StatusCardSurface: View {
 
       VStack(alignment: .leading, spacing: 1) {
         Text(card.name)
-          .font(.desk(.row, weight: .medium))
+          .font(.desk(.body, weight: .medium))
           .foregroundStyle(textColor)
           .fixedSize(horizontal: false, vertical: true)
 
         if let column = card.column {
           Text(column)
-            .font(.desk(.caption))
+            .font(.desk(.note))
             .foregroundStyle(Palette.dim)
             .lineLimit(1)
         }

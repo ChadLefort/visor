@@ -138,9 +138,9 @@ struct PageToolGroup<Content: View>: PageTools {
         .labelStyle(.iconOnly)
         .toggleStyle(PageToolToggle())
         .menuStyle(.button)
-        .font(.desk(.reading))
+        .font(.desk(.body))
         .foregroundStyle(Palette.text)
-        .barCapsule(width: ControlHeight.regular - BarButtonStyle.inset * 2)
+        .barCapsule()
         .padding(.horizontal, ToolbarButtonStyle.itemGap)
     }
   }
@@ -290,7 +290,7 @@ private struct PageBar<Leading: View, Trailing: View>: View {
     let limit = barWidth
 
     ScrollView(.horizontal) {
-      row(trailing: scrolls ? Space.lg : 8 - ToolbarButtonStyle.itemGap)
+      row
         .frame(minWidth: limit)
         .onGeometryChange(for: Bool.self) {
           limit > 0 && $0.size.width > limit + 0.5
@@ -312,19 +312,18 @@ private struct PageBar<Leading: View, Trailing: View>: View {
     .padding(.top, Space.sm)
   }
 
-  // oxlint-disable-next-line visor/comments -- the kit's toolbar controls are 40 pt tall and have no smaller size, so this bar is sized around them
   private static var height: CGFloat { ControlHeight.regular + Space.xs }
 
-  private func row(trailing edge: CGFloat) -> some View {
+  private var row: some View {
     HStack(spacing: Space.xs) {
       leading
 
-      Spacer(minLength: Space.xs)
+      Spacer(minLength: Space.sm)
 
       trailing
     }
-    .padding(.leading, 14 - ToolbarButtonStyle.itemGap)
-    .padding(.trailing, edge)
+    .environment(\.toolbarItemSpaced, true)
+    .padding(.horizontal, Space.lg)
     .frame(height: Self.height)
   }
 }

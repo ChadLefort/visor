@@ -29,14 +29,14 @@ struct JiraWatcher: View {
       HStack(spacing: 6) {
         Image(systemName: "arrow.triangle.branch").font(.system(size: 13)).foregroundStyle(Palette.accent)
         Text(jira.baseline ? "Jira watcher active" : "Jira watcher initializing")
-          .font(.desk(.row))
+          .font(.desk(.body))
           .foregroundStyle(Palette.muted)
       }
       .boardChip()
 
       if let lastPoll {
         Text(lastPoll)
-          .font(.desk(.caption))
+          .font(.desk(.note))
           .monospacedDigit()
           .foregroundStyle(Palette.dim)
           .fixedSize()

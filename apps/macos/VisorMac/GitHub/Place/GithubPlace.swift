@@ -18,6 +18,15 @@ extension GithubList {
   fileprivate func recentlyMerged(_ queries: QueryStore) -> [GithubPull] {
     tab == .mine && filter.isEmpty && !narrowing.narrows ? Array((merged(queries)?.authored ?? []).prefix(10)) : []
   }
+
+  fileprivate func count(_ shown: GithubShown, _ queries: QueryStore) -> Int? {
+    switch shown {
+    case .list(.mine): pulls(queries)?.authored.count
+    case .list(.review): pulls(queries)?.reviewing.count
+    case .list(.all): every(queries)?.count
+    case .list(.actions), .deploy: nil
+    }
+  }
 }
 
 struct GithubView: View {
@@ -89,15 +98,11 @@ struct GithubView: View {
 
   private var rows: some View {
     List(selection: $picked) {
-      Section {
-        GithubTop(list: list, shown: shown, deploys: deploys)
-      }
-
       if deploying {
         Section { DeployPage(desk: desk).cardPageRow() }
       } else {
         if !list.chosenHistory.isEmpty {
-          GithubHistoryNote(list: list).font(.desk(.caption)).cardPageRow()
+          GithubHistoryNote(list: list).font(.desk(.note)).cardPageRow()
         }
 
         groups
@@ -107,6 +112,7 @@ struct GithubView: View {
       }
     }
     .githubColumn(width: desktopLayout.page, narrow: $narrow)
+    .githubTools(list, shown: shown, deploys: deploys, app.queries)
     .ringRefreshable { if !deploying { await refresh() } }
     .focusSection()
     .onKeyPress(.return) {
@@ -142,79 +148,33 @@ struct GithubView: View {
   }
 }
 
-private struct GithubTop: View {
-  @Environment(AppModel.self) private var app
-  @Bindable var list: GithubList
-  @Binding var shown: GithubShown
-  let deploys: Bool
-
-  private var deploying: Bool { shown == .deploy }
-
-  var body: some View {
-    VStack(spacing: DesktopPage.gap) {
-      header
-      pageControls
-    }
-    .placeHeaderRow()
-  }
-
-  private var choices: [(value: GithubShown, title: String)] {
-    GithubList.Tab.allCases.map { (GithubShown.list($0), $0.title) } + (deploys ? [(.deploy, "Deploy")] : [])
-  }
-
-  private func count(_ shown: GithubShown) -> Int? {
-    switch shown {
-    case .list(.mine): list.pulls(app.queries)?.authored.count
-    case .list(.review): list.pulls(app.queries)?.reviewing.count
-    case .list(.all): list.every(app.queries)?.count
-    case .list(.actions), .deploy: nil
-    }
-  }
-
-  private var header: some View {
-    PlaceHeader(mark: Image("Brand-Github"), title: "GitHub") {
-      if let login = list.pulls(app.queries)?.login {
-        Text("@\(login)").font(.desk(.row)).foregroundStyle(Palette.muted)
-      }
-    } actions: {
-      if !deploying {
-        PageSearch(prompt: prompt, text: $list.filter)
-        RefreshButton { await list.refresh(app.queries) }
-      }
-    }
-  }
-
-  // oxlint-disable-next-line visor/comments -- a row wider than the list widens its whole table past both edges of the pane, so when short of room the tabs scroll and filters wrap
-  private var pageControls: some View {
-    ViewThatFits(in: .horizontal) {
-      HStack(spacing: Space.md) {
-        segments
-        filters
+extension View {
+  fileprivate func githubTools(
+    _ list: GithubList, shown: Binding<GithubShown>, deploys: Bool, _ queries: QueryStore
+  ) -> some View {
+    pageTools {
+      PageTool(.leading) {
+        DeskSegments(
+          label: "List", selection: shown,
+          choices: GithubList.Tab.allCases.map { (GithubShown.list($0), $0.title) }
+            + (deploys ? [(.deploy, "Deploy")] : []),
+          tabs: true, count: { list.count($0, queries) })
       }
 
-      VStack(alignment: .leading, spacing: Space.sm) {
-        ViewThatFits(in: .horizontal) {
-          segments
-          DeskSegments(label: "List", selection: $shown, choices: choices, tabs: true)
-          ScrollView(.horizontal) { segments }.scrollIndicators(.hidden)
+      PageGap()
+
+      if shown.wrappedValue != .deploy {
+        if list.tab != .review { PageTool { list.filterMenu(queries) } }
+
+        PageTool {
+          PageSearch(
+            prompt: list.tab == .actions ? "Filter runs" : "Filter pull requests", text: Bindable(list).filter)
         }
 
-        filters.padding(.leading, -Space.md)
+        PageTool { RefreshButton { await list.refresh(queries) }.buttonStyle(ToolbarButtonStyle(iconOnly: true)) }
       }
     }
-    .frame(maxWidth: .infinity, alignment: .leading)
   }
-
-  private var segments: some View {
-    DeskSegments(label: "List", selection: $shown, choices: choices, tabs: true, count: count)
-  }
-
-  @ViewBuilder
-  private var filters: some View {
-    if !deploying, list.tab != .review { list.filterMenu(app.queries) }
-  }
-
-  private var prompt: String { list.tab == .actions ? "Filter runs" : "Filter pull requests" }
 }
 
 private struct PullGroups: View {
@@ -289,7 +249,7 @@ private struct PullGroups: View {
         .rotationEffect(.degrees(expanded ? 90 : 0))
         .frame(width: 14)
       Image(systemName: "square.3.layers.3d").font(.system(size: 14)).foregroundStyle(Palette.muted).frame(width: 15)
-      Text("Stack \(stack.number.issueReference)").font(.desk(.title)).foregroundStyle(Palette.muted)
+      Text("Stack \(stack.number.issueReference)").font(.desk(.heading)).foregroundStyle(Palette.muted)
       CountBubble(note: stack.pulls.count == stack.size ? "\(stack.size)" : "\(stack.pulls.count) of \(stack.size)")
         .help(stackNote(stack))
       Spacer(minLength: 0)
@@ -378,11 +338,6 @@ struct GithubGhost: View {
     let deploying = deploys && remembered == "deploy"
 
     List {
-      Section {
-        GithubTop(list: list, shown: .constant(deploying ? .deploy : .list(list.tab)), deploys: deploys)
-          .allowsHitTesting(false)
-      }
-
       if deploying {
         Section { DeployGhost().cardPageRow() }
       } else {
@@ -390,6 +345,7 @@ struct GithubGhost: View {
       }
     }
     .githubColumn(width: desktopLayout.page, narrow: $narrow)
+    .githubTools(list, shown: .constant(deploying ? .deploy : .list(list.tab)), deploys: deploys, app.queries)
   }
 }
 
@@ -440,7 +396,7 @@ private struct RepositoryHeading: View {
     HStack(spacing: Space.xs) {
       Image(systemName: mono ? "book.closed" : "arrow.triangle.merge").font(.system(size: 13))
         .foregroundStyle(Palette.muted)
-      Text(name).font(mono ? .mono(.row) : .desk(.row, weight: .semibold))
+      Text(name).font(mono ? .mono(.body) : .desk(.body, weight: .semibold))
         .foregroundStyle(Palette.text)
         .accessibilityAddTraits(.isHeader)
       CountBubble(note: note)
@@ -468,6 +424,7 @@ extension View {
         narrow.wrappedValue = $0
       }
       .pageListColumn(width: width, side: Space.lg)
+      .contentMargins(.top, Space.xs, for: .scrollContent)
       .contentMargins(.bottom, DesktopPage.bottom, for: .scrollContent)
   }
 
@@ -536,16 +493,16 @@ private struct PullLine: View {
       BranchMark(pull: pull)
 
       VStack(alignment: .leading, spacing: 5) {
-        Text(pull.title).font(.desk(.title, weight: .medium)).foregroundStyle(Palette.text)
+        Text(pull.title).font(.desk(.heading, weight: .medium)).foregroundStyle(Palette.text)
           .lineLimit(narrow ? 2 : 1)
 
         WrappingRow(spacing: Space.sm, lineSpacing: Space.xxs) {
           Text(pull.number.issueReference)
           Text(pull.author)
-          Text(pull.branch).font(.mono(.caption))
+          Text(pull.branch).font(.mono(.note))
           Text("updated \(pull.updated.ago)")
         }
-        .font(.desk(.caption))
+        .font(.desk(.note))
         .foregroundStyle(Palette.dim)
         .lineLimit(1)
 
@@ -592,16 +549,16 @@ private struct RunLine: View {
       CheckGlyph(state: run.state, size: 18)
 
       VStack(alignment: .leading, spacing: 5) {
-        Text(run.heading).font(.desk(.title, weight: .medium)).foregroundStyle(Palette.text).lineLimit(1)
+        Text(run.heading).font(.desk(.heading, weight: .medium)).foregroundStyle(Palette.text).lineLimit(1)
           .frame(minHeight: 24)
 
         HStack(spacing: Space.sm) {
           Text(run.workflow)
-          Text(run.branch).font(.mono(.caption)).truncationMode(.tail).layoutPriority(-1)
+          Text(run.branch).font(.mono(.note)).truncationMode(.tail).layoutPriority(-1)
           Text(run.trigger)
           Text(run.created.ago)
         }
-        .font(.desk(.caption))
+        .font(.desk(.note))
         .foregroundStyle(Palette.dim)
         .lineLimit(1)
         .frame(minHeight: 18)

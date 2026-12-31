@@ -19,7 +19,7 @@ struct MacModelField: View {
         SheetField(label: "Model") {
           picker(option)
           if let refusal = VmModels.refusal(model?.reference, listed: option, inVm: inVm) {
-            Text(refusal).font(.desk(.caption)).foregroundStyle(Palette.red)
+            Text(refusal).font(.desk(.note)).foregroundStyle(Palette.red)
           } else if let text = model == nil ? fallback : chosen {
             note(text)
           }
@@ -43,7 +43,7 @@ struct MacModelField: View {
   }
 
   private func note(_ text: String) -> some View {
-    Text(text).font(.desk(.caption)).foregroundStyle(Palette.muted)
+    Text(text).font(.desk(.note)).foregroundStyle(Palette.muted)
   }
 
   private func picker(_ option: ModelOption?) -> some View {
@@ -84,7 +84,7 @@ struct MacModelField: View {
     return HStack(alignment: .center, spacing: Space.md) {
       VStack(alignment: .leading, spacing: 2) {
         Text("Fast mode")
-          .font(.desk(.row, weight: .medium))
+          .font(.desk(.body, weight: .medium))
           .foregroundStyle(without == nil ? Palette.text : Palette.muted)
         note(
           without.map { "\($0) has no fast mode." }

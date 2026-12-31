@@ -8,7 +8,7 @@ struct MacCronToggle: View {
   var body: some View {
     HStack(spacing: Space.md) {
       Text(label)
-        .font(.desk(.row, weight: .medium))
+        .font(.desk(.body, weight: .medium))
         .foregroundStyle(Palette.text)
 
       Spacer(minLength: Space.sm)
@@ -36,7 +36,7 @@ struct MacCronSchedulePanel: View {
           VStack(alignment: .leading, spacing: Space.xxs) {
             heading("Schedule")
             Text("Change this schedule in Visor on the desktop.")
-              .font(.desk(.caption))
+              .font(.desk(.note))
               .foregroundStyle(Palette.muted)
           }
         }
@@ -87,7 +87,7 @@ struct MacCronSchedulePanel: View {
 
       if let note = draft.vmNote(runsInVm: inVm, tools: tools.value) {
         Text(note)
-          .font(.desk(.caption))
+          .font(.desk(.note))
           .foregroundStyle(Palette.muted)
           .fixedSize(horizontal: false, vertical: true)
       }
@@ -120,7 +120,7 @@ struct MacCronSchedulePanel: View {
             Text("Day \(draft.day)").frame(minWidth: 52)
           }
           Text("Day \(CronDraft.monthDayRange.upperBound) runs on the last day of shorter months.")
-            .font(.desk(.caption))
+            .font(.desk(.note))
             .foregroundStyle(Palette.muted)
         }
         timesField
@@ -137,7 +137,7 @@ struct MacCronSchedulePanel: View {
 
       if draft.kind != .interval {
         Text("Times are in \(draft.timeZone.replacing("_", with: " ")).")
-          .font(.desk(.caption))
+          .font(.desk(.note))
           .foregroundStyle(Palette.muted)
       }
     }
@@ -176,7 +176,7 @@ struct MacCronSchedulePanel: View {
 
             draft.times.append(next)
           }
-          .font(.desk(.body, weight: .medium))
+          .font(.desk(.note, weight: .medium))
           .padding(.horizontal, Space.sm)
           .frame(height: 28)
           .buttonStyle(QuietButtonStyle())
@@ -196,7 +196,7 @@ struct MacCronSchedulePanel: View {
 
       if draft.reuseChat == .unresolved {
         Text("A new chat starts once the last one is archived.")
-          .font(.desk(.caption))
+          .font(.desk(.note))
           .foregroundStyle(Palette.muted)
       }
     }
@@ -216,16 +216,16 @@ struct MacCronSchedulePanel: View {
   @ViewBuilder private var upcomingSection: some View {
     if !draft.enabled {
       Text("Off. It won't run until you turn it on.")
-        .font(.desk(.caption))
+        .font(.desk(.note))
         .foregroundStyle(Palette.muted)
     } else if let problem = upcoming.problem {
       Text(problem)
-        .font(.desk(.caption))
+        .font(.desk(.note))
         .foregroundStyle(Palette.muted)
     } else if let dates = upcoming.value {
       if dates.isEmpty {
         Text("Pick a time in the future.")
-          .font(.desk(.caption))
+          .font(.desk(.note))
           .foregroundStyle(Palette.muted)
       } else {
         VStack(alignment: .leading, spacing: 4) {
@@ -234,7 +234,7 @@ struct MacCronSchedulePanel: View {
           VStack(alignment: .leading, spacing: 2) {
             ForEach(dates, id: \.self) { date in
               Text("• \(date.formatted(upcomingFormat))")
-                .font(.desk(.caption).monospacedDigit())
+                .font(.desk(.note).monospacedDigit())
                 .foregroundStyle(Palette.muted)
             }
           }
@@ -245,7 +245,7 @@ struct MacCronSchedulePanel: View {
 
   private func heading(_ text: String) -> some View {
     Text(text)
-      .font(.desk(.body, weight: .medium))
+      .font(.desk(.note, weight: .medium))
       .foregroundStyle(Palette.text)
   }
 

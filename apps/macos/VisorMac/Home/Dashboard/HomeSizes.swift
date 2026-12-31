@@ -9,7 +9,7 @@ struct HomeSizes {
   static let bottom = Space.xl
   static let gap: CGFloat = 28
   static let restingComposer: CGFloat = 161
-  static let summary = Font.desk(.reading)
+  static let summary = Font.desk(.body)
 
   private static let words: CGFloat = 83
   private static let line: CGFloat = 33

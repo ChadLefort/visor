@@ -40,12 +40,12 @@ struct UsageSheet: View {
       if let provider = usage?.providerId { ProviderMark(provider: provider, size: 18) }
 
       Text(usage?.account?.label ?? usage?.providerId.map(ProviderName.of) ?? "Account limits")
-        .font(.desk(.title, weight: .semibold))
+        .font(.desk(.heading, weight: .semibold))
         .foregroundStyle(Palette.text)
         .accessibilityAddTraits(.isHeader)
 
       if let name = usage?.account?.accountName {
-        Text(name).font(.desk(.body)).foregroundStyle(Palette.muted).lineLimit(1).truncationMode(.middle)
+        Text(name).font(.desk(.note)).foregroundStyle(Palette.muted).lineLimit(1).truncationMode(.middle)
       }
     }
     .padding(.horizontal, Space.md)

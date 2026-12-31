@@ -145,7 +145,7 @@ private struct JiraSaveBar: View {
     VStack(alignment: .leading, spacing: Space.xs) {
       HStack(spacing: 14) {
         Text(status)
-          .font(.desk(.row, weight: .medium))
+          .font(.desk(.body, weight: .medium))
           .foregroundStyle(Palette.muted)
           .lineLimit(1)
 
@@ -162,7 +162,7 @@ private struct JiraSaveBar: View {
 
       if let validationProblem, dirty {
         Text(validationProblem)
-          .font(.desk(.caption))
+          .font(.desk(.note))
           .foregroundStyle(Palette.red)
       }
     }

@@ -34,7 +34,7 @@ struct ProfilePhotoField: View {
         .buttonStyle(BoardButtonStyle())
 
         Text("Cropped to a square and shown beside your messages. You can also drop a picture here.")
-          .font(.desk(.row)).foregroundStyle(Palette.muted)
+          .font(.desk(.body)).foregroundStyle(Palette.muted)
       }
     }
     .disabled(busy)

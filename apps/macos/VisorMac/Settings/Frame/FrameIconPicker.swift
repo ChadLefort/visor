@@ -11,7 +11,7 @@ struct FrameIconPicker: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
       if let label {
-        Text(label).font(.desk(.caption)).foregroundStyle(Palette.dim)
+        Text(label).font(.desk(.note)).foregroundStyle(Palette.dim)
       }
 
       HStack(spacing: Space.xs) {
@@ -53,7 +53,7 @@ struct FrameIconPicker: View {
 
       if let hint {
         Text(hint)
-          .font(.desk(.caption))
+          .font(.desk(.note))
           .foregroundStyle(Palette.dim)
           .fixedSize(horizontal: false, vertical: true)
       }

@@ -61,7 +61,7 @@ struct GitChangesList: View {
 
         if !status.agents.isEmpty {
           Label("Visor is working here. A commit can include its unfinished edits.", systemImage: "sparkles")
-            .font(.desk(.caption))
+            .font(.desk(.note))
             .foregroundStyle(Palette.muted)
             .padding(.horizontal, Space.xs)
             .padding(.vertical, Space.xs)
@@ -104,7 +104,7 @@ struct GitChangesList: View {
         Task { await git.flip(changes.map(\.path), staged: isStaged, client) }
       }
       .buttonStyle(.borderless)
-      .font(.desk(.caption))
+      .font(.desk(.note))
       .foregroundStyle(Palette.accent)
       .disabled(git.working)
     }

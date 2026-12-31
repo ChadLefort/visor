@@ -6,7 +6,7 @@ struct EditorGhost: View {
     VStack(spacing: 0) {
       HStack(spacing: Space.xs) {
         Image(systemName: "doc.text").font(.system(size: 12))
-        Text("README.md").font(.desk(.caption, weight: .medium))
+        Text("README.md").font(.desk(.note, weight: .medium))
       }
       .padding(.horizontal, Space.sm)
       .frame(height: 28)
@@ -64,7 +64,7 @@ private struct CodeLinesGhost: View {
           .ghost(index + 1)
         }
       }
-      .font(.mono(.row))
+      .font(.mono(.body))
       .padding(.vertical, Space.xs)
     }
     .clipped()

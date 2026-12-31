@@ -69,7 +69,7 @@ struct JiraColumn: View {
           }
 
           if column.issues.isEmpty, !targeted {
-            Text("Nothing here").font(.desk(.caption)).foregroundStyle(Palette.dim).padding(.vertical, Space.xl)
+            Text("Nothing here").font(.desk(.note)).foregroundStyle(Palette.dim).padding(.vertical, Space.xl)
           }
         }
         .padding(.horizontal, Self.inset)
@@ -110,7 +110,7 @@ struct JiraColumn: View {
   fileprivate static let radius: CGFloat = 16
   private static let inset = Space.xs
   static let header = JiraColumnHeader.Look(
-    title: .desk(.row, weight: .semibold), dot: 7, countPill: true,
+    title: .desk(.body, weight: .semibold), dot: 7, countPill: true,
     padding: EdgeInsets(top: Space.md, leading: Space.md + 2, bottom: Space.sm, trailing: Space.md))
 }
 
@@ -205,9 +205,9 @@ private struct JiraBoardCard: View {
 extension JiraCard.Look {
   static var desk: JiraCard.Look {
     JiraCard.Look(
-      spacing: Space.xs, key: .mono(.caption), chip: .mono(.caption, weight: .medium),
-      summary: .desk(.title, weight: .medium), summaryLineSpacing: 3.3, summaryTracking: -0.2, keyHeight: 19,
-      detail: .desk(.caption), avatar: 22,
+      spacing: Space.xs, key: .mono(.note), chip: .mono(.note, weight: .medium),
+      summary: .desk(.heading, weight: .medium), summaryLineSpacing: 3.3, summaryTracking: -0.2, keyHeight: 19,
+      detail: .desk(.note), avatar: 22,
       unassigned: 15, unassignedSymbol: "person",
       // oxlint-disable-next-line visor/comments -- half a point per mascot cell is whole pixels on Retina
       mark: MascotLayer.canvas(showing: 25), markBox: 22,

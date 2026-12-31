@@ -38,7 +38,7 @@ struct JiraBoardChooser: View {
             "Couldn't read \(boards.failed.joined(separator: ", ")) again.",
             systemImage: "exclamationmark.triangle.fill"
           )
-          .font(.desk(.body)).foregroundStyle(Palette.red).padding(Space.sm)
+          .font(.desk(.note)).foregroundStyle(Palette.red).padding(Space.sm)
         }
 
         if let problem = status { PopoverNote(problem) }

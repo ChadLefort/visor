@@ -235,8 +235,6 @@ private struct BrowserTabStrip: View {
     }
   }
 
-  private var height: CGFloat { inPane ? 24 : 26 }
-
   private var track: some View {
     HStack(spacing: 2) {
       ViewThatFits(in: .horizontal) {
@@ -244,15 +242,15 @@ private struct BrowserTabStrip: View {
         ScrollView(.horizontal) { tabs }.scrollIndicators(.hidden).scrollEdgeFades(.horizontal)
       }
 
-      TabAddButton(height: height, tip: "New tab", keys: "⌥⌘T") { session.newTab() }
+      TabAddButton(tip: "New tab", keys: "⌥⌘T") { session.newTab() }
     }
-    .tabTrack(inset: inPane ? 2 : 3)
+    .tabTrack()
   }
 
   private var tabs: some View {
     HStack(spacing: 2) {
       ForEach(session.tabs) { tab in
-        BrowserTabButton(tab: tab, chosen: tab.id == session.shown?.id, height: height) {
+        BrowserTabButton(tab: tab, chosen: tab.id == session.shown?.id) {
           session.select(tab.id)
         } close: {
           DeskMotion.panel { session.close(tab.id, client: client) }
@@ -265,7 +263,6 @@ private struct BrowserTabStrip: View {
 private struct BrowserTabButton: View {
   let tab: BrowserTab
   let chosen: Bool
-  let height: CGFloat
   let select: () -> Void
   let close: () -> Void
   @State private var hovering = false
@@ -277,7 +274,7 @@ private struct BrowserTabButton: View {
           BrowserFavicon(image: tab.favicon).opacity(chosen ? 1 : 0.75)
 
           Text(tab.label)
-            .font(.desk(.caption, weight: .medium))
+            .font(.desk(.note, weight: .medium))
             .foregroundStyle(chosen || hovering ? Palette.text : Palette.muted)
             .lineLimit(1)
             .truncationMode(.tail)
@@ -295,7 +292,7 @@ private struct BrowserTabButton: View {
     }
     .padding(.leading, Space.sm)
     .padding(.trailing, Space.xxs)
-    .frame(height: height)
+    .frame(height: TabTrack.tab)
     .tabFill(shown: chosen, hovered: hovering)
     .animation(DeskMotion.hover, value: chosen)
     .animation(DeskMotion.hover, value: hovering)

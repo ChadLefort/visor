@@ -9,8 +9,8 @@ struct DiffGhost: View {
       ForEach(Array(CodeSkeleton.shared.diffFiles.enumerated()), id: \.offset) { file, lines in
         HStack(spacing: 10) {
           Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold))
-          Text("src/\(GhostSamples.line(file + 5).prefix(18)).ts").font(.mono(.body))
-          Text("+12 −4").font(.mono(.caption))
+          Text("src/\(GhostSamples.line(file + 5).prefix(18)).ts").font(.mono(.note))
+          Text("+12 −4").font(.mono(.note))
         }
         .lineLimit(1)
         .ghost(file * 2, label: file == 0 ? label : nil)

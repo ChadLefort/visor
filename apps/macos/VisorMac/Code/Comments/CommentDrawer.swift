@@ -43,8 +43,8 @@ private struct CommentList: View {
     } label: {
       VStack(alignment: .leading, spacing: Space.xxs) {
         Text(thread.label).font(.mono(.tag)).foregroundStyle(Palette.dim)
-        Text(thread.text).font(.desk(.body)).foregroundStyle(Palette.text).lineLimit(2)
-        Text(thread.summary).font(.desk(.caption))
+        Text(thread.text).font(.desk(.note)).foregroundStyle(Palette.text).lineLimit(2)
+        Text(thread.summary).font(.desk(.note))
           .foregroundStyle(thread.isResolved ? Palette.green : Palette.dim)
       }
     }

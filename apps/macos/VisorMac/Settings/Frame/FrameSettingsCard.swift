@@ -12,7 +12,7 @@ struct FrameSettingsCard<Content: View, Trailing: View>: View {
       HStack(spacing: 10) {
         Image(systemName: symbol).font(.system(size: 17)).foregroundStyle(Palette.muted)
         Text(title)
-          .font(.desk(.cardTitle, weight: .semibold))
+          .font(.desk(.heading, weight: .semibold))
           .foregroundStyle(Palette.text)
           .accessibilityAddTraits(.isHeader)
         Spacer(minLength: 0)

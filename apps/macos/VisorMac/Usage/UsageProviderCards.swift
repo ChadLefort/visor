@@ -14,11 +14,11 @@ struct UsageProviderCards: View {
 
     VStack(alignment: .leading, spacing: Space.sm) {
       HStack(alignment: .firstTextBaseline) {
-        Text("Providers").font(.desk(.title, weight: .semibold)).foregroundStyle(Palette.text)
+        Text("Providers").font(.desk(.heading, weight: .semibold)).foregroundStyle(Palette.text)
           .accessibilityAddTraits(.isHeader)
         Spacer(minLength: Space.md)
         if !cards.isEmpty {
-          Text("Click one for its spend, tokens and models").font(.desk(.body)).foregroundStyle(Palette.dim)
+          Text("Click one for its spend, tokens and models").font(.desk(.note)).foregroundStyle(Palette.dim)
         }
       }
       .padding(.top, Space.sm)
@@ -86,27 +86,27 @@ private struct UsageCardBone: View {
         HStack(spacing: Space.sm) {
           RoundedRectangle(cornerRadius: 8).fill(Palette.text.opacity(0.06)).frame(width: 28, height: 28)
           VStack(alignment: .leading, spacing: 1) {
-            Text(ProviderName.of(shape.provider)).font(.desk(.title, weight: .semibold))
-            if shape.named { Text("someone@example.com").font(.desk(.row)) }
+            Text(ProviderName.of(shape.provider)).font(.desk(.heading, weight: .semibold))
+            if shape.named { Text("someone@example.com").font(.desk(.body)) }
           }
           Spacer(minLength: Space.sm)
-          Text("Details").font(.desk(.row, weight: .medium))
+          Text("Details").font(.desk(.body, weight: .medium))
         }
 
         VStack(alignment: .leading, spacing: 14) {
           ForEach(0..<shape.windows, id: \.self) { window in
             VStack(alignment: .leading, spacing: 5) {
               HStack(spacing: 10) {
-                Text(window == 0 ? "5-hour" : "Weekly").font(.desk(.row)).frame(width: 144, alignment: .leading)
+                Text(window == 0 ? "5-hour" : "Weekly").font(.desk(.body)).frame(width: 144, alignment: .leading)
                 SegmentedBar(fraction: 0, tint: Palette.border)
-                Text("00%").font(.mono(.row, weight: .medium)).frame(width: 56, alignment: .trailing)
+                Text("00%").font(.mono(.body, weight: .medium)).frame(width: 56, alignment: .trailing)
               }
               .frame(minHeight: 21)
-              Text("Resets Mon 3:25 PM").font(.desk(.body)).frame(minHeight: 20)
+              Text("Resets Mon 3:25 PM").font(.desk(.note)).frame(minHeight: 20)
             }
           }
 
-          if shape.banked { Text("↻ 2 banked resets").font(.mono(.body)) }
+          if shape.banked { Text("↻ 2 banked resets").font(.mono(.note)) }
         }
       }
       .padding(.horizontal, Space.lg)
@@ -128,7 +128,7 @@ struct UsageFootBones: View {
     HStack(spacing: Space.lg) {
       VStack(alignment: .leading, spacing: Space.xxs) {
         Text("$000.00").font(.mono(18, weight: .bold))
-        Text("00M tokens · 30 days").font(.desk(.caption))
+        Text("00M tokens · 30 days").font(.desk(.note))
       }
       RoundedRectangle(cornerRadius: 6).fill(Palette.text.opacity(0.06)).frame(height: 40)
     }

@@ -32,7 +32,7 @@ struct StagePill: View {
 
   private enum Look {
     #if os(macOS)
-      static let font = Font.mono(.caption, weight: .medium)
+      static let font = Font.mono(.note, weight: .medium)
       static let checksApproved = true
       static let dot: CGFloat = 7
       static let side: CGFloat = 8

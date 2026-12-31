@@ -5,16 +5,7 @@ struct JiraGhost: View {
   @State private var drag = BoardDrag()
 
   var body: some View {
-    VStack(alignment: .leading, spacing: DesktopPage.gap) {
-      PlaceHeader(mark: BrandMark.jira.image, tint: Palette.blue, title: "Jira") {
-      } actions: {
-      }
-      .padding(.horizontal, Space.lg)
-      .padding(.top, DesktopPage.top)
-
-      JiraBoardGhost(board: nil, drag: drag).padding(.top, ControlHeight.regular + DesktopPage.gap)
-    }
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    JiraBoardGhost(board: nil, drag: drag)
   }
 }
 
@@ -51,6 +42,6 @@ struct JiraBoardGhost: View {
 
 extension View {
   func jiraLanesRoom() -> some View {
-    padding(.horizontal, Space.lg).padding(.bottom, Space.xl)
+    padding(.horizontal, Space.lg).padding(.top, Space.md).padding(.bottom, Space.xl)
   }
 }

@@ -8,7 +8,6 @@ nonisolated enum PaneBarFit: Equatable, Sendable {
 }
 
 extension EnvironmentValues {
-  @Entry var barControlHeight = ControlHeight.regular
 }
 
 struct PageOwnsBar: PaneValue {
@@ -44,12 +43,11 @@ struct PaneBar<Heading: View, Content: View>: View {
 
           PaneCloseButton(pane: model.id).padding(.trailing, -7)
         }
-        .frame(height: ControlHeight.small)
+        .frame(height: ControlHeight.regular)
       }
 
-      HStack(spacing: Space.xs) { content(fit) }.frame(height: ControlHeight.small)
+      HStack(spacing: Space.xs) { content(fit) }.frame(height: ControlHeight.regular)
     }
-    .environment(\.barControlHeight, ControlHeight.small)
     .padding(.horizontal, Space.sm)
     .frame(height: docked ? PaneBarLook.height : 52)
     .paneHandle(model, enabled: docked)
@@ -69,7 +67,7 @@ private struct PaneBarTitle: View {
 
   var body: some View {
     Text(title)
-      .font(.desk(.title, weight: .semibold))
+      .font(.desk(.heading, weight: .semibold))
       .foregroundStyle(Palette.text)
       .lineLimit(1)
       .accessibilityAddTraits(.isHeader)

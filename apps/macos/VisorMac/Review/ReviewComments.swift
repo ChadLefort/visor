@@ -83,7 +83,7 @@ struct ReviewFileLines: View {
           case .thread, .pending: EmptyView()
           }
         }
-        .font(.desk(.body))
+        .font(.desk(.note))
         .padding(.trailing, Space.xl)
         .padding(.top, 10)
         .padding(.bottom, 14)
@@ -129,7 +129,7 @@ private struct SendTargetPicker: View {
 
   var body: some View {
     HStack(spacing: Space.xs) {
-      Text("Send to").font(.desk(.body)).foregroundStyle(Palette.muted)
+      Text("Send to").font(.desk(.note)).foregroundStyle(Palette.muted)
 
       Button {
         choosing.toggle()
@@ -197,8 +197,8 @@ private struct ReviewCommentCard: View {
           AccountAvatar(owner: app.owner, size: 20)
         }
 
-        Text(fromAgent ? "Visor" : "You").font(.desk(.row, weight: .semibold)).foregroundStyle(Palette.text)
-        Text(at.flatMap(ISO8601.date)?.ago ?? "").font(.desk(.body)).foregroundStyle(Palette.dim)
+        Text(fromAgent ? "Visor" : "You").font(.desk(.body, weight: .semibold)).foregroundStyle(Palette.text)
+        Text(at.flatMap(ISO8601.date)?.ago ?? "").font(.desk(.note)).foregroundStyle(Palette.dim)
       }
 
       MarkdownText(text: text)
@@ -213,17 +213,17 @@ private struct ReviewCommentCard: View {
       if thread.replyable {
         ReplyField { await page.reply(to: thread, note: $0, app: app) }
       } else {
-        Text(status).font(.desk(.body)).foregroundStyle(thread.isResolved ? Palette.green : Palette.dim)
+        Text(status).font(.desk(.note)).foregroundStyle(thread.isResolved ? Palette.green : Palette.dim)
         Spacer(minLength: 0)
       }
 
       if thread.canResolve {
         Button("Resolve", systemImage: "checkmark") { Task { await page.change(thread, "resolve", app: app) } }
-          .buttonStyle(BoardButtonStyle(small: true))
+          .buttonStyle(BoardButtonStyle())
       }
 
       Button("Dismiss") { Task { await page.dismiss(thread, app: app) } }
-        .buttonStyle(BoardButtonStyle(small: true))
+        .buttonStyle(BoardButtonStyle())
     }
     .padding(.horizontal, PageCard.side)
     .padding(.top, 10)

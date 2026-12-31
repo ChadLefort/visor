@@ -50,7 +50,7 @@ private struct SettingsCards<Content: View>: View {
         .scrollEdgeFades()
       }
     }
-    .font(.desk(.row))
+    .font(.desk(.body))
   }
 
   private var cards: some View {
@@ -81,7 +81,7 @@ private struct SectionCard: View {
     VStack(alignment: .leading, spacing: 0) {
       if titled {
         VStack(alignment: .leading, spacing: Space.xxs) {
-          section.header.font(.desk(.cardTitle, weight: .semibold)).foregroundStyle(Palette.text)
+          section.header.font(.desk(.heading, weight: .semibold)).foregroundStyle(Palette.text)
           note
         }
         .padding(.horizontal, SettingsCard.sides)
@@ -109,7 +109,7 @@ private struct SectionCard: View {
   }
 
   private var note: some View {
-    section.footer.font(.desk(.body)).foregroundStyle(Palette.dim).fixedSize(horizontal: false, vertical: true)
+    section.footer.font(.desk(.note)).foregroundStyle(Palette.dim).fixedSize(horizontal: false, vertical: true)
   }
 }
 
@@ -122,7 +122,7 @@ private struct SettingsRowTitle<Label: View>: View {
         if let title = lines.first { title.foregroundStyle(Palette.text) }
 
         ForEach(lines.dropFirst()) { note in
-          note.font(.desk(.caption)).foregroundStyle(Palette.dim)
+          note.font(.desk(.note)).foregroundStyle(Palette.dim)
         }
       }
     }

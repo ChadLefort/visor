@@ -15,7 +15,7 @@ struct NeedsYouSection<Row: View>: View {
       GroupHeader(
         title: "Needs you", count: items.count, closed: !open, fold: { folds.toggle(Folds.needs) },
         link: open && more
-          ? (showAll ? "Show fewer" : "All \(items.count)", { DeskMotion.panel { showAll.toggle() } }) : nil
+          ? (showAll ? "Show fewer" : "Show all", { DeskMotion.panel { showAll.toggle() } }) : nil
       ) {
         Image(systemName: Place.needs.symbol).font(.system(size: 15))
       }
@@ -46,9 +46,9 @@ struct NeedsYouRowLabel: View {
         Spacer(minLength: Space.md)
 
         if let action = row.shownPrimary {
-          Button(action.label) { app.act(action, on: row) }.buttonStyle(BoardButtonStyle(small: true)).fixedSize()
+          Button(action.label) { app.act(action, on: row) }.buttonStyle(BoardButtonStyle()).fixedSize()
         } else {
-          Button("Reply") { app.openNeed(row) }.buttonStyle(BoardButtonStyle(small: true)).fixedSize()
+          Button("Reply") { app.openNeed(row) }.buttonStyle(BoardButtonStyle()).fixedSize()
         }
       }
       .help(row.title)

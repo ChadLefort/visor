@@ -59,7 +59,7 @@ struct UnderlineTabs<Value: Hashable>: View {
             if let count = choice.count { CountBubble(note: "\(count)") }
           }
           .fixedSize()
-          .font(.desk(.row, weight: .medium))
+          .font(.desk(.body, weight: .medium))
           .foregroundStyle(chosen ? Palette.text : Palette.muted)
           .padding(.horizontal, padding)
           .frame(height: 48)

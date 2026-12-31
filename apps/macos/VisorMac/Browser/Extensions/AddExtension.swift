@@ -42,7 +42,6 @@ struct AddExtensionButton: View {
   let tab: BrowserTab
   let wide: Bool
   let request: ExtensionRequest
-  @Environment(\.barControlHeight) private var height
 
   static func offers(on tab: BrowserTab) -> String? {
     tab.address.flatMap(StoreExtension.id(at:)).flatMap { id in
@@ -58,10 +57,10 @@ struct AddExtensionButton: View {
         HStack(spacing: Space.xs) {
           if request.running { LoadingRing(size: .mini) } else { Image(systemName: "puzzlepiece.extension") }
 
-          if wide { Text("Add to Visor").font(.desk(.body, weight: .medium)) }
+          if wide { Text("Add to Visor").font(.desk(.note, weight: .medium)) }
         }
         .padding(.horizontal, Space.sm)
-        .frame(height: height - BarButtonStyle.inset * 2)
+        .frame(height: ControlHeight.regular - BarButtonStyle.inset * 2)
         .contentShape(.capsule)
       }
       .fixedSize()

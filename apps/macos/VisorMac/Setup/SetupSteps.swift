@@ -160,14 +160,14 @@ private struct SetupSkills: View {
     VStack(alignment: .leading, spacing: Space.md) {
       if let checks = draft.skills.value {
         Text(checks.skills.isEmpty ? "This copy of Visor has none to add." : installed(checks.skills))
-          .font(.desk(.row, weight: .semibold)).foregroundStyle(Palette.text)
+          .font(.desk(.body, weight: .semibold)).foregroundStyle(Palette.text)
       }
 
       SetupCard(draft.skills.value?.skills ?? []) { skill in
         Toggle(isOn: chosen(skill)) {
           VStack(alignment: .leading, spacing: 3) {
-            Text(skill.name).font(.mono(.row, weight: .semibold)).foregroundStyle(Palette.text)
-            Text(skill.error ?? Capabilities.summary(skill.description)).font(.desk(.caption))
+            Text(skill.name).font(.mono(.body, weight: .semibold)).foregroundStyle(Palette.text)
+            Text(skill.error ?? Capabilities.summary(skill.description)).font(.desk(.note))
               .foregroundStyle(skill.error == nil ? Palette.muted : Palette.red).lineLimit(2)
           }
         }
@@ -178,7 +178,7 @@ private struct SetupSkills: View {
 
       if let folder = draft.skills.value?.folder {
         Text(SetupWords.shared.skills(goInto: TildePath.short(folder)))
-          .font(.desk(.caption)).foregroundStyle(Palette.dim)
+          .font(.desk(.note)).foregroundStyle(Palette.dim)
       }
     }
     .task { await draft.skills.load(app.client) { try await $0.setupSkills() } }

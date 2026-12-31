@@ -19,12 +19,12 @@ struct MemoryEntriesView: View {
         VStack(alignment: .leading, spacing: Space.md) {
           HStack(spacing: Space.md) {
             VStack(alignment: .leading, spacing: 3) {
-              Text("On").font(.desk(.row)).foregroundStyle(Palette.text)
+              Text("On").font(.desk(.body)).foregroundStyle(Palette.text)
               Text(
                 MemoryWords.shared.readers(memory)
                   + (overview.value?.enabled == false ? " Memory is off, so nothing reads or saves this." : "")
               )
-              .font(.desk(.caption)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+              .font(.desk(.note)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: Space.md)
             Toggle(
@@ -67,8 +67,8 @@ struct MemoryEntriesView: View {
 
     HStack(spacing: Space.sm) {
       Image(systemName: "brain").font(.system(size: 15)).foregroundStyle(Palette.muted).frame(width: 20)
-      Text("Entries").font(.desk(.reading, weight: .semibold)).foregroundStyle(Palette.text)
-      Text(memory.entries.count, format: .number).font(.desk(.caption)).foregroundStyle(Palette.dim)
+      Text("Entries").font(.desk(.body, weight: .semibold)).foregroundStyle(Palette.text)
+      Text(memory.entries.count, format: .number).font(.desk(.note)).foregroundStyle(Palette.dim)
 
       Spacer(minLength: Space.md)
 
@@ -194,7 +194,7 @@ private struct MemoryMeter: View {
       )
       .accessibilityLabel("\(memory.name) size")
 
-      Text(memory.size).font(.desk(.caption)).foregroundStyle(Palette.muted).monospacedDigit()
+      Text(memory.size).font(.desk(.note)).foregroundStyle(Palette.muted).monospacedDigit()
     }
   }
 }
@@ -209,18 +209,18 @@ private struct EntryRow: View {
       VStack(alignment: .leading, spacing: 6) {
         if entry.flagged {
           Label("Flagged", systemImage: "exclamationmark.triangle.fill")
-            .font(.desk(.caption, weight: .semibold)).foregroundStyle(Palette.yellow)
+            .font(.desk(.note, weight: .semibold)).foregroundStyle(Palette.yellow)
         }
 
-        MarkdownText(text: entry.text).font(.desk(.row)).foregroundStyle(Palette.text)
+        MarkdownText(text: entry.text).font(.desk(.body)).foregroundStyle(Palette.text)
 
-        status?.font(.desk(.caption)).foregroundStyle(entry.flagged ? Palette.yellow : Palette.dim)
+        status?.font(.desk(.note)).foregroundStyle(entry.flagged ? Palette.yellow : Palette.dim)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
 
       HStack(spacing: Space.xs) {
-        if entry.flagged { Button("Keep", action: keep).buttonStyle(BoardButtonStyle(prominent: true, small: true)) }
-        Button("Edit", action: edit).buttonStyle(BoardButtonStyle(small: true))
+        if entry.flagged { Button("Keep", action: keep).buttonStyle(BoardButtonStyle(prominent: true)) }
+        Button("Edit", action: edit).buttonStyle(BoardButtonStyle())
       }
       .fixedSize()
     }

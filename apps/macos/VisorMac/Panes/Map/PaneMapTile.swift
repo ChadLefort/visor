@@ -28,11 +28,11 @@ struct PaneMapTile: View {
           PaneIcon(image: face.icon, size: 15).foregroundStyle(focused ? Palette.accent : Palette.muted)
 
           Text(face.crumb.map { "\(face.title) › \($0)" } ?? face.title)
-            .font(.desk(.row, weight: .semibold))
+            .font(.desk(.body, weight: .semibold))
             .foregroundStyle(Palette.text)
         }
 
-        if let detail, !floating { Text(detail).font(.desk(.caption)).foregroundStyle(Palette.dim) }
+        if let detail, !floating { Text(detail).font(.desk(.note)).foregroundStyle(Palette.dim) }
       }
       .lineLimit(1)
       .padding(.horizontal, 10)

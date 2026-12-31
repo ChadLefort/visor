@@ -61,10 +61,10 @@ struct PageTitleLabel: View {
     // oxlint-disable-next-line visor/comments -- NSToolbar gives an item its ideal width, so a long title would push the window's own buttons into the overflow menu
     WrappingRow(spacing: 0, widest: narrow ? 240 : 480) {
       VStack(alignment: .leading, spacing: 1) {
-        Text(title).font(.desk(.reading, weight: .semibold)).foregroundStyle(Palette.text)
+        Text(title).font(.desk(.body, weight: .semibold)).foregroundStyle(Palette.text)
 
         if let subtitle, !subtitle.isEmpty {
-          Text(subtitle).font(.desk(.caption)).foregroundStyle(Palette.dim)
+          Text(subtitle).font(.desk(.note)).foregroundStyle(Palette.dim)
         }
       }
     }

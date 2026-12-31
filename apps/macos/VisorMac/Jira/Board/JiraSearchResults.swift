@@ -2,12 +2,11 @@ import AppKit
 import SwiftUI
 import VisorKit
 
-struct JiraSearchResults<Top: View>: View {
+struct JiraSearchResults: View {
   @Environment(AppModel.self) private var app
   let page: JiraBoardPage
   @Binding var cursor: String?
   let open: (String) -> Void
-  @ViewBuilder let top: Top
   @State private var statuses: Set<String> = []
 
   var body: some View {
@@ -16,9 +15,7 @@ struct JiraSearchResults<Top: View>: View {
 
     List(selection: $cursor) {
       Section {
-        VStack(alignment: .leading, spacing: DesktopPage.gap) {
-          top
-
+        Group {
           if results.isEmpty {
             note
           } else {
@@ -26,7 +23,7 @@ struct JiraSearchResults<Top: View>: View {
               .padding(.leading, -Space.md)
           }
         }
-        .placeHeaderRow()
+        .cardPageRow()
       }
 
       if !results.isEmpty {
@@ -120,10 +117,10 @@ private struct JiraSearchRow: View {
 
   var body: some View {
     HStack(spacing: Space.sm) {
-      Text(issue.key).font(.mono(.caption)).foregroundStyle(Palette.dim).frame(minWidth: 78, alignment: .leading)
+      Text(issue.key).font(.mono(.note)).foregroundStyle(Palette.dim).frame(minWidth: 78, alignment: .leading)
 
       VStack(alignment: .leading, spacing: 1) {
-        Text(issue.summary).font(.desk(.title, weight: .medium)).foregroundStyle(Palette.text)
+        Text(issue.summary).font(.desk(.heading, weight: .medium)).foregroundStyle(Palette.text)
           .frame(minHeight: 25)
 
         HStack(spacing: Space.sm) {
@@ -131,7 +128,7 @@ private struct JiraSearchRow: View {
           if !issue.priority.isEmpty { Text(issue.priority) }
           Text("updated \(issue.updatedDate.compactAgo)")
         }
-        .font(.desk(.caption))
+        .font(.desk(.note))
         .foregroundStyle(Palette.muted)
         .frame(minHeight: 19)
       }
@@ -150,7 +147,7 @@ private struct JiraSearchRow: View {
 
 extension View {
   fileprivate func emptyNote() -> some View {
-    font(.desk(.title))
+    font(.desk(.heading))
       .foregroundStyle(Palette.muted)
       .multilineTextAlignment(.center)
       .padding(.vertical, Space.xxl)

@@ -8,8 +8,6 @@ struct GitCommitBox: View {
   @FocusState private var focused: Bool
   @State private var pickingModel = false
 
-  private static let tool: CGFloat = 32
-
   private var model: ModelReference? { git.commitSettings.gitCommitModel }
 
   var body: some View {
@@ -17,12 +15,12 @@ struct GitCommitBox: View {
 
     VStack(alignment: .leading, spacing: Space.xs) {
       if let problem = git.commitMessageError ?? git.commitSettings.failure {
-        Text(problem).font(.desk(.caption)).foregroundStyle(Palette.red).fixedSize(horizontal: false, vertical: true)
+        Text(problem).font(.desk(.note)).foregroundStyle(Palette.red).fixedSize(horizontal: false, vertical: true)
       }
 
       TextField("Commit message", text: $git.commitDraft, axis: .vertical)
         .textFieldStyle(.plain)
-        .font(.desk(.row))
+        .font(.desk(.body))
         .lineLimit(2...8)
         .focused($focused)
         .disabled(git.generatingCommitMessage)
@@ -36,7 +34,7 @@ struct GitCommitBox: View {
         Spacer(minLength: 0)
 
         Button("Ask Visor", systemImage: "bubble.left") { Task { await git.askVisor(.commit, client) } }
-          .buttonStyle(ToolbarButtonStyle(iconOnly: true, diameter: Self.tool))
+          .buttonStyle(ToolbarButtonStyle(iconOnly: true))
           .disabled(git.status.value.map { $0.staged.isEmpty && $0.unstaged.isEmpty } ?? true)
           .hint("Ask Visor to commit")
 
@@ -73,7 +71,7 @@ struct GitCommitBox: View {
         Image(systemName: "sparkles")
       }
     }
-    .buttonStyle(ToolbarButtonStyle(iconOnly: true, diameter: Self.tool))
+    .buttonStyle(ToolbarButtonStyle(iconOnly: true))
     .disabled(git.working || (!git.generatingCommitMessage && (git.status.value?.staged.isEmpty ?? true)))
     .hint(git.generatingCommitMessage ? "Cancel commit message generation" : "Generate commit message")
   }
@@ -87,7 +85,7 @@ struct GitCommitBox: View {
             ?? "Commit messages are written by the default model")
 
       modelMenu(named: false)
-        .buttonStyle(ToolbarButtonStyle(iconOnly: true, diameter: Self.tool))
+        .buttonStyle(ToolbarButtonStyle(iconOnly: true))
         .hint("Commit message model")
     }
   }
@@ -123,12 +121,12 @@ struct GitCommitBox: View {
       modelMark(size: 13)
 
       if let model {
-        Text(name(model)).font(.mono(.caption)).lineLimit(1)
+        Text(name(model)).font(.mono(.note)).lineLimit(1)
       } else {
         Text("Default model").lineLimit(1)
       }
     }
-    .font(.desk(.caption))
+    .font(.desk(.note))
     .chip()
   }
 

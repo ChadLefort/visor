@@ -26,7 +26,7 @@ struct PullChecksView: View {
           .accessibilityAddTraits(.isHeader)
 
         if !checks.isEmpty {
-          Text("\(passed) of \(checks.count) passed").font(.mono(.row)).foregroundStyle(Palette.muted)
+          Text("\(passed) of \(checks.count) passed").font(.mono(.body)).foregroundStyle(Palette.muted)
         }
 
         Spacer(minLength: 0)
@@ -37,7 +37,7 @@ struct PullChecksView: View {
       .overlay(alignment: .bottom) { Rectangle().fill(Palette.borderSubtle).frame(height: 1) }
 
       if checks.isEmpty {
-        Text("No checks on the latest commit.").font(.desk(.row)).foregroundStyle(Palette.dim)
+        Text("No checks on the latest commit.").font(.desk(.body)).foregroundStyle(Palette.dim)
           .padding(Space.lg)
       } else {
         HStack(spacing: 0) {
@@ -71,7 +71,7 @@ struct PullChecksView: View {
           ForEach(group.checks) { check in
             HStack(spacing: Space.xs) {
               CheckGlyph(state: check.state, size: 15)
-              Text(check.name).font(.desk(.row)).foregroundStyle(Palette.text).lineLimit(1)
+              Text(check.name).font(.desk(.body)).foregroundStyle(Palette.text).lineLimit(1)
             }
             .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
             .padding(.horizontal, Space.xs)
@@ -81,7 +81,7 @@ struct PullChecksView: View {
             .tag(check.id)
           }
         } header: {
-          Text(group.workflow).font(.desk(.row, weight: .medium)).foregroundStyle(Palette.muted)
+          Text(group.workflow).font(.desk(.body, weight: .medium)).foregroundStyle(Palette.muted)
             .padding(.top, Space.xs)
             .padding(.bottom, Space.xxs)
         }
@@ -118,7 +118,7 @@ private struct CheckDetail: View {
 
         if check.runId == nil || check.jobId == nil {
           Text("This check isn't a GitHub Actions job, so its log lives with the service.")
-            .font(.desk(.row)).foregroundStyle(Palette.dim)
+            .font(.desk(.body)).foregroundStyle(Palette.dim)
             .padding(JobSteps.side)
         } else if let job {
           JobSteps(repository: repository, job: job).id(reads).padding(.vertical, Space.xs)
@@ -142,9 +142,9 @@ private struct CheckDetail: View {
         CheckGlyph(state: check.state, size: 18)
 
         VStack(alignment: .leading, spacing: 2) {
-          Text(check.name).font(.desk(.title, weight: .semibold)).foregroundStyle(Palette.text)
+          Text(check.name).font(.desk(.heading, weight: .semibold)).foregroundStyle(Palette.text)
           Text(check.runId == nil ? "Reported by an outside service" : check.workflow ?? "")
-            .font(.desk(.body)).foregroundStyle(Palette.muted)
+            .font(.desk(.note)).foregroundStyle(Palette.muted)
         }
       }
 

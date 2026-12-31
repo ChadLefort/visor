@@ -37,7 +37,7 @@ struct SimulatorsPane: View {
 
       if let path {
         Text(path)
-          .font(.mono(.body))
+          .font(.mono(.note))
           .foregroundStyle(Palette.muted)
           .lineLimit(1)
           .truncationMode(.middle)

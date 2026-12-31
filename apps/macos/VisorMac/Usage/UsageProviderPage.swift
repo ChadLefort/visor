@@ -16,22 +16,9 @@ struct UsageProviderPage: View {
     let accounts = UsageAccounts(app)
     let usage = app.catalog.usage.value?.first { $0.providerId == provider && $0.shownOnUsage }
 
-    PageScroll(refresh: {
-      await accounts.refresh?()
-      await load()
-    }) {
+    PageScroll(refresh: load) {
       VStack(alignment: .leading, spacing: Space.lg) {
-        UsageCrumbs(label: label(usage), back: back)
-
-        UsageHeader(
-          title: label(usage), detail: usage?.detail, range: $range,
-          refresh: UsageHeader.Refresh(busy: accounts.busy) {
-            await accounts.refresh?()
-            await load()
-          }
-        ) {
-          UsageProviderTile(provider: provider, size: 44)
-        }
+        UsageProviderHeading(provider: provider, label: label(usage), detail: usage?.detail)
 
         if let usage { UsageLimitsCard(usage: usage) }
 
@@ -47,8 +34,12 @@ struct UsageProviderPage: View {
 
         if let credits = credits?.value { CopilotCreditsCard(credits: credits) }
       }
-      .usagePage(top: Space.lg)
+      .usagePage()
     }
+    .usageTools(
+      crumbs: UsageCrumbs(label: label(usage), back: back), range: $range,
+      refresh: UsageRefresh(busy: accounts.busy, run: load)
+    )
     .task(id: range) { await follow() }
     .task(id: range) { await credits?.watch(seen: window.seen) }
   }
@@ -56,6 +47,8 @@ struct UsageProviderPage: View {
   private var credited: Bool { credits.map { $0.loading || $0.value?.models.isEmpty == false } ?? false }
 
   private func load() async {
+    await UsageAccounts(app).refresh?()
+
     async let billed: Void? = credits?.refresh()
 
     await history.refresh()
@@ -80,13 +73,7 @@ struct UsageProviderGhost: View {
 
     ScrollView {
       VStack(alignment: .leading, spacing: Space.lg) {
-        UsageCrumbs(label: label) {}
-
-        UsageHeader(
-          title: label, detail: usage?.detail, range: .constant(range), refresh: UsageHeader.Refresh(busy: false) {}
-        ) {
-          UsageProviderTile(provider: provider, size: 44)
-        }
+        UsageProviderHeading(provider: provider, label: label, detail: usage?.detail)
 
         if let usage { UsageLimitsCard(usage: usage) }
 
@@ -95,9 +82,10 @@ struct UsageProviderGhost: View {
             UsageTotal.provider($0, days: range.days)
           })
       }
-      .usagePage(top: Space.lg)
+      .usagePage()
     }
     .scrollEdgeFades()
+    .usageTools(crumbs: UsageCrumbs(label: label) {}, range: .constant(range))
   }
 }
 
@@ -116,7 +104,27 @@ private struct UsageHistoryGhost: View {
   }
 }
 
-private struct UsageCrumbs: View {
+private struct UsageProviderHeading: View {
+  let provider: String
+  let label: String
+  let detail: String?
+
+  var body: some View {
+    HStack(spacing: Space.md) {
+      UsageProviderTile(provider: provider, size: 44)
+
+      VStack(alignment: .leading, spacing: Space.xxs) {
+        Text(label).font(.desk(.page, weight: .semibold)).foregroundStyle(Palette.text)
+          .accessibilityAddTraits(.isHeader)
+
+        if let detail { Text(detail).font(.desk(.body)).foregroundStyle(Palette.muted) }
+      }
+      .lineLimit(1)
+    }
+  }
+}
+
+struct UsageCrumbs: View {
   let label: String
   let back: () -> Void
 
@@ -127,7 +135,7 @@ private struct UsageCrumbs: View {
       Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold))
       Text(label).foregroundStyle(Palette.text)
     }
-    .font(.desk(.row))
+    .font(.desk(.body))
     .foregroundStyle(Palette.dim)
     .accessibilityElement(children: .contain)
     .accessibilityLabel("Breadcrumb")
@@ -140,12 +148,12 @@ private struct UsageLimitsCard: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Space.md) {
       HStack(alignment: .firstTextBaseline) {
-        Text("Limits").font(.desk(.title, weight: .semibold)).foregroundStyle(Palette.text)
+        Text("Limits").font(.desk(.heading, weight: .semibold)).foregroundStyle(Palette.text)
           .accessibilityAddTraits(.isHeader)
         Spacer(minLength: Space.md)
         TimelineView(.periodic(from: .now, by: 30)) { context in
           if let pace = usage.account?.pace(now: context.date) {
-            Text(pace).font(.desk(.body)).foregroundStyle(Palette.yellow)
+            Text(pace).font(.desk(.note)).foregroundStyle(Palette.yellow)
           }
         }
       }

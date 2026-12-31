@@ -46,19 +46,19 @@ private struct PickCard: View {
 
       VStack(alignment: .leading, spacing: 2) {
         Text(pick.displayTitle)
-          .font(pick.isElement ? .mono(.body, weight: .semibold) : .desk(.body, weight: .semibold))
+          .font(pick.isElement ? .mono(.note, weight: .semibold) : .desk(.note, weight: .semibold))
           .foregroundStyle(Palette.text)
           .lineLimit(1)
 
         meta(pick, framework: details.framework)
 
-        Text(pick.displayPage).font(.desk(.caption)).foregroundStyle(Palette.dim).lineLimit(1)
+        Text(pick.displayPage).font(.desk(.note)).foregroundStyle(Palette.dim).lineLimit(1)
 
         if pick.isElement {
           DisclosureGroup(isExpanded: $open) {
             PickDetails(details: details)
           } label: {
-            Text("Details").font(.desk(.caption, weight: .medium)).foregroundStyle(open ? Palette.text : Palette.dim)
+            Text("Details").font(.desk(.note, weight: .medium)).foregroundStyle(open ? Palette.text : Palette.dim)
           }
           .foldsFromLabel()
           .padding(.top, Space.xxs)
@@ -121,7 +121,7 @@ private struct PickCard: View {
         ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
           if index > 0 { Text("·").foregroundStyle(Palette.dim) }
 
-          Text(part).font(index == 0 && pick.isElement && pick.fileName != nil ? .mono(.caption) : .desk(.caption))
+          Text(part).font(index == 0 && pick.isElement && pick.fileName != nil ? .mono(.note) : .desk(.note))
         }
       }
       .foregroundStyle(Palette.muted)
@@ -138,7 +138,7 @@ private struct PickDetails: View {
       Grid(alignment: .topLeading, horizontalSpacing: Space.sm, verticalSpacing: Space.xxs + 2) {
         ForEach(Array(details.visibleRows.enumerated()), id: \.offset) { _, row in
           GridRow {
-            Text(row.displayLabel).font(.desk(.caption)).foregroundStyle(Palette.dim).gridColumnAlignment(.leading)
+            Text(row.displayLabel).font(.desk(.note)).foregroundStyle(Palette.dim).gridColumnAlignment(.leading)
 
             Group {
               if let styles = row.styleLines {
@@ -147,7 +147,7 @@ private struct PickDetails: View {
                 }
                 .font(.mono(.tag))
               } else {
-                Text(row.value).font(row.isMonospaced ? .mono(.tag) : .desk(.caption))
+                Text(row.value).font(row.isMonospaced ? .mono(.tag) : .desk(.note))
               }
             }
             .foregroundStyle(Palette.muted)

@@ -93,7 +93,7 @@ struct BackupCodesSheet: View {
         }
       } else {
         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: Space.sm) {
-          ForEach(codes, id: \.self) { Text($0).font(.mono(.row)).textSelection(.enabled) }
+          ForEach(codes, id: \.self) { Text($0).font(.mono(.body)).textSelection(.enabled) }
         }
         .padding(Space.md)
         .deskPanel(Palette.bg, radius: Space.rowRadius)

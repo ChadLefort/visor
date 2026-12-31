@@ -50,7 +50,7 @@ struct ChatCommitsBar: View {
             await git.reload(model.client.map { app.queries(for: $0) })
           }
           #if os(macOS)
-            .buttonStyle(BoardButtonStyle(small: true))
+            .buttonStyle(BoardButtonStyle())
           #else
             .buttonStyle(.bordered)
           #endif

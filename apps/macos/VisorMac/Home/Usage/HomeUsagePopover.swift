@@ -21,7 +21,7 @@ struct HomeUsagePopover: View {
           open(nil)
         } label: {
           HStack {
-            Text("Open Usage").font(.desk(.row, weight: .medium))
+            Text("Open Usage").font(.desk(.body, weight: .medium))
             Spacer(minLength: Space.sm)
             Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
           }
@@ -78,7 +78,7 @@ struct HomeUsagePopover: View {
         .foregroundStyle(Palette.accent)
         .pointerStyle(.link)
       }
-      .font(.desk(.body))
+      .font(.desk(.note))
       .padding(.horizontal, Space.sm)
       .padding(.vertical, Space.xs)
     }
@@ -88,19 +88,19 @@ struct HomeUsagePopover: View {
     VStack(alignment: .leading, spacing: Space.xs) {
       HStack(spacing: Space.xs) {
         Circle().fill(Palette.text.opacity(0.06)).frame(width: 16, height: 16)
-        Text("Anthropic").font(.desk(.row, weight: .semibold))
+        Text("Anthropic").font(.desk(.body, weight: .semibold))
       }
       .padding(.horizontal, Space.xs)
 
       VStack(alignment: .leading, spacing: 5) {
         HStack(spacing: 10) {
-          Text("Weekly").font(.desk(.row)).frame(width: 144, alignment: .leading)
+          Text("Weekly").font(.desk(.body)).frame(width: 144, alignment: .leading)
           SegmentedBar(fraction: 0.5, tint: Palette.border)
-          Text("50%").font(.mono(.row, weight: .medium)).frame(width: 56, alignment: .trailing)
+          Text("50%").font(.mono(.body, weight: .medium)).frame(width: 56, alignment: .trailing)
         }
         .frame(minHeight: 21)
 
-        Text("Resets Mon 3:25 PM").font(.desk(.body)).frame(minHeight: 20)
+        Text("Resets Mon 3:25 PM").font(.desk(.note)).frame(minHeight: 20)
       }
       .padding(.horizontal, Space.md)
       .padding(.vertical, Space.sm)
@@ -120,10 +120,10 @@ private struct ProviderLimitGroup: View {
       Button(action: open) {
         HStack(spacing: Space.xs) {
           ProviderMark(provider: entry.provider, size: 16)
-          Text(entry.label).font(.desk(.row, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(1)
+          Text(entry.label).font(.desk(.body, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(1)
           Spacer(minLength: Space.xs)
           if let name = usage.account?.accountName {
-            Text(name).font(.desk(.caption)).foregroundStyle(Palette.dim).lineLimit(1)
+            Text(name).font(.desk(.note)).foregroundStyle(Palette.dim).lineLimit(1)
           }
         }
         .padding(.horizontal, Space.xs)

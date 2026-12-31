@@ -65,8 +65,6 @@ struct PullGhost: View {
 
   private func top(_ listed: GithubPull?) -> some View {
     VStack(alignment: .leading, spacing: DesktopPage.gap) {
-      PullCrumbs(repository: repository, number: number)
-
       if let listed {
         PullHeading(
           pull: listed, part: listed.stack.map { PullStackPart(stack: $0.number, position: $0.position, size: $0.size) }
@@ -77,7 +75,7 @@ struct PullGhost: View {
         }
         .allowsHitTesting(false)
       } else {
-        DetailHeading(reference: number.issueReference, title: GhostSamples.line(0)) {
+        DetailHeading(title: GhostSamples.line(0)) {
           Text("Open  someone wants to merge ghost-branch into main  +10 −2").lineLimit(1)
         }
         .ghost()
@@ -89,17 +87,5 @@ struct PullGhost: View {
       )
       .padding(.top, Space.xxs)
     }
-  }
-}
-
-struct PullCrumbs: View {
-  @Environment(AppModel.self) private var app
-  let repository: String
-  let number: Int
-
-  var body: some View {
-    PageCrumbs(
-      root: "GitHub", open: { app.show(Place.github.path) }, middle: Text(repository).font(.mono(.row)),
-      current: Text(number.issueReference))
   }
 }

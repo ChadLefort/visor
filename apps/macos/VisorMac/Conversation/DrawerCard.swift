@@ -12,7 +12,7 @@ struct DrawerCard<Content: View>: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       Text(title)
-        .font(.desk(.caption, weight: .semibold))
+        .font(.desk(.note, weight: .semibold))
         .tracking(0.5)
         .textCase(.uppercase)
         .foregroundStyle(Palette.muted)
@@ -22,7 +22,7 @@ struct DrawerCard<Content: View>: View {
 
       content
     }
-    .font(.desk(.row))
+    .font(.desk(.body))
     .padding(.horizontal, 18)
     .padding(.bottom, Space.sm)
     .frame(maxWidth: .infinity, alignment: .leading)

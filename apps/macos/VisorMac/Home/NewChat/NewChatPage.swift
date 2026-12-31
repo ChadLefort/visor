@@ -50,7 +50,7 @@ struct NewChatPage: View {
         HStack(spacing: Space.xs) {
           ProjectIcon(project: project, size: 16)
 
-          Text(project.path).font(.mono(.body)).foregroundStyle(Palette.muted).lineLimit(1).truncationMode(.middle)
+          Text(project.path).font(.mono(.note)).foregroundStyle(Palette.muted).lineLimit(1).truncationMode(.middle)
         }
         .help(project.path)
         .accessibilityElement(children: .combine)

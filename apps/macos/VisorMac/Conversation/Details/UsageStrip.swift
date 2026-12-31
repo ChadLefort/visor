@@ -28,7 +28,7 @@ struct UsageStrip: View {
           .fixedSize(horizontal: false, vertical: true)
       }
     }
-    .font(.desk(.body))
+    .font(.desk(.note))
   }
 
   private var summary: some View {
@@ -86,8 +86,8 @@ struct UsageStrip: View {
 
   private func stat(_ label: String, _ amount: String) -> some View {
     VStack(alignment: .leading, spacing: Space.xxs) {
-      Text(label).font(.desk(.caption)).foregroundStyle(Palette.dim)
-      Text(amount).font(.desk(.row, weight: .semibold)).monospacedDigit().foregroundStyle(Palette.text)
+      Text(label).font(.desk(.note)).foregroundStyle(Palette.dim)
+      Text(amount).font(.desk(.body, weight: .semibold)).monospacedDigit().foregroundStyle(Palette.text)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .accessibilityElement(children: .combine)
@@ -97,7 +97,7 @@ struct UsageStrip: View {
     HStack(spacing: Space.xs) {
       Text(label).foregroundStyle(Palette.muted).truncationMode(.middle)
       Spacer(minLength: Space.xs)
-      Text(amount).font(.mono(.caption)).foregroundStyle(Palette.text)
+      Text(amount).font(.mono(.note)).foregroundStyle(Palette.text)
     }
     .lineLimit(1)
     .frame(minHeight: 26)

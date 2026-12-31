@@ -93,14 +93,14 @@ struct JiraBoardSection: View {
     HStack(alignment: .center, spacing: Space.xl) {
       VStack(alignment: .leading, spacing: 3) {
         Text("Default board")
-          .font(.desk(.row, weight: .medium))
+          .font(.desk(.body, weight: .medium))
           .foregroundStyle(Palette.text)
         Text(
           unsaved
             ? "Save or discard your changes first."
             : "The board the Jira view opens on a device that hasn't picked one. Its columns set the workflow below."
         )
-        .font(.desk(.caption))
+        .font(.desk(.note))
         .foregroundStyle(Palette.dim)
         .fixedSize(horizontal: false, vertical: true)
       }
@@ -125,12 +125,12 @@ struct JiraBoardSection: View {
             Text(".")
           }
         }
-        .font(.desk(.row))
+        .font(.desk(.body))
         .foregroundStyle(Palette.muted)
 
         if unsaved {
           Text("Save or discard your changes to refresh the boards.")
-            .font(.desk(.body))
+            .font(.desk(.note))
             .foregroundStyle(Palette.dim)
         }
       }
@@ -191,7 +191,7 @@ struct JiraBoardSection: View {
           } else {
             Text(selectedSummary?.name ?? defaultBoard.name)
             if let key = selectedSummary?.project?.key {
-              Text(key).font(.desk(.caption)).foregroundStyle(Palette.dim)
+              Text(key).font(.desk(.note)).foregroundStyle(Palette.dim)
             }
           }
 

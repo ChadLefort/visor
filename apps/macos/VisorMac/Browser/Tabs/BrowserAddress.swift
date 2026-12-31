@@ -5,7 +5,6 @@ import VisorKit
 struct BrowserAddress: View {
   @Environment(AppModel.self) private var app
   @Environment(Keyboard.self) private var keyboard
-  @Environment(\.barControlHeight) private var height
   let session: BrowserSession
   let tab: BrowserTab
 
@@ -30,7 +29,7 @@ struct BrowserAddress: View {
       }
     }
     .padding(.horizontal, Space.sm)
-    .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
+    .frame(maxWidth: .infinity, minHeight: ControlHeight.regular, maxHeight: ControlHeight.regular)
     .background { loadingFill }
     .overlay(alignment: .bottom) { loadingLine }
     .clipShape(.capsule)
@@ -101,7 +100,7 @@ struct BrowserAddress: View {
           }
 
           Text(BrowserAddressFormatting.compactHost(for: address))
-            .font(.desk(.body, weight: .medium))
+            .font(.desk(.note, weight: .medium))
             .foregroundStyle(Palette.text)
             .lineLimit(1)
             .truncationMode(.tail)
@@ -146,7 +145,7 @@ struct BrowserAddress: View {
         }
         .labelStyle(.iconOnly)
         .buttonStyle(.plain)
-        .font(.desk(.caption))
+        .font(.desk(.note))
         .foregroundStyle(Palette.dim)
         .hint("Clear address")
       }

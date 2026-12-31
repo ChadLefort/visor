@@ -161,7 +161,7 @@ struct StageChip: View {
   let stage: String
 
   var body: some View {
-    Text(label).font(.mono(.caption)).lineLimit(1)
+    Text(label).font(.mono(.note)).lineLimit(1)
       .foregroundStyle(Palette.stage(stage))
       .padding(.horizontal, 9)
       .frame(height: 24)
@@ -178,7 +178,7 @@ struct LabelChip: View {
       Circle().fill(label.color.flatMap { Color(hexString: $0) } ?? Palette.dim).frame(width: 7, height: 7)
       Text(label.name).lineLimit(1)
     }
-    .font(.desk(.caption))
+    .font(.desk(.note))
     .foregroundStyle(Palette.muted)
     .padding(.horizontal, 10)
     .frame(height: 24)
@@ -211,7 +211,7 @@ struct DiffStat: View {
 
       DiffBlocks(added: additions, removed: deletions)
     }
-    .font(.mono(.body))
+    .font(.mono(.note))
     .accessibilityElement()
     .accessibilityLabel("\(additions) additions, \(deletions) deletions")
   }

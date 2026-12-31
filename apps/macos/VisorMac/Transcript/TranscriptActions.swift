@@ -51,14 +51,14 @@ private struct BatchPreview: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Space.xs) {
-      Text(Timeline.summary(calls)).font(.desk(.body, weight: .semibold)).foregroundStyle(Palette.text)
+      Text(Timeline.summary(calls)).font(.desk(.note, weight: .semibold)).foregroundStyle(Palette.text)
 
       ForEach(calls.prefix(Self.most)) { call in
         ToolCallRow(call: call)
       }
 
       if calls.count > Self.most {
-        Text("\(calls.count - Self.most) more").font(.desk(.caption)).foregroundStyle(Palette.dim)
+        Text("\(calls.count - Self.most) more").font(.desk(.note)).foregroundStyle(Palette.dim)
       }
     }
   }

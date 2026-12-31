@@ -60,7 +60,7 @@ struct MacProgressPanel: View {
         .accessibilityHidden(true)
 
       Text(staged == nil ? "Checklist" : "Stages")
-        .font(.desk(.reading, weight: .semibold))
+        .font(.desk(.body, weight: .semibold))
         .foregroundStyle(Palette.muted)
 
       if let staged {
@@ -72,7 +72,7 @@ struct MacProgressPanel: View {
       Spacer(minLength: 0)
 
       Text("esc")
-        .font(.mono(.caption))
+        .font(.mono(.note))
         .foregroundStyle(Palette.dim)
 
       Button("Close checklist", systemImage: "chevron.up", action: close)
@@ -125,7 +125,7 @@ struct MacProgressPanel: View {
   @ViewBuilder private var checklistSection: some View {
     if todos.isEmpty {
       Text("No checklist yet. Add one with /todo.")
-        .font(.desk(.row))
+        .font(.desk(.body))
         .foregroundStyle(Palette.dim)
         .padding(.vertical, 6)
     } else {
@@ -135,7 +135,7 @@ struct MacProgressPanel: View {
       ForEach(open.isEmpty ? done : open) { todoRow($0) }
 
       if !open.isEmpty, !done.isEmpty {
-        FoldRow("\(done.count) done", open: $showsDone).font(.desk(.row)).padding(.vertical, 6)
+        FoldRow("\(done.count) done", open: $showsDone).font(.desk(.body)).padding(.vertical, 6)
 
         if showsDone { ForEach(done) { todoRow($0) } }
       }
@@ -144,7 +144,7 @@ struct MacProgressPanel: View {
 
   private func todoRow(_ todo: ConversationTodo) -> some View {
     TodoLine(todo: todo, agents: agents.filter { $0.todo == todo.id })
-      .font(.desk(.row))
+      .font(.desk(.body))
       .buttonStyle(.plain)
       .itemActions { Button("Copy", systemImage: "doc.on.doc") { Clipboard.copy(todo.subject) } }
       .environment(
@@ -170,7 +170,7 @@ struct MacProgressPanel: View {
           .accessibilityHidden(true)
 
         Text(title)
-          .font(.desk(.reading, weight: .semibold))
+          .font(.desk(.body, weight: .semibold))
           .foregroundStyle(Palette.muted)
 
         pill()
@@ -232,7 +232,7 @@ struct MacProgressPanel: View {
           Image(systemName: "plus").font(.system(size: 12, weight: .semibold))
           Text("Add a run")
         }
-        .font(.desk(.row, weight: .medium))
+        .font(.desk(.body, weight: .medium))
         .foregroundStyle(Palette.accent)
         .padding(.vertical, 4)
         .contentShape(.rect)
@@ -242,8 +242,8 @@ struct MacProgressPanel: View {
       Spacer(minLength: 0)
 
       HStack(spacing: 4) {
-        Text(shortcutLabel).font(.desk(.caption, weight: .medium))
-        Text("toggles").font(.mono(.caption))
+        Text(shortcutLabel).font(.desk(.note, weight: .medium))
+        Text("toggles").font(.mono(.note))
       }
       .foregroundStyle(Palette.dim)
     }
@@ -258,7 +258,7 @@ struct MacProgressPanel: View {
 
   private func countPill(_ text: String, color: Color) -> some View {
     Text(text)
-      .font(.mono(.caption, weight: .semibold))
+      .font(.mono(.note, weight: .semibold))
       .foregroundStyle(color)
       .padding(.horizontal, 8)
       .padding(.vertical, 3)
@@ -276,19 +276,19 @@ private struct ChecklistAgentRow: View {
         SubagentBadge(agent: agent, side: 22)
 
         Text(agent.name)
-          .font(.desk(.row, weight: .medium))
+          .font(.desk(.body, weight: .medium))
           .foregroundStyle(Palette.text)
           .lineLimit(1)
           .fixedSize()
 
         Text(detail)
-          .font(.desk(.body))
+          .font(.desk(.note))
           .foregroundStyle(Palette.dim)
           .lineLimit(1)
           .frame(maxWidth: .infinity, alignment: .leading)
 
         AgentRuntime(model: agent.model, thinking: agent.thinking)
-          .font(.mono(.caption))
+          .font(.mono(.note))
           .foregroundStyle(Palette.dim)
           .fixedSize()
 

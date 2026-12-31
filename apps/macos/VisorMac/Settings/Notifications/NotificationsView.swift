@@ -139,7 +139,7 @@ struct NotificationsView: View {
             Text(device.name)
 
             if let added = device.addedAt {
-              Text("Added \(BotTime.text(added))").font(.desk(.caption)).foregroundStyle(Palette.muted)
+              Text("Added \(BotTime.text(added))").font(.desk(.note)).foregroundStyle(Palette.muted)
             }
           }
 

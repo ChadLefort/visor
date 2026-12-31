@@ -28,31 +28,16 @@ struct JiraView: View {
   private var drag: BoardDrag { page.drag }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 0) {
-      if shown != .search {
-        top
-          .padding(.horizontal, Space.lg)
-          .padding(.top, DesktopPage.top)
-          .padding(.bottom, DesktopPage.gap)
+    Group { content }
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .pageTools { tools }
+      .pageTitle("Jira", subtitle: subtitle)
+      .onChange(of: page.narrowing.text) { if page.narrowing.text.isEmpty { page.results = nil } }
+      .overlay {
+        JiraBoardStatus(page: page, showsBoard: shown == .board, backlog: showsBacklog, settings: "Jira")
       }
-
-      content
-    }
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .pageTitle("Jira", subtitle: subtitle)
-    .onChange(of: page.narrowing.text) { if page.narrowing.text.isEmpty { page.results = nil } }
-    .overlay {
-      JiraBoardStatus(page: page, showsBoard: shown == .board, backlog: showsBacklog, settings: "Jira")
-    }
-    .task(id: "\(page.model.choice) \(page.boards(app) != nil)") { await page.watch(app) }
-    .jiraMoveDialog(page, in: app)
-  }
-
-  private var top: some View {
-    VStack(spacing: DesktopPage.gap) {
-      header
-      controls
-    }
+      .task(id: "\(page.model.choice) \(page.boards(app) != nil)") { await page.watch(app) }
+      .jiraMoveDialog(page, in: app)
   }
 
   private var subtitle: String? {
@@ -63,44 +48,62 @@ struct JiraView: View {
     return count == 1 ? "1 ticket" : "\(count) tickets"
   }
 
-  private var header: some View {
-    PlaceHeader(mark: BrandMark.jira.image, tint: Palette.blue, title: "Jira") {
-      Button {
-        pickingBoard.toggle()
-      } label: {
-        HStack(spacing: Space.xs) {
-          Text(board?.name ?? "Choose a board")
+  @PageToolsBuilder private var tools: some PageTools {
+    PageTool(.leading) { boardPicker }
 
-          Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold)).foregroundStyle(Palette.dim)
-        }
-        .font(.desk(.body, weight: .medium))
-        .foregroundStyle(Palette.text)
-        .boardChip(open: pickingBoard)
-      }
-      .buttonStyle(.plain)
-      .help("Choose a board")
-      .anchoredPopover(isPresented: $pickingBoard, arrowEdge: .bottom) {
-        JiraBoardChooser(current: board?.id, saved: page.boards(app)) { id in
-          pickingBoard = false
-          choose(id)
-        } changed: {
-          await page.refresh(app)
-        }
-      }
-    } actions: {
-      if shown == .search {
-        PageSearch(prompt: "Search Jira", text: $page.narrowing.text, staysOpen: true) {
-          Task { await page.search(app) }
-        }
-      } else {
-        PageSearch(prompt: "Filter the board", text: $page.narrowing.text) {
-          shown = .search
-          Task { await page.search(app) }
-        }
-        .help("Filter the board, or press Return to search Jira")
-      }
+    PageTool(.leading) {
+      DeskSegments(label: "Show", selection: $shown, choices: Shown.allCases.map { ($0, $0.rawValue) }, tabs: true)
+    }
 
-      RefreshButton { await page.refresh(app) }
+    PageGap()
+
+    if shown == .board {
+      PageTool { PeopleFilter(people: people, chosen: $page.narrowing.people) }
+
+      PageTool { filters }
+    }
+
+    PageTool { search }
+
+    PageTool { RefreshButton { await page.refresh(app) }.buttonStyle(ToolbarButtonStyle(iconOnly: true)) }
+  }
+
+  private var boardPicker: some View {
+    Button {
+      pickingBoard.toggle()
+    } label: {
+      HStack(spacing: Space.xs) {
+        Text(board?.name ?? "Choose a board")
+
+        Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold)).foregroundStyle(Palette.dim)
+      }
+      .font(.desk(.note, weight: .medium))
+      .foregroundStyle(Palette.text)
+      .boardChip(open: pickingBoard)
+    }
+    .buttonStyle(.plain)
+    .help("Choose a board")
+    .anchoredPopover(isPresented: $pickingBoard, arrowEdge: .bottom) {
+      JiraBoardChooser(current: board?.id, saved: page.boards(app)) { id in
+        pickingBoard = false
+        choose(id)
+      } changed: {
+        await page.refresh(app)
+      }
+    }
+  }
+
+  @ViewBuilder private var search: some View {
+    if shown == .search {
+      PageSearch(prompt: "Search Jira", text: $page.narrowing.text, staysOpen: true) {
+        Task { await page.search(app) }
+      }
+    } else {
+      PageSearch(prompt: "Filter the board", text: $page.narrowing.text) {
+        shown = .search
+        Task { await page.search(app) }
+      }
+      .help("Filter the board, or press Return to search Jira")
     }
   }
 
@@ -108,34 +111,6 @@ struct JiraView: View {
     page.column = nil
     page.model.choose(id)
   }
-
-  private var controls: some View {
-    ViewThatFits(in: .horizontal) {
-      HStack(spacing: Space.sm) {
-        views
-
-        if shown == .board, !people.isEmpty {
-          Divider().frame(height: 20)
-          peopleFilter
-        }
-      }
-
-      VStack(alignment: .leading, spacing: Space.sm) {
-        HStack(spacing: Space.sm) { views }
-
-        if shown == .board, !people.isEmpty { peopleFilter }
-      }
-    }
-    .frame(maxWidth: .infinity, alignment: .leading)
-  }
-
-  @ViewBuilder private var views: some View {
-    DeskSegments(label: "Show", selection: $shown, choices: Shown.allCases.map { ($0, $0.rawValue) }, tabs: true)
-
-    if shown == .board { filters }
-  }
-
-  private var peopleFilter: some View { PeopleFilter(people: people, chosen: $page.narrowing.people) }
 
   private var people: [JiraBoardFilter.Person] {
     guard let board else { return [] }
@@ -148,7 +123,7 @@ struct JiraView: View {
   @ViewBuilder
   private var content: some View {
     if shown == .search {
-      JiraSearchResults(page: page, cursor: $cursor, open: open) { top }
+      JiraSearchResults(page: page, cursor: $cursor, open: open)
     } else if let board, page.issues(app) != nil {
       let cards = page.cards(board, app)
 
@@ -257,7 +232,7 @@ private struct PeopleFilter: View {
   @Binding var chosen: Set<String>
 
   var body: some View {
-    WrappingRow(spacing: Space.xs) {
+    HStack(spacing: Space.xxs) {
       ForEach(people) { item in
         let on = chosen.contains(item.id)
         let name = item.person?.name ?? "Unassigned"
@@ -265,22 +240,25 @@ private struct PeopleFilter: View {
         Button {
           if on { chosen.remove(item.id) } else { chosen.insert(item.id) }
         } label: {
-          HStack(spacing: Space.xs) {
+          Group {
             if let person = item.person {
-              PersonPhoto(name: person.name, photo: person.avatar, source: .jira, size: 26).padding(.leading, -Space.xs)
+              PersonPhoto(name: person.name, photo: person.avatar, source: .jira, size: ControlHeight.regular - 4)
             } else {
-              Image(systemName: "person").font(.system(size: 15))
+              Image(systemName: "person").font(.system(size: 13)).foregroundStyle(Palette.muted)
             }
-
-            Text(item.person == nil ? name : name.split(separator: " ").first.map(String.init) ?? name)
           }
-          .filterChip(on: on)
+          .frame(width: ControlHeight.regular, height: ControlHeight.regular)
+          .opacity(on || chosen.isEmpty ? 1 : 0.5)
+          .overlay { Circle().strokeBorder(on ? Palette.accent : .clear, lineWidth: 1.5) }
+          .contentShape(.circle)
         }
         .buttonStyle(.plain)
-        .help(name)
+        .hint(name)
         .accessibilityLabel(name)
         .accessibilityAddTraits(on ? .isSelected : [])
       }
     }
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel("Filter by person")
   }
 }

@@ -43,7 +43,7 @@ struct ThemeGrid<Actions: View>: View {
         ThemeChoiceSwatch(choice: choice) { ThemeSwatch(theme: $0) }
 
         HStack(alignment: .firstTextBaseline, spacing: 6) {
-          Text(title).font(.desk(.body)).foregroundStyle(Palette.text)
+          Text(title).font(.desk(.note)).foregroundStyle(Palette.text)
           if let hint { Text(hint).font(.desk(.tag)).foregroundStyle(Palette.muted) }
         }
         .lineLimit(1)

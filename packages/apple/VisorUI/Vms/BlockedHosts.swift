@@ -21,7 +21,7 @@ struct BlockedHosts: View {
           .disabled(allowing != nil)
           .accessibilityLabel(host.words(\.allowLabel))
           #if os(macOS)
-            .buttonStyle(BoardButtonStyle(small: true))
+            .buttonStyle(BoardButtonStyle())
           #else
             .buttonStyle(.bordered)
           #endif

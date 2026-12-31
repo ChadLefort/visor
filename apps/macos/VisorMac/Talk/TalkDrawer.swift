@@ -95,12 +95,12 @@ private struct TalkDrawer: View {
 
   private var header: some View {
     HStack(spacing: 10) {
-      Text("Talk to Visor").font(.desk(.reading, weight: .semibold)).foregroundStyle(Palette.text)
+      Text("Talk to Visor").font(.desk(.body, weight: .semibold)).foregroundStyle(Palette.text)
 
       Spacer()
 
       HStack(spacing: Space.xs) {
-        Text("Hands-free").font(.desk(.body)).foregroundStyle(Palette.muted).accessibilityHidden(true)
+        Text("Hands-free").font(.desk(.note)).foregroundStyle(Palette.muted).accessibilityHidden(true)
         Toggle("Hands-free", isOn: $handsFree).toggleStyle(BoardSwitchStyle())
       }
       .help("Keep listening after each answer")
@@ -135,10 +135,10 @@ private struct TalkDrawer: View {
       .disabled(handsFree)
       .hint("Talk")
 
-      Text(state.title).font(.desk(.cardTitle, weight: .semibold)).foregroundStyle(Palette.text)
+      Text(state.title).font(.desk(.heading, weight: .semibold)).foregroundStyle(Palette.text)
 
       Text(state.detail)
-        .font(.desk(.body))
+        .font(.desk(.note))
         .foregroundStyle(Palette.dim)
         .multilineTextAlignment(.center)
 
@@ -247,7 +247,7 @@ private struct TalkDrawer: View {
 
   private func said(_ text: String) -> some View {
     Text(text)
-      .font(.desk(.reading))
+      .font(.desk(.body))
       .foregroundStyle(Palette.text)
       .lineSpacing(4)
       .textSelection(.enabled)
@@ -268,7 +268,7 @@ private struct TalkDrawer: View {
       TalkRowMark()
 
       Text(text)
-        .font(.desk(.reading))
+        .font(.desk(.body))
         .foregroundStyle(Palette.text)
         .lineSpacing(6)
         .textSelection(.enabled)

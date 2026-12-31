@@ -77,7 +77,7 @@
       HStack(spacing: Space.xs) {
         Text(title).sectionLabel()
         Spacer(minLength: 0)
-        if let note { Text(note).font(.desk(.caption)).foregroundStyle(Palette.dim).lineLimit(1) }
+        if let note { Text(note).font(.desk(.note)).foregroundStyle(Palette.dim).lineLimit(1) }
         trailing
       }
       .padding(.horizontal, Space.md)
@@ -120,8 +120,8 @@
           lead.frame(width: 20)
 
           VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.desk(.row)).foregroundStyle(Palette.text)
-            if let detail { Text(detail).font(.desk(.caption)).foregroundStyle(Palette.dim) }
+            Text(title).font(.desk(.body)).foregroundStyle(Palette.text)
+            if let detail { Text(detail).font(.desk(.note)).foregroundStyle(Palette.dim) }
           }
           .lineLimit(1)
           .frame(maxWidth: .infinity, alignment: .leading)
@@ -172,7 +172,7 @@
 
     var body: some View {
       Text(text)
-        .font(.desk(.caption))
+        .font(.desk(.note))
         .foregroundStyle(Palette.dim)
         .lineSpacing(3)
         .fixedSize(horizontal: false, vertical: true)
@@ -192,16 +192,16 @@
     var body: some View {
       VStack(alignment: .leading, spacing: 0) {
         HStack(alignment: .firstTextBaseline) {
-          Text(label).font(.desk(.row)).foregroundStyle(Palette.text)
+          Text(label).font(.desk(.body)).foregroundStyle(Palette.text)
           Spacer(minLength: Space.xs)
-          Text(value).font(.mono(.body, weight: .semibold)).foregroundStyle(tint)
+          Text(value).font(.mono(.note, weight: .semibold)).foregroundStyle(tint)
         }
 
         SegmentedBar(fraction: fraction, tint: tint).padding(.top, Space.xs)
 
         if let reset {
           Label(reset, systemImage: "arrow.clockwise")
-            .font(.desk(.caption))
+            .font(.desk(.note))
             .foregroundStyle(Palette.dim)
             .labelStyle(PopoverResetLabel())
             .padding(.top, 6)

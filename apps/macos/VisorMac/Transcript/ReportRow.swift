@@ -15,7 +15,7 @@ struct ReportRow<Mark: View, Content: View>: View {
         HStack(spacing: Space.xs) {
           Text(title).font(ProseLook.assistantName).foregroundStyle(ProseLook.assistantNameColor).lineLimit(2)
           Text(badge)
-            .font(.desk(.caption))
+            .font(.desk(.note))
             .foregroundStyle(Palette.muted)
             .padding(.horizontal, Space.xs)
             .padding(.vertical, 2)

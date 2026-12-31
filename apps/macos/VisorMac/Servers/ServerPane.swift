@@ -32,7 +32,7 @@ struct ServerPane: View {
                 Image(systemName: "chevron.left").font(.system(size: 11, weight: .semibold))
                 Text("Servers")
               }
-              .font(.desk(.row))
+              .font(.desk(.body))
               .foregroundStyle(Palette.accent)
               .contentShape(.rect)
             }

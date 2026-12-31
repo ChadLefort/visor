@@ -118,7 +118,7 @@ struct CodeFinderView: View {
         text: $model.query
       )
       .textFieldStyle(.plain)
-      .font(.desk(.title))
+      .font(.desk(.heading))
       .foregroundStyle(Palette.text)
       .focused($typing)
       .autocorrectionDisabled()
@@ -143,7 +143,7 @@ struct CodeFinderView: View {
       .accessibilityAddTraits(.isSearchField)
 
       Text(model.countText(picker: picker))
-        .font(.mono(.caption))
+        .font(.mono(.note))
         .monospacedDigit()
         .foregroundStyle(Palette.dim)
     }
@@ -225,7 +225,7 @@ struct CodeFinderView: View {
     VStack(spacing: 0) {
       if let error = model.error {
         Text(error)
-          .font(.desk(.caption))
+          .font(.desk(.note))
           .foregroundStyle(Palette.red)
           .frame(maxWidth: .infinity, alignment: .leading)
           .padding(.horizontal, Space.md)
@@ -237,7 +237,7 @@ struct CodeFinderView: View {
           LazyVStack(alignment: .leading, spacing: 0) {
             if model.rows.isEmpty {
               Text(model.emptyText(picker: picker, hasDirectory: directory != nil))
-                .font(.desk(.body))
+                .font(.desk(.note))
                 .foregroundStyle(Palette.dim)
                 .padding(.horizontal, Space.md)
                 .padding(.vertical, Space.md)
@@ -274,14 +274,14 @@ struct CodeFinderView: View {
       if let text = row.text {
         HStack(spacing: Space.xs) {
           Text("\(row.directory)\(row.name):\(row.line ?? 0)")
-            .font(.mono(.caption))
+            .font(.mono(.note))
             .foregroundStyle(Palette.dim)
             .lineLimit(1)
             .truncationMode(.head)
             .frame(maxWidth: 190, alignment: .leading)
 
           Text(FinderRow.highlightMatch(text: text, ranges: row.ranges))
-            .font(.mono(.body))
+            .font(.mono(.note))
             .foregroundStyle(Palette.text)
             .lineLimit(1)
             .truncationMode(.tail)
@@ -290,12 +290,12 @@ struct CodeFinderView: View {
         let baseTint = FileIcon.tint(row.status, base: Palette.text)
 
         Text(FinderRow.highlightFileName(row.name, query: model.query, baseColor: baseTint))
-          .font(.mono(.body))
+          .font(.mono(.note))
           .lineLimit(1)
 
         if !row.directory.isEmpty {
           Text(row.directory)
-            .font(.mono(.caption))
+            .font(.mono(.note))
             .foregroundStyle(Palette.dim)
             .lineLimit(1)
             .truncationMode(.middle)
@@ -340,7 +340,7 @@ struct CodeFinderView: View {
       .buttonStyle(QuietButtonStyle())
       .disabled(active == nil)
     }
-    .font(.desk(.caption))
+    .font(.desk(.note))
     .foregroundStyle(Palette.dim)
     .padding(.horizontal, Space.md)
     .frame(height: 40)
@@ -349,7 +349,7 @@ struct CodeFinderView: View {
 
   private func hint(_ keys: String, _ label: String) -> some View {
     HStack(spacing: 4) {
-      Text(keys).font(.mono(.caption)).foregroundStyle(Palette.muted)
+      Text(keys).font(.mono(.note)).foregroundStyle(Palette.muted)
       Text(label)
     }
   }

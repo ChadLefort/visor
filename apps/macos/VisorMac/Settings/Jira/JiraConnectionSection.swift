@@ -30,7 +30,7 @@ struct JiraConnectionSection: View {
             }
           } else {
             Text(Sentences.shared.jiraDisconnected.title)
-              .font(.desk(.row, weight: .medium))
+              .font(.desk(.body, weight: .medium))
               .foregroundStyle(Palette.muted)
           }
 
@@ -74,7 +74,7 @@ struct JiraConnectionSection: View {
       label("Site")
 
       Text(site)
-        .font(.mono(.body))
+        .font(.mono(.note))
         .foregroundStyle(Palette.text)
         .selectable(selectable)
 
@@ -91,12 +91,12 @@ struct JiraConnectionSection: View {
 
           VStack(alignment: .leading, spacing: 2) {
             Text(name)
-              .font(.desk(.row, weight: .semibold))
+              .font(.desk(.body, weight: .semibold))
               .foregroundStyle(Palette.text)
 
             if let email, !email.isEmpty {
               Text(email)
-                .font(.desk(.body))
+                .font(.desk(.note))
                 .foregroundStyle(Palette.muted)
                 .selectable(selectable)
             }
@@ -111,7 +111,7 @@ struct JiraConnectionSection: View {
           .fill(connected ? Palette.green : Palette.dim)
           .frame(width: 8, height: 8)
         Text(status)
-          .font(.desk(.row, weight: .medium))
+          .font(.desk(.body, weight: .medium))
           .foregroundStyle(connected ? Palette.green.mix(with: Palette.text, by: 0.3) : Palette.muted)
       }
     }
@@ -120,7 +120,7 @@ struct JiraConnectionSection: View {
 
   private func label(_ text: String) -> some View {
     Text(text)
-      .font(.desk(.row, weight: .medium))
+      .font(.desk(.body, weight: .medium))
       .foregroundStyle(Palette.text)
       .frame(width: Self.labelWidth, alignment: .leading)
   }
@@ -149,7 +149,7 @@ struct JiraSettingsNotice: View {
         .foregroundStyle(tint)
 
       Text(text)
-        .font(.desk(.row))
+        .font(.desk(.body))
         .foregroundStyle(Palette.text)
         .fixedSize(horizontal: false, vertical: true)
 
@@ -157,7 +157,7 @@ struct JiraSettingsNotice: View {
 
       if let actionTitle, let action {
         Button(actionTitle, action: action)
-          .font(.desk(.body, weight: .medium))
+          .font(.desk(.note, weight: .medium))
           .foregroundStyle(Palette.accent)
           .buttonStyle(.plain)
           .pointerStyle(.link)

@@ -53,7 +53,7 @@ struct StorageView: View {
         HStack(alignment: .firstTextBaseline) {
           Text(Self.size(shown.used)).font(.desk(.page))
           Spacer(minLength: Space.md)
-          Text("\(Self.size(shown.diskFree)) free on this disk").font(.desk(.caption)).foregroundStyle(Palette.muted)
+          Text("\(Self.size(shown.diskFree)) free on this disk").font(.desk(.note)).foregroundStyle(Palette.muted)
         }
 
         StorageBar(parts: shown.parts.filter { $0.bytes > 0 }, used: shown.used)
@@ -127,7 +127,7 @@ struct StorageView: View {
   private func about(_ name: String, _ detail: String) -> some View {
     VStack(alignment: .leading, spacing: 2) {
       Text(name)
-      Text(detail).font(.desk(.caption)).foregroundStyle(Palette.muted)
+      Text(detail).font(.desk(.note)).foregroundStyle(Palette.muted)
     }
   }
 

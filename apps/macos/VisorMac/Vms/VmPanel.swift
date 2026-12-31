@@ -22,7 +22,7 @@ struct VmPanel: View {
           if !vm.image.isEmpty { Text("Image: \(vm.shortImage)") }
           if vm.clone { Text("Clone workspace") }
         }
-        .font(.desk(.caption))
+        .font(.desk(.note))
         .foregroundStyle(Palette.dim)
         .padding(.horizontal, Space.sm)
         .padding(.bottom, Space.xs)
@@ -32,7 +32,7 @@ struct VmPanel: View {
         if let busy = app.work(on: vm)?.pending(vm) {
           HStack(spacing: Space.xs) {
             LoadingRing(size: .small)
-            Text(busy).font(.desk(.caption)).foregroundStyle(Palette.muted)
+            Text(busy).font(.desk(.note)).foregroundStyle(Palette.muted)
           }
           .padding(.horizontal, Space.sm)
           .padding(.vertical, Space.xs)
@@ -105,7 +105,7 @@ struct VmPanel: View {
         }
       } else {
         Text(vms.loading ? "Looking for the VM…" : vms.problem ?? "No VM found for \(TildePath.short(folder)).")
-          .font(.desk(.caption))
+          .font(.desk(.note))
           .foregroundStyle(Palette.dim)
           .padding(.horizontal, Space.sm)
           .padding(.vertical, Space.xs)
@@ -118,10 +118,10 @@ struct VmPanel: View {
     _ title: String, _ lines: [String], action: String, confirm: @escaping () -> Void
   ) -> some View {
     VStack(alignment: .leading, spacing: Space.xs) {
-      Text(title).font(.desk(.caption, weight: .medium)).foregroundStyle(Palette.text)
+      Text(title).font(.desk(.note, weight: .medium)).foregroundStyle(Palette.text)
 
       Text(lines.joined(separator: "\n\n"))
-        .font(.desk(.caption))
+        .font(.desk(.note))
         .foregroundStyle(Palette.muted)
         .fixedSize(horizontal: false, vertical: true)
 
@@ -131,7 +131,7 @@ struct VmPanel: View {
           confirming = nil
           confirm()
         },
-        small: true, startsOnConfirm: false
+        startsOnConfirm: false
       )
     }
     .padding(.horizontal, Space.sm)

@@ -10,11 +10,9 @@ struct JiraIssueGhost: View {
     let listed = listed
 
     DetailPage {
-      JiraIssueCrumbs(key: key)
-
       if let listed {
         JiraIssueHeading(issue: listed, board: board) {
-          RefreshButton {}
+          RefreshButton {}.buttonStyle(PageIconButtonStyle())
           JiraLink(issue: listed)
         }
         .allowsHitTesting(false)
@@ -30,7 +28,7 @@ struct JiraIssueGhost: View {
           Text(GhostSamples.line(1) + " " + GhostSamples.line(3))
           Text(GhostSamples.line(4))
         }
-        .font(.desk(.reading))
+        .font(.desk(.body))
         .lineLimit(1)
         .ghost(1, label: "Loading \(key)")
         .cardBlock()
@@ -59,14 +57,5 @@ struct JiraIssueGhost: View {
     return board.issueQueries(app.queries).flatMap { lists in
       ((app.queries[lists.issues].value ?? []) + (app.queries[lists.subtasks].value ?? [])).first { $0.key == key }
     }
-  }
-}
-
-struct JiraIssueCrumbs: View {
-  @Environment(AppModel.self) private var app
-  let key: String
-
-  var body: some View {
-    PageCrumbs(root: "Jira", open: { app.show(Place.jira.path) }, current: Text(key).font(.mono(.row)))
   }
 }

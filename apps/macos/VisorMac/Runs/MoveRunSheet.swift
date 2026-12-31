@@ -33,7 +33,7 @@ struct MoveRunSheet: View {
 
               VStack(alignment: .leading, spacing: 1) {
                 Text(option.member.name).lineLimit(1)
-                Text(option.status).font(.desk(.caption)).foregroundStyle(Palette.muted)
+                Text(option.status).font(.desk(.note)).foregroundStyle(Palette.muted)
               }
             }
             .disabled(!option.pickable)

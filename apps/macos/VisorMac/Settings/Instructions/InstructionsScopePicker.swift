@@ -50,7 +50,7 @@ private struct ProjectInstructionsLimitButton: View {
       open.toggle()
     } label: {
       Text("Project files load up to \(value.formatted()) characters")
-        .font(.desk(.body))
+        .font(.desk(.note))
         .padding(.horizontal, Space.sm)
         .frame(height: 32)
     }
@@ -66,14 +66,14 @@ private struct ProjectInstructionsLimitButton: View {
         Text(
           "How much of each project's AGENTS.md or CLAUDE.md Visor reads into a prompt. Longer files are cut at this length; the files themselves never change."
         )
-        .font(.desk(.body))
+        .font(.desk(.note))
         .foregroundStyle(Palette.muted)
         .fixedSize(horizontal: false, vertical: true)
 
         VStack(alignment: .leading, spacing: Space.xs) {
           HStack(spacing: Space.xs) {
             Text(Self.budget.label)
-              .font(.desk(.body, weight: .medium))
+              .font(.desk(.note, weight: .medium))
               .foregroundStyle(Palette.text)
             Spacer(minLength: 0)
             BudgetReset(title: "Reset to default", saved: saved, save: save)
@@ -82,7 +82,7 @@ private struct ProjectInstructionsLimitButton: View {
           BudgetSlider(budget: Self.budget, saved: saved, dragged: $dragged, width: 320, save: save)
 
           Text(BudgetSlider.caption(Self.budget, shown: value, fallbackName: "Default"))
-            .font(.desk(.caption))
+            .font(.desk(.note))
             .foregroundStyle(Palette.dim)
             .monospacedDigit()
         }

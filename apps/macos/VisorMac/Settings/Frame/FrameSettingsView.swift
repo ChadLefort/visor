@@ -133,10 +133,10 @@ struct FrameSettingsPage: View {
 
       VStack(alignment: .leading, spacing: 4) {
         Text("Can't read Frame settings")
-          .font(.desk(.row, weight: .semibold))
+          .font(.desk(.body, weight: .semibold))
           .foregroundStyle(Palette.text)
         Text(problem)
-          .font(.desk(.body))
+          .font(.desk(.note))
           .foregroundStyle(Palette.muted)
       }
 
@@ -161,7 +161,7 @@ struct FrameSaveStateBar: View {
         switch state {
         case .saving:
           Text("Saving…")
-            .font(.desk(.body))
+            .font(.desk(.note))
             .foregroundStyle(Palette.dim)
 
         case .saved(let message):
@@ -169,21 +169,21 @@ struct FrameSaveStateBar: View {
             .font(.system(size: 12, weight: .semibold))
             .foregroundStyle(Palette.accent)
           Text(message)
-            .font(.desk(.body))
+            .font(.desk(.note))
             .foregroundStyle(Palette.dim)
             .lineLimit(1)
 
           if model.undoUpdate != nil {
             Button("Undo") { model.undo(app) }
               .buttonStyle(.plain)
-              .font(.desk(.caption, weight: .medium))
+              .font(.desk(.note, weight: .medium))
               .foregroundStyle(Palette.accent)
               .padding(.leading, 4)
           }
 
         case .failed(let message):
           Text(message)
-            .font(.desk(.body))
+            .font(.desk(.note))
             .foregroundStyle(Palette.red)
             .lineLimit(compact ? 1 : 2)
         }
@@ -235,7 +235,7 @@ private struct FrameSettingsSkeleton: View {
     VStack(alignment: .leading, spacing: 12) {
       ForEach(0..<lines, id: \.self) { index in
         Text(GhostSamples.line(index))
-          .font(.desk(.row))
+          .font(.desk(.body))
           .lineLimit(1)
           .ghost(index + 3)
       }

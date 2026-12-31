@@ -18,14 +18,14 @@ struct UsageLimitRows: View {
 
         ForEach(Array((account.readings ?? []).enumerated()), id: \.offset) { _, reading in
           HStack(alignment: .firstTextBaseline) {
-            Text(reading.label).font(.desk(.row)).foregroundStyle(Palette.text)
+            Text(reading.label).font(.desk(.body)).foregroundStyle(Palette.text)
             Spacer(minLength: Space.md)
-            Text(reading.valueLabel).font(.mono(.row, weight: .medium)).foregroundStyle(Palette.text)
+            Text(reading.valueLabel).font(.mono(.body, weight: .medium)).foregroundStyle(Palette.text)
           }
         }
 
         if let banked = account.banked {
-          Text(banked.label).font(.mono(.body)).foregroundStyle(Palette.muted)
+          Text(banked.label).font(.mono(.note)).foregroundStyle(Palette.muted)
         }
       }
     }
@@ -39,18 +39,18 @@ private struct UsageNotices: View {
     if usage.isStale {
       TimelineView(.periodic(from: .now, by: 30)) { context in
         if let stale = usage.staleNotice(now: context.date) {
-          Text(stale).font(.desk(.body)).foregroundStyle(Palette.yellow)
+          Text(stale).font(.desk(.note)).foregroundStyle(Palette.yellow)
             .fixedSize(horizontal: false, vertical: true)
         }
       }
     }
 
     if usage.isFirstRead {
-      Text(UsageReadingWords.shared.loading).font(.desk(.body)).foregroundStyle(Palette.muted)
+      Text(UsageReadingWords.shared.loading).font(.desk(.note)).foregroundStyle(Palette.muted)
     }
 
     if let notice = usage.notice {
-      Text(notice.text).font(.desk(.body)).foregroundStyle(notice.problem ? Palette.red : Palette.muted)
+      Text(notice.text).font(.desk(.note)).foregroundStyle(notice.problem ? Palette.red : Palette.muted)
         .fixedSize(horizontal: false, vertical: true)
     }
   }
@@ -67,7 +67,7 @@ struct UsageLimitRow: View {
       HStack(spacing: 10) {
         Label(limit.windowName, systemImage: limit.window.symbol)
           .labelStyle(UsageWindowLabel())
-          .font(.desk(large ? .title : .row))
+          .font(.desk(large ? .heading : .body))
           .foregroundStyle(Palette.text)
           .lineLimit(1)
           .frame(width: large ? 176 : 144, alignment: .leading)
@@ -77,20 +77,20 @@ struct UsageLimitRow: View {
             .accessibilityHidden(true)
 
           Text(UsagePercent.text(percent))
-            .font(.mono(.row, weight: .medium))
+            .font(.mono(.body, weight: .medium))
             .foregroundStyle(tint)
             .frame(width: large ? 64 : 56, alignment: .trailing)
         } else {
           Spacer(minLength: 0)
-          Text("Not reported").font(.desk(.body)).foregroundStyle(Palette.muted)
+          Text("Not reported").font(.desk(.note)).foregroundStyle(Palette.muted)
         }
       }
       .frame(minHeight: 21)
 
-      Text(limit.resets).font(.desk(.body)).foregroundStyle(Palette.muted).lineLimit(1).frame(minHeight: 20)
+      Text(limit.resets).font(.desk(.note)).foregroundStyle(Palette.muted).lineLimit(1).frame(minHeight: 20)
 
       if let amount = limit.amountLabel {
-        Text(amount).font(.desk(.body)).foregroundStyle(Palette.muted).lineLimit(1)
+        Text(amount).font(.desk(.note)).foregroundStyle(Palette.muted).lineLimit(1)
       }
     }
     .accessibilityElement(children: .combine)

@@ -81,7 +81,7 @@ struct BrowserStartPage: View {
 
       if noServers {
         Text("No servers are running. Start a ticket's servers and they show up here.")
-          .font(.desk(.row))
+          .font(.desk(.body))
           .foregroundStyle(Palette.dim)
           .frame(maxWidth: .infinity)
           .multilineTextAlignment(.center)

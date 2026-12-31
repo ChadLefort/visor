@@ -14,16 +14,16 @@ struct PaneLayoutChip: View {
       PaneMap.shared.toggle()
     } label: {
       HStack(spacing: 8) {
-        PaneMiniMap(workspace: store.bar.shown).frame(width: 40, height: 20)
+        PaneMiniMap(workspace: store.bar.shown).frame(width: 32, height: 16)
 
         if store.bar.shown.maximized != nil || !store.floating.isEmpty {
-          Text(store.countLine).font(.desk(.caption, weight: .medium)).foregroundStyle(
+          Text(store.countLine).font(.desk(.note, weight: .medium)).foregroundStyle(
             hovered ? Palette.text : Palette.muted
           )
         }
       }
-      .padding(.horizontal, 14)
-      .frame(height: 36)
+      .padding(.horizontal, Space.sm)
+      .frame(height: ControlHeight.regular)
       .controlGlass(in: Capsule())
       .contentShape(Capsule())
     }
@@ -66,7 +66,7 @@ struct PaneMiniMap: View {
     let right = frame.maxX > size.width - 1
     let top = frame.minY < 1
     let bottom = frame.maxY > size.height - 1
-    let radius = { (outer: Bool) in outer ? 7.0 : 2.0 }
+    let radius = { (outer: Bool) in outer ? 5.0 : 2.0 }
 
     return UnevenRoundedRectangle(
       topLeadingRadius: radius(top && left), bottomLeadingRadius: radius(bottom && left),

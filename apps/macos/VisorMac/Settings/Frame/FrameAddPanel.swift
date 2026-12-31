@@ -28,7 +28,7 @@ struct FrameAddPanel: View {
     VStack(alignment: .leading, spacing: 12) {
       if screen == FrameEditor.nightScreen {
         Text("Nothing goes on the night screen.")
-          .font(.desk(.caption))
+          .font(.desk(.note))
           .foregroundStyle(Palette.dim)
         Spacer(minLength: 0)
       } else {
@@ -75,7 +75,7 @@ struct FrameAddPanel: View {
       .scrollIndicators(.automatic)
 
       Text("Drag one onto the frame, or press Enter to put it in the first free spot.")
-        .font(.desk(.caption))
+        .font(.desk(.note))
         .foregroundStyle(Palette.dim)
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -86,7 +86,7 @@ struct FrameAddPanel: View {
   private var devicesList: some View {
     if catalog?.connected != true {
       Text("Connect Home Assistant in \(Connector.homeAssistant.settingsPlace) to add its devices.")
-        .font(.desk(.caption))
+        .font(.desk(.note))
         .foregroundStyle(Palette.dim)
         .fixedSize(horizontal: false, vertical: true)
       Spacer(minLength: 0)
@@ -121,7 +121,7 @@ struct FrameAddPanel: View {
       ScrollView {
         if groups.isEmpty {
           Text("No devices match.")
-            .font(.desk(.caption))
+            .font(.desk(.note))
             .foregroundStyle(Palette.dim)
             .padding(.top, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -129,7 +129,7 @@ struct FrameAddPanel: View {
           LazyVStack(alignment: .leading, spacing: 2) {
             ForEach(groups, id: \.id) { group in
               Text(group.name)
-                .font(.desk(.caption, weight: .medium))
+                .font(.desk(.note, weight: .medium))
                 .foregroundStyle(Palette.dim)
                 .padding(.horizontal, 8)
                 .padding(.top, 8)
@@ -251,13 +251,13 @@ private struct FrameAddRow: View {
           .background(Palette.text.opacity(0.06), in: .rect(cornerRadius: 8))
 
         VStack(alignment: .leading, spacing: 1) {
-          Text(title).font(.desk(.row)).foregroundStyle(Palette.text).lineLimit(1)
-          Text(subtitle).font(.desk(.caption)).foregroundStyle(Palette.dim).lineLimit(1)
+          Text(title).font(.desk(.body)).foregroundStyle(Palette.text).lineLimit(1)
+          Text(subtitle).font(.desk(.note)).foregroundStyle(Palette.dim).lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
 
         Image(systemName: placed ? "checkmark" : "plus")
-          .font(.desk(.body, weight: placed ? .semibold : .regular))
+          .font(.desk(.note, weight: placed ? .semibold : .regular))
           .foregroundStyle(placed ? Palette.accent : Palette.dim)
       }
       .padding(.horizontal, 8)

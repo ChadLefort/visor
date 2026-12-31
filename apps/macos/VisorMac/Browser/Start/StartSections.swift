@@ -10,7 +10,7 @@ struct StartGroupView: View {
     VStack(alignment: .leading, spacing: Space.sm) {
       HStack(spacing: Space.sm) {
         Text(group.id.words.name)
-          .font(.desk(.row, weight: .semibold))
+          .font(.desk(.body, weight: .semibold))
           .foregroundStyle(Palette.muted)
           .accessibilityAddTraits(.isHeader)
 
@@ -19,7 +19,7 @@ struct StartGroupView: View {
         if let dashboard = group.dashboard {
           Button("Proxy dashboard") { open(dashboard) }
             .buttonStyle(.plain)
-            .font(.desk(.row))
+            .font(.desk(.body))
             .foregroundStyle(Palette.teal)
             .pointerStyle(.link)
             .padding(.horizontal, Space.xs)
@@ -69,7 +69,7 @@ private struct StartTile: View {
           .overlay { shape.strokeBorder(CardLook.edge) }
           .startStop(.favorites, item.url, in: shape, start: start)
 
-        Text(item.title).font(.desk(.body)).foregroundStyle(Palette.text).lineLimit(1)
+        Text(item.title).font(.desk(.note)).foregroundStyle(Palette.text).lineLimit(1)
       }
       .frame(maxWidth: .infinity)
       .contentShape(.rect)
@@ -105,17 +105,17 @@ private struct StartCard: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Space.sm) {
       VStack(alignment: .leading, spacing: 2) {
-        if !card.key.isEmpty { Text(card.key).font(.mono(.body)).foregroundStyle(Palette.dim) }
+        if !card.key.isEmpty { Text(card.key).font(.mono(.note)).foregroundStyle(Palette.dim) }
 
         if !card.title.isEmpty {
-          Text(card.title).font(.desk(.reading, weight: .medium)).foregroundStyle(Palette.text).lineLimit(2)
+          Text(card.title).font(.desk(.body, weight: .medium)).foregroundStyle(Palette.text).lineLimit(2)
         }
       }
 
       WrappingRow(spacing: Space.xs) {
         ForEach(card.items) { item in
           Button(item.title) { open(item.url) }
-            .buttonStyle(BoardButtonStyle(small: true))
+            .buttonStyle(BoardButtonStyle())
             .startStop(.proxied, item.url, in: .capsule, start: start)
             .itemActions {
               PageActions(item: NewTabPage.Item(url: item.url, title: named(item), icon: item.icon))
@@ -163,8 +163,8 @@ private struct StartRow: View {
             .windowSurface(WindowLayer.card, in: .rect(cornerRadius: 8))
 
           VStack(alignment: .leading, spacing: 2) {
-            Text(item.title).font(.desk(.reading)).foregroundStyle(Palette.text)
-            Text(item.address).font(.mono(.caption)).foregroundStyle(Palette.dim)
+            Text(item.title).font(.desk(.body)).foregroundStyle(Palette.text)
+            Text(item.address).font(.mono(.note)).foregroundStyle(Palette.dim)
           }
           .lineLimit(1)
           .frame(maxWidth: .infinity, alignment: .leading)
@@ -181,7 +181,7 @@ private struct StartRow: View {
       }
       .labelStyle(.iconOnly)
       .buttonStyle(.plain)
-      .font(.desk(.reading))
+      .font(.desk(.body))
       .foregroundStyle(pinned ? Palette.yellow : Palette.muted)
       .frame(width: 40, height: 40)
       .contentShape(.rect)

@@ -76,7 +76,7 @@ struct BudgetSlider: View {
       .accessibilityValue(Text(MemoryBudget.size(shown)))
 
       Text(shown, format: .number)
-        .font(.mono(.caption))
+        .font(.mono(.note))
         .foregroundStyle(Palette.text)
         .frame(width: 48, alignment: .trailing)
         .accessibilityHidden(true)

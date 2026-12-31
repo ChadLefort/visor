@@ -12,7 +12,7 @@ struct ConnectorDetails: View {
         Text("Used in").foregroundStyle(Palette.dim).frame(height: 24)
 
         ForEach(connector.places, id: \.self) { place in
-          Text(place).font(.desk(.caption)).foregroundStyle(Palette.muted)
+          Text(place).font(.desk(.note)).foregroundStyle(Palette.muted)
             .padding(.horizontal, 10).frame(height: 24)
             .overlay { Capsule().strokeBorder(Palette.border) }
         }
@@ -27,7 +27,7 @@ struct ConnectorDetails: View {
         ForEach(connector.fields) { fact(connector.words($0).title, $0.shown(settings)) }
       }
     } accessory: {
-      Button("Change", action: change).buttonStyle(BoardButtonStyle(small: true))
+      Button("Change", action: change).buttonStyle(BoardButtonStyle())
     }
   }
 
@@ -58,7 +58,7 @@ struct ConnectorPart<Content: View, Accessory: View>: View {
       Rectangle().fill(Palette.borderSubtle).frame(height: 1)
 
       HStack {
-        Text(title).font(.desk(.row, weight: .semibold)).foregroundStyle(Palette.text)
+        Text(title).font(.desk(.body, weight: .semibold)).foregroundStyle(Palette.text)
           .accessibilityAddTraits(.isHeader)
         Spacer(minLength: Space.md)
         accessory

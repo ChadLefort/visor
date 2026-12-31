@@ -15,14 +15,14 @@ struct SettingsHeadingView: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Space.md) {
       Text(heading.title)
-        .font(.desk(.hero, weight: .semibold))
+        .font(.desk(.page, weight: .semibold))
         .foregroundStyle(Palette.text)
         .accessibilityAddTraits(.isHeader)
         .frame(maxWidth: .infinity, alignment: .leading)
 
       if let notice = heading.notice {
         Text(notice)
-          .font(.desk(.caption))
+          .font(.desk(.note))
           .foregroundStyle(Palette.muted)
           .frame(maxWidth: .infinity, alignment: .leading)
           .padding(.horizontal, Space.panelPadding)

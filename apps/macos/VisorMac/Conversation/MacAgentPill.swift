@@ -77,13 +77,13 @@ struct MacAgentPill: View {
       }
 
       Text(title)
-        .font(.desk(.row, weight: .medium))
+        .font(.desk(.body, weight: .medium))
         .foregroundStyle(titleColor)
         .lineLimit(1)
 
       if let countText {
         Text(countText)
-          .font(.mono(.caption, weight: .medium))
+          .font(.mono(.note, weight: .medium))
           .foregroundStyle(Palette.dim)
       }
 

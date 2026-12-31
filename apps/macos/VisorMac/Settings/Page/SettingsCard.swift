@@ -2,7 +2,7 @@ import SwiftUI
 
 enum SettingsCard {
   static let sides = Space.xl
-  static let rowHeight: CGFloat = 64
+  static let rowHeight: CGFloat = 52
   static let gap: CGFloat = 28
   // oxlint-disable-next-line visor/comments -- AppKit's plain table already holds a row's content this far in from the row's edges
   static let tableInset = Space.xs
@@ -45,10 +45,10 @@ struct SettingsLabel: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 3) {
-      Text(title).font(.desk(.row)).foregroundStyle(Palette.text)
+      Text(title).font(.desk(.body)).foregroundStyle(Palette.text)
 
       if let detail {
-        Text(detail).font(.desk(.caption)).foregroundStyle(Palette.dim).fixedSize(
+        Text(detail).font(.desk(.note)).foregroundStyle(Palette.dim).fixedSize(
           horizontal: false, vertical: true)
       }
     }
@@ -62,9 +62,9 @@ struct SettingsCardTitle: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Space.xxs) {
-      Text(title).font(.desk(.cardTitle, weight: .semibold)).foregroundStyle(Palette.text)
+      Text(title).font(.desk(.heading, weight: .semibold)).foregroundStyle(Palette.text)
 
-      if let detail { Text(detail).font(.desk(.body)).foregroundStyle(Palette.dim) }
+      if let detail { Text(detail).font(.desk(.note)).foregroundStyle(Palette.dim) }
     }
     .accessibilityAddTraits(.isHeader)
   }

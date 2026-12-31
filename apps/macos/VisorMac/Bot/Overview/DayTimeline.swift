@@ -36,7 +36,7 @@ struct DayTimeline: View {
   }
 
   @ViewBuilder private func row(_ row: BotDay.Row, scale: DayScale, beside: Bool) -> some View {
-    let name = Text(row.name).font(.desk(.body)).foregroundStyle(Palette.muted).lineLimit(1)
+    let name = Text(row.name).font(.desk(.note)).foregroundStyle(Palette.muted).lineLimit(1)
       .accessibilityHidden(true)
     let marks = DayMarks(row: row, scale: scale)
 
@@ -94,7 +94,7 @@ private struct DayLabels: View {
   var body: some View {
     GeometryReader { proxy in
       ForEach(places.sorted { $0.key < $1.key }, id: \.key) { place, text in
-        Text(text).font(.desk(.caption, weight: leading ? .regular : .medium)).fixedSize()
+        Text(text).font(.desk(.note, weight: leading ? .regular : .medium)).fixedSize()
           .alignmentGuide(.leading) { leading ? 0 : $0.width / 2 }
           .frame(width: 0, alignment: .leading)
           .offset(x: proxy.size.width * place)
@@ -173,7 +173,7 @@ struct DayLegend: View {
         }
       }
     }
-    .font(.desk(.body))
+    .font(.desk(.note))
     .foregroundStyle(Palette.muted)
     .accessibilityHidden(true)
   }

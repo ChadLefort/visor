@@ -345,8 +345,8 @@ extension EnvironmentValues {
 // oxlint-disable-next-line visor/comments -- the web's 14 px subjects and 12 px bylines on the Mac, whose text styles run about 4 pt smaller than iOS ones
 private enum HistoryRowFont {
   #if os(macOS)
-    static let subject = Font.desk(.row)
-    static let byline = Font.desk(.caption)
+    static let subject = Font.desk(.body)
+    static let byline = Font.desk(.note)
   #else
     static let subject = Font.subheadline
     static let byline = Font.caption

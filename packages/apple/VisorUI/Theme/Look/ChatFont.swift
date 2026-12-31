@@ -3,15 +3,15 @@ import SwiftUI
 #if os(macOS)
   // oxlint-disable-next-line visor/comments -- the Mac's text styles run 10 to 13 points, so each style takes the board's size
   enum ChatFont {
-    static let title3 = Font.desk(.cardTitle)
-    static let body = Font.desk(.reading)
-    static let callout = Font.desk(.row)
-    static let subheadline = Font.desk(.row)
-    static let footnote = Font.desk(.body)
-    static let caption = Font.desk(.caption)
+    static let title3 = Font.desk(.heading)
+    static let body = Font.desk(.body)
+    static let callout = Font.desk(.body)
+    static let subheadline = Font.desk(.body)
+    static let footnote = Font.desk(.note)
+    static let caption = Font.desk(.note)
     static let caption2 = Font.desk(.tag)
-    static let chip = Font.desk(.body)
-    static let chipName = Font.mono(.body)
+    static let chip = Font.desk(.note)
+    static let chipName = Font.mono(.note)
   }
 #else
   enum ChatFont {

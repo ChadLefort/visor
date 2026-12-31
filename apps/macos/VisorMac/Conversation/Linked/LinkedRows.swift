@@ -156,7 +156,7 @@ struct StatusWords: View {
   var body: some View {
     HStack(spacing: 6) {
       Circle().fill(status.color).frame(width: 7, height: 7)
-      Text(status.label).font(.desk(.caption)).foregroundStyle(status.color.mix(with: Palette.text, by: 0.3))
+      Text(status.label).font(.desk(.note)).foregroundStyle(status.color.mix(with: Palette.text, by: 0.3))
     }
     .lineLimit(1)
     .fixedSize()

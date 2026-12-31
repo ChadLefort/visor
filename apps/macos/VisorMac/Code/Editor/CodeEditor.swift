@@ -373,7 +373,7 @@ private struct EditorTab: View {
         .opacity(hovered || active ? 1 : 0)
         .hint("Close \(tab.name)")
     }
-    .font(.desk(.row))
+    .font(.desk(.body))
     .foregroundStyle(active ? Palette.text : Palette.muted)
     .padding(.leading, Space.sm)
     .padding(.trailing, Space.xs)
@@ -457,7 +457,7 @@ private struct SelectionBar: View {
           editor.run(command)
         } label: {
           Label(command.title, systemImage: command.symbol)
-            .font(.desk(.caption, weight: .medium))
+            .font(.desk(.note, weight: .medium))
             .foregroundStyle(Palette.text)
             .padding(.horizontal, Space.sm)
             .frame(height: 32)

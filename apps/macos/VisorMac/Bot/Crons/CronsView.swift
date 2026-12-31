@@ -32,7 +32,7 @@ struct CronsView: View {
         if dashboard != nil, crons.isEmpty { SuggestedCrons { template = $0 } }
 
         if !crons.isEmpty, shown.isEmpty {
-          Text("No crons match.").font(.desk(.row)).foregroundStyle(Palette.muted).padding(.vertical, Space.lg)
+          Text("No crons match.").font(.desk(.body)).foregroundStyle(Palette.muted).padding(.vertical, Space.lg)
         }
       }
       .pageColumn(top: Space.lg, bottom: Space.pageBottom)

@@ -24,7 +24,7 @@ struct BoardStepper<Content: View>: View {
       button("Less", symbol: "minus", to: value - step).disabled(value <= range.lowerBound)
 
       content
-        .font(.desk(.row, weight: .medium).monospacedDigit())
+        .font(.desk(.body, weight: .medium).monospacedDigit())
         .foregroundStyle(Palette.text)
         .lineLimit(1)
 
@@ -76,12 +76,12 @@ struct NumberStepper: View {
           .textFieldStyle(.plain)
           .multilineTextAlignment(.center)
           .focused($focused)
-          .frame(width: 48, height: ControlHeight.small)
+          .frame(width: 48, height: ControlHeight.regular)
           .background(Palette.text.opacity(focused ? 0.1 : 0), in: shape)
           .vimFieldChrome(focused: focused, in: shape)
       }
 
-      Text(unit).font(.desk(.row)).foregroundStyle(Palette.muted)
+      Text(unit).font(.desk(.body)).foregroundStyle(Palette.muted)
     }
   }
 

@@ -30,7 +30,7 @@ struct VimMappingsSection: View {
     return VStack(alignment: .leading, spacing: Space.xxs) {
       HStack(spacing: Space.sm) {
         Text(mapping.mode.label)
-          .font(.desk(.caption, weight: .medium))
+          .font(.desk(.note, weight: .medium))
           .foregroundStyle(Palette.muted)
           .frame(width: 56, alignment: .leading)
 
@@ -54,11 +54,11 @@ struct VimMappingsSection: View {
       }
 
       if case .problem(let message) = checked {
-        Text(message).font(.desk(.caption)).foregroundStyle(Palette.red)
+        Text(message).font(.desk(.note)).foregroundStyle(Palette.red)
       }
 
       if let taken {
-        Text(taken).font(.desk(.caption)).foregroundStyle(Palette.yellow)
+        Text(taken).font(.desk(.note)).foregroundStyle(Palette.yellow)
       }
     }
   }
@@ -67,7 +67,7 @@ struct VimMappingsSection: View {
     VStack(alignment: .leading, spacing: Space.xs) {
       HStack(alignment: .bottom, spacing: Space.sm) {
         VStack(alignment: .leading, spacing: Space.xxs) {
-          Text("Mode").font(.desk(.caption)).foregroundStyle(Palette.dim)
+          Text("Mode").font(.desk(.note)).foregroundStyle(Palette.dim)
           BoardPicker(
             title: "Mode",
             selection: $draft.mapping.mode,
@@ -76,7 +76,7 @@ struct VimMappingsSection: View {
         }
 
         VStack(alignment: .leading, spacing: Space.xxs) {
-          Text("Keys").font(.desk(.caption)).foregroundStyle(Palette.dim)
+          Text("Keys").font(.desk(.note)).foregroundStyle(Palette.dim)
           TextField("Keys", text: $draft.mapping.from, prompt: Text("jk"))
             .labelsHidden()
             .autocorrectionDisabled()
@@ -86,7 +86,7 @@ struct VimMappingsSection: View {
         }
 
         VStack(alignment: .leading, spacing: Space.xxs) {
-          Text("Do").font(.desk(.caption)).foregroundStyle(Palette.dim)
+          Text("Do").font(.desk(.note)).foregroundStyle(Palette.dim)
           TextField("Do", text: $draft.mapping.to, prompt: Text("<Esc>"))
             .labelsHidden()
             .autocorrectionDisabled()
@@ -102,11 +102,11 @@ struct VimMappingsSection: View {
       }
 
       if let problem = draft.problem {
-        Text(problem).font(.desk(.caption)).foregroundStyle(Palette.red)
+        Text(problem).font(.desk(.note)).foregroundStyle(Palette.red)
       }
 
       if let warned = draft.warned {
-        Text(warned).font(.desk(.caption)).foregroundStyle(Palette.yellow)
+        Text(warned).font(.desk(.note)).foregroundStyle(Palette.yellow)
       }
     }
   }

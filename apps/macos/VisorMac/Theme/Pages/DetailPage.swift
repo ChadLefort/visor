@@ -109,14 +109,13 @@ private struct DetailColumn: ViewModifier {
     content
       .frame(maxWidth: full ? .infinity : desktopLayout.pageWide, alignment: .topLeading)
       .padding(.horizontal, full ? 0 : Space.lg)
-      .padding(.top, full ? 0 : DesktopPage.top)
+      .padding(.top, full ? 0 : Space.lg)
       .padding(.bottom, full ? 0 : bottom)
       .frame(maxWidth: .infinity)
   }
 }
 
 struct DetailHeading<Facts: View, Actions: View>: View {
-  var reference: String?
   let title: String
   var stacksUnder: CGFloat = 0
   @ViewBuilder let facts: Facts
@@ -127,20 +126,20 @@ struct DetailHeading<Facts: View, Actions: View>: View {
       heading
       actionRow
     }
-    .font(.desk(.hero, weight: .medium))
+    .font(.desk(.page, weight: .medium))
     .textSelection(.enabled)
     .accessibilityElement(children: .contain)
   }
 
   private var heading: some View {
     VStack(alignment: .leading, spacing: Space.sm) {
-      Text("\(reference.map { Text("\($0) ").foregroundStyle(Palette.dim) } ?? Text(""))\(title)")
+      Text(title)
         .foregroundStyle(Palette.text)
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityAddTraits(.isHeader)
 
       WrappingRow(spacing: Space.sm, centered: true) { facts }
-        .font(.desk(.row))
+        .font(.desk(.body))
         .foregroundStyle(Palette.muted)
         .frame(minHeight: 30, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
@@ -149,7 +148,7 @@ struct DetailHeading<Facts: View, Actions: View>: View {
 
   private var actionRow: some View {
     HStack(spacing: 0) { actions }
-      .font(.desk(.row))
+      .font(.desk(.body))
       .textSelection(.disabled)
       .fixedSize()
   }
@@ -191,35 +190,9 @@ private struct HeadingWithActions: PlainLayout {
   }
 }
 
-struct PageCrumbs: View {
-  let root: String
-  let open: () -> Void
-  var middle: Text?
-  let current: Text
-
-  var body: some View {
-    HStack(spacing: Space.xs) {
-      Button(root, action: open).buttonStyle(.plain).pointerStyle(.link)
-
-      if let middle {
-        Text("/").accessibilityHidden(true)
-        middle
-      }
-
-      Text("/").accessibilityHidden(true)
-      current.foregroundStyle(Palette.text)
-    }
-    .font(.desk(.row))
-    .foregroundStyle(Palette.muted)
-    .lineLimit(1)
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel("Breadcrumbs")
-  }
-}
-
 extension DetailHeading where Actions == EmptyView {
-  init(reference: String? = nil, title: String, @ViewBuilder facts: () -> Facts) {
-    self.init(reference: reference, title: title, facts: facts, actions: { EmptyView() })
+  init(title: String, @ViewBuilder facts: () -> Facts) {
+    self.init(title: title, facts: facts, actions: { EmptyView() })
   }
 }
 
@@ -236,7 +209,7 @@ struct FeedAuthor: View {
 
   var body: some View {
     PersonPhoto(name: name, photo: photo, source: source, size: 24)
-    Text(name).font(.desk(.row, weight: .bold)).foregroundStyle(Palette.text)
+    Text(name).font(.desk(.body, weight: .bold)).foregroundStyle(Palette.text)
     Text(action).foregroundStyle(Palette.muted)
     Spacer(minLength: Space.xs)
 
@@ -262,7 +235,7 @@ struct FeedCardGhost: View {
         Text(GhostSamples.line(wave) + " " + GhostSamples.line(wave + 2))
         Text(GhostSamples.line(wave + 3))
       }
-      .font(.desk(.reading))
+      .font(.desk(.body))
       .lineLimit(1)
       .ghost(wave + 1)
       .padding(.horizontal, PageCard.side)
@@ -281,7 +254,7 @@ struct FeedCard<Heading: View, Content: View>: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: Space.xs) { heading }
-        .font(.desk(.row))
+        .font(.desk(.body))
         .padding(.horizontal, PageCard.side)
         .frame(maxWidth: .infinity, minHeight: Self.header, alignment: .leading)
         .cardBand()

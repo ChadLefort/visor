@@ -73,7 +73,7 @@ struct TodoDrawer: View {
       ) { TodoLinkPicker(draft: draft) }
 
       if let problem = draft.linksProblem {
-        Text(problem).font(.desk(.caption)).foregroundStyle(Palette.red)
+        Text(problem).font(.desk(.note)).foregroundStyle(Palette.red)
           .fixedSize(horizontal: false, vertical: true)
       }
     }

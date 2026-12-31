@@ -20,14 +20,14 @@ struct ProjectBar<Name: View>: View {
       if working > 0 { WorkingBadge(count: working) }
 
       HStack(spacing: Space.xs) {
-        HeaderButton(title: "New chat in \(project.name)", symbol: "plus", size: ControlHeight.small, action: start)
+        HeaderButton(title: "New chat in \(project.name)", symbol: "plus", size: ControlHeight.regular, action: start)
 
         if known {
           Menu {
             items
           } label: {
             Image(systemName: "ellipsis").font(.system(size: 13, weight: .medium))
-              .frame(width: ControlHeight.small, height: ControlHeight.small)
+              .frame(width: ControlHeight.regular, height: ControlHeight.regular)
           }
           .menuStyle(.button)
           .buttonStyle(HoverRowStyle(radius: 6))
@@ -78,7 +78,7 @@ private struct WorkingBadge: View {
 
     HStack(spacing: Space.xxs) {
       LoadingRing(size: .small)
-      Text(count, format: .number).font(.mono(.caption, weight: .medium)).foregroundStyle(Palette.muted)
+      Text(count, format: .number).font(.mono(.note, weight: .medium)).foregroundStyle(Palette.muted)
     }
     .accessibilityElement(children: .ignore)
     .hint(label)

@@ -15,7 +15,7 @@ struct StageProgress: View {
         StageList(ticket: ticket)
 
         if let next {
-          Text(next).font(.desk(.caption)).foregroundStyle(Palette.dim).lineSpacing(2).padding(.top, Space.sm)
+          Text(next).font(.desk(.note)).foregroundStyle(Palette.dim).lineSpacing(2).padding(.top, Space.sm)
         }
 
         if !ticket.results.isEmpty {
@@ -89,7 +89,7 @@ private struct StageResultRow: View {
 
             Button(full ? "Less" : "Full result") { full.toggle() }.foregroundStyle(Palette.accent)
           }
-          .font(.desk(.caption))
+          .font(.desk(.note))
         }
         .padding(.leading, 14 + Space.sm)
       }

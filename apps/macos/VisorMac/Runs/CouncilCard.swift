@@ -26,7 +26,7 @@ struct CouncilCard: View {
       problem: edit.problem ?? editing.problem, busy: editing.starting || dismissing, close: close
     ) {
       HStack(spacing: Space.xs) {
-        Text(lineup.modeLabel).font(.desk(.caption, weight: .semibold)).foregroundStyle(Palette.muted)
+        Text(lineup.modeLabel).font(.desk(.note, weight: .semibold)).foregroundStyle(Palette.muted)
           .padding(.horizontal, 7).padding(.vertical, 2)
           .background(Palette.panelLight, in: .capsule)
         Text(proposal.path).font(.system(size: 12, design: .monospaced)).foregroundStyle(Palette.dim)
@@ -73,7 +73,7 @@ struct CouncilCard: View {
       isOn: Binding(get: { lineup.digest }, set: { digest in change { $0.lineup.digest = digest } })
     )
     .toggleStyle(BoardCheckStyle())
-    .font(.desk(.row))
+    .font(.desk(.body))
     .padding(.vertical, Space.sm)
   }
 
@@ -169,7 +169,7 @@ private struct CouncilSlotRow: View {
     VStack(alignment: .leading, spacing: Space.xs) {
       HStack(alignment: .top, spacing: Space.sm) {
         WrappingRow(spacing: 6) {
-          Text(name).font(.desk(.row, weight: .semibold)).foregroundStyle(Palette.text)
+          Text(name).font(.desk(.body, weight: .semibold)).foregroundStyle(Palette.text)
             .frame(minWidth: 76, minHeight: rowHeight, alignment: .leading)
 
           ChoiceChip(title: "Agent for \(name)", symbol: "person", name: slot.agent ?? "General helper") {
@@ -237,7 +237,7 @@ private struct CouncilSlotRow: View {
 
 extension View {
   fileprivate func councilHeading() -> some View {
-    font(.desk(.body, weight: .semibold))
+    font(.desk(.note, weight: .semibold))
       .foregroundStyle(Palette.muted)
       .accessibilityAddTraits(.isHeader)
   }

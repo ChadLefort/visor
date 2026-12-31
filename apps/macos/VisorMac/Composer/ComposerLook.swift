@@ -11,7 +11,7 @@ extension View {
   func composerBar(alert: Bool = false) -> some View {
     let shape = RoundedRectangle(cornerRadius: ComposerLook.radius, style: .continuous)
 
-    return frame(minHeight: ControlHeight.small)
+    return frame(minHeight: ControlHeight.regular)
       .padding(.vertical, alert ? Space.xs : 6)
       .padding(.leading, Space.md)
       .padding(.trailing, Space.xs)
@@ -21,7 +21,7 @@ extension View {
   }
 
   func composerBarAction() -> some View {
-    buttonStyle(BoardButtonStyle(prominent: true, small: true))
+    buttonStyle(BoardButtonStyle(prominent: true))
   }
 
   func composerCard() -> some View {
@@ -91,7 +91,7 @@ extension View {
       HStack(spacing: Space.xs) {
         Text(title).sectionLabel()
         Spacer(minLength: 0)
-        if let note { Text(note).font(.desk(.caption)).foregroundStyle(Palette.dim).lineLimit(1) }
+        if let note { Text(note).font(.desk(.note)).foregroundStyle(Palette.dim).lineLimit(1) }
       }
       .padding(.horizontal, Space.sm)
       .padding(.top, 6)
@@ -105,7 +105,7 @@ extension View {
         Text("Tab complete")
         Text("Esc close")
       }
-      .font(.desk(.caption))
+      .font(.desk(.note))
       .foregroundStyle(Palette.dim)
       .padding(.horizontal, Space.sm)
       .padding(.top, 10)
@@ -407,7 +407,7 @@ struct ShellModeControls: View {
     HStack(spacing: 6) {
       Button(action: toggle) {
         Text(mode.badgeLabel)
-          .font(.mono(.caption, weight: .semibold))
+          .font(.mono(.note, weight: .semibold))
           .foregroundStyle(Palette.purple)
           .lineLimit(1)
           .fixedSize()

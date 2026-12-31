@@ -45,7 +45,7 @@ Code and diffs sit on `--panel`. Code defaults to VS Code Dark Plus colors, and 
 
 Use Roboto for UI text and JetBrains Mono for code at a 16px base size. Do not shrink text to cram more on screen.
 
-In the Mac app, words take a step from `DeskText`, as in `.font(.desk(.row))` or `.font(.mono(.caption))`. Use `tag` for counts, `caption` for notes and times, `body` for supporting text, `row` for row titles, buttons and fields, `reading` for paragraphs, `title` for sections, `cardTitle` for cards, `page` for page titles and `hero` for a page's one large line. Only symbols and one-off displays set a size by number.
+In the Mac app, words take one of five steps from `DeskText`, as in `.font(.desk(.body))` or `.font(.mono(.note))`: `page` for page titles, `heading` for every section and card heading, `body` for text, rows, buttons and fields, `note` for notes, times and supporting text, and `tag` for counts. Only symbols and one-off displays set a size by number. Every button, field and bar control is `ControlHeight.regular` tall.
 
 Spacing, radii, type sizes and semantic colors live in `tokens.css`. Shared controls live in `packages/ui/src/assets/styles/components.css`. Feature CSS handles layout only, not custom variants of buttons, fields or cards.
 

@@ -10,7 +10,7 @@ struct HomeUsageRing: View {
     Button {
       open.toggle()
     } label: {
-      UsageRingFace(tightest: tightest, size: 34)
+      UsageRingFace(tightest: tightest, size: ControlHeight.regular)
     }
     .hint(tightest.map { "\($0.label) · \($0.limit.resets)" } ?? "Usage")
     .anchoredPopover(isPresented: $open, arrowEdge: .bottom) {
@@ -24,7 +24,6 @@ struct HomeUsageRing: View {
 }
 
 struct HomeCornerButtonStyle: ButtonStyle {
-  static let size: CGFloat = 44
   @State private var hovered = false
 
   func makeBody(configuration: Configuration) -> some View {
@@ -32,7 +31,7 @@ struct HomeCornerButtonStyle: ButtonStyle {
 
     configuration.label
       .foregroundStyle(hovered ? Palette.text : Palette.muted)
-      .frame(width: Self.size, height: Self.size)
+      .frame(width: ControlHeight.regular, height: ControlHeight.regular)
       .background(Circle().fill(fill).animation(DeskMotion.hover, value: fill))
       .contentShape(.circle)
       .onHover { hovered = $0 }

@@ -46,7 +46,7 @@ struct TodoCapture: View {
     HStack(spacing: Space.sm) {
       if withLinks { addButton }
 
-      TextField("What needs doing?", text: $text).textFieldStyle(.plain).font(.desk(.title)).focused($focused)
+      TextField("What needs doing?", text: $text).textFieldStyle(.plain).font(.desk(.heading)).focused($focused)
 
       if withLinks {
         ForEach(linked) { choice in
@@ -62,7 +62,7 @@ struct TodoCapture: View {
         Button {
           linking = true
         } label: {
-          Label("Link", systemImage: "plus").font(.desk(.row)).foregroundStyle(
+          Label("Link", systemImage: "plus").font(.desk(.body)).foregroundStyle(
             linking ? Palette.text : Palette.muted
           )
           .padding(.horizontal, Space.sm)
@@ -154,7 +154,7 @@ struct TodoCaptureGhost: View {
       Text("What needs doing?")
       Spacer(minLength: 0)
     }
-    .font(.desk(.title))
+    .font(.desk(.heading))
     .foregroundStyle(Palette.dim)
     .padding(.horizontal, Space.xs)
     .frame(maxHeight: .infinity)
@@ -173,19 +173,19 @@ private struct TodoPreview: View {
       HStack(spacing: Space.xs) {
         Image(systemName: todo.done ? "checkmark.square.fill" : "square")
           .foregroundStyle(todo.done ? Palette.accent : Palette.dim)
-        Text(todo.title).font(.desk(.reading, weight: .semibold)).foregroundStyle(Palette.text)
+        Text(todo.title).font(.desk(.body, weight: .semibold)).foregroundStyle(Palette.text)
       }
 
       if !todo.notes.isEmpty {
-        Text(todo.notes).font(.desk(.body)).foregroundStyle(Palette.muted).lineLimit(6)
+        Text(todo.notes).font(.desk(.note)).foregroundStyle(Palette.muted).lineLimit(6)
       }
 
       if let detail = todo.dueDetail ?? todo.dueDay {
-        Label(detail, systemImage: todo.repeats ? "repeat" : "clock").font(.desk(.caption))
+        Label(detail, systemImage: todo.repeats ? "repeat" : "clock").font(.desk(.note))
           .foregroundStyle(todo.dueTint)
       }
 
-      if let ticket = todo.ticket { Text(ticket).font(.mono(.caption)).foregroundStyle(Palette.dim) }
+      if let ticket = todo.ticket { Text(ticket).font(.mono(.note)).foregroundStyle(Palette.dim) }
     }
   }
 }

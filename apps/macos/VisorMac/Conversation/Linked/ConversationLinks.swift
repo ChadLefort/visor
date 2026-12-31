@@ -24,13 +24,12 @@ struct ConversationLinks: View {
   let external: TicketLinks?
   let subtitle: String?
   let work: ListedWork?
-  var height: CGFloat = 28
   let open: Bool
   let toggle: () -> Void
   @State private var sheet: LinkedSheet?
 
   var body: some View {
-    LinkedReader(external: external) { row($0) }.environment(\.barControlHeight, height)
+    LinkedReader(external: external) { row($0) }
   }
 
   // oxlint-disable-next-line visor/comments -- a stack asks for its content's least width, where a ViewThatFits fits no choice and builds them all; an overlay asks the real width
@@ -39,7 +38,7 @@ struct ConversationLinks: View {
       controls(items, named: true)
     } else {
       Color.clear
-        .frame(height: height)
+        .frame(height: ControlHeight.regular)
         .overlay(alignment: .leading) {
           if let items, items.count > 0 {
             ViewThatFits(in: .horizontal) {
@@ -63,7 +62,7 @@ struct ConversationLinks: View {
       if let items, items.count > 0 {
         LinkedPill(items: items, sheet: $sheet)
       } else if let subtitle {
-        Text(subtitle).font(.desk(.caption)).foregroundStyle(Palette.dim).lineLimit(1)
+        Text(subtitle).font(.desk(.note)).foregroundStyle(Palette.dim).lineLimit(1)
       }
 
       if model.instance == nil { ConnectedTabBadge(conversation: model.key) }

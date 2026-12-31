@@ -22,15 +22,15 @@ struct FrameNightCard: View {
           ? "The same time twice means no night."
           : "From \(FrameFormatting.clockLabel(night.start)) until \(FrameFormatting.clockLabel(night.end)) the frame shows only a dim clock. Drag an end of the band or type the times."
       )
-      .font(.desk(.body))
+      .font(.desk(.note))
       .foregroundStyle(Palette.muted)
       .fixedSize(horizontal: false, vertical: true)
     } trailing: {
       HStack(spacing: 10) {
-        Text("From").font(.desk(.body)).foregroundStyle(Palette.dim)
+        Text("From").font(.desk(.note)).foregroundStyle(Palette.dim)
         ClockField(label: "Night starts", time: startTime)
 
-        Text("until").font(.desk(.body)).foregroundStyle(Palette.dim)
+        Text("until").font(.desk(.note)).foregroundStyle(Palette.dim)
         ClockField(label: "Night ends", time: endTime)
       }
     }
@@ -59,7 +59,7 @@ struct FrameNightCard: View {
             .offset(x: xFor(nowMinutes), y: 6)
 
           Text("Now, \(FrameFormatting.clockLabel(Self.timeString(nowMinutes)))")
-            .font(.desk(.caption))
+            .font(.desk(.note))
             .foregroundStyle(Palette.yellow)
             .fixedSize()
             .frame(
@@ -108,7 +108,7 @@ struct FrameNightCard: View {
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Palette.borderSubtle))
 
       Text("Photos and the dashboard")
-        .font(.desk(.body))
+        .font(.desk(.note))
         .foregroundStyle(Palette.muted)
         .padding(.leading, 14)
         .offset(x: xFor(end))
@@ -123,7 +123,7 @@ struct FrameNightCard: View {
             if to - from >= 180 {
               HStack(spacing: 8) {
                 Image(systemName: "moon").font(.system(size: 13))
-                Text("Dim clock").font(.desk(.body))
+                Text("Dim clock").font(.desk(.note))
               }
               .foregroundStyle(FrameColors.mascot)
               .padding(.leading, 14)
@@ -255,7 +255,7 @@ struct FrameAppCard: View {
   var body: some View {
     FrameSettingsCard(symbol: "iphone", title: "Frame app") {
       Text("Android installs it after one tap on the frame, or by itself when the app is device owner.")
-        .font(.desk(.body))
+        .font(.desk(.note))
         .foregroundStyle(Palette.muted)
         .fixedSize(horizontal: false, vertical: true)
 
@@ -269,14 +269,14 @@ struct FrameAppCard: View {
         .disabled(model.uploadingApp)
 
         Text(model.uploadingApp ? "Reading the APK…" : heldText(view.app))
-          .font(.mono(.caption))
+          .font(.mono(.note))
           .foregroundStyle(Palette.dim)
           .lineLimit(1)
           .truncationMode(.tail)
       }
 
       if let uploadProblem = model.uploadProblem {
-        Text(uploadProblem).font(.desk(.caption)).foregroundStyle(Palette.red)
+        Text(uploadProblem).font(.desk(.note)).foregroundStyle(Palette.red)
       }
 
       if !view.devices.isEmpty {
@@ -317,22 +317,22 @@ private struct FrameUpdateRow: View {
 
     HStack(spacing: 14) {
       VStack(alignment: .leading, spacing: 4) {
-        Text(device.name).font(.desk(.row, weight: .medium)).foregroundStyle(Palette.text)
-        Text(runsText).font(.desk(.caption)).foregroundStyle(Palette.dim)
+        Text(device.name).font(.desk(.body, weight: .medium)).foregroundStyle(Palette.text)
+        Text(runsText).font(.desk(.note)).foregroundStyle(Palette.dim)
         Text(statusText(matchingUpdate, refusal: refusal))
-          .font(.desk(.body))
+          .font(.desk(.note))
           .foregroundStyle(Palette.dim)
 
         if same {
           Toggle("Reinstall this version", isOn: $reinstall)
             .toggleStyle(SettingsRowSwitch())
-            .font(.desk(.body))
+            .font(.desk(.note))
             .fixedSize()
             .padding(.top, 2)
         }
 
         if let problem = model.updateProblems[device.id] {
-          Text(problem).font(.desk(.caption)).foregroundStyle(Palette.red)
+          Text(problem).font(.desk(.note)).foregroundStyle(Palette.red)
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)

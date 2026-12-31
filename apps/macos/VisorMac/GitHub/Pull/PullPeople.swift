@@ -23,7 +23,7 @@ struct PullReviewerList: View {
       }
     } content: {
       if detail.reviewers.isEmpty {
-        Text("No reviewers yet.").font(.desk(.body)).foregroundStyle(Palette.dim).boardCardRow(minHeight: 47)
+        Text("No reviewers yet.").font(.desk(.note)).foregroundStyle(Palette.dim).boardCardRow(minHeight: 47)
       }
 
       VStack(spacing: 0) {
@@ -50,7 +50,7 @@ struct PullReviewerList: View {
   private func row(_ reviewer: GithubReviewer) -> some View {
     HStack(spacing: Space.sm) {
       PersonPhoto(name: reviewer.team ?? reviewer.login, photo: reviewer.avatar, source: .github, size: 22)
-      Text(reviewer.team ?? reviewer.login).font(.desk(.row)).foregroundStyle(Palette.text).lineLimit(1)
+      Text(reviewer.team ?? reviewer.login).font(.desk(.body)).foregroundStyle(Palette.text).lineLimit(1)
       Spacer(minLength: Space.xxs)
 
       if open {
@@ -100,7 +100,7 @@ struct PullLabelList: View {
       } content: {
         Group {
           if labels.isEmpty {
-            Text("None yet.").font(.desk(.body)).foregroundStyle(Palette.dim)
+            Text("None yet.").font(.desk(.note)).foregroundStyle(Palette.dim)
           } else {
             WrappingRow(spacing: Space.xs) { ForEach(labels, id: \.name) { LabelChip(label: $0) } }
           }

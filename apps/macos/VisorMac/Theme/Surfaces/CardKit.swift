@@ -39,7 +39,7 @@ extension View {
   }
 
   func cardAction() -> some View {
-    font(.desk(.body)).buttonStyle(.plain).foregroundStyle(Palette.accent).pointerStyle(.link)
+    font(.desk(.note)).buttonStyle(.plain).foregroundStyle(Palette.accent).pointerStyle(.link)
   }
 }
 
@@ -77,11 +77,11 @@ struct CardTitle<Icon: View>: View {
         icon.font(.system(size: 15)).foregroundStyle(Palette.muted).frame(width: 20).accessibilityHidden(true)
       }
 
-      Text(title).font(.desk(.reading, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(1)
+      Text(title).font(.desk(.body, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(1)
         .accessibilityAddTraits(.isHeader)
 
       if let count {
-        Text(count).font(.desk(.caption)).foregroundStyle(tint ?? Palette.dim).monospacedDigit().lineLimit(1)
+        Text(count).font(.desk(.note)).foregroundStyle(tint ?? Palette.dim).monospacedDigit().lineLimit(1)
       }
     }
   }
@@ -267,9 +267,9 @@ struct BoardCard<Link: View, Content: View>: View {
 
       Group {
         if section {
-          Text(title).font(.desk(.row, weight: .semibold)).foregroundStyle(Palette.muted)
+          Text(title).font(.desk(.body, weight: .semibold)).foregroundStyle(Palette.muted)
         } else {
-          Text(title).font(.desk(.row, weight: .semibold)).foregroundStyle(Palette.text)
+          Text(title).font(.desk(.body, weight: .semibold)).foregroundStyle(Palette.text)
         }
       }
       .lineLimit(1)
@@ -281,7 +281,7 @@ struct BoardCard<Link: View, Content: View>: View {
         if note.allSatisfy({ $0.isNumber || $0 == "/" }) {
           if !section { CountBubble(note: note) }
         } else {
-          Text(note).font(.desk(.caption)).foregroundStyle(Palette.dim).lineLimit(1)
+          Text(note).font(.desk(.note)).foregroundStyle(Palette.dim).lineLimit(1)
         }
       }
 
@@ -305,8 +305,8 @@ struct BoardCardGhostRows: View {
   var body: some View {
     ForEach(wave..<wave + count, id: \.self) { index in
       VStack(alignment: .leading, spacing: 4) {
-        Text(GhostSamples.line(index)).font(.desk(.row))
-        Text(GhostSamples.line(index + 3)).font(.desk(.caption))
+        Text(GhostSamples.line(index)).font(.desk(.body))
+        Text(GhostSamples.line(index + 3)).font(.desk(.note))
       }
       .lineLimit(1)
       .ghost(index, label: index == wave ? label : nil)

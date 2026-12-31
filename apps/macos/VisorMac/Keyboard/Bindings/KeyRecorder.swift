@@ -16,7 +16,7 @@ struct KeyRecorder: View {
       PopoverHeading("Type in your key bind")
 
       Text(chords.isEmpty ? "…" : chords.map(\.macLabel).joined(separator: " "))
-        .font(.desk(.reading, weight: .medium))
+        .font(.desk(.body, weight: .medium))
         .foregroundStyle(chords.isEmpty ? Palette.dim : Palette.text)
         .frame(maxWidth: .infinity, minHeight: 40)
         .background(Palette.text.opacity(0.06), in: .rect(cornerRadius: Space.rowRadius))

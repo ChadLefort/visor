@@ -42,7 +42,7 @@ private struct NotificationsInbox: View {
         if !notices.isEmpty {
           Button("Clear all") { clear(notices.map(\.id)) }
             .buttonStyle(.plain)
-            .font(.desk(.caption, weight: .medium))
+            .font(.desk(.note, weight: .medium))
             .foregroundStyle(Palette.accent)
             .disabled(clearing)
         }
@@ -158,7 +158,7 @@ private struct SystemAlertsRow: View {
     PopoverRow("System alerts", detail: "Show alerts while Visor is in the background.", action: change) {
       Image(systemName: "bell.badge").font(.system(size: 14)).foregroundStyle(Palette.muted)
     } trailing: {
-      Text(words).font(.desk(.caption)).foregroundStyle(status == .denied ? Palette.yellow : Palette.dim)
+      Text(words).font(.desk(.note)).foregroundStyle(status == .denied ? Palette.yellow : Palette.dim)
     }
     .help(status == .notDetermined ? "Allow alerts" : "Open Notifications in System Settings")
     .task { await read() }

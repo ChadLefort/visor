@@ -23,7 +23,7 @@ struct ReviewThread: View {
             Spacer(minLength: 0)
             Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(Palette.dim)
           }
-          .font(.desk(.body, weight: .medium))
+          .font(.desk(.note, weight: .medium))
           .foregroundStyle(Palette.green)
           .padding(.horizontal, Self.side)
           .frame(minHeight: 44)
@@ -36,11 +36,11 @@ struct ReviewThread: View {
           VStack(alignment: .leading, spacing: Space.xs) {
             HStack(spacing: Space.xs) {
               PersonPhoto(name: comment.author, photo: comment.avatar, source: .github, size: 20)
-              Text(comment.author).font(.desk(.row, weight: .semibold)).foregroundStyle(Palette.text)
-              Text(ISO8601.date(comment.createdAt)?.ago ?? "").font(.desk(.body)).foregroundStyle(Palette.dim)
+              Text(comment.author).font(.desk(.body, weight: .semibold)).foregroundStyle(Palette.text)
+              Text(ISO8601.date(comment.createdAt)?.ago ?? "").font(.desk(.note)).foregroundStyle(Palette.dim)
             }
 
-            GitHubText(text: comment.body, images: images).font(.desk(.reading)).textSelection(.enabled)
+            GitHubText(text: comment.body, images: images).font(.desk(.body)).textSelection(.enabled)
           }
           .frame(maxWidth: .infinity, alignment: .leading)
           .padding(.horizontal, Self.side)
@@ -78,7 +78,7 @@ struct ReplyField: View {
     HStack(spacing: Space.xs) {
       TextField("Reply", text: $draft, axis: .vertical)
         .textFieldStyle(.plain)
-        .font(.desk(.row))
+        .font(.desk(.body))
         .lineLimit(1...8)
         .focused($typing)
         .onSubmit(submit)
@@ -131,11 +131,11 @@ struct ResolveThreadButton: View {
   var body: some View {
     if thread.resolvable, !thread.resolved {
       Button("Resolve", systemImage: "checkmark") { resolve(true) }
-        .buttonStyle(BoardButtonStyle(small: true))
+        .buttonStyle(BoardButtonStyle())
         .disabled(changing)
     } else if thread.unresolvable, thread.resolved {
       Button("Unresolve", systemImage: "arrow.uturn.backward") { resolve(false) }
-        .buttonStyle(BoardButtonStyle(small: true))
+        .buttonStyle(BoardButtonStyle())
         .disabled(changing)
     }
   }

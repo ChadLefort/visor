@@ -43,7 +43,7 @@ struct WhereSection: View {
 
         if ticket.isChat, ticket.repository != nil {
           Text(ticket.workspaceMode == "worktree" ? "In its own worktree" : "In the directory")
-            .font(.desk(.caption)).foregroundStyle(Palette.dim)
+            .font(.desk(.note)).foregroundStyle(Palette.dim)
         }
       }
 
@@ -70,7 +70,7 @@ struct WhereSection: View {
 
     return HStack(spacing: Space.sm) {
       Image.gitBranch.font(.system(size: 13)).foregroundStyle(Palette.muted).frame(width: 20)
-      Text(branch).font(.mono(.caption)).foregroundStyle(Palette.text).truncationMode(.middle).textSelection(.enabled)
+      Text(branch).font(.mono(.note)).foregroundStyle(Palette.text).truncationMode(.middle).textSelection(.enabled)
       Spacer(minLength: 0)
       HeaderButton(title: "Copy branch", symbol: "doc.on.doc") { Clipboard.copy(branch) }
     }

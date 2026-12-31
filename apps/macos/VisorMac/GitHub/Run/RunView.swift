@@ -12,8 +12,6 @@ struct RunView: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: DesktopPage.gap) {
-        RunCrumbs(repository: repository, id: id)
-
         if let detail {
           RunHeading(run: detail.run) { await load() }
           RunJobs(repository: repository, jobs: detail.jobs) { rerun = .job($0) }
@@ -26,7 +24,7 @@ struct RunView: View {
     .scrollIndicators(.never)
     .scrollEdgeFades()
     .ringRefreshable { await load() }
-    .pageTitle(detail?.run.heading ?? "Run \(id)", subtitle: "\(repository) · run \(String(id))")
+    .pageTitle(repository, subtitle: "Run \(String(id))")
     .overlay { ResourceStatus(resource: run, failure: "Can't read this run", ghosted: true) }
     .task(id: detail?.run.state) {
       await run.poll(every: RunPoll.running, while: detail?.run.state == .running, seen: window.seen)
@@ -57,7 +55,7 @@ struct RunHeading: View {
         CheckGlyph(state: run.state, size: 15)
         Text(run.state.runLabel)
       }
-      .font(.desk(.row, weight: .medium))
+      .font(.desk(.body, weight: .medium))
       .foregroundStyle(Palette.check(run.state))
       .padding(.horizontal, Space.sm)
       .frame(height: 30)
@@ -68,7 +66,7 @@ struct RunHeading: View {
       Text(run.trigger)
       Text(run.created.ago)
     } actions: {
-      RefreshButton { await refresh() }
+      RefreshButton { await refresh() }.buttonStyle(PageIconButtonStyle())
 
       if let link = URL(string: run.url) {
         Button {

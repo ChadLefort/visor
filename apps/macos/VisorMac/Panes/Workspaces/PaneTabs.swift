@@ -4,9 +4,7 @@ import VisorKit
 struct PaneTabs: View {
   private static let switchHover = Duration.milliseconds(600)
 
-  private static let roomPerTab = 134.0
-  private static let otherChrome = 430.0
-
+  let folded: Bool
   @Environment(PaneStore.self) private var store
   @Environment(Keyboard.self) private var keyboard
   @State private var reorder = Reorder()
@@ -17,14 +15,13 @@ struct PaneTabs: View {
     let full = store.workspaces.count >= PaneLimits.shared.workspaces
     let key = keyboard.preferences.keys.labels("panes.new-tab").first
     let tip = full ? "\(PaneLimits.shared.workspaces) tabs is the most" : "New tab"
-    let compact = store.area.width < Self.otherChrome + Double(bar.workspaces.count) * Self.roomPerTab
 
     HStack(spacing: 2) {
       HStack(spacing: 2) {
         ForEach(reorder.arranged(bar.workspaces, id: \.id)) { workspace in
           PaneTab(
             workspace: workspace, shown: workspace.id == bar.shownID,
-            dropping: hovered == workspace.id && workspace.id != bar.shownID, compact: compact
+            dropping: hovered == workspace.id && workspace.id != bar.shownID, compact: folded
           )
           .background { PaneTabAnchor(tab: workspace.id) }
           .dropDestination(for: String.self) { _, _ in PaneDrag.shared.release(onTab: workspace.id) }
@@ -42,7 +39,7 @@ struct PaneTabs: View {
       }
       .reorderArea(reorder, order: bar.workspaces.map(\.id), axis: .horizontal) { store.arrange($0) }
 
-      TabAddButton(height: 27, tip: tip, keys: full ? nil : key) { _ = store.newTab() }.disabled(full)
+      TabAddButton(tip: tip, keys: full ? nil : key) { _ = store.newTab() }.disabled(full)
     }
     .tabTrack()
     .fixedSize()
@@ -57,6 +54,20 @@ struct PaneTabs: View {
     .onDisappear { store.dropTab = nil }
     .accessibilityElement(children: .contain)
     .accessibilityLabel("Tabs")
+  }
+}
+
+struct PaneTabsRoom: View {
+  private static let perTab = 134.0
+  private static let otherChrome = 430.0
+
+  @Binding var folded: Bool
+  @Environment(PaneStore.self) private var store
+
+  var body: some View {
+    let tight = store.area.width < Self.otherChrome + Double(store.bar.workspaces.count) * Self.perTab
+
+    Color.clear.onChange(of: tight, initial: true) { folded = tight }
   }
 }
 
@@ -107,12 +118,12 @@ private struct PaneTab: View {
         if closable { TabCloseButton(shown: shown || hovered) { store.closeTab(workspace.id) } }
       }
     }
-    .font(.desk(.caption, weight: .medium))
+    .font(.desk(.note, weight: .medium))
     .foregroundStyle(shown || dropping ? Palette.text : hovered ? Palette.text : Palette.muted)
     .lineLimit(1)
     .padding(.leading, 12)
     .padding(.trailing, closable && !editing ? Space.xxs : 12)
-    .frame(height: 27)
+    .frame(height: TabTrack.tab)
     .tabFill(shown: shown, hovered: hovered)
     .background(Palette.accent.opacity(dropping ? 0.16 : 0), in: Capsule())
     .overlay { if dropping { Capsule().strokeBorder(Palette.accent.opacity(0.6)) } }

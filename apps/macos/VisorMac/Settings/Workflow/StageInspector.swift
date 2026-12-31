@@ -49,8 +49,8 @@ struct StageInspector: View {
   private func header(index: Int, steps: [Int]) -> some View {
     HStack(alignment: .firstTextBaseline, spacing: Space.md) {
       VStack(alignment: .leading, spacing: Space.xxs) {
-        Text(stage.label).font(.desk(.cardTitle, weight: .semibold)).foregroundStyle(Palette.text)
-        Text("Stage \(steps[index]) of \(steps.max() ?? stages.count)").font(.desk(.caption))
+        Text(stage.label).font(.desk(.heading, weight: .semibold)).foregroundStyle(Palette.text)
+        Text("Stage \(steps[index]) of \(steps.max() ?? stages.count)").font(.desk(.note))
           .foregroundStyle(Palette.muted)
       }
 
@@ -100,7 +100,7 @@ struct StageInspector: View {
 
   private func note(_ text: String) -> some View {
     Label(text, systemImage: "info.circle")
-      .font(.desk(.caption))
+      .font(.desk(.note))
       .foregroundStyle(Palette.muted)
   }
 
@@ -207,7 +207,7 @@ struct StageInspector: View {
     return field("Can go back to") {
       if choices.isEmpty {
         Text("No earlier stage can change files, so there is nothing to go back to.")
-          .font(.desk(.caption))
+          .font(.desk(.note))
           .foregroundStyle(Palette.muted)
           .fixedSize(horizontal: false, vertical: true)
       } else {
@@ -240,9 +240,9 @@ struct StageInspector: View {
 
   private func rule(_ title: String, about: String? = nil, _ on: Binding<Bool>) -> some View {
     Toggle(isOn: on) {
-      Text(title).font(.desk(.row))
+      Text(title).font(.desk(.body))
 
-      if let about { Text(about).font(.desk(.caption)).foregroundStyle(Palette.muted) }
+      if let about { Text(about).font(.desk(.note)).foregroundStyle(Palette.muted) }
     }
     .toggleStyle(SettingsRowSwitch())
     .padding(.horizontal, Space.rowX)
@@ -252,7 +252,7 @@ struct StageInspector: View {
   private func field(_ title: String, about: String? = nil, @ViewBuilder content: () -> some View) -> some View {
     VStack(alignment: .leading, spacing: Space.xs) {
       HStack(alignment: .firstTextBaseline) {
-        Text(title).heading(.section)
+        Text(title).heading()
         Spacer(minLength: Space.xs)
 
         if let about { Text(about).font(.desk(.tag)).foregroundStyle(Palette.dim) }

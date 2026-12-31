@@ -108,15 +108,14 @@
 
   struct BoardButtonStyle: ButtonStyle {
     var prominent = false
-    var small = false
     @Environment(\.isEnabled) private var enabled
 
     func makeBody(configuration: Configuration) -> some View {
       WholeWords { configuration.label.lineLimit(1) }
-        .font(.desk(.row, weight: prominent ? .semibold : .medium))
+        .font(.desk(.body, weight: prominent ? .semibold : .medium))
         .foregroundStyle(prominent ? Palette.onAccent : configuration.role == .destructive ? Palette.red : Palette.text)
-        .padding(.horizontal, small ? Space.sm : 18)
-        .frame(height: small ? ControlHeight.small : ControlHeight.regular)
+        .padding(.horizontal, 14)
+        .frame(height: ControlHeight.regular)
         .boardCapsule(prominent: prominent, pressed: configuration.isPressed)
         .vimKeyboardRing(in: Capsule())
         .opacity(enabled ? 1 : 0.5)
@@ -129,7 +128,7 @@
         configuration.isOn.toggle()
       } label: {
         configuration.label
-          .font(.desk(.caption, weight: .medium))
+          .font(.desk(.note, weight: .medium))
           .foregroundStyle(configuration.isOn ? Palette.text : Palette.muted)
           .boardChip(open: configuration.isOn)
       }
@@ -234,8 +233,8 @@
       .accessibilityElement(children: .combine)
 
       if inBar {
-        row.font(.desk(.row, weight: .medium))
-          .padding(.horizontal, 18)
+        row.font(.desk(.body, weight: .medium))
+          .padding(.horizontal, 14)
           .frame(height: ControlHeight.regular)
           .boardCapsule(prominent: false, pressed: false)
       } else {
@@ -265,7 +264,7 @@
 
     func boardChip(open: Bool = false) -> some View {
       padding(.horizontal, 12)
-        .frame(minHeight: ControlHeight.small)
+        .frame(minHeight: ControlHeight.regular)
         .fixedSize()
         .controlGlass(in: .capsule, tint: open ? Palette.accent.opacity(0.3) : nil)
         .contentShape(.capsule)

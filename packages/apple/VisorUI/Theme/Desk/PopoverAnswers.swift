@@ -15,13 +15,11 @@
 
     let dismiss: PopoverAnswer
     let confirm: PopoverAnswer
-    var small = false
     @State private var marked: Side?
 
-    init(dismiss: PopoverAnswer, confirm: PopoverAnswer, small: Bool = false, startsOnConfirm: Bool = true) {
+    init(dismiss: PopoverAnswer, confirm: PopoverAnswer, startsOnConfirm: Bool = true) {
       self.dismiss = dismiss
       self.confirm = confirm
-      self.small = small
       _marked = State(initialValue: startsOnConfirm ? .confirm : .dismiss)
     }
 
@@ -41,7 +39,7 @@
 
     private func button(_ answer: PopoverAnswer, _ side: Side) -> some View {
       Button(answer.label, role: answer.role, action: answer.choose)
-        .buttonStyle(BoardButtonStyle(prominent: answer.prominent, small: small))
+        .buttonStyle(BoardButtonStyle(prominent: answer.prominent))
         .overlay {
           if marked == side {
             Capsule().strokeBorder(Palette.blue, lineWidth: VimFocusRing.shared.width).allowsHitTesting(false)

@@ -108,7 +108,7 @@ struct InstructionsView: View {
 
   private func sectionHeading(_ title: String, first: Bool = false) -> some View {
     Text(title)
-      .font(.desk(.caption, weight: .medium))
+      .font(.desk(.note, weight: .medium))
       .foregroundStyle(Palette.dim)
       .accessibilityAddTraits(.isHeader)
       .padding(.horizontal, Space.xs)
@@ -127,7 +127,7 @@ struct InstructionsView: View {
 
     HStack(spacing: Space.xs) {
       Text(project == nil ? kind.title : "\(kind.title) in \(place)")
-        .font(.desk(.caption, weight: .medium))
+        .font(.desk(.note, weight: .medium))
         .foregroundStyle(Palette.dim)
         .accessibilityAddTraits(.isHeader)
 
@@ -138,7 +138,7 @@ struct InstructionsView: View {
       } label: {
         HStack(spacing: 4) {
           Image(systemName: "plus").font(.system(size: 12, weight: .medium))
-          Text("New").font(.desk(.caption, weight: .medium))
+          Text("New").font(.desk(.note, weight: .medium))
         }
         .padding(.horizontal, Space.xs)
         .frame(height: 28)
@@ -172,14 +172,14 @@ struct InstructionsView: View {
 
     ForEach(files.value?.limits ?? [], id: \.path) { limit in
       Text(limit.problem)
-        .font(.desk(.caption))
+        .font(.desk(.note))
         .foregroundStyle(Palette.dim)
         .padding(.horizontal, Space.xs)
     }
 
     if let problem = files.problem {
       Text(problem)
-        .font(.desk(.caption))
+        .font(.desk(.note))
         .foregroundStyle(Palette.red)
         .padding(.horizontal, Space.xs)
     }
@@ -332,10 +332,10 @@ struct InstructionsView: View {
     } else {
       VStack(alignment: .leading, spacing: Space.sm) {
         Text("AGENTS.md").font(.system(size: 18, weight: .semibold))
-        Text(GhostSamples.line(4)).font(.desk(.caption))
+        Text(GhostSamples.line(4)).font(.desk(.note))
 
         ForEach(0..<10, id: \.self) { line in
-          Text(GhostSamples.line(line).prefix(18 + line * 7 % 30)).font(.mono(.body))
+          Text(GhostSamples.line(line).prefix(18 + line * 7 % 30)).font(.mono(.note))
         }
       }
       .lineLimit(1)
@@ -424,7 +424,7 @@ private struct AgentsDirectoryField: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
       Text("Agents directory")
-        .font(.desk(.caption, weight: .semibold))
+        .font(.desk(.note, weight: .semibold))
         .foregroundStyle(Palette.text)
 
       TextField("~/.pi/agent/agents", text: $text)

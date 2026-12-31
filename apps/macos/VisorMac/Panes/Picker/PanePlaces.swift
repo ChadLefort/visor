@@ -61,7 +61,7 @@ private struct PanePlaceTile: View {
     VStack(spacing: 8) {
       PanePickerMark(mark: entry.mark, size: 20).foregroundStyle(selected ? Palette.accent : Palette.muted)
 
-      Text(entry.title).font(.desk(.caption, weight: .medium)).foregroundStyle(Palette.text).lineLimit(1)
+      Text(entry.title).font(.desk(.note, weight: .medium)).foregroundStyle(Palette.text).lineLimit(1)
     }
     .frame(maxWidth: .infinity)
     .frame(height: 74)

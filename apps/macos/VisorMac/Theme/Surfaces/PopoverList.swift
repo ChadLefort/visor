@@ -59,7 +59,7 @@ struct PopoverFooterRow: View {
           .font(.system(size: 13, weight: .medium))
           .foregroundStyle(Palette.accent)
         Text(title)
-          .font(.desk(.body, weight: .medium))
+          .font(.desk(.note, weight: .medium))
           .foregroundStyle(Palette.accent)
         Spacer(minLength: 0)
         Image(systemName: "chevron.right")

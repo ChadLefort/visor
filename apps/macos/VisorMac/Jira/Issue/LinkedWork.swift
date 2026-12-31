@@ -19,7 +19,7 @@ struct LinkedWork: View {
       } label: {
         Label("Link", systemImage: "plus")
           .foregroundStyle(Palette.dim)
-          .quietControl(height: 28)
+          .quietControl()
           .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Palette.border, style: StrokeStyle(dash: [4, 3])) }
       }
       .help("Link a chat or run")
@@ -32,7 +32,7 @@ struct LinkedWork: View {
       }
     } content: {
       if linked.isEmpty {
-        Text("No chat or run is linked yet.").font(.desk(.row)).foregroundStyle(Palette.muted)
+        Text("No chat or run is linked yet.").font(.desk(.body)).foregroundStyle(Palette.muted)
           .boardCardRow(minHeight: 30)
       }
 
@@ -143,12 +143,12 @@ private struct LinkedWorkRow: View {
           StatusIcon(ticket: item)
 
           VStack(alignment: .leading, spacing: 3) {
-            Text(item.summary).font(.desk(.row)).foregroundStyle(Palette.text)
-            Text("\(item.statusLine) · \(item.updated.ago)").font(.desk(.caption)).foregroundStyle(Palette.dim)
+            Text(item.summary).font(.desk(.body)).foregroundStyle(Palette.text)
+            Text("\(item.statusLine) · \(item.updated.ago)").font(.desk(.note)).foregroundStyle(Palette.dim)
           }
           .frame(maxWidth: .infinity, alignment: .leading)
 
-          Text(item.isChat ? "Chat" : "Development").font(.desk(.caption)).foregroundStyle(Palette.muted)
+          Text(item.isChat ? "Chat" : "Development").font(.desk(.note)).foregroundStyle(Palette.muted)
             .padding(.horizontal, Space.xs)
             .frame(height: 22)
             .background(Palette.text.opacity(0.07), in: .capsule)

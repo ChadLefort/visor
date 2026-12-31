@@ -77,7 +77,7 @@ struct ModelProvidersView: View {
                 Task { await logins.start(provider, provider.method, app) }
               }
             } else {
-              Text("Signs in on its own").font(.desk(.caption)).foregroundStyle(Palette.muted)
+              Text("Signs in on its own").font(.desk(.note)).foregroundStyle(Palette.muted)
             }
           }
         }
@@ -91,15 +91,15 @@ struct ModelProvidersView: View {
       ProviderMark(provider: provider.id, size: 24).frame(width: 32)
 
       VStack(alignment: .leading, spacing: 3) {
-        Text(provider.name).font(.desk(.row, weight: .medium))
-        Text(provider.configured ? provider.rowCaption : provider.tileCaption).font(.desk(.caption))
+        Text(provider.name).font(.desk(.body, weight: .medium))
+        Text(provider.configured ? provider.rowCaption : provider.tileCaption).font(.desk(.note))
           .foregroundStyle(Palette.dim)
 
-        if let note = provider.copy?.note { Text(note).font(.desk(.caption)).foregroundStyle(Palette.yellow) }
+        if let note = provider.copy?.note { Text(note).font(.desk(.note)).foregroundStyle(Palette.yellow) }
 
         if provider.configured, let docs = provider.copy?.docs {
           Link("How \(provider.name) works in Visor", destination: docs)
-            .font(.desk(.caption)).foregroundStyle(Palette.accent)
+            .font(.desk(.note)).foregroundStyle(Palette.accent)
         }
       }
 

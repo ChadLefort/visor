@@ -16,7 +16,7 @@ struct DiffFileHeader<Actions: View>: View {
       row(blocks: false, labelled: true)
       row(blocks: false, labelled: false)
     }
-    .font(.mono(.caption))
+    .font(.mono(.note))
     .padding(.horizontal, Space.lg)
     .frame(height: Self.height)
   }
@@ -30,11 +30,11 @@ struct DiffFileHeader<Actions: View>: View {
           Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(Palette.dim)
             .rotationEffect(.degrees(open ? 90 : 0))
           FileTypeIcon(path: file.path, size: 15)
-          Text(file.path).font(.mono(.body)).foregroundStyle(seen ? Palette.dim : Palette.text)
+          Text(file.path).font(.mono(.note)).foregroundStyle(seen ? Palette.dim : Palette.text)
             .lineLimit(1).truncationMode(.head)
 
           if let previous = file.from {
-            Text("from \(previous)").font(.mono(.caption)).foregroundStyle(Palette.dim).lineLimit(1).truncationMode(
+            Text("from \(previous)").font(.mono(.note)).foregroundStyle(Palette.dim).lineLimit(1).truncationMode(
               .head)
           }
         }
@@ -59,7 +59,7 @@ struct DiffFileHeader<Actions: View>: View {
 
           if labelled { label } else { label.labelStyle(.iconOnly) }
         }
-        .buttonStyle(BoardButtonStyle(small: true))
+        .buttonStyle(BoardButtonStyle())
         .foregroundStyle(seen ? Palette.accent : Palette.muted)
         .help(seen ? "Mark as not viewed" : "Mark as viewed")
         .accessibilityAddTraits(seen ? .isSelected : [])
@@ -102,7 +102,7 @@ struct DiffHunkHeader: View {
   let header: String
 
   var body: some View {
-    Text(header).font(.mono(.caption)).foregroundStyle(Palette.muted).lineLimit(1)
+    Text(header).font(.mono(.note)).foregroundStyle(Palette.muted).lineLimit(1)
       .padding(.leading, DiffMetrics.gutter)
       .padding(.trailing, Space.lg)
       .frame(maxWidth: .infinity, minHeight: DiffMetrics.height, alignment: .leading)

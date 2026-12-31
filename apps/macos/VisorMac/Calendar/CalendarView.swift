@@ -73,10 +73,10 @@ struct CalendarView: View {
     .pageTitle("Calendar", subtitle: title(period))
     .pageTools {
       if !inline {
-        PageGap()
         steps
-        legend
         modes
+        PageGap()
+        legend
         viewing
       }
     }
@@ -88,7 +88,7 @@ struct CalendarView: View {
 
   private var controls: some View {
     ViewThatFits(in: .horizontal) {
-      controlRow { modes.bar(.trailing) }
+      controlRow { modes.bar(.leading) }
 
       controlRow {
         BoardPicker(
@@ -102,7 +102,7 @@ struct CalendarView: View {
 
   private func controlRow(@ViewBuilder modes: () -> some View) -> some View {
     HStack(spacing: Space.xs) {
-      steps.bar(.trailing)
+      steps.bar(.leading)
       modes()
       Spacer(minLength: 0)
       viewing.bar(.trailing)
@@ -138,7 +138,7 @@ struct CalendarView: View {
   }
 
   private var steps: some PageTools {
-    PageTool { CalendarSteps(mode: mode, day: $day) }
+    PageTool(.leading) { CalendarSteps(mode: mode, day: $day) }
   }
 
   @PageToolsBuilder private var legend: some PageTools {
@@ -148,7 +148,7 @@ struct CalendarView: View {
   }
 
   private var modes: some PageTools {
-    PageTool {
+    PageTool(.leading) {
       DeskSegments(label: "Calendar view", selection: $mode, choices: CalendarMode.allCases.map { ($0, $0.title) })
     }
   }
@@ -282,7 +282,7 @@ struct CalendarGhost: View {
 
 extension View {
   fileprivate func calendarPage() -> some View {
-    padding(.horizontal, Space.sm).padding(.top, Space.xs).padding(.bottom, Space.sm)
+    padding(.horizontal, Space.lg).padding(.top, Space.xs).padding(.bottom, Space.sm)
   }
 }
 
@@ -316,7 +316,7 @@ private struct CalendarStepStyle: ButtonStyle {
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .font(.desk(.row, weight: .medium))
+      .font(.desk(.body, weight: .medium))
       .foregroundStyle(Palette.text)
       .padding(.horizontal, Space.xs)
       .frame(minWidth: 34)
@@ -341,7 +341,7 @@ private struct CalendarLegend: View {
           .labelStyle(TintedIconLabel(tint: Palette.calendar(kind.tint)))
       }
     }
-    .font(.desk(.body))
+    .font(.desk(.note))
     .foregroundStyle(Palette.muted)
     .fixedSize()
     .accessibilityElement(children: .combine)

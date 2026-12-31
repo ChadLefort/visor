@@ -50,11 +50,11 @@ enum ProseLook {
   #else
     static let body = Font.system(size: em(.body))
     static let table = Font.system(size: em(.subheadline))
-    static let tool = Font.desk(.row)
+    static let tool = Font.desk(.body)
     static let toolHeight: CGFloat = 34
     static let toolPad: (batch: CGFloat, call: CGFloat) = (6, 8)
     static let namesVisor = true
-    static let assistantName = Font.desk(.row, weight: .semibold)
+    static let assistantName = Font.desk(.body, weight: .semibold)
     static var assistantNameColor: Color { Palette.text }
     static let toolRadius: CGFloat = 12
     static var toolEdge: Color { Palette.text.opacity(0.06) }

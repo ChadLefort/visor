@@ -235,11 +235,11 @@ private struct DirectorySwitcher: View {
         DirectoryMark(directory: session.directory, size: 16)
 
         VStack(alignment: .leading, spacing: 1) {
-          Text(session.directory.map(app.directoryName) ?? "Choose a directory").font(.desk(.row, weight: .semibold))
+          Text(session.directory.map(app.directoryName) ?? "Choose a directory").font(.desk(.body, weight: .semibold))
             .foregroundStyle(Palette.text)
 
           if let detail = session.directory?.detail {
-            Text(detail).font(.desk(.caption)).foregroundStyle(Palette.dim)
+            Text(detail).font(.desk(.note)).foregroundStyle(Palette.dim)
           }
         }
         .lineLimit(1)
@@ -322,7 +322,7 @@ private struct CodeTreeRow: View {
         FileTypeIcon(path: row.path, size: 14).frame(width: 16)
       }
 
-      Text(row.name).font(.mono(.body)).foregroundStyle(tint).lineLimit(1).truncationMode(.middle)
+      Text(row.name).font(.mono(.note)).foregroundStyle(tint).lineLimit(1).truncationMode(.middle)
 
       Spacer(minLength: Space.xxs)
 
@@ -370,10 +370,10 @@ private struct ChangesFooter: View {
 
       VStack(alignment: .leading, spacing: 2) {
         if let branch = status.branch {
-          Text(branch).font(.desk(.body, weight: .medium)).foregroundStyle(Palette.text).truncationMode(.middle)
+          Text(branch).font(.desk(.note, weight: .medium)).foregroundStyle(Palette.text).truncationMode(.middle)
         }
 
-        Text(summary(changed)).font(.desk(.caption)).foregroundStyle(Palette.dim)
+        Text(summary(changed)).font(.desk(.note)).foregroundStyle(Palette.dim)
       }
       .lineLimit(1)
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -381,7 +381,7 @@ private struct ChangesFooter: View {
       if added > 0 { Text("+\(added)").foregroundStyle(Palette.green) }
       if removed > 0 { Text("−\(removed)").foregroundStyle(Palette.red) }
     }
-    .font(.mono(.caption))
+    .font(.mono(.note))
     .monospacedDigit()
     .foregroundStyle(Palette.muted)
     .padding(.horizontal, Space.sm)

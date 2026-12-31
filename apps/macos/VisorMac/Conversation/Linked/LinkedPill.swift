@@ -2,7 +2,6 @@ import SwiftUI
 import VisorKit
 
 struct LinkedPill: View {
-  @Environment(\.barControlHeight) private var height
   let items: LinkedItems
   @Binding var sheet: LinkedSheet?
 
@@ -55,10 +54,10 @@ struct LinkedPill: View {
       .accessibilityLabel("\(items.count) linked")
     }
     .buttonStyle(PillButtonStyle())
-    .font(.desk(.body, weight: .medium))
+    .font(.desk(.note, weight: .medium))
     .foregroundStyle(Palette.text)
     .lineLimit(1)
-    .frame(height: height)
+    .frame(height: ControlHeight.regular)
     .clipShape(.capsule)
     .controlGlass(in: .capsule, tint: sheet == nil ? nil : Palette.accent.opacity(0.3))
     .fixedSize()

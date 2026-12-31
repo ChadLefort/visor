@@ -95,7 +95,7 @@ private struct MemoryRow: View {
                 Text(overview.value?.place(memory) ?? memory.file).truncationMode(.middle).help(memory.file)
               }
             }
-            .font(.desk(.caption))
+            .font(.desk(.note))
             .foregroundStyle(Palette.dim)
             .lineLimit(1)
           }
@@ -103,11 +103,11 @@ private struct MemoryRow: View {
           Spacer(minLength: Space.md)
 
           if memory.flagged > 0 {
-            Text("\(memory.flagged) flagged").font(.desk(.caption, weight: .semibold)).foregroundStyle(Palette.yellow)
+            Text("\(memory.flagged) flagged").font(.desk(.note, weight: .semibold)).foregroundStyle(Palette.yellow)
           }
 
           Text(memory.enabled ? MemoryWords.entries(memory.entries.count) : "Off")
-            .font(.desk(.caption)).foregroundStyle(Palette.dim).monospacedDigit()
+            .font(.desk(.note)).foregroundStyle(Palette.dim).monospacedDigit()
 
           Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.dim)
         }

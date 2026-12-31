@@ -96,7 +96,7 @@ private struct PanePickerChoices: View {
           }
       } else {
         if let gone = model.gone {
-          Text(gone).font(.desk(.caption)).foregroundStyle(Palette.dim).lineLimit(1)
+          Text(gone).font(.desk(.note)).foregroundStyle(Palette.dim).lineLimit(1)
             .padding(.horizontal, 18).padding(.bottom, 8)
         }
 
@@ -186,7 +186,7 @@ private struct PanePickerChoices: View {
               PanePickerHeading(title: section.title).padding(.top, section.id == shown.sections.first?.id ? 4 : 14)
 
               if let note = section.note {
-                Text(note).font(.desk(.caption)).foregroundStyle(Palette.dim).padding(.horizontal, 18)
+                Text(note).font(.desk(.note)).foregroundStyle(Palette.dim).padding(.horizontal, 18)
                   .padding(.top, 8)
               }
 

@@ -48,7 +48,7 @@ struct PlanCard: View {
   @ViewBuilder
   private var content: some View {
     if let problem = desk.planProblem(options) {
-      Text(problem).font(.desk(.body)).foregroundStyle(Palette.red)
+      Text(problem).font(.desk(.note)).foregroundStyle(Palette.red)
     } else if let plan = desk.shownPlan, desk.sending != nil || desk.complete(options) {
       warnings(plan)
       environments(plan).opacity(desk.planning(options) ? 0.5 : 1)
@@ -88,7 +88,7 @@ struct PlanCard: View {
         VStack(alignment: .leading, spacing: Space.xs) {
           HStack(spacing: Space.xs) {
             EnvBadge(env: group.env, production: options.isProduction(group.env))
-            Text("\(group.items.count)").font(.desk(.caption).monospacedDigit()).foregroundStyle(Palette.dim)
+            Text("\(group.items.count)").font(.desk(.note).monospacedDigit()).foregroundStyle(Palette.dim)
           }
 
           VStack(alignment: .leading, spacing: Space.xs) {
@@ -119,7 +119,7 @@ struct PlanCard: View {
         .buttonStyle(.plain)
         .foregroundStyle(Palette.accent)
     }
-    .font(.desk(.body))
+    .font(.desk(.note))
     .padding(.top, Space.xs)
     .accessibilityElement(children: .contain)
   }
@@ -163,13 +163,13 @@ private struct DispatchLine: View {
 
       if let runId = result?.runId {
         NavigationLink(value: Route.run(repository, runId)) {
-          Text("Run \(String(runId))").font(.desk(.caption)).foregroundStyle(Palette.accent)
+          Text("Run \(String(runId))").font(.desk(.note)).foregroundStyle(Palette.accent)
         }
         .buttonStyle(.plain)
       }
 
       if let error = result?.error {
-        Text(error).font(.desk(.caption)).foregroundStyle(Palette.red).fixedSize(horizontal: false, vertical: true)
+        Text(error).font(.desk(.note)).foregroundStyle(Palette.red).fixedSize(horizontal: false, vertical: true)
       }
     }
     .padding(Space.sm)
@@ -208,7 +208,7 @@ private struct RunMark: View {
 
 extension View {
   func deployNote() -> some View {
-    font(.desk(.row)).foregroundStyle(Palette.muted).lineSpacing(5).padding(.vertical, 2.5)
+    font(.desk(.body)).foregroundStyle(Palette.muted).lineSpacing(5).padding(.vertical, 2.5)
       .fixedSize(horizontal: false, vertical: true)
   }
 }
@@ -218,7 +218,7 @@ struct EnvBadge: View {
   let production: Bool
 
   var body: some View {
-    Text(env).font(.desk(.caption, weight: .medium))
+    Text(env).font(.desk(.note, weight: .medium))
       .foregroundStyle(production ? Palette.red : Palette.text)
       .padding(.horizontal, Space.xs)
       .padding(.vertical, 2)
@@ -238,7 +238,7 @@ struct AppsLabel: View {
           .accessibilityLabel(DeployMark.label(kind))
       }
 
-      Text(apps.joined(separator: ", ")).font(.desk(.body)).foregroundStyle(Palette.text).lineLimit(1)
+      Text(apps.joined(separator: ", ")).font(.desk(.note)).foregroundStyle(Palette.text).lineLimit(1)
     }
   }
 }
@@ -257,7 +257,7 @@ struct RecentDeploys: View {
           ForEach(runs.prefix(15)) { RecentDeploy(run: $0, options: options).boardCardRow(minHeight: 52) }
         }
       } else if let problem = desk.runs(app.queries).problem {
-        Text(problem).font(.desk(.body)).foregroundStyle(Palette.red).boardCardRow()
+        Text(problem).font(.desk(.note)).foregroundStyle(Palette.red).boardCardRow()
       } else {
         BoardCardGhostRows(label: "Loading recent deploys", count: 4, wave: 3)
       }
@@ -283,7 +283,7 @@ private struct RecentDeploy: View {
           RunMark(repository: repository, runId: run.runId)
           EnvBadge(env: run.env, production: options.isProduction(run.env))
           AppsLabel(apps: run.apps, options: options)
-          Text("\(run.workflow) @ \(run.tag)").font(.mono(.caption)).foregroundStyle(Palette.dim).lineLimit(1)
+          Text("\(run.workflow) @ \(run.tag)").font(.mono(.note)).foregroundStyle(Palette.dim).lineLimit(1)
           Spacer(minLength: Space.xs)
           Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(Palette.dim)
             .rotationEffect(.degrees(open ? 90 : 0))
@@ -306,13 +306,13 @@ private struct RecentDeploy: View {
           if let detail = detail.value {
             RunJobs(repository: repository, jobs: detail.jobs)
           } else if let problem = detail.problem {
-            Text(problem).font(.desk(.body)).foregroundStyle(Palette.red)
+            Text(problem).font(.desk(.note)).foregroundStyle(Palette.red)
           } else {
-            Text("Reading the run…").font(.desk(.body)).foregroundStyle(Palette.dim)
+            Text("Reading the run…").font(.desk(.note)).foregroundStyle(Palette.dim)
           }
 
           NavigationLink(value: Route.run(repository, run.runId)) {
-            Label("Open run \(String(run.runId))", systemImage: "arrow.right").font(.desk(.body))
+            Label("Open run \(String(run.runId))", systemImage: "arrow.right").font(.desk(.note))
               .foregroundStyle(Palette.accent)
           }
           .buttonStyle(.plain)
@@ -343,10 +343,10 @@ private struct DeployConfirm: View {
     PopoverPanel(width: PopoverWidth.rich) {
       VStack(alignment: .leading, spacing: Space.md) {
         Text("Deploy \(tags) to \(selection.envs.formatted(.list(type: .and)))?")
-          .font(.desk(.reading, weight: .semibold)).foregroundStyle(Palette.text)
+          .font(.desk(.body, weight: .semibold)).foregroundStyle(Palette.text)
 
         Text(
-          "GitHub starts \(plural(plan.dispatches.count, "deploy workflow")) in \(Text(repo).font(.mono(.caption))), one after another. They keep running even if you close Visor."
+          "GitHub starts \(plural(plan.dispatches.count, "deploy workflow")) in \(Text(repo).font(.mono(.note))), one after another. They keep running even if you close Visor."
         )
         .foregroundStyle(Palette.muted)
         .fixedSize(horizontal: false, vertical: true)
@@ -368,7 +368,7 @@ private struct DeployConfirm: View {
         )
         .padding(.top, Space.xs)
       }
-      .font(.desk(.body))
+      .font(.desk(.note))
       .padding(Space.sm)
     }
   }

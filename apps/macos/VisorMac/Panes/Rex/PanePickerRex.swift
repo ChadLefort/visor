@@ -39,7 +39,7 @@ struct PanePickerRexSection: View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 8) {
         Text("REX")
-          .font(.desk(.caption, weight: .semibold))
+          .font(.desk(.note, weight: .semibold))
           .tracking(0.46)
           .foregroundStyle(Palette.dim)
           .accessibilityAddTraits(.isHeader)
@@ -91,7 +91,7 @@ struct PanePickerRexSection: View {
         .accessibilityHidden(true)
 
       Text(machine.name)
-        .font(.desk(.caption, weight: .medium))
+        .font(.desk(.note, weight: .medium))
         .foregroundStyle(Palette.dim)
         .lineLimit(1)
 
@@ -111,7 +111,7 @@ struct PanePickerRexSection: View {
 
     return HStack(spacing: 8) {
       Text(session.name)
-        .font(.desk(.body, weight: .semibold))
+        .font(.desk(.note, weight: .semibold))
         .foregroundStyle(Palette.text)
         .lineLimit(1)
 
@@ -171,7 +171,7 @@ private struct RexWindowPickerRow: View {
       RexSplitThumbnail(window: window).frame(width: 30, height: 20)
 
       Text(title)
-        .font(.desk(.row))
+        .font(.desk(.body))
         .foregroundStyle(Palette.text)
         .frame(minWidth: 60, maxWidth: .infinity, alignment: .leading)
 
@@ -183,7 +183,7 @@ private struct RexWindowPickerRow: View {
       }
 
       Text(window.paneCount)
-        .font(.desk(.caption))
+        .font(.desk(.note))
         .foregroundStyle(Palette.dim)
         .frame(minWidth: 56, alignment: .trailing)
         .fixedSize()

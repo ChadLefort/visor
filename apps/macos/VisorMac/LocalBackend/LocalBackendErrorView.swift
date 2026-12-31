@@ -31,7 +31,7 @@ struct LocalBackendErrorView: View {
   private var logCard: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: Space.sm) {
-        Text("Backend log").font(.desk(.row, weight: .semibold)).foregroundStyle(Palette.text)
+        Text("Backend log").font(.desk(.body, weight: .semibold)).foregroundStyle(Palette.text)
           .accessibilityAddTraits(.isHeader)
 
         Spacer(minLength: Space.sm)
@@ -49,7 +49,7 @@ struct LocalBackendErrorView: View {
       Rectangle().fill(CardLook.hairline).frame(height: 1)
 
       Text(LocalBackendBundle.displayPath(failure.logPath))
-        .font(.mono(.caption))
+        .font(.mono(.note))
         .foregroundStyle(Palette.text)
         .textSelection(.enabled)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -130,7 +130,7 @@ private struct LocalBackendScreen<Content: View>: View {
               .accessibilityAddTraits(.isHeader)
 
             Text(message)
-              .font(.desk(.row))
+              .font(.desk(.body))
               .foregroundStyle(Palette.muted)
               .multilineTextAlignment(.center)
               .textSelection(.enabled)

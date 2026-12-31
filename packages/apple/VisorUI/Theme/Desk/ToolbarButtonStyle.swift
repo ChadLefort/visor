@@ -13,9 +13,9 @@
 
     func makeBody(configuration: Configuration) -> some View {
       label(configuration)
-        .font(.desk(.row, weight: prominent ? .semibold : .medium))
+        .font(.desk(.body, weight: prominent ? .semibold : .medium))
         .foregroundStyle(prominent ? Palette.onAccent : configuration.role == .destructive ? Palette.red : Palette.text)
-        .padding(.horizontal, iconOnly ? 0 : 18)
+        .padding(.horizontal, iconOnly ? 0 : 14)
         .frame(width: iconOnly ? diameter : nil, height: iconOnly ? diameter : ControlHeight.regular)
         .boardCapsule(prominent: prominent, pressed: configuration.isPressed)
         .vimKeyboardRing(in: Capsule())
@@ -28,7 +28,7 @@
     @ViewBuilder
     private func label(_ configuration: Configuration) -> some View {
       if iconOnly {
-        configuration.label.labelStyle(.iconOnly).font(.desk(.title))
+        configuration.label.labelStyle(.iconOnly)
       } else {
         configuration.label.labelStyle(ToolbarLabelStyle())
       }
@@ -43,7 +43,7 @@
   private struct ToolbarLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
       HStack(spacing: 7) {
-        configuration.icon.font(.system(size: 16, weight: .regular))
+        configuration.icon.font(.system(size: 14, weight: .regular))
         configuration.title
       }
     }

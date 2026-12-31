@@ -23,7 +23,7 @@ struct ServerCardRow: View {
           .lineLimit(1)
           .fixedSize()
       }
-      .font(.desk(.row))
+      .font(.desk(.body))
       .frame(minHeight: 28)
 
       ServerCardReadings(system: system, range: range, sparkHeight: 48, meterSpacing: 10)
@@ -34,7 +34,7 @@ struct ServerCardRow: View {
 
   private func footer(_ facts: String) -> some View {
     Text(facts)
-      .font(.desk(.row))
+      .font(.desk(.body))
       .monospacedDigit()
       .foregroundStyle((system.unhealthyContainers ?? 0) > 0 ? Palette.red : Palette.muted)
       .lineLimit(1)

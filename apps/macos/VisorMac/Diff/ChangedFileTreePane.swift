@@ -234,14 +234,14 @@ struct ChangedFileTreePane: View {
         Text("Files").sectionLabel()
 
         Text("\(files.count)")
-          .font(.mono(.caption))
+          .font(.mono(.note))
           .foregroundStyle(Palette.dim)
 
         Spacer(minLength: Space.xs)
 
         if content.viewed != nil, !files.isEmpty {
           Text("\(viewedCount) of \(files.count) viewed")
-            .font(.desk(.caption))
+            .font(.desk(.note))
             .foregroundStyle(Palette.muted)
             .monospacedDigit()
             .lineLimit(1)
@@ -436,7 +436,7 @@ private struct TreeFolderRow: View {
           .foregroundStyle(Palette.muted)
 
         Text(row.name)
-          .font(.desk(.body))
+          .font(.desk(.note))
           .foregroundStyle(Palette.text)
           .lineLimit(1)
           .truncationMode(.middle)
@@ -546,7 +546,7 @@ private struct TreeFileRow: View {
       FileTypeIcon(path: file.path, size: 14)
 
       TreeFileName(name: row.name)
-        .font(.mono(.caption))
+        .font(.mono(.note))
         .foregroundStyle(seen && !active ? Palette.muted : Palette.text)
         .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -574,7 +574,7 @@ private struct TreeFileRow: View {
       }
 
       Text(FileIcon.letter(file.change))
-        .font(.mono(.caption, weight: .bold))
+        .font(.mono(.note, weight: .bold))
         .foregroundStyle(FileIcon.tint(file.change))
     }
     .frame(minHeight: 28)

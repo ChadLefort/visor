@@ -10,7 +10,7 @@ struct FramePairSheet: View {
     DeskSheet("Pair a frame", width: 520) {
       if !lan {
         Text("Turn on Share on this network to pair a frame.")
-          .font(.desk(.row))
+          .font(.desk(.body))
           .foregroundStyle(Palette.muted)
       } else if model.creatingSetup {
         HStack(spacing: Space.sm) {
@@ -18,7 +18,7 @@ struct FramePairSheet: View {
           Text("Making a setup code…").foregroundStyle(Palette.muted)
         }
       } else if let problem = model.setupProblem {
-        Text(problem).font(.desk(.body)).foregroundStyle(Palette.red)
+        Text(problem).font(.desk(.note)).foregroundStyle(Palette.red)
       } else if let created = model.setup {
         TimelineView(.periodic(from: .now, by: 10)) { context in
           VStack(alignment: .leading, spacing: Space.lg) { setupDetails(created, now: context.date) }
@@ -36,7 +36,7 @@ struct FramePairSheet: View {
 
     if expires <= now {
       Text("This setup code has expired. Make a new one to pair a frame.")
-        .font(.desk(.body))
+        .font(.desk(.note))
         .foregroundStyle(Palette.muted)
     } else {
       FrameCopyCodeRow(
@@ -67,11 +67,11 @@ private struct FrameCopyCodeRow: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Space.xs) {
-      Text(title).font(.desk(.body, weight: .medium)).foregroundStyle(Palette.text)
+      Text(title).font(.desk(.note, weight: .medium)).foregroundStyle(Palette.text)
 
       HStack(spacing: Space.sm) {
         Text(code)
-          .font(.mono(.caption))
+          .font(.mono(.note))
           .foregroundStyle(Palette.text)
           .textSelection(.enabled)
           .lineLimit(2)
@@ -95,7 +95,7 @@ private struct FrameCopyCodeRow: View {
       .background(Palette.bg.opacity(0.6), in: .rect(cornerRadius: 8))
       .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(CardLook.hairline))
 
-      Text(note).font(.desk(.caption)).foregroundStyle(Palette.dim)
+      Text(note).font(.desk(.note)).foregroundStyle(Palette.dim)
     }
   }
 }

@@ -39,7 +39,7 @@ struct JiraLoginFields: View {
             HStack(alignment: .firstTextBaseline, spacing: Space.sm) {
               SheetNote(copy.tokenAbout)
               Spacer(minLength: Space.sm)
-              tokenLink.font(.desk(.caption, weight: .medium)).fixedSize()
+              tokenLink.font(.desk(.note, weight: .medium)).fixedSize()
             }
           }
         }

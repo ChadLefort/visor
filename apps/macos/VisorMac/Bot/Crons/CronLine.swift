@@ -40,13 +40,13 @@ struct CronLineShell<Name: View, Runs: View, Actions: View>: View {
 
       VStack(alignment: .leading, spacing: 3) {
         HStack(spacing: Space.xs) { name }
-          .font(.desk(.row, weight: .medium)).foregroundStyle(enabled ? Palette.text : Palette.muted)
+          .font(.desk(.body, weight: .medium)).foregroundStyle(enabled ? Palette.text : Palette.muted)
 
         if let prompt, !prompt.isEmpty {
-          Text(Self.plain(prompt)).font(.desk(.body)).foregroundStyle(Palette.muted)
+          Text(Self.plain(prompt)).font(.desk(.note)).foregroundStyle(Palette.muted)
         }
 
-        if !wide { Text("\(when) · \(next)").font(.desk(.body)).foregroundStyle(Palette.dim) }
+        if !wide { Text("\(when) · \(next)").font(.desk(.note)).foregroundStyle(Palette.dim) }
       }
       .lineLimit(1)
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -60,7 +60,7 @@ struct CronLineShell<Name: View, Runs: View, Actions: View>: View {
 
       HStack(spacing: Space.xxs) { actions }.fixedSize()
     }
-    .font(.desk(.body))
+    .font(.desk(.note))
     .lineLimit(2)
     .padding(.horizontal, SettingsCard.sides)
     .padding(.vertical, Space.sm)
@@ -171,7 +171,7 @@ struct CronNoteMark: View {
       case .vm: Image(systemName: "shield")
       }
     }
-    .font(.desk(.caption))
+    .font(.desk(.note))
     .foregroundStyle(Palette.dim)
     .help(note.text)
     .accessibilityLabel(note.text)

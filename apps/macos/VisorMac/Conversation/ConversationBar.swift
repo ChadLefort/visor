@@ -54,7 +54,7 @@ struct ConversationBar: View {
       .barCapsule()
     }
     .labelStyle(.iconOnly)
-    .font(.desk(.row))
+    .font(.desk(.body))
     .foregroundStyle(Palette.text)
     .fixedSize()
     .vimControls(.pageTools)
@@ -76,14 +76,14 @@ struct ConversationTitle: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 3) {
       Text(title)
-        .font(.desk(.row, weight: .semibold))
+        .font(.desk(.body, weight: .semibold))
         .foregroundStyle(Palette.text)
         .lineLimit(1)
         .accessibilityAddTraits(.isHeader)
         .help(title)
 
       ConversationLinks(
-        external: external, subtitle: subtitle, work: model.listedWork, height: 24, open: open, toggle: toggle)
+        external: external, subtitle: subtitle, work: model.listedWork, open: open, toggle: toggle)
     }
   }
 }
@@ -123,7 +123,6 @@ struct ProgressButton: View {
   var named = true
   let open: Bool
   let toggle: () -> Void
-  @Environment(\.barControlHeight) private var height
   @State private var hovering = false
 
   var body: some View {
@@ -162,7 +161,7 @@ struct ProgressButton: View {
           .animation(DeskMotion.enter, value: done)
           .accessibilityHidden(true)
 
-        words().font(.desk(.body))
+        words().font(.desk(.note))
 
         Image(systemName: open ? "chevron.up" : "chevron.down")
           .font(.system(size: 10, weight: .semibold))
@@ -170,7 +169,7 @@ struct ProgressButton: View {
       }
       .lineLimit(1)
       .padding(.horizontal, 10)
-      .frame(height: height)
+      .frame(height: ControlHeight.regular)
       .fixedSize()
       .background(Palette.text.opacity(hovering ? 0.06 : 0), in: .capsule)
       .controlGlass(in: .capsule, tint: open ? Palette.accent.opacity(0.3) : nil)
@@ -198,19 +197,18 @@ struct ModePicker: View {
 
 struct ModeMenu: View {
   let ticket: Ticket
-  @Environment(\.barControlHeight) private var height
 
   var body: some View {
     Menu {
       ModePicker(ticket: ticket).pickerStyle(.inline)
     } label: {
       HStack(spacing: 6) {
-        Text(ticket.mode == .auto ? "Auto" : "Manual").font(.desk(.body, weight: .medium))
+        Text(ticket.mode == .auto ? "Auto" : "Manual").font(.desk(.note, weight: .medium))
         Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold)).foregroundStyle(Palette.muted)
       }
       .foregroundStyle(Palette.text)
       .padding(.horizontal, 12)
-      .frame(height: height)
+      .frame(height: ControlHeight.regular)
       .controlGlass(in: .capsule)
       .contentShape(.capsule)
     }

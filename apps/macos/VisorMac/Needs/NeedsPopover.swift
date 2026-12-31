@@ -101,13 +101,13 @@ private struct NeedsPopoverRow: View {
 
         VStack(alignment: .leading, spacing: 2) {
           headline
-            .font(.desk(.row))
+            .font(.desk(.body))
             .foregroundStyle(Palette.text)
             .lineLimit(1)
 
           if let detail, !detail.isEmpty {
             Text(detail)
-              .font(.desk(.caption))
+              .font(.desk(.note))
               .foregroundStyle(Palette.dim)
               .lineLimit(1)
           }
@@ -118,7 +118,7 @@ private struct NeedsPopoverRow: View {
 
         if let ref = row.ref, !ref.isEmpty {
           Text(ref)
-            .font(.mono(.caption))
+            .font(.mono(.note))
             .foregroundStyle(Palette.dim)
             .lineLimit(1)
             .fixedSize()

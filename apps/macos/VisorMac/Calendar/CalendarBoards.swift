@@ -43,7 +43,7 @@ struct MonthBoard: View {
           Array(CalendarScope.weekdays(calendar: .desk, short: column >= Self.named).enumerated()), id: \.offset
         ) {
           _, weekday in
-          Text(weekday.uppercased()).font(.desk(.caption, weight: .semibold)).tracking(0.5)
+          Text(weekday.uppercased()).font(.desk(.note, weight: .semibold)).tracking(0.5)
             .foregroundStyle(Palette.dim)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Space.sm)
@@ -133,7 +133,7 @@ struct MonthBoard: View {
       if !listsDay { listed = date }
     } label: {
       Text(column >= Self.named ? "+\(hidden) more" : "+\(hidden)")
-        .font(.desk(.caption)).foregroundStyle(Palette.muted).lineLimit(1).fixedSize()
+        .font(.desk(.note)).foregroundStyle(Palette.muted).lineLimit(1).fixedSize()
         .contentShape(.rect)
     }
     .buttonStyle(.plain)
@@ -185,7 +185,7 @@ private struct EventChip: View {
       }
       Text(event.title).foregroundStyle(Palette.text).lineLimit(1)
     }
-    .font(.desk(.caption))
+    .font(.desk(.note))
     .padding(.horizontal, 6)
     .frame(maxWidth: .infinity, minHeight: 20, alignment: .leading)
     .background(tint.opacity(0.12), in: .rect(cornerRadius: 4))
@@ -290,7 +290,7 @@ struct AgendaList: View {
     List(selection: $cursor) {
       if !loading && days.allSatisfy({ events.on($0).isEmpty }) {
         Text("Nothing planned for these \(days.count) days.")
-          .font(.desk(.row))
+          .font(.desk(.body))
           .foregroundStyle(Palette.muted)
           .padding(.vertical, Space.sm)
           .agendaRow(last: false)
@@ -308,7 +308,7 @@ struct AgendaList: View {
           .selectionDisabled()
         } else if entries.isEmpty {
           day(date, first: true) {
-            Text("Nothing scheduled.").font(.desk(.row)).foregroundStyle(Palette.dim)
+            Text("Nothing scheduled.").font(.desk(.body)).foregroundStyle(Palette.dim)
               .frame(minHeight: 56, alignment: .leading)
           }
           .agendaRow(last: true)
@@ -390,7 +390,7 @@ private struct DayTitle: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Space.xxs) {
-      if isToday(day) { Text("Today").font(.desk(.row, weight: .medium)).foregroundStyle(Palette.teal) }
+      if isToday(day) { Text("Today").font(.desk(.body, weight: .medium)).foregroundStyle(Palette.teal) }
       Text(day.formatted(.dateTime.weekday(.wide).month(.wide).day())).font(.system(size: 18, weight: .semibold))
         .foregroundStyle(Palette.text)
     }
@@ -456,7 +456,7 @@ private struct CalendarDay: View {
       if loading, let sample = GhostSamples.events.first {
         DayEntryRow(event: sample, mark: nil).ghostRow(0, label: "Loading the calendar")
       } else if events.isEmpty {
-        Text("Nothing scheduled.").font(.desk(.row)).foregroundStyle(Palette.dim).padding(.vertical, Space.sm)
+        Text("Nothing scheduled.").font(.desk(.body)).foregroundStyle(Palette.dim).padding(.vertical, Space.sm)
       }
 
       let sorted = events.sorted(by: Occurrence.listed)
@@ -498,7 +498,7 @@ private struct RunTimes: View {
           HStack(spacing: Space.xs) {
             Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
               .rotationEffect(.degrees(open ? 90 : 0))
-            Text("\(times.count) run times").font(.desk(.body, weight: .medium))
+            Text("\(times.count) run times").font(.desk(.note, weight: .medium))
           }
           .foregroundStyle(Palette.muted)
           .contentShape(.rect)
@@ -509,7 +509,7 @@ private struct RunTimes: View {
         if open {
           WrappingRow(spacing: Space.xs) {
             ForEach(times, id: \.self) { time in
-              Text(time.formatted(date: .omitted, time: .shortened)).font(.desk(.body)).monospacedDigit()
+              Text(time.formatted(date: .omitted, time: .shortened)).font(.desk(.note)).monospacedDigit()
                 .foregroundStyle(Palette.muted)
             }
           }
@@ -535,10 +535,10 @@ private struct DayEntryRow: View {
         .frame(width: 16, height: 16)
 
       VStack(alignment: .leading, spacing: 6) {
-        Text(event.title).font(.desk(.title, weight: .medium)).foregroundStyle(Palette.text).lineLimit(2)
+        Text(event.title).font(.desk(.heading, weight: .medium)).foregroundStyle(Palette.text).lineLimit(2)
           .fixedSize(horizontal: false, vertical: true)
           .frame(minHeight: 25)
-        meta.font(.desk(.row)).foregroundStyle(Palette.muted).lineLimit(2)
+        meta.font(.desk(.body)).foregroundStyle(Palette.muted).lineLimit(2)
           .fixedSize(horizontal: false, vertical: true)
       }
 
@@ -608,13 +608,13 @@ private struct EventPreview: View {
       RoundedRectangle(cornerRadius: 2).fill(EventRow.tint(event)).frame(width: 4)
 
       VStack(alignment: .leading, spacing: Space.xxs) {
-        Text(event.title).font(.desk(.reading, weight: .semibold)).foregroundStyle(Palette.text)
-        Text(when).font(.desk(.caption)).foregroundStyle(Palette.muted)
+        Text(event.title).font(.desk(.body, weight: .semibold)).foregroundStyle(Palette.text)
+        Text(when).font(.desk(.note)).foregroundStyle(Palette.muted)
         Text([event.calendarName, event.location].compactMap { $0 }.joined(separator: " · "))
-          .font(.desk(.caption)).foregroundStyle(Palette.dim)
+          .font(.desk(.note)).foregroundStyle(Palette.dim)
 
         if let notes = event.notes {
-          Text(notes).font(.desk(.body)).foregroundStyle(Palette.muted).lineLimit(6).padding(.top, Space.xxs)
+          Text(notes).font(.desk(.note)).foregroundStyle(Palette.muted).lineLimit(6).padding(.top, Space.xxs)
         }
       }
     }
@@ -656,7 +656,7 @@ private struct WeekAllDay: View {
               } label: {
                 HStack(spacing: compact ? 4 : 6) {
                   RoundedRectangle(cornerRadius: 1.5).fill(EventRow.tint(event)).frame(width: 3)
-                  Text(event.title).font(.desk(compact ? .tag : .caption, weight: .medium))
+                  Text(event.title).font(.desk(compact ? .tag : .note, weight: .medium))
                     .foregroundStyle(Palette.text)
                     .lineLimit(1)
                   Spacer(minLength: 0)

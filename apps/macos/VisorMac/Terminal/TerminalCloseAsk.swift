@@ -40,13 +40,13 @@ private struct TerminalCloseQuestion: View {
     PopoverPanel {
       VStack(alignment: .leading, spacing: Space.md) {
         Text(question)
-          .font(.desk(.reading, weight: .semibold))
+          .font(.desk(.body, weight: .semibold))
           .foregroundStyle(Palette.text)
           .fixedSize(horizontal: false, vertical: true)
 
         if closing.programs.count > 1 {
           Text(closing.programs.joined(separator: ", "))
-            .font(.mono(.caption))
+            .font(.mono(.note))
             .foregroundStyle(Palette.muted)
             .lineLimit(3)
         } else {
@@ -59,7 +59,7 @@ private struct TerminalCloseQuestion: View {
         )
         .padding(.top, Space.xs)
       }
-      .font(.desk(.body))
+      .font(.desk(.note))
       .padding(Space.sm)
     }
   }

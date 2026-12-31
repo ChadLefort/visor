@@ -110,7 +110,7 @@ private struct HeartbeatWhenSection: View {
       HStack(alignment: .firstTextBaseline, spacing: Space.sm) {
         Text("When")
         Text((store.value(.timeZone)?.string ?? "").replacing("_", with: " "))
-          .font(.desk(.body, weight: .regular)).foregroundStyle(Palette.dim)
+          .font(.desk(.note, weight: .regular)).foregroundStyle(Palette.dim)
       }
     } footer: {
       if let problem = store.neverChecks { Text(problem) }
@@ -215,7 +215,7 @@ private struct HeartbeatChecks: View {
 
   var body: some View {
     BotCard("Recent checks") {
-      if beats.isEmpty { Text("None yet.").font(.desk(.body)).foregroundStyle(Palette.muted) }
+      if beats.isEmpty { Text("None yet.").font(.desk(.note)).foregroundStyle(Palette.muted) }
 
       VStack(alignment: .leading, spacing: 0) {
         ForEach(Array(beats.enumerated()), id: \.element.at) { index, beat in row(beat).cardHairline(index > 0) }
@@ -229,7 +229,7 @@ private struct HeartbeatChecks: View {
 
       VStack(alignment: .leading, spacing: 3) {
         HStack(alignment: .firstTextBaseline, spacing: Space.sm) {
-          Text(HeartbeatOutcome.text(beat.outcome)).font(.desk(.row, weight: .medium))
+          Text(HeartbeatOutcome.text(beat.outcome)).font(.desk(.body, weight: .medium))
             .foregroundStyle(Palette.text)
           Spacer(minLength: Space.xs)
           Text(beat.when).foregroundStyle(Palette.dim).monospacedDigit()
@@ -242,7 +242,7 @@ private struct HeartbeatChecks: View {
         if let chat = beat.chat { Button("Open chat") { app.showConversation(chat) }.cardAction() }
       }
     }
-    .font(.desk(.body))
+    .font(.desk(.note))
     .padding(.vertical, Space.sm)
   }
 }

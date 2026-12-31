@@ -23,15 +23,15 @@ struct ReleaseToast: View {
           mark(of: shown).accessibilityHidden(true)
 
           VStack(alignment: .leading, spacing: Space.xs) {
-            Text(title(of: shown)).font(.desk(.row, weight: .medium)).foregroundStyle(Palette.text)
+            Text(title(of: shown)).font(.desk(.body, weight: .medium)).foregroundStyle(Palette.text)
 
             if let detail = detail(of: shown) {
-              Text(detail).font(.desk(.caption)).foregroundStyle(Palette.muted)
+              Text(detail).font(.desk(.note)).foregroundStyle(Palette.muted)
                 .fixedSize(horizontal: false, vertical: true)
             }
 
             HStack(spacing: Space.xs) { buttons(for: shown) }
-              .buttonStyle(BoardButtonStyle(small: true))
+              .buttonStyle(BoardButtonStyle())
               .padding(.top, Space.xxs)
           }
           .frame(maxWidth: .infinity, alignment: .leading)

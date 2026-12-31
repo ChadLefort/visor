@@ -4,7 +4,7 @@ import VisorKit
 
 struct PaneHeader: View {
   static let height = 38.0
-  static let buttonsWidth = 6 * PaneHeaderButton.side + 5 * 2 + 8
+  static let buttonsWidth = 2 * PaneHeaderButton.side + 2 + 8
   @MainActor private static let titleFont = NSFont.systemFont(ofSize: 13, weight: .semibold)
   @MainActor private static let subtitleFont = NSFont.systemFont(ofSize: 12)
 
@@ -32,16 +32,16 @@ struct PaneHeader: View {
       mark(face).allowsHitTesting(false)
 
       Text(face.title)
-        .font(.desk(.body, weight: .semibold))
+        .font(.desk(.note, weight: .semibold))
         .foregroundStyle(focused ? Palette.text : Palette.muted)
         .layoutPriority(layout.preferSubtitle ? 0.5 : 1)
         .allowsHitTesting(false)
 
       if let crumb = face.crumb {
-        Text("›").font(.desk(.body)).foregroundStyle(Palette.dim)
+        Text("›").font(.desk(.note)).foregroundStyle(Palette.dim)
 
         Text(crumb)
-          .font(.desk(.body, weight: .medium))
+          .font(.desk(.note, weight: .medium))
           .foregroundStyle(Palette.muted)
           .layoutPriority(layout.preferSubtitle ? 0.5 : 0.9)
           .allowsHitTesting(false)
@@ -49,7 +49,7 @@ struct PaneHeader: View {
 
       if layout.showSubtitle, let subtitle = face.subtitle {
         Text(subtitle)
-          .font(.desk(.caption))
+          .font(.desk(.note))
           .foregroundStyle(Palette.dim)
           .truncationMode(face.subtitleKeeps)
           .layoutPriority(layout.preferSubtitle ? 1 : 0)
@@ -67,12 +67,12 @@ struct PaneHeader: View {
       Spacer(minLength: 0)
     }
     .lineLimit(1)
-    .padding(.leading, 14)
+    .padding(.leading, Space.lg)
     .padding(.trailing, shown ? Self.buttonsWidth + 8 : 8)
     .frame(height: Self.height)
     .paneHandle(model)
     .overlay(alignment: .trailing) {
-      PaneHeaderButtons(pane: model.id, shown: shown).opacity(shown ? 1 : 0).focused($keyed).padding(.trailing, 8)
+      PaneHeaderButtons(pane: model.id).opacity(shown ? 1 : 0).focused($keyed).padding(.trailing, 8)
         .animation(shown ? DeskMotion.hover : nil, value: shown)
     }
     .overlay(alignment: .bottom) { Palette.text.opacity(0.06).frame(height: 1) }
@@ -127,39 +127,16 @@ struct MaximizeLook {
 
 private struct PaneHeaderButtons: View {
   let pane: PaneID
-  let shown: Bool
-  @Environment(PaneStore.self) private var store
 
   var body: some View {
-    let maximize = MaximizeLook(on: store.outline.shown.maximized == pane)
-    let canRight = shown && store.canSplit(.right, from: pane)
-    let canDown = shown && store.canSplit(.down, from: pane)
-
     HStack(spacing: 2) {
-      PaneHeaderButton(symbol: "arrow.left.arrow.right", label: "Change content", key: "panes.change-content") {
-        store.changeContent(pane)
-      }
-      .disabled(!store.canChangeContent(pane))
-
-      PaneHeaderButton(symbol: "rectangle.split.2x1", label: "Split right", key: "panes.split-right") {
-        store.split(.right, from: pane)
-      }
-      .disabled(!canRight)
-
-      PaneHeaderButton(symbol: "rectangle.split.1x2", label: "Split down", key: "panes.split-down") {
-        store.split(.down, from: pane)
-      }
-      .disabled(!canDown)
-
-      PaneHeaderButton(symbol: maximize.symbol, label: maximize.label, key: "panes.maximize") {
-        store.toggleMaximized(pane)
-      }
-      .disabled(store.outline.shown.panes.count == 1)
-
-      PaneHeaderButton(symbol: "macwindow.on.rectangle", label: "Move to its own window", key: "panes.float") {
-        PaneWindows.shared.float(pane)
-      }
-      .disabled(!PaneWindows.shared.room)
+      Menu("Pane", systemImage: "ellipsis") { PaneMenu(pane: pane) }
+        .labelStyle(.iconOnly)
+        .menuStyle(.button)
+        .menuIndicator(.hidden)
+        .buttonStyle(PaneHeaderButtonStyle())
+        .fixedSize()
+        .hint("Pane")
 
       PaneCloseButton(pane: pane)
     }
@@ -206,7 +183,7 @@ private struct LinkedConversationChip: View {
         Image(systemName: "bubble.left")
           .font(.system(size: 10, weight: .semibold))
         Text(label)
-          .font(.desk(.caption, weight: .medium))
+          .font(.desk(.note, weight: .medium))
           .lineLimit(1)
           .truncationMode(.tail)
       }
@@ -248,25 +225,31 @@ struct PaneHeaderButton: View {
   let key: String?
   let run: () -> Void
   @Environment(Keyboard.self) private var keyboard
+
+  var body: some View {
+    Button(label, systemImage: symbol, action: run)
+      .labelStyle(.iconOnly)
+      .buttonStyle(PaneHeaderButtonStyle())
+      .hint(label, keys: key.flatMap { keyboard.preferences.keys.labels($0).first })
+  }
+}
+
+private struct PaneHeaderButtonStyle: ButtonStyle {
   @State private var hovered = false
   @Environment(\.isEnabled) private var enabled
 
-  var body: some View {
+  func makeBody(configuration: Configuration) -> some View {
     let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
 
-    Button(action: run) {
-      Image(systemName: symbol)
-        .font(.system(size: 13, weight: .medium))
-        .foregroundStyle(hovered && enabled ? Palette.text : Palette.dim)
-        .opacity(enabled ? 1 : 0.4)
-        .frame(width: Self.side, height: Self.side)
-        .background(Palette.text.opacity(hovered && enabled ? 0.06 : 0), in: shape)
-        .contentShape(shape)
-    }
-    .buttonStyle(.plain)
-    .onPointer { hovered = $0 }
-    .animation(DeskMotion.hover, value: hovered)
-    .hint(label, keys: key.flatMap { keyboard.preferences.keys.labels($0).first })
+    configuration.label
+      .font(.system(size: 13, weight: .medium))
+      .foregroundStyle(hovered && enabled ? Palette.text : Palette.dim)
+      .opacity(enabled ? 1 : 0.4)
+      .frame(width: PaneHeaderButton.side, height: PaneHeaderButton.side)
+      .background(Palette.text.opacity(hovered && enabled ? 0.06 : 0), in: shape)
+      .contentShape(shape)
+      .onPointer { hovered = $0 }
+      .animation(DeskMotion.hover, value: hovered)
   }
 }
 

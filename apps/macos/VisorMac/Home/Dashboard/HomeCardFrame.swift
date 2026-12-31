@@ -58,7 +58,7 @@ struct HomeCardFrame<Trailing: View, Content: View>: View {
           Image(systemName: kind.symbol).font(.system(size: 14)).frame(width: 16).accessibilityHidden(true)
         }
         .labelStyle(HomeCardTitleStyle())
-        .font(.desk(.row, weight: .semibold))
+        .font(.desk(.body, weight: .semibold))
         .foregroundStyle(Palette.muted)
 
         Spacer(minLength: 0)
@@ -66,7 +66,7 @@ struct HomeCardFrame<Trailing: View, Content: View>: View {
         if editing {
           Color.clear.frame(width: HomeRoom.removeButton)
         } else {
-          trailing.font(.desk(.row))
+          trailing.font(.desk(.body))
         }
       }
       .frame(height: HomeRoom.header)
@@ -132,8 +132,8 @@ struct HomeEmpty<Action: View>: View {
 
   private var words: some View {
     VStack(spacing: Space.xxs) {
-      Text(title).font(.desk(.reading, weight: .semibold)).foregroundStyle(Palette.text)
-      if let detail { Text(detail).font(.desk(.body)).foregroundStyle(Palette.dim) }
+      Text(title).font(.desk(.body, weight: .semibold)).foregroundStyle(Palette.text)
+      if let detail { Text(detail).font(.desk(.note)).foregroundStyle(Palette.dim) }
     }
   }
 }
@@ -156,11 +156,11 @@ struct HomeRow<Leading: View, Trailing: View>: View {
     Button(action: action) {
       HStack(spacing: Space.xs) {
         leading
-        Text(title).font(.desk(.row, weight: strong ? .semibold : .regular))
+        Text(title).font(.desk(.body, weight: strong ? .semibold : .regular))
           .foregroundStyle(color)
           .lineLimit(1)
         Spacer(minLength: Space.xs)
-        trailing.font(.desk(.caption)).foregroundStyle(Palette.dim).lineLimit(1).fixedSize()
+        trailing.font(.desk(.note)).foregroundStyle(Palette.dim).lineLimit(1).fixedSize()
       }
       .padding(.horizontal, HomeRoom.side)
       .frame(height: HomeRoom.row)

@@ -8,16 +8,16 @@ struct UsageTotals: View {
     UsageColumns(least: 200, even: true) {
       ForEach(totals) { total in
         VStack(alignment: .leading, spacing: Space.xs) {
-          Text(total.label).font(.desk(.row, weight: .medium)).foregroundStyle(Palette.muted)
+          Text(total.label).font(.desk(.body, weight: .medium)).foregroundStyle(Palette.muted)
 
           Text(total.value)
-            .font(total.words ? .system(size: 24, weight: .semibold) : .mono(.hero, weight: .bold))
+            .font(total.words ? .system(size: 24, weight: .semibold) : .mono(.page, weight: .bold))
             .foregroundStyle(Palette.text)
             .lineLimit(1)
             .minimumScaleFactor(0.6)
             .frame(height: 28)
 
-          Text(total.detail ?? " ").font(.desk(.row)).foregroundStyle(total.tone.color).lineLimit(1)
+          Text(total.detail ?? " ").font(.desk(.body)).foregroundStyle(total.tone.color).lineLimit(1)
             .minimumScaleFactor(0.85)
         }
         .padding(.horizontal, Space.lg)

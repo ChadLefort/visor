@@ -15,39 +15,17 @@ struct GithubFilterMenu: View {
   let workflows: [FilterOption]
 
   var body: some View {
-    WrappingRow(spacing: Space.sm) {
-      FilterPill(title: showTitle, active: !filter.show.isEmpty, group: show)
-
-      pill("repositories", repositories, \.repositories)
-      pill("labels", labels, \.labels)
-      pill("workflows", workflows, \.workflows)
-
-      if filter.narrows {
-        Button("Clear", systemImage: "xmark") { filter = GithubListFilter() }
-          .labelStyle(.titleAndIcon)
-          .font(.desk(.body))
-          .foregroundStyle(Palette.muted)
-          .buttonStyle(.plain)
-          .padding(.horizontal, Space.xs)
-      }
-    }
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel("GitHub filters")
+    FilterButton(
+      active: filter.narrows,
+      groups: [show] + group("Repositories", repositories, \.repositories) + group("Labels", labels, \.labels)
+        + group("Workflows", workflows, \.workflows)
+    ) { filter = GithubListFilter() }
     .accessibilityIdentifier("github-filters")
-  }
-
-  private var showTitle: String {
-    let picked = choices.filter { filter.show.contains($0.id) }
-
-    let runs = Set(GithubFilters.runs.map(\.id))
-    let noun = choices.allSatisfy { runs.contains($0.id) } ? "Run state" : "Pull request state"
-
-    return picked.count == 1 ? picked[0].label : picked.isEmpty ? noun : "\(picked.count) states"
   }
 
   private var show: FilterGroup {
     FilterGroup(
-      title: nil,
+      title: "State",
       rows: choices.map { choice in
         let on = $filter.show.contains(choice.id)
 
@@ -57,25 +35,21 @@ struct GithubFilterMenu: View {
       })
   }
 
-  @ViewBuilder
-  private func pill(
-    _ noun: String, _ values: [FilterOption], _ field: WritableKeyPath<GithubListFilter, Set<String>>
-  ) -> some View {
-    let chosen = filter[keyPath: field]
+  private func group(
+    _ title: String, _ values: [FilterOption], _ field: WritableKeyPath<GithubListFilter, Set<String>>
+  ) -> [FilterGroup] {
+    guard values.count > 1 || !filter[keyPath: field].isEmpty else { return [] }
 
-    if values.count > 1 || !chosen.isEmpty {
-      let title = chosen.count == 1 ? chosen.first ?? "" : chosen.isEmpty ? "All \(noun)" : "\(chosen.count) \(noun)"
-      let group = FilterGroup(
-        title: nil,
+    return [
+      FilterGroup(
+        title: title,
         rows: values.map { value in
           let on = $filter[dynamicMember: field].contains(value.name)
 
           return FilterRow(
-            id: "\(noun):\(value.name)", title: value.name, count: value.count, selected: on.wrappedValue
+            id: "\(title):\(value.name)", title: value.name, count: value.count, selected: on.wrappedValue
           ) { on.wrappedValue.toggle() }
         })
-
-      FilterPill(title: title, active: !chosen.isEmpty, group: group)
-    }
+    ]
   }
 }

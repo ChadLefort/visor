@@ -64,7 +64,7 @@ struct BrowserExtensionView: View {
         if let code, !expired {
           LabeledContent("Connection code") {
             HStack(spacing: Space.sm) {
-              Text(code.code).font(.mono(.body)).textSelection(.enabled).lineLimit(1).truncationMode(.middle)
+              Text(code.code).font(.mono(.note)).textSelection(.enabled).lineLimit(1).truncationMode(.middle)
               HeaderButton(title: "Copy code", symbol: "doc.on.doc") { Clipboard.copy(code.code) }
             }
           }

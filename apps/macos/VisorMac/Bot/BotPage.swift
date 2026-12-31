@@ -45,40 +45,15 @@ private struct BotFrame<Content: View>: View {
   @ViewBuilder let content: Content
 
   var body: some View {
-    let choices = BotPage.Tab.allCases.map { (value: $0, title: $0.title) }
-    let tabs = DeskSegments(label: "Bot sections", selection: $tab, choices: choices, tabs: true, alert: alert)
-
-    VStack(alignment: .leading, spacing: 0) {
-      ViewThatFits(in: .horizontal) {
-        HStack(spacing: Space.lg) {
-          title
-          Spacer(minLength: Space.lg)
-          tabs
-        }
-
-        VStack(alignment: .leading, spacing: Space.sm) {
-          title
-          tabs
-        }
-
-        HStack(spacing: Space.lg) {
-          title
-          Spacer(minLength: Space.sm)
-          BoardPicker(title: "Bot sections", selection: $tab, choices: choices.map { ($0.value, $0.title) })
+    content
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .pageTools {
+        PageTool(.leading) {
+          DeskSegments(
+            label: "Bot sections", selection: $tab, choices: BotPage.Tab.allCases.map { (value: $0, title: $0.title) },
+            tabs: true, alert: alert)
         }
       }
-      .padding(.top, DesktopPage.top)
-      .padding(.bottom, Space.xxs)
-      .pageColumnWidth()
-
-      Group { content }.frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-  }
-
-  private var title: some View {
-    Text("Bot").font(.desk(.page, weight: .semibold)).foregroundStyle(Palette.text)
-      .accessibilityAddTraits(.isHeader)
-      .frame(minHeight: ControlHeight.regular)
   }
 }
 
@@ -89,7 +64,7 @@ struct BotAbout: View {
 
   var body: some View {
     Section {
-      Text(text).font(.desk(.row)).foregroundStyle(Palette.muted)
+      Text(text).font(.desk(.body)).foregroundStyle(Palette.muted)
         .fixedSize(horizontal: false, vertical: true)
     }
     .settingsBare()

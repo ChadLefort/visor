@@ -13,7 +13,7 @@ struct SetupYou: View {
         ProfilePhotoField()
 
         VStack(alignment: .leading, spacing: Space.xs) {
-          Text("Name").font(.desk(.row, weight: .semibold)).foregroundStyle(Palette.text)
+          Text("Name").font(.desk(.body, weight: .semibold)).foregroundStyle(Palette.text)
 
           TextField("Name", text: $draft.name, prompt: Text("Your name"))
             .labelsHidden()
@@ -32,7 +32,7 @@ struct SetupYou: View {
           SettingsLabel(title: copy.title, detail: detail(details))
 
           if details.passwordConfigured {
-            Label("Password set", systemImage: "checkmark.circle").font(.desk(.body))
+            Label("Password set", systemImage: "checkmark.circle").font(.desk(.note))
               .foregroundStyle(Palette.green)
           } else {
             Button("Set password…") { settingPassword = true }.buttonStyle(BoardButtonStyle())

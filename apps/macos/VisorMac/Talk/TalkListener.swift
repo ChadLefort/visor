@@ -89,7 +89,7 @@ struct TalkListener: View {
     case .thinking:
       capsule {
         bars(scale: 1).mask { Shimmer(count: model.levels.count, width: 5, spacing: 4) }
-        Text("Thinking").font(.desk(.reading)).foregroundStyle(Palette.muted).fixedSize()
+        Text("Thinking").font(.desk(.body)).foregroundStyle(Palette.muted).fixedSize()
       }
     case .answering:
       card(radius: Space.xl) {
@@ -99,7 +99,7 @@ struct TalkListener: View {
           HStack(spacing: 10) {
             bars(scale: 0.5)
             Text(TalkHotKey.label.map { "Speaking · \($0) to interrupt" } ?? "Speaking")
-              .font(.desk(.caption))
+              .font(.desk(.note))
               .foregroundStyle(Palette.dim)
           }
         }
@@ -108,7 +108,7 @@ struct TalkListener: View {
       card(radius: 32) {
         HStack(spacing: 14) {
           Text(model.unsaid ?? answered ?? "")
-            .font(.desk(.row))
+            .font(.desk(.body))
             .foregroundStyle(Palette.text)
             .lineLimit(2)
             .help(model.unsaid ?? answered ?? "")
@@ -140,7 +140,7 @@ struct TalkListener: View {
             if app.voiceChat != nil {
               Button("⌘↩ open in Visor") { openChat() }
                 .buttonStyle(.plain)
-                .font(.desk(.caption))
+                .font(.desk(.note))
                 .foregroundStyle(Palette.dim)
                 .help("Answer it in the voice chat")
             }
@@ -163,7 +163,7 @@ struct TalkListener: View {
 
   private var heard: some View {
     Text(model.heard)
-      .font(.desk(.reading))
+      .font(.desk(.body))
       .foregroundStyle(Palette.text)
       .lineLimit(1)
       .contentTransition(.opacity)
@@ -194,7 +194,7 @@ struct TalkListener: View {
 
   private func reply(_ text: String) -> some View {
     Text(text)
-      .font(.desk(.reading))
+      .font(.desk(.body))
       .foregroundStyle(Palette.text)
       .lineSpacing(4.5)
       .lineLimit(7)
@@ -229,7 +229,7 @@ struct TalkListener: View {
       HintKey(text: "esc")
       Text(stage == .done || stage == .asking || stage == .problem ? "close" : "cancel")
     }
-    .font(.desk(.caption))
+    .font(.desk(.note))
     .foregroundStyle(Palette.muted)
     .padding(.horizontal, 14)
     .padding(.vertical, 6)
@@ -273,7 +273,7 @@ private struct HintKey: View {
 
   var body: some View {
     Text(text)
-      .font(.desk(.caption))
+      .font(.desk(.note))
       .foregroundStyle(Palette.muted)
       .fixedSize()
       .padding(.horizontal, 6)

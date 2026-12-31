@@ -7,7 +7,7 @@ struct SuggestedCrons: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Space.md) {
       Text("No crons yet. Switch one of these on to run it on its schedule, or make your own.")
-        .font(.desk(.row)).foregroundStyle(Palette.muted)
+        .font(.desk(.body)).foregroundStyle(Palette.muted)
 
       CronLines {
         ForEach(CronTemplate.all) { template in SuggestedCron(template: template) { customize(template) } }

@@ -4,14 +4,10 @@
   // oxlint-disable-next-line visor/comments -- macOS text styles run 10 to 13 points and ignore a text size setting; symbols are sized to the frame or words beside them
   enum DeskText: CGFloat {
     case tag = 11
-    case caption = 12
-    case body = 13
-    case row = 14
-    case reading = 15
-    case title = 16
-    case cardTitle = 17
+    case note = 13
+    case body = 14
+    case heading = 16
     case page = 22
-    case hero = 28
   }
 
   extension Font {

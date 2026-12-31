@@ -21,7 +21,7 @@ struct AssignedTickets: View {
 
     if open {
       if let note {
-        Text(note.text).font(.desk(.body)).foregroundStyle(note.color)
+        Text(note.text).font(.desk(.note)).foregroundStyle(note.color)
           .frame(maxWidth: .infinity, minHeight: Space.rowHeight, alignment: .leading)
           .selectionDisabled()
           .cardRow(last: candidates.isEmpty)

@@ -128,7 +128,7 @@ struct WorkView: View {
         HeldHeaderPreview(held: held) {
           HStack(spacing: Space.xs) {
             ProjectIcon(project: project)
-            Text(project.name).font(.desk(.body, weight: .medium)).foregroundStyle(Palette.text)
+            Text(project.name).font(.desk(.note, weight: .medium)).foregroundStyle(Palette.text)
           }
         }
       }
@@ -149,9 +149,7 @@ struct WorkView: View {
   }
 
   private static func subtitle(_ board: WorkBoard) -> String {
-    let open = board.items.count - board.snoozed.count
-
-    return board.needs.isEmpty ? "\(open) open" : "\(open) open, \(board.needs.count) need you"
+    "\(board.items.count - board.snoozed.count) open"
   }
 
   private var showsAssigned: Bool { !searching && dashboard?.jira?.panel == true }

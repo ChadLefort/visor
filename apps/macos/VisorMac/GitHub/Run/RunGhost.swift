@@ -8,7 +8,6 @@ struct RunGhost: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: DesktopPage.gap) {
-        RunCrumbs(repository: repository, id: id)
         RunDetailGhost(repository: repository, id: id)
       }
       .detailColumn()
@@ -36,18 +35,5 @@ struct RunDetailGhost: View {
     }
 
     RunJobsGhost()
-  }
-}
-
-struct RunCrumbs: View {
-  @Environment(\.dismiss) private var dismiss
-  let repository: String
-  let id: Int
-
-  var body: some View {
-    PageCrumbs(
-      root: "Actions", open: { dismiss() }, middle: Text(repository).font(.mono(.row)),
-      current: Text("Run \(String(id))")
-    )
   }
 }

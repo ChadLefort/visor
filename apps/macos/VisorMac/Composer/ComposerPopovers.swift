@@ -33,7 +33,7 @@ struct ContextPopover: View {
           } lead: {
             RoundedRectangle(cornerRadius: 3).fill(Palette.border).frame(width: 10, height: 10)
           } trailing: {
-            Text("12k · 30%").font(.mono(.caption))
+            Text("12k · 30%").font(.mono(.note))
           }
           .ghostRow(index, label: "Measuring what's in it")
         }
@@ -95,7 +95,7 @@ private struct ContextPart: View {
       RoundedRectangle(cornerRadius: 3).fill(ContextSheet.tone(part.label)).frame(width: 10, height: 10)
     } trailing: {
       Text("\(UsageLabels.tokens(part.tokens)) · \(Int((part.tokens / total * 100).rounded()))%")
-        .font(.mono(.caption))
+        .font(.mono(.note))
         .foregroundStyle(Palette.muted)
       Image(systemName: "chevron.right")
         .font(.system(size: 11, weight: .medium))
@@ -114,9 +114,9 @@ private struct ContextPart: View {
               HStack(spacing: Space.sm) {
                 Text(item.label).lineLimit(1).truncationMode(.middle)
                 Spacer(minLength: 0)
-                Text(UsageLabels.tokens(item.tokens)).font(.mono(.caption))
+                Text(UsageLabels.tokens(item.tokens)).font(.mono(.note))
               }
-              .font(.desk(.body))
+              .font(.desk(.note))
               .foregroundStyle(Palette.muted)
               .frame(height: Self.line)
             }
@@ -128,7 +128,7 @@ private struct ContextPart: View {
         if part.items.count > Self.shown {
           Button(all ? "Show fewer" : "\(part.items.count - Self.shown) more") { all.toggle() }
             .buttonStyle(.plain)
-            .font(.desk(.body))
+            .font(.desk(.note))
             .foregroundStyle(Palette.accent)
             .frame(height: Self.line)
         }

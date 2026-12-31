@@ -46,7 +46,7 @@ struct ProjectListSection: View {
     } header: {
       HStack(spacing: Space.sm) {
         Text("Projects")
-        Text(projects.count, format: .number).font(.desk(.body)).foregroundStyle(Palette.dim)
+        Text(projects.count, format: .number).font(.desk(.note)).foregroundStyle(Palette.dim)
         Spacer(minLength: Space.md)
         AddProjectButton(labeled: true)
       }
@@ -98,7 +98,7 @@ private struct InstalledCliSection: View {
         ForEach(cli.offers, id: \.self) { SettingsTag(text: $0) }
       }
 
-      if let problem = cli.problem { Text(problem).font(.desk(.body)).foregroundStyle(Palette.yellow) }
+      if let problem = cli.problem { Text(problem).font(.desk(.note)).foregroundStyle(Palette.yellow) }
     }
   }
 }
@@ -108,7 +108,7 @@ private struct SettingsTag: View {
 
   var body: some View {
     Text(text)
-      .font(.desk(.caption, weight: .medium))
+      .font(.desk(.note, weight: .medium))
       .foregroundStyle(Palette.muted)
       .padding(.horizontal, Space.sm)
       .frame(height: 24)

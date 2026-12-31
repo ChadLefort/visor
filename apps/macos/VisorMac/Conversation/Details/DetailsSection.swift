@@ -34,7 +34,7 @@ struct DetailsSection<Content: View, Accessory: View>: View {
         .accessibilityAddTraits(.isHeader)
         .accessibilityValue(open ? "Expanded" : "Collapsed")
 
-        accessory.font(.desk(.caption)).foregroundStyle(Palette.muted)
+        accessory.font(.desk(.note)).foregroundStyle(Palette.muted)
       }
       .padding(.top, Space.sm)
       .padding(.bottom, Space.xs)
@@ -42,7 +42,7 @@ struct DetailsSection<Content: View, Accessory: View>: View {
 
       if open { content.padding(.bottom, Space.sm) }
     }
-    .font(.desk(.row))
+    .font(.desk(.body))
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 }

@@ -8,7 +8,7 @@ struct SettingsBackLink: View {
     Button(action: back) {
       HStack(spacing: Space.xxs) {
         Image(systemName: "chevron.left").font(.system(size: 13, weight: .semibold))
-        Text(title).font(.desk(.row, weight: .medium))
+        Text(title).font(.desk(.body, weight: .medium))
       }
       .padding(.horizontal, Space.xs)
       .frame(height: 32)

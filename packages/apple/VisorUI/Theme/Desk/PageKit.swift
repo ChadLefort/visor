@@ -116,22 +116,15 @@
     }
   }
 
-  enum HeadingLevel {
-    case group
-    case section
-
-    var step: DeskText { self == .group ? .caption : .body }
-  }
-
   extension View {
-    func heading(_ level: HeadingLevel = .group) -> some View {
-      font(.desk(level.step, weight: .semibold))
+    func heading() -> some View {
+      font(.desk(.note, weight: .semibold))
         .foregroundStyle(Palette.muted)
         .accessibilityAddTraits(.isHeader)
     }
 
     func sectionLabel() -> some View {
-      font(.desk(.caption, weight: .semibold))
+      font(.desk(.note, weight: .semibold))
         .textCase(.uppercase)
         .tracking(0.6)
         .foregroundStyle(Palette.dim)
@@ -180,7 +173,7 @@
 
     func makeBody(configuration: Configuration) -> some View {
       configuration.label
-        .font(.desk(.body, weight: prominent ? .semibold : .regular))
+        .font(.desk(.note, weight: prominent ? .semibold : .regular))
         .foregroundStyle(prominent ? Palette.onAccent : Palette.text)
         .padding(.horizontal, Space.md)
         .frame(height: 32)
@@ -254,7 +247,7 @@
 
     var body: some View {
       VStack(alignment: .leading, spacing: Space.headingGap) {
-        Text(title).heading(.section)
+        Text(title).heading()
         content
       }
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -308,7 +301,7 @@
           } label: {
             HStack(spacing: Space.xs) {
               Text(choice.title)
-                .font(.desk(.body, weight: chosen ? .medium : .regular))
+                .font(.desk(.note, weight: chosen ? .medium : .regular))
                 .foregroundStyle(chosen ? Palette.text : Palette.muted)
 
               if let count = count(choice.value) { CountBubble(note: "\(count)") }
@@ -319,7 +312,7 @@
               }
             }
             .padding(.horizontal, Space.md)
-            .frame(height: ControlHeight.regular - Space.xxs * 2)
+            .frame(height: ControlHeight.regular - 4)
             .background {
               if chosen { Capsule().fill(Palette.text.opacity(0.14)).matchedGeometryEffect(id: "thumb", in: thumb) }
             }
@@ -329,7 +322,7 @@
           .accessibilityAddTraits(chosen ? .isSelected : [])
         }
       }
-      .padding(Space.xxs)
+      .padding(2)
       .controlGlass(in: .capsule)
       .fixedSize()
       .accessibilityElement(children: .contain)
@@ -345,7 +338,6 @@
   }
 
   nonisolated enum DesktopPage {
-    static let top = Space.sm + Space.xl
     static let bottom = Space.xxl
     static let gap = Space.lg
   }
@@ -354,7 +346,7 @@
     let note: String
 
     var body: some View {
-      Text(note).font(.desk(.caption)).foregroundStyle(Palette.dim).lineLimit(1)
+      Text(note).font(.desk(.note)).foregroundStyle(Palette.dim).lineLimit(1)
         .padding(.horizontal, 7)
         .frame(minWidth: 20, minHeight: 20)
         .background(Palette.text.opacity(0.07), in: .capsule)

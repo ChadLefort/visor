@@ -6,7 +6,6 @@ struct ConnectedTabBadge: View {
   @Environment(PaneStore.self) private var store
   @Environment(\.windowVisibility) private var window
   @Environment(\.paneModel) private var paneModel
-  @Environment(\.barControlHeight) private var height
   let conversation: String
 
   private var read: Cached<[ControlledTab]> {
@@ -42,10 +41,10 @@ struct ConnectedTabBadge: View {
         if let place { Text(place).lineLimit(1) }
         if linked != nil { Image(systemName: "arrow.up.right").font(.system(size: 9, weight: .bold)) }
       }
-      .font(.desk(.caption, weight: .medium))
+      .font(.desk(.note, weight: .medium))
       .foregroundStyle(Palette.yellow)
       .padding(.horizontal, Space.sm)
-      .frame(height: height)
+      .frame(height: ControlHeight.regular)
       .background(Palette.yellow.opacity(0.14), in: .capsule)
       .controlGlass(in: .capsule)
       .fixedSize()

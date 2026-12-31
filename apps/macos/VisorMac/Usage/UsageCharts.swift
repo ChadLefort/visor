@@ -11,7 +11,7 @@ struct UsageDailyChart: View {
 
   static func ghost(title: String, height: CGFloat = 220) -> some View {
     VStack(alignment: .leading, spacing: Space.md) {
-      Text(title).font(.desk(.title, weight: .semibold)).foregroundStyle(Palette.text)
+      Text(title).font(.desk(.heading, weight: .semibold)).foregroundStyle(Palette.text)
       RoundedRectangle(cornerRadius: 6).fill(Palette.text.opacity(0.06)).frame(height: height)
     }
     .padding(.horizontal, Space.lg)
@@ -45,7 +45,7 @@ struct UsageDailyChart: View {
   }
 
   private var heading: some View {
-    Text(title).font(.desk(.title, weight: .semibold)).foregroundStyle(Palette.text)
+    Text(title).font(.desk(.heading, weight: .semibold)).foregroundStyle(Palette.text)
       .accessibilityAddTraits(.isHeader)
   }
 

@@ -14,7 +14,7 @@ struct JiraKeyProjectsView: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Space.sm) {
       Text("Project keys Visor links")
-        .font(.desk(.row, weight: .medium))
+        .font(.desk(.body, weight: .medium))
         .foregroundStyle(Palette.text)
 
       if !keys.isEmpty {
@@ -27,7 +27,7 @@ struct JiraKeyProjectsView: View {
       }
 
       Text("A ticket starts in its key's first project.")
-        .font(.desk(.body))
+        .font(.desk(.note))
         .foregroundStyle(Palette.dim)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -43,7 +43,7 @@ struct JiraKeyProjectsView: View {
 
     GridRow(alignment: .center) {
       Text(key)
-        .font(.mono(.caption, weight: .medium))
+        .font(.mono(.note, weight: .medium))
         .foregroundStyle(Palette.muted)
         .padding(.horizontal, 8)
         .padding(.vertical, 3)
@@ -68,7 +68,7 @@ struct JiraKeyProjectsView: View {
           }
         } label: {
           Label("Project", systemImage: "plus")
-            .font(.desk(.body, weight: .medium))
+            .font(.desk(.note, weight: .medium))
             .foregroundStyle(Palette.muted)
             .boardChip()
         }
@@ -83,7 +83,7 @@ struct JiraKeyProjectsView: View {
 
       HStack(spacing: Space.xs) {
         Text("Workflow")
-          .font(.desk(.row))
+          .font(.desk(.body))
           .foregroundStyle(Palette.muted)
           .fixedSize()
 
@@ -112,7 +112,7 @@ struct JiraKeyProjectsView: View {
           .frame(width: 0, height: 0)
 
         Text(note)
-          .font(.desk(.body))
+          .font(.desk(.note))
           .foregroundStyle(Palette.muted)
           .fixedSize(horizontal: false, vertical: true)
           .frame(maxWidth: .infinity, alignment: .leading)
@@ -181,7 +181,7 @@ private struct LinkedProjectChip: View {
         .foregroundStyle(Palette.muted)
         .accessibilityHidden(true)
       Text(name)
-        .font(.desk(.body))
+        .font(.desk(.note))
         .foregroundStyle(Palette.text)
         .lineLimit(1)
         .frame(maxWidth: 210, alignment: .leading)
@@ -197,7 +197,7 @@ private struct LinkedProjectChip: View {
     }
     .padding(.leading, 10)
     .padding(.trailing, 4)
-    .frame(height: ControlHeight.small)
+    .frame(height: ControlHeight.regular)
     .background(Palette.panelDark, in: .capsule)
     .overlay(Capsule().strokeBorder(Palette.border, lineWidth: 1))
     .opacity(disabled ? 0.6 : 1)

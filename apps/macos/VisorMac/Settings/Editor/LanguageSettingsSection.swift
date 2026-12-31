@@ -60,7 +60,7 @@ private struct LanguageSettingRow: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Space.sm) {
       HStack(spacing: Space.sm) {
-        Text(name).font(.desk(.row, weight: .semibold)).foregroundStyle(Palette.text)
+        Text(name).font(.desk(.body, weight: .semibold)).foregroundStyle(Palette.text)
         Spacer()
         Button("Remove settings for \(name)", systemImage: "xmark", action: remove)
           .labelStyle(.iconOnly)
@@ -72,7 +72,7 @@ private struct LanguageSettingRow: View {
 
       HStack(alignment: .top, spacing: Space.md) {
         VStack(alignment: .leading, spacing: Space.xxs) {
-          Text("Indent width").font(.desk(.caption)).foregroundStyle(Palette.dim)
+          Text("Indent width").font(.desk(.note)).foregroundStyle(Palette.dim)
           TextField("Indent width", text: $widthText, prompt: Text("Default"))
             .labelsHidden()
             .boardField()
@@ -107,7 +107,7 @@ private struct LanguageSettingRow: View {
 
   private func choice(_ label: String, first: String, second: String, value: Binding<Bool?>) -> some View {
     VStack(alignment: .leading, spacing: Space.xxs) {
-      Text(label).font(.desk(.caption)).foregroundStyle(Palette.dim)
+      Text(label).font(.desk(.note)).foregroundStyle(Palette.dim)
       BoardPicker(
         title: label,
         selection: value,

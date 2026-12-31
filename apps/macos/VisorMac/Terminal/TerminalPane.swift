@@ -84,7 +84,7 @@ private struct TerminalFailureView: View {
       if !detached.isEmpty {
         VStack(alignment: .leading, spacing: Space.xs) {
           Text("DETACHED TERMINALS")
-            .font(.desk(.caption, weight: .semibold))
+            .font(.desk(.note, weight: .semibold))
             .tracking(0.5)
             .foregroundStyle(Palette.dim)
 
@@ -92,10 +92,10 @@ private struct TerminalFailureView: View {
             HStack(spacing: Space.sm) {
               VStack(alignment: .leading, spacing: 2) {
                 Text(shell.program.isEmpty ? "Shell" : shell.program)
-                  .font(.desk(.body, weight: .medium))
+                  .font(.desk(.note, weight: .medium))
                   .foregroundStyle(Palette.text)
                 Text(TildePath.short(shell.folder))
-                  .font(.mono(.caption))
+                  .font(.mono(.note))
                   .foregroundStyle(Palette.dim)
                   .lineLimit(1)
                   .truncationMode(.head)
@@ -104,7 +104,7 @@ private struct TerminalFailureView: View {
               Spacer(minLength: 0)
 
               Button("Attach") { model.attach(shell.id, folder: shell.folder) }
-                .buttonStyle(BoardButtonStyle(small: true))
+                .buttonStyle(BoardButtonStyle())
 
               Button("End") {
                 Task {
@@ -112,7 +112,7 @@ private struct TerminalFailureView: View {
                   detached = await paneStore.detachedShells()
                 }
               }
-              .buttonStyle(BoardButtonStyle(small: true))
+              .buttonStyle(BoardButtonStyle())
             }
             .padding(.horizontal, Space.sm)
             .padding(.vertical, Space.xs)
@@ -164,7 +164,7 @@ private struct TerminalNotice: View {
           }
         }
       }
-      .font(.desk(.caption))
+      .font(.desk(.note))
       .foregroundStyle(Palette.muted)
       .padding(.horizontal, 12)
       .padding(.vertical, narrow ? 8 : 6)
@@ -195,7 +195,7 @@ private struct TerminalNotice: View {
           prominentKeyCap(KeyChord.plain("Enter").macLabel)
         }
       }
-      .buttonStyle(BoardButtonStyle(prominent: true, small: true))
+      .buttonStyle(BoardButtonStyle(prominent: true))
       .fixedSize()
       .keyboardShortcut(active ? .defaultAction : nil)
 
@@ -209,7 +209,7 @@ private struct TerminalNotice: View {
             if let key = keys.labels("panes.close").first { PaneKeyCap(text: key) }
           }
         }
-        .buttonStyle(BoardButtonStyle(small: true))
+        .buttonStyle(BoardButtonStyle())
         .fixedSize()
       }
     }
@@ -240,7 +240,7 @@ private struct TerminalNotice: View {
 private struct TerminalNoticeLook: ViewModifier {
   func body(content: Content) -> some View {
     content
-      .font(.desk(.caption))
+      .font(.desk(.note))
       .foregroundStyle(Palette.muted)
       .padding(.horizontal, 12)
       .padding(.vertical, 6)

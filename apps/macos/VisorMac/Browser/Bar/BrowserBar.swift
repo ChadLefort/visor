@@ -33,7 +33,7 @@ struct BrowserBar: View {
   var body: some View {
     ZStack {
       if tab.address == nil {
-        let title = Text("New tab").font(.desk(.body, weight: .medium)).lineLimit(1).allowsHitTesting(false)
+        let title = Text("New tab").font(.desk(.note, weight: .medium)).lineLimit(1).allowsHitTesting(false)
 
         HStack(spacing: Space.xs) {
           navigation
@@ -73,7 +73,7 @@ struct BrowserBar: View {
       }
     }
     .labelStyle(.iconOnly)
-    .font(.desk(.row))
+    .font(.desk(.body))
     .foregroundStyle(Palette.text)
     .asksToAdd(adding)
     .confirmationDialog("Sign out of this browser?", isPresented: $signingOut) {
@@ -283,21 +283,19 @@ struct BrowserBar: View {
 }
 
 extension View {
-  func barCapsule(width: CGFloat = 40) -> some View {
-    buttonStyle(BarButtonStyle(width: width)).padding(BarButtonStyle.inset).controlGlass(in: .capsule)
+  func barCapsule() -> some View {
+    buttonStyle(BarButtonStyle()).padding(BarButtonStyle.inset).controlGlass(in: .capsule)
   }
 }
 
 struct BarButtonStyle: ButtonStyle {
   static let inset: CGFloat = 2
-  let width: CGFloat
   @State private var hovered = false
   @Environment(\.isEnabled) private var enabled
-  @Environment(\.barControlHeight) private var height
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .frame(width: height < ControlHeight.regular ? 34 : width, height: height - Self.inset * 2)
+      .frame(width: 34, height: ControlHeight.regular - Self.inset * 2)
       .background(Palette.text.opacity(enabled && hovered ? 0.06 : 0), in: .capsule)
       .opacity(enabled ? (configuration.isPressed ? 0.6 : 1) : 0.35)
       .contentShape(.capsule)

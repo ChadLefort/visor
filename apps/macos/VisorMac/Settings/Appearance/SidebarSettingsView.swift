@@ -13,7 +13,7 @@ struct SidebarSettingsView: View {
     SettingsList {
       Section {
         Text("Turning a feature off hides it everywhere and stops its reminders.")
-          .font(.desk(.row))
+          .font(.desk(.body))
           .foregroundStyle(Palette.muted)
       }
       .settingsBare()
@@ -46,7 +46,7 @@ struct SidebarSettingsView: View {
 
       Section {
         HStack(spacing: Space.xs) {
-          Text("Keyboard: focus a row, then ⌥↑ or ⌥↓ to move it.").font(.desk(.row))
+          Text("Keyboard: focus a row, then ⌥↑ or ⌥↓ to move it.").font(.desk(.body))
             .foregroundStyle(Palette.dim)
 
           Spacer(minLength: Space.md)
@@ -82,17 +82,17 @@ struct SidebarSettingsView: View {
       RowIcon(symbol: place.symbol, size: 24, mark: place.mark, dimmed: !on)
 
       VStack(alignment: .leading, spacing: 2) {
-        Text(place.title).font(.desk(.row, weight: .medium)).foregroundStyle(on ? Palette.text : Palette.muted)
+        Text(place.title).font(.desk(.body, weight: .medium)).foregroundStyle(on ? Palette.text : Palette.muted)
 
         if let note = place.view.flatMap(Rail.note) {
-          Text(note).font(.desk(.caption)).foregroundStyle(Palette.muted)
+          Text(note).font(.desk(.note)).foregroundStyle(Palette.muted)
         }
       }
 
       Spacer(minLength: Space.md)
 
       if locked {
-        Text("Always on").font(.desk(.caption)).foregroundStyle(Palette.dim)
+        Text("Always on").font(.desk(.note)).foregroundStyle(Palette.dim)
       } else if let view = place.view {
         Toggle(
           place.title, isOn: Binding(get: { on }, set: { on in Task { await store.turn(view, on: on, app: app) } })
@@ -107,7 +107,7 @@ struct SidebarSettingsView: View {
     HStack(spacing: Space.sm) {
       DragHandle()
       Rectangle().fill(Palette.borderSubtle).frame(height: 1)
-      Text("Divider").font(.desk(.caption)).foregroundStyle(Palette.dim)
+      Text("Divider").font(.desk(.note)).foregroundStyle(Palette.dim)
       Rectangle().fill(Palette.borderSubtle).frame(height: 1)
 
       Button("Remove divider", systemImage: "xmark", action: remove)

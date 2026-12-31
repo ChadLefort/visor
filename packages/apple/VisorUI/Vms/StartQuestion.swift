@@ -181,7 +181,7 @@ private struct StartQuestionView: View {
                 VStack(alignment: .leading, spacing: Space.xxs) {
                   Text(choice.label)
 
-                  if let note = choice.note { Text(note).font(.desk(.caption)).foregroundStyle(Palette.muted) }
+                  if let note = choice.note { Text(note).font(.desk(.note)).foregroundStyle(Palette.muted) }
                 }
               }
               .toggleStyle(BoardCheckStyle(mark: .radio))

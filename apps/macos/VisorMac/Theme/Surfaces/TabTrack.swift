@@ -1,7 +1,11 @@
 import SwiftUI
 
+enum TabTrack {
+  static let inset: CGFloat = 2
+  static let tab = ControlHeight.regular - inset * 2
+}
+
 struct TabAddButton: View {
-  let height: CGFloat
   let tip: String
   let keys: String?
   let add: () -> Void
@@ -13,7 +17,7 @@ struct TabAddButton: View {
       Image(systemName: "plus")
         .font(.system(size: 12, weight: .medium))
         .foregroundStyle(hovered && enabled ? Palette.text : Palette.dim)
-        .frame(width: 28, height: height)
+        .frame(width: 28, height: TabTrack.tab)
         .tabFill(shown: false, hovered: hovered && enabled)
         .contentShape(Capsule())
     }
@@ -52,5 +56,5 @@ extension View {
     background(Palette.text.opacity(shown ? 0.14 : hovered ? 0.06 : 0), in: Capsule())
   }
 
-  func tabTrack(inset: CGFloat = 3) -> some View { padding(inset).controlGlass(in: Capsule()) }
+  func tabTrack() -> some View { padding(TabTrack.inset).controlGlass(in: Capsule()) }
 }

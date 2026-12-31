@@ -42,11 +42,11 @@ struct InstructionsFileEditor: View {
       header
 
       if let shown = failure ?? problem {
-        Label(shown, systemImage: "exclamationmark.triangle").font(.desk(.caption)).foregroundStyle(Palette.red)
+        Label(shown, systemImage: "exclamationmark.triangle").font(.desk(.note)).foregroundStyle(Palette.red)
       }
 
       if !writable {
-        Label("Visor can't write this file.", systemImage: "lock").font(.desk(.caption))
+        Label("Visor can't write this file.", systemImage: "lock").font(.desk(.note))
           .foregroundStyle(Palette.muted)
       }
 
@@ -103,11 +103,11 @@ struct InstructionsFileEditor: View {
       }
 
       Text(definition.map { $0.kind.summary($0.file, look) } ?? about)
-        .font(.desk(.body))
+        .font(.desk(.note))
         .foregroundStyle(Palette.muted)
 
       Text(displayedPath)
-        .font(.mono(.caption))
+        .font(.mono(.note))
         .foregroundStyle(Palette.dim)
         .lineLimit(1)
         .truncationMode(.middle)
@@ -115,7 +115,7 @@ struct InstructionsFileEditor: View {
         .help(target ?? path)
 
       ForEach(definition?.file.standing(look) ?? [], id: \.self) { note in
-        Text(note).font(.desk(.body)).foregroundStyle(Palette.muted)
+        Text(note).font(.desk(.note)).foregroundStyle(Palette.muted)
       }
     }
   }
@@ -123,14 +123,14 @@ struct InstructionsFileEditor: View {
   @ViewBuilder private func checkNote(_ words: DefinitionWords) -> some View {
     if let mistake {
       Label("\(mistake) \(words.broken)", systemImage: "exclamationmark.triangle")
-        .font(.desk(.body)).foregroundStyle(Palette.red)
+        .font(.desk(.note)).foregroundStyle(Palette.red)
     } else {
       Label {
         Text(checking ? DefinitionCheck.rules.checking : words.readable).foregroundStyle(Palette.muted)
       } icon: {
         Image(systemName: "checkmark").foregroundStyle(checking ? Palette.dim : Palette.green)
       }
-      .font(.desk(.body))
+      .font(.desk(.note))
     }
   }
 

@@ -94,7 +94,7 @@ private struct ContainerName: View, Equatable {
   var body: some View {
     HStack(spacing: Space.xs) {
       Circle().fill(ServerState.healthColor(health)).frame(width: 8, height: 8)
-      Text(name).font(.mono(.caption)).foregroundStyle(Palette.text)
+      Text(name).font(.mono(.note)).foregroundStyle(Palette.text)
 
       if updatable {
         Image(systemName: "arrow.up.circle.fill").foregroundStyle(Palette.teal).help(Self.update)
@@ -124,7 +124,7 @@ private struct ContainerText: View, Equatable {
   var body: some View {
     switch column {
     case .status: Text(text).foregroundStyle(warns ? Palette.red : Palette.muted).help(hint)
-    case .image: Text(text).font(.mono(.caption)).foregroundStyle(Palette.dim).truncationMode(.middle).help(hint)
+    case .image: Text(text).font(.mono(.note)).foregroundStyle(Palette.dim).truncationMode(.middle).help(hint)
     case .ports: Text(text).foregroundStyle(Palette.dim).monospacedDigit().help(hint)
     case .memory, .network: Text(text).foregroundStyle(Palette.text).monospacedDigit()
     case .name, .host, .cpu: Text(text).foregroundStyle(Palette.muted)

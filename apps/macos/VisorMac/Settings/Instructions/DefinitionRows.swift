@@ -41,12 +41,12 @@ struct InstructionsFileRow: View {
           .font(.system(size: 13.5))
           .foregroundStyle(Palette.muted)
         Text(name)
-          .font(.desk(.row, weight: .medium))
+          .font(.desk(.body, weight: .medium))
           .foregroundStyle(Palette.text)
       }
 
       Text(detail)
-        .font(.desk(.caption))
+        .font(.desk(.note))
         .foregroundStyle(Palette.muted)
     }
     .lineLimit(1)
@@ -67,13 +67,13 @@ struct DefinitionRow: View {
           DefinitionGlyph(kind: kind, icon: file.look?.icon, color: file.look?.color, size: 14)
 
           Text(file.name)
-            .font(.desk(.row, weight: .medium))
+            .font(.desk(.body, weight: .medium))
             .foregroundStyle(file.replaced == true ? Palette.muted : kind.toneColor(for: file.look?.color))
             .strikethrough(file.replaced == true)
         }
 
         Text(kind.directoryLabel(file))
-          .font(.desk(.caption))
+          .font(.desk(.note))
           .foregroundStyle(Palette.muted)
       }
       .lineLimit(1)
@@ -118,7 +118,7 @@ struct DefinitionEmpty: View {
 
   var body: some View {
     Text(inProject ? "None of its own yet." : "None yet.")
-      .font(.desk(.caption))
+      .font(.desk(.note))
       .foregroundStyle(Palette.muted)
       .padding(.horizontal, Space.xs)
       .padding(.vertical, Space.xxs)

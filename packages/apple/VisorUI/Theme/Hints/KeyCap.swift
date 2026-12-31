@@ -7,7 +7,7 @@
 
     var body: some View {
       Text(text)
-        .font(.mono(.caption))
+        .font(.mono(.note))
         .foregroundStyle(tint)
         .lineLimit(1)
         .fixedSize()

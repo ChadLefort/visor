@@ -125,7 +125,7 @@ private struct PullMergePanel: View {
             .foregroundStyle(Palette.text)
         }
       }
-      .font(.desk(.body))
+      .font(.desk(.note))
       .fixedSize(horizontal: false, vertical: true)
       .padding(.horizontal, Space.sm)
       .padding(.bottom, Space.sm)
@@ -136,8 +136,8 @@ private struct PullMergePanel: View {
 
         ForEach(plan.parts) { part in
           HStack(spacing: Space.xs) {
-            Text(part.number.issueReference).font(.mono(.caption)).foregroundStyle(Palette.dim)
-            Text(part.title).font(.desk(.row)).foregroundStyle(Palette.text).lineLimit(1)
+            Text(part.number.issueReference).font(.mono(.note)).foregroundStyle(Palette.dim)
+            Text(part.title).font(.desk(.body)).foregroundStyle(Palette.text).lineLimit(1)
           }
           .padding(.horizontal, Space.sm)
           .frame(height: 30)
@@ -154,7 +154,7 @@ private struct PullMergePanel: View {
       }
 
       if let problem = form.problem {
-        Label(problem, systemImage: "exclamationmark.triangle.fill").font(.desk(.body))
+        Label(problem, systemImage: "exclamationmark.triangle.fill").font(.desk(.note))
           .foregroundStyle(Palette.red).padding(Space.sm)
       }
 
@@ -194,7 +194,7 @@ struct PullStatePill: View {
 
       if chevron { Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold)) }
     }
-    .font(.desk(.row, weight: .medium))
+    .font(.desk(.body, weight: .medium))
     .padding(.horizontal, Space.sm)
     .frame(height: 30)
     .stageColors(pull.stage)

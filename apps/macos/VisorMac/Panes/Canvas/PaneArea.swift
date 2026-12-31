@@ -60,18 +60,26 @@ struct PaneArea: View {
     CGRect(x: 0, y: 0, width: max(0, size.width - PaneFrames.gap), height: max(0, size.height - PaneFrames.gap))
   }
 
+  @State private var folded = true
+
   var body: some View {
     Color.clear
       .toolbar(removing: .title)
       .toolbar {
-        ToolbarItem(placement: .navigation) {
-          PaneTabs().padding(.leading, Space.xs).windowLightsClearance()
-        }
-        .sharedBackgroundVisibility(.hidden)
+        // oxlint-disable-next-line visor/comments -- NSToolbar takes an item too wide for a shrunk window off the bar, where its view no longer updates, so folded tabs are an item of their own
+        if folded { tabs(folded: true) } else { tabs(folded: false) }
 
         ToolbarItem(placement: .primaryAction) { PaneLayoutChip() }.sharedBackgroundVisibility(.hidden)
       }
+      .background { PaneTabsRoom(folded: $folded) }
       .modifier(PaneWindowTitle())
+  }
+
+  private func tabs(folded: Bool) -> some ToolbarContent {
+    ToolbarItem(placement: .navigation) {
+      PaneTabs(folded: folded).padding(.leading, Space.xs).windowLightsClearance()
+    }
+    .sharedBackgroundVisibility(.hidden)
   }
 }
 

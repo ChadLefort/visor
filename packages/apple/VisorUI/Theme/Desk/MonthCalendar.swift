@@ -48,7 +48,7 @@
           Text(picker.month.start.formatted(.dateTime.month(.wide))).foregroundStyle(Palette.text)
           Text(picker.month.start.formatted(.dateTime.year())).foregroundStyle(Palette.dim)
         }
-        .font(.desk(.cardTitle, weight: .semibold))
+        .font(.desk(.heading, weight: .semibold))
         .lineLimit(1)
         .fixedSize()
         .accessibilityElement(children: .combine)
@@ -59,7 +59,7 @@
         Button {
           show { $0.go(to: .now) }
         } label: {
-          Text("Today").font(.desk(.body, weight: .medium)).padding(.horizontal, Space.xs).frame(height: 28)
+          Text("Today").font(.desk(.note, weight: .medium)).padding(.horizontal, Space.xs).frame(height: 28)
         }
 
         Group {
@@ -68,7 +68,7 @@
           Button("Next month", systemImage: "chevron.right") { show { $0.turn(months: 1) } }
         }
         .labelStyle(QuietIconLabel())
-        .font(.desk(.body, weight: .semibold))
+        .font(.desk(.note, weight: .semibold))
       }
       .buttonStyle(QuietButtonStyle())
       .padding(.leading, Space.xs)
@@ -78,7 +78,7 @@
       HStack(spacing: 0) {
         ForEach(Array(CalendarScope.weekdays(calendar: .desk).enumerated()), id: \.offset) { _, name in
           Text(name)
-            .font(.desk(.caption, weight: .medium))
+            .font(.desk(.note, weight: .medium))
             .foregroundStyle(Palette.dim)
             .frame(maxWidth: .infinity)
         }
@@ -172,7 +172,7 @@
     var body: some View {
       Button(action: action) {
         Text(day.formatted(.dateTime.day()))
-          .font(.desk(.row, weight: chosen || today ? .semibold : .regular).monospacedDigit())
+          .font(.desk(.body, weight: chosen || today ? .semibold : .regular).monospacedDigit())
           .foregroundStyle(chosen ? Palette.onAccent : today ? Palette.accent : outside ? Palette.dim : Palette.text)
           .frame(width: 34, height: 34)
           .background { Circle().fill(chosen ? Palette.accent : Palette.text.opacity(hovering ? 0.1 : 0)) }

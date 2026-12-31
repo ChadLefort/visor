@@ -8,7 +8,7 @@ struct RunJobs: View {
 
   var body: some View {
     if jobs.isEmpty {
-      Text("No jobs reported yet.").font(.desk(.body)).foregroundStyle(Palette.dim)
+      Text("No jobs reported yet.").font(.desk(.note)).foregroundStyle(Palette.dim)
     } else {
       VStack(alignment: .leading, spacing: Space.md) {
         ForEach(jobs) { JobCard(repository: repository, job: $0, rerun: rerun) }
@@ -22,7 +22,7 @@ struct RunJobsGhost: View {
     VStack(alignment: .leading, spacing: Space.md) {
       ForEach(0..<2, id: \.self) { job in
         VStack(alignment: .leading, spacing: 0) {
-          Text(GhostSamples.line(job + 2)).font(.desk(.reading, weight: .semibold)).lineLimit(1)
+          Text(GhostSamples.line(job + 2)).font(.desk(.body, weight: .semibold)).lineLimit(1)
             .ghost(job * 4 + 1, label: job == 0 ? "Loading the run" : nil)
             .padding(.horizontal, JobCard.side)
             .frame(maxWidth: .infinity, minHeight: JobCard.heading, alignment: .leading)
@@ -31,7 +31,7 @@ struct RunJobsGhost: View {
           ForEach(0..<3, id: \.self) { step in
             HStack(spacing: Space.sm) {
               Circle().frame(width: 14, height: 14)
-              Text(GhostSamples.line(job + step + 4)).font(.desk(.row)).lineLimit(1)
+              Text(GhostSamples.line(job + step + 4)).font(.desk(.body)).lineLimit(1)
             }
             .foregroundStyle(Palette.border)
             .ghost(job * 4 + step + 2)
@@ -78,8 +78,8 @@ private struct JobCard: View {
   private var heading: some View {
     HStack(spacing: Space.xs) {
       CheckGlyph(state: job.state, size: 18)
-      Text(job.name).font(.desk(.title, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(1)
-      Text(job.state.runLabel).font(.desk(.row)).foregroundStyle(Palette.muted)
+      Text(job.name).font(.desk(.heading, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(1)
+      Text(job.state.runLabel).font(.desk(.body)).foregroundStyle(Palette.muted)
       Spacer(minLength: Space.xs)
 
       if let link = job.url.flatMap(URL.init(string:)) { GithubLinkButton(link: link, help: "Open the job on GitHub") }
@@ -158,7 +158,7 @@ struct JobSteps: View {
   }
 
   private func note(_ text: String) -> some View {
-    Text(text).font(.desk(.body)).foregroundStyle(Palette.dim)
+    Text(text).font(.desk(.note)).foregroundStyle(Palette.dim)
       .padding(.horizontal, Self.side)
       .padding(.vertical, Space.xs)
   }
@@ -188,13 +188,13 @@ struct JobSteps: View {
           .rotationEffect(.degrees(shown ? 90 : 0))
           .frame(width: 14)
         CheckGlyph(state: step.state, size: 15)
-        Text(step.name).font(.desk(.row, weight: .semibold))
+        Text(step.name).font(.desk(.body, weight: .semibold))
           .foregroundStyle(step.state == .failed ? Palette.red : step.state == .neutral ? Palette.muted : Palette.text)
           .lineLimit(1)
         Spacer(minLength: Space.xs)
 
         if let lines {
-          Text(lines.count == 1 ? "1 line" : "\(lines.count) lines").font(.mono(.caption)).foregroundStyle(Palette.dim)
+          Text(lines.count == 1 ? "1 line" : "\(lines.count) lines").font(.mono(.note)).foregroundStyle(Palette.dim)
         }
       }
       .padding(.horizontal, Self.side)
@@ -217,7 +217,7 @@ struct JobSteps: View {
         Text("The log is ready when the job finishes.").padding(.leading, Self.side + 26).padding(.vertical, Space.sm)
       } else if log.loading {
         VStack(alignment: .leading, spacing: 6) {
-          ForEach(0..<4, id: \.self) { Text(GhostSamples.line($0)).font(.mono(.body)) }
+          ForEach(0..<4, id: \.self) { Text(GhostSamples.line($0)).font(.mono(.note)) }
         }
         .lineLimit(1)
         .ghost(label: "Reading the log")
@@ -227,7 +227,7 @@ struct JobSteps: View {
         Text("No log output for this step.").padding(.leading, Self.side + 26).padding(.vertical, Space.sm)
       }
     }
-    .font(.desk(.body))
+    .font(.desk(.note))
     .foregroundStyle(Palette.dim)
     .frame(maxWidth: .infinity, alignment: .leading)
     .overlay(alignment: .top) { Rectangle().fill(Palette.borderSubtle).frame(height: 1) }
@@ -270,7 +270,7 @@ private struct StepLogLines: View {
         .padding(.leading, Space.lg)
       }
     }
-    .font(.mono(.row))
+    .font(.mono(.body))
     .padding(.vertical, Space.sm)
   }
 }

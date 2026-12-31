@@ -5,7 +5,7 @@ struct CountBadge: View {
 
   var body: some View {
     Text(count > 99 ? "99+" : "\(count)")
-      .font(.mono(.caption, weight: .semibold))
+      .font(.mono(.note, weight: .semibold))
       .contentTransition(.numericText(value: Double(count)))
       .animation(DeskMotion.enter, value: count)
       .foregroundStyle(Palette.onAccent)

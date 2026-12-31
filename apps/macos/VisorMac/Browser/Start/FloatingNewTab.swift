@@ -23,7 +23,7 @@ struct FloatingNewTab: View {
         field(alone: suggestions.items.isEmpty && says == nil)
 
         if let says {
-          Text(says).font(.desk(.body)).foregroundStyle(Palette.muted)
+          Text(says).font(.desk(.note)).foregroundStyle(Palette.muted)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding([.horizontal, .bottom], Space.md)
             .accessibilityAddTraits(.updatesFrequently)

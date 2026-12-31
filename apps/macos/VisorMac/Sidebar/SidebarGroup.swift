@@ -365,11 +365,11 @@ private struct SidebarLists {
   mutating func chats() -> SidebarGroup {
     let keys = dashboard?.section(Dashboard.Section.chats) ?? []
     let rows = section(keys)
-    let note = SidebarRow(note: keys.isEmpty ? "No chats yet." : "No other chats.", in: Dashboard.Section.chats)
+    let note = SidebarRow(note: "No chats yet.", in: Dashboard.Section.chats)
 
     return SidebarGroup(
-      id: Dashboard.Section.chats, title: "Chats", rows: rows.isEmpty ? [note] : withRuns(rows), count: rows.count,
-      isSection: true)
+      id: Dashboard.Section.chats, title: "Chats", rows: keys.isEmpty ? [note] : withRuns(rows),
+      count: rows.isEmpty ? nil : rows.count, isSection: true)
   }
 
   mutating func work(order: [String]?) -> [SidebarGroup] {

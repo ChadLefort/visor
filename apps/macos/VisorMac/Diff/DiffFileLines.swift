@@ -9,7 +9,7 @@ struct DiffFileLines<Note: View>: View {
 
   var body: some View {
     if text.pieces.isEmpty {
-      Text(Sentences.shared.noLinesToShow).font(.desk(.caption)).foregroundStyle(Palette.muted)
+      Text(Sentences.shared.noLinesToShow).font(.desk(.note)).foregroundStyle(Palette.muted)
         .padding(Space.lg)
         .frame(maxWidth: .infinity, alignment: .leading)
     }

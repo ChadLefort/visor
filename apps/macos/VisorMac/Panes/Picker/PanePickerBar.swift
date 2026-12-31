@@ -54,7 +54,7 @@ struct PanePickerBar: View {
         PaneKeyHint(title: "Cancel", caps: KeyChord.plain("Escape").caps, run: cancel)
       }
     }
-    .font(.desk(.caption))
+    .font(.desk(.note))
     .foregroundStyle(Palette.muted)
     .lineLimit(1)
     .padding(.horizontal, 14)

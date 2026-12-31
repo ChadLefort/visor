@@ -62,10 +62,10 @@ struct SwitchRows: View {
       }
 
       VStack(alignment: .leading, spacing: 2) {
-        Text(row.name).font(.desk(.row, weight: .medium)).foregroundStyle(row.isOn ? Palette.text : Palette.muted)
+        Text(row.name).font(.desk(.body, weight: .medium)).foregroundStyle(row.isOn ? Palette.text : Palette.muted)
 
         if let about = row.about {
-          Text(about).font(.desk(.caption)).foregroundStyle(Palette.muted).fixedSize(
+          Text(about).font(.desk(.note)).foregroundStyle(Palette.muted).fixedSize(
             horizontal: false, vertical: true)
         }
       }

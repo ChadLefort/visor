@@ -82,8 +82,6 @@ struct PullView: View {
 
   private func top(_ detail: GithubPullDetail) -> some View {
     VStack(alignment: .leading, spacing: DesktopPage.gap) {
-      PullCrumbs(repository: repository, number: number)
-
       PullHeading(pull: detail.pull, part: PullStackPart(detail)) {
         PullStatusPopover(repository: repository, detail: detail, busy: changing) { action in
           if action == .close { closing = true } else { Task { await change(action) } }
@@ -130,13 +128,13 @@ struct PullView: View {
   private func filesBar(_ detail: GithubPullDetail, hint: String?, counts: Bool) -> some View {
     HStack(spacing: Space.md) {
       if let hint {
-        Label(hint, systemImage: "plus.bubble").font(.desk(.body)).foregroundStyle(Palette.muted).fixedSize()
+        Label(hint, systemImage: "plus.bubble").font(.desk(.note)).foregroundStyle(Palette.muted).fixedSize()
       }
 
       Spacer(minLength: Space.sm)
 
       if counts, let files = model.files {
-        Text("\(model.viewed.count) of \(files.count) viewed").font(.desk(.body)).foregroundStyle(Palette.muted)
+        Text("\(model.viewed.count) of \(files.count) viewed").font(.desk(.note)).foregroundStyle(Palette.muted)
           .fixedSize()
       }
 
@@ -150,7 +148,7 @@ struct PullView: View {
           guiding = false
         }
       }
-      .buttonStyle(BoardButtonStyle(small: true))
+      .buttonStyle(BoardButtonStyle())
       .fixedSize()
       .disabled(guiding)
       .help("Ask Visor to walk you through these changes")

@@ -14,7 +14,7 @@ struct WindowLookSection<More: View>: View {
         HStack(spacing: Space.sm) {
           BoardSlider(value: $look.opacity, range: WindowOpacity.range).accessibilityLabel("Window opacity")
           Text(look.opacity, format: .percent.precision(.fractionLength(0)))
-            .font(.mono(.caption))
+            .font(.mono(.note))
             .frame(width: 64, alignment: .trailing)
         }
       } label: {
@@ -49,7 +49,7 @@ struct WindowWidthRows: View {
     LabeledContent {
       HStack(spacing: Space.sm) {
         BoardSlider(value: $look.readingWidth, range: 0...1).accessibilityLabel("Conversation width")
-        Text(readingWidthLabel(look.readingWidth)).font(.mono(.caption)).frame(width: 64, alignment: .trailing)
+        Text(readingWidthLabel(look.readingWidth)).font(.mono(.note)).frame(width: 64, alignment: .trailing)
       }
     } label: {
       Text("Conversation width")
@@ -57,14 +57,14 @@ struct WindowWidthRows: View {
     }
 
     LabeledContent {
-      Text("\(Int(drawers.navigation.opening)) pt").font(.mono(.caption))
+      Text("\(Int(drawers.navigation.opening)) pt").font(.mono(.note))
     } label: {
       Text("Sidebar width")
       Text("Drag the sidebar's edge to change it")
     }
 
     LabeledContent {
-      Text("\(Int(drawers.details.opening)) pt").font(.mono(.caption))
+      Text("\(Int(drawers.details.opening)) pt").font(.mono(.note))
     } label: {
       Text("Details width")
       Text("Drag the details drawer's edge to change it")

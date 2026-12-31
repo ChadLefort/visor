@@ -41,7 +41,7 @@ struct DevicePane: View {
 
       if let problem {
         Label(problem, systemImage: "exclamationmark.triangle.fill")
-          .font(.desk(.caption))
+          .font(.desk(.note))
           .foregroundStyle(Palette.red)
           .lineLimit(2)
           .padding(.horizontal, Space.lg)
@@ -92,7 +92,7 @@ private struct DeviceToolbar: View {
       if let list, let device {
         DevicePicker(list: list, device: device, chosen: $chosen)
       } else {
-        Text("Device").font(.desk(.body, weight: .semibold)).foregroundStyle(Palette.text)
+        Text("Device").font(.desk(.note, weight: .semibold)).foregroundStyle(Palette.text)
       }
 
       Spacer(minLength: Space.xs)
@@ -293,10 +293,10 @@ struct DeviceMessage<Action: View>: View {
           .foregroundStyle(danger ? Palette.red : Palette.muted)
       }
 
-      Text(title).font(.desk(.row, weight: .semibold)).foregroundStyle(Palette.text)
+      Text(title).font(.desk(.body, weight: .semibold)).foregroundStyle(Palette.text)
 
       if let detail, !detail.isEmpty {
-        Text(detail).font(.desk(.caption)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+        Text(detail).font(.desk(.note)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
       }
 
       action.padding(.top, Space.xs)

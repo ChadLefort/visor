@@ -45,29 +45,21 @@ struct UsagePage: View {
         overview
       }
     }
-    .pageTitle("Usage")
+    .pageTitle("Usage", subtitle: spot.provider == nil ? UsageCard.detail(cards, UsageAccounts(app)) : nil)
     .animation(DeskMotion.enter, value: spot.provider)
     .paneValue(\.pageHistory, spot.history)
   }
 
+  private var limits: [ProviderUsage] { (app.catalog.usage.value ?? []).filter(\.shownOnUsage) }
+
+  private var cards: [UsageCard] { UsageCard.all(limits: limits, history: history.value) }
+
   private var overview: some View {
-    let usage = (app.catalog.usage.value ?? []).filter(\.shownOnUsage)
     let accounts = UsageAccounts(app)
-    let reading = history.loading && history.value == nil || accounts.loading && usage.isEmpty
-    let cards = UsageCard.all(limits: usage, history: history.value)
+    let reading = history.loading && history.value == nil || accounts.loading && limits.isEmpty
 
-    return PageScroll(refresh: {
-      await accounts.refresh?()
-      await load()
-    }) {
+    return PageScroll(refresh: load) {
       VStack(alignment: .leading, spacing: Space.lg) {
-        UsageHeader(
-          title: "Usage", detail: UsageCard.detail(cards, accounts) ?? (reading ? " " : nil), range: $spot.range,
-          refresh: UsageHeader.Refresh(busy: accounts.busy) {
-            await accounts.refresh?()
-            await load()
-          })
-
         if let value = history.value {
           UsageTotals(totals: UsageTotal.overview(value, days: spot.range.days))
           spendChart(value)
@@ -82,10 +74,14 @@ struct UsagePage: View {
       }
       .usagePage()
     }
+    .usageTools(range: $spot.range, refresh: UsageRefresh(busy: accounts.busy, run: load))
     .task(id: spot.range) { await follow() }
   }
 
-  private func load() async { await history.refresh() }
+  private func load() async {
+    await UsageAccounts(app).refresh?()
+    await history.refresh()
+  }
 
   private func follow() async { await history.watch(seen: window.seen) }
 
@@ -115,10 +111,6 @@ struct UsageGhost: View {
 
     return ScrollView {
       VStack(alignment: .leading, spacing: Space.lg) {
-        UsageHeader(
-          title: "Usage", detail: UsageCard.detail(cards, UsageAccounts(app)) ?? " ", range: .constant(spot.range),
-          refresh: UsageHeader.Refresh(busy: false) {})
-
         if let history {
           UsageTotals(totals: UsageTotal.overview(history, days: spot.range.days))
           UsageDailyChart.ghost(title: "Spend over time")
@@ -132,6 +124,7 @@ struct UsageGhost: View {
       .usagePage()
     }
     .scrollEdgeFades()
+    .usageTools(range: .constant(spot.range))
   }
 }
 
@@ -142,61 +135,31 @@ private struct UsageSpendGhost: View {
   }
 }
 
-struct UsageHeader<Lead: View>: View {
-  struct Refresh {
-    let busy: Bool
-    let run: () async -> Void
-  }
-
-  let title: String
-  var detail: String?
-  @Binding var range: UsageRange
-  let refresh: Refresh
-  @ViewBuilder var lead: Lead
-
-  var body: some View {
-    ViewThatFits(in: .horizontal) {
-      HStack(alignment: .center, spacing: Space.md) {
-        heading
-        Spacer(minLength: Space.md)
-        controls
-      }
-
-      VStack(alignment: .leading, spacing: Space.md) {
-        heading
-        controls
-      }
-    }
-  }
-
-  private var heading: some View {
-    HStack(alignment: .center, spacing: Space.md) {
-      lead
-
-      VStack(alignment: .leading, spacing: Space.xxs) {
-        Text(title).font(.desk(.page, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(1)
-          .accessibilityAddTraits(.isHeader)
-
-        if let detail { Text(detail).font(.desk(.row)).foregroundStyle(Palette.muted).lineLimit(1) }
-      }
-    }
-  }
-
-  private var controls: some View {
-    HStack(spacing: Space.sm) {
-      DeskSegments(label: "Range", selection: $range, choices: UsageRange.all.map { ($0, "\($0.days) days") })
-
-      Button("Refresh usage", systemImage: "arrow.clockwise") { Task { await refresh.run() } }
-        .buttonStyle(ToolbarButtonStyle(iconOnly: true))
-        .disabled(refresh.busy)
-        .hint("Refresh usage")
-    }
-  }
+struct UsageRefresh {
+  var busy = false
+  var run: () async -> Void = {}
 }
 
-extension UsageHeader where Lead == EmptyView {
-  init(title: String, detail: String?, range: Binding<UsageRange>, refresh: Refresh) {
-    self.init(title: title, detail: detail, range: range, refresh: refresh) { EmptyView() }
+extension View {
+  func usageTools(
+    crumbs: UsageCrumbs? = nil, range: Binding<UsageRange>, refresh: UsageRefresh = UsageRefresh()
+  ) -> some View {
+    pageTools {
+      if let crumbs { PageTool(.leading) { crumbs } }
+
+      PageGap()
+
+      PageTool {
+        DeskSegments(label: "Range", selection: range, choices: UsageRange.all.map { ($0, "\($0.days) days") })
+      }
+
+      PageTool {
+        Button("Refresh usage", systemImage: "arrow.clockwise") { Task { await refresh.run() } }
+          .buttonStyle(ToolbarButtonStyle(iconOnly: true))
+          .disabled(refresh.busy)
+          .hint("Refresh usage")
+      }
+    }
   }
 }
 
@@ -205,7 +168,7 @@ struct UsageSource: View {
 
   var body: some View {
     if let note {
-      Text(note).font(.desk(.row)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+      Text(note).font(.desk(.body)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
     }
   }
 }
@@ -215,7 +178,7 @@ struct UsageNote: View {
 
   var body: some View {
     Text(text)
-      .font(.desk(.row))
+      .font(.desk(.body))
       .foregroundStyle(Palette.muted)
       .padding(Space.lg)
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -238,7 +201,7 @@ struct UsageProblem: View {
       .foregroundStyle(Palette.accent)
       .pointerStyle(.link)
     }
-    .font(.desk(.body))
+    .font(.desk(.note))
     .foregroundStyle(Palette.red)
     .padding(Space.sm)
     .background(Palette.red.opacity(0.03), in: .rect(cornerRadius: 8))
@@ -257,11 +220,10 @@ private struct TrailingIconLabel: LabelStyle {
 }
 
 extension View {
-  func usagePage(top: CGFloat = Space.xl) -> some View { modifier(UsagePageFrame(top: top)) }
+  func usagePage() -> some View { modifier(UsagePageFrame()) }
 }
 
 private struct UsagePageFrame: ViewModifier {
-  let top: CGFloat
   @Environment(\.desktopLayout) private var desktopLayout
   @State private var pane: CGFloat = 0
 
@@ -271,7 +233,7 @@ private struct UsagePageFrame: ViewModifier {
     content
       .frame(maxWidth: width)
       .padding(.horizontal, PageColumn.margin(in: pane, width: width, side: Space.lg))
-      .padding(.top, top)
+      .padding(.top, Space.md)
       .padding(.bottom, Space.pageBottom)
       .frame(maxWidth: .infinity)
       .onGeometryChange(for: CGFloat.self, of: \.size.width) { pane = $0 }

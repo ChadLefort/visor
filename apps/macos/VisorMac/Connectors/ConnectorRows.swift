@@ -12,7 +12,7 @@ struct ConnectorRows: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       if let title {
-        Text(title).font(.desk(.cardTitle, weight: .semibold)).foregroundStyle(Palette.text)
+        Text(title).font(.desk(.heading, weight: .semibold)).foregroundStyle(Palette.text)
           .accessibilityAddTraits(.isHeader)
           .padding(.horizontal, SettingsCard.sides)
           .padding(.top, Space.lg)
@@ -49,8 +49,8 @@ private struct ConnectorRow: View {
       ConnectorMark(connector: connector)
 
       VStack(alignment: .leading, spacing: 3) {
-        Text(connector.name).font(.desk(.row, weight: .medium)).foregroundStyle(Palette.text)
-        line(read).font(.desk(.body)).foregroundStyle(Palette.muted).lineLimit(1)
+        Text(connector.name).font(.desk(.body, weight: .medium)).foregroundStyle(Palette.text)
+        line(read).font(.desk(.note)).foregroundStyle(Palette.muted).lineLimit(1)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -77,7 +77,7 @@ private struct ConnectorRow: View {
   @ViewBuilder private func state(_ connection: Connection) -> some View {
     if wide, !connector.places.isEmpty {
       Text("Used in \(connector.places.joined(separator: ", "))")
-        .font(.desk(.body)).foregroundStyle(Palette.dim).lineLimit(1)
+        .font(.desk(.note)).foregroundStyle(Palette.dim).lineLimit(1)
         .frame(width: 290, alignment: .leading)
     }
 
@@ -88,7 +88,7 @@ private struct ConnectorRow: View {
   }
 
   private var setUp: some View {
-    Text("Set up").font(.desk(.row, weight: .medium)).foregroundStyle(Palette.text)
+    Text("Set up").font(.desk(.body, weight: .medium)).foregroundStyle(Palette.text)
       .padding(.horizontal, 18)
       .frame(height: ControlHeight.regular)
       .boardCapsule(prominent: false, pressed: false)

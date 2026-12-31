@@ -123,7 +123,7 @@ struct FrameScreenStrip: View {
           }
 
         Text("Add a tab")
-          .font(.desk(.caption))
+          .font(.desk(.note))
           .foregroundStyle(Palette.muted)
           .lineLimit(1)
           .fixedSize()
@@ -175,7 +175,7 @@ struct FrameScreenStrip: View {
 
   private func pill(_ text: String) -> some View {
     Text(text)
-      .font(.desk(.caption))
+      .font(.desk(.note))
       .foregroundStyle(Palette.muted)
       .padding(.horizontal, 9)
       .padding(.vertical, 3)
@@ -222,7 +222,7 @@ private struct FrameShot<Thumb: View, Caption: View>: View {
         )
 
       caption
-        .font(.desk(.caption, weight: selected ? .medium : .regular))
+        .font(.desk(.note, weight: selected ? .medium : .regular))
         .foregroundStyle(selected ? Palette.text : Palette.muted)
         .lineLimit(1)
     }

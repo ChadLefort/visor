@@ -24,7 +24,7 @@ struct PullHeading<Status: View, Actions: View>: View {
   @ViewBuilder let actions: Actions
 
   var body: some View {
-    DetailHeading(reference: pull.number.issueReference, title: pull.title, stacksUnder: 740) {
+    DetailHeading(title: pull.title, stacksUnder: 740) {
       facts
     } actions: {
       actions
@@ -84,7 +84,7 @@ struct PullActions: View {
   @State private var asking = false
 
   var body: some View {
-    RefreshButton { await refresh() }
+    RefreshButton { await refresh() }.buttonStyle(PageIconButtonStyle())
 
     Button("Ask Visor", systemImage: "bubble.left") {
       guard let detail else { return }

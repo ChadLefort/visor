@@ -320,10 +320,10 @@ private struct InstanceSwitcherRow: View {
 
       VStack(alignment: .leading, spacing: 2) {
         Text(row.member.name)
-          .font(.desk(.row, weight: row.isCurrent ? .medium : .regular))
+          .font(.desk(.body, weight: row.isCurrent ? .medium : .regular))
           .foregroundStyle(row.isDisabled ? Palette.muted : Palette.text)
         Text(row.subtitle)
-          .font(.desk(.caption))
+          .font(.desk(.note))
           .foregroundStyle(Palette.dim)
       }
       .lineLimit(1)
@@ -352,7 +352,7 @@ private struct InstanceSwitcherRow: View {
           .fill(row.status.dotColor)
           .frame(width: 8, height: 8)
         Text(row.status.label)
-          .font(.desk(.caption))
+          .font(.desk(.note))
           .foregroundStyle(row.status.dotColor)
       }
 

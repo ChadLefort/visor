@@ -183,7 +183,7 @@ private struct GitPreviewSheet: View {
           VStack(alignment: .leading, spacing: Space.xxs) {
             ForEach(items, id: \.self) { item in
               Text(item)
-                .font(Self.isCode(item) ? .mono(.caption) : .desk(.body))
+                .font(Self.isCode(item) ? .mono(.note) : .desk(.note))
                 .foregroundStyle(Palette.muted)
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)

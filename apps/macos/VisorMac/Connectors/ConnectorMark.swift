@@ -32,7 +32,7 @@ struct ConnectorStatus: View {
       Circle().fill(tint).frame(width: 8, height: 8).accessibilityHidden(true)
       Text(connection.state == .on ? "Connected" : connection.text).lineLimit(1)
     }
-    .font(.desk(.body))
+    .font(.desk(.note))
     .foregroundStyle(connection.state == .error ? Palette.red : Palette.muted)
   }
 
@@ -53,7 +53,7 @@ struct ConnectorNotice: View {
     HStack(spacing: Space.sm) {
       Image(systemName: "exclamationmark.circle").font(.system(size: 15)).foregroundStyle(Palette.red)
         .accessibilityHidden(true)
-      Text(problem).font(.desk(.row)).foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true)
+      Text(problem).font(.desk(.body)).foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true)
       Spacer(minLength: Space.md)
       Button("Fix it", action: fix).buttonStyle(BoardButtonStyle())
     }

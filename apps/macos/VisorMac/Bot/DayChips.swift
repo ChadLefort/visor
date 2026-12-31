@@ -15,7 +15,7 @@ struct DayChips: View {
           if on { days.remove(day) } else { days.insert(day) }
         } label: {
           Text(labels[day])
-            .font(.desk(.caption, weight: .medium))
+            .font(.desk(.note, weight: .medium))
             .frame(maxWidth: .infinity, minHeight: 28)
             .foregroundStyle(on ? Palette.text : Palette.muted)
             .background(on ? Palette.accentSoft : Palette.bg, in: .rect(cornerRadius: 7, style: .continuous))

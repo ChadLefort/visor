@@ -15,8 +15,8 @@ struct DevicePicker: View {
       HStack(spacing: Space.xs) {
         Image(systemName: device.platform == .ios ? "iphone" : "smartphone").font(.system(size: 13))
           .foregroundStyle(Palette.muted)
-        Text(device.name).font(.desk(.row, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(1)
-        Text(device.version).font(.desk(.caption)).foregroundStyle(Palette.dim).lineLimit(1)
+        Text(device.name).font(.desk(.body, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(1)
+        Text(device.version).font(.desk(.note)).foregroundStyle(Palette.dim).lineLimit(1)
         Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold)).foregroundStyle(Palette.dim)
       }
       .padding(.horizontal, 14)

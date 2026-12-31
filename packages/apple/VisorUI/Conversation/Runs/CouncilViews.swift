@@ -90,7 +90,7 @@ private struct CouncilMemberRow: View {
           Text(member.title).font(ChatFont.body.weight(.semibold)).foregroundStyle(Palette.text)
           #if os(macOS)
             AgentRuntime(model: member.model, thinking: nil)
-              .font(.desk(.caption)).foregroundStyle(Palette.muted).lineLimit(1)
+              .font(.desk(.note)).foregroundStyle(Palette.muted).lineLimit(1)
           #else
             Text(member.label).font(ChatFont.footnote).foregroundStyle(Palette.muted).lineLimit(1)
           #endif

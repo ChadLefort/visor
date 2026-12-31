@@ -26,7 +26,7 @@ struct CombineSheet: View {
                 Text(run.title).lineLimit(2)
 
                 if let branch = run.branch {
-                  Text(branch).font(.mono(.caption)).foregroundStyle(Palette.muted).lineLimit(1).truncationMode(.middle)
+                  Text(branch).font(.mono(.note)).foregroundStyle(Palette.muted).lineLimit(1).truncationMode(.middle)
                 }
               }
             }

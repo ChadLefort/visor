@@ -89,7 +89,7 @@ private struct OverviewReach: View {
         }
       }
     }
-    .font(.desk(.row))
+    .font(.desk(.body))
     .foregroundStyle(Palette.muted)
   }
 

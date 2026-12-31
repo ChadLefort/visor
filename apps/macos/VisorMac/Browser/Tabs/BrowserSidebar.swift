@@ -61,7 +61,7 @@ struct BrowserSidebar: View {
         Image(systemName: "plus").frame(width: 17, height: 17)
         Text("New tab")
       }
-      .font(.desk(.row))
+      .font(.desk(.body))
       .foregroundStyle(Palette.muted)
       .frame(maxWidth: .infinity, minHeight: SidebarRowLabel.height, alignment: .leading)
       .contentShape(.rect)
@@ -120,7 +120,7 @@ private struct BrowserTabRow: View {
     HStack(spacing: Space.xs) {
       BrowserFavicon(image: tab.favicon, size: 16).frame(width: 17, height: 17)
 
-      Text(tab.label).font(.desk(.row)).foregroundStyle(Palette.text).lineLimit(1)
+      Text(tab.label).font(.desk(.body)).foregroundStyle(Palette.text).lineLimit(1)
         .frame(maxWidth: .infinity, alignment: .leading)
 
       MediaUseBadge(media: tab.media)

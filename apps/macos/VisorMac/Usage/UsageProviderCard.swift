@@ -43,10 +43,10 @@ struct UsageProviderCard: View {
       UsageProviderTile(provider: card.provider, size: 28)
 
       VStack(alignment: .leading, spacing: 1) {
-        Text(card.label).font(.desk(.title, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(1)
+        Text(card.label).font(.desk(.heading, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(1)
 
         if let name = card.usage?.account?.accountName {
-          Text(name).font(.desk(.row)).foregroundStyle(Palette.dim).lineLimit(1)
+          Text(name).font(.desk(.body)).foregroundStyle(Palette.dim).lineLimit(1)
         }
       }
 
@@ -56,7 +56,7 @@ struct UsageProviderCard: View {
         Text("Details")
         Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold))
       }
-      .font(.desk(.row, weight: .medium))
+      .font(.desk(.body, weight: .medium))
       .foregroundStyle(Palette.muted)
     }
   }
@@ -66,7 +66,7 @@ struct UsageProviderCard: View {
       VStack(alignment: .leading, spacing: Space.xxs) {
         Text(UsageLabels.cost(spend.spend.cost)).font(.mono(18, weight: .bold)).foregroundStyle(Palette.text)
         Text("\(UsageLabels.tokens(spend.spend.tokens.total)) tokens · \(days) days")
-          .font(.desk(.caption)).foregroundStyle(Palette.dim).lineLimit(1)
+          .font(.desk(.note)).foregroundStyle(Palette.dim).lineLimit(1)
       }
       .fixedSize()
 

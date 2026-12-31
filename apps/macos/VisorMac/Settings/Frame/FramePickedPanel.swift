@@ -128,11 +128,11 @@ private struct FrameCardInspector: View {
     VStack(alignment: .leading, spacing: 16) {
       VStack(alignment: .leading, spacing: 2) {
         Text(shown)
-          .font(.desk(.cardTitle, weight: .semibold))
+          .font(.desk(.heading, weight: .semibold))
           .foregroundStyle(Palette.text)
           .accessibilityAddTraits(.isHeader)
         if let entityId = card.entity {
-          Text(entityId).font(.desk(.caption)).foregroundStyle(Palette.dim)
+          Text(entityId).font(.desk(.note)).foregroundStyle(Palette.dim)
         }
       }
 
@@ -187,7 +187,7 @@ private struct FrameCardInspector: View {
       if let entityName, shown != entityName {
         HStack(spacing: 4) {
           Text("Home Assistant calls it \(entityName).")
-            .font(.desk(.caption))
+            .font(.desk(.note))
             .foregroundStyle(Palette.dim)
           Button("Use that") {
             edit("Renamed the card \(entityName).") {
@@ -195,7 +195,7 @@ private struct FrameCardInspector: View {
             }
           }
           .buttonStyle(.plain)
-          .font(.desk(.caption))
+          .font(.desk(.note))
           .foregroundStyle(Palette.accent)
         }
       }
@@ -208,7 +208,7 @@ private struct FrameCardInspector: View {
     let hint = FrameCardMetrics.sizeHint(card, screen: whereName)
 
     return VStack(alignment: .leading, spacing: 6) {
-      Text("Size, \(card.w) by \(card.h) now").font(.desk(.caption)).foregroundStyle(Palette.dim)
+      Text("Size, \(card.w) by \(card.h) now").font(.desk(.note)).foregroundStyle(Palette.dim)
 
       DeskSegments(
         label: "Size",
@@ -227,7 +227,7 @@ private struct FrameCardInspector: View {
 
       if let hint {
         Text(hint)
-          .font(.desk(.caption))
+          .font(.desk(.note))
           .foregroundStyle(Palette.dim)
           .fixedSize(horizontal: false, vertical: true)
       }
@@ -238,7 +238,7 @@ private struct FrameCardInspector: View {
   private func cardSpecificOption(entityKind: String?, shown: String) -> some View {
     if entityKind == "vacuum" {
       VStack(alignment: .leading, spacing: 6) {
-        Text("Card shows").font(.desk(.caption)).foregroundStyle(Palette.dim)
+        Text("Card shows").font(.desk(.note)).foregroundStyle(Palette.dim)
         DeskSegments(
           label: "Card shows",
           selection: Binding(
@@ -254,7 +254,7 @@ private struct FrameCardInspector: View {
       }
     } else if Self.weatherKinds.contains(where: { $0.value == card.kind }) {
       VStack(alignment: .leading, spacing: 6) {
-        Text("Shows").font(.desk(.caption)).foregroundStyle(Palette.dim)
+        Text("Shows").font(.desk(.note)).foregroundStyle(Palette.dim)
         DeskSegments(
           label: "Shows",
           selection: Binding(
@@ -278,13 +278,13 @@ private struct FrameCardInspector: View {
         )
       )
       .toggleStyle(SettingsRowSwitch())
-      .font(.desk(.body))
+      .font(.desk(.note))
     }
   }
 
   private var systemSection: some View {
     VStack(alignment: .leading, spacing: 6) {
-      Text("System").font(.desk(.caption)).foregroundStyle(Palette.dim)
+      Text("System").font(.desk(.note)).foregroundStyle(Palette.dim)
 
       BoardPicker(
         title: "System",
@@ -322,7 +322,7 @@ private struct FrameTabInspector: View {
 
     VStack(alignment: .leading, spacing: 16) {
       Text(tab.title)
-        .font(.desk(.cardTitle, weight: .semibold))
+        .font(.desk(.heading, weight: .semibold))
         .foregroundStyle(Palette.text)
         .accessibilityAddTraits(.isHeader)
 
@@ -352,7 +352,7 @@ private struct FrameTabInspector: View {
           )
         )
         .toggleStyle(SettingsRowSwitch())
-        .font(.desk(.body))
+        .font(.desk(.note))
       }
 
       if tab.areaChips {
@@ -371,14 +371,14 @@ private struct FrameTabInspector: View {
         )
       )
       .toggleStyle(SettingsRowSwitch())
-      .font(.desk(.body))
+      .font(.desk(.note))
 
       FrameTabPagesList(layout: layout, tab: tab, page: page, onPage: onPage, onLayout: onLayout)
 
       Text(
         "Tab \(tabIndex + 1) of \(layout.tabs.count), with \(cards.count) \(cards.count == 1 ? "card" : "cards"). Drag it in the strip above to change its place."
       )
-      .font(.desk(.caption))
+      .font(.desk(.note))
       .foregroundStyle(Palette.dim)
       .fixedSize(horizontal: false, vertical: true)
     }
@@ -407,7 +407,7 @@ private struct FrameScreenNoteInspector: View {
 
     VStack(alignment: .leading, spacing: 16) {
       Text(night ? "Night" : "Photos")
-        .font(.desk(.cardTitle, weight: .semibold))
+        .font(.desk(.heading, weight: .semibold))
         .foregroundStyle(Palette.text)
         .accessibilityAddTraits(.isHeader)
 
@@ -416,7 +416,7 @@ private struct FrameScreenNoteInspector: View {
           ? "A dim clock and nothing else. Its hours are under Night in Settings, Frame."
           : "Your album while the frame is idle, with these cards on top. Pick the album under Photos in Settings, Frame."
       )
-      .font(.desk(.caption))
+      .font(.desk(.note))
       .foregroundStyle(Palette.dim)
       .fixedSize(horizontal: false, vertical: true)
 
@@ -471,7 +471,7 @@ private struct FrameScreenNoteInspector: View {
           )
 
           Text("Blur gives the frame more to draw each time a photo changes.")
-            .font(.desk(.caption))
+            .font(.desk(.note))
             .foregroundStyle(Palette.dim)
             .fixedSize(horizontal: false, vertical: true)
         }

@@ -24,7 +24,7 @@ struct OverviewView: View {
           OverviewConnected(open: open) { show(.connectors) }
         }
       } else if let problem = overview.problem {
-        Text(problem).font(.desk(.row)).foregroundStyle(Palette.muted)
+        Text(problem).font(.desk(.body)).foregroundStyle(Palette.muted)
         Button("Try again") { Task { await overview.refresh() } }.buttonStyle(BoardButtonStyle())
       } else {
         OverviewCardGhosts()
@@ -81,7 +81,7 @@ struct BotCard<Content: View, Accessory: View>: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Space.md) {
       HStack(alignment: .firstTextBaseline, spacing: Space.md) {
-        Text(title).font(.desk(.cardTitle, weight: .semibold)).foregroundStyle(Palette.text)
+        Text(title).font(.desk(.heading, weight: .semibold)).foregroundStyle(Palette.text)
           .accessibilityAddTraits(.isHeader)
         Spacer(minLength: Space.xs)
         accessory

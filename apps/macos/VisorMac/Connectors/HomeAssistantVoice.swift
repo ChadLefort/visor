@@ -74,7 +74,7 @@ struct HomeAssistantVoice: View {
   }
 
   private func note(_ text: String) -> some View {
-    Text(text).font(.desk(.body)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+    Text(text).font(.desk(.note)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
   }
 
   private func setup(_ code: String) -> some View {
@@ -88,7 +88,7 @@ struct HomeAssistantVoice: View {
           Text("\(index + 1).").monospacedDigit()
           Text(step).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
         }
-        .font(.desk(.body)).foregroundStyle(Palette.muted)
+        .font(.desk(.note)).foregroundStyle(Palette.muted)
       }
     }
   }

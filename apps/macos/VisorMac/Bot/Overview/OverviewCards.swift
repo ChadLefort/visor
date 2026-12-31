@@ -19,7 +19,7 @@ struct OverviewDid: View {
 
   var body: some View {
     BotCard("What it did") {
-      if events.isEmpty { Text("Nothing yet.").font(.desk(.body)).foregroundStyle(Palette.muted) }
+      if events.isEmpty { Text("Nothing yet.").font(.desk(.note)).foregroundStyle(Palette.muted) }
 
       ForEach(days, id: \.day) { day, events in
         VStack(alignment: .leading, spacing: 0) {
@@ -59,18 +59,18 @@ private struct OverviewEvent: View {
         .accessibilityHidden(true)
 
       VStack(alignment: .leading, spacing: 3) {
-        Text(event.title).font(.desk(.row, weight: .medium))
+        Text(event.title).font(.desk(.body, weight: .medium))
           .foregroundStyle(event.failed ? Palette.red : Palette.text)
 
         if let detail = event.detail {
-          Text(detail).font(.desk(.body)).foregroundStyle(Palette.muted).lineLimit(2)
+          Text(detail).font(.desk(.note)).foregroundStyle(Palette.muted).lineLimit(2)
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
 
       VStack(alignment: .trailing, spacing: 3) {
         Text(time?.formatted(date: .omitted, time: .shortened) ?? "")
-          .font(.mono(.body)).foregroundStyle(Palette.dim).help(BotTime.text(event.at))
+          .font(.mono(.note)).foregroundStyle(Palette.dim).help(BotTime.text(event.at))
 
         if let chat = event.chat {
           Button("Open chat") { app.showConversation(chat) }.cardAction()
@@ -103,7 +103,7 @@ struct OverviewNext: View {
     BotCard("Up next") {
       if planned.isEmpty {
         Text("Nothing planned. Add a cron, or turn on the heartbeat.")
-          .font(.desk(.body)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+          .font(.desk(.note)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
       }
 
       VStack(alignment: .leading, spacing: 0) {
@@ -118,13 +118,13 @@ struct OverviewNext: View {
     let time = ISO8601.date(item.at)
 
     return HStack(alignment: .firstTextBaseline, spacing: Space.md) {
-      Text(time?.formatted(date: .omitted, time: .shortened) ?? "").font(.mono(.body)).foregroundStyle(Palette.dim)
+      Text(time?.formatted(date: .omitted, time: .shortened) ?? "").font(.mono(.note)).foregroundStyle(Palette.dim)
         .frame(width: 72, alignment: .leading)
 
       VStack(alignment: .leading, spacing: 3) {
-        Text(item.title).font(.desk(.row, weight: .medium)).foregroundStyle(Palette.text).lineLimit(1)
+        Text(item.title).font(.desk(.body, weight: .medium)).foregroundStyle(Palette.text).lineLimit(1)
         Text(time?.formatted(.relative(presentation: .named, unitsStyle: .abbreviated)) ?? "")
-          .font(.desk(.body)).foregroundStyle(Palette.muted)
+          .font(.desk(.note)).foregroundStyle(Palette.muted)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -142,7 +142,7 @@ struct OverviewConnected: View {
       if BotPage.connectors.allSatisfy({ app.read($0).value?.connection.state == .off }) {
         VStack(alignment: .leading, spacing: Space.sm) {
           Text(NoConnectorWords.shared.note)
-            .font(.desk(.body)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+            .font(.desk(.note)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
           Button(NoConnectorWords.shared.action, action: showConnectors).buttonStyle(BoardButtonStyle())
         }
       } else {

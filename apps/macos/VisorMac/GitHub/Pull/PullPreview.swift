@@ -8,20 +8,20 @@ struct PullPreview: View {
     VStack(alignment: .leading, spacing: Space.sm) {
       HStack(spacing: Space.xs) {
         BranchMark(pull: pull, size: 13)
-        Text("\(Text(pull.repository).font(.mono(.caption))) \(pull.number.issueReference)")
+        Text("\(Text(pull.repository).font(.mono(.note))) \(pull.number.issueReference)")
           .foregroundStyle(Palette.muted)
         Spacer(minLength: Space.xs)
         CheckGlyph(state: pull.checks, size: 12)
       }
-      .font(.desk(.caption))
+      .font(.desk(.note))
 
-      Text(pull.title).font(.desk(.reading, weight: .semibold)).foregroundStyle(Palette.text)
+      Text(pull.title).font(.desk(.body, weight: .semibold)).foregroundStyle(Palette.text)
         .fixedSize(horizontal: false, vertical: true)
 
       Text(
         "\(pull.author) wants to merge \(Text(pull.branch).font(.mono(.tag))) into \(Text(pull.base).font(.mono(.tag)))"
       )
-      .font(.desk(.caption)).foregroundStyle(Palette.muted)
+      .font(.desk(.note)).foregroundStyle(Palette.muted)
       .fixedSize(horizontal: false, vertical: true)
 
       HStack(spacing: Space.sm) {

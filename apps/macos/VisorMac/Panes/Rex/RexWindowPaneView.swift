@@ -112,7 +112,7 @@ private struct RexNestedPaneBox: View {
     VStack(spacing: 0) {
       HStack(spacing: 6) {
         Text("\(number) \(paneTitle)")
-          .font(.mono(.caption, weight: .medium))
+          .font(.mono(.note, weight: .medium))
           .foregroundStyle(lit ? Palette.text : Palette.dim)
           .lineLimit(1)
 
@@ -159,7 +159,7 @@ private struct RexPaneTrouble: View {
       Text(text)
       Spacer(minLength: 0)
     }
-    .font(.desk(.caption))
+    .font(.desk(.note))
     .foregroundStyle(Palette.dim)
     .lineLimit(1)
     .padding(.horizontal, 14)

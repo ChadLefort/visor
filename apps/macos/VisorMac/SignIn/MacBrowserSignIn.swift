@@ -109,7 +109,7 @@ struct MacSignInButtonStyle: ButtonStyle {
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .font(.desk(.row, weight: tint != nil ? .semibold : .medium))
+      .font(.desk(.body, weight: tint != nil ? .semibold : .medium))
       .foregroundStyle(ink)
       .frame(maxWidth: .infinity, minHeight: 38)
       .controlGlass(in: .capsule, tint: tint)

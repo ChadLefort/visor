@@ -13,7 +13,7 @@ struct PaneChip: View {
     HStack(spacing: 8) {
       PaneIcon(image: item.icon, size: 16).foregroundStyle(Palette.accent).frame(width: 16, height: 16)
 
-      Text(item.title).font(.desk(.body, weight: .semibold)).foregroundStyle(Palette.text)
+      Text(item.title).font(.desk(.note, weight: .semibold)).foregroundStyle(Palette.text)
     }
     .lineLimit(1)
     .padding(.vertical, 8)

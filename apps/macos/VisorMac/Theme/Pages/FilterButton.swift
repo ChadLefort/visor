@@ -19,6 +19,7 @@ struct FilterGroup: Identifiable {
 struct FilterButton: View {
   let active: Bool
   let groups: [FilterGroup]
+  var clear: (() -> Void)?
   @State private var open = false
 
   var body: some View {
@@ -29,7 +30,17 @@ struct FilterButton: View {
       }
       .hint("Filter")
       .accessibilityValue(active ? "Narrowed" : "Everything")
-      .anchoredPopover(isPresented: $open, arrowEdge: .bottom) { FilterChoices(groups: groups) }
+      .anchoredPopover(isPresented: $open, arrowEdge: .bottom) { FilterChoices(groups: groups + clearing) }
+  }
+
+  private var clearing: [FilterGroup] {
+    guard active, let clear else { return [] }
+
+    return [
+      FilterGroup(
+        title: nil,
+        rows: [FilterRow(id: "clear", title: "Clear filters", symbol: "xmark", selected: false, pick: clear)])
+    ]
   }
 }
 
@@ -57,19 +68,19 @@ struct FilterPill: View {
 }
 
 extension View {
-  func quietControl(open: Bool = false, height: CGFloat = 40) -> some View {
-    font(.desk(.row, weight: .medium))
+  func quietControl(open: Bool = false) -> some View {
+    font(.desk(.body, weight: .medium))
       .padding(.horizontal, Space.md)
-      .frame(height: height)
+      .frame(height: ControlHeight.regular)
       .rowHighlight(pressed: open, radius: 8)
       .fixedSize()
   }
 
   func filterChip(on: Bool, tint: Color = Palette.accent) -> some View {
-    font(.desk(.row))
+    font(.desk(.body))
       .foregroundStyle(on ? tint : Palette.muted)
       .padding(.horizontal, Space.sm)
-      .frame(height: 34)
+      .frame(height: ControlHeight.regular)
       .background(on ? tint.opacity(0.12) : .clear, in: .capsule)
       .overlay { Capsule().strokeBorder(on ? tint.opacity(0.5) : Palette.border) }
       .contentShape(.capsule)
@@ -93,7 +104,7 @@ private struct FilterChoices: View {
               Image(systemName: symbol).font(.system(size: 13)).foregroundStyle(Palette.muted)
             }
           } trailing: {
-            if let count = row.count { Text("\(count)").font(.mono(.caption)).foregroundStyle(Palette.dim) }
+            if let count = row.count { Text("\(count)").font(.mono(.note)).foregroundStyle(Palette.dim) }
           }
         }
       }

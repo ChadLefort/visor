@@ -16,7 +16,7 @@ struct WhichKey: View {
           GridRow {
             HStack(spacing: Space.xxs) { ForEach(entry.keys, id: \.self) { KeyCap(text: $0, tint: Palette.teal) } }
             Text(entry.leads ? "+\(entry.label)" : entry.label)
-              .font(.desk(.body))
+              .font(.desk(.note))
               .foregroundStyle(entry.leads ? Palette.accent : Palette.text)
               .lineLimit(1)
           }

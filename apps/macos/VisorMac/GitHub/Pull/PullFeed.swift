@@ -83,9 +83,9 @@ struct PullFeed: View {
             describing = false
           }
         } else if detail.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-          Text("No description.").font(.desk(.row)).foregroundStyle(Palette.dim)
+          Text("No description.").font(.desk(.body)).foregroundStyle(Palette.dim)
         } else {
-          GitHubText(text: detail.body, images: images).font(.desk(.reading)).textSelection(.enabled)
+          GitHubText(text: detail.body, images: images).font(.desk(.body)).textSelection(.enabled)
         }
       }
       .cardBlock()
@@ -113,7 +113,7 @@ struct PullFeed: View {
       }
     } content: {
       if !empty, !folded {
-        GitHubText(text: comment.body, images: images).font(.desk(.reading)).textSelection(.enabled).cardBlock()
+        GitHubText(text: comment.body, images: images).font(.desk(.body)).textSelection(.enabled).cardBlock()
       }
     }
     .itemActions {
@@ -147,9 +147,9 @@ struct PullFeed: View {
 
     return FeedCard {
       Image(systemName: "text.bubble").font(.system(size: 13)).foregroundStyle(Palette.muted)
-      Text("\(thread.path):\(thread.line)").font(.mono(.body)).foregroundStyle(Palette.text).lineLimit(1)
+      Text("\(thread.path):\(thread.line)").font(.mono(.note)).foregroundStyle(Palette.text).lineLimit(1)
         .truncationMode(.head)
-      if thread.outdated { Text("Outdated").font(.desk(.caption)).foregroundStyle(Palette.dim) }
+      if thread.outdated { Text("Outdated").font(.desk(.note)).foregroundStyle(Palette.dim) }
       Spacer(minLength: Space.xs)
       ResolveThreadButton(thread: thread, changing: model.resolving.contains(thread.id)) { _ = resolve($0) }
     } content: {

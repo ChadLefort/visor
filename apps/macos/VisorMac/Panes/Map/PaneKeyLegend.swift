@@ -9,7 +9,7 @@ struct PaneKeyLegend: View {
       ForEach(Self.entries(keyboard.preferences.keys), id: \.label) { entry in
         HStack(spacing: 7) {
           Text(entry.keys)
-            .font(.desk(.caption, weight: .medium))
+            .font(.desk(.note, weight: .medium))
             .foregroundStyle(Palette.text)
             .padding(.horizontal, 7)
             .padding(.vertical, 4)
@@ -22,7 +22,7 @@ struct PaneKeyLegend: View {
         .accessibilityElement(children: .combine)
       }
     }
-    .font(.desk(.caption))
+    .font(.desk(.note))
     .foregroundStyle(Palette.muted)
   }
 

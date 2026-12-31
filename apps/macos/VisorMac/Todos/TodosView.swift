@@ -34,7 +34,7 @@ struct TodosView: View {
       .pageTools {
         if !inlineTools {
           PageGap()
-          PageTool { grouping }
+          PageTool(.leading) { grouping }
           PageTool { filterMenu(work: work, jira: jira).button }
           PageTool { DeskSearchField(prompt: Self.searchPrompt, text: $filter.text) }
         }
@@ -187,7 +187,7 @@ struct TodosView: View {
             : "\(hidden) open \(hidden == 1 ? "todo" : "todos") hidden by filters.")
         Button("Clear") { filter = TodoFilter() }.buttonStyle(BoardButtonStyle())
       }
-      .font(.desk(.row))
+      .font(.desk(.body))
       .foregroundStyle(Palette.muted)
       .frame(maxWidth: .infinity, alignment: shown == 0 ? .center : .leading)
       .padding(.horizontal, Space.sm)
@@ -367,7 +367,7 @@ private struct TodoDayRow: View {
   let first: Bool
 
   var body: some View {
-    Text(TodoGroups.dayLabel(day)).font(.desk(.row, weight: .medium)).foregroundStyle(Palette.dim)
+    Text(TodoGroups.dayLabel(day)).font(.desk(.body, weight: .medium)).foregroundStyle(Palette.dim)
       .padding(.leading, TodoListRow.lead)
       .padding(.trailing, Space.sm)
       .padding(.top, Space.sm)
@@ -384,7 +384,7 @@ private struct TodoDayRow: View {
 
 private struct NoTodos: View {
   var body: some View {
-    Text("Nothing to do yet. Add a todo above.").font(.desk(.title)).foregroundStyle(Palette.dim)
+    Text("Nothing to do yet. Add a todo above.").font(.desk(.heading)).foregroundStyle(Palette.dim)
       .frame(maxWidth: .infinity)
       .padding(.vertical, Space.xl)
       .todoPageRow(top: TodosView.headingTop)
@@ -393,7 +393,7 @@ private struct NoTodos: View {
 
 private struct NothingToday: View {
   var body: some View {
-    Text("Nothing due today.").font(.desk(.title)).foregroundStyle(Palette.dim)
+    Text("Nothing due today.").font(.desk(.heading)).foregroundStyle(Palette.dim)
       .padding(.vertical, Space.xs)
       .padding(.horizontal, Space.sm)
       .frame(maxWidth: .infinity, alignment: .leading)

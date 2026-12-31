@@ -42,7 +42,7 @@ struct CronRunsSheet: View {
           .foregroundStyle(run.failed ? Palette.red : Palette.text)
 
         if let error = run.error {
-          Text(error).font(.desk(.body)).foregroundStyle(Palette.muted).textSelection(.enabled)
+          Text(error).font(.desk(.note)).foregroundStyle(Palette.muted).textSelection(.enabled)
             .fixedSize(horizontal: false, vertical: true)
         }
       }

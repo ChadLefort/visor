@@ -48,7 +48,7 @@ private struct ScheduleChip: View {
       }
     }
     .lineLimit(1)
-    .font(.desk(.row))
+    .font(.desk(.body))
     .foregroundStyle(Palette.text)
     .padding(.horizontal, Space.sm)
     .frame(height: 32)

@@ -177,7 +177,7 @@ struct MarkdownEditorBar: View {
     HStack(spacing: Space.sm) {
       if let title {
         Text(title)
-          .font(.desk(.body, weight: .medium))
+          .font(.desk(.note, weight: .medium))
           .foregroundStyle(Palette.text)
           .lineLimit(1)
           .accessibilityAddTraits(.isHeader)
@@ -187,7 +187,7 @@ struct MarkdownEditorBar: View {
 
       if counted, let count {
         Text(count.shown)
-          .font(.desk(.caption))
+          .font(.desk(.note))
           .monospacedDigit()
           .foregroundStyle(count.over ? Palette.red : Palette.dim)
           .fixedSize()
@@ -244,7 +244,7 @@ struct MarkdownPreviewBody<Preview: View>: View {
           preview(text)
         }
       }
-      .font(.desk(.reading))
+      .font(.desk(.body))
       .textSelection(.enabled)
       .frame(maxWidth: .infinity, alignment: .topLeading)
       .padding(inset)

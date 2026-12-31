@@ -6,7 +6,7 @@ struct CopilotServerRow: View {
   let model: CopilotServerModel
 
   #if os(macOS)
-    private static let caption = Font.desk(.caption)
+    private static let caption = Font.desk(.note)
     private static let note = Palette.dim
   #else
     private static let caption = Font.footnote

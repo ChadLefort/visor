@@ -54,7 +54,7 @@ private struct ToolCode: View {
       VStack(alignment: .leading, spacing: Space.sm) {
         if let command = shown.command {
           HStack(alignment: .firstTextBaseline, spacing: 0) {
-            Text("$ ").font(.mono(.body)).foregroundStyle(Palette.dim)
+            Text("$ ").font(.mono(.note)).foregroundStyle(Palette.dim)
             ShikiCodeText(text: command, language: "bash", fontSize: 13)
           }
         }
@@ -66,7 +66,7 @@ private struct ToolCode: View {
         } else if !output.isEmpty {
           ShikiCodeText(text: result?.text ?? output, language: result?.language, fontSize: 13).fixedSize()
         } else if shown.inputCode == nil {
-          Text(running ? "Running…" : "No output").font(.desk(.body)).foregroundStyle(Palette.dim)
+          Text(running ? "Running…" : "No output").font(.desk(.note)).foregroundStyle(Palette.dim)
         }
       }
       .textSelection(.enabled)
@@ -102,7 +102,7 @@ private struct NumberedCode: View {
 
     HStack(alignment: .top, spacing: Space.md) {
       Text((from..<from + max(count, 1)).map(String.init).joined(separator: "\n"))
-        .font(.mono(.body))
+        .font(.mono(.note))
         .foregroundStyle(Palette.dim)
         .multilineTextAlignment(.trailing)
         .accessibilityHidden(true)

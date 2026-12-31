@@ -10,7 +10,7 @@ struct ChatFocusTitle: View {
   var body: some View {
     HStack(alignment: .firstTextBaseline, spacing: Space.sm) {
       Text(title)
-        .font(.desk(.reading, weight: .semibold))
+        .font(.desk(.body, weight: .semibold))
         .foregroundStyle(Palette.text)
         .accessibilityAddTraits(.isHeader)
 
@@ -18,7 +18,7 @@ struct ChatFocusTitle: View {
         Text(place).opacity(hinting ? 0 : 1)
         Text("Esc to leave").opacity(hinting ? 1 : 0).accessibilityHidden(!hinting)
       }
-      .font(.desk(.caption))
+      .font(.desk(.note))
       .foregroundStyle(Palette.dim)
       .fixedSize()
     }
