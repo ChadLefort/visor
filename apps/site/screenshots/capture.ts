@@ -253,12 +253,11 @@ const SHOTS: Shot[] = [
 
       await composer.fill('Get the chamber board ready for the release.');
       await composer.press('Enter');
+      await page.locator('label', { hasText: 'This computer' }).click();
+      await page.getByRole('button', { name: 'Start', exact: true }).click();
       await page.getByRole('button', { name: 'Start 3 runs' }).click();
       await visible(page, 'All three are working');
-      await page
-        .getByRole('region', { name: 'Development overview' })
-        .getByText(/^3\s*active runs$/)
-        .waitFor();
+      await page.getByRole('button', { name: '3 runs', exact: true }).first().waitFor();
     },
   },
 ];
