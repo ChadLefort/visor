@@ -445,7 +445,7 @@ extension PaneCanvasView {
   // MARK: Layout glide
 
   func animate(_ workspace: PaneWorkspace, from old: [PaneID: CGRect], departing: [PaneContainerView]) {
-    // oxlint-disable-next-line visor/comments -- Core Animation shows a transaction once it commits, so in this one panes are laid out at their final sizes and the window keeps its picture
+    // oxlint-disable-next-line visor/comments -- Core Animation shows a transaction once it commits, so in this one panes that grow are laid out at their final sizes and the window keeps its picture
     CATransaction.begin()
     CATransaction.setDisableActions(true)
     finish()
@@ -476,8 +476,11 @@ extension PaneCanvasView {
 
       let start = old[pane] ?? Self.pushed(target, among: targets, by: old) ?? target
 
+      let shrinks = target.width <= start.width && target.height <= start.height
+
       host.isHidden = false
-      host.beginMotion(baseFrame: target, zPosition: 1)
+      // oxlint-disable-next-line visor/comments -- laid out smaller at the start, a pane would stand in its old place with a hole beside it
+      host.beginMotion(baseFrame: shrinks ? start : target, zPosition: 1)
       moves.append(
         PaneFrameRun.Move(
           host: host, from: start, to: target, decoration: decoration(pane == workspace.focused)))
