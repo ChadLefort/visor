@@ -104,39 +104,11 @@ const demoUsage = (): NonNullable<ApplicationModelsOptions['providerUsage']>['tr
 
   return async (request) => {
     if (request.family === 'anthropic') {
-      const anthropic = account(
-        'Anthropic',
-        [
-          ['5-hour limit', 300, 38, 137],
-          ['Weekly limit', 10_080, 41, 3 * 24 * 60],
-        ],
-        startedAt,
-      );
-
-      // Paid monthly credits, which providers report without a reset time.
-      return {
-        ...anthropic,
-        limits: [
-          ...anthropic.limits,
-          {
-            label: 'Extra usage',
-            kind: 'extra',
-            percentage: 24,
-            resetAt: null,
-          },
-        ],
-      };
+      return account('Anthropic', [['Weekly limit', 10_080, 41, 3 * 24 * 60]], startedAt);
     }
 
     if (request.family === 'claude-code') {
-      return account(
-        'Claude Code',
-        [
-          ['5-hour limit', 300, 42, 165],
-          ['Weekly limit', 10_080, 64, 4 * 24 * 60],
-        ],
-        startedAt,
-      );
+      return account('Claude Code', [['Weekly limit', 10_080, 64, 4 * 24 * 60]], startedAt);
     }
 
     if (request.family === 'openai-codex') return demoCodex(startedAt);
