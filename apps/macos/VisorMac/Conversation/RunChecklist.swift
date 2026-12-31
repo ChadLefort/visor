@@ -84,7 +84,7 @@ struct Checklist: View {
       ForEach(open.isEmpty ? done : open) { row($0) }
 
       if !open.isEmpty, !done.isEmpty {
-        FoldRow("\(done.count) done", open: $showsDone)
+        FoldRow("\(done.count) done", open: $showsDone).drawerRow()
 
         if showsDone { ForEach(done) { row($0) } }
       }
@@ -143,8 +143,8 @@ struct FoldRow: View {
       .foregroundStyle(Palette.muted)
       .contentShape(.rect)
     }
+    .buttonStyle(.plain)
     .accessibilityValue(open ? "Shown" : "Folded")
-    .drawerRow()
   }
 }
 

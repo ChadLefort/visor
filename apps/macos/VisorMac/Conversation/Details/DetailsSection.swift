@@ -2,23 +2,20 @@ import SwiftUI
 
 struct DetailsSection<Content: View, Accessory: View>: View {
   let title: String
-  var count: Int?
   var ruled: Bool
   @ViewBuilder let accessory: Accessory
   @ViewBuilder let content: Content
-  @State private var open: Bool
+  @State private var open = true
 
   init(
-    _ title: String, count: Int? = nil, open: Bool = true, ruled: Bool = true,
+    _ title: String, ruled: Bool = true,
     @ViewBuilder accessory: () -> Accessory,
     @ViewBuilder content: () -> Content
   ) {
     self.title = title
-    self.count = count
     self.ruled = ruled
     self.accessory = accessory()
     self.content = content()
-    _open = State(initialValue: open)
   }
 
   var body: some View {
@@ -29,7 +26,7 @@ struct DetailsSection<Content: View, Accessory: View>: View {
         Button {
           DeskMotion.panel { open.toggle() }
         } label: {
-          SidebarSectionLabel(title, count: count, open: open)
+          SidebarSectionLabel(title, open: open)
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(.rect)
         }
@@ -52,10 +49,10 @@ struct DetailsSection<Content: View, Accessory: View>: View {
 
 extension DetailsSection where Accessory == EmptyView {
   init(
-    _ title: String, count: Int? = nil, open: Bool = true, ruled: Bool = true,
+    _ title: String, ruled: Bool = true,
     @ViewBuilder content: () -> Content
   ) {
     self.init(
-      title, count: count, open: open, ruled: ruled, accessory: { EmptyView() }, content: content)
+      title, ruled: ruled, accessory: { EmptyView() }, content: content)
   }
 }

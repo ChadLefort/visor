@@ -29,8 +29,6 @@ public enum TicketKind: String, OpenEnum, Sendable, CaseIterable {
   public var label: String { Contract.shared.ticketKinds[rawValue]?.label ?? rawValue }
 
   public var hasStages: Bool { Contract.shared.ticketKinds[rawValue]?.stages != "none" }
-
-  public var hasPlanningStep: Bool { Contract.shared.ticketKinds[rawValue]?.stages == "all" }
 }
 
 struct TicketKindRules: Decodable, Sendable {

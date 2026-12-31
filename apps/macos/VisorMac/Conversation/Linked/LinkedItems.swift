@@ -19,9 +19,10 @@ struct LinkedItems {
   var vmFolder: String? { model.instance == nil ? ticket.vmFolder : nil }
 
   var jiraKeys: [String] {
-    if ticket.isChat { return ticket.chatTickets.map(\.key) }
+    let linked = ticket.chatTickets.map(\.key)
+    let own = !ticket.isChat && (external?.jira.available != nil || ticket.source == "jira")
 
-    return external?.jira.available != nil || ticket.source == "jira" ? [ticket.key] : []
+    return own ? [ticket.key] + linked.filter { $0 != ticket.key } : linked
   }
 
   var shownPull: PullRequest? { ticket.pullRequest ?? ticket.pulls.last }
@@ -51,7 +52,7 @@ struct LinkedItems {
   }
 
   func jiraURL(_ key: String) -> URL? {
-    ticket.isChat ? external?.linkedJira?[key]?.available : external?.jira.available
+    key == ticket.key ? external?.jira.available : external?.linkedJira?[key]?.available
   }
 
   func openTicket(_ key: String) {

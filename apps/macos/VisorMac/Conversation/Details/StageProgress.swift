@@ -22,6 +22,7 @@ struct StageProgress: View {
           FoldRow(
             ticket.results.count == 1 ? "1 stage result" : "\(ticket.results.count) stage results", open: $showsResults
           )
+          .drawerRow()
           .padding(.top, Space.xs)
 
           if showsResults {

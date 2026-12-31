@@ -32,7 +32,12 @@ struct LinkedPill: View {
 
       if key == nil, pull == nil, let name = firstName {
         PillDivider()
-        Button(name) { sheet = .menu }
+        Button {
+          sheet = .menu
+        } label: {
+          Text(name).frame(maxWidth: 150)
+        }
+        .help(name)
       }
 
       PillDivider()

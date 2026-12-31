@@ -149,7 +149,11 @@ struct ProgressButton: View {
   private func button(done: Int, of total: Int, tint: Color, @ViewBuilder words: () -> some View) -> some View {
     Button(action: toggle) {
       HStack(spacing: 7) {
-        ProgressRing(share: total > 0 ? Double(done) / Double(total) : 0, tint: tint, side: 15)
+        Ring(percent: 100 * Double(done) / Double(max(total, 1)), color: tint)
+          .padding(1.25)
+          .frame(width: 15, height: 15)
+          .animation(DeskMotion.enter, value: done)
+          .accessibilityHidden(true)
 
         words().font(.desk(.body))
 
@@ -170,26 +174,6 @@ struct ProgressButton: View {
     .animation(DeskMotion.hover, value: hovering)
     .accessibilityValue(open ? "Shown" : "Folded")
     .hint(ticket?.kind.hasStages == true ? "Stages and checklist" : "Checklist", action: "mac.checklist")
-  }
-}
-
-private struct ProgressRing: View {
-  let share: Double
-  let tint: Color
-  let side: CGFloat
-
-  var body: some View {
-    ZStack {
-      Circle().stroke(Palette.border, lineWidth: 2.4)
-      Circle()
-        .trim(from: 0, to: min(max(share, 0), 1))
-        .stroke(tint, style: StrokeStyle(lineWidth: 2.4, lineCap: .round))
-        .rotationEffect(.degrees(-90))
-        .animation(DeskMotion.enter, value: share)
-    }
-    .padding(1.2)
-    .frame(width: side, height: side)
-    .accessibilityHidden(true)
   }
 }
 

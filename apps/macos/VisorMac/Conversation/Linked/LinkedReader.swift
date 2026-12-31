@@ -17,7 +17,7 @@ struct LinkedReader<Content: View>: View {
     }
 
     content(items)
-      .task(id: model.ticket?.updatedAt) { await planned?.load() }
+      .task(id: model.ticket?.key) { await planned?.watch() }
       .task(id: items?.reads) { await items?.load() }
   }
 

@@ -30,7 +30,7 @@ struct BrowserPaneView: View {
       }
 
       if let client = app.client {
-        if showsTabs, pane == nil || session.tabs.count > 1 {
+        if showsTabs, pane == nil || session.tabs.count != 1 {
           BrowserTabStrip(session: session, client: client).vimControls(.browserBar)
         }
 

@@ -135,21 +135,7 @@ struct MacProgressPanel: View {
       ForEach(open.isEmpty ? done : open) { todoRow($0) }
 
       if !open.isEmpty, !done.isEmpty {
-        Button {
-          DeskMotion.panel { showsDone.toggle() }
-        } label: {
-          HStack(spacing: Space.sm) {
-            FoldChevron(open: showsDone)
-            Text("\(done.count) done")
-            Spacer(minLength: 0)
-          }
-          .font(.desk(.row))
-          .foregroundStyle(Palette.muted)
-          .padding(.vertical, 6)
-          .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityValue(showsDone ? "Shown" : "Folded")
+        FoldRow("\(done.count) done", open: $showsDone).font(.desk(.row)).padding(.vertical, 6)
 
         if showsDone { ForEach(done) { todoRow($0) } }
       }

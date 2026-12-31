@@ -67,7 +67,7 @@ extension AppModel {
     guard !pane.picking else { return false }
 
     switch pane.showing {
-    case .browser: return true
+    case .browser: return pane.browserPane?.session.shown != nil
     case .page:
       guard let page = pages(in: pane).last else { return false }
 
@@ -122,11 +122,13 @@ private struct PaneHandle: ViewModifier {
   func body(content: Content) -> some View {
     content
       .contentShape(Rectangle())
-      .onTapGesture(count: 2) { if enabled { store.toggleMaximized(model.id) } }
+      .onTapGesture(count: 2) { if enabled, !editsText(at: .zero) { store.toggleMaximized(model.id) } }
       .simultaneousGesture(
         DragGesture(minimumDistance: 6)
           .updating($dragging) { _, state, _ in state = true }
-          .onChanged { _ in
+          .onChanged { drag in
+            guard !editsText(at: drag.translation) else { return }
+
             let face = app.face(of: model)
 
             PaneDrag.shared.carry(PaneDragItem(pane: model.id, title: face.title, icon: face.icon))
@@ -140,5 +142,14 @@ private struct PaneHandle: ViewModifier {
         if !dragging, drag.item?.pane == model.id || drag.isCancelled { drag.abort() }
       }
       .contextMenu { if enabled { PaneMenu(pane: model.id) } }
+  }
+
+  private func editsText(at moved: CGSize) -> Bool {
+    guard let event = NSApp.currentEvent, let editor = event.window?.firstResponder as? NSTextView else { return false }
+
+    let pointer = event.locationInWindow
+    let start = CGPoint(x: pointer.x - moved.width, y: pointer.y + moved.height)
+
+    return editor.visibleRect.contains(editor.convert(start, from: nil))
   }
 }
