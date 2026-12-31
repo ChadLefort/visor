@@ -20,7 +20,7 @@ import { DASHBOARD_KEY, SESSION_KEY } from '~/web/data/query-keys';
 import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { DashboardSearchSchema } from '~/web/router/search';
-import { runHeaderProps } from '~/web/runs/header-pane';
+import { runHeaderProps } from '~/web/runs/header/header-pane';
 
 import { useVimNavigation } from './useVimNavigation';
 

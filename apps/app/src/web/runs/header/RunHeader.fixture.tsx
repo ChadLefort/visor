@@ -9,7 +9,7 @@ import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 
-import { RunHeader, RunTitle } from './RunHeader';
+import { RunHeader } from './RunHeader';
 
 const linkedChat: Ticket = {
   ...generalTicket,
@@ -26,42 +26,32 @@ const linkedChat: Ticket = {
   },
 };
 
-const ticketChat: Ticket = {
+const workflow: Ticket = {
   ...generalTicket,
-  key: 'chat-dropper',
-  kind: 'chat',
-  summary: "Let's look into this issue",
-  linkedTicket: {
-    key: 'TEST-457',
-    summary: 'Cube dropper silently fails to reset the pressure plates since the turret 9 upgrade',
-  },
-};
-
-const plainChat: Ticket = {
-  ...generalTicket,
-  key: 'chat-plain',
-  kind: 'chat',
-  summary: 'Quick question',
+  key: 'TEST-457',
+  source: 'jira',
+  kind: 'coding',
+  stage: 'plan',
+  stages: [
+    { id: 'research', name: 'Research' },
+    { id: 'plan', name: 'Plan' },
+    { id: 'implement', name: 'Implement' },
+  ],
+  summary: 'Cube dropper silently fails to reset the pressure plates since the turret 9 upgrade',
 };
 
 const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
 
 const Fixture = () => (
   <main style={{ width: 'min(900px, 100%)' }}>
-    <section className="active-run" aria-label="Desktop header">
+    <section className="active-run" aria-label="Linked chat">
       <RunHeader ticket={linkedChat} />
     </section>
-    <h2 aria-label="Phone title" style={{ width: 'min(300px, 100%)', margin: 16 }}>
-      <RunTitle ticket={linkedChat} />
-    </h2>
-    <div className="zen-mode">
-      <h2 aria-label="Focus title" style={{ width: 860, margin: 16, fontSize: 14 }}>
-        <RunTitle ticket={ticketChat} />
-      </h2>
-      <h2 aria-label="Focus plain title" style={{ width: 600, margin: 16, fontSize: 14 }}>
-        <RunTitle ticket={plainChat} />
-      </h2>
-    </div>
+    <section className="active-run" aria-label="Workflow">
+      <RunHeader ticket={workflow}>
+        <button type="button">Details</button>
+      </RunHeader>
+    </section>
   </main>
 );
 

@@ -13,7 +13,7 @@ import { TicketSheet } from '~/web/dashboard/sheet/TicketSheet';
 import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY } from '~/web/data/query-keys';
 import { useFrameInsets } from '~/web/instances/useFrameInsets';
 import { DashboardSearchSchema } from '~/web/router/search';
-import { RunTitle } from '~/web/runs/RunHeader';
+import { RunHeader } from '~/web/runs/header/RunHeader';
 import { useToastInset } from '~/web/shared/layout/useToastInset';
 import { useVisualViewport } from '~/web/shared/layout/useVisualViewport';
 import { holdWorkspaceMain } from '~/web/shell/workspace-elements';
@@ -145,30 +145,25 @@ const Fixture = () => {
         )}
         <main id="main-content" className="main-content">
           <section className="active-run">
+            <RunHeader
+              ticket={ticket}
+              switcher={{
+                onOpen: () => setNavigation(true),
+                unseen: unseenChats(shown, ticket.key),
+              }}
+              navigation={
+                <TicketSheet
+                  dashboard={shown}
+                  selected={ticket.key}
+                  onSelect={() => setNavigation(false)}
+                  zen
+                  isOpen={navigation}
+                  onOpenChange={setNavigation}
+                />
+              }
+            />
             <div className="run-workspace" data-details="hidden">
-              <Conversation
-                snapshot={snapshot}
-                controls={null}
-                title={
-                  <RunTitle
-                    ticket={ticket}
-                    switcher={{
-                      onOpen: () => setNavigation(true),
-                      unseen: unseenChats(shown, ticket.key),
-                    }}
-                  />
-                }
-                navigation={
-                  <TicketSheet
-                    dashboard={shown}
-                    selected={ticket.key}
-                    onSelect={() => setNavigation(false)}
-                    zen
-                    isOpen={navigation}
-                    onOpenChange={setNavigation}
-                  />
-                }
-              />
+              <Conversation snapshot={snapshot} />
             </div>
           </section>
         </main>

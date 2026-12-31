@@ -24,7 +24,7 @@ test('a finished ticket opens from Work with every stage done', async ({ page })
     page.getByRole('heading', { name: 'Show how many chambers are ready', level: 1 }),
   ).toBeVisible();
   await expect(
-    page.getByRole('region', { name: 'Development lifecycle' }).getByRole('listitem'),
+    page.getByRole('region', { name: 'Stage progress' }).getByRole('listitem'),
   ).toHaveText(
     STAGES.map(
       (stage) => new RegExp(`^${stage}\\s*${stage === 'Reproduce' ? 'Skipped' : 'Completed'}`),
@@ -35,7 +35,7 @@ test('a finished ticket opens from Work with every stage done', async ({ page })
 test('a manual ticket waits at each stage until the owner starts it', async ({ page }) => {
   await visit(page, '/work/TEST-436');
 
-  const stages = page.getByRole('region', { name: 'Development lifecycle' }).getByRole('listitem');
+  const stages = page.getByRole('region', { name: 'Stage progress' }).getByRole('listitem');
 
   const stage = (name: string) => stages.filter({ hasText: name });
 

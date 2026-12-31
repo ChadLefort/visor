@@ -368,30 +368,6 @@
   background: var(--panel-dark);
 }
 
-.panel-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  padding: 18px 24px;
-  border-bottom: 1px solid var(--border-subtle);
-  min-height: 65px;
-  flex-wrap: wrap;
-}
-
-.panel-heading > div {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  color: var(--dim);
-}
-
-.panel-heading h2 {
-  font-size: var(--body-size);
-  color: var(--text);
-  font-weight: 500;
-}
-
 .timeline {
   flex: 1;
   overflow-y: auto;
@@ -684,10 +660,6 @@
 
   .ticket-key {
     font-size: 13px;
-  }
-
-  .panel-heading {
-    padding: 17px;
   }
 
   .timeline {

@@ -3,10 +3,10 @@ import { createRootRoute } from '@tanstack/react-router';
 import { Toasts } from '@visor/ui/toasts/Toasts';
 
 import { snapshotOptions } from '~/web/data/snapshots';
+import { RunHeader } from '~/web/runs/header/RunHeader';
 import { openPage } from '~/web/testing/page.fixture';
 
 import { EvidencePanel } from './RunDetails';
-import { RunHeader } from './RunHeader';
 
 const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const options = snapshotOptions('chat-fixture');

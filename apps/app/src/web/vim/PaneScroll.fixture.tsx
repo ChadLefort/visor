@@ -14,7 +14,7 @@ import { DASHBOARD_KEY, SESSION_KEY } from '~/web/data/query-keys';
 import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { DETAILS_LIMITS } from '~/web/preferences/sidebar-widths';
 import { DashboardSearchSchema } from '~/web/router/search';
-import { EvidencePanel } from '~/web/runs/RunDetails';
+import { EvidencePanel } from '~/web/runs/details/RunDetails';
 import { holdWorkspaceMain } from '~/web/shell/workspace-elements';
 import { openPage } from '~/web/testing/page.fixture';
 import '~/web/dashboard/assets/mobile.css';
@@ -100,7 +100,7 @@ const Fixture = () => {
         <main id="main-content" className="main-content" tabIndex={-1}>
           <section className="active-run">
             <div className="run-workspace" data-details={details ? undefined : 'hidden'}>
-              <Conversation snapshot={snapshot} controls={null} />
+              <Conversation snapshot={snapshot} />
               <div className="desktop-run-details">
                 <EvidencePanel snapshot={snapshot} />
               </div>

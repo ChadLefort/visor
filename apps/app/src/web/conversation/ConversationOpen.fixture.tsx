@@ -211,7 +211,7 @@ const OpenChat = () => {
   return (
     <section className="active-run">
       <div className="run-workspace" data-details="hidden">
-        <Conversation key={key} snapshot={data} controls={null} />
+        <Conversation key={key} snapshot={data} />
       </div>
     </section>
   );

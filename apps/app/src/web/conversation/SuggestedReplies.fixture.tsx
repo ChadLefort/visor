@@ -208,7 +208,7 @@ export const SuggestedRepliesFixture = ({ kept = false, ...variant }: FixturePro
           )}
           <section className="active-run">
             <div className="run-workspace" data-details="hidden">
-              <Conversation snapshot={snapshot} controls={null} />
+              <Conversation snapshot={snapshot} />
             </div>
           </section>
         </main>

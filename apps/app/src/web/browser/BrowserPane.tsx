@@ -8,6 +8,7 @@ import type { FC } from 'react';
 
 import { useSidePaneLayout } from '~/web/runs/side-panes/layout';
 import { SidePane } from '~/web/runs/side-panes/SidePane';
+import { useElementSize } from '~/web/shared/layout/useElementSize';
 
 import { BrowserAddress, NewTabBar } from './BrowserAddress';
 import { BrowserTabs } from './BrowserTabs';
@@ -15,9 +16,24 @@ import { BrowserTools } from './BrowserTools';
 import { rememberAddress } from './history';
 import { NewTabPage } from './new-tab/NewTabPage';
 import { useBrowserTabs } from './useBrowserTabs';
+import type { BrowserTab } from './useBrowserTabs';
 import { usePicker } from './usePicker';
 import { desktopBrowserView, followDesktopSlot, openInTab, useTabAddress } from './views';
 import './assets/browser.css';
+
+const FOLD_BELOW = 520;
+
+const useFoldedBar = () => {
+  const [{ width }, bar] = useElementSize();
+
+  return [width > 0 && width < FOLD_BELOW, bar] as const;
+};
+
+const useRememberedAddress = (open?: BrowserTab) => {
+  useEffect(() => {
+    if (open?.url) rememberAddress(open.url, open.title, open.favicon);
+  }, [open?.url, open?.title, open?.favicon]);
+};
 
 const usePlacement = (ticketKey: string, tab: string, shown: boolean) => {
   const slot = useRef<HTMLDivElement>(null);
@@ -85,6 +101,9 @@ export const BrowserPane: FC<BrowserPaneProps> = ({
 }) => {
   const tabs = useBrowserTabs(ticketKey, browser);
   const open = tabs.tabs.find((tab) => tab.id === tabs.active);
+
+  useRememberedAddress(open);
+
   const url = useTabAddress(ticketKey, tabs.active, open?.url ?? '');
   const slot = usePlacement(ticketKey, tabs.active, url !== '');
   const view = () => desktopBrowserView(ticketKey, tabs.active);
@@ -92,6 +111,7 @@ export const BrowserPane: FC<BrowserPaneProps> = ({
   const field = useAddressField();
   const [customized, setCustomized] = useState<string>();
   const customizing = customized === tabs.active;
+  const [folded, toolbar] = useFoldedBar();
 
   const go = (next: string) => {
     setCustomized(undefined);
@@ -99,11 +119,11 @@ export const BrowserPane: FC<BrowserPaneProps> = ({
   };
 
   const bar = url ? {} : { [VIM.pane]: 'browser-bar' };
-  const navigation = { onBack: () => view()?.goBack(), onForward: () => view()?.goForward() };
 
-  useEffect(() => {
-    if (open?.url) rememberAddress(open.url, open.title, open.favicon);
-  }, [open?.url, open?.title, open?.favicon]);
+  const navigation = {
+    onBack: () => view()?.goBack(),
+    onForward: folded ? undefined : () => view()?.goForward(),
+  };
 
   return (
     <SidePane
@@ -114,8 +134,8 @@ export const BrowserPane: FC<BrowserPaneProps> = ({
       resizeLabel="Resize browser"
       split={!url}
     >
-      <BrowserTabs tabs={tabs} {...bar} />
-      <div className="browser-toolbar" {...bar}>
+      {tabs.tabs.length > 1 && <BrowserTabs tabs={tabs} {...bar} />}
+      <div ref={toolbar} className="browser-toolbar" {...bar}>
         {url ? (
           <BrowserAddress
             key={`${tabs.active}:${url}`}
@@ -137,6 +157,8 @@ export const BrowserPane: FC<BrowserPaneProps> = ({
           tab={tabs.active}
           page={url ? { url, title: open?.title ?? '', icon: open?.favicon } : undefined}
           picker={picker}
+          folded={folded}
+          onNewTab={() => tabs.add()}
           expanded={expanded}
           onExpandedChange={onExpandedChange}
         />

@@ -7,7 +7,7 @@ import { createRoot } from 'react-dom/client';
 
 import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
-import { runHeaderProps } from '~/web/runs/header-pane';
+import { runHeaderProps } from '~/web/runs/header/header-pane';
 import { MarkdownEditor } from '~/web/shared/markdown-editor/MarkdownEditor';
 
 import { useLeaderKeys } from './useLeaderKeys';

@@ -3,7 +3,7 @@ import { planningEvent } from '@visor/shared/todos/planning';
 import { expect, fakeBackend, sheetSettled, test } from '@visor/testing/browser/browser.fixture';
 
 const KEY = 'chat-12345678-1234-4234-8234-123456789abc';
-const ENTRY = new URL('./ChatLinks.fixture.tsx', import.meta.url);
+const ENTRY = new URL('./LinkedPill.fixture.tsx', import.meta.url);
 
 const issue = (key: string, summary: string, status: string, statusCategory: string) => ({
   key,
@@ -80,7 +80,10 @@ const fakeChat = async (page: Page) => {
       return Response.json({
         ticketId: KEY,
         identity: null,
-        jira: { state: 'available', url: 'https://jira.example/browse/PROJ-5334' },
+        jira: { state: 'unavailable', reason: 'Fixture' },
+        linkedJira: {
+          'PROJ-5334': { state: 'available', url: 'https://jira.example/browse/PROJ-5334' },
+        },
         github: { state: 'unavailable', reason: 'Fixture' },
         repository: { state: 'unavailable', reason: 'Fixture' },
       });
@@ -114,33 +117,41 @@ const fakeChat = async (page: Page) => {
   return posted;
 };
 
-const header = (page: Page) => page.getByRole('navigation', { name: 'Chat links' });
+const LINK = 'Link a todo, event, ticket or pull request';
+
+const pill = (page: Page) => page.getByRole('group', { name: 'Linked', exact: true });
+const menuOf = (page: Page) => page.getByRole('dialog', { name: 'Linked', exact: true });
+
+const openMenu = async (page: Page) => {
+  await pill(page).getByRole('button', { name: 'Everything linked' }).click();
+  await expect(menuOf(page)).toBeVisible();
+
+  return menuOf(page);
+};
 
 const rows = (within: Locator) => within.locator('[role^="menuitem"]');
 
-test('searches tickets and pull requests from + Link, grouped, with what is linked checked', async ({
+test('the menu leads to the picker, which searches and links with what is linked checked', async ({
   page,
   openFixture,
 }) => {
   const posted = await fakeChat(page);
 
   await openFixture(ENTRY);
+  await expect(pill(page).getByRole('link', { name: 'PROJ-5334, In Review' })).toBeVisible();
 
-  const add = header(page).getByRole('button', {
-    name: 'Link a todo, event, ticket or pull request',
-  });
+  const menu = await openMenu(page);
 
-  await expect(header(page).getByRole('link', { name: /PROJ-5334/ })).toContainText('In Review');
-  await add.click();
+  await menu.getByRole('button', { name: 'Link something…' }).click();
 
-  const dialog = page.getByRole('dialog', { name: 'Link a todo, event, ticket or pull request' });
+  const dialog = page.getByRole('dialog', { name: LINK });
 
+  await expect(menu).toHaveCount(0);
   await expect(dialog.getByRole('searchbox')).toBeFocused();
 
-  const [box, button] = await Promise.all([dialog.boundingBox(), add.boundingBox()]);
+  const [box, anchor] = await Promise.all([dialog.boundingBox(), pill(page).boundingBox()]);
 
-  expect(box && button && box.y >= button.y + button.height).toBe(true);
-  expect(box && button && Math.abs(box.x + box.width - (button.x + button.width))).toBeLessThan(2);
+  expect(box && anchor && box.y >= anchor.y + anchor.height).toBe(true);
 
   await page.keyboard.type('settings');
   await expect(rows(dialog)).toHaveCount(6);
@@ -150,15 +161,9 @@ test('searches tickets and pull requests from + Link, grouped, with what is link
 
   await expect(linked).toHaveAttribute('aria-checked', 'true');
   await expect(linked).toContainText('Linked');
-
-  await expect(dialog.getByRole('menuitemcheckbox', { name: /bookshop#1329/ })).toContainText(
-    'Linked',
-  );
-
   await expect(dialog.getByRole('menuitemcheckbox', { name: /bookshop#1335/ })).toContainText(
     'Draft',
   );
-
   await expect(dialog.getByRole('searchbox')).toHaveAttribute(
     'aria-activedescendant',
     (await linked.getAttribute('id')) ?? '',
@@ -168,59 +173,44 @@ test('searches tickets and pull requests from + Link, grouped, with what is link
   await expect
     .poll(() => posted)
     .toEqual([{ linkedTickets: [{ key: 'PROJ-5340', summary: 'Filter settings by section' }] }]);
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('Enter');
-  await expect
-    .poll(() => posted)
-    .toEqual([
-      { linkedTickets: [{ key: 'PROJ-5340', summary: 'Filter settings by section' }] },
-      { pullRequests: ['https://github.com/acme/bookshop/pull/1335'] },
-    ]);
   await expect(dialog).toBeVisible();
 });
 
-test("shows a chip's × on hover and keyboard focus, and offers Remove link in its menu", async ({
+test("shows a row's × on hover and keyboard focus, and offers Remove link in the marks' menu", async ({
   page,
   openFixture,
 }) => {
   const posted = await fakeChat(page);
 
   await openFixture(ENTRY);
+  await pill(page)
+    .getByRole('link', { name: /PROJ-5334/ })
+    .click({ button: 'right' });
 
-  const ticket = header(page).getByRole('link', { name: /PROJ-5334/ });
+  const actions = page.getByRole('menu', { name: 'Actions' });
 
-  const removePull = header(page).getByRole('button', {
-    name: 'Remove link to pull request bookshop#1329',
-  });
-
-  await expect(ticket).toBeVisible();
-  await expect(removePull).toBeHidden();
-  await header(page)
-    .getByRole('link', { name: /bookshop#1329/ })
-    .hover();
-  await expect(removePull).toBeVisible();
-
-  await ticket.focus();
-  await expect(
-    header(page).getByRole('button', { name: 'Remove link to Jira ticket PROJ-5334' }),
-  ).toBeVisible();
-
-  await ticket.click({ button: 'right' });
-
-  const menu = page.getByRole('menu', { name: 'Actions' });
-
-  await expect(menu.getByRole('menuitem')).toHaveText([
+  await expect(actions.getByRole('menuitem')).toHaveText([
     'Open PROJ-5334',
     'Open in Jira',
+    'Copy key',
+    'Copy link',
     'Remove link',
   ]);
-  await menu.getByRole('menuitem', { name: 'Remove link' }).click();
-  await header(page)
-    .getByRole('link', { name: /bookshop#1329/ })
-    .hover();
-  await removePull.click();
+  await actions.getByRole('menuitem', { name: 'Remove link' }).click();
+  await expect(pill(page).getByRole('link', { name: /PROJ-5334/ })).toHaveCount(0);
+
+  const menu = await openMenu(page);
+  const row = menu.getByRole('link', { name: /bookshop#1329/ });
+  const remove = menu.getByRole('button', { name: 'Remove link to pull request bookshop#1329' });
+
+  await page.mouse.move(0, 0);
+  await expect(remove).toHaveCSS('opacity', '0');
+  await row.hover();
+  await expect(remove).toHaveCSS('opacity', '1');
+  await page.mouse.move(0, 0);
+  await row.focus();
+  await expect(remove).toHaveCSS('opacity', '1');
+  await remove.click();
   await expect
     .poll(() => posted)
     .toEqual([
@@ -229,81 +219,51 @@ test("shows a chip's × on hover and keyboard focus, and offers Remove link in i
     ]);
 });
 
-test('with Vim on, l reaches + Link along the header, the picker links with keys and Esc closes it', async ({
+test('with Vim on, l walks the pill, Enter opens its menu and Esc returns to the pill', async ({
   page,
   openFixture,
 }) => {
-  const posted = await fakeChat(page);
-
+  await fakeChat(page);
   await openFixture(ENTRY, { search: '?vim' });
 
-  const add = header(page).getByRole('button', {
-    name: 'Link a todo, event, ticket or pull request',
-  });
+  const everything = pill(page).getByRole('button', { name: 'Everything linked' });
 
-  await header(page)
-    .getByRole('link', { name: /PROJ-5334/ })
-    .focus();
-
-  for (
-    let step = 0;
-    step < 12 && !(await add.evaluate((button) => button === document.activeElement));
-    step++
-  ) {
-    await page.keyboard.press('l');
-  }
-
-  await expect(add).toBeFocused();
+  await everything.focus();
+  await page.keyboard.press('l');
+  await expect(pill(page).getByRole('link', { name: /PROJ-5334/ })).toBeFocused();
+  await everything.focus();
   await page.keyboard.press('Enter');
 
-  const search = page.getByRole('searchbox', {
-    name: 'Search todos, events, tickets and pull requests',
-  });
+  const menu = menuOf(page);
 
-  await expect(search).toBeFocused();
-  await page.keyboard.type('jk');
-  await expect(search).toHaveValue('jk');
-  await search.fill('');
-  await page.keyboard.type('settings');
-  await expect(rows(page.locator('.link-picker-menu'))).toHaveCount(6);
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('Enter');
-  await expect
-    .poll(() => posted)
-    .toEqual([{ linkedTickets: [{ key: 'PROJ-5340', summary: 'Filter settings by section' }] }]);
-  await expect(search).toBeFocused();
-  await search.fill('');
+  await expect(menu).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(menu.locator(':focus')).toBeAttached();
   await page.keyboard.press('Escape');
-  await expect(add).toBeFocused();
+  await expect(menu).toHaveCount(0);
+  await expect(everything).toBeFocused();
 });
 
 test.describe('on a phone', () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
 
-  test('keeps the × showing with touch-sized targets, and picks in a sheet', async ({
+  test('opens the menu in a sheet with touch-sized rows and the × showing', async ({
     page,
     openFixture,
   }) => {
     const posted = await fakeChat(page);
 
     await openFixture(ENTRY);
+    await pill(page)
+      .getByRole('button', { name: /^\d+ linked$/ })
+      .tap();
+    await sheetSettled(page);
 
-    const remove = header(page).getByRole('button', {
-      name: 'Remove link to Jira ticket PROJ-5334',
-    });
+    const menu = menuOf(page);
+    const remove = menu.getByRole('button', { name: 'Remove link to event Release review' });
+    const more = menu.getByRole('button', { name: 'Link something…' });
 
-    const add = header(page).getByRole('button', {
-      name: 'Link a todo, event, ticket or pull request',
-    });
-
-    const removeEvent = header(page).getByRole('button', {
-      name: 'Remove link to event Release review',
-    });
-
-    await expect(remove).toBeVisible();
-    await expect(removeEvent).toBeVisible();
-
-    for (const target of [remove, removeEvent, add]) {
+    for (const target of [remove, more]) {
       expect((await target.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     }
 
@@ -311,8 +271,7 @@ test.describe('on a phone', () => {
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     ).toBe(true);
 
-    await add.tap();
-    await sheetSettled(page);
+    await more.tap();
     await page.getByRole('menuitemcheckbox', { name: /bookshop#1335/ }).tap();
     await expect
       .poll(() => posted)

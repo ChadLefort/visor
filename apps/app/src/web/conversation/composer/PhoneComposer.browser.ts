@@ -414,9 +414,7 @@ test.describe('wider than a phone', () => {
     await expectWhole(page);
 
     const timeline = page.getByRole('region', { name: 'Conversation messages' });
-    const heading = page.locator('.conversation-panel > .panel-heading');
-
-    await expect(heading).toHaveCSS('position', 'static');
+    const heading = page.locator('.run-header');
 
     const before = await heading.boundingBox();
 

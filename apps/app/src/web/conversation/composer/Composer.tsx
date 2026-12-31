@@ -19,7 +19,7 @@ import type { ReactNode, SyntheticEvent } from 'react';
 
 import { PickChips } from '~/web/browser/PickChips';
 import { pendingPicks, usePendingPicks } from '~/web/browser/picks';
-import { ChatLinkSheet } from '~/web/ci/ChatLinks';
+import { ChatLinkSheet } from '~/web/ci/ChatLinkSheet';
 import { rememberConversation } from '~/web/code/ask-agent';
 import { SnippetChips } from '~/web/code/SnippetChips';
 import { conversation, keyed } from '~/web/data/conversations';

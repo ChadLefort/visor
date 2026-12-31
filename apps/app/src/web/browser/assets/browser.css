@@ -78,16 +78,6 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-.browser-tabs .browser-tab-new {
-  flex-shrink: 0;
-  width: 26px;
-  min-width: 26px;
-  height: 26px;
-  min-height: 26px;
-  margin: 0 0 2px 2px;
-  color: var(--dim);
-}
-
 .browser-history {
   width: var(--trigger-width);
 }
@@ -126,8 +116,8 @@
 .browser-toolbar {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
+  gap: 2px;
+  padding: 6px 12px;
   border-bottom: 1px solid var(--border-subtle);
   background: var(--panel);
 }
@@ -169,19 +159,10 @@
   color: var(--accent);
 }
 
-.browser-favorite[data-selected] {
-  background: none;
-  color: var(--yellow);
-}
-
-.browser-favorite[data-selected] svg {
-  fill: currentColor;
-}
-
 .browser-address {
   flex: 1;
   min-width: 0;
-  margin-inline-start: 6px;
+  margin-inline: 6px;
 }
 
 .browser-address input {
@@ -193,18 +174,6 @@
   background: var(--bg);
   color: var(--text);
   font-size: var(--input-text);
-}
-
-@container browser-pane (width < 560px) {
-  .browser-toolbar {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 4px;
-  }
-
-  .browser-navigation {
-    flex-basis: 100%;
-  }
 }
 
 @container browser-pane (width < 360px) {

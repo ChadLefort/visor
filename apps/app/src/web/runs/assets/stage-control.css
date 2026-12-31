@@ -1,0 +1,120 @@
+@import '@visor/ui/assets/styles/media.css';
+
+.stage-control {
+  --stage-accent: var(--accent);
+
+  position: relative;
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--panel);
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.stage-control:is([data-state='approval'], [data-state='waiting']) {
+  --stage-accent: var(--warning);
+}
+
+.stage-control[data-state='blocked'] {
+  --stage-accent: var(--danger);
+}
+
+.stage-control[data-state='stopped'] {
+  --stage-accent: var(--muted);
+}
+
+.stage-control[data-hovered] {
+  background: var(--surface-hover);
+}
+
+.stage-control[aria-expanded='true'] {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+
+.stage-control[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.stage-control > :is(.runtime-ring, svg) {
+  flex: none;
+}
+
+.stage-control > .runtime-ring {
+  color: var(--stage-accent);
+}
+
+.stage-control-name {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.stage-control-state {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--stage-accent);
+  text-overflow: ellipsis;
+}
+
+.stage-control-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.stage-popover {
+  width: min(420px, calc(100vw - 24px));
+}
+
+.stage-popover-body {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+.stage-popover-body > .stage-list + .stage-checklist {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.stage-checklist > h3 {
+  margin: 0;
+  color: var(--dim);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+
+.stage-checklist > p {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.stage-checklist .progress-tree {
+  padding-left: 0;
+}
+
+.stage-checklist .progress-tree > li {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.stage-checklist .progress-tree > li::before,
+.stage-checklist .progress-tree > li::after {
+  content: none;
+}
+
+@media (--phone) {
+  .stage-popover-body {
+    padding: 0;
+  }
+}

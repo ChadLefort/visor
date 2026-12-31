@@ -20,8 +20,8 @@ import { PullChecks } from '~/web/github/PullChecks';
 import '~/web/github/assets/github.css';
 import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import '~/web/panels/assets/panels.css';
-
-import { ChecksButton } from './ChecksDialog';
+import { useLinkedItems } from '~/web/linked/linked-items';
+import { LinkedPill } from '~/web/linked/LinkedPill';
 
 const client = new QueryClient({
   defaultOptions: { queries: { retry: false, staleTime: Infinity } },
@@ -41,16 +41,18 @@ Object.assign(window, {
 
 const conversation = new URLSearchParams(location.search).get('view') === 'conversation';
 
+const CHECKED = {
+  ...generalTicket,
+  key: 'PROJ-1',
+  pullRequest: { number: 42, url: 'https://github.com/example/fixture/pull/42' },
+};
+
+const HeaderChecks = () => <LinkedPill items={useLinkedItems(CHECKED)} />;
+
 const Fixture = () => (
   <main style={{ padding: 16 }}>
     {conversation ? (
-      <ChecksButton
-        ticket={{
-          ...generalTicket,
-          key: 'PROJ-1',
-          pullRequest: { number: 42, url: 'https://github.com/example/fixture/pull/42' },
-        }}
-      />
+      <HeaderChecks />
     ) : (
       <div className="pull-panel-frame pull-checks-frame">
         <PullChecks

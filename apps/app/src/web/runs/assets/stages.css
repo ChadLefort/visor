@@ -1,19 +1,3 @@
-.lifecycle {
-  container: lifecycle / inline-size;
-  flex-shrink: 0;
-  min-width: 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.lifecycle-desktop {
-  padding: var(--space-3) var(--space-5);
-  overflow-x: auto;
-}
-
-.lifecycle-mobile {
-  display: none;
-}
-
 .stages {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
@@ -169,53 +153,56 @@
   margin: 0;
 }
 
-.lifecycle-desktop .stages {
+.stage-list {
+  min-width: 0;
+}
+
+.stage-list .stages {
   display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  min-width: 760px;
+  flex-direction: column;
+  min-width: 0;
 }
 
-.lifecycle-desktop .stage {
-  display: grid;
-  flex: 1 1 auto;
-  grid-template-columns: auto auto minmax(0, 1fr);
-  gap: var(--space-1) var(--space-2);
-  min-width: auto;
+.stage-list .stage {
+  flex-direction: row;
+  gap: var(--space-3);
+  min-height: 36px;
 }
 
-.lifecycle-desktop .stage:last-child {
-  flex: 0 0 auto;
-  grid-template-columns: auto auto;
+.stage-list .stage::after {
+  top: calc(50% + 11px);
+  right: auto;
+  bottom: calc(-50% + 11px);
+  left: 10px;
+  width: 1px;
+  height: auto;
 }
 
-.lifecycle-desktop .stage::after {
-  position: static;
-  grid-area: 1 / 3;
-  margin-left: var(--space-1);
-}
-
-.lifecycle-desktop .stage-marker {
+.stage-list .stage-marker {
   width: 22px;
   height: 22px;
-  font-size: 11px;
+  font-size: var(--text-xs);
 }
 
-.lifecycle-desktop .stage-marker svg {
+.stage-list .stage-marker svg {
   width: 12px;
   height: 12px;
 }
 
-.lifecycle-desktop .stage-label {
-  font-size: var(--text-sm);
-  white-space: nowrap;
+.stage-list .stage-current .stage-marker {
+  outline-offset: 2px;
 }
 
-.lifecycle-desktop .stage-current .stage-label {
+.stage-list .stage-label {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-sm);
+}
+
+.stage-list .stage-current .stage-label {
   font-weight: 600;
 }
 
-.lifecycle-desktop .stage-state,
 .stage-list .stage-state {
   min-height: 0;
   padding: 1px var(--space-2);
@@ -224,105 +211,4 @@
   font-size: var(--text-xs);
   line-height: 18px;
   white-space: nowrap;
-}
-
-.lifecycle-desktop .stage-state {
-  grid-column: 2 / -1;
-  justify-self: start;
-}
-
-.lifecycle-desktop .stage-current .stage-marker {
-  outline-offset: 2px;
-}
-
-@container lifecycle (max-width: 900px) {
-  .lifecycle-desktop {
-    display: none;
-  }
-
-  .lifecycle-mobile {
-    display: block;
-  }
-
-  .lifecycle-heading {
-    margin: 0;
-  }
-
-  .lifecycle-toggle {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-    min-height: var(--touch-target);
-    padding: 10px 14px;
-    border: 0;
-    background: transparent;
-    color: var(--text);
-    font-size: 16px;
-    font-weight: 500;
-    text-align: left;
-  }
-
-  .lifecycle-toggle[data-hovered],
-  .lifecycle-toggle[data-pressed] {
-    background: var(--panel-light);
-  }
-
-  .lifecycle-toggle[data-focus-visible] {
-    outline: var(--focus-ring);
-    outline-offset: var(--focus-ring-offset);
-  }
-
-  .lifecycle-current-icon {
-    display: grid;
-    place-items: center;
-    width: 16px;
-    color: var(--teal);
-  }
-
-  .lifecycle-toggle[data-state='approval'] .lifecycle-current-icon {
-    color: var(--warning);
-  }
-
-  .lifecycle-toggle[data-state='blocked'] .lifecycle-current-icon {
-    color: var(--danger);
-  }
-
-  .lifecycle-toggle[data-state='stopped'] .lifecycle-current-icon,
-  .lifecycle-toggle[data-state='queued'] .lifecycle-current-icon,
-  .lifecycle-current-status {
-    color: var(--muted);
-  }
-
-  .lifecycle-chevron {
-    margin-left: auto;
-    color: var(--muted);
-  }
-
-  .lifecycle-mobile[data-expanded] .lifecycle-chevron {
-    transform: rotate(90deg);
-  }
-
-  .lifecycle-panel {
-    max-height: 40dvh;
-    overflow: auto;
-  }
-
-  .lifecycle-panel > .stages {
-    padding: 12px 14px 16px;
-  }
-
-  .stages {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 18px 4px;
-    min-width: 0;
-  }
-
-  .stage-label {
-    font-size: 13px;
-  }
-
-  .stage:nth-child(4)::after {
-    display: none;
-  }
 }

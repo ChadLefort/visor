@@ -16,72 +16,6 @@
   margin-left: auto;
 }
 
-.conversation-panel {
-  container: conversation / inline-size;
-}
-
-.conversation-panel > .panel-heading {
-  flex-wrap: wrap;
-  gap: 4px 12px;
-}
-
-.conversation-heading-title {
-  flex: 1 1 0;
-  min-width: 0;
-}
-
-.conversation-heading-title h2 {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.conversation-heading-title > svg,
-.conversation-heading-title > .subtle-count {
-  flex-shrink: 0;
-}
-
-.conversation-heading-title > .mobile-sheet-trigger {
-  flex-shrink: 0;
-  width: 36px;
-  min-width: 36px;
-  min-height: 36px;
-  padding: 7px;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-}
-
-@media (--phone) {
-  .app-shell .conversation-heading-title > .mobile-sheet-trigger {
-    width: var(--touch-target);
-    min-width: var(--touch-target);
-    min-height: var(--touch-target);
-  }
-}
-
-.conversation-panel > .panel-heading > .run-toolbar-region {
-  display: contents;
-}
-
-@media (--phone) {
-  .app-shell .conversation-panel > .panel-heading {
-    flex-shrink: 0;
-    flex-wrap: nowrap;
-    height: var(--bar-height);
-    min-height: 0;
-    padding-block: 0;
-    border-bottom: 1px solid var(--border-subtle);
-    background: var(--sidebar);
-  }
-
-  .conversation-heading-title h2:has(> .run-title[data-switch]) {
-    display: flex;
-    flex: 1;
-  }
-}
-
 @media (--wider-than-phone) {
   .app-shell:not(.zen-mode, .code-mode) {
     --topbar-height: var(--bar-height);
@@ -113,9 +47,7 @@
     min-height: 0;
   }
 
-  .app-shell:not(.zen-mode) .jira-watcher,
-  .app-shell:not(.zen-mode) .run-header,
-  .app-shell:not(.zen-mode) .lifecycle {
+  .app-shell:not(.zen-mode) .jira-watcher {
     flex-shrink: 0;
   }
 
@@ -148,14 +80,8 @@
     overscroll-behavior-y: auto;
   }
 
-  .app-shell:not(.zen-mode) .panel-heading,
   .app-shell:not(.zen-mode) .conversation-bottom {
     flex-shrink: 0;
-  }
-
-  .app-shell:not(.zen-mode) .panel-heading {
-    min-height: var(--bar-height);
-    padding: var(--space-1) 18px;
   }
 
   .app-shell:not(.zen-mode) .conversation-bottom {
@@ -164,11 +90,6 @@
 }
 
 @container pane (max-height: 540px) {
-  .app-shell:not(.zen-mode) .panel-heading {
-    min-height: 0;
-    padding-block: 0;
-  }
-
   .app-shell:not(.zen-mode) .conversation-bottom {
     padding-bottom: var(--space-2);
   }

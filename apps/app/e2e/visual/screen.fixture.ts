@@ -116,7 +116,8 @@ export const linkPicker = (page: Page) => page.getByRole('dialog', { name: LINK 
 
 export const openLinkPicker = async (page: Page) => {
   await expect(page.locator('.composer-wrap').getByRole('button', { name: LINK })).toHaveCount(0);
-  await page.getByRole('button', { name: LINK }).click();
+  await page.getByRole('button', { name: 'Everything linked' }).click();
+  await page.getByRole('button', { name: 'Link something…' }).click();
   await expect(linkPicker(page).getByRole('group', { name: 'Pull requests' })).toBeVisible();
 };
 

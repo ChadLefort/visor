@@ -23,7 +23,7 @@ import { ProfileFields } from '~/web/profile/ProfileFields';
 
 import { AUTHENTICATION_KEY } from './new-password';
 import type { NewPassword } from './new-password';
-import '~/web/runs/assets/lifecycle.css';
+import '~/web/runs/assets/stages.css';
 
 type NewPasswordFormProps = {
   password: NewPassword;

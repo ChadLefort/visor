@@ -8,8 +8,8 @@ import { MenuItem, Separator, Text } from 'react-aria-components';
 import '~/web/conversation/assets/layout.css';
 import { SideSheet } from '~/web/dashboard/sheet/SideSheet';
 import { DashboardSearchSchema } from '~/web/router/search';
-import { RunTitle } from '~/web/runs/RunHeader';
 import '~/web/dashboard/assets/mobile.css';
+import '~/web/runs/assets/header.css';
 import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { IconButton } from '@visor/ui/controls/controls';
 
@@ -152,8 +152,8 @@ const FixtureConversation = ({
       style={{ width: narrow ? 700 : '100%', maxWidth: '100%' }}
       data-conversation-panel
     >
-      <header className="panel-heading" data-panel-heading>
-        <h2 className="conversation-heading-title">Conversation</h2>
+      <header className="run-header" data-panel-heading>
+        <h2 className="run-header-main">Conversation</h2>
         <RunToolbar
           ticket={archived ? { ...ticket, archivedAt: '2026-01-02T00:00:00.000Z' } : ticket}
           actions={
@@ -185,7 +185,7 @@ const FixtureConversation = ({
           }}
         />
       </header>
-      <RunTitle ticket={ticket} />
+      <h1 data-run-title={ticket.key}>{ticket.summary}</h1>
     </section>
   );
 };

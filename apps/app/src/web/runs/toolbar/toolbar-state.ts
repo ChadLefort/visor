@@ -153,9 +153,9 @@ export const useToolbarVisibility = (ref: RefObject<HTMLDivElement | null>) => {
 
     observer.observe(toolbar);
 
-    const conversation = toolbar.closest('[data-conversation-panel]');
+    const header = toolbar.closest('[data-panel-heading]');
 
-    if (conversation) observer.observe(conversation);
+    if (header) observer.observe(header);
 
     return () => observer.disconnect();
   }, [ref]);

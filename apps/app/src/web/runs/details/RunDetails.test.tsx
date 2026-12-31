@@ -12,9 +12,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { ClaudeArtifactsProvider } from '~/web/artifacts/ClaudeArtifactCard';
 import { activitySnapshot } from '~/web/conversation/activity-data.fixture';
+import { RunHeader } from '~/web/runs/header/RunHeader';
 
 import { EvidencePanel } from './RunDetails';
-import { RunHeader } from './RunHeader';
 
 const markup = async (ui: ReactNode) => {
   const router = createRouter({
@@ -52,7 +52,7 @@ test.each([
     </>,
   );
 
-  expect(html.includes('Open on phone')).toBe(offered);
+  expect(html.includes('Open App on phone')).toBe(offered);
 });
 
 const renderPanel = async (ticket: object) => {
@@ -150,7 +150,7 @@ test('lists claude.ai artifacts alongside Visor artifacts with a combined count'
     </ClaudeArtifactsProvider>,
   );
 
-  expect(html).toContain('<span class="subtle-count">2</span>');
+  expect(html).toMatch(/Artifacts<\/h2>2</);
   expect(html).toContain('Local summary');
   expect(html).toContain('Cloud canvas');
   expect(html).toContain('href="https://claude.ai/code/artifact/cloud_1"');

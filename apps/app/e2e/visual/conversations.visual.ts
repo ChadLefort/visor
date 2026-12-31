@@ -20,7 +20,7 @@ test.skip(!VISUAL, OUTSIDE_CONTAINER);
 const openLoginChat = async (page: Page) => {
   await visit(page, await chatPath(page.request, LOGIN_CHAT));
   await expect(messages(page).getByRole('table')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Failed Checks' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Checks, Failed' })).toBeVisible();
 };
 
 const messages = (page: Page) => page.getByRole('region', { name: 'Conversation messages' });
@@ -29,7 +29,7 @@ const openTicket = async (page: Page, key: string, stage: RegExp) => {
   await visit(page, `/work/${key}`);
   await expect(
     page
-      .getByRole('region', { name: 'Development lifecycle' })
+      .getByRole('region', { name: 'Stage progress' })
       .getByRole('listitem')
       .filter({ hasText: stage }),
   ).toBeVisible();

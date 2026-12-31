@@ -12,7 +12,7 @@
 }
 
 /* oxlint-disable-next-line visor/comments -- the pane header names the conversation, and a screen reader still needs the heading */
-.pane.app-shell .run-heading-row h1 {
+.pane.app-shell .run-header h1 {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -20,8 +20,8 @@
   clip-path: inset(50%);
 }
 
-.pane.app-shell .run-header:not(:has(.run-heading-row > :not(h1))) {
-  padding: 0;
+.pane.app-shell .run-header {
+  padding-block: 6px;
 }
 
 /* oxlint-disable-next-line visor/comments -- the pane frames it, so its own card would be a second frame */
@@ -53,13 +53,6 @@
   .code-status-total,
   .file-editor-read-only {
     display: none;
-  }
-}
-
-@container pane (max-width: 420px) {
-  .conversation-heading-title h2 {
-    position: absolute;
-    clip-path: inset(50%);
   }
 }
 

@@ -17,7 +17,7 @@
   min-height: 0;
 }
 
-.zen-mode:has(.conversation-panel .run-toolbar) .workspace-main > .topbar {
+.zen-mode:has(.run-header .run-toolbar) .workspace-main > .topbar {
   display: none;
 }
 
@@ -90,7 +90,6 @@
   height: auto;
 }
 
-.zen-mode .panel-heading,
 .zen-mode .conversation-bottom {
   flex-shrink: 0;
 }

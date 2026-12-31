@@ -10,10 +10,6 @@
   overflow-y: auto;
 }
 
-.starting-chat > .run-title {
-  flex: none;
-}
-
 .starting-chat > .timeline-content {
   width: min(100%, 960px);
   margin: auto auto 0;

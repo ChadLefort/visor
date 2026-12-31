@@ -76,11 +76,6 @@
         min(var(--run-details-max), calc(100% - 420px))
       );
   }
-
-  .app-shell .desktop-run-details .evidence-panel {
-    display: block;
-    border-top: 0;
-  }
 }
 
 @media (--phone) {

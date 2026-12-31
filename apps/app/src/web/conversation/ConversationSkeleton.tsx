@@ -1,24 +1,9 @@
-import { useParams } from '@tanstack/react-router';
 import { cssVars } from '@visor/shared/appearance/css-vars';
-import { isTicketKey } from '@visor/shared/tasks/local-tasks';
-import { runsInLabel } from '@visor/shared/vms/runs-in';
-import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
-import { Bone, Lines, skeleton, TextBone, wave } from '@visor/ui/feedback/Skeleton';
-import { JiraIcon } from '@visor/ui/marks/BrandIcons';
-import {
-  ChevronRight,
-  ClipboardList,
-  Cpu,
-  FileCheck2,
-  ListTodo,
-  MessageSquare,
-  Plus,
-  Presentation,
-} from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import { BarBone, Bone, Lines, skeleton, wave } from '@visor/ui/feedback/Skeleton';
+import { ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-import { opensFolded, useRunShape } from '~/web/runs/run-shape';
+import { useRunShape } from '~/web/runs/run-shape';
 import type { DetailsSection, DetailsSectionId } from '~/web/runs/run-shape';
 import { StatuslineSkeleton } from '~/web/runs/statusline/StatuslineSkeleton';
 
@@ -28,13 +13,10 @@ import './assets/messages.css';
 import './assets/layout.css';
 import './assets/progress.css';
 import './assets/skeleton.css';
-import '~/web/ci/assets/ci.css';
 import '~/web/runs/assets/evidence.css';
 import '~/web/runs/assets/header.css';
-import '~/web/runs/assets/lifecycle.css';
 import '~/web/runs/assets/stage-activity.css';
 import '~/web/runs/assets/toolbar.css';
-import '~/web/shared/assets/stage.css';
 
 type MessageRow =
   | { id: string; kind: 'message'; role: 'user'; lines: number; bubbleWidth: number }
@@ -152,9 +134,19 @@ const ActionBone = ({ className = 'icon-button' }: { className?: string }) => (
   </span>
 );
 
-const ToolbarSkeleton = () => (
+export const ToolbarSkeleton = ({ chat }: { chat?: boolean }) => (
   <div className="run-toolbar conversation-skeleton-toolbar" aria-hidden="true">
+    {!chat && (
+      <div className="run-toolbar-desktop run-toolbar-group">
+        <ActionBone />
+      </div>
+    )}
     <div className="run-toolbar-tools run-toolbar-group" data-has-actions>
+      {!chat && (
+        <div className="run-toolbar-desktop">
+          <ActionBone />
+        </div>
+      )}
       <ActionBone />
       <span className="run-toolbar-previews">
         <ActionBone />
@@ -168,19 +160,6 @@ const ToolbarSkeleton = () => (
       <ActionBone />
     </div>
   </div>
-);
-
-const TitleSkeleton = ({ chat }: { chat?: boolean }) => (
-  <span className="run-title">
-    <span>
-      <Bone width={180} />
-    </span>
-    {!chat && (
-      <span className="run-title-meta">
-        <Bone width={130} />
-      </span>
-    )}
-  </span>
 );
 
 type StageSkeletonProps = {
@@ -234,73 +213,70 @@ const BottomSkeleton = ({ chat }: { chat?: boolean }) => {
   return <StageSkeleton stage={shape.stage} progress={shape.progress ?? 0} />;
 };
 
-const SECTION_TITLES: Record<DetailsSectionId, { icon: LucideIcon; title: string } | undefined> = {
-  details: { icon: ClipboardList, title: 'Details' },
-  planning: { icon: ListTodo, title: 'Todos and events' },
-  results: { icon: FileCheck2, title: 'Stage results' },
-  artifacts: { icon: Presentation, title: 'Artifacts' },
-  session: { icon: Cpu, title: 'Session' },
-  setup: undefined,
+const SECTION_TITLES: Partial<Record<DetailsSectionId, string>> = {
+  linked: 'Linked',
+  progress: 'Progress',
+  artifacts: 'Artifacts',
+  where: 'Where',
 };
 
-const FIRST_SECTIONS: DetailsSection[] = [
-  { id: 'details', height: 0 },
-  { id: 'session', height: 0 },
-];
+const section = (id: DetailsSectionId): DetailsSection => ({ id, height: 0 });
 
-const SUMMARY_HEIGHT = 44;
+const FIRST_SECTIONS = {
+  chat: [section('linked'), section('where')],
+  ticket: [section('about'), section('linked'), section('progress'), section('where')],
+};
+
+const HEADING_HEIGHT = 52;
 
 const linesFor = (height: number) =>
-  Math.min(8, Math.max(1, Math.floor((height - SUMMARY_HEIGHT) / 32)));
+  Math.min(8, Math.max(1, Math.floor((height - HEADING_HEIGHT) / 32)));
 
-const SectionSkeleton = ({ id, height, chat }: DetailsSection & { chat?: boolean }) => {
-  const heading = SECTION_TITLES[id];
-  const open = height > 0 && !opensFolded(id);
-  const style = height ? { blockSize: height } : undefined;
-
-  if (!heading) {
-    return (
-      <section className="context-section evidence-skeleton-section" style={style}>
-        <Lines count={linesFor(height + SUMMARY_HEIGHT)} />
-      </section>
-    );
-  }
-
-  const { icon: Icon, title } = heading;
+const SectionSkeleton = ({ id, height }: DetailsSection) => {
+  const title = SECTION_TITLES[id];
 
   return (
-    <details
-      className="context-section context-disclosure evidence-skeleton-section"
-      open={open}
-      style={style}
+    <section
+      className="details-section evidence-skeleton-section"
+      style={height ? { blockSize: height } : undefined}
     >
-      <summary className="section-title" tabIndex={-1} onClick={(event) => event.preventDefault()}>
-        <Icon size={15} />
-        <h2>{id === 'details' ? `${chat ? 'Chat' : 'Ticket'} details` : title}</h2>
-        {(id === 'results' || id === 'artifacts') && (
-          <span className="subtle-count">
-            <Bone width={12} />
-          </span>
-        )}
-        <ChevronRight size={14} />
-      </summary>
-      {open && (
-        <div className="evidence-skeleton-lines">
-          <Lines count={linesFor(height)} />
-        </div>
+      {title && (
+        <header className="details-heading">
+          <h2>{title}</h2>
+        </header>
       )}
-    </details>
+      <Lines count={linesFor(height)} />
+    </section>
   );
 };
 
+const UsageSkeleton = () => (
+  <div className="usage-strip">
+    <div className="usage-summary">
+      {['Cost', 'Context', 'Cached'].map((label) => (
+        <span key={label} className="usage-stat">
+          <span>{label}</span>
+          <strong>
+            <Bone width={36} />
+          </strong>
+        </span>
+      ))}
+    </div>
+    <BarBone />
+  </div>
+);
+
 export const EvidenceSkeleton = ({ label, chat }: { label?: string; chat?: boolean }) => {
-  const sections = useRunShape(chat)?.details ?? FIRST_SECTIONS;
+  const sections = useRunShape(chat)?.details ?? FIRST_SECTIONS[chat ? 'chat' : 'ticket'];
 
   return (
     <aside className="evidence-panel" {...(label ? skeleton(label) : {})}>
-      {sections.map((section) => (
-        <SectionSkeleton key={section.id} {...section} chat={chat} />
-      ))}
+      <div className="details-sections">
+        {sections.map((each) => (
+          <SectionSkeleton key={each.id} {...each} />
+        ))}
+      </div>
+      <UsageSkeleton />
     </aside>
   );
 };
@@ -308,29 +284,14 @@ export const EvidenceSkeleton = ({ label, chat }: { label?: string; chat?: boole
 type ConversationSkeletonProps = {
   label: string;
   chat?: boolean;
-  title?: ReactNode;
+  heading?: ReactNode;
   details?: boolean;
 };
-
-const HeadingSkeleton = ({ title }: Pick<ConversationSkeletonProps, 'title'>) => (
-  <div className="panel-heading" data-panel-heading>
-    <div className="conversation-heading-title">
-      {title ? <ActionBone className="mobile-sheet-trigger" /> : <MessageSquare size={18} />}
-      <h2>{title ?? 'Conversation'}</h2>
-      {!title && (
-        <span className="subtle-count">
-          <Bone width={16} />
-        </span>
-      )}
-    </div>
-    <ToolbarSkeleton />
-  </div>
-);
 
 export const ConversationSkeleton = ({
   label,
   chat,
-  title,
+  heading,
   details = true,
 }: ConversationSkeletonProps) => (
   <>
@@ -340,7 +301,7 @@ export const ConversationSkeleton = ({
       data-conversation-panel
       data-conversation-skeleton
     >
-      <HeadingSkeleton title={title} />
+      {heading}
       <div className="timeline-region">
         <div className="timeline">
           <MessagesSkeleton />
@@ -366,98 +327,41 @@ export const ConversationSkeleton = ({
   </>
 );
 
-const RunsInSkeleton = ({ chat }: { chat?: boolean }) => (
-  <span className="badge runs-in-tag" aria-hidden="true">
-    <Bone width={13} height={13} className="bone-icon" />
-    <span className="runs-in-tag-label">
-      <TextBone text={useRunShape(chat)?.runsIn ?? runsInLabel(null)} />
-    </span>
-  </span>
-);
+const FIRST_LINKS = { chat: [70], ticket: [150, 175] };
 
 const LinksSkeleton = ({ chat }: { chat?: boolean }) => {
-  const { key }: { key?: string } = useParams({ strict: false });
-  const links = useRunShape(chat)?.links;
-
-  if (links) {
-    return links.length ? (
-      <nav className="ticket-links" aria-hidden="true">
-        {links.map((width, index) => (
-          <span key={index} className="button header-link" style={{ inlineSize: width }}>
-            <Bone width="70%" />
-          </span>
-        ))}
-      </nav>
-    ) : null;
-  }
-
-  if (chat) {
-    return (
-      <nav className="ticket-links" aria-hidden="true">
-        <span className="button header-link link-picker-trigger">
-          <Plus size={14} />
-          <span>Link</span>
-        </span>
-      </nav>
-    );
-  }
-
-  if (!key || !isTicketKey(key)) return null;
+  const links = useRunShape(chat)?.links ?? FIRST_LINKS[chat ? 'chat' : 'ticket'];
 
   return (
-    <nav className="ticket-links" aria-hidden="true">
-      <span className="button header-link">
-        <JiraIcon size={15} />
-        {key}
-        <span className="status-label">
-          <Bone width={7} height={7} className="bone-round" />
-          <Bone width={62} />
+    <div className="run-links">
+      {links.map((width, index) => (
+        // oxlint-disable-next-line react-doctor/no-array-index-as-key -- Two links can be equally wide, and the remembered order is fixed.
+        <span key={index} className="run-link-skeleton" style={{ inlineSize: width }}>
+          <Bone width="70%" />
         </span>
-      </span>
-    </nav>
+      ))}
+    </div>
   );
 };
-
-const LifecycleSkeleton = () => (
-  <section className="lifecycle" aria-hidden="true">
-    <div className="lifecycle-desktop">
-      <ol className="stages">
-        {DEFAULT_WORKFLOW.stages.map((stage, index) => (
-          <li key={stage.id} className="stage">
-            <Bone width={22} height={22} className="bone-round" />
-            <span className="stage-label">{stage.name}</span>
-            {index === 0 && (
-              <span className="stage-state stage-state-reserved">Needs approval</span>
-            )}
-          </li>
-        ))}
-      </ol>
-    </div>
-  </section>
-);
 
 type RunSkeletonProps = { label: string; chat?: boolean; zen?: boolean };
 
 export const RunSkeleton = ({ label, chat, zen }: RunSkeletonProps) => (
   <section className="active-run">
-    {!zen && (
-      <header className="run-header run-header-skeleton">
-        <div className="run-heading-row">
-          <h1>
-            <Bone width="48%" />
-          </h1>
-          <RunsInSkeleton chat={chat} />
-          <LinksSkeleton chat={chat} />
-        </div>
-      </header>
-    )}
-    {!zen && !chat && <LifecycleSkeleton />}
+    <header className="run-header" aria-hidden="true" data-panel-heading>
+      <div className="run-header-main">
+        {zen && <ActionBone className="mobile-sheet-trigger" />}
+        <h1>
+          <Bone width="min(48%, 320px)" />
+        </h1>
+        <LinksSkeleton chat={chat} />
+      </div>
+      <div className="run-header-tools">
+        <ToolbarSkeleton chat={chat} />
+      </div>
+    </header>
     <div className="run-workspace" data-details={zen ? 'hidden' : undefined}>
-      <ConversationSkeleton
-        label={label}
-        chat={chat}
-        title={zen ? <TitleSkeleton chat={chat} /> : undefined}
-      />
+      <ConversationSkeleton label={label} chat={chat} />
     </div>
   </section>
 );

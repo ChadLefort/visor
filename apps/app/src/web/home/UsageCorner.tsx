@@ -16,7 +16,7 @@ import { NoModelAccount } from '~/web/runs/model/NoModelAccount';
 import { formatPercent, limitReset } from '~/web/runs/statusline/account-limit-format';
 import { AccountLimit } from '~/web/runs/statusline/AccountLimits';
 import { usageColor } from '~/web/runs/statusline/color';
-import { Ring } from '~/web/runs/statusline/RingPills';
+import { Ring } from '~/web/runs/statusline/Ring';
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 import { useNow } from '~/web/shared/useNow';
 import { usageQuery } from '~/web/usage/usage-query';

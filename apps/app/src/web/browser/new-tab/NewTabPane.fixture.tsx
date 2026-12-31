@@ -31,12 +31,16 @@ defineFakeWebview({
 Object.assign(window, { opened });
 visitPages();
 
-const browser = {
-  id: 'tab',
-  url: '',
-  tabs: [{ id: 'tab', url: '', title: '' }],
-  active: 'tab',
-};
+const count = Number(new URLSearchParams(location.search).get('pages'));
+
+const pages = Array.from({ length: count }, (_, index) => ({
+  id: `page-${index}`,
+  url: `https://docs.aperture.test/chamber/${index}`,
+  title: `Chamber ${index}`,
+}));
+
+const tabs = count ? pages : [{ id: 'tab', url: '', title: '' }];
+const browser = { ...tabs[0], tabs, active: tabs[0].id };
 
 const client = new QueryClient({
   defaultOptions: { queries: { retry: false }, mutations: { retry: false } },

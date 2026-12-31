@@ -4,6 +4,8 @@ import { LoadingRing } from '@visor/ui/feedback/LoadingRing';
 import { CircleCheck, CircleDashed, CircleMinus, CircleX } from 'lucide-react';
 import type * as React from 'react';
 
+import './assets/ci-status.css';
+
 const RunningRing: React.FC<{ size: number }> = ({ size }) => <LoadingRing size={size} calm />;
 
 const ICONS: Record<GithubCheckState, React.FC<{ size: number }>> = {

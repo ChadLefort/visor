@@ -60,7 +60,7 @@ const openChecks = async (
     search: `?view=${view}`,
   });
 
-  if (view === 'conversation') await press(page, page.locator('.header-link'));
+  if (view === 'conversation') await press(page, page.getByRole('button', { name: /^Checks, / }));
 
   if (mobileConversation) {
     if (options.listOnly) {
@@ -529,7 +529,7 @@ test.describe('on a phone', () => {
     await press(page, page.getByLabel('Back to jobs', { exact: true }));
     await expect(page.locator('.checks-mobile-heading')).toHaveCount(0);
     await page.reload();
-    await press(page, page.locator('.header-link'));
+    await press(page, page.getByRole('button', { name: /^Checks, / }));
     await press(page, page.locator('.checks-job'));
     await expect(page.locator('.cm-content').first()).toBeAttached();
     expect(await whiteSpace()).toBe('break-spaces');
