@@ -44,8 +44,8 @@ final class PaneContainerView: NSView, WindowPart {
 
   func isLaidOut(at target: CGRect) -> Bool { motionBaseFrame == target && motionTargetFrame == target }
 
-  // oxlint-disable-next-line visor/comments -- the browser's own process lays out a web page, so it follows a divider live; other panes slide and take their size once the pointer rests
-  var laysOutLive: Bool { if case .browser = model?.showing { true } else { false } }
+  // oxlint-disable-next-line visor/comments -- a live terminal's program redraws for each new size, so it slides and takes its size once the pointer rests
+  var laysOutLive: Bool { model?.showsLiveTerminal != true }
 
   override func layout() {
     super.layout()

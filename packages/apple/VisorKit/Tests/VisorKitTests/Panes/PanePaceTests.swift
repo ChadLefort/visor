@@ -15,8 +15,8 @@ struct PanePaceTests {
 
     pace.laidOut(page, from: 10, to: 10.03125)
 
-    #expect(!pace.mayLayOut(at: 10.0625))
-    #expect(pace.mayLayOut(at: 10.09375))
+    #expect(!pace.mayLayOut(at: 10.09375))
+    #expect(pace.mayLayOut(at: 10.125))
   }
 
   @Test func thePaneThatWaitedLongestIsNext() {

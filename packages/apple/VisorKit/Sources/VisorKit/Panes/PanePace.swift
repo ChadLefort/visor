@@ -1,5 +1,5 @@
 public struct PanePace: Sendable {
-  public static let payback = 2.0
+  public static let payback = 3.0
 
   private var ready = 0.0
   private var layouts: [PaneID: Double] = [:]
