@@ -65,6 +65,13 @@ const readChat = async (page: Page) => {
   await expect(page.locator('.zen-mode')).toBeVisible();
 };
 
+const readNarrowChat = async (page: Page) => {
+  await visit(page, TICKET);
+  await press(page, 'More conversation actions');
+  await page.getByRole('menuitem', { name: 'Focus conversation' }).click();
+  await expect(page.locator('.zen-mode')).toBeVisible();
+};
+
 const fillWithTerminal = async (page: Page) => {
   await visit(page, TICKET);
   await press(page, 'Show terminal');
@@ -156,7 +163,7 @@ const VIEWS: [size: string, viewport: { width: number; height: number }, views: 
     { width: 820, height: 700 },
     [
       ['a chat', show(TICKET)],
-      ['a chat alone', readChat],
+      ['a chat alone', readNarrowChat],
     ],
   ],
   [
