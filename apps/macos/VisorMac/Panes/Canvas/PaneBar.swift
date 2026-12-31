@@ -73,9 +73,9 @@ extension AppModel {
     case .page:
       let pages = pages(in: pane)
 
-      guard let page = pages.last else { return false }
+      guard let page = pages.last, let first = pages.firstIndex(of: page) else { return false }
 
-      return pane.values.pageBar?.depth == pages.count || pane.conversations.opens(page)
+      return pane.values.pageBar?.depth == first + 1 || pane.conversations.opens(page)
     default: return false
     }
   }
