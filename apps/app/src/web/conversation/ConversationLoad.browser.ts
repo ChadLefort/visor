@@ -81,7 +81,7 @@ for (const item of ['ticket', 'chat'] as const) {
     const loading = await open(page, openFixture, { search: `?item=${item}` });
 
     if (item === 'ticket') {
-      expect(loading['.stage-activity']).toHaveLength(1);
+      expect(loading['.stage-activity']).toHaveLength(0);
       expect(loading['.conversation-progress']).toHaveLength(1);
       await expect(page.locator('.conversation-progress > .progress-group')).toHaveCount(2);
     }

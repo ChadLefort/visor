@@ -7,12 +7,15 @@ import type { BoardPreview } from '../open-ticket';
 import { BILLING } from '../usage-takes';
 import { LOOK_HEAD, serveLook } from './look';
 
+const ICON =
+  "<svg width='32' height='32' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='#0b1a2b'/><ellipse cx='11' cy='16' rx='4.5' ry='9' fill='none' stroke='#38b0ff' stroke-width='3'/><ellipse cx='21.5' cy='16' rx='4.5' ry='9' fill='none' stroke='#ff9a3c' stroke-width='3'/></svg>";
+
 const page = (title: string, body: string, current = '') => {
   const link = (path: string, name: string) =>
     `<a href="${path}"${path === current ? ' aria-current="page"' : ''}>${name}</a>`;
 
   return new Response(
-    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>${LOOK_HEAD}</head><body><header class="site-header"><a class="logo" href="/">Test Chambers</a><nav aria-label="Main">${link('/chambers', 'Chambers')}${link('/billing', 'Billing')}${link('/login', 'Log on')}</nav></header><main class="page">${body}</main></body></html>`,
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><link rel="icon" href="/icon.svg">${LOOK_HEAD}</head><body><header class="site-header"><a class="logo" href="/">Test Chambers</a><nav aria-label="Main">${link('/chambers', 'Chambers')}${link('/billing', 'Billing')}${link('/login', 'Log on')}</nav></header><main class="page">${body}</main></body></html>`,
     { headers: { 'Content-Type': 'text/html; charset=utf-8' } },
   );
 };
@@ -77,6 +80,10 @@ export const startDemoSite = (stylesheet: string, port = 0, board?: BoardPreview
       const look = serveLook(pathname);
 
       if (look) return look;
+
+      if (pathname === '/icon.svg') {
+        return new Response(ICON, { headers: { 'Content-Type': 'image/svg+xml' } });
+      }
 
       if (board && hostname === BOARD_HOST) {
         if (pathname === '/chambers/live') {

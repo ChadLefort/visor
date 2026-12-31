@@ -18,6 +18,7 @@ struct SidebarView: View {
         RailMascot()
           .padding(.top, SidebarPanel.headerTop)
           .frame(height: SidebarPanel.header, alignment: .top)
+          .padding(.bottom, SidebarPanel.headerTop)
         PlaceRail()
       }
       .frame(width: PlaceRail.width)

@@ -69,7 +69,7 @@ const ticket: Ticket = chat
       source: 'jira',
       kind: 'coding',
       summary: 'Make the chamber board readable on phones',
-      status: 'approval',
+      status: 'running',
       stage: 'branch',
       stages: DEFAULT_WORKFLOW.stages.map(({ id, name }) => ({ id, name })),
       results: [

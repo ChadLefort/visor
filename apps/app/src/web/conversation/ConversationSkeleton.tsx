@@ -169,12 +169,8 @@ type StageSkeletonProps = {
 
 const StageSkeleton = ({ stage, progress }: StageSkeletonProps) => (
   <>
-    {stage !== 0 && (
-      <section
-        className="stage-activity"
-        aria-hidden="true"
-        style={stage ? { blockSize: stage } : undefined}
-      >
+    {!!stage && (
+      <section className="stage-activity" aria-hidden="true" style={{ blockSize: stage }}>
         <div className="stage-activity-row">
           <div className="stage-activity-label">
             <Bone width={16} height={16} className="bone-round" />

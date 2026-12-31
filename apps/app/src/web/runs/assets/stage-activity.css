@@ -2,7 +2,7 @@
 
 .stage-activity {
   border-top: 1px solid var(--border);
-  padding-block: 8px;
+  padding-block: var(--space-1);
   font-size: 1rem;
 }
 
@@ -18,20 +18,11 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: var(--teal);
-}
-
-.stage-activity[data-state='queued'] .stage-activity-label {
-  color: var(--muted);
+  color: var(--warning);
 }
 
 .stage-activity-label svg {
   flex-shrink: 0;
-}
-
-.stage-activity[data-state='approval'] .stage-activity-label,
-.stage-activity[data-state='waiting'] .stage-activity-label {
-  color: var(--warning);
 }
 
 .stage-activity[data-state='blocked'] .stage-activity-label {
@@ -72,10 +63,6 @@
 }
 
 @container pane (max-height: 540px) {
-  .stage-activity {
-    padding-block: var(--space-1);
-  }
-
   .stage-activity[data-state='blocked'] {
     margin-block: var(--space-1);
     padding-block: var(--space-2);

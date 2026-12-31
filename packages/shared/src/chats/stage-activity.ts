@@ -9,7 +9,7 @@ export const FAILURE_ADVICE = {
 } as const;
 
 export const showsStageActivity = (ticket: Ticket) =>
-  ticket.status !== 'completed' && hasStages(ticket);
+  ['approval', 'waiting', 'blocked'].includes(ticket.status) && hasStages(ticket);
 
 export const failureOf = ({ failure }: Pick<Ticket, 'failure'>): ChatTrouble | undefined =>
   failure && {

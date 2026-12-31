@@ -38,7 +38,7 @@ struct BrowserBar: View {
         HStack(spacing: Space.xs) {
           navigation
 
-          if room.wide {
+          if pane != nil || room.wide {
             Spacer(minLength: 0)
           } else {
             ViewThatFits(in: .horizontal) {
@@ -52,7 +52,7 @@ struct BrowserBar: View {
           menus(for: extensions)
         }
         .overlay {
-          if room.wide { title }
+          if pane == nil, room.wide { title }
         }
       } else if pane != nil || room.wide {
         HStack(spacing: Space.xs) {
@@ -112,7 +112,7 @@ struct BrowserBar: View {
     }
 
     return Group {
-      if room.wide {
+      if pane == nil, room.wide {
         button.labelStyle(.titleAndIcon).buttonStyle(BoardButtonStyle())
       } else {
         button.labelStyle(.iconOnly).barCapsule().hint("Customize")

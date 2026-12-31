@@ -11,15 +11,17 @@ extension View {
   func composerBar(alert: Bool = false) -> some View {
     let shape = RoundedRectangle(cornerRadius: ComposerLook.radius, style: .continuous)
 
-    return padding(.vertical, alert ? Space.sm : Space.xs)
-      .padding(.horizontal, Space.md)
+    return frame(minHeight: ControlHeight.small)
+      .padding(.vertical, alert ? Space.xs : 6)
+      .padding(.leading, Space.md)
+      .padding(.trailing, Space.xs)
       .background(Palette.red.opacity(alert ? 0.06 : 0), in: shape)
       .paperGlass(Palette.panel, in: shape)
       .overlay { if alert { shape.strokeBorder(Palette.red.opacity(0.35)) } }
   }
 
   func composerBarAction() -> some View {
-    buttonStyle(BoardButtonStyle(prominent: true))
+    buttonStyle(BoardButtonStyle(prominent: true, small: true))
   }
 
   func composerCard() -> some View {

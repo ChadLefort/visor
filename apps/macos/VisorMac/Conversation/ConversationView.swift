@@ -72,10 +72,10 @@ private struct ConversationPage: View {
       }
     )
     .pageTools { if paneModel == nil || showsDiff { toolbar } }
-    .paneBar(!showsDiff) { fit in
+    .paneBar(!showsDiff, title: summary) { fit in
       if let paneModel {
         ConversationBar(
-          visit: visit, title: summary, subtitle: place, external: links?.value, pane: paneModel.id, fit: fit,
+          visit: visit, subtitle: place, external: links?.value, pane: paneModel.id, fit: fit,
           drawerOpen: showsDrawer, toggleChecklist: toggleChecklist, toggleChanges: toggleChanges)
       }
     }
@@ -195,7 +195,7 @@ private struct ConversationPage: View {
       PageTool(.leading) {
         ToolbarTitle {
           ConversationTitle(
-            title: summary, subtitle: place, external: links?.value, pillHeight: 24, open: visit.showsChecklist,
+            title: summary, subtitle: place, external: links?.value, open: visit.showsChecklist,
             toggle: toggleChecklist)
         }
         .vimControls(.runHeader)

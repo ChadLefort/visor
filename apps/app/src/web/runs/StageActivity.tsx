@@ -2,7 +2,7 @@ import { blockerOf, failureOf, showsStageActivity } from '@visor/shared/chats/st
 import { stageNameOf } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { toast } from '@visor/ui/toasts/toast';
-import { CircleDot, CirclePause, MessageCircleQuestion, Play, TriangleAlert } from 'lucide-react';
+import { CirclePause, MessageCircleQuestion, Play, TriangleAlert } from 'lucide-react';
 import type * as React from 'react';
 import { Button } from 'react-aria-components';
 
@@ -10,32 +10,21 @@ import { ProvidersLink } from './model/ProvidersLink';
 import { useTicketAction } from './ticket-actions';
 import './assets/stage-activity.css';
 
-const activityLabel = (ticket: Ticket) => {
-  const stage = stageNameOf(ticket, ticket.stage);
-
-  switch (ticket.status) {
-    case 'approval':
-      return `${stage} is ready to start`;
-    case 'waiting':
-      return 'Visor is waiting for your reply';
-    case 'stopped':
-      return `Stopped in ${stage}`;
-    default:
-      return `Working on ${stage}`;
-  }
-};
+const activityLabel = (ticket: Ticket) =>
+  ticket.status === 'approval'
+    ? `${stageNameOf(ticket, ticket.stage)} is ready to start`
+    : 'Visor is waiting for your reply';
 
 const ICONS: Partial<Record<Ticket['status'], React.FC<{ size: number }>>> = {
   approval: CirclePause,
   blocked: TriangleAlert,
   waiting: MessageCircleQuestion,
-  stopped: CirclePause,
 };
 
 const ActivityIcon: React.FC<{ ticket: Ticket; size: number }> = ({ ticket, size }) => {
-  const Icon = ICONS[ticket.status] ?? CircleDot;
+  const Icon = ICONS[ticket.status];
 
-  return <Icon size={size} />;
+  return Icon && <Icon size={size} />;
 };
 
 type StageActivityProps = { ticket: Ticket };
@@ -72,7 +61,7 @@ export const StageActivity: React.FC<StageActivityProps> = ({ ticket }) => {
 
   if (!showsStageActivity(ticket)) return failure ?? null;
 
-  if (failure && (ticket.status === 'running' || ticket.status === 'waiting')) return failure;
+  if (failure && ticket.status === 'waiting') return failure;
 
   return (
     <>

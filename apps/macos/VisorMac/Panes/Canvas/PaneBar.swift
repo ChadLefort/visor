@@ -17,11 +17,14 @@ struct PageOwnsBar: PaneValue {
   var stamp: Int { depth }
 }
 
-struct PaneBar<Content: View>: View {
-  static var height: Double { 62 }
-  static var closeWidth: Double { PaneHeaderButton.side + 16 }
+enum PaneBarLook {
+  static let height = 78.0
+  static let closeWidth = PaneHeaderButton.side + 16
+}
 
+struct PaneBar<Heading: View, Content: View>: View {
   let model: PaneModel
+  @ViewBuilder let heading: (PaneBarFit) -> Heading
   @ViewBuilder let content: (PaneBarFit) -> Content
   @Environment(AppModel.self) private var app
   @Environment(PaneStore.self) private var store
@@ -30,19 +33,25 @@ struct PaneBar<Content: View>: View {
   var body: some View {
     let docked = !store.floats(model.id)
 
-    HStack(spacing: Space.xs) {
-      if docked, app.poppable(model) {
-        PaneHeaderButton(symbol: "chevron.left", label: "Back", key: nil) { app.pop(model) }
+    VStack(alignment: .leading, spacing: 6) {
+      if docked {
+        HStack(spacing: Space.xs) {
+          if app.poppable(model) {
+            PaneHeaderButton(symbol: "chevron.left", label: "Back", key: nil) { app.pop(model) }.padding(.leading, -7)
+          }
+
+          heading(fit).frame(maxWidth: .infinity, alignment: .leading)
+
+          PaneCloseButton(pane: model.id).padding(.trailing, -7)
+        }
+        .frame(height: ControlHeight.small)
       }
 
-      content(fit)
-
-      if docked { PaneCloseButton(pane: model.id) }
+      HStack(spacing: Space.xs) { content(fit) }.frame(height: ControlHeight.small)
     }
-    .environment(\.barControlHeight, 32)
-    .padding(.leading, 12)
-    .padding(.trailing, 8)
-    .frame(height: Self.height)
+    .environment(\.barControlHeight, ControlHeight.small)
+    .padding(.horizontal, Space.sm)
+    .frame(height: docked ? PaneBarLook.height : 52)
     .paneHandle(model, enabled: docked)
     .overlay(alignment: .bottom) { Palette.text.opacity(0.06).frame(height: 1) }
     .accessibilityElement(children: .contain)
@@ -51,6 +60,21 @@ struct PaneBar<Content: View>: View {
     } action: {
       fit = $0
     }
+  }
+}
+
+private struct PaneBarTitle: View {
+  let title: String
+  let pane: PaneID
+
+  var body: some View {
+    Text(title)
+      .font(.desk(.title, weight: .semibold))
+      .foregroundStyle(Palette.text)
+      .lineLimit(1)
+      .accessibilityAddTraits(.isHeader)
+      .help(title)
+      .maximizes(pane)
   }
 }
 
@@ -80,12 +104,12 @@ extension AppModel {
     }
   }
 
-  func barHeight(of pane: PaneModel) -> Double { ownsBar(pane) ? PaneBar<EmptyView>.height : PaneHeader.height }
+  func barHeight(of pane: PaneModel) -> Double { ownsBar(pane) ? PaneBarLook.height : PaneHeader.height }
 }
 
 extension View {
-  func paneBar(_ shown: Bool, @ViewBuilder _ bar: @escaping (PaneBarFit) -> some View) -> some View {
-    modifier(PaneBarred(shown: shown, bar: bar))
+  func paneBar(_ shown: Bool, title: String, @ViewBuilder _ bar: @escaping (PaneBarFit) -> some View) -> some View {
+    modifier(PaneBarred(shown: shown, title: title, bar: bar))
   }
 
   func paneHandle(_ model: PaneModel, enabled: Bool = true) -> some View {
@@ -112,6 +136,7 @@ private struct DoubleClickMaximizes: ViewModifier {
 
 private struct PaneBarred<Bar: View>: ViewModifier {
   let shown: Bool
+  let title: String
   let bar: (PaneBarFit) -> Bar
   @Environment(\.paneModel) private var pane
   @Environment(\.paneDepth) private var depth
@@ -123,7 +148,9 @@ private struct PaneBarred<Bar: View>: ViewModifier {
   func body(content: Content) -> some View {
     if let pane {
       VStack(spacing: 0) {
-        if shown, !(keyboard.focusing && store.leads(pane.id)) { PaneBar(model: pane, content: bar) }
+        if shown, !(keyboard.focusing && store.leads(pane.id)) {
+          PaneBar(model: pane, heading: { _ in PaneBarTitle(title: title, pane: pane.id) }, content: bar)
+        }
 
         content.frame(maxWidth: .infinity, maxHeight: .infinity)
       }

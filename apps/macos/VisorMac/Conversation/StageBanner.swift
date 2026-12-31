@@ -24,16 +24,20 @@ struct StageBanner: View {
   }
 
   private var shown: Bool {
-    guard ticket.kind.hasStages, ticket.status != .completed else { return false }
+    guard ticket.kind.hasStages else { return false }
 
-    return ticket.failure == nil || (ticket.status != .running && ticket.status != .waiting)
+    switch ticket.status {
+    case .approval, .blocked: return true
+    case .waiting: return ticket.failure == nil
+    default: return false
+    }
   }
 
   private var activity: some View {
     HStack(spacing: Space.xs) {
-      Label(label, systemImage: symbol)
-        .foregroundStyle(tint)
-        .frame(maxWidth: .infinity, minHeight: ControlHeight.regular, alignment: .leading)
+      Label(label, systemImage: ticket.status == .approval ? "pause.circle" : "questionmark.bubble")
+        .foregroundStyle(Palette.yellow)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityAddTraits(.updatesFrequently)
 
       if ticket.status == .approval {
@@ -46,7 +50,7 @@ struct StageBanner: View {
         .help("Start \(ticket.stageName)")
       }
     }
-    .font(.desk(.title))
+    .font(.desk(.row))
     .composerBar()
     .accessibilityElement(children: .contain)
   }
@@ -66,32 +70,12 @@ struct StageBanner: View {
 
       if signIn { ModelSignInButton() }
     }
-    .font(.desk(.title))
+    .font(.desk(.row))
     .composerBar(alert: true)
     .accessibilityElement(children: .contain)
   }
 
   private var label: String {
-    switch ticket.status {
-    case .approval: "\(ticket.stageName) is ready to start"
-    case .waiting: "Visor is waiting for your reply"
-    case .stopped: "Stopped in \(ticket.stageName)"
-    default: "Working on \(ticket.stageName)"
-    }
-  }
-
-  private var symbol: String {
-    switch ticket.status {
-    case .approval, .stopped: "pause.circle"
-    case .waiting: "questionmark.bubble"
-    default: "smallcircle.filled.circle"
-    }
-  }
-
-  private var tint: Color {
-    switch ticket.status {
-    case .approval, .waiting: Palette.yellow
-    default: Palette.accent
-    }
+    ticket.status == .approval ? "\(ticket.stageName) is ready to start" : "Visor is waiting for your reply"
   }
 }

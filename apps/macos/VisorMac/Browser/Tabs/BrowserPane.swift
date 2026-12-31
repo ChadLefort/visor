@@ -20,7 +20,18 @@ struct BrowserPaneView: View {
   var body: some View {
     VStack(spacing: 0) {
       if let paneModel, let tab = session.shown {
-        PaneBar(model: paneModel) { _ in
+        PaneBar(model: paneModel) { fit in
+          Group {
+            if let client = app.client {
+              if fit == .narrow {
+                BrowserTabMenu(session: session, shown: tab, client: client)
+              } else {
+                BrowserTabStrip(session: session, client: client, inPane: true)
+              }
+            }
+          }
+          .vimControls(.browserBar)
+        } content: { _ in
           BrowserBar(session: session, tab: tab, room: room, pane: paneModel.id).vimControls(.browserBar)
         }
       }
@@ -30,8 +41,8 @@ struct BrowserPaneView: View {
       }
 
       if let client = app.client {
-        if showsTabs, pane == nil || session.tabs.count != 1 {
-          BrowserTabStrip(session: session, client: client).vimControls(.browserBar)
+        if showsTabs, pane == nil || session.shown == nil {
+          BrowserTabStrip(session: session, client: client, inPane: false).vimControls(.browserBar)
         }
 
         if let tab = session.shown {
@@ -211,41 +222,50 @@ private struct BrowserPage: View {
 private struct BrowserTabStrip: View {
   let session: BrowserSession
   let client: VisorClient
+  let inPane: Bool
 
   var body: some View {
-    HStack(spacing: Space.xxs) {
-      ScrollView(.horizontal) {
-        HStack(spacing: Space.xxs) {
-          ForEach(session.tabs) { tab in
-            BrowserTabButton(tab: tab, chosen: tab.id == session.shown?.id) {
-              session.select(tab.id)
-            } close: {
-              DeskMotion.panel {
-                session.close(tab.id)
-                session.start(client)
-              }
-            }
-          }
-        }
-        .padding(.vertical, 2)
-      }
-      .scrollIndicators(.hidden)
-      .scrollEdgeFades(.horizontal)
-
-      Button("New tab", systemImage: "plus") { session.newTab() }
-        .labelStyle(.iconOnly)
-        .barCapsule()
-        .hint("New tab", keys: "⌥⌘T")
+    if inPane {
+      track
+    } else {
+      track
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Space.floatInset)
+        .padding(.vertical, Space.xs)
     }
-    .padding(.horizontal, Space.floatInset)
-    .padding(.top, Space.xs)
-    .padding(.bottom, Space.xs)
+  }
+
+  private var height: CGFloat { inPane ? 24 : 26 }
+
+  private var track: some View {
+    HStack(spacing: 2) {
+      ViewThatFits(in: .horizontal) {
+        tabs
+        ScrollView(.horizontal) { tabs }.scrollIndicators(.hidden).scrollEdgeFades(.horizontal)
+      }
+
+      TabAddButton(height: height, tip: "New tab", keys: "⌥⌘T") { session.newTab() }
+    }
+    .tabTrack(inset: inPane ? 2 : 3)
+  }
+
+  private var tabs: some View {
+    HStack(spacing: 2) {
+      ForEach(session.tabs) { tab in
+        BrowserTabButton(tab: tab, chosen: tab.id == session.shown?.id, height: height) {
+          session.select(tab.id)
+        } close: {
+          DeskMotion.panel { session.close(tab.id, client: client) }
+        }
+      }
+    }
   }
 }
 
 private struct BrowserTabButton: View {
   let tab: BrowserTab
   let chosen: Bool
+  let height: CGFloat
   let select: () -> Void
   let close: () -> Void
   @State private var hovering = false
@@ -257,7 +277,7 @@ private struct BrowserTabButton: View {
           BrowserFavicon(image: tab.favicon).opacity(chosen ? 1 : 0.75)
 
           Text(tab.label)
-            .font(.desk(.caption, weight: chosen ? .medium : .regular))
+            .font(.desk(.caption, weight: .medium))
             .foregroundStyle(chosen || hovering ? Palette.text : Palette.muted)
             .lineLimit(1)
             .truncationMode(.tail)
@@ -271,24 +291,14 @@ private struct BrowserTabButton: View {
       .accessibilityAddTraits(chosen ? .isSelected : [])
       .help(tab.address?.absoluteString ?? tab.label)
 
-      Button("Close \(tab.label)", systemImage: "xmark", action: close)
-        .labelStyle(.iconOnly)
-        .font(.system(size: 9, weight: .bold))
-        .foregroundStyle(Palette.dim)
-        .frame(width: 18, height: 18)
-        .contentShape(.circle)
-        .buttonStyle(.plain)
-        .opacity(chosen || hovering ? 1 : 0)
-        .hint("Close tab")
+      TabCloseButton(shown: chosen || hovering, close: close)
     }
     .padding(.leading, Space.sm)
-    .padding(.trailing, 6)
-    .frame(height: 30)
-    .background {
-      if !chosen, hovering { Capsule().fill(Palette.text.opacity(0.06)) }
-    }
-    .controlGlass(in: .capsule, tint: chosen ? nil : .clear)
-    .opacity(chosen ? 1 : 0.9)
+    .padding(.trailing, Space.xxs)
+    .frame(height: height)
+    .tabFill(shown: chosen, hovered: hovering)
+    .animation(DeskMotion.hover, value: chosen)
+    .animation(DeskMotion.hover, value: hovering)
     .onHover { hovering = $0 }
     .itemActions {
       Button("Close tab", systemImage: "xmark", action: close)

@@ -175,12 +175,6 @@ final class PaneStore {
       || models[outline.shown.focused].map { !$0.isPage || $0.replacing } == true
   }
 
-  var count: String {
-    let panes = bar.shown.panes.count
-
-    return panes == 1 ? "1 pane" : "\(panes) panes"
-  }
-
   var countLine: String {
     let panes = bar.shown.panes
     let base: String
@@ -188,7 +182,7 @@ final class PaneStore {
     if let maximized = bar.shown.maximized, let at = panes.firstIndex(of: maximized) {
       base = "\(at + 1) of \(panes.count), maximized"
     } else {
-      base = count
+      base = panes.count == 1 ? "1 pane" : "\(panes.count) panes"
     }
 
     return floating.isEmpty ? base : "\(base) · \(floating.count) floating"

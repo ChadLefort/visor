@@ -14,14 +14,16 @@ struct PaneLayoutChip: View {
       PaneMap.shared.toggle()
     } label: {
       HStack(spacing: 8) {
-        PaneMiniMap(workspace: store.bar.shown).frame(width: 44, height: 28)
+        PaneMiniMap(workspace: store.bar.shown).frame(width: 40, height: 20)
 
-        Text(store.count).font(.desk(.caption, weight: .medium)).foregroundStyle(
-          hovered ? Palette.text : Palette.muted)
+        if store.bar.shown.maximized != nil || !store.floating.isEmpty {
+          Text(store.countLine).font(.desk(.caption, weight: .medium)).foregroundStyle(
+            hovered ? Palette.text : Palette.muted
+          )
+        }
       }
-      .padding(.vertical, 4)
-      .padding(.leading, 6)
-      .padding(.trailing, 10)
+      .padding(.horizontal, 14)
+      .frame(height: 36)
       .controlGlass(in: Capsule())
       .contentShape(Capsule())
     }
@@ -31,7 +33,7 @@ struct PaneLayoutChip: View {
     .fixedSize()
     .padding(.horizontal, ToolbarButtonStyle.itemGap)
     .underPaneMap()
-    .help(tip)
+    .help("\(tip), \(store.countLine)")
     .accessibilityLabel("\(tip), \(store.countLine)")
   }
 }
@@ -50,14 +52,26 @@ struct PaneMiniMap: View {
 
       for (pane, frame) in frames {
         let focused = pane == workspace.focused
-        let shape = Path(roundedRect: frame.insetBy(dx: 1, dy: 1), cornerRadius: 3, style: .continuous)
+        let shape = Self.shape(of: frame, in: size)
 
         context.fill(shape, with: .color(focused ? Palette.accent.opacity(0.45) : Palette.border))
-        context.stroke(
-          Path(roundedRect: frame.insetBy(dx: 1.5, dy: 1.5), cornerRadius: 2.5, style: .continuous),
-          with: .color(focused ? Palette.accent : Palette.borderStrong), lineWidth: 1)
+        context.stroke(shape, with: .color(focused ? Palette.accent : Palette.borderStrong), lineWidth: 1)
       }
     }
     .accessibilityHidden(true)
+  }
+
+  private static func shape(of frame: CGRect, in size: CGSize) -> Path {
+    let left = frame.minX < 1
+    let right = frame.maxX > size.width - 1
+    let top = frame.minY < 1
+    let bottom = frame.maxY > size.height - 1
+    let radius = { (outer: Bool) in outer ? 7.0 : 2.0 }
+
+    return UnevenRoundedRectangle(
+      topLeadingRadius: radius(top && left), bottomLeadingRadius: radius(bottom && left),
+      bottomTrailingRadius: radius(bottom && right), topTrailingRadius: radius(top && right), style: .continuous
+    )
+    .path(in: frame.insetBy(dx: 0.75, dy: 0.75))
   }
 }

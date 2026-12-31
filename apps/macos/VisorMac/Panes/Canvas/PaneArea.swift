@@ -65,11 +65,7 @@ struct PaneArea: View {
       .toolbar(removing: .title)
       .toolbar {
         ToolbarItem(placement: .navigation) {
-          HStack(spacing: 0) {
-            PaneToolbarLeading()
-            PaneTabs()
-          }
-          .windowLightsClearance()
+          PaneTabs().padding(.leading, Space.xs).windowLightsClearance()
         }
         .sharedBackgroundVisibility(.hidden)
 

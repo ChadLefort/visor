@@ -5,7 +5,6 @@ struct ConversationBar: View {
   @Environment(ConversationModel.self) private var model
   @Environment(PaneStore.self) private var store
   @Bindable var visit: ConversationVisit
-  let title: String
   let subtitle: String
   let external: TicketLinks?
   let pane: PaneID
@@ -15,9 +14,9 @@ struct ConversationBar: View {
   let toggleChanges: () -> Void
 
   var body: some View {
-    ConversationTitle(
-      title: title, subtitle: subtitle, external: external, titled: !store.floats(pane), open: visit.showsChecklist,
-      toggle: toggleChecklist, pane: pane
+    ConversationLinks(
+      external: external, subtitle: subtitle, work: model.listedWork, open: visit.showsChecklist,
+      toggle: toggleChecklist
     )
     .frame(maxWidth: .infinity, alignment: .leading)
     .vimControls(.runHeader)
@@ -70,33 +69,21 @@ struct ConversationTitle: View {
   let title: String
   let subtitle: String
   let external: TicketLinks?
-  var titled = true
-  var pillHeight: CGFloat = 28
   let open: Bool
   let toggle: () -> Void
-  var pane: PaneID?
   @Environment(ConversationModel.self) private var model
 
   var body: some View {
     VStack(alignment: .leading, spacing: 3) {
-      if titled {
-        HStack(spacing: 6) {
-          if let ticket = model.ticket, ActivityStatus(ticket) == .running || ActivityStatus(ticket).needsOwner {
-            StatusIcon(ticket: ticket).font(.system(size: 13)).frame(width: 14, height: 14)
-          }
-
-          Text(title)
-            .font(.desk(.row, weight: .semibold))
-            .foregroundStyle(Palette.text)
-            .lineLimit(1)
-            .accessibilityAddTraits(.isHeader)
-        }
+      Text(title)
+        .font(.desk(.row, weight: .semibold))
+        .foregroundStyle(Palette.text)
+        .lineLimit(1)
+        .accessibilityAddTraits(.isHeader)
         .help(title)
-        .maximizes(pane)
-      }
 
       ConversationLinks(
-        external: external, subtitle: subtitle, work: model.listedWork, height: pillHeight, open: open, toggle: toggle)
+        external: external, subtitle: subtitle, work: model.listedWork, height: 24, open: open, toggle: toggle)
     }
   }
 }

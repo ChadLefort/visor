@@ -71,7 +71,7 @@ struct ConversationPane: View {
   }
 
   private var bottom: some View {
-    VStack(spacing: Space.sm) {
+    VStack(spacing: Space.xs) {
       if let ticket = model.ticket { StageBanner(ticket: ticket) { model.approve() } }
 
       ProposalStack(model: model)
@@ -93,7 +93,8 @@ struct ConversationPane: View {
   private var bars: [Bool] {
     [
       model.ticket?.failure != nil,
-      model.ticket?.kind.hasStages == true, model.split?.proposal?.lines.isEmpty == false,
+      model.ticket?.status == .approval, model.ticket?.status == .waiting, model.ticket?.status == .blocked,
+      model.split?.proposal?.lines.isEmpty == false,
       model.council?.proposal != nil,
     ]
   }

@@ -1,39 +1,15 @@
 import SwiftUI
 import VisorKit
 
-struct PaneToolbarLeading: View {
-  @Environment(PaneStore.self) private var store
-
-  var body: some View {
-
-    VStack(alignment: .leading, spacing: 2) {
-      Text("Tab \(store.bar.number(of: store.bar.shownID))").font(.desk(.row, weight: .bold))
-        .foregroundStyle(Palette.text)
-
-      Text(store.countLine)
-        .font(.desk(.caption))
-        .foregroundStyle(Palette.dim)
-    }
-    .lineLimit(1)
-    .fixedSize()
-    .padding(.leading, Space.xs)
-    .padding(.trailing, 12)
-    .underPaneMap()
-    .accessibilityElement(children: .combine)
-    .accessibilityAddTraits(.isHeader)
-  }
-}
-
 struct PaneTabs: View {
   private static let switchHover = Duration.milliseconds(600)
 
-  private static let roomPerTab = 120.0
-  private static let otherChrome = 520.0
+  private static let roomPerTab = 134.0
+  private static let otherChrome = 430.0
 
   @Environment(PaneStore.self) private var store
   @Environment(Keyboard.self) private var keyboard
   @State private var reorder = Reorder()
-  @State private var plusHovered = false
 
   var body: some View {
     let bar = store.bar
@@ -66,26 +42,9 @@ struct PaneTabs: View {
       }
       .reorderArea(reorder, order: bar.workspaces.map(\.id), axis: .horizontal) { store.arrange($0) }
 
-      Button {
-        _ = store.newTab()
-      } label: {
-        Image(systemName: "plus")
-          .font(.system(size: 12, weight: .medium))
-          .foregroundStyle(plusHovered && !full ? Palette.text : Palette.dim)
-          .padding(.vertical, 6)
-          .padding(.horizontal, 8)
-          .background(Palette.text.opacity(plusHovered && !full ? 0.06 : 0), in: Capsule())
-          .contentShape(Capsule())
-      }
-      .buttonStyle(.plain)
-      .onHover { plusHovered = $0 }
-      .animation(DeskMotion.hover, value: plusHovered)
-      .disabled(full)
-      .opacity(full ? 0.4 : 1)
-      .hint(tip, keys: full ? nil : key)
+      TabAddButton(height: 27, tip: tip, keys: full ? nil : key) { _ = store.newTab() }.disabled(full)
     }
-    .padding(3)
-    .controlGlass(in: Capsule())
+    .tabTrack()
     .fixedSize()
     .underPaneMap()
     .task(id: hovered) {
@@ -128,7 +87,7 @@ private struct PaneTab: View {
   var body: some View {
     let alone = store.workspaces.count == 1
     let editing = store.renamingTab == workspace.id
-    let active = editing && typing
+    let closable = !alone && !compact
     let number = store.bar.number(of: workspace.id)
     let name = store.tabName(workspace)
     let key = number < 9 ? "panes.tab-\(number)" : "panes.last-tab"
@@ -144,16 +103,20 @@ private struct PaneTab: View {
         Text(name).frame(maxWidth: 160, alignment: .leading)
 
         if workspace.panes.count > 1 { Text("+\(workspace.panes.count - 1)").foregroundStyle(Palette.dim) }
+
+        if closable { TabCloseButton(shown: shown || hovered) { store.closeTab(workspace.id) } }
       }
     }
     .font(.desk(.caption, weight: .medium))
     .foregroundStyle(shown || dropping ? Palette.text : hovered ? Palette.text : Palette.muted)
     .lineLimit(1)
-    .padding(.vertical, active && keyboard.preferences.vim ? 3 : 6)
-    .padding(.horizontal, 12)
-    .background(fill, in: Capsule())
+    .padding(.leading, 12)
+    .padding(.trailing, closable && !editing ? Space.xxs : 12)
+    .frame(height: 27)
+    .tabFill(shown: shown, hovered: hovered)
+    .background(Palette.accent.opacity(dropping ? 0.16 : 0), in: Capsule())
     .overlay { if dropping { Capsule().strokeBorder(Palette.accent.opacity(0.6)) } }
-    .vimFieldChrome(focused: active, in: Capsule(), badge: nil)
+    .vimFieldChrome(focused: editing && typing, in: Capsule(), badge: nil)
     .contentShape(Capsule())
     .onHover { hovered = $0 }
     .onTapGesture {
@@ -189,14 +152,7 @@ private struct PaneTab: View {
     .accessibilityLabel(tip)
     .accessibilityAction { store.show(workspace.id) }
     .accessibilityAction(named: "Rename") { store.renamingTab = workspace.id }
-  }
-
-  private var fill: Color {
-    if dropping { return Palette.accent.opacity(0.16) }
-
-    if shown { return Palette.text.opacity(0.14) }
-
-    return Palette.text.opacity(hovered ? 0.06 : 0)
+    .accessibilityAction(named: "Close tab") { store.closeTab(workspace.id) }
   }
 }
 

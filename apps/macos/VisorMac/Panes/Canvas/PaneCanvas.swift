@@ -367,7 +367,7 @@ final class PaneCanvasView: NSView {
     let at = host.convert(event.locationInWindow, from: nil)
     let model = store.models[host.pane]
     let barHeight = model.map(store.app.barHeight) ?? PaneHeader.height
-    let buttons = model.map(store.app.ownsBar) == true ? PaneBar<EmptyView>.closeWidth : PaneHeader.buttonsWidth
+    let buttons = model.map(store.app.ownsBar) == true ? PaneBarLook.closeWidth : PaneHeader.buttonsWidth
 
     if event.type == .otherMouseDown {
       guard event.buttonNumber == 2, at.y < barHeight else { return false }
