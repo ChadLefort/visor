@@ -11,7 +11,7 @@ struct ConversationFocusRow<Title: View>: View {
     HStack(spacing: Space.xs) {
       title().frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
 
-      ConversationLinks(external: external, subtitle: nil, todos: [], open: open, toggle: toggle).fixedSize()
+      ConversationLinks(external: external, subtitle: nil, work: nil, open: open, toggle: toggle).fixedSize()
     }
     .readingColumn()
     .padding(.vertical, Space.sm)
@@ -23,7 +23,7 @@ struct ConversationLinks: View {
   @Environment(Keyboard.self) private var keyboard
   let external: TicketLinks?
   let subtitle: String?
-  let todos: [ConversationTodo]
+  let work: ListedWork?
   var height: CGFloat = 28
   let open: Bool
   let toggle: () -> Void
@@ -58,7 +58,7 @@ struct ConversationLinks: View {
 
   private func controls(_ items: LinkedItems?, named: Bool) -> some View {
     HStack(spacing: Space.xs) {
-      ProgressButton(ticket: model.ticket, todos: todos, named: named, open: open, toggle: toggle)
+      ProgressButton(ticket: model.ticket, work: work, named: named, open: open, toggle: toggle)
 
       if let items, items.count > 0 {
         LinkedPill(items: items, sheet: $sheet)

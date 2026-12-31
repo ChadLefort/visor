@@ -17,7 +17,7 @@ struct ConversationBar: View {
   var body: some View {
     ConversationTitle(
       title: title, subtitle: subtitle, external: external, titled: !store.floats(pane), open: visit.showsChecklist,
-      toggle: toggleChecklist
+      toggle: toggleChecklist, pane: pane
     )
     .frame(maxWidth: .infinity, alignment: .leading)
     .vimControls(.runHeader)
@@ -74,6 +74,7 @@ struct ConversationTitle: View {
   var pillHeight: CGFloat = 28
   let open: Bool
   let toggle: () -> Void
+  var pane: PaneID?
   @Environment(ConversationModel.self) private var model
 
   var body: some View {
@@ -91,10 +92,11 @@ struct ConversationTitle: View {
             .accessibilityAddTraits(.isHeader)
         }
         .help(title)
+        .maximizes(pane)
       }
 
       ConversationLinks(
-        external: external, subtitle: subtitle, todos: model.todos, height: pillHeight, open: open, toggle: toggle)
+        external: external, subtitle: subtitle, work: model.listedWork, height: pillHeight, open: open, toggle: toggle)
     }
   }
 }
@@ -108,9 +110,29 @@ struct ToolbarTitle<Title: View>: View {
   }
 }
 
+struct ListedWork {
+  let name: String
+  let done: Int
+  let total: Int
+}
+
+extension ConversationModel {
+  var listedWork: ListedWork? {
+    if !todos.isEmpty { return ListedWork(name: "Checklist", done: todos.count(where: \.done), total: todos.count) }
+
+    if let runs = split?.runs, !runs.isEmpty {
+      return ListedWork(name: "Runs", done: runs.count { !$0.active }, total: runs.count)
+    }
+
+    guard let members = council?.runs.last?.members, !members.isEmpty else { return nil }
+
+    return ListedWork(name: "Council", done: members.count(where: \.state.settled), total: members.count)
+  }
+}
+
 struct ProgressButton: View {
   let ticket: Ticket?
-  let todos: [ConversationTodo]
+  let work: ListedWork?
   var named = true
   let open: Bool
   let toggle: () -> Void
@@ -136,13 +158,11 @@ struct ProgressButton: View {
       .accessibilityLabel(
         ["Stage \(ticket.stageName)", ticket.stageStateLabel, "\(done) of \(steps.count) done"].compactMap(\.self)
           .joined(separator: ", "))
-    } else if !todos.isEmpty {
-      let done = todos.filter(\.done).count
-
-      button(done: done, of: todos.count, tint: Palette.accent) {
-        Text("\(done)/\(todos.count)").foregroundStyle(Palette.text).monospacedDigit()
+    } else if let work {
+      button(done: work.done, of: work.total, tint: Palette.accent) {
+        Text("\(work.done)/\(work.total)").foregroundStyle(Palette.text).monospacedDigit()
       }
-      .accessibilityLabel("Checklist, \(done) of \(todos.count) done")
+      .accessibilityLabel("\(work.name), \(work.done) of \(work.total) done")
     }
   }
 

@@ -87,6 +87,23 @@ extension View {
   func paneHandle(_ model: PaneModel, enabled: Bool = true) -> some View {
     modifier(PaneHandle(model: model, enabled: enabled))
   }
+
+  func maximizes(_ pane: PaneID?) -> some View { modifier(DoubleClickMaximizes(pane: pane)) }
+}
+
+// oxlint-disable-next-line visor/comments -- SwiftUI holds back every click inside a view that waits for a double one, so no button may be in here
+private struct DoubleClickMaximizes: ViewModifier {
+  let pane: PaneID?
+  @Environment(PaneStore.self) private var store
+
+  @ViewBuilder
+  func body(content: Content) -> some View {
+    if let pane {
+      content.contentShape(Rectangle()).onTapGesture(count: 2) { store.toggleMaximized(pane) }
+    } else {
+      content
+    }
+  }
 }
 
 private struct PaneBarred<Bar: View>: ViewModifier {
@@ -116,18 +133,17 @@ private struct PaneHandle: ViewModifier {
   let model: PaneModel
   let enabled: Bool
   @Environment(AppModel.self) private var app
-  @Environment(PaneStore.self) private var store
   @GestureState private var dragging = false
 
   func body(content: Content) -> some View {
     content
+      .background { Color.clear.maximizes(enabled ? model.id : nil) }
       .contentShape(Rectangle())
-      .onTapGesture(count: 2) { if enabled, !editsText(at: .zero) { store.toggleMaximized(model.id) } }
       .simultaneousGesture(
         DragGesture(minimumDistance: 6)
           .updating($dragging) { _, state, _ in state = true }
           .onChanged { drag in
-            guard !editsText(at: drag.translation) else { return }
+            guard !editsText(from: drag.translation) else { return }
 
             let face = app.face(of: model)
 
@@ -144,7 +160,7 @@ private struct PaneHandle: ViewModifier {
       .contextMenu { if enabled { PaneMenu(pane: model.id) } }
   }
 
-  private func editsText(at moved: CGSize) -> Bool {
+  private func editsText(from moved: CGSize) -> Bool {
     guard let event = NSApp.currentEvent, let editor = event.window?.firstResponder as? NSTextView else { return false }
 
     let pointer = event.locationInWindow

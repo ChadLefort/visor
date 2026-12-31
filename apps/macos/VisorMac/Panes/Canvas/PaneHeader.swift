@@ -29,12 +29,13 @@ struct PaneHeader: View {
           .padding(.leading, -6)
       }
 
-      mark(face)
+      mark(face).allowsHitTesting(false)
 
       Text(face.title)
         .font(.desk(.body, weight: .semibold))
         .foregroundStyle(focused ? Palette.text : Palette.muted)
         .layoutPriority(layout.preferSubtitle ? 0.5 : 1)
+        .allowsHitTesting(false)
 
       if let crumb = face.crumb {
         Text("›").font(.desk(.body)).foregroundStyle(Palette.dim)
@@ -43,6 +44,7 @@ struct PaneHeader: View {
           .font(.desk(.body, weight: .medium))
           .foregroundStyle(Palette.muted)
           .layoutPriority(layout.preferSubtitle ? 0.5 : 0.9)
+          .allowsHitTesting(false)
       }
 
       if layout.showSubtitle, let subtitle = face.subtitle {
@@ -51,6 +53,7 @@ struct PaneHeader: View {
           .foregroundStyle(Palette.dim)
           .truncationMode(face.subtitleKeeps)
           .layoutPriority(layout.preferSubtitle ? 1 : 0)
+          .allowsHitTesting(false)
       }
 
       if let status = model.terminalStatus { RexStatusMark(status: status) }

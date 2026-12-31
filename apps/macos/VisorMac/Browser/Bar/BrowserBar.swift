@@ -33,7 +33,7 @@ struct BrowserBar: View {
   var body: some View {
     ZStack {
       if tab.address == nil {
-        let title = Text("New tab").font(.desk(.body, weight: .medium)).lineLimit(1)
+        let title = Text("New tab").font(.desk(.body, weight: .medium)).lineLimit(1).allowsHitTesting(false)
 
         HStack(spacing: Space.xs) {
           navigation
@@ -52,7 +52,7 @@ struct BrowserBar: View {
           menus(for: extensions)
         }
         .overlay {
-          if room.wide { title.allowsHitTesting(false) }
+          if room.wide { title }
         }
       } else if pane != nil || room.wide {
         HStack(spacing: Space.xs) {
