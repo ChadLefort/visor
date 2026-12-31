@@ -1,6 +1,20 @@
 import SwiftUI
 import VisorKit
 
+struct TranscriptPrewarmReach {
+  private var last = -1000
+
+  mutating func rows(around reading: Int, of count: Int) -> Range<Int>? {
+    guard abs(reading - last) >= 12 else { return nil }
+
+    last = reading
+
+    let rows = (max(0, reading - 32)..<reading + 24).clamped(to: 0..<count)
+
+    return rows.isEmpty ? nil : rows
+  }
+}
+
 @MainActor
 final class TranscriptPrewarmer {
   private var warmedTheme: VisorTheme?

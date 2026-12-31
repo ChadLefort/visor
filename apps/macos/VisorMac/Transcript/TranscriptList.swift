@@ -63,6 +63,11 @@ where Entry.ID == String {
     controller.show(shown.ids, changed: shown.changed, kinds: shown.kinds, outlineMarks: outlineMarkIDs)
   }
 
+  // oxlint-disable-next-line visor/comments -- without an answer AppKit adds up the constraints of everything inside to find the size
+  func sizeThatFits(_ proposal: ProposedViewSize, nsView: TranscriptSlot, context: Context) -> CGSize? {
+    proposal.replacingUnspecifiedDimensions(by: .zero)
+  }
+
   final class Parts {
     let pool: TranscriptCellPool<Cell>
     private let tracker: TranscriptEntries<Entry>

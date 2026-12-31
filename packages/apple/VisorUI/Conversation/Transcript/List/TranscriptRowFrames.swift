@@ -81,10 +81,12 @@ final class TranscriptRowFrames {
     kept.widths.append(next)
 
     if previous > 0 {
-      for (key, height) in kept.heights where key.width == previous {
-        let target = Key(id: key.id, width: next)
+      for known in [kept.heights, kept.estimates] {
+        for (key, height) in known where key.width == previous {
+          let target = Key(id: key.id, width: next)
 
-        if kept.heights[target] == nil && kept.estimates[target] == nil { kept.estimates[target] = height }
+          if kept.heights[target] == nil && kept.estimates[target] == nil { kept.estimates[target] = height }
+        }
       }
     }
 

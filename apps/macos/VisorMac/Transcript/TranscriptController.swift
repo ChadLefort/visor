@@ -45,7 +45,7 @@ final class TranscriptController: NSViewController, TranscriptScrolling {
   private var measuringAhead = false
   private var shortEarlierScheduled = false
   private var lastScrollY: CGFloat = 0
-  private var lastPrewarmIndex = -1000
+  private var prewarmReach = TranscriptPrewarmReach()
   private let near: CGFloat = 8
 
   init(
@@ -163,7 +163,7 @@ final class TranscriptController: NSViewController, TranscriptScrolling {
 
     rows.forget(changed)
 
-    for id in changed where pool.hasActive(id) { stale.insert(id) }
+    for id in changed where pool.hasActive(id) { remake(id) }
 
     ids = next
     rebuildIndexes()
@@ -273,9 +273,10 @@ final class TranscriptController: NSViewController, TranscriptScrolling {
     defer { arranging = false }
 
     let rewraps = rows.rowWidth(across: viewport.width) != rows.rowWidth(across: across)
-    let sliding = glide.holds(viewport.width, after: across) { [weak self] in self?.arrange() }
 
-    if viewport.width != across, !(sliding && rewraps) {
+    glide.take(viewport.width, after: across) { [weak self] in self?.arrange() }
+
+    if viewport.width != across, !(glide.phase == .slides && rewraps) {
       if rewraps {
         if held == nil, !following, placed { held = anchors() }
 
@@ -339,7 +340,9 @@ final class TranscriptController: NSViewController, TranscriptScrolling {
         owed = 0
       }
 
-      let outcome = fillRange(around(0.5), mustMeasure: visibleMargin(), budgetStart: budgetStart)
+      let shown = visibleMargin()
+      let outcome = fillRange(
+        glide.phase == .follows ? shown : around(0.5), mustMeasure: shown, budgetStart: budgetStart)
 
       hitBudget = outcome.deferred
       changed = outcome.changed
@@ -434,8 +437,10 @@ final class TranscriptController: NSViewController, TranscriptScrolling {
     return rows.indexes(from: viewport.minY - insets.top - reach, to: viewport.maxY - insets.top + reach)
   }
 
+  private var moving: Bool { scroll.userScrolling || jumping || glide.phase == .follows }
+
   private func measureAheadSoon() {
-    guard !measuringAhead, !scroll.userScrolling, !jumping, nextUnmeasured() != nil else { return }
+    guard !measuringAhead, !moving, nextUnmeasured() != nil else { return }
 
     measuringAhead = true
     DispatchQueue.main.async { [weak self] in
@@ -456,7 +461,7 @@ final class TranscriptController: NSViewController, TranscriptScrolling {
   }
 
   private func measureAhead() {
-    guard !resting, !scroll.userScrolling, !jumping, !arranging, view.window != nil, across > 0 else { return }
+    guard !resting, !moving, !arranging, view.window != nil, across > 0 else { return }
 
     let started = CACurrentMediaTime()
     let width = rows.rowWidth(across: across)
@@ -485,7 +490,7 @@ final class TranscriptController: NSViewController, TranscriptScrolling {
       pool.recycleOutside(keeping: { [indexByID] id in indexByID[id].map(kept.contains) == true }, focused: focused)
     }
 
-    pool.frameAll { [indexByID] id in indexByID[id].flatMap(frame) }
+    pool.frameAll(keepingSize: stale) { [indexByID] id in indexByID[id].flatMap(frame) }
     rowsPlaced()
   }
 
@@ -528,7 +533,7 @@ extension TranscriptController {
     scroll.owner = self
     view.isHidden = false
 
-    for id in ids where pool.hasActive(id) { stale.insert(id) }
+    for id in ids where pool.hasActive(id) { remake(id) }
 
     following = true
     jumping = false
@@ -592,6 +597,11 @@ extension TranscriptController {
 
     needsArrange = true
     document.needsLayout = true
+  }
+
+  private func remake(_ id: String) {
+    stale.insert(id)
+    pool.outdate(id)
   }
 
   private func bind(_ id: String, owner: CGFloat?) {
@@ -768,7 +778,10 @@ extension TranscriptController {
 
     if checkPrefetch {
       checkEarlierPrefetch(viewport: viewport)
-      triggerPrewarm(around: readingIndex)
+
+      if let near = readingIndex.flatMap({ prewarmReach.rows(around: $0, of: ids.count) }) {
+        prewarm(Array(ids[near]))
+      }
     }
   }
 
@@ -800,18 +813,5 @@ extension TranscriptController {
     let reach = CGFloat(EarlierMessagesRules.shared.prefetchReach(in: Double(viewport.height)))
 
     if currentY < reach && (scrollingUp || currentY < insets.top + 80) { loadEarlier() }
-  }
-
-  private func triggerPrewarm(around readingIndex: Int?) {
-    guard let readingIndex, abs(readingIndex - lastPrewarmIndex) >= 12 else { return }
-
-    lastPrewarmIndex = readingIndex
-
-    let start = max(0, readingIndex - 32)
-    let end = min(ids.count, readingIndex + 24)
-
-    guard start < end else { return }
-
-    prewarm(Array(ids[start..<end]))
   }
 }

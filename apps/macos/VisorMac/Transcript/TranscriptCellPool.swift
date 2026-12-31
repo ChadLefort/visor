@@ -8,8 +8,9 @@ protocol TranscriptCellManaging: AnyObject {
     id: String, kind: String, ownerWidth: CGFloat?, onResize: @escaping (String, CGFloat) -> Void,
     in parent: NSViewController, document: NSView
   )
+  func outdate(_ id: String)
   func measure(id: String, width: CGFloat) -> CGFloat?
-  func frameAll(_ place: (String) -> CGRect?)
+  func frameAll(keepingSize: Set<String>, _ place: (String) -> CGRect?)
   func recycle(_ id: String)
   func recycleOutside(keeping: (String) -> Bool, focused: NSView?)
   func forgetContent()
@@ -21,7 +22,7 @@ protocol TranscriptCellManaging: AnyObject {
 
 struct TranscriptCellRoot<Cell: View>: View {
   let id: String
-  let ownerWidth: CGFloat?
+  var ownerWidth: CGFloat?
   let content: Cell?
   let seen: WindowVisibility
   let onResize: (String, CGFloat) -> Void
@@ -47,6 +48,7 @@ final class TranscriptCellPool<Cell: View>: TranscriptCellManaging {
     let kind: String
     let host: NSHostingController<TranscriptCellRoot<Cell>>
     var isParked = false
+    var isOutdated = false
 
     init(kind: String, rootView: TranscriptCellRoot<Cell>) {
       self.kind = kind
@@ -81,6 +83,14 @@ final class TranscriptCellPool<Cell: View>: TranscriptCellManaging {
     id: String, kind: String, ownerWidth: CGFloat?, onResize: @escaping (String, CGFloat) -> Void,
     in parent: NSViewController, document: NSView
   ) {
+    let existing = active[id]
+
+    if let existing, !existing.isOutdated {
+      if existing.host.rootView.ownerWidth != ownerWidth { existing.host.rootView.ownerWidth = ownerWidth }
+
+      return
+    }
+
     let root = TranscriptCellRoot(
       id: id, ownerWidth: ownerWidth, content: render(id), seen: seen,
       onResize: { [weak self] rowID, height in
@@ -89,7 +99,8 @@ final class TranscriptCellPool<Cell: View>: TranscriptCellManaging {
         onResize(rowID, height)
       })
 
-    if let existing = active[id] {
+    if let existing {
+      existing.isOutdated = false
       existing.host.rootView = root
 
       return
@@ -99,6 +110,7 @@ final class TranscriptCellPool<Cell: View>: TranscriptCellManaging {
       parked[kind] = bucket
       parkedCount -= 1
       reused.isParked = false
+      reused.isOutdated = false
       reused.host.rootView = root
       reused.host.view.isHidden = false
       active[id] = reused
@@ -113,15 +125,19 @@ final class TranscriptCellPool<Cell: View>: TranscriptCellManaging {
     active[id] = created
   }
 
+  func outdate(_ id: String) { active[id]?.isOutdated = true }
+
   func measure(id: String, width: CGFloat) -> CGFloat? {
     guard let cell = active[id] else { return nil }
 
     return cell.host.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude)).height
   }
 
-  func frameAll(_ place: (String) -> CGRect?) {
+  func frameAll(keepingSize: Set<String>, _ place: (String) -> CGRect?) {
     for (id, cell) in active {
-      guard let rect = place(id) else { continue }
+      guard var rect = place(id) else { continue }
+
+      if keepingSize.contains(id) { rect.size = cell.host.view.frame.size }
 
       if cell.host.view.frame != rect { cell.host.view.frame = rect }
     }

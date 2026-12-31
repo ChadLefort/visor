@@ -22,6 +22,8 @@ struct ConversationRows: View {
   let restore: (WithdrawnMessage) -> Void
 
   var body: some View {
+    let entries = entries
+
     GeometryReader { safe in
       GeometryReader { full in
         let shown = safe.frame(in: .global)

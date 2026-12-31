@@ -258,7 +258,6 @@ struct PaneLiveDividerDrag {
   var movedAt = 0.0
   var pendingShare: Double?
   var pendingMark: PaneDividerMark?
-  var laidOut: (pane: PaneID, from: Double, to: Double)?
 }
 
 struct PaneFrameRun {
@@ -314,8 +313,11 @@ extension PaneCanvasView {
     liveDrag = PaneLiveDividerDrag(
       workspace: workspace, divider: divider, decorations: decorations, pages: pages, frames: currentFrames)
 
+    // oxlint-disable-next-line visor/comments -- AppKit works out where a movable window can be dragged after every layout, so the window isn't movable during the drag
+    window?.isMovable = false
+
     if dragLink == nil {
-      let nextLink = displayLink(target: self, selector: #selector(dragTick(_:)))
+      let nextLink = displayLink(target: self, selector: #selector(dragTick))
 
       nextLink.add(to: .main, forMode: .common)
       dragLink = nextLink
@@ -336,6 +338,7 @@ extension PaneCanvasView {
     guard let live = liveDrag else { return }
 
     liveDrag = nil
+    window?.isMovable = true
 
     let finalShare = live.pendingShare ?? live.share
     var solved: PaneFrames?
@@ -375,17 +378,10 @@ extension PaneCanvasView {
     PaneDividerOverlay.shared.didEndResize()
   }
 
-  @objc private func dragTick(_ link: CADisplayLink) {
+  @objc private func dragTick() {
     guard var live = liveDrag else { return }
 
     let now = CACurrentMediaTime()
-
-    // oxlint-disable-next-line visor/comments -- SwiftUI does most of a hosting view's layout when the transaction commits, so its cost counts until the next frame, which comes late
-    if let laid = live.laidOut {
-      pace.laidOut(laid.pane, from: laid.from, to: max(laid.to, now - (link.targetTimestamp - link.timestamp)))
-      live.laidOut = nil
-      liveDrag = live
-    }
 
     if let share = live.pendingShare, share != live.share {
       var next = live.workspace
@@ -397,6 +393,8 @@ extension PaneCanvasView {
       liveDrag = live
     }
 
+    // oxlint-disable-next-line visor/comments -- committing a transaction of its own here makes AppKit walk the window's regions twice a frame, once for it and once for the run loop's
+    CATransaction.setDisableActions(true)
     follow(live, at: now)
 
     if let mark = live.pendingMark {
@@ -407,27 +405,14 @@ extension PaneCanvasView {
 
   private func follow(_ live: PaneLiveDividerDrag, at now: Double) {
     let resting = now - live.movedAt >= Self.dividerRest
-    let behind = live.frames.filter { hosts[$0.key]?.isLaidOut(at: $0.value) == false }.keys
-    let turn = behind.filter { resting || (hosts[$0]?.laysOutLive == true && pace.mayLayOut(at: now)) }
-      .min { pace.lastLayout(of: $0) < pace.lastLayout(of: $1) }
-
-    CATransaction.begin()
-    CATransaction.setDisableActions(true)
 
     for (pane, frame) in live.frames {
       guard let host = hosts[pane], !host.isLaidOut(at: frame) else { continue }
 
-      if pane == turn {
-        host.syncMotionBase(to: frame)
-        liveDrag?.laidOut = (pane, now, CACurrentMediaTime())
-      } else {
-        host.setMotionFrame(frame)
-      }
+      if resting || host.laysOutLive { host.syncMotionBase(to: frame) } else { host.setMotionFrame(frame) }
 
       live.decorations[pane]?.update(target: frame, baseSize: host.motionBaseSize)
     }
-
-    CATransaction.commit()
   }
 
   private static func paneSurface() -> (color: CGColor, translucent: Bool) {

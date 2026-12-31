@@ -29,6 +29,11 @@ struct LayerSlide<Content: View>: NSViewRepresentable {
       width: width, offsetX: offsetX, opacity: opacity, animated: animated,
       interactive: interactive, onSettled: onSettled)
   }
+
+  // oxlint-disable-next-line visor/comments -- without an answer AppKit adds up the constraints of everything inside to find the size
+  func sizeThatFits(_ proposal: ProposedViewSize, nsView: LayerSlideContainer<Content>, context: Context) -> CGSize? {
+    proposal.replacingUnspecifiedDimensions(by: .zero)
+  }
 }
 
 extension CALayer {
