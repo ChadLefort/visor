@@ -96,6 +96,7 @@ struct CodeSidebar: View {
           .paneLiftable(
             row.path, name: row.name, pages: row.kind == .directory ? nil : { session.pages(at: row.path) }
           )
+          // oxlint-disable-next-line visor/comments -- a tap gesture inside .draggable takes a trackpad press, so the drag never begins; a mouse still drags
           .contentShape(.rect)
           .onTapGesture {
             ListRowClick.handleTap {

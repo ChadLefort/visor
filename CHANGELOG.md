@@ -44,6 +44,7 @@ Visor has a new look. Pages have one row of controls where they had two or three
 
 - An iPhone chat follows the newest message until you scroll up, and follows again once you scroll back down.
 - Code no longer shows through the title bar over a pull request's files on the iPhone.
+- Files drag from the Code page's tree into a pane with a trackpad again.
 - The wall frame's photos button is no longer cut off.
 - A pane that gets smaller no longer leaves a hole while it moves.
 - A chat you open again from its pull request shows one header, not two.
