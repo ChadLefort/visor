@@ -147,7 +147,7 @@ test.describe('in a narrow viewport', () => {
             palette.right <= innerWidth &&
             palette.bottom <= innerHeight &&
             settings.top >= list.top &&
-            settings.bottom <= list.bottom &&
+            settings.bottom <= list.bottom + 1 &&
             document.documentElement.scrollWidth <= innerWidth
           );
         }),

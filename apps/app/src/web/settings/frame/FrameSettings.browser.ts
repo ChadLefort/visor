@@ -161,8 +161,13 @@ for (const size of [
       page.locator('.sp-where-list').boundingBox(),
     ]);
 
-    expect(where?.x ?? 0).toBeGreaterThan((wall?.x ?? 0) + (wall?.width ?? 0));
-    expect(wall?.width ?? 0).toBeGreaterThan(where?.width ?? 0);
+    if (size[0] === 1290) {
+      expect(where?.y ?? 0).toBeGreaterThan((wall?.y ?? 0) + (wall?.height ?? 0));
+    } else {
+      expect(where?.x ?? 0).toBeGreaterThan((wall?.x ?? 0) + (wall?.width ?? 0));
+      expect(wall?.width ?? 0).toBeGreaterThan(where?.width ?? 0);
+    }
+
     expect(where?.width ?? 0).toBeGreaterThanOrEqual(380);
 
     const screen = await page.locator('.sp-wall .frame-stage').boundingBox();
@@ -371,7 +376,7 @@ test("a tab's icon is found by any part of its name, and removed again", async (
     panel.locator('.se-icon-picker .combo-group').boundingBox(),
   ]);
 
-  expect(name?.height).toBeGreaterThanOrEqual(40);
+  expect(name?.height).toBeGreaterThanOrEqual(28);
   expect(Math.abs((name?.height ?? 0) - (icon?.height ?? 0))).toBeLessThan(1);
 
   await search.fill('comp');

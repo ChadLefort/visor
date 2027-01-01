@@ -48,7 +48,9 @@ const openHome = async (page: Page, openFixture: OpenFixture) => {
 
     return Response.json({ error: 'No live APIs in this fixture' }, { status: 503 });
   });
-  await openFixture(new URL('../../chats/NewChat.fixture.tsx', import.meta.url));
+  await openFixture(new URL('../../chats/NewChat.fixture.tsx', import.meta.url), {
+    search: '?cards',
+  });
   await expect(page.locator('.cm-content')).toBeAttached();
   expect(await page.evaluate((query) => matchMedia(query).matches, COARSE_POINTER)).toBe(true);
 };

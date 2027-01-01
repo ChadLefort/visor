@@ -837,6 +837,10 @@ details[open] > .disclosure-summary::before {
   flex: 1;
 }
 
+.combo-group > .icon-button {
+  margin-block: -1px;
+}
+
 .date-group .date-input {
   flex: 1;
   min-height: 0;

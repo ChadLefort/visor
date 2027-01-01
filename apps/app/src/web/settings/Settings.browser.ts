@@ -396,7 +396,7 @@ for (const width of [1214, 1920, 2560]) {
       };
     });
 
-    expect(layout.width).toBe(width < 1400 ? width - 320 - 2 * 40 : 1200);
+    expect(layout.width).toBe(width < 1400 ? width - 400 - 2 * 40 : 1200);
     expect(Math.abs(layout.left - layout.right)).toBeLessThanOrEqual(1);
   });
 }

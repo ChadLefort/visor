@@ -159,7 +159,7 @@ export const command = async (page: Page, typed: string) => {
   await page.keyboard.press('Enter');
 };
 
-export const whichKey = (page: Page) => page.locator('.which-key kbd');
+export const whichKey = (page: Page) => page.locator('.which-key li kbd');
 
 export const menuItems = (page: Page) => page.locator('[role="menuitem"] [slot="label"]');
 

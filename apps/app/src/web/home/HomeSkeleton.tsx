@@ -12,6 +12,7 @@ import type { MOST_LINES } from './home-shape';
 import { useHomeShape } from './home-shape';
 import { HomeCard } from './HomeCard';
 import { HomeGrid } from './HomeGrid';
+import { HomeInvite } from './HomeInvite';
 
 export const WeatherBone: FC = () => (
   <p className="home-weather" aria-hidden="true" data-skeleton="">
@@ -106,12 +107,13 @@ export const SummaryBones: FC = () => {
 };
 
 export const HomeSkeleton: FC<HomeSkeletonProps> = (cards) => {
-  const { weather } = useHomeShape();
+  const { weather, invite } = useHomeShape();
 
   return (
     <>
       {weather && <WeatherBone />}
       <SummaryBones />
+      {invite && <HomeInvite />}
       <HomeGrid {...cards} {...skeleton('Loading Home')}>
         {(card, size) => (
           <HomeCardSizeContext key={card.id} value={size}>

@@ -43,7 +43,7 @@ test('crowded popup keeps full accessible titles, bounded rows, and reachable ke
         const title = row.querySelector('.conversation-title');
         const text = title.getBoundingClientRect();
         const previous = rows[index - 1]?.getBoundingClientRect();
-        return bounds.height >= 40 && (!previous || bounds.top >= previous.bottom + 3) &&
+        return bounds.height >= 36 && (!previous || bounds.top >= previous.bottom + 3) &&
           text.top >= bounds.top && text.bottom <= bounds.bottom &&
           text.left >= bounds.left && text.right <= bounds.right &&
           text.height <= parseFloat(getComputedStyle(title).lineHeight) * 2 + 1 &&

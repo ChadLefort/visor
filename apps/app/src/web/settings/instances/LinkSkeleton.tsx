@@ -91,7 +91,7 @@ export const SharedBones: FC<{ phones: boolean }> = ({ phones }) => (
     </div>
     <p className="settings-share-status">
       <TextBones text="Others reach this Mac at https://visor-name.local:3141" />
-      <Bone width={36} height={36} className="bone-box" />
+      <Bone width="var(--control-height)" height="var(--control-height)" className="bone-box" />
     </p>
     {phones && (
       <div className="settings-share-row settings-share-divided">

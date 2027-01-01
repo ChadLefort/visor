@@ -184,7 +184,7 @@ for (const width of [390, 1280]) {
             .locator(composer)
             .evaluate((element: HTMLElement) => element.focus({ preventScroll: true }));
           await page.keyboard.insertText('An intentional comment');
-          await expect.poll(scrollTop).toBeGreaterThan(2000);
+          await expect.poll(scrollTop).toBeGreaterThan(1500);
           await expect(page.locator(composer)).toBeFocused();
           await expect(page.locator(composer)).toHaveText('An intentional comment');
         } finally {

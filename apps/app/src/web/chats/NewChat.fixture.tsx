@@ -46,6 +46,7 @@ client.setQueryData(DASHBOARD_KEY, {
   tickets: params.has('next') ? [generalTicket, { ...generalTicket, key: 'second-ticket' }] : [],
   projects: [{ name: 'Example project', path: '/tmp/example-project' }],
   todos: [{ ...todo, title: 'Plan the release' }],
+  ...(params.has('cards') && { home: { cards: [{ id: 'todos', kind: 'todos' }] } }),
 });
 
 const usage: ProviderUsageSnapshot = providerUsageSnapshot({

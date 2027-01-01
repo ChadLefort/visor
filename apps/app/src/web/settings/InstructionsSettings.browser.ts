@@ -532,7 +532,7 @@ for (const [width, height] of [
 
 for (const [width, height] of [
   [2536, 1385],
-  [1288, 704],
+  [1288, 740],
 ]) {
   test(`at ${width} × ${height} a height dragged before still fills, with Vim on, long or short`, async ({
     page,
@@ -547,10 +547,7 @@ for (const [width, height] of [
     await page.evaluate('setVimMode(true)');
     await page.evaluate(() => document.fonts.ready);
 
-    const filled =
-      width === 1288
-        ? { editor: 12, foot: 0, height: 280, pageScrolls: true }
-        : { card: 0, editor: 12, foot: 0, pageScrolls: false };
+    const filled = { card: 0, editor: 12, foot: 0, pageScrolls: false };
 
     expect(await fill(page)).toMatchObject(filled);
     await expect(page.getByRole('separator', { name: 'Resize editor' })).toBeHidden();

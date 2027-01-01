@@ -93,6 +93,8 @@ test('a diff shows sent and agent comments on its lines, with what’s resolved'
 const openBox = (page: Page, line: number) =>
   expect(async () => {
     await page.mouse.move(0, 0);
+    // oxlint-disable-next-line visor/comments -- CodeView ignores the pointer while it scrolls, and Playwright scrolls again after a click that was ignored
+    await expect(page.locator('.diff-preview [style*="pointer-events: none"]')).toHaveCount(0);
     await page.locator(`[data-line="${line}"]`).first().hover();
     await page
       .locator('[data-gutter-utility-slot] button, [data-utility-button]')
