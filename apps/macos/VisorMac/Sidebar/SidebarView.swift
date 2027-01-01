@@ -225,7 +225,7 @@ private struct ConversationGroups: View {
       }
     ) {
       ForEach(groups) { group in
-        groupSection(group, in: groups, active: active, ring: ring, rows: rows, arranging: arranging)
+        groupSection(group, active: active, ring: ring, rows: rows, arranging: arranging)
       }
 
       if found == nil, let scoped, let text = scoped.problem ?? scoped.empty {
@@ -237,7 +237,7 @@ private struct ConversationGroups: View {
       }
 
       if let archived {
-        groupSection(archived, in: groups, active: active, ring: ring, rows: rows, arranging: nil, open: $archivedOpen)
+        groupSection(archived, active: active, ring: ring, rows: rows, arranging: nil, open: $archivedOpen)
       }
     }
     .listSelectionHidden()
@@ -295,7 +295,7 @@ private struct ConversationGroups: View {
 
   @ViewBuilder
   private func groupSection(
-    _ group: SidebarGroup, in groups: [SidebarGroup], active: String?, ring: Bool, rows: [SidebarRow],
+    _ group: SidebarGroup, active: String?, ring: Bool, rows: [SidebarRow],
     arranging: Arranging?, open folding: Binding<Bool>? = nil
   ) -> some View {
     let open = folding ?? $folded[open: group.id]
@@ -334,7 +334,7 @@ private struct ConversationGroups: View {
         let chosen = row.shows(selected)
         HStack(spacing: Space.xs) {
           SidebarRowItem(
-            row: row, selected: chosen, places: group.arranges && row.arranges ? arranging?.rows : nil,
+            row: row, places: group.arranges && row.arranges ? arranging?.rows : nil,
             project: project)
 
           if let pill = row.runs, let key = row.ticket?.key {

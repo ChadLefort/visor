@@ -8,7 +8,6 @@ import type { FC, FocusEvent, Ref } from 'react';
 import { Button, SearchField } from 'react-aria-components';
 import { createPortal } from 'react-dom';
 
-import { FILTER_COMMAND } from './filters/filter-command';
 import { FilterMenu } from './filters/FilterMenu';
 import type { FilterOption } from './filters/filters';
 import { SidebarSearchSlot } from './sidebar-search-slot';
@@ -219,7 +218,11 @@ export const SidebarSearch: FC<SidebarSearchProps> = ({
     />
   );
 
-  useCommands(shortcut ? [{ ...FILTER_COMMAND, label: shortcut, run: reveal }] : []);
+  useCommands(
+    shortcut
+      ? [{ id: 'filter', icon: Search, keys: 'app.filter', label: shortcut, run: reveal }]
+      : [],
+  );
 
   const row = (
     <section
@@ -232,7 +235,7 @@ export const SidebarSearch: FC<SidebarSearchProps> = ({
       <div className="conversation-search-input" id={contentId}>
         <FieldPlace search={search}>{field}</FieldPlace>
       </div>
-      <div className={capsule ? 'search-tools tool-capsule' : 'search-tools'}>
+      <div className={capsule ? 'tool-capsule' : 'search-tools'}>
         <Button
           ref={trigger}
           className="icon-button conversation-search-trigger"

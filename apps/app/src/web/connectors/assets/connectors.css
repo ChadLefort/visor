@@ -145,10 +145,6 @@
   margin: 0;
 }
 
-.connector-problem > svg {
-  margin: 0;
-}
-
 .connector-problem > div {
   color: var(--text);
 }

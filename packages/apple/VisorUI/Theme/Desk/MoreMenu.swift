@@ -168,8 +168,7 @@
       case .checked:
         Image(systemName: "checkmark").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.accent)
       case .unfolds(let open):
-        Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.dim)
-          .rotationEffect(.degrees(open ? 90 : 0))
+        FoldChevron(open: open).foregroundStyle(Palette.dim)
       }
     }
   }

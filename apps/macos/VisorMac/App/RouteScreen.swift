@@ -99,7 +99,7 @@ struct RouteScreen: View {
         PullGhost(repository: repository, number: number, tab: .files)
       }
     case .run(let repository, let id):
-      GhostFirst(title: "Run \(id)") {
+      GhostFirst(title: repository) {
         RunView(repository: repository, id: id)
       } ghost: {
         RunGhost(repository: repository, id: id)

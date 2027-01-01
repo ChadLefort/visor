@@ -1526,7 +1526,7 @@ const hintContract = () => ({
   paddingY: cssPixels(TOOLTIP_CSS, /padding: (\d+)px \d+px;/),
   paddingX: cssPixels(TOOLTIP_CSS, /padding: \d+px (\d+)px;/),
   fontSize: cssPixels(TOKENS_CSS, /--text-xs: ([0-9.]+)rem;/) * 16,
-  radius: cssPixels('packages/ui/src/assets/styles/tokens.css', /--radius-sm:\s*(\d+)px;/),
+  radius: cssPixels(TOKENS_CSS, /--radius-sm:\s*(\d+)px;/),
 });
 
 const vimContract = () => ({

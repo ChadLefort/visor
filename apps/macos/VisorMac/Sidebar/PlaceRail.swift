@@ -241,7 +241,6 @@ struct RailMascot: View {
         .contentShape(.rect)
     }
     .buttonStyle(.plain)
-    .accessibilityLabel("Talk to Visor")
     .accessibilityAddTraits(open ? .isSelected : [])
     .hint("Talk to Visor", keys: TalkHotKey.label, placement: .beside)
   }

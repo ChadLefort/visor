@@ -9,11 +9,15 @@ struct JiraFilterMenu: View {
   let types: [FilterOption]
 
   var body: some View {
-    FilterButton(active: filter.narrows || showsBacklog, groups: groups) {
-      filter.clear()
-      showsBacklog = false
+    let active = filter.narrows || showsBacklog
+
+    if active || !groups.isEmpty {
+      FilterButton(active: active, groups: groups) {
+        filter.clear()
+        showsBacklog = false
+      }
+      .accessibilityIdentifier("jira-filters")
     }
-    .accessibilityIdentifier("jira-filters")
   }
 
   private var groups: [FilterGroup] {

@@ -89,7 +89,7 @@ When creating a new event, **Calendar** can target Visor or any writable Google 
 
 ## Reminders in Needs you
 
-Upcoming events and due todos appear at the top of Needs you and notify once each:
+Due todos appear at the top of Needs you, and upcoming events just above it, or in it on the iPhone. Each notifies once:
 
 - **Timed events** from Visor, Home Assistant, or Google appear from their reminder lead time until 5 minutes after start.
 - **All-day events** appear at the start of their first day without notifying unless given an explicit reminder.

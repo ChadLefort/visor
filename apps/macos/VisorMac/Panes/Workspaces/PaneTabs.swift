@@ -115,7 +115,7 @@ private struct PaneTab: View {
 
         if workspace.panes.count > 1 { Text("+\(workspace.panes.count - 1)").foregroundStyle(Palette.dim) }
 
-        if closable { TabCloseButton(shown: shown || hovered) { store.closeTab(workspace.id) } }
+        if closable { TabCloseButton(name: name, shown: shown || hovered) { store.closeTab(workspace.id) } }
       }
     }
     .font(.desk(.note, weight: .medium))

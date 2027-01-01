@@ -85,15 +85,6 @@ test.describe('on a touch screen', () => {
   });
 });
 
-test('Working rows carry their project’s icon', async ({ page }) => {
-  const working = page.locator('.desktop-ticket-sidebar').getByRole('grid', { name: 'Working' });
-  const row = working.getByRole('row').filter({ hasText: 'Fix the conflicts' });
-  const scripts = working.getByRole('row').filter({ hasText: 'Rotate the backup keys' });
-
-  await expect(row.getByRole('img', { name: 'bookshop' })).toBeVisible();
-  await expect(scripts.getByRole('img', { name: 'scripts' })).toBeVisible();
-});
-
 test('a folded project spins its badge, and its running chats stay in Working alone', async ({
   page,
 }) => {

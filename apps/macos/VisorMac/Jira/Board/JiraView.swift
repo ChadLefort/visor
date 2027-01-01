@@ -65,7 +65,7 @@ struct JiraView: View {
       DeskSegments(label: "Show", selection: $shown, choices: Shown.allCases.map { ($0, $0.rawValue) }, tabs: true)
     }
 
-    if shown == .board {
+    if shown == .board, !people.isEmpty {
       PageTool {
         PeopleFilter(
           people: people, fits: width >= Self.peopleRoom(people.count) + (pane == nil ? Self.windowButtons : 0),

@@ -75,11 +75,7 @@ export const captureDialog = (page: Page, name: string, mask: Locator[] = []) =>
 export const homeSettled = async (page: Page) => {
   const main = page.getByRole('main');
 
-  await expect(
-    main.getByRole('region', { name: 'Needs you' }).getByRole('listitem').first(),
-  ).toBeVisible();
-  await expect(main.getByRole('region', { name: 'Today' })).toBeAttached();
-  await expect(main.locator('.home-card[aria-busy="true"]')).toHaveCount(0);
+  await expect(main.getByRole('link', { name: 'Add cards' })).toBeVisible();
 };
 
 export const chatPath = async (request: APIRequestContext, summary: string) => {
@@ -117,7 +113,7 @@ export const linkPicker = (page: Page) => page.getByRole('dialog', { name: LINK 
 export const openLinkPicker = async (page: Page) => {
   await expect(page.locator('.composer-wrap').getByRole('button', { name: LINK })).toHaveCount(0);
   await page.getByRole('button', { name: 'Everything linked' }).click();
-  await page.getByRole('button', { name: 'Link something…' }).click();
+  await page.getByRole('row', { name: 'Link something…' }).click();
   await expect(linkPicker(page).getByRole('group', { name: 'Pull requests' })).toBeVisible();
 };
 

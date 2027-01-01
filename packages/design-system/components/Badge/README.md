@@ -11,7 +11,7 @@ A small mono pill for a key, count or status word, beside the thing it describes
 - `badge badge-warning`: `warning` on `warning-soft`, for approval and waiting.
 - `badge badge-danger`: `danger` on `danger-soft`, for blocked and failing.
 
-**Shape.** `radius-pill`, 2px by `space-2` padding, JetBrains Mono `text-xs` at 500 with 1.6 line height, `space-1` gap before an optional 12px icon.
+**Shape.** `radius-pill`, 2px by `space-2` padding, JetBrains Mono `text-tag` at 500 with 1.6 line height, `space-1` gap before an optional 12px icon.
 
 **The consumer provides** the text (and optionally an icon). Counts beside a section heading use `subtle-count`, the same look without the icon gap.
 

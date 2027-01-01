@@ -107,7 +107,7 @@ private struct NeedPeek: View {
       PeekHeading(row: row, facts: [need.ref, need.instance.map { "on \($0.name)" }].compactMap(\.self))
       PeekText(text: need.detail)
 
-      if let action = need.primary {
+      if let action = need.shownPrimary {
         Button(action.label) {
           app.act(action, on: need)
           SidebarPeek.shared.close()

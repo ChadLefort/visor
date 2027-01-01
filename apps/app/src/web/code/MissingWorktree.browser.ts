@@ -192,3 +192,19 @@ test('keeps the error notice when a missing directory has no main checkout', asy
   await expect(page.locator('.toast')).toHaveCount(0);
   expect((await routeLocation(page)).search).toEqual({ folder: ORPHAN, file: 'src/gone.ts' });
 });
+
+test('a split pane still offers the other directories when it cannot read its own', async ({
+  page,
+  openFixture,
+}) => {
+  await fakeBackend(page, missingWorktreeBackend([], ['README.md']));
+  await openFixture(new URL('./MissingWorktree.fixture.tsx', import.meta.url), {
+    search: '?mode=paned',
+  });
+
+  await expect(page.getByText(`${ORPHAN} no longer exists.`)).toBeVisible();
+  await page.getByRole('button', { name: /^Directory: removed-project/ }).click();
+  await page.getByRole('menuitemradio', { name: 'Bookshop' }).click();
+  await expect.poll(async () => (await routeLocation(page)).search.folder).toBe(MAIN);
+  await expect(page.getByText(`${ORPHAN} no longer exists.`)).toHaveCount(0);
+});

@@ -534,10 +534,11 @@ type CodeBrowserBodyProps = {
 
 const CodeBrowserBody: FC<CodeBrowserBodyProps> = ({ code, panes }) => {
   const { directory, directories, showTree } = code;
+  const unread = !code.tree.data && !code.tree.isPending && !code.redirecting;
 
   const toolbar = (controls: ReactNode) =>
     !code.embedded &&
-    !code.paned && (
+    (!code.paned || unread) && (
       <CodeToolbar showTree={showTree} onToggleTree={() => toggleFileTree(showTree)}>
         {controls}
       </CodeToolbar>

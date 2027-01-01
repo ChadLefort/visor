@@ -20,7 +20,7 @@ struct ConversationAction: Identifiable {
 
   let id: String
   let label: String
-  var symbol: String?
+  let symbol: String
   var destructive = false
   let perform: Perform
   var request: ClientRequest?

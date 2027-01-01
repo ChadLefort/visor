@@ -19,6 +19,7 @@ import { createRoot } from 'react-dom/client';
 import { Route as WorkspaceCodeRoute } from '~/routes/_workspace.code';
 import { editorHost } from '~/web/code/editor-host';
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { PaneContext } from '~/web/panes/window/pane-window';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { DashboardSearchSchema } from '~/web/router/search';
 
@@ -40,7 +41,7 @@ if (mode === 'dirty') {
 }
 
 const initialEntries =
-  mode === 'no-fallback'
+  mode === 'no-fallback' || mode === 'paned'
     ? ['/work', `/code?folder=${encodeURIComponent(ORPHAN)}&file=src%2Fgone.ts`]
     : mode === 'dirty'
       ? ['/work', `/code?folder=${encodeURIComponent(WORKTREE)}&file=src%2Fnotes.ts`]
@@ -55,7 +56,11 @@ const workspaceRoute = createRoute({
   validateSearch: DashboardSearchSchema,
   component: () => (
     <NavigationSheet value={false}>
-      <Outlet />
+      <PaneContext
+        value={mode === 'paned' ? { id: 'a0000000', current: true, tiled: true } : undefined}
+      >
+        <Outlet />
+      </PaneContext>
     </NavigationSheet>
   ),
 });

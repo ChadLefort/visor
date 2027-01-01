@@ -14,6 +14,7 @@ type PageFilterProps = {
   label: string;
   groups: readonly PageFilterGroup[];
   onChange: (value: Record<string, string[]>) => void;
+  onClear?: () => void;
 };
 
 const withChosen = (options: readonly MenuOption[], value: readonly string[]) => [
@@ -23,7 +24,7 @@ const withChosen = (options: readonly MenuOption[], value: readonly string[]) =>
     .map((id) => ({ id, label: id })),
 ];
 
-export const PageFilter: FC<PageFilterProps> = ({ label, groups, onChange }) => {
+export const PageFilter: FC<PageFilterProps> = ({ label, groups, onChange, onClear }) => {
   const inGroup = (key: string) => (id: string) => `${key}:${id}`;
 
   return (
@@ -50,6 +51,7 @@ export const PageFilter: FC<PageFilterProps> = ({ label, groups, onChange }) => 
           ),
         )
       }
+      onClear={onClear}
     />
   );
 };

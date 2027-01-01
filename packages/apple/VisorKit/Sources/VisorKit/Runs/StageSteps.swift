@@ -2,7 +2,7 @@ public struct StageStep: Sendable, Hashable, Identifiable {
   public enum State: Sendable, Hashable {
     case current(TicketStatus)
     case completed
-    case skipped(reason: String?)
+    case skipped
     case pending
   }
 
@@ -36,9 +36,7 @@ extension Ticket {
 
       if outcomes.contains(where: \.completed) { return StageStep(stage: stage, state: .completed) }
 
-      if let skipped = outcomes.last(where: \.skipped) {
-        return StageStep(stage: stage, state: .skipped(reason: skipped.summary.isEmpty ? nil : skipped.summary))
-      }
+      if outcomes.contains(where: \.skipped) { return StageStep(stage: stage, state: .skipped) }
 
       return StageStep(stage: stage, state: .pending)
     }

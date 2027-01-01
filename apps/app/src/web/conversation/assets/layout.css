@@ -78,9 +78,6 @@
 
   .app-shell:not(.zen-mode) .conversation-bottom {
     flex-shrink: 0;
-  }
-
-  .app-shell:not(.zen-mode) .conversation-bottom {
     padding: 0 18px 12px;
   }
 }

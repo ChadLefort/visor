@@ -3,7 +3,6 @@ import VisorKit
 
 struct CronsView: View {
   enum Showing: String, CaseIterable {
-    case all = "All crons"
     case attention = "Needs attention"
     case on = "On"
     case off = "Off"
@@ -13,7 +12,7 @@ struct CronsView: View {
   @ShownDashboard private var dashboard
   @State private var switches = CronSwitches()
   @State private var query = ""
-  @State private var showing = Showing.all
+  @State private var showing: Set<Showing> = []
   @State private var creating = false
   @State private var template: CronTemplate?
   @State private var editing: Cron?
@@ -66,11 +65,13 @@ struct CronsView: View {
     crons.filter { cron in
       let on = switches.binding(cron, app: app).wrappedValue
       let fits =
-        switch showing {
-        case .all: true
-        case .attention: on && cron.runs.first?.failed == true
-        case .on: on
-        case .off: !on
+        showing.isEmpty
+        || showing.contains { choice in
+          switch choice {
+          case .attention: on && cron.runs.first?.failed == true
+          case .on: on
+          case .off: !on
+          }
         }
 
       return fits
@@ -82,7 +83,9 @@ struct CronsView: View {
     FilterGroup(
       title: nil,
       rows: Showing.allCases.map { choice in
-        FilterRow(id: choice.rawValue, title: choice.rawValue, selected: showing == choice) { showing = choice }
+        FilterRow(id: choice.rawValue, title: choice.rawValue, selected: showing.contains(choice)) {
+          showing.formSymmetricDifference([choice])
+        }
       })
   }
 
@@ -92,7 +95,7 @@ struct CronsView: View {
 
       if !crons.isEmpty {
         PageSearch(prompt: "Search crons", text: $query) {
-          FilterButton(active: showing != .all, groups: [choices])
+          FilterButton(active: !showing.isEmpty, groups: [choices]) { showing = [] }
         }
       }
 

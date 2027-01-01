@@ -1,12 +1,9 @@
-import { isChat } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
-import type { Project } from '@visor/shared/projects/projects';
 import type { FC } from 'react';
 
 import { ConversationList } from '~/web/conversation-list/ConversationList';
-import { TicketItem } from '~/web/tickets/TicketItem';
+import { LocalRow } from '~/web/tickets/PriorityList';
 
-import { ChatItem } from '../ChatItem';
 import type { useGlobalChatSearch } from './useGlobalChatSearch';
 import '../assets/global-chat-search.css';
 
@@ -14,26 +11,6 @@ type GlobalChatResultsProps = {
   search: ReturnType<typeof useGlobalChatSearch>;
   selected: string;
   onSelect: (key: string) => void;
-};
-
-type ResultRowProps = Omit<GlobalChatResultsProps, 'search'> & {
-  item: Ticket;
-  projects: readonly Project[];
-};
-
-const ResultRow: FC<ResultRowProps> = ({ item, projects, selected, onSelect }) => {
-  const project = projects.find((candidate) => candidate.path === item.repository);
-
-  return isChat(item) ? (
-    <ChatItem chat={item} selected={selected === item.key} onSelect={onSelect} project={project} />
-  ) : (
-    <TicketItem
-      ticket={item}
-      selected={selected === item.key}
-      onSelect={onSelect}
-      project={project}
-    />
-  );
 };
 
 const count = (items: readonly Ticket[]) =>
@@ -66,12 +43,12 @@ export const GlobalChatResults: FC<GlobalChatResultsProps> = ({ search, selected
         )}
       >
         {search.visible.map((item) => (
-          <ResultRow
+          <LocalRow
             key={item.key}
             item={item}
-            projects={search.projects}
             selected={selected}
             onSelect={onSelect}
+            project={search.projects.find(({ path }) => path === item.repository)}
           />
         ))}
       </ConversationList>
@@ -86,12 +63,12 @@ export const GlobalChatResults: FC<GlobalChatResultsProps> = ({ search, selected
             selected={selected}
           >
             {search.archived.map((item) => (
-              <ResultRow
+              <LocalRow
                 key={item.key}
                 item={item}
-                projects={search.projects}
                 selected={selected}
                 onSelect={onSelect}
+                project={search.projects.find(({ path }) => path === item.repository)}
               />
             ))}
           </ConversationList>

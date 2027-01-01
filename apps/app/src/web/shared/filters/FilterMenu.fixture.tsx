@@ -53,7 +53,10 @@ export const FilterMenuFixture = () => {
           />
         </SidebarSearch>
       </section>
-      <section aria-label="List controls" className="filter-bar">
+      <section
+        aria-label="List controls"
+        style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}
+      >
         <PageSearch
           label="Filter crons"
           placeholder="Filter crons"
@@ -68,7 +71,6 @@ export const FilterMenuFixture = () => {
         </PageSearch>
         <FilterMenu
           label="Repository"
-          placeholder="All repositories"
           options={[
             { id: 'owner/pi', label: 'owner/pi', count: 2 },
             { id: 'owner/notes', label: 'owner/notes', count: 3 },

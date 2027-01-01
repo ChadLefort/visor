@@ -182,3 +182,25 @@ test("the board's filter finds a sub-task by its parent's key", async () => {
   await waitFor(() => expect(card('TEST-450')).toBeNull());
   expect(card('TEST-454')).not.toBeNull();
 });
+
+test('a person chosen on another board leaves this one whole', async () => {
+  await open(jiraBackend(), '/jira/?people=nobody');
+
+  expect(await screen.findByText('TEST-421')).toBeDefined();
+});
+
+test('clearing the board filters clears the chosen people too', async () => {
+  const jira = await open();
+  const unassigned = () => screen.getByRole('button', { name: 'Unassigned' });
+
+  await inFilters(jira.user, () =>
+    jira.user.click(screen.getByRole('menuitemcheckbox', { name: /^Sub-task/ })),
+  );
+  await jira.user.click(unassigned());
+  await waitFor(() => expect(unassigned().getAttribute('aria-pressed')).toBe('true'));
+  await jira.user.click(filters());
+  await jira.user.click(await screen.findByRole('menuitem', { name: 'Clear filters' }));
+  await jira.user.keyboard('{Escape}');
+  await waitFor(() => expect(unassigned().getAttribute('aria-pressed')).toBe('false'));
+  expect(jira.router.state.location.search).toEqual({});
+});

@@ -127,10 +127,6 @@ private struct Workspace: View {
 /// The window's one page and the pages behind it, a view of its own so that nothing around the panes that take its
 /// place runs again when the focus moves between them.
 private struct DockedPages: View {
-  private static func toolbarRoom(on place: Place) -> CGFloat {
-    place == .code ? 1200 : DesktopLayout.shared.asideBreakpoint
-  }
-
   @Environment(AppModel.self) private var app
   @Environment(PaneStore.self) private var paneStore
   @Environment(VimFocus.self) private var vimFocus
@@ -182,7 +178,7 @@ private struct DockedPages: View {
     }
     // oxlint-disable-next-line visor/comments -- NSSplitView gives a column its content's minimum width, so a wide page would push the sidebar off the window's leading edge
     .frame(minWidth: 0, maxWidth: .infinity)
-    .onGeometryChange(for: Bool.self) { [room = Self.toolbarRoom(on: place)] in
+    .onGeometryChange(for: Bool.self) { [room = DesktopLayout.shared.asideBreakpoint] in
       $0.size.width < room
     } action: {
       narrow = $0

@@ -15,7 +15,7 @@ struct PickedRow {
 struct BulkSlot: Identifiable {
   let id: String
   let label: String
-  let symbol: String?
+  let symbol: String
   let action: BulkAction?
 
   static func all(_ rows: [PickedRow], in list: ConversationList, shown: [Ticket], _ app: AppModel) -> [BulkSlot] {
@@ -38,7 +38,7 @@ struct BulkSlot: Identifiable {
 struct BulkAction: Identifiable {
   let id: String
   let label: String
-  let symbol: String?
+  let symbol: String
   let requests: [(name: String, request: ClientRequest)]
   let choices: [BulkAction]
 
@@ -87,13 +87,7 @@ struct BulkButton: View {
     }
   }
 
-  @ViewBuilder private var label: some View {
-    if let symbol = slot.symbol {
-      Label(slot.label, systemImage: symbol)
-    } else {
-      Text(slot.label)
-    }
-  }
+  private var label: some View { Label(slot.label, systemImage: slot.symbol) }
 }
 
 struct Removal {

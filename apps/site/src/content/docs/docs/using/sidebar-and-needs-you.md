@@ -9,7 +9,7 @@ description: Home, Needs you, the Chats and Work views, handoffs, pinning, snooz
 
 In the web app, new chats outside a project open on Home. Above the cards, Home shows a greeting, current weather from Home Assistant's first `weather.*` entity, read at most every 10 minutes, and a summary of items needing you plus your next meeting. Empty header lines collapse.
 
-Home lays cards onto a 12-column grid up to 1200px wide with 46px rows, stacking vertically below 752px. It starts without cards on the Mac and the web, and with Needs you on iPhone. Use [Customize Home](#customize-home) to add the ones you want. On the Mac and the web, a Needs you, Today, Todos or Working card with nothing to show folds to one line:
+Home lays cards onto a 12-column grid up to 1200px wide with 46px rows, stacking vertically below 752px. It starts without cards on the Mac and the web, and with Needs you on iPhone. Use [Customize Home](#customize-home) to add the ones you want. Each card keeps its size, even with nothing to show:
 
 - **Needs you.** Sidebar Needs you rows scaled to card height, with inline approvals and **All** to view the rest.
 - **Today.** Remaining today events and up to two crons finished today, scaled to card height.
@@ -40,7 +40,7 @@ Desktop shows a 60px icon rail beside a collapsible work list. Code, expanded di
 
 **Needs you** stays pinned above route-specific lists across every view, remembers its collapsed state, and ignores route search and filters. It displays up to 5 rows with **Show more** in this order:
 
-1. Upcoming event and due todo [reminders](/docs/using/planning/#reminders-in-needs-you).
+1. Due todo [reminders](/docs/using/planning/#reminders-in-needs-you). Upcoming events sit above Needs you on the Mac and the web, and in it on the iPhone.
 2. Agent rows waiting on you or finished.
 3. Model fallbacks and [Beszel](/docs/connect/beszel/) server alerts for down servers or disks over 90% full.
 4. [Jira handoffs, your PRs and review requests](#handoffs-prs-and-reviews).
@@ -152,9 +152,9 @@ A chat [started on another instance](/docs/using/conversations/#carry-on-a-chat-
 
 ### Runs
 
-A [split](/docs/using/orchestration/)'s runs fold under their orchestrator's row behind a count that excludes archived runs. On a computer, the count is one colored dot per run for up to five. Runs auto-expand when one is waiting or open, and follow in start order with status, provider mark, and when linked an instance [badge](/docs/settings/instances/#name-and-switch-instances). Search returns the orchestrator instead of its runs, and bulk selection skips remote runs.
+A [split](/docs/using/orchestration/)'s runs fold under their orchestrator's row behind a count that excludes archived runs. The count is one colored dot per run for up to five. Runs auto-expand when one is waiting or open, and follow in start order with status, provider mark, and when linked an instance [badge](/docs/settings/instances/#name-and-switch-instances). Search returns the orchestrator instead of its runs, and bulk selection skips remote runs.
 
-Runs never appear in Needs you or notify on their own. Instead, the orchestrator shows which run is waiting, updates its stage bar, and notifies once per new wait. A proposed split waiting for Start also keeps its conversation in Needs you.
+Runs never appear in Needs you or notify on their own. Instead, the orchestrator shows which run is waiting, updates its stage, and notifies once per new wait. A proposed split waiting for Start also keeps its conversation in Needs you.
 
 ### Pin, remove or snooze
 

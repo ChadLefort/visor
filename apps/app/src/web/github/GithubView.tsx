@@ -266,7 +266,6 @@ const RunGroups: FC<RunGroupsProps> = ({ runs, loaded, filtered }) => (
 type Narrowed<T> = {
   shown: T[];
   chips: FilterOption[];
-  total: number;
   repositories: FilterOption[];
   workflows: FilterOption[];
   labels: FilterOption[];
@@ -298,7 +297,6 @@ const narrow = <T extends Narrowable>(
   return {
     shown: narrowed.shown,
     chips: defs.map(({ test: _test, ...def }) => ({ ...def, count: narrowed.counts[def.id] ?? 0 })),
-    total: narrowed.total,
     repositories: options(narrowed.repositories),
     workflows: options(narrowed.workflows),
     labels: options(narrowed.labels),

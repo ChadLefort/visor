@@ -5,7 +5,6 @@ import type { Ticket } from './ticket';
 
 type LifecycleStep = ReturnType<typeof stageProgress>[number] & {
   statusLabel?: string;
-  reason?: string;
 };
 
 const currentLabel = (ticket: Ticket) =>

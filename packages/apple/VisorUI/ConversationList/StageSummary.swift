@@ -18,9 +18,11 @@ struct StageSummary: View {
             .fontWeight(step.isCurrent ? .semibold : .regular)
             .foregroundStyle(step.isCurrent ? Palette.text : step.passed ? Palette.muted : Palette.dim)
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(step.isCurrent ? .isSelected : [])
       }
     }
-    .accessibilityElement(children: .combine)
+    .accessibilityElement(children: .contain)
     .accessibilityLabel("Stages")
   }
 }

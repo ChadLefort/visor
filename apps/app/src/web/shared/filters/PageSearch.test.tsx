@@ -135,7 +135,7 @@ for (const view of ['jira', 'github']) {
       expect(text()).not.toContain('Repair dialog');
       expect(text()).not.toContain('Repair keyboard');
     });
-    await user.click(element('.search-tools .conversation-filter-trigger'));
+    await user.click(element('.page-search .conversation-filter-trigger'));
     await user.click(screen.getByRole('menuitem', { name: 'Clear filters' }));
     await page.closeMenu();
     await waitFor(() => expect(search()).toEqual({ q: 'no matching item' }));

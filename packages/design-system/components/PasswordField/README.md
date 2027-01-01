@@ -6,7 +6,7 @@ A labelled password input with a reveal toggle and an optional four-bar strength
 
 **Use it** for sign-in, setup and password change forms. `PasswordField` in `packages/ui/src/forms/PasswordField.tsx` composes React Aria's `TextField`, `Group`, `Input` and `ToggleIconButton` so the input and visibility switch share one border and one focus ring.
 
-- Box: `.field-box` (`.password-input`) on `bg` with 1px `border`, `radius-sm` and `control-height` (40px). Invalid switches the border to `danger`; disabled dims the box once to `disabled-opacity` (50%).
+- Box: `.field-box` (`.password-input`) on `bg` with 1px `border`, `radius-sm` and `control-height` (28px). Invalid switches the border to `danger`; disabled dims the box once to `disabled-opacity` (50%).
 - Reveal switch: a `ToggleIconButton` positioned inside the trailing edge (`Eye` / `EyeOff`), keeping a constant accessible label ("Show password") and toggling `aria-pressed`.
 - Strength meter (`showStrength`): a `SegmentedMeter` from 0 to 4 colored by level (1 `danger`, 2 `warning`, 3 `accent`, 4 `green`), with the level word and advisory status hint beside it from `@visor/ui/forms/password-strength`.
 

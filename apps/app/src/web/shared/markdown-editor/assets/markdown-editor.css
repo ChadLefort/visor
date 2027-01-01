@@ -274,11 +274,6 @@
   margin-inline-start: auto;
 }
 
-.markdown-editor-tab {
-  border: 0;
-  background: none;
-}
-
 .markdown-editor-stand-in {
   white-space: pre-wrap;
   overflow-wrap: anywhere;

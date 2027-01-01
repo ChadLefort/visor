@@ -20,6 +20,7 @@ struct MenuGroup<Items: View, Name: View>: View {
           name
         }
         .environment(\.menuRowMark, .unfolds(open))
+        .accessibilityValue(open ? "Expanded" : "Collapsed")
 
         if open {
           if let note { PopoverNote(note) }

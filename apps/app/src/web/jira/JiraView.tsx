@@ -129,7 +129,6 @@ const useJiraSearch = () => {
 
 const useBoard = (search: JiraSearch, change: (next: Partial<JiraSearch>) => void) => {
   const { tab } = search;
-  const assignees = listOf(search.people);
   const chosenTypes = listOf(search.type);
   const text = useTypedFilter(search.q ?? '', (next) => change({ q: next || undefined }));
   const filter = text.text;
@@ -140,6 +139,11 @@ const useBoard = (search: JiraSearch, change: (next: Partial<JiraSearch>) => voi
   const pending = usePendingIssueChanges();
   const issues = pending(board.data ?? []);
   const all = [...issues, ...subtaskCards(lanes, issues, pending(subtasks.data ?? []))];
+
+  const assignees = listOf(search.people).filter((id) =>
+    all.some((issue) => assigneeId(issue) === id),
+  );
+
   const narrowing = { text: filter, people: assignees, types: chosenTypes };
   const shown = all.filter((issue) => boardHolds(issue, narrowing));
   const backlog = useBacklog(lanes, shown);
@@ -154,6 +158,7 @@ const useBoard = (search: JiraSearch, change: (next: Partial<JiraSearch>) => voi
     setAssignees: (next: string[]) => change({ people: listValue(next) }),
     type: chosenTypes,
     setType: (next: string[]) => change({ type: listValue(next) }),
+    clearFilters: () => change({ type: undefined, people: undefined }),
     board,
     subtasks,
     loading: board.isPending || (board.isSuccess && subtasks.isPending),
@@ -355,6 +360,11 @@ const BoardFilter: FC<{ view: JiraViewState }> = ({ view }) => {
         view.setType(chosen);
 
         if (backlog && backlog.shown !== shown) showBacklogColumn(backlog, shown);
+      }}
+      onClear={() => {
+        view.clearFilters();
+
+        if (backlog?.shown) showBacklogColumn(backlog, false);
       }}
     />
   );

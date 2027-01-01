@@ -68,7 +68,7 @@
   font-size: var(--text-xs);
 }
 
-.peek-facts > span:not([role], .peek-model) {
+.peek-facts > span:not(.project-icon, .peek-model) {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

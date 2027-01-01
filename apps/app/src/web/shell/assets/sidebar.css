@@ -299,10 +299,6 @@
   overflow-wrap: anywhere;
 }
 
-.jira-candidates-empty > svg {
-  flex-shrink: 0;
-}
-
 .jira-candidate-error {
   color: var(--danger);
 }

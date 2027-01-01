@@ -5,8 +5,6 @@ struct SidebarRow: Identifiable, Equatable {
   struct Runs: Hashable {
     let marks: [RunStanding]
     let open: Bool
-
-    var count: Int { marks.count }
   }
 
   private(set) var id: String

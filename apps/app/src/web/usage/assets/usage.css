@@ -504,10 +504,6 @@ a.usage-card-link:hover {
     padding: var(--space-3) var(--space-4);
   }
 
-  .usage-total-value {
-    font-size: var(--text-xl);
-  }
-
   .usage-total-value[data-words] {
     font-size: var(--text-md);
   }
@@ -521,10 +517,6 @@ a.usage-card-link:hover {
 
   .usage-total {
     padding: var(--space-3) var(--space-4);
-  }
-
-  .usage-total-value {
-    font-size: var(--text-xl);
   }
 
   .usage-total-value[data-words] {

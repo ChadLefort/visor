@@ -1,5 +1,3 @@
-@import '@visor/ui/assets/styles/media.css';
-
 .evidence-panel {
   --evidence-inset: var(--space-4);
 

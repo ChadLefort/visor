@@ -109,7 +109,7 @@ extension ConversationModel {
 struct ProgressButton: View {
   let ticket: Ticket?
   let work: ListedWork?
-  var named = true
+  let named: Bool
   let open: Bool
   let toggle: () -> Void
   @State private var hovering = false
@@ -195,9 +195,9 @@ struct ModeMenu: View {
       .contentShape(.capsule)
     }
     .boardPopUp()
+    .hint("Manual waits for you before each stage; auto carries on")
     .accessibilityLabel("Mode")
     .accessibilityValue(ticket.mode == .auto ? "Auto" : "Manual")
-    .hint("Manual waits for you before each stage; auto carries on")
   }
 }
 
@@ -207,7 +207,7 @@ struct TurnStopButton: View {
   var body: some View {
     Button("Stop", systemImage: "stop.fill") { model.stopTurn() }
       .foregroundStyle(Palette.red)
-      .keyboardShortcut(model.working ? KeyboardShortcut(".", modifiers: .command) : nil)
+      .keyboardShortcut(".", modifiers: .command)
       .hint("Stop")
   }
 }
@@ -265,7 +265,7 @@ enum RunTool: CaseIterable {
 }
 
 struct RunButtons: View {
-  var shown = RunTool.allCases
+  let shown: [RunTool]
   let pane: PaneID?
   @Binding var drawerOpen: Bool
   let toggleChanges: () -> Void
@@ -277,10 +277,10 @@ struct RunButtons: View {
 
     if model.instance == nil {
       if shown.contains(.browser) {
-        linked(.browser, "Browser", symbol: "globe").hint("Browser", action: "app.browser")
+        linked(.browser, "Browser", symbol: "globe").hint(linkLabel(.browser, "Browser"), action: "app.browser")
       }
 
-      if shown.contains(.device) { linked(.device, "Device", symbol: "iphone").hint("Device") }
+      if shown.contains(.device) { linked(.device, "Device", symbol: "iphone").hint(linkLabel(.device, "Device")) }
     }
 
     if shown.contains(.details) {
@@ -303,9 +303,14 @@ struct RunButtons: View {
   }
 
   private func linked(_ kind: LinkedPaneKind, _ name: String, symbol: String) -> some View {
-    let open = store.linkedPane(for: model.key, kind: kind)
-    let label = open.map { "\(store.isLinkedPaneFocused($0) ? "Close" : "Focus") \(name.lowercased())" } ?? name
+    Button(linkLabel(kind, name), systemImage: symbol) {
+      store.toggleLinkedPane(for: model.key, kind: kind, from: pane)
+    }
+  }
 
-    return Button(label, systemImage: symbol) { store.toggleLinkedPane(for: model.key, kind: kind, from: pane) }
+  private func linkLabel(_ kind: LinkedPaneKind, _ name: String) -> String {
+    store.linkedPane(for: model.key, kind: kind).map {
+      "\(store.isLinkedPaneFocused($0) ? "Close" : "Focus") \(name.lowercased())"
+    } ?? name
   }
 }

@@ -212,11 +212,5 @@ private struct ConversationActionButton: View {
 private struct ConversationActionLabel: View {
   let action: ConversationAction
 
-  var body: some View {
-    if let symbol = action.symbol {
-      Label(action.label, systemImage: symbol)
-    } else {
-      Text(action.label)
-    }
-  }
+  var body: some View { Label(action.label, systemImage: action.symbol) }
 }

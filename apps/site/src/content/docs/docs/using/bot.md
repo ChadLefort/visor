@@ -42,7 +42,7 @@ Projectless chats can list, save, run, and delete crons with the `cron` tool. A 
 
 ### Find runs
 
-In the Mac app, the magnifying glass on the Crons page searches names and prompts, and the filter button next to it picks **Needs attention**, **On** or **Off**. In the web app the text also matches the script and project, and you can pick several of the three, narrowed by **Discord**, **Scripts**, and **In a project**. **Needs attention** matches enabled crons whose last run failed, missed, or skipped for a reason, such as a completed or deleted linked source, paused automatic runs or an earlier run still going.
+In the Mac app, the magnifying glass on the Crons page searches names and prompts, and in the web app the text also matches the script and project. The filter in both apps lets you pick several of **Needs attention**, **On** and **Off**, and the web app adds **Discord**, **Scripts** and **In a project** to narrow them. **Needs attention** matches enabled crons whose last run failed, missed, or skipped for a reason, such as a completed or deleted linked source, paused automatic runs or an earlier run still going.
 
 The Bot sidebar lists local cron chats under **Needs attention** for approvals, blockers, and failed chats, followed by **Recent runs**. Failed, skipped, and missed runs without a chat stay in the cron's own history. Each row on the Crons page shows its last seven runs as blocks. Click the cron's name, or pick **Runs and details** in its menu, for all of them.
 

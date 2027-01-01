@@ -276,11 +276,6 @@
   line-height: 1.5;
 }
 
-.settings-trust-notice > svg {
-  margin-top: 0;
-  color: var(--warning);
-}
-
 .settings-trust-notice > div {
   flex: 1 1 16rem;
 }

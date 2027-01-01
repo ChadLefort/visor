@@ -776,15 +776,6 @@ details[open] > .disclosure-summary::before {
   }
 }
 
-.filter-bar {
-  min-width: 0;
-  max-width: 100%;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-
 .filtered-empty {
   display: flex;
   flex-wrap: wrap;

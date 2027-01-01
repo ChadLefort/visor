@@ -24,30 +24,20 @@ export type MenuOption<Id extends string = string> = Omit<FilterOption<Id>, 'cou
 const selectedSummary = (labels: readonly string[]) =>
   labels.length > 2 ? `${labels.length} selected` : labels.join(', ');
 
-type TriggerLook = {
-  triggerClassName?: string;
-  summary?: (labels: readonly string[]) => string;
-};
-
-type FilterTriggerProps = TriggerLook & {
+type FilterTriggerProps = {
   label: string;
-  placeholder: string;
   chosen: readonly string[];
   iconOnly: boolean;
   disabled: boolean;
 };
 
-const FilterTrigger: FC<FilterTriggerProps> = ({
-  label,
-  placeholder,
-  chosen,
-  iconOnly,
-  disabled,
-  triggerClassName = 'button button-quiet filter-menu-trigger',
-  summary = selectedSummary,
-}) => (
+const FilterTrigger: FC<FilterTriggerProps> = ({ label, chosen, iconOnly, disabled }) => (
   <Button
-    className={iconOnly ? 'icon-button conversation-filter-trigger' : triggerClassName}
+    className={
+      iconOnly
+        ? 'icon-button conversation-filter-trigger'
+        : 'button button-quiet filter-menu-trigger'
+    }
     aria-label={chosen.length ? `${label}: ${chosen.join(', ')}` : label}
     data-active={chosen.length > 0 || undefined}
     isDisabled={disabled}
@@ -63,7 +53,7 @@ const FilterTrigger: FC<FilterTriggerProps> = ({
       </>
     ) : (
       <>
-        <span>{chosen.length ? summary(chosen) : placeholder}</span>
+        <span>{chosen.length ? selectedSummary(chosen) : label}</span>
         <ChevronDown size={15} aria-hidden="true" />
       </>
     )}
@@ -99,6 +89,7 @@ type FilterOptionsProps<Id extends string> = {
   options: readonly MenuOption<Id>[];
   value: readonly string[];
   onChange: (value: Id[]) => void;
+  onClear: () => void;
 };
 
 const labelsOf = (options: readonly MenuOption[], value: readonly string[]) =>
@@ -129,6 +120,7 @@ const FilterOptions = <Id extends string>({
   options,
   value,
   onChange,
+  onClear,
 }: FilterOptionsProps<Id>) => {
   const groups = sections(options);
   const folds = groups.length > 1 && options.length > WITHOUT_FOLDING;
@@ -197,7 +189,7 @@ const FilterOptions = <Id extends string>({
       {value.length > 0 && (
         <>
           <Separator />
-          <MenuItem textValue="Clear filters" onAction={() => onChange([])}>
+          <MenuItem textValue="Clear filters" onAction={onClear}>
             <X size={16} aria-hidden="true" />
             <Text slot="label">Clear filters</Text>
           </MenuItem>
@@ -207,12 +199,12 @@ const FilterOptions = <Id extends string>({
   );
 };
 
-type FilterMenuProps<Id extends string> = TriggerLook & {
+type FilterMenuProps<Id extends string> = {
   label: string;
   options: readonly MenuOption<Id>[];
   value: readonly string[];
   onChange: (value: Id[]) => void;
-  placeholder?: string;
+  onClear?: () => void;
   iconOnly?: boolean;
 };
 
@@ -221,10 +213,8 @@ export const FilterMenu = <Id extends string>({
   options,
   value,
   onChange,
-  placeholder = label,
+  onClear,
   iconOnly = false,
-  triggerClassName,
-  summary,
 }: FilterMenuProps<Id>) => {
   const chosen = value.map((id) => options.find((option) => option.id === id)?.label ?? id);
 
@@ -235,17 +225,20 @@ export const FilterMenu = <Id extends string>({
           iconOnly={iconOnly}
           disabled={options.length === 0 && value.length === 0}
           label={label}
-          placeholder={placeholder}
           chosen={chosen}
-          triggerClassName={triggerClassName}
-          summary={summary}
         />
         <ResponsivePopover
           title={label}
           className="popover filter-popover"
           placement={iconOnly ? 'bottom start' : 'bottom end'}
         >
-          <FilterOptions label={label} options={options} value={value} onChange={onChange} />
+          <FilterOptions
+            label={label}
+            options={options}
+            value={value}
+            onChange={onChange}
+            onClear={onClear ?? (() => onChange([]))}
+          />
         </ResponsivePopover>
       </MenuTrigger>
     </span>

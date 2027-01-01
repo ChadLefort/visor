@@ -5,17 +5,6 @@
   max-width: 100%;
 }
 
-.page-search .search-tools {
-  gap: 0;
-}
-
-.page-search .search-tools .icon-button {
-  width: calc(var(--control-height) + 2px);
-  min-width: 0;
-  height: calc(var(--control-height) - 2px);
-  min-height: 0;
-}
-
 .page-search .conversation-search-input {
   flex: none;
   width: 0;

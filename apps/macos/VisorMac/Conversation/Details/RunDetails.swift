@@ -86,7 +86,6 @@ struct StartedLine: View {
 }
 
 private struct DetailsLinks: View {
-  @Environment(ConversationModel.self) private var model
   let items: LinkedItems
   let ruled: Bool
   @State private var sheet: LinkedSheet?

@@ -290,7 +290,7 @@ private struct BrowserTabButton: View {
       .accessibilityAddTraits(chosen ? .isSelected : [])
       .help(tab.address?.absoluteString ?? tab.label)
 
-      TabCloseButton(shown: chosen || hovering, close: close)
+      TabCloseButton(name: tab.label, shown: chosen || hovering, close: close)
     }
     .padding(.leading, Space.sm)
     .padding(.trailing, Space.xxs)

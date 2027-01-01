@@ -97,14 +97,11 @@ struct UsageGhost: View {
   private let spot = UsageSpot.shared
 
   var body: some View {
-    Group {
-      if let provider = spot.provider {
-        UsageProviderGhost(provider: provider, range: spot.range)
-      } else {
-        overview
-      }
+    if let provider = spot.provider {
+      UsageProviderGhost(provider: provider, range: spot.range)
+    } else {
+      overview
     }
-    .pageToolsGhost()
   }
 
   private var overview: some View {

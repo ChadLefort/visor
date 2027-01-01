@@ -23,11 +23,6 @@
   background: color-mix(in srgb, var(--project-color) 12%, var(--sidebar));
 }
 
-.project-row[data-colored] {
-  border-radius: var(--radius-sm);
-}
-
-.project-row[data-colored],
 .project-card[data-colored] .project-card-row {
   background: color-mix(in srgb, var(--project-color) 12%, var(--sidebar));
 }

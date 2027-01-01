@@ -3,17 +3,15 @@ import VisorKit
 
 struct SidebarRowItem: View {
   let row: SidebarRow
-  let selected: Bool
   let places: RowPlaces?
   let project: Project?
 
   var body: some View {
-    SidebarRowLabel(row: row, selected: selected, project: project)
+    SidebarRowLabel(row: row, project: project)
       .modifier(SidebarRowActions(row: row, places: places))
   }
 }
 
-// oxlint-disable-next-line visor/comments -- SwiftUI reruns a modifier's body only when its values change, so only the label knows the row is chosen and lighting it builds none of this
 private struct SidebarRowActions: ViewModifier {
   @Environment(AppModel.self) private var app
   @Environment(\.openURL) private var openURL
@@ -174,7 +172,6 @@ struct SidebarRowLabel: View {
   @Environment(AppModel.self) private var app
   @Environment(\.sidebarNarrow) private var narrow
   let row: SidebarRow
-  let selected: Bool
   let project: Project?
 
   var body: some View {

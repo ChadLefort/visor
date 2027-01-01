@@ -19,7 +19,7 @@ extension PaletteEntry {
     for action: ConversationAction, of item: Ticket, under parent: ConversationAction?, app: AppModel
   ) -> [PaletteEntry] {
     let label = parent.map { "\($0.label): \(action.label)" } ?? action.label
-    let mark = (action.symbol ?? parent?.symbol).map(PaletteMark.symbol)
+    let mark = PaletteMark.symbol(action.symbol)
 
     switch action.perform {
     case .run(let run): return [PaletteEntry(id: "this:\(action.id)", label: label, mark: mark, run: run)]

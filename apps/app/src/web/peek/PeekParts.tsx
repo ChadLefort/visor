@@ -5,7 +5,7 @@ import { use } from 'react';
 import type { FC, ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 
-import { RowProject } from '~/web/chats/projects/RowProject';
+import { ProjectIcon } from '~/web/chats/projects/ProjectIcon';
 import { Markdown } from '~/web/shared/markdown/Markdown';
 
 import { PeekContext } from './peek-context';
@@ -23,7 +23,7 @@ export const PeekHeading: FC<PeekHeadingProps> = ({ mark, title, project, facts,
     <span className="row-mark">{mark}</span>
     <h3>{title}</h3>
     <p className="peek-facts">
-      <RowProject project={project} />
+      {project && <ProjectIcon project={project} size={14} />}
       <span>{[project?.name, ...facts].filter(Boolean).join(' · ')}</span>
       {children}
     </p>

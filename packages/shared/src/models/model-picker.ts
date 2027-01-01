@@ -56,6 +56,3 @@ export const modelSections = (models: ModelOption[], favorites: string[]): Model
 
 export const contextWindowLabel = (tokens: number | null) =>
   tokens ? formatTokens(tokens) : undefined;
-
-export const supportsReasoning = (model: ModelOption) =>
-  model.thinkingLevels.some((level) => level !== 'off');

@@ -31,6 +31,7 @@ struct TabAddButton: View {
 }
 
 struct TabCloseButton: View {
+  let name: String
   let shown: Bool
   let close: () -> Void
   @State private var hovered = false
@@ -48,6 +49,7 @@ struct TabCloseButton: View {
       .opacity(shown ? 1 : 0)
       .allowsHitTesting(shown)
       .hint("Close tab")
+      .accessibilityLabel("Close \(name)")
   }
 }
 

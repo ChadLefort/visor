@@ -155,11 +155,11 @@ Pushing from inside a VM needs a login you give devvm. See [what a VM doesn't pr
 
 ### Stopping and deleting
 
-A VM keeps running until you stop it with `devvm stop` in its folder, under **VMs** on the Servers page in the Mac and iPhone apps, or from the VM chip at the top of a chat in the Mac app. Its chats then say the VM is stopped. Choose **Start the VM** there, or send a message if the chat is still open. If you start the VM yourself with `devvm`, its chats come back by themselves. Archiving or snoozing one of its chats starts the VM too.
+A VM keeps running until you stop it with `devvm stop` in its folder, under **VMs** on the Servers page in the Mac and iPhone apps, or from a chat in the Mac app: click the number in the links button under its title, then the VM under **Running**. Its chats then say the VM is stopped. Choose **Start the VM** there, or send a message if the chat is still open. If you start the VM yourself with `devvm`, its chats come back by themselves. Archiving or snoozing one of its chats starts the VM too.
 
 A project's VM stays when you remove its chats. To delete it, open **Edit project** from the project's menu and choose **Delete VM** under **Runs in**. The VM's chats keep their messages inside it, so they go too, and the project runs on your computer again. If other projects use the VM, Visor names them first. Visor refuses while a VM with its own copy, or a worktree in it, has uncommitted changes, or commits you haven't brought back. **Bring commits back** is there too. Branches you brought back but haven't merged stay in your checkout, with `saved/` in front, such as `saved/devvm/main`.
 
-`devvm ls` and **VMs** on the Servers page in the Mac and iPhone apps list every VM, including ones Visor didn't make. Delete one there, from the Mac app's VM chip, or with `devvm rm` in its folder. [Chat cleanup](/docs/settings/settings/#chat-cleanup) leaves VM chats alone.
+`devvm ls` and **VMs** on the Servers page in the Mac and iPhone apps list every VM, including ones Visor didn't make. Delete one there, from that same VM row in a Mac chat, or with `devvm rm` in its folder. [Chat cleanup](/docs/settings/settings/#chat-cleanup) leaves VM chats alone.
 
 If you deleted or moved the folder of a VM with its own copy, its commits have nowhere to go, so Visor won't delete that VM. Put the folder back, or run `devvm rm --no-clone-check` with the VM's name from `devvm ls`. It asks first, then deletes the VM with all the work in it.
 
@@ -262,7 +262,7 @@ cd ~/development/app
 devvm --parent
 ```
 
-In the Mac app, click the VM chip at the top of a chat, or right-click a VM under **VMs** on the Servers page. **Open SSH terminal** opens a shell in a terminal pane while the VM is running.
+In the Mac app, click the number in the links button under a chat's title, then the VM under **Running**, or right-click a VM under **VMs** on the Servers page. **Open SSH terminal** opens a shell in a terminal pane while the VM is running.
 
 To see a VM's desktop, run `devvm desktop` in its folder. It needs devvm's desktop layer. See [devvm's desktop docs](https://devvm.dev/docs/using/desktop/).
 
