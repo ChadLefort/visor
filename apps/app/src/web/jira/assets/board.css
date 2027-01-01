@@ -118,15 +118,6 @@
   cursor: grabbing;
 }
 
-.board-move-popover {
-  max-height: min(420px, var(--available-height));
-  overflow: auto;
-}
-
-.board-move-menu {
-  outline: none;
-}
-
 .board-empty {
   margin: 0;
   padding: var(--space-4) var(--space-2);

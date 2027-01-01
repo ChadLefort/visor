@@ -5,11 +5,12 @@ import { displayTime } from '@visor/shared/time/display-time';
 import { plainText } from '@visor/shared/transcript/plain-text';
 import { Switch } from '@visor/ui/controls/Switch';
 import { LoadingRing } from '@visor/ui/feedback/LoadingRing';
-import { Ellipsis, Pencil, Play, Rows3, Trash2 } from 'lucide-react';
+import { Pencil, Play, Rows3, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FC, ReactNode } from 'react';
-import { Button, Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components';
+import { Button } from 'react-aria-components';
 
+import { MoreMenu } from '~/web/shared/MoreMenu';
 import { useNow } from '~/web/shared/useNow';
 
 import { cronMarks, whenWords } from './cron-words';
@@ -142,27 +143,26 @@ export const CronRow: FC<CronRowProps> = ({ cron: reported, onEdit, onDetails })
           >
             {starting ? <LoadingRing size={17} /> : <Play size={17} aria-hidden="true" />}
           </Button>
-          <MenuTrigger>
-            <Button className="icon-button" aria-label={`More for ${name}`}>
-              <Ellipsis size={17} aria-hidden="true" />
-            </Button>
-            <Popover className="popover" placement="bottom end">
-              <Menu>
-                <MenuItem onAction={onEdit}>
-                  <Pencil size={16} aria-hidden="true" />
-                  Edit
-                </MenuItem>
-                <MenuItem onAction={onDetails}>
-                  <Rows3 size={16} aria-hidden="true" />
-                  Runs and details
-                </MenuItem>
-                <MenuItem className="menu-danger" onAction={() => setDeleting(true)}>
-                  <Trash2 size={16} aria-hidden="true" />
-                  Delete
-                </MenuItem>
-              </Menu>
-            </Popover>
-          </MenuTrigger>
+          <MoreMenu
+            label={`More for ${name}`}
+            title={name}
+            className="icon-button"
+            sections={[
+              [
+                { id: 'edit', label: 'Edit', icon: Pencil, onAction: onEdit },
+                { id: 'details', label: 'Runs and details', icon: Rows3, onAction: onDetails },
+              ],
+              [
+                {
+                  id: 'delete',
+                  label: 'Delete',
+                  icon: Trash2,
+                  tone: 'danger',
+                  onAction: () => setDeleting(true),
+                },
+              ],
+            ]}
+          />
           <DeleteCronDialog cron={cron} isOpen={deleting} onOpenChange={setDeleting} />
         </>
       }

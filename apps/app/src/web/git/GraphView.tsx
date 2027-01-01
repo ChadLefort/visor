@@ -118,7 +118,6 @@ export const GraphView: FC<GraphViewProps> = ({ target, onOpenCommit, onAsked })
   return (
     <section className="git-graph-view" aria-label="Graph" onKeyDown={rowKeys}>
       <header className="git-view-bar" role="toolbar" aria-label="Graph filters">
-        <GraphSearch search={search} onOpen={onOpenCommit} />
         <BranchPicker target={target} selected={graph.focus} onChange={graph.setFocus} />
         <AuthorPicker target={target} selected={graph.authors} onChange={graph.setAuthors} />
         <ToggleButton
@@ -128,6 +127,7 @@ export const GraphView: FC<GraphViewProps> = ({ target, onOpenCommit, onAsked })
         >
           Remotes
         </ToggleButton>
+        <GraphSearch search={search} onOpen={onOpenCommit} />
         {use(ToolbarEnd)}
       </header>
       <ActiveFilters graph={graph} />

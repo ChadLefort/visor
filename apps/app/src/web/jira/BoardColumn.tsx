@@ -1,10 +1,20 @@
 import { Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { GripVertical, MoreHorizontal } from 'lucide-react';
+import { ArrowRight, GripVertical, MoreHorizontal } from 'lucide-react';
 import type { FC, Key, ReactNode } from 'react';
-import { Button, GridList, GridListItem, Menu, MenuItem, MenuTrigger } from 'react-aria-components';
+import {
+  Button,
+  GridList,
+  GridListItem,
+  Menu,
+  MenuItem,
+  MenuTrigger,
+  Text,
+} from 'react-aria-components';
 import type { DragAndDropHooks } from 'react-aria-components';
+
+import '~/web/runs/assets/toolbar.css';
 
 import './assets/board.css';
 
@@ -114,16 +124,17 @@ export const BoardMoveControls: FC<BoardMoveControlsProps> = ({
         </Button>
         <Tooltip>Move {name}</Tooltip>
       </TooltipTrigger>
-      <ResponsivePopover title={`Move ${name}`} className="popover board-move-popover">
+      <ResponsivePopover title={`Move ${name}`} className="run-actions-popover">
         <Menu
           aria-label={`Move ${name}`}
-          className="board-move-menu"
+          className="run-actions-menu"
           onAction={onMove}
           renderEmptyState={empty ? () => <p className="board-empty">{empty}</p> : undefined}
         >
           {moves.map((move) => (
-            <MenuItem id={move.id} key={move.id}>
-              {move.label}
+            <MenuItem id={move.id} key={move.id} textValue={move.label}>
+              <ArrowRight size={16} aria-hidden="true" />
+              <Text slot="label">{move.label}</Text>
             </MenuItem>
           ))}
         </Menu>

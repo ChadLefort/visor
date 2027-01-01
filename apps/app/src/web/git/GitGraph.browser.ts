@@ -352,6 +352,7 @@ test("a search by SHA counts the server's match, and Enter opens it", async ({
   const { graph } = await openGraph(page, openFixture);
   const search = graph.getByRole('searchbox', { name: 'Search commits' });
 
+  await graph.getByRole('button', { name: 'Search commits' }).click();
   await search.fill('nothing');
   await expect(graph.getByRole('status')).toHaveText('No matches');
   await search.fill('0f98b1f');
@@ -445,6 +446,7 @@ test('a SHA found pages deep reads history until its row comes, and brings it in
   const graph = page.getByRole('region', { name: 'Graph' });
 
   await expect(graph.locator('.git-graph-row').first()).toBeVisible();
+  await graph.getByRole('button', { name: 'Search commits' }).click();
   await graph.getByRole('searchbox', { name: 'Search commits' }).fill(found.short);
   await expect(graph.getByRole('status')).toHaveText('1 of 1');
   await expect(graph.getByRole('row', { name: found.subject })).toBeInViewport();

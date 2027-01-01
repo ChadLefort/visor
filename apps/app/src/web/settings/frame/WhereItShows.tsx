@@ -14,20 +14,13 @@ import { useCopy } from '@visor/ui/controls/useCopy';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { ModalDialog } from '@visor/ui/dialogs/ModalDialog';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
-import { ChevronRight, Copy, Ellipsis, Globe, Mic, Monitor, Pencil } from 'lucide-react';
+import { ChevronRight, Copy, Globe, Mic, Monitor, Pencil, Unplug } from 'lucide-react';
 import { Fragment, useState } from 'react';
 import type { FC } from 'react';
-import {
-  Button,
-  Heading,
-  Menu,
-  MenuItem,
-  MenuTrigger,
-  Popover,
-  TextField,
-} from 'react-aria-components';
+import { Button, Heading, TextField } from 'react-aria-components';
 
 import { CopyCode } from '~/web/shared/CopyCode';
+import { MoreMenu } from '~/web/shared/MoreMenu';
 import { useExpired } from '~/web/shared/useExpired';
 
 import { shortFingerprint } from './frame-app-text';
@@ -135,19 +128,22 @@ const PairedFrame: FC<{ device: FrameDevice; layout: FrameLayout }> = ({ device,
           ))}
         </div>
       </div>
-      <MenuTrigger>
-        <Button
-          className="button button-quiet sp-icon-button"
-          aria-label={`More for ${device.name}`}
-        >
-          <Ellipsis size={18} aria-hidden="true" />
-        </Button>
-        <Popover className="popover" placement="bottom end">
-          <Menu aria-label={`More for ${device.name}`} onAction={() => setConfirming(true)}>
-            <MenuItem id="revoke">Revoke…</MenuItem>
-          </Menu>
-        </Popover>
-      </MenuTrigger>
+      <MoreMenu
+        label={`More for ${device.name}`}
+        title={device.name}
+        className="icon-button"
+        sections={[
+          [
+            {
+              id: 'revoke',
+              label: 'Revoke…',
+              icon: Unplug,
+              tone: 'danger',
+              onAction: () => setConfirming(true),
+            },
+          ],
+        ]}
+      />
       <ConfirmDialog
         isOpen={confirming}
         onOpenChange={setConfirming}

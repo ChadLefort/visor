@@ -971,21 +971,15 @@ button.git-pill[data-drop-target] {
 
 .git-graph-view > .git-view-bar {
   min-height: var(--bar-height);
-  padding-block: 0;
+  padding-block: var(--space-1);
 }
 
 .git-graph-search {
   display: flex;
-  flex: 1 1 10rem;
   align-items: center;
   gap: var(--space-1);
   min-width: 0;
-  max-width: 32rem;
-}
-
-.git-graph-search > .search-field {
-  flex: 1;
-  min-width: 0;
+  margin-left: auto;
 }
 
 .git-search-count {
