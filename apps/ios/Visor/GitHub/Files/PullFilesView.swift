@@ -48,6 +48,8 @@ struct PullFilesView: View {
       files.map { viewed.isEmpty ? "\($0.count) changed" : "\(viewed.count) of \($0.count) viewed" } ?? ""
     )
     .navigationBarTitleDisplayMode(.inline)
+    .toolbarBackground(Palette.bg, for: .navigationBar)
+    .toolbarBackgroundVisibility(.visible, for: .navigationBar)
     .toolbar {
       if files?.isEmpty == false {
         ToolbarItem(placement: .topBarTrailing) {
@@ -153,6 +155,7 @@ struct PullFilesView: View {
       .frame(minWidth: width, alignment: .topLeading)
       .padding(.bottom, 24)
     }
+    .scrollEdgeEffectHidden(true, for: .top)
     .onScrollGeometryChange(for: CGFloat.self) {
       max($0.contentOffset.x + $0.contentInsets.leading, 0)
     } action: {

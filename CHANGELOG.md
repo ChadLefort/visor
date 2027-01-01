@@ -14,6 +14,7 @@ Visor has a new look. Pages have one row of controls where they had two or three
 - **The stage is a button too.** It opens the checklist, and a stage shows its result in place when you click it.
 - **The details panel is flat,** with links and progress first, and no cards inside cards.
 - **A new chat is a page of its own in the Mac app.** It no longer floats over the chat you had open, and it keeps what you typed for each project, even after you quit.
+- **Visor's eye has no tile behind it** in any chat.
 - **Chats and panes resize with your hand** as you drag a divider, and the text wraps once you let go.
 
 ### The sidebar
@@ -25,11 +26,12 @@ Visor has a new look. Pages have one row of controls where they had two or three
 
 ### Pages
 
-- **Home starts clean,** with a greeting and the message box. **Add cards** brings in the ones you want, and a card with nothing to show folds to one line.
+- **Home starts clean,** with a greeting and the message box. **Add cards** brings in the ones you want.
 - **A usage ring for each provider** on Home, in the provider's color, for the three fullest.
 - **One search and one filter button** on every page. The filter menu stays open while you choose, and takes several at once.
 - **Jira and the calendar fill the window,** and Jira shows people by photo and first name.
 - **Pages fit narrow windows and panes.** Their controls stay in view.
+- **Every spinner keeps the same beat,** the send button's too: one turn, then a rest.
 - **Code, pane and browser tabs look the same,** and in a narrow pane the browser's tabs fold into one menu.
 - **The Space menu is easier to read,** and Backspace goes back a step.
 
@@ -40,6 +42,8 @@ Visor has a new look. Pages have one row of controls where they had two or three
 
 ### Fixed
 
+- An iPhone chat follows the newest message until you scroll up, and follows again once you scroll back down.
+- Code no longer shows through the title bar over a pull request's files on the iPhone.
 - The wall frame's photos button is no longer cut off.
 - A pane that gets smaller no longer leaves a hole while it moves.
 - A chat you open again from its pull request shows one header, not two.
