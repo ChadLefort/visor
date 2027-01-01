@@ -182,6 +182,11 @@ export const createKeyReader = <A extends KeyAction>(
 
   return Object.assign(read, {
     presses: (): readonly KeyPress[] => pending?.presses ?? [],
+    back: (): readonly KeyPress[] => {
+      if (pending) pending = { ...pending, presses: pending.presses.slice(0, -1) };
+
+      return pending?.presses ?? [];
+    },
     reset: () => {
       pending = undefined;
     },

@@ -174,6 +174,14 @@ export const useLeaderKeys = () => {
 
     const [target] = event.composedPath();
 
+    if (pending && pending.length > 1 && event.key === 'Backspace') {
+      event.preventDefault();
+      event.stopPropagation();
+      setPending(read.back());
+
+      return;
+    }
+
     if (!composerLeader(event, target, pending) && ignored(event, target)) return cancel();
 
     if (runMappedLeader([...(pending ?? []), event], target)) {

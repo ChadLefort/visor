@@ -8,7 +8,26 @@ import type { KeyLook } from '@visor/ui/vim/key-looks';
 
 import { LEADER, offered } from './useLeaderKeys';
 
-type Entry = { action: KeyAction; key: string; label: string; look?: KeyLook; leads?: boolean };
+type Entry = {
+  action: KeyAction;
+  keys: string[];
+  label: string;
+  look?: KeyLook;
+  leads: boolean;
+};
+
+const following = (pressed: readonly KeyPress[], commands: readonly Command[], mac: boolean) =>
+  LEADER.filter((item) => offered(item, commands)).flatMap((action) =>
+    keysFor(action)
+      .map(parseSequence)
+      .flatMap((chords) =>
+        chords &&
+        chords.length > pressed.length &&
+        pressed.every((press, index) => chordMatches(chords[index], press, mac))
+          ? [{ action, chords }]
+          : [],
+      ),
+  );
 
 export const leaderEntries = (
   pressed: readonly KeyPress[],
@@ -17,24 +36,45 @@ export const leaderEntries = (
 ): Entry[] => {
   const entries: Entry[] = [];
 
-  for (const action of LEADER.filter((item) => offered(item, commands))) {
-    for (const chords of keysFor(action).map(parseSequence)) {
-      if (!chords || chords.length <= pressed.length) continue;
+  for (const { action, chords } of following(pressed, commands, mac)) {
+    const key = chordLabel(chords[pressed.length], mac);
+    const { label, chain } = definition(action);
+    const leads = chords.length > pressed.length + 1;
+    const shown = leads ? (chain ?? label) : label;
 
-      if (!pressed.every((press, index) => chordMatches(chords[index], press, mac))) {
-        continue;
-      }
+    if (entries.some(({ keys }) => keys.includes(key))) continue;
 
-      const key = chordLabel(chords[pressed.length], mac);
-      const { label, chain } = definition(action);
-      const leads = chords.length > pressed.length + 1;
+    const same = entries.find((entry) => entry.label === shown && entry.leads === leads);
 
-      if (!leads) entries.push({ action, key, label, look: leaderLook(action) });
-      else if (!entries.some((entry) => entry.key === key)) {
-        entries.push({ action, key, label: chain ?? label, look: chainLook(chain), leads: true });
-      }
+    if (same) same.keys.push(key);
+    else {
+      entries.push({
+        action,
+        keys: [key],
+        label: shown,
+        look: leads ? chainLook(chain) : leaderLook(action),
+        leads,
+      });
     }
   }
 
   return entries;
+};
+
+export const leaderTrail = (
+  pressed: readonly KeyPress[],
+  commands: readonly Command[],
+  mac = isMac(),
+) => {
+  const [first] = following(pressed, commands, mac);
+
+  return pressed.map((_, index) => {
+    const key = chordLabel(first?.chords[index], mac);
+
+    const group =
+      index > 0 &&
+      leaderEntries(pressed.slice(0, index), commands, mac).find(({ keys }) => keys.includes(key));
+
+    return group ? group.label : key;
+  });
 };

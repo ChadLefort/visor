@@ -36,8 +36,7 @@ type FileEditorProps = {
 
 const whichKeys = ({ pendingKeys }: FileEditorStatus) =>
   (pendingKeys ? nextEditorKeys(pendingKeys) : []).map(({ keys, label, look }) => ({
-    id: keys,
-    key: keys,
+    keys: [keys],
     label,
     look: editorKeyLook(look),
   }));
@@ -107,7 +106,10 @@ const FileEditor: FC<FileEditorProps> = ({ readOnly = false, ...props }) => {
       />
       <FileEditorComments session={session} editing={status.commenting} />
       <FileReviewRegions session={session} status={status} />
-      <WhichKey entries={whichKeys(status)} />
+      <WhichKey
+        entries={whichKeys(status)}
+        trail={status.pendingKeys ? [status.pendingKeys.typed] : []}
+      />
       <FileStatusLine
         editor={editor}
         vim={vim}

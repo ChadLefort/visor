@@ -6,7 +6,7 @@ import { lazy, Suspense, useState } from 'react';
 import type { FC } from 'react';
 
 import { SHOW_KEYS } from './command-ids';
-import { leaderEntries } from './leader-entries';
+import { leaderEntries, leaderTrail } from './leader-entries';
 import { useLeaderKeys } from './useLeaderKeys';
 
 const KeyGuide = lazy(() => import('./KeyGuide').then((module) => ({ default: module.KeyGuide })));
@@ -35,13 +35,7 @@ export const LeaderKeys: FC = () => {
 
   return (
     <>
-      <WhichKey
-        entries={entries.map(({ action, key, ...entry }) => ({
-          id: `${action} ${key}`,
-          key,
-          ...entry,
-        }))}
-      />
+      <WhichKey entries={entries} trail={pending ? leaderTrail(pending, commands) : []} />
       {mounted && (
         <Suspense fallback={null}>
           <KeyGuide isOpen={guide} onOpenChange={setGuide} />

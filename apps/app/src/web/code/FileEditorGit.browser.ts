@@ -165,12 +165,14 @@ test('Space lists Git, and Changes under it', async ({ page, openCode }) => {
   const entries = () => page.locator('.which-key li').allTextContents();
 
   await page.keyboard.press(' ');
-  await expect.poll(entries).toContain('g+Git');
+  await expect.poll(entries).toContain('gGit');
   await page.keyboard.press('g');
-  await expect.poll(entries).toContain('h+Changes');
+  await expect.poll(entries).toContain('hChanges');
   expect(await entries()).toEqual(expect.arrayContaining(['BBlame this line']));
   await page.keyboard.press('h');
   await expect.poll(entries).toContain('rRevert this change');
+  await page.keyboard.press('Backspace');
+  await expect.poll(entries).toContain('hChanges');
   await page.keyboard.press('Escape');
   await expect(page.locator('.which-key li')).toHaveCount(0);
 });

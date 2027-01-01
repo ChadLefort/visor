@@ -9,7 +9,7 @@ import type { KeyPress } from '@visor/ui/keys/keymap';
 import { TextCursorInput } from 'lucide-react';
 
 import { FOCUS_COMPOSER, SHOW_KEYS } from './command-ids';
-import { leaderEntries } from './leader-entries';
+import { leaderEntries, leaderTrail } from './leader-entries';
 
 afterEach(() => setKeybindings({}));
 
@@ -36,14 +36,10 @@ test('which-key lists what can follow Space, only for shortcuts on offer right n
   const commands = [command('palette', 'app.palette'), command('sidebar', 'app.sidebar')];
 
   const keys = leaderEntries([press(' ')], commands, true).map(
-    ({ key, label }) => `${key} ${label}`,
+    ({ keys, label }) => `${keys.join(' ')} ${label}`,
   );
 
-  expect(keys).toEqual([
-    ': Command palette, to switch chats',
-    'o Command palette, to switch chats',
-    'e Toggle sidebar',
-  ]);
+  expect(keys).toEqual([': o Command palette, to switch chats', 'e Toggle sidebar']);
   expect(leaderEntries([press('x')], commands, true)).toEqual([]);
 });
 
@@ -55,13 +51,15 @@ test('which-key follows changed keys, and i needs a message box', () => {
     command(FOCUS_COMPOSER, undefined, 'leader.composer'),
   ];
 
-  expect(leaderEntries([press(' ')], commands, true).map(({ key }) => key)).toEqual(['b']);
+  expect(leaderEntries([press(' ')], commands, true).flatMap(({ keys }) => keys)).toEqual(['b']);
   expect(leaderEntries([press('f')], commands, true)).toEqual([]);
 });
 
 test('Space ? offers the guide to every key once it is mounted', () => {
   const labels = (commands: Command[]) =>
-    leaderEntries([press(' ')], commands, true).map(({ key, label }) => `${key} ${label}`);
+    leaderEntries([press(' ')], commands, true).map(
+      ({ keys, label }) => `${keys.join(' ')} ${label}`,
+    );
 
   expect(labels([])).toEqual([]);
   expect(labels([command(SHOW_KEYS, undefined, 'leader.keys')])).toEqual(['? All keys']);
@@ -74,11 +72,14 @@ test('keys that share a start are one line, then each shows once that start is p
   ];
 
   const after = (...keys: string[]) =>
-    leaderEntries(keys.map(press), commands, true).map(({ key, label }) => `${key} ${label}`);
+    leaderEntries(keys.map(press), commands, true).map(
+      ({ keys, label }) => `${keys.join(' ')} ${label}`,
+    );
 
   expect(after(' ')).toEqual(['b Buffers']);
   expect(after(' ', 'b')).toEqual(['d Close tab', 'o Close other tabs']);
   expect(after(' ', 'b', 'd')).toEqual([]);
+  expect(leaderTrail([press(' '), press('b')], commands, true)).toEqual(['Space', 'Buffers']);
 });
 
 test('every direct leader has a command registration', async () => {

@@ -43,12 +43,13 @@ export const ShortcutHints: Story = {
 export const WhichKeyPanel: Story = {
   render: () => (
     <WhichKey
+      trail={['Space']}
       entries={[
-        { id: 'find', key: 'Space', label: 'Find files', look: leaderLook('leader.find-files') },
-        { id: 'search', key: '/', label: 'Search code', look: leaderLook('leader.search-code') },
-        { id: 'code', key: 'c', label: 'Code', look: chainLook('Code'), leads: true },
-        { id: 'git', key: 'g', label: 'Git', look: chainLook('Git'), leads: true },
-        { id: 'windows', key: 'w', label: 'Windows', look: chainLook('Windows'), leads: true },
+        { keys: ['Space'], label: 'Find files', look: leaderLook('leader.find-files') },
+        { keys: ['/'], label: 'Search code', look: leaderLook('leader.search-code') },
+        { keys: ['c'], label: 'Code', look: chainLook('Code'), leads: true },
+        { keys: ['g'], label: 'Git', look: chainLook('Git'), leads: true },
+        { keys: ['w'], label: 'Windows', look: chainLook('Windows'), leads: true },
       ]}
     />
   ),
