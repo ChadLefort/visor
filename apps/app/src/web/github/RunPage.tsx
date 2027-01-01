@@ -20,6 +20,7 @@ import { StepLog } from './StepLog';
 import '~/web/panels/assets/panels.css';
 import './assets/github.css';
 
+import { DetailTitle } from '~/web/panels/DetailTitle';
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 const ROUTE = '/_workspace/github/$owner/$repo/actions/runs/$id';
@@ -88,28 +89,24 @@ const JobCard: FC<JobCardProps> = ({ job, repository, runId }) => {
 };
 
 type RunHeaderProps = {
-  title: string;
   run: GithubRun;
   refreshing: boolean;
   onRefresh: () => void;
 };
 
-const RunHeader: FC<RunHeaderProps> = ({ title, run, refreshing, onRefresh }) => (
+const RunHeader: FC<RunHeaderProps> = ({ run, refreshing, onRefresh }) => (
   <header className="pull-header">
-    <div className="pull-header-text">
-      <h1 id={title}>{run.title || run.workflow}</h1>
-      <div className="pull-header-meta">
-        <span className="run-state-pill" data-state={run.state}>
-          <CiStatusIcon state={run.state} />
-          {CHECK_STATE[run.state].runLabel}
-        </span>
-        <span>{run.workflow}</span>
-        <code className="branch-chip">{run.branch}</code>
-        <span>{run.event.replaceAll('_', ' ')}</span>
-        <time dateTime={run.createdAt} title={displayTime(run.createdAt)}>
-          {relativeTime(run.createdAt)}
-        </time>
-      </div>
+    <div className="pull-header-meta">
+      <span className="run-state-pill" data-state={run.state}>
+        <CiStatusIcon state={run.state} />
+        {CHECK_STATE[run.state].runLabel}
+      </span>
+      <span>{run.workflow}</span>
+      <code className="branch-chip">{run.branch}</code>
+      <span>{run.event.replaceAll('_', ' ')}</span>
+      <time dateTime={run.createdAt} title={displayTime(run.createdAt)}>
+        {relativeTime(run.createdAt)}
+      </time>
     </div>
     <div className="page-actions">
       <RefreshButton label="Refresh run" fetching={refreshing} onRefresh={onRefresh} />
@@ -143,21 +140,22 @@ export const RunPage: FC = () => {
 
   return (
     <section className="page page-wide" aria-labelledby={title}>
-      <nav className="page-crumbs" aria-label="Breadcrumbs">
+      <DetailTitle
+        id={title}
+        title={data && (data.run.title || data.run.workflow)}
+        loading={query.isPending}
+      >
         <Link to="/github" search={(previous) => ({ ...previous, tab: 'actions' })}>
           Actions
         </Link>
-        <span aria-hidden="true">/</span>
         <span className="mono">{repository}</span>
-        <span aria-hidden="true">/</span>
         <span>Run {id}</span>
-      </nav>
+      </DetailTitle>
       {query.isPending && <RunSkeleton />}
       {query.error && <QueryErrorNotice query={query} />}
       {data && (
         <>
           <RunHeader
-            title={title}
             run={data.run}
             refreshing={query.isFetching}
             onRefresh={() => {

@@ -371,7 +371,7 @@
     overflow: clip;
   }
 
-  .app-shell :is(.page-header .page-title, #usage-title, #projects-title) {
+  .app-shell #projects-title {
     position: absolute;
     width: 1px;
     height: 1px;

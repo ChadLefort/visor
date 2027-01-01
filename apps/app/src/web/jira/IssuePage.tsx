@@ -23,6 +23,7 @@ import { Button } from 'react-aria-components';
 import { useDashboardPart } from '~/web/data/dashboard';
 import { ticketPullsOptions } from '~/web/github/queries';
 import { TicketPulls } from '~/web/github/TicketPulls';
+import { DetailTitle } from '~/web/panels/DetailTitle';
 import { FeedComposer } from '~/web/panels/FeedComposer';
 import { LinkedItems } from '~/web/panels/LinkedItems';
 import { useReplyBox } from '~/web/panels/useReplyBox';
@@ -129,17 +130,15 @@ export const IssuePage: FC = () => {
 
   return (
     <section className="page page-wide" aria-labelledby={title}>
-      <nav className="page-crumbs" aria-label="Breadcrumbs">
+      <DetailTitle id={title} title={issue?.summary} loading={query.isPending}>
         <Link to="/jira">Jira</Link>
-        <span aria-hidden="true">/</span>
         <span className="mono">{key}</span>
-      </nav>
-      {query.isPending && <IssueSkeleton issueKey={key} />}
+      </DetailTitle>
+      {query.isPending && <IssueSkeleton />}
       {query.error && <QueryErrorNotice query={query} />}
       {issue && (
         <>
           <IssueHeader
-            title={title}
             issue={issue}
             refreshing={query.isFetching}
             onRefresh={() => {
@@ -160,14 +159,12 @@ export const IssuePage: FC = () => {
 type IssueProps = { issue: JiraIssueDetail };
 
 type IssueHeaderProps = IssueProps & {
-  title: string;
   refreshing: boolean;
   onRefresh: () => void;
 };
 
 const IssueKey: FC<Pick<IssueProps, 'issue'>> = ({ issue }) => (
   <span className="issue-key">
-    <span className="mono">{issue.key}</span>
     <CopyButton label="Copy ticket key" value={issue.key} />
     {issue.url && (
       <CopyButton
@@ -179,16 +176,13 @@ const IssueKey: FC<Pick<IssueProps, 'issue'>> = ({ issue }) => (
   </span>
 );
 
-const IssueHeader: FC<IssueHeaderProps> = ({ title, issue, refreshing, onRefresh }) => (
+const IssueHeader: FC<IssueHeaderProps> = ({ issue, refreshing, onRefresh }) => (
   <header className="pull-header">
-    <div className="pull-header-text">
-      <h1 id={title}>{issue.summary}</h1>
-      <div className="pull-header-meta">
-        <StatusMenu issue={issue} />
-        {issue.type && <span>{issue.type}</span>}
-        <IssueKey issue={issue} />
-        <span>updated {relativeTime(issue.updated)}</span>
-      </div>
+    <div className="pull-header-meta">
+      <StatusMenu issue={issue} />
+      <IssueKey issue={issue} />
+      {issue.type && <span>{issue.type}</span>}
+      <span>updated {relativeTime(issue.updated)}</span>
     </div>
     <div className="page-actions">
       <RefreshButton label="Refresh issue" fetching={refreshing} onRefresh={onRefresh} />

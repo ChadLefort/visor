@@ -29,17 +29,8 @@ type DetailHeaderBoneProps = {
 
 export const DetailHeaderBone: FC<DetailHeaderBoneProps> = ({ meta, metaHeight, actions }) => (
   <header className="pull-header">
-    <div className="pull-header-text">
-      <h1 className="bone-lines">
-        <Bone width="58%" />
-        <Bone width="36%" className="bone-phone-line" />
-      </h1>
-      <div
-        className="pull-header-meta"
-        style={metaHeight ? { minBlockSize: metaHeight } : undefined}
-      >
-        {meta}
-      </div>
+    <div className="pull-header-meta" style={metaHeight ? { minBlockSize: metaHeight } : undefined}>
+      {meta}
     </div>
     <div className="page-actions">{actions}</div>
   </header>

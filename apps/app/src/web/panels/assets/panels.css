@@ -488,33 +488,15 @@ a.page-row:hover .page-row-title {
 .pull-header {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
 }
 
-.pull-header-text {
-  display: grid;
-  flex: 1;
-  gap: var(--space-3);
-  min-width: min(100%, 420px);
-}
-
-.pull-header h1 {
-  margin: 0;
-  font-size: var(--text-xl);
-  font-weight: 500;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-}
-
-.pull-number {
-  color: var(--dim);
-  font-weight: 400;
-}
-
 .pull-header-meta {
   display: flex;
+  flex: 1;
+  min-width: min(100%, 420px);
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-3);
@@ -845,19 +827,16 @@ a.page-row:hover .page-row-title {
     display: none;
   }
 
-  .pull-header h1 {
-    font-size: var(--text-xl);
-  }
-
   .pull-status-row {
     display: flex;
     flex-basis: 100%;
     align-items: center;
-    justify-content: space-between;
+    gap: var(--space-2);
   }
 
   .pull-refresh-phone {
     display: inline-flex;
+    margin-left: auto;
   }
 
   .pull-refresh-wide {

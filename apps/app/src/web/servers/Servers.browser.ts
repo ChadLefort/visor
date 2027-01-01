@@ -293,7 +293,7 @@ test("Vim reaches a server page's back link, range and containers", async ({
   await page.locator('#topbar-button').focus();
 
   const back = page
-    .getByRole('navigation', { name: 'Back' })
+    .getByRole('navigation', { name: 'Breadcrumbs' })
     .getByRole('link', { name: 'Servers' });
 
   await page.keyboard.press('Control+j');

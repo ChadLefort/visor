@@ -93,7 +93,7 @@ const CommentHeadingBone: FC = () => (
   </>
 );
 
-export const IssueSkeleton: FC<{ issueKey: string }> = ({ issueKey }) => (
+export const IssueSkeleton: FC = () => (
   <div className="page-skeleton" {...skeleton('Reading the issue')}>
     <DetailHeaderBone
       meta={
@@ -102,12 +102,11 @@ export const IssueSkeleton: FC<{ issueKey: string }> = ({ issueKey }) => (
             <Bone width={72} />
             <ChevronDown size={14} aria-hidden="true" />
           </span>
-          <Bone width={36} />
           <span className="issue-key">
-            <span className="mono">{issueKey}</span>
             <span className="icon-button copy-button" />
             <span className="icon-button copy-button" />
           </span>
+          <Bone width={36} />
           <Bone width={112} />
         </>
       }

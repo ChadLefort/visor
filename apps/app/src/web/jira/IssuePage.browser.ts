@@ -7,7 +7,7 @@ import { jiraBackend } from './jira-backend.fixture';
 
 const PARTS = [
   '.pull-header',
-  '.pull-header h1',
+  '.detail-title h1',
   '.pull-header-meta',
   '.pull-header .page-actions',
   '.page-columns',
@@ -45,13 +45,13 @@ for (const width of [1280, 390]) {
       });
       await openFixture(new URL('./IssuePage.fixture.tsx', import.meta.url));
       await expect(page.getByRole('status', { name: 'Reading the issue' })).toBeAttached();
-      await expect(page.locator('.pull-header .issue-key')).toHaveText('TEST-436');
+      await expect(page.locator('.page-crumbs')).toContainText('TEST-436');
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
       const loading = await boxes(page);
 
       resolve();
-      await expect(page.locator('.pull-header h1')).toBeAttached();
+      await expect(page.locator('.detail-title h1')).toBeAttached();
       await expect(page.locator('[aria-busy], .bone')).toHaveCount(0);
 
       const loaded = await boxes(page);

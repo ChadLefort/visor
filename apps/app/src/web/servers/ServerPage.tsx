@@ -16,10 +16,10 @@ import {
 } from '@visor/shared/integrations/beszel-format';
 import type { ServerSystem } from '@visor/shared/integrations/beszel-system';
 import { Bone, skeleton } from '@visor/ui/feedback/Skeleton';
-import { ChevronLeft } from 'lucide-react';
 import { useId, useState } from 'react';
-import type { FC } from 'react';
+import type { FC, ReactNode } from 'react';
 
+import { DetailTitle } from '~/web/panels/DetailTitle';
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 import { ChartSkeleton, LineChart } from './charts';
@@ -216,22 +216,14 @@ const Charts: FC<{ detail: ServerDetail }> = ({ detail }) => {
   );
 };
 
-type HeaderProps = { id: string; titleId: string; name?: string; range: ServerRange };
+type HeaderProps = { id: string; range: ServerRange; children: ReactNode };
 
-const Header: FC<HeaderProps> = ({ id, titleId, name, range }) => {
+const Header: FC<HeaderProps> = ({ id, range, children }) => {
   const navigate = useNavigate();
 
   return (
     <header className="page-header">
-      <div className="page-title">
-        <h1 id={titleId}>
-          {name ?? (
-            <span className="skeleton-stack">
-              <Bone width={90} />
-            </span>
-          )}
-        </h1>
-      </div>
+      {children}
       <RangePicker
         ranges={SERVER_RANGES}
         value={range}
@@ -247,6 +239,28 @@ const Header: FC<HeaderProps> = ({ id, titleId, name, range }) => {
   );
 };
 
+const StatusSkeleton: FC = () => (
+  <p className="page-title-detail server-status" {...skeleton('Reading Beszel')}>
+    <Bone width={103} height={26} />
+    <Bone width={320} />
+  </p>
+);
+
+const Status: FC<{ system: ServerSystem }> = ({ system }) => (
+  <p className="page-title-detail server-status">
+    <span className="server-pill" data-status={system.status}>
+      <span className="server-dot" aria-hidden="true" />
+      {statusText(system)}
+    </span>
+    <span>{serverFacts(system)}</span>
+    {extraMetaBadges(system).map((badge) => (
+      <span key={badge.label} className="server-meta-chip" data-tone={badge.tone}>
+        {badge.label}
+      </span>
+    ))}
+  </p>
+);
+
 const NowSkeleton: FC = () => (
   <section className="server-panel" aria-hidden="true" data-skeleton>
     <h2>Now</h2>
@@ -260,10 +274,6 @@ const NowSkeleton: FC = () => (
 
 const ServerSkeleton: FC<{ system: ServerSystem | undefined }> = ({ system }) => (
   <>
-    <p className="page-title-detail server-status" {...skeleton('Reading Beszel')}>
-      <Bone width={103} height={26} />
-      <Bone width={320} />
-    </p>
     {system ? <NowMeters system={system} /> : <NowSkeleton />}
     <div className="server-charts" aria-hidden="true" data-skeleton>
       <ChartSkeleton title="CPU" />
@@ -273,6 +283,47 @@ const ServerSkeleton: FC<{ system: ServerSystem | undefined }> = ({ system }) =>
     </div>
   </>
 );
+
+type ServerBodyProps = { detail: ServerDetail; range: ServerRange };
+
+const ServerBody: FC<ServerBodyProps> = ({ detail, range }) => {
+  const [inspected, setInspected] = useState<InspectedContainer | null>(null);
+
+  return (
+    <>
+      <NowMeters system={detail.system} />
+      <Charts detail={detail} />
+      {detail.containerSeries && detail.containerSeries.at.length > 0 && (
+        <ContainerHistoryCharts history={detail.containerSeries} range={range} />
+      )}
+      {detail.containers.length > 0 && (
+        <ContainerTable
+          containers={detail.containers.map((container) => ({
+            ...container,
+            systemId: detail.system.id,
+            system: detail.system.name,
+          }))}
+          initialLimit={CONTAINERS_SHOWN}
+          onInspect={(container) =>
+            setInspected({
+              systemId: detail.system.id,
+              systemName: detail.system.name,
+              container,
+            })
+          }
+        />
+      )}
+      {inspected && (
+        <ContainerInspector
+          key={`${inspected.systemId}/${inspected.container.id ?? inspected.container.name}`}
+          target={inspected}
+          initialRange={range}
+          onClose={() => setInspected(null)}
+        />
+      )}
+    </>
+  );
+};
 
 export const ServerPage: FC = () => {
   const id = useParams({ strict: false, select: (params) => params.id }) ?? '';
@@ -286,68 +337,23 @@ export const ServerPage: FC = () => {
     .flatMap(([, overview]) => overview?.systems ?? [])
     .find((system) => system.id === id);
 
-  const [inspected, setInspected] = useState<InspectedContainer | null>(null);
   const detail = server.data;
-  const badges = detail ? extraMetaBadges(detail.system) : [];
   const titleId = useId();
 
   return (
     <section className="page page-wide servers-view" aria-labelledby={titleId}>
-      <nav aria-label="Back">
-        <Link className="text-button servers-back" to="/servers">
-          <ChevronLeft size={16} aria-hidden="true" />
-          Servers
-        </Link>
-      </nav>
-      <Header id={id} titleId={titleId} name={(detail?.system ?? listed)?.name} range={range} />
+      <DetailTitle
+        id={titleId}
+        title={(detail?.system ?? listed)?.name ?? (server.isPending && <Bone width={90} />)}
+      >
+        <Link to="/servers">Servers</Link>
+      </DetailTitle>
+      <Header id={id} range={range}>
+        {detail ? <Status system={detail.system} /> : server.isPending && <StatusSkeleton />}
+      </Header>
       {server.isPending && <ServerSkeleton system={listed} />}
       {server.error && <QueryErrorNotice query={server} />}
-      {detail && (
-        <>
-          <p className="page-title-detail server-status">
-            <span className="server-pill" data-status={detail.system.status}>
-              <span className="server-dot" aria-hidden="true" />
-              {statusText(detail.system)}
-            </span>
-            <span>{serverFacts(detail.system)}</span>
-            {badges.map((badge) => (
-              <span key={badge.label} className="server-meta-chip" data-tone={badge.tone}>
-                {badge.label}
-              </span>
-            ))}
-          </p>
-          <NowMeters system={detail.system} />
-          <Charts detail={detail} />
-          {detail.containerSeries && detail.containerSeries.at.length > 0 && (
-            <ContainerHistoryCharts history={detail.containerSeries} range={range} />
-          )}
-          {detail.containers.length > 0 && (
-            <ContainerTable
-              containers={detail.containers.map((container) => ({
-                ...container,
-                systemId: detail.system.id,
-                system: detail.system.name,
-              }))}
-              initialLimit={CONTAINERS_SHOWN}
-              onInspect={(container) =>
-                setInspected({
-                  systemId: detail.system.id,
-                  systemName: detail.system.name,
-                  container,
-                })
-              }
-            />
-          )}
-          {inspected && (
-            <ContainerInspector
-              key={`${inspected.systemId}/${inspected.container.id ?? inspected.container.name}`}
-              target={inspected}
-              initialRange={range}
-              onClose={() => setInspected(null)}
-            />
-          )}
-        </>
-      )}
+      {detail && <ServerBody detail={detail} range={range} />}
     </section>
   );
 };

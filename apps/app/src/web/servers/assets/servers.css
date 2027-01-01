@@ -2,10 +2,6 @@
   margin: 0;
 }
 
-.servers-back {
-  align-self: flex-start;
-}
-
 .servers-notice {
   margin: 0;
   font-size: var(--text-sm);
@@ -171,6 +167,8 @@
 
 .server-status {
   display: flex;
+  flex: 1;
+  min-width: min(100%, 420px);
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-3);
@@ -931,6 +929,11 @@
 @media (max-width: 640px) {
   .servers-view {
     padding-inline: var(--space-4);
+  }
+
+  .servers-view .page-header .segment {
+    padding-inline: var(--space-2);
+    white-space: nowrap;
   }
 
   .server-sort-group {

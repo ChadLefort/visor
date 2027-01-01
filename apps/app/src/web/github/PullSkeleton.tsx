@@ -32,12 +32,12 @@ const PullHeaderBone: FC<{ metaHeight?: number }> = ({ metaHeight }) => (
       <>
         <div className="pull-status-row">
           <StatusPillBone />
+          <span className="issue-key">
+            <span className="icon-button copy-button" />
+            <span className="icon-button copy-button" />
+          </span>
           <IconButtonBone className="pull-refresh-phone" />
         </div>
-        <span className="issue-key">
-          <span className="icon-button copy-button" />
-          <span className="icon-button copy-button" />
-        </span>
         <span className="bone-words">
           <Bone width={225} />
           <Bone width={125} />

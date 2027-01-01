@@ -12,9 +12,10 @@ import { relativeTime } from '@visor/ui/display-time';
 import { SegmentedTrack } from '@visor/ui/feedback/SegmentedBar';
 import { Empty } from '@visor/ui/feedback/ui';
 import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
-import { ChevronRight } from 'lucide-react';
+import { useId } from 'react';
 import type { FC } from 'react';
 
+import { DetailTitle } from '~/web/panels/DetailTitle';
 import { UsageLimits } from '~/web/runs/statusline/AccountLimits';
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 import { useNow } from '~/web/shared/useNow';
@@ -299,6 +300,7 @@ export const ProviderUsagePage: FC = () => {
   const now = useNow(30_000);
   const { usage, limits, history, credits, refresh } = useProviderUsage(id, range);
   const label = usageAccountLabel(id);
+  const title = useId();
 
   const fetching =
     refresh.isPending || history.isFetching || Boolean(usage && usage.state === 'loading');
@@ -309,8 +311,15 @@ export const ProviderUsagePage: FC = () => {
   ].filter(Boolean);
 
   return (
-    <section className="page page-wide usage-view" aria-label={label}>
-      <nav className="usage-crumbs" aria-label="Breadcrumb">
+    <section className="page page-wide usage-view" aria-labelledby={title}>
+      <DetailTitle
+        id={title}
+        title={
+          <>
+            <ProviderIcon provider={id} size={16} /> {label}
+          </>
+        }
+      >
         <Link
           to="/usage"
           search={range === DEFAULT_USAGE_RANGE ? {} : { span: range }}
@@ -318,17 +327,9 @@ export const ProviderUsagePage: FC = () => {
         >
           Usage
         </Link>
-        <ChevronRight size={12} aria-hidden="true" />
-        <span aria-current="page">{label}</span>
-      </nav>
+      </DetailTitle>
       <header className="page-header">
-        <div className="page-title">
-          <ProviderIcon provider={id} size={28} />
-          <div className="usage-title">
-            <h1 id="usage-title">{label}</h1>
-            {detail.length > 0 && <span className="page-title-detail">{detail.join(' · ')}</span>}
-          </div>
-        </div>
+        <p className="page-title-detail">{detail.join(' · ')}</p>
         <div className="page-actions">
           <RangePicker
             value={range}

@@ -6,12 +6,17 @@ import { DEMO_GITHUB_JOBS } from '~/demo/runs/runs';
 import { createGithubPanel } from '~/server/github/panel';
 import { pageBoxes, settledOn } from '~/web/panels/page-boxes.fixture';
 
+// oxlint-disable-next-line visor/comments -- short enough not to wrap on a phone, which a skeleton can't foresee
+const LINE = 30;
+
 const jobLog = (id: number) => {
   const job = DEMO_GITHUB_JOBS[id];
 
   return (job?.steps ?? [])
     .flatMap((step) =>
-      step.lines.map((line) => `${job?.name}\t${step.name}\t2026-11-01T12:00:00.0000000Z ${line}`),
+      step.lines.map(
+        (line) => `${job?.name}\t${step.name}\t2026-11-01T12:00:00.0000000Z ${line.slice(0, LINE)}`,
+      ),
     )
     .join('\n');
 };
@@ -44,7 +49,7 @@ const runBackend = (run?: Promise<void>, log?: Promise<void>) => {
 
 const PARTS = [
   '.pull-header',
-  '.pull-header h1',
+  '.detail-title h1',
   '.pull-header-meta',
   '.pull-header .page-actions',
   '.job-list',
@@ -74,7 +79,7 @@ for (const width of [1280, 390]) {
       const loading = await boxes(page);
 
       run.resolve();
-      await expect(page.locator('.pull-header h1')).toBeAttached();
+      await expect(page.locator('.detail-title h1')).toBeAttached();
       await expect(page.getByRole('status', { name: 'Reading the log' })).toBeAttached();
       expect(settledOn(await boxes(page), loading)).toEqual(loading);
 
@@ -105,7 +110,7 @@ for (const width of [1280, 390]) {
       });
       await fakeBackend(page, runBackend());
       await openFixture(new URL('./RunPage.fixture.tsx', import.meta.url));
-      await expect(page.locator('.pull-header h1')).toBeAttached();
+      await expect(page.locator('.detail-title h1')).toBeAttached();
       await expect(page.locator('.checks-log.log-editor[aria-busy="true"]')).toHaveCount(1);
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
 

@@ -218,7 +218,7 @@ test("a card opens its provider's page for the same range, which the address kee
   await expect(page.getByRole('row', { name: /Claude Opus 5\.5/ })).toBeVisible();
 
   await page
-    .getByRole('navigation', { name: 'Breadcrumb' })
+    .getByRole('navigation', { name: 'Breadcrumbs' })
     .getByRole('link', { name: 'Usage' })
     .click();
   await expect.poll(() => location(page)).toBe('/usage?span=7d');
@@ -309,7 +309,7 @@ test("Vim reaches a provider page's breadcrumb, range, charts and where its spen
   await page.locator('#topbar-button').focus();
 
   const crumb = page
-    .getByRole('navigation', { name: 'Breadcrumb' })
+    .getByRole('navigation', { name: 'Breadcrumbs' })
     .getByRole('link', { name: 'Usage' });
 
   const chart = page.locator('.usage-chart :focus');

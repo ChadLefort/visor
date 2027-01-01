@@ -40,6 +40,7 @@ import type { FC, ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 
 import { useLinkedProjectKeys } from '~/web/jira/useJiraBoard';
+import { DetailTitle } from '~/web/panels/DetailTitle';
 import { FeedComposer } from '~/web/panels/FeedComposer';
 import { LinkedItems } from '~/web/panels/LinkedItems';
 import { CountBone } from '~/web/panels/PageSkeletons';
@@ -326,16 +327,6 @@ type PullPageState = ReturnType<typeof usePullPage>;
 
 type PullTab = PullPageState['tab'];
 
-const PullCrumbs: FC<{ route: PullRoute }> = ({ route }) => (
-  <nav className="page-crumbs" aria-label="Breadcrumbs">
-    <Link to="/github">GitHub</Link>
-    <span aria-hidden="true">/</span>
-    <span className="mono">{route.repository}</span>
-    <span aria-hidden="true">/</span>
-    <span>#{route.number}</span>
-  </nav>
-);
-
 const PANEL_SKELETONS: Partial<Record<PullTab, ReactNode>> = {
   files: (
     <div className="pull-panel-frame pull-files diff-dialog">
@@ -384,13 +375,16 @@ export const PullPage: FC = () => {
 
   return (
     <section className="page page-wide pull-page" aria-labelledby={title}>
-      <PullCrumbs route={route} />
+      <DetailTitle id={title} title={data?.pull.title} loading={detail.isPending}>
+        <Link to="/github">GitHub</Link>
+        <span className="mono">{route.repository}</span>
+        <span>#{route.number}</span>
+      </DetailTitle>
       {detail.isPending && <PullPageSkeleton route={route} tab={tab} />}
       {detail.error && <QueryErrorNotice query={detail} />}
       {data && (
         <>
           <PullHeader
-            title={title}
             route={route}
             data={data}
             status={status}
@@ -454,7 +448,6 @@ const MERGE_VERBS = {
 } as const satisfies Record<GithubPullDetail['pull']['state'], string>;
 
 type PullHeaderProps = {
-  title: string;
   route: PullRoute;
   data: GithubPullDetail;
   status: PullPageState['status'];
@@ -467,7 +460,6 @@ type PullHeaderProps = {
 };
 
 const PullHeader: FC<PullHeaderProps> = ({
-  title,
   route,
   data: { pull },
   status,
@@ -484,21 +476,9 @@ const PullHeader: FC<PullHeaderProps> = ({
 
   return (
     <header className="pull-header">
-      <div className="pull-header-text">
-        <h1 id={title}>
-          <span className="pull-number">#{pull.number}</span> {pull.title}
-        </h1>
-        <div ref={meta} className="pull-header-meta">
-          <div className="pull-status-row">
-            <PullStatusMenu data={{ pull }} status={status} />
-            <span className="pull-refresh-phone">
-              <RefreshButton
-                label="Refresh pull request"
-                fetching={refreshing}
-                onRefresh={onRefresh}
-              />
-            </span>
-          </div>
+      <div ref={meta} className="pull-header-meta">
+        <div className="pull-status-row">
+          <PullStatusMenu data={{ pull }} status={status} />
           <span className="issue-key">
             <CopyButton label="Copy pull request number" value={`#${pull.number}`} />
             <CopyButton
@@ -507,17 +487,24 @@ const PullHeader: FC<PullHeaderProps> = ({
               icon={<Link2 size={15} aria-hidden="true" />}
             />
           </span>
-          <span>
-            <strong>{pull.author}</strong> {MERGE_VERBS[pull.state]}{' '}
-            <code className="branch-chip">{pull.branch}</code> into{' '}
-            <code className="branch-chip">{pull.base}</code>
+          <span className="pull-refresh-phone">
+            <RefreshButton
+              label="Refresh pull request"
+              fetching={refreshing}
+              onRefresh={onRefresh}
+            />
           </span>
-          <DiffStat additions={pull.additions} deletions={pull.deletions} />
-          {pull.stack && <StackPlace stack={pull.stack} />}
-          <time dateTime={pull.updatedAt} title={displayTime(pull.updatedAt)}>
-            updated {relativeTime(pull.updatedAt)}
-          </time>
         </div>
+        <span>
+          <strong>{pull.author}</strong> {MERGE_VERBS[pull.state]}{' '}
+          <code className="branch-chip">{pull.branch}</code> into{' '}
+          <code className="branch-chip">{pull.base}</code>
+        </span>
+        <DiffStat additions={pull.additions} deletions={pull.deletions} />
+        {pull.stack && <StackPlace stack={pull.stack} />}
+        <time dateTime={pull.updatedAt} title={displayTime(pull.updatedAt)}>
+          updated {relativeTime(pull.updatedAt)}
+        </time>
       </div>
       <div className="page-actions">
         <span className="pull-refresh-wide">
