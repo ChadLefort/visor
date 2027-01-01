@@ -81,12 +81,7 @@ struct GroupHeader<Icon: View>: View {
     .foregroundStyle(Palette.muted)
     .textCase(nil)
     .headerLanding(landing)
-    .background {
-      if let tint {
-        RoundedRectangle(cornerRadius: Space.md, style: .continuous).fill(tint.opacity(0.14))
-          .padding(.horizontal, -Space.md).padding(.vertical, -Space.headingGap)
-      }
-    }
+    .headerBar(tint?.opacity(0.14) ?? .clear)
   }
 
   private func hold(_ state: UIGestureRecognizer.State, at point: CGPoint) {

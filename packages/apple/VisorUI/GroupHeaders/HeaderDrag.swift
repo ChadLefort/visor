@@ -30,7 +30,16 @@ struct HeaderLift {
   let dropped: (CGPoint) -> Bool
 }
 
-nonisolated private let landingHeight = headerPlusSize + 12
+nonisolated private enum HeaderBar {
+  static let radius = Space.md
+  #if os(macOS)
+    static let side = Space.xs
+    static let height: CGFloat = 44
+  #else
+    static let side = Space.md
+    static let height = headerPlusSize + 2 * Space.headingGap
+  #endif
+}
 
 struct HeaderLanding {
   let id: String
@@ -64,17 +73,21 @@ extension View {
     onGeometryChange(for: CGRect.self) {
       let frame = $0.frame(in: .global)
 
-      return frame.insetBy(dx: 0, dy: min(0, (frame.height - landingHeight) / 2))
+      return frame.insetBy(dx: 0, dy: min(0, (frame.height - HeaderBar.height) / 2))
     } action: {
       if let landing { landing.frames.set(landing.id, $0) }
     }
     .onAppear { if let landing { landing.frames.show(landing.id) } }
     .onDisappear { if let landing { landing.frames.hide(landing.id) } }
-    .background {
-      Capsule()
-        .fill(landing.map { $0.held?.over == $0.id } == true ? Palette.accent.opacity(0.18) : .clear)
-        .padding(.horizontal, -8)
-        .frame(minHeight: landingHeight)
+    .headerBar(landing.map { $0.held?.over == $0.id } == true ? Palette.accent.opacity(0.18) : .clear)
+  }
+
+  func headerBar(_ color: Color) -> some View {
+    background {
+      RoundedRectangle(cornerRadius: HeaderBar.radius, style: .continuous)
+        .fill(color)
+        .padding(.horizontal, -HeaderBar.side)
+        .frame(minHeight: HeaderBar.height)
     }
   }
 }
@@ -89,7 +102,7 @@ struct HeldHeaderPreview<Label: View>: View {
 
       label
         .padding(10)
-        .background(Palette.panel, in: .rect(cornerRadius: 12))
+        .background(Palette.panel, in: .rect(cornerRadius: HeaderBar.radius, style: .continuous))
         .shadow(color: .black.opacity(0.3), radius: 8, y: 4)
         .position(x: held.at.x - origin.x, y: held.at.y - origin.y)
     }
