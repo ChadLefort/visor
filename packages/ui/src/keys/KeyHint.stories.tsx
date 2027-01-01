@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-import { chainLook, shortcutLook } from '../vim/key-looks';
+import { chainLook, leaderLook } from '../vim/key-looks';
 import { WhichKey } from '../vim/WhichKey';
 import { KeyHint } from './KeyHint';
 
@@ -44,8 +44,8 @@ export const WhichKeyPanel: Story = {
   render: () => (
     <WhichKey
       entries={[
-        { id: 'find', key: 'Space', label: 'Find files', look: shortcutLook('app.find-files') },
-        { id: 'search', key: '/', label: 'Search code', look: shortcutLook('app.search-code') },
+        { id: 'find', key: 'Space', label: 'Find files', look: leaderLook('leader.find-files') },
+        { id: 'search', key: '/', label: 'Search code', look: leaderLook('leader.search-code') },
         { id: 'code', key: 'c', label: 'Code', look: chainLook('Code'), leads: true },
         { id: 'git', key: 'g', label: 'Git', look: chainLook('Git'), leads: true },
         { id: 'windows', key: 'w', label: 'Windows', look: chainLook('Windows'), leads: true },

@@ -191,7 +191,6 @@ export const expectedRows = [
   'Waiting for direction',
   'Standup',
   'Project response',
-  'Remote approval',
 ];
 
 const sidebarWorkingProjects: Required<Pick<Dashboard, 'projects' | 'chats'>> = {

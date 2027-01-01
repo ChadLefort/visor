@@ -1,26 +1,27 @@
 // oxlint-disable-next-line visor/comments -- kept apart from the icons, 30 kB of the first page load, so the pet picker, which every page loads, doesn't pull them in
 const PROVIDER_RULES = [
-  { match: /claude-code|claude-cli/, name: 'ClaudeCode', sample: 'claude-code' },
-  { match: /anthropic|claude/, name: 'Claude', sample: 'anthropic' },
-  { match: /openai|codex/, name: 'OpenAI', sample: 'openai' },
-  { match: /copilot|github/, name: 'Github', sample: 'copilot' },
-  { match: /antigravity/, name: 'Antigravity', sample: 'antigravity' },
-  { match: /google|gemini/, name: 'Google', sample: 'google' },
-  { match: /^meta/, name: 'Meta', sample: 'meta' },
-  { match: /openrouter/, name: 'OpenRouter', sample: 'openrouter' },
-  { match: /xai|grok/, name: 'Xai', sample: 'xai' },
-  { match: /fireworks/, name: 'Fireworks', sample: 'fireworks' },
-  { match: /vercel/, name: 'Vercel', sample: 'vercel' },
-  { match: /opencode/, name: 'OpenCode', sample: 'opencode' },
+  { match: /claude-code|claude-cli/, name: 'ClaudeCode', tone: 'orange', sample: 'claude-code' },
+  { match: /anthropic|claude/, name: 'Claude', tone: 'yellow', sample: 'anthropic' },
+  { match: /openai|codex/, name: 'OpenAI', tone: 'green', sample: 'openai' },
+  { match: /copilot|github/, name: 'Github', tone: 'purple', sample: 'copilot' },
+  { match: /antigravity/, name: 'Antigravity', tone: 'blue', sample: 'antigravity' },
+  { match: /google|gemini/, name: 'Google', tone: 'cyan', sample: 'google' },
+  { match: /^meta/, name: 'Meta', tone: 'blue', sample: 'meta' },
+  { match: /openrouter/, name: 'OpenRouter', tone: 'teal', sample: 'openrouter' },
+  { match: /xai|grok/, name: 'Xai', tone: 'red', sample: 'xai' },
+  { match: /fireworks/, name: 'Fireworks', tone: 'red', sample: 'fireworks' },
+  { match: /vercel/, name: 'Vercel', tone: 'cyan', sample: 'vercel' },
+  { match: /opencode/, name: 'OpenCode', tone: 'yellow', sample: 'opencode' },
   // Only Pi itself: "copilot" and others have "pi" in them.
-  { match: /^pi$/, name: 'Pi', sample: 'pi' },
+  { match: /^pi$/, name: 'Pi', tone: 'teal', sample: 'pi' },
 ] as const;
 
 export type ProviderMarkName = (typeof PROVIDER_RULES)[number]['name'];
 
-export const PROVIDER_MARKS = PROVIDER_RULES.map(({ match, name, sample }) => ({
+export const PROVIDER_MARKS = PROVIDER_RULES.map(({ match, name, tone, sample }) => ({
   pattern: match.source,
   name,
+  tone,
   sample,
 }));
 

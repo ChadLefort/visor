@@ -347,6 +347,7 @@ import { GREETINGS } from '@visor/shared/home/greeting';
 import {
   DEFAULT_HOME_CARDS,
   DEFAULT_HOME_USAGE_CORNER,
+  DEFAULT_PHONE_HOME_CARDS,
   HOME_CARD_KINDS,
   HOME_CARD_LABELS,
   HOME_CARD_VIEWS,
@@ -417,7 +418,6 @@ import {
   HOME_GAP,
   HOME_ROW,
   HOME_WIDE,
-  HOME_WIDEST,
   MAIN_ROOM,
   PAGE_WIDTH,
   SIDE_PANE_MIN,
@@ -464,9 +464,8 @@ import {
   parseSequence,
   RESERVED,
 } from '@visor/shared/navigation/keybindings';
-import type { KeyGroup } from '@visor/shared/navigation/keybindings';
 import { DEFAULT_RAIL, DIVIDER, PLACES, VIEWS } from '@visor/shared/navigation/views';
-import { NEED_MARKS, NEEDS_YOU_TONES } from '@visor/shared/needs-you/needs-you';
+import { NEED_MARKS, NEEDS_YOU_SHOWN, NEEDS_YOU_TONES } from '@visor/shared/needs-you/needs-you';
 import {
   NEED_ACTIONS,
   NEED_ROW_KINDS,
@@ -652,7 +651,8 @@ import {
 } from '@visor/shared/workflow/workflow-config';
 import { SEQUENCE_MS } from '@visor/ui/keys/keymap';
 import { PROVIDER_MARKS } from '@visor/ui/marks/provider-marks';
-import { groupLook } from '@visor/ui/vim/key-looks';
+import { chainLook, groupLook, leaderLook } from '@visor/ui/vim/key-looks';
+import type { KeyLook } from '@visor/ui/vim/key-looks';
 import { MOTIONS } from '@visor/ui/vim/motions';
 import { vimModeLabel } from '@visor/ui/vim/vim-modes';
 import * as z from 'zod/mini';
@@ -894,6 +894,7 @@ const homeContract = () => ({
   views: HOME_CARD_VIEWS,
   shows: HOME_WEATHER_SHOWS,
   defaults: DEFAULT_HOME_CARDS,
+  phoneDefaults: DEFAULT_PHONE_HOME_CARDS,
   usageCorners: HOME_USAGE_CORNERS,
   usageCorner: DEFAULT_HOME_USAGE_CORNER,
   usageCornerLabels: HOME_USAGE_CORNER_LABELS,
@@ -1271,6 +1272,16 @@ const railContract = () => ({
   divider: DIVIDER,
 });
 
+const keyLook = (look: KeyLook | undefined) => {
+  if (!look) return undefined;
+
+  const { icon, tone } = look;
+
+  if (!icon.displayName) throw new Error(`A ${tone} key icon has no name`);
+
+  return { icon: icon.displayName, tone };
+};
+
 const keysContract = () => ({
   groups: Object.entries<{ label: string; macLabel?: string }>(KEY_GROUPS).map(
     ([id, { label, macLabel }]) => ({ id, label: macLabel ?? label }),
@@ -1288,20 +1299,14 @@ const keysContract = () => ({
       page,
       chain,
       runs,
+      look: group === 'leader' ? keyLook(leaderLook(id)) : undefined,
+      chainLook: keyLook(chainLook(chain)),
       view: VIEWS.find((view) => view.action === id)?.id,
       hosted: hostedEditorOwner(id),
     };
   }),
   instanceSwitchLimit: INSTANCE_SWITCH_LIMIT,
 });
-
-const keyGroupLook = (group: KeyGroup) => {
-  const { icon } = groupLook(group);
-
-  if (!icon.displayName) throw new Error(`Key group ${group} has no icon name`);
-
-  return { icon: icon.displayName };
-};
 
 const keyRules = () => ({
   kinds: Object.fromEntries(Object.entries(KEY_GROUPS).map(([id, { kind }]) => [id, kind])),
@@ -1312,7 +1317,7 @@ const keyRules = () => ({
   menuKeys: [...MENU_KEYS],
   editing: [...EDITING],
   ownPlainKey: OWN_PLAIN_KEY,
-  groupLooks: Object.fromEntries(objectKeys(KEY_GROUPS).map((id) => [id, keyGroupLook(id)])),
+  groupLooks: Object.fromEntries(objectKeys(KEY_GROUPS).map((id) => [id, keyLook(groupLook(id))])),
   codeTerminalActions: CODE_TERMINAL_ACTIONS,
 });
 
@@ -1355,7 +1360,7 @@ const desktopLayout = () => ({
   pageWidth: PAGE_WIDTH,
   mainRoom: MAIN_ROOM,
   conversationRoom: CONVERSATION_ROOM,
-  home: { row: HOME_ROW, gap: HOME_GAP, wide: HOME_WIDE, widest: HOME_WIDEST, eye: HOME_EYE },
+  home: { row: HOME_ROW, gap: HOME_GAP, wide: HOME_WIDE, eye: HOME_EYE },
   page: cssPixels('packages/ui/src/assets/styles/tokens.css', /--content-width: (\d+)px;/),
   pageWide: cssPixels(PANELS_CSS, /\n\.page-wide \{\s*width: min\(100%, (\d+)px\)/),
   asideBreakpoint: cssPixels(PANELS_CSS, /@media \(max-width: (\d+)px\) \{\s*\.page-columns/),
@@ -1664,6 +1669,7 @@ const memoryContract = () => ({ memory: MEMORY_WORDS, memoryBudgets: memoryBudge
 
 const needsContract = () => ({
   needTones: NEEDS_YOU_TONES,
+  needsShown: NEEDS_YOU_SHOWN,
   calendarSources: calendarSources(),
   eventPrompt: EVENT_PROMPT,
   needActions: { ids: NEED_ACTIONS, snoozeSeconds: NEED_SNOOZE_SECONDS },
@@ -1770,7 +1776,7 @@ export const iosContract = () =>
       mcpStatuses: MCP_STATUS_WORDS,
       mcpConnectingPollMs: MCP_CONNECTING_POLL_MS,
       mascot: mascot(),
-      providerMarks: PROVIDER_MARKS.map(({ pattern, name }) => ({ pattern, name })),
+      providerMarks: PROVIDER_MARKS.map(({ pattern, name, tone }) => ({ pattern, name, tone })),
       media: MEDIA_EXTENSIONS,
       events: contractEvents(),
       terminal: terminalContract(),

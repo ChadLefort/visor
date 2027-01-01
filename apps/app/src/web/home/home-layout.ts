@@ -8,6 +8,8 @@ import { showSetting, usePendingSettings } from '~/web/settings/setting-changes'
 import { useSettings } from '~/web/settings/useSettings';
 import { useViewsOff } from '~/web/views/useViews';
 
+import { useHomeShape, useRememberCards } from './home-shape';
+
 export const hiddenBy = (card: HomeCard, off: readonly ViewId[]) => {
   const view = HOME_CARD_VIEWS[card.kind];
 
@@ -18,7 +20,11 @@ const useSavedHome = () => {
   const home = useDashboardPart((dashboard) => dashboard.home).data;
   const settings = useSettings(false).data?.settings;
 
-  return home ?? { cards: settings?.homeCards, usage: settings?.homeUsage };
+  const { cards } = useHomeShape();
+
+  useRememberCards(home);
+
+  return home ?? { cards: settings?.homeCards ?? cards, usage: settings?.homeUsage };
 };
 
 export const useHomeCards = () =>

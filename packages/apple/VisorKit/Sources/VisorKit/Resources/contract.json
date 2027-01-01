@@ -4228,55 +4228,68 @@
   "providerMarks": [
     {
       "pattern": "claude-code|claude-cli",
-      "name": "ClaudeCode"
+      "name": "ClaudeCode",
+      "tone": "orange"
     },
     {
       "pattern": "anthropic|claude",
-      "name": "Claude"
+      "name": "Claude",
+      "tone": "yellow"
     },
     {
       "pattern": "openai|codex",
-      "name": "OpenAI"
+      "name": "OpenAI",
+      "tone": "green"
     },
     {
       "pattern": "copilot|github",
-      "name": "Github"
+      "name": "Github",
+      "tone": "purple"
     },
     {
       "pattern": "antigravity",
-      "name": "Antigravity"
+      "name": "Antigravity",
+      "tone": "blue"
     },
     {
       "pattern": "google|gemini",
-      "name": "Google"
+      "name": "Google",
+      "tone": "cyan"
     },
     {
       "pattern": "^meta",
-      "name": "Meta"
+      "name": "Meta",
+      "tone": "blue"
     },
     {
       "pattern": "openrouter",
-      "name": "OpenRouter"
+      "name": "OpenRouter",
+      "tone": "teal"
     },
     {
       "pattern": "xai|grok",
-      "name": "Xai"
+      "name": "Xai",
+      "tone": "red"
     },
     {
       "pattern": "fireworks",
-      "name": "Fireworks"
+      "name": "Fireworks",
+      "tone": "red"
     },
     {
       "pattern": "vercel",
-      "name": "Vercel"
+      "name": "Vercel",
+      "tone": "cyan"
     },
     {
       "pattern": "opencode",
-      "name": "OpenCode"
+      "name": "OpenCode",
+      "tone": "yellow"
     },
     {
       "pattern": "^pi$",
-      "name": "Pi"
+      "name": "Pi",
+      "tone": "teal"
     }
   ],
   "media": {
@@ -5104,6 +5117,7 @@
     "ready-for-qa": "accent",
     "review": "attention"
   },
+  "needsShown": 5,
   "calendarSources": [
     {
       "id": "pi",
@@ -7846,6 +7860,18 @@
         "hosted": "editor"
       },
       {
+        "id": "nav.peek",
+        "group": "navigation",
+        "label": "Peek at the sidebar’s row",
+        "keys": [
+          "K"
+        ],
+        "macLabels": [
+          "K"
+        ],
+        "hosted": "editor"
+      },
+      {
         "id": "nav.next-tab",
         "group": "navigation",
         "label": "Next tab, or forward without tabs",
@@ -8110,6 +8136,10 @@
           "f f"
         ],
         "runs": "app.find-files",
+        "look": {
+          "icon": "FileSearch",
+          "tone": "blue"
+        },
         "hosted": "app"
       },
       {
@@ -8123,6 +8153,10 @@
           "Space /"
         ],
         "runs": "app.search-code",
+        "look": {
+          "icon": "TextSearch",
+          "tone": "orange"
+        },
         "hosted": "app"
       },
       {
@@ -8138,6 +8172,10 @@
           "Space o"
         ],
         "runs": "app.palette",
+        "look": {
+          "icon": "Command",
+          "tone": "purple"
+        },
         "hosted": "app"
       },
       {
@@ -8151,6 +8189,10 @@
           "Space e"
         ],
         "runs": "app.sidebar",
+        "look": {
+          "icon": "PanelLeft",
+          "tone": "cyan"
+        },
         "hosted": "app"
       },
       {
@@ -8165,6 +8207,10 @@
         ],
         "page": "outside-code",
         "runs": "app.terminal",
+        "look": {
+          "icon": "SquareTerminal",
+          "tone": "green"
+        },
         "hosted": "editor"
       },
       {
@@ -8178,6 +8224,14 @@
           "Space g g"
         ],
         "chain": "Git",
+        "look": {
+          "icon": "GitBranch",
+          "tone": "red"
+        },
+        "chainLook": {
+          "icon": "GitBranch",
+          "tone": "red"
+        },
         "hosted": "app"
       },
       {
@@ -8191,6 +8245,14 @@
           "Space g l"
         ],
         "chain": "Git",
+        "look": {
+          "icon": "RotateCcwClock",
+          "tone": "red"
+        },
+        "chainLook": {
+          "icon": "GitBranch",
+          "tone": "red"
+        },
         "hosted": "app"
       },
       {
@@ -8204,6 +8266,14 @@
           "Space w g"
         ],
         "chain": "Windows",
+        "look": {
+          "icon": "GitBranch",
+          "tone": "blue"
+        },
+        "chainLook": {
+          "icon": "Columns2",
+          "tone": "blue"
+        },
         "hosted": "app"
       },
       {
@@ -8218,6 +8288,10 @@
         ],
         "page": "runs",
         "runs": "app.details",
+        "look": {
+          "icon": "PanelRight",
+          "tone": "cyan"
+        },
         "hosted": "editor"
       },
       {
@@ -8232,6 +8306,10 @@
         ],
         "page": "runs",
         "runs": "app.browser",
+        "look": {
+          "icon": "Globe",
+          "tone": "blue"
+        },
         "hosted": "editor"
       },
       {
@@ -8246,6 +8324,10 @@
         ],
         "page": "runs",
         "runs": "app.focus",
+        "look": {
+          "icon": "MessageSquare",
+          "tone": "teal"
+        },
         "hosted": "editor"
       },
       {
@@ -8259,6 +8341,10 @@
           "Space a"
         ],
         "page": "runs",
+        "look": {
+          "icon": "Archive",
+          "tone": "orange"
+        },
         "hosted": "editor"
       },
       {
@@ -8273,6 +8359,10 @@
         ],
         "page": "lists",
         "runs": "app.filter",
+        "look": {
+          "icon": "Funnel",
+          "tone": "yellow"
+        },
         "hosted": "editor"
       },
       {
@@ -8287,6 +8377,14 @@
         ],
         "page": "code",
         "chain": "Files",
+        "look": {
+          "icon": "Save",
+          "tone": "green"
+        },
+        "chainLook": {
+          "icon": "FolderOpen",
+          "tone": "green"
+        },
         "hosted": "editor"
       },
       {
@@ -8303,6 +8401,14 @@
         ],
         "page": "code",
         "chain": "Windows",
+        "look": {
+          "icon": "Columns2",
+          "tone": "blue"
+        },
+        "chainLook": {
+          "icon": "Columns2",
+          "tone": "blue"
+        },
         "hosted": "editor"
       },
       {
@@ -8319,6 +8425,14 @@
         ],
         "page": "code",
         "chain": "Windows",
+        "look": {
+          "icon": "Rows2",
+          "tone": "blue"
+        },
+        "chainLook": {
+          "icon": "Columns2",
+          "tone": "blue"
+        },
         "hosted": "editor"
       },
       {
@@ -8333,6 +8447,14 @@
         ],
         "page": "code",
         "chain": "Windows",
+        "look": {
+          "icon": "X",
+          "tone": "blue"
+        },
+        "chainLook": {
+          "icon": "Columns2",
+          "tone": "blue"
+        },
         "hosted": "editor"
       },
       {
@@ -8347,6 +8469,14 @@
         ],
         "page": "code",
         "chain": "Windows",
+        "look": {
+          "icon": "ArrowRightLeft",
+          "tone": "blue"
+        },
+        "chainLook": {
+          "icon": "Columns2",
+          "tone": "blue"
+        },
         "hosted": "editor"
       },
       {
@@ -8361,6 +8491,14 @@
         ],
         "page": "outside-code",
         "chain": "Windows",
+        "look": {
+          "icon": "PanelLeft",
+          "tone": "blue"
+        },
+        "chainLook": {
+          "icon": "Columns2",
+          "tone": "blue"
+        },
         "hosted": "editor"
       },
       {
@@ -8375,6 +8513,14 @@
         ],
         "page": "outside-code",
         "chain": "Windows",
+        "look": {
+          "icon": "List",
+          "tone": "blue"
+        },
+        "chainLook": {
+          "icon": "Columns2",
+          "tone": "blue"
+        },
         "hosted": "editor"
       },
       {
@@ -8389,6 +8535,14 @@
         ],
         "page": "outside-code",
         "chain": "Windows",
+        "look": {
+          "icon": "PanelTop",
+          "tone": "blue"
+        },
+        "chainLook": {
+          "icon": "Columns2",
+          "tone": "blue"
+        },
         "hosted": "editor"
       },
       {
@@ -8403,6 +8557,14 @@
         ],
         "page": "outside-code",
         "chain": "Windows",
+        "look": {
+          "icon": "LetterH",
+          "tone": "blue"
+        },
+        "chainLook": {
+          "icon": "Columns2",
+          "tone": "blue"
+        },
         "hosted": "editor"
       },
       {
@@ -8417,6 +8579,14 @@
         ],
         "page": "outside-code",
         "chain": "Windows",
+        "look": {
+          "icon": "SlidersHorizontal",
+          "tone": "blue"
+        },
+        "chainLook": {
+          "icon": "Columns2",
+          "tone": "blue"
+        },
         "hosted": "editor"
       },
       {
@@ -8431,6 +8601,14 @@
         ],
         "page": "outside-code",
         "chain": "Windows",
+        "look": {
+          "icon": "MessageSquare",
+          "tone": "blue"
+        },
+        "chainLook": {
+          "icon": "Columns2",
+          "tone": "blue"
+        },
         "hosted": "editor"
       },
       {
@@ -8445,6 +8623,14 @@
         ],
         "page": "outside-code",
         "chain": "Windows",
+        "look": {
+          "icon": "TextCursorInput",
+          "tone": "blue"
+        },
+        "chainLook": {
+          "icon": "Columns2",
+          "tone": "blue"
+        },
         "hosted": "editor"
       },
       {
@@ -8459,6 +8645,14 @@
         ],
         "page": "outside-code",
         "chain": "Windows",
+        "look": {
+          "icon": "PanelRight",
+          "tone": "blue"
+        },
+        "chainLook": {
+          "icon": "Columns2",
+          "tone": "blue"
+        },
         "hosted": "editor"
       },
       {
@@ -8473,6 +8667,14 @@
         ],
         "page": "code",
         "chain": "Files",
+        "look": {
+          "icon": "SquareTerminal",
+          "tone": "green"
+        },
+        "chainLook": {
+          "icon": "FolderOpen",
+          "tone": "green"
+        },
         "hosted": "editor"
       },
       {
@@ -8487,6 +8689,14 @@
         ],
         "page": "code",
         "chain": "Tests",
+        "look": {
+          "icon": "FlaskConical",
+          "tone": "green"
+        },
+        "chainLook": {
+          "icon": "FlaskConical",
+          "tone": "green"
+        },
         "hosted": "editor"
       },
       {
@@ -8501,6 +8711,14 @@
         ],
         "page": "code",
         "chain": "Tests",
+        "look": {
+          "icon": "FlaskConical",
+          "tone": "green"
+        },
+        "chainLook": {
+          "icon": "FlaskConical",
+          "tone": "green"
+        },
         "hosted": "editor"
       },
       {
@@ -8515,6 +8733,14 @@
         ],
         "page": "code",
         "chain": "Run",
+        "look": {
+          "icon": "ListChecks",
+          "tone": "green"
+        },
+        "chainLook": {
+          "icon": "Play",
+          "tone": "green"
+        },
         "hosted": "editor"
       },
       {
@@ -8529,6 +8755,14 @@
         ],
         "page": "code",
         "chain": "Search",
+        "look": {
+          "icon": "Shapes",
+          "tone": "orange"
+        },
+        "chainLook": {
+          "icon": "Search",
+          "tone": "orange"
+        },
         "hosted": "editor"
       },
       {
@@ -8543,6 +8777,14 @@
         ],
         "page": "code",
         "chain": "Search",
+        "look": {
+          "icon": "Shapes",
+          "tone": "orange"
+        },
+        "chainLook": {
+          "icon": "Search",
+          "tone": "orange"
+        },
         "hosted": "editor"
       },
       {
@@ -8557,6 +8799,14 @@
         ],
         "chain": "Search",
         "runs": "app.replace-code",
+        "look": {
+          "icon": "Search",
+          "tone": "orange"
+        },
+        "chainLook": {
+          "icon": "Search",
+          "tone": "orange"
+        },
         "hosted": "app"
       },
       {
@@ -8571,6 +8821,14 @@
         ],
         "page": "code",
         "chain": "Problems",
+        "look": {
+          "icon": "TriangleExclamationPoint",
+          "tone": "yellow"
+        },
+        "chainLook": {
+          "icon": "TriangleExclamationPoint",
+          "tone": "yellow"
+        },
         "hosted": "editor"
       },
       {
@@ -8585,6 +8843,14 @@
         ],
         "page": "code",
         "chain": "Toggles",
+        "look": {
+          "icon": "TextCursorInput",
+          "tone": "teal"
+        },
+        "chainLook": {
+          "icon": "ToggleRight",
+          "tone": "teal"
+        },
         "hosted": "editor"
       },
       {
@@ -8599,6 +8865,14 @@
         ],
         "page": "code",
         "chain": "Code",
+        "look": {
+          "icon": "MessageSquarePlus",
+          "tone": "yellow"
+        },
+        "chainLook": {
+          "icon": "CodeXml",
+          "tone": "yellow"
+        },
         "hosted": "editor"
       },
       {
@@ -8613,6 +8887,14 @@
         ],
         "page": "code",
         "chain": "Code",
+        "look": {
+          "icon": "Lightbulb",
+          "tone": "yellow"
+        },
+        "chainLook": {
+          "icon": "CodeXml",
+          "tone": "yellow"
+        },
         "hosted": "editor"
       },
       {
@@ -8627,6 +8909,14 @@
         ],
         "page": "code",
         "chain": "Code",
+        "look": {
+          "icon": "PencilLine",
+          "tone": "yellow"
+        },
+        "chainLook": {
+          "icon": "CodeXml",
+          "tone": "yellow"
+        },
         "hosted": "editor"
       },
       {
@@ -8641,6 +8931,14 @@
         ],
         "page": "code",
         "chain": "Code",
+        "look": {
+          "icon": "ArrowUpDown",
+          "tone": "yellow"
+        },
+        "chainLook": {
+          "icon": "CodeXml",
+          "tone": "yellow"
+        },
         "hosted": "editor"
       },
       {
@@ -8655,6 +8953,14 @@
         ],
         "page": "code",
         "chain": "Code",
+        "look": {
+          "icon": "Eye",
+          "tone": "yellow"
+        },
+        "chainLook": {
+          "icon": "CodeXml",
+          "tone": "yellow"
+        },
         "hosted": "editor"
       },
       {
@@ -8669,6 +8975,14 @@
         ],
         "page": "code",
         "chain": "Code",
+        "look": {
+          "icon": "ListTree",
+          "tone": "yellow"
+        },
+        "chainLook": {
+          "icon": "CodeXml",
+          "tone": "yellow"
+        },
         "hosted": "editor"
       },
       {
@@ -8683,6 +8997,14 @@
         ],
         "page": "code",
         "chain": "Code",
+        "look": {
+          "icon": "Network",
+          "tone": "yellow"
+        },
+        "chainLook": {
+          "icon": "CodeXml",
+          "tone": "yellow"
+        },
         "hosted": "editor"
       },
       {
@@ -8697,6 +9019,14 @@
         ],
         "page": "code",
         "chain": "Code",
+        "look": {
+          "icon": "RefreshCw",
+          "tone": "yellow"
+        },
+        "chainLook": {
+          "icon": "CodeXml",
+          "tone": "yellow"
+        },
         "hosted": "editor"
       },
       {
@@ -8711,6 +9041,14 @@
         ],
         "page": "code",
         "chain": "Code",
+        "look": {
+          "icon": "Undo2",
+          "tone": "yellow"
+        },
+        "chainLook": {
+          "icon": "CodeXml",
+          "tone": "yellow"
+        },
         "hosted": "editor"
       },
       {
@@ -8724,6 +9062,10 @@
           "Space C"
         ],
         "page": "code",
+        "look": {
+          "icon": "MessageSquarePlus",
+          "tone": "teal"
+        },
         "hosted": "editor"
       },
       {
@@ -8738,6 +9080,14 @@
         ],
         "page": "code",
         "chain": "Agent",
+        "look": {
+          "icon": "MessageCircleQuestionMark",
+          "tone": "teal"
+        },
+        "chainLook": {
+          "icon": "Bot",
+          "tone": "teal"
+        },
         "hosted": "editor"
       },
       {
@@ -8752,6 +9102,14 @@
         ],
         "page": "code",
         "chain": "Agent",
+        "look": {
+          "icon": "Wrench",
+          "tone": "teal"
+        },
+        "chainLook": {
+          "icon": "Bot",
+          "tone": "teal"
+        },
         "hosted": "editor"
       },
       {
@@ -8766,6 +9124,14 @@
         ],
         "page": "code",
         "chain": "Agent",
+        "look": {
+          "icon": "MessagesSquare",
+          "tone": "teal"
+        },
+        "chainLook": {
+          "icon": "Bot",
+          "tone": "teal"
+        },
         "hosted": "editor"
       },
       {
@@ -8780,6 +9146,14 @@
         ],
         "page": "code",
         "chain": "Buffers",
+        "look": {
+          "icon": "X",
+          "tone": "blue"
+        },
+        "chainLook": {
+          "icon": "File",
+          "tone": "blue"
+        },
         "hosted": "editor"
       },
       {
@@ -8796,6 +9170,14 @@
         ],
         "page": "code",
         "chain": "Buffers",
+        "look": {
+          "icon": "ArrowRightLeft",
+          "tone": "blue"
+        },
+        "chainLook": {
+          "icon": "File",
+          "tone": "blue"
+        },
         "hosted": "editor"
       },
       {
@@ -8810,6 +9192,14 @@
         ],
         "page": "code",
         "chain": "Buffers",
+        "look": {
+          "icon": "ListX",
+          "tone": "blue"
+        },
+        "chainLook": {
+          "icon": "File",
+          "tone": "blue"
+        },
         "hosted": "editor"
       },
       {
@@ -8824,6 +9214,14 @@
         ],
         "page": "code",
         "chain": "Buffers",
+        "look": {
+          "icon": "MoveLeft",
+          "tone": "blue"
+        },
+        "chainLook": {
+          "icon": "File",
+          "tone": "blue"
+        },
         "hosted": "editor"
       },
       {
@@ -8838,6 +9236,14 @@
         ],
         "page": "code",
         "chain": "Buffers",
+        "look": {
+          "icon": "MoveRight",
+          "tone": "blue"
+        },
+        "chainLook": {
+          "icon": "File",
+          "tone": "blue"
+        },
         "hosted": "editor"
       },
       {
@@ -8852,6 +9258,14 @@
         ],
         "page": "code",
         "chain": "Buffers",
+        "look": {
+          "icon": "RotateCcw",
+          "tone": "blue"
+        },
+        "chainLook": {
+          "icon": "File",
+          "tone": "blue"
+        },
         "hosted": "editor"
       },
       {
@@ -8866,6 +9280,14 @@
         ],
         "page": "code",
         "chain": "Files",
+        "look": {
+          "icon": "RotateCcwClock",
+          "tone": "green"
+        },
+        "chainLook": {
+          "icon": "FolderOpen",
+          "tone": "green"
+        },
         "hosted": "editor"
       },
       {
@@ -8880,6 +9302,14 @@
         ],
         "page": "code",
         "chain": "Files",
+        "look": {
+          "icon": "FilePlus",
+          "tone": "green"
+        },
+        "chainLook": {
+          "icon": "FolderOpen",
+          "tone": "green"
+        },
         "hosted": "editor"
       },
       {
@@ -8893,6 +9323,10 @@
           "Space ,"
         ],
         "page": "code",
+        "look": {
+          "icon": "Files",
+          "tone": "blue"
+        },
         "hosted": "editor"
       },
       {
@@ -8906,6 +9340,10 @@
           "Space n"
         ],
         "page": "code",
+        "look": {
+          "icon": "ChevronRight",
+          "tone": "blue"
+        },
         "hosted": "editor"
       },
       {
@@ -8919,6 +9357,10 @@
           "Space p"
         ],
         "page": "code",
+        "look": {
+          "icon": "ChevronLeft",
+          "tone": "blue"
+        },
         "hosted": "editor"
       },
       {
@@ -8932,6 +9374,10 @@
           "Space D"
         ],
         "page": "code",
+        "look": {
+          "icon": "SquareArrowUpRightExit",
+          "tone": "purple"
+        },
         "hosted": "editor"
       },
       {
@@ -8946,6 +9392,14 @@
         ],
         "page": "code",
         "chain": "Run",
+        "look": {
+          "icon": "ListTree",
+          "tone": "green"
+        },
+        "chainLook": {
+          "icon": "Play",
+          "tone": "green"
+        },
         "hosted": "editor"
       },
       {
@@ -8959,6 +9413,10 @@
           "Space k"
         ],
         "page": "code",
+        "look": {
+          "icon": "Info",
+          "tone": "purple"
+        },
         "hosted": "editor"
       },
       {
@@ -8972,6 +9430,10 @@
           "Space ]"
         ],
         "page": "code",
+        "look": {
+          "icon": "ArrowDown",
+          "tone": "yellow"
+        },
         "hosted": "editor"
       },
       {
@@ -8985,6 +9447,10 @@
           "Space ["
         ],
         "page": "code",
+        "look": {
+          "icon": "ArrowUp",
+          "tone": "yellow"
+        },
         "hosted": "editor"
       },
       {
@@ -8998,6 +9464,10 @@
           "Space E"
         ],
         "page": "code",
+        "look": {
+          "icon": "Send",
+          "tone": "teal"
+        },
         "hosted": "editor"
       },
       {
@@ -9012,6 +9482,14 @@
         ],
         "page": "code",
         "chain": "Toggles",
+        "look": {
+          "icon": "TextWrap",
+          "tone": "teal"
+        },
+        "chainLook": {
+          "icon": "ToggleRight",
+          "tone": "teal"
+        },
         "hosted": "editor"
       },
       {
@@ -9026,6 +9504,14 @@
         ],
         "page": "code",
         "chain": "Toggles",
+        "look": {
+          "icon": "ListOrdered",
+          "tone": "teal"
+        },
+        "chainLook": {
+          "icon": "ToggleRight",
+          "tone": "teal"
+        },
         "hosted": "editor"
       },
       {
@@ -9040,6 +9526,14 @@
         ],
         "page": "code",
         "chain": "Toggles",
+        "look": {
+          "icon": "ListIndentIncrease",
+          "tone": "teal"
+        },
+        "chainLook": {
+          "icon": "ToggleRight",
+          "tone": "teal"
+        },
         "hosted": "editor"
       },
       {
@@ -9054,6 +9548,14 @@
         ],
         "page": "code",
         "chain": "Git",
+        "look": {
+          "icon": "RotateCcwClock",
+          "tone": "red"
+        },
+        "chainLook": {
+          "icon": "GitBranch",
+          "tone": "red"
+        },
         "hosted": "editor"
       },
       {
@@ -9068,6 +9570,14 @@
         ],
         "page": "code",
         "chain": "Git",
+        "look": {
+          "icon": "FileDiff",
+          "tone": "red"
+        },
+        "chainLook": {
+          "icon": "GitBranch",
+          "tone": "red"
+        },
         "hosted": "editor"
       },
       {
@@ -9084,6 +9594,14 @@
         ],
         "page": "code",
         "chain": "Changes",
+        "look": {
+          "icon": "Eye",
+          "tone": "orange"
+        },
+        "chainLook": {
+          "icon": "Diff",
+          "tone": "orange"
+        },
         "hosted": "editor"
       },
       {
@@ -9098,6 +9616,14 @@
         ],
         "page": "code",
         "chain": "Changes",
+        "look": {
+          "icon": "Undo2",
+          "tone": "orange"
+        },
+        "chainLook": {
+          "icon": "Diff",
+          "tone": "orange"
+        },
         "hosted": "editor"
       },
       {
@@ -9112,6 +9638,14 @@
         ],
         "page": "code",
         "chain": "Agent",
+        "look": {
+          "icon": "Check",
+          "tone": "teal"
+        },
+        "chainLook": {
+          "icon": "Bot",
+          "tone": "teal"
+        },
         "hosted": "editor"
       },
       {
@@ -9126,6 +9660,14 @@
         ],
         "page": "code",
         "chain": "Agent",
+        "look": {
+          "icon": "X",
+          "tone": "teal"
+        },
+        "chainLook": {
+          "icon": "Bot",
+          "tone": "teal"
+        },
         "hosted": "editor"
       },
       {
@@ -9140,6 +9682,14 @@
         ],
         "page": "code",
         "chain": "Agent",
+        "look": {
+          "icon": "CheckCheck",
+          "tone": "teal"
+        },
+        "chainLook": {
+          "icon": "Bot",
+          "tone": "teal"
+        },
         "hosted": "editor"
       },
       {
@@ -9154,6 +9704,14 @@
         ],
         "page": "code",
         "chain": "Agent",
+        "look": {
+          "icon": "Undo2",
+          "tone": "teal"
+        },
+        "chainLook": {
+          "icon": "Bot",
+          "tone": "teal"
+        },
         "hosted": "editor"
       },
       {
@@ -9166,6 +9724,10 @@
         "macLabels": [
           "Space ?"
         ],
+        "look": {
+          "icon": "Keyboard",
+          "tone": "teal"
+        },
         "hosted": "app"
       },
       {
@@ -9591,34 +10153,44 @@
     },
     "groupLooks": {
       "app": {
-        "icon": "LayoutGrid"
+        "icon": "LayoutGrid",
+        "tone": "blue"
       },
       "mac": {
-        "icon": "SquareTerminal"
+        "icon": "SquareTerminal",
+        "tone": "cyan"
       },
       "panes": {
-        "icon": "Columns2"
+        "icon": "Columns2",
+        "tone": "teal"
       },
       "navigation": {
-        "icon": "Compass"
+        "icon": "Compass",
+        "tone": "purple"
       },
       "leader": {
-        "icon": "Keyboard"
+        "icon": "Keyboard",
+        "tone": "teal"
       },
       "scrolling": {
-        "icon": "ArrowUpDown"
+        "icon": "ArrowUpDown",
+        "tone": "green"
       },
       "pickers": {
-        "icon": "Search"
+        "icon": "Search",
+        "tone": "orange"
       },
       "editing": {
-        "icon": "PenLine"
+        "icon": "PenLine",
+        "tone": "yellow"
       },
       "resizing": {
-        "icon": "MoveHorizontal"
+        "icon": "MoveHorizontal",
+        "tone": "cyan"
       },
       "insert": {
-        "icon": "TextCursorInput"
+        "icon": "TextCursorInput",
+        "tone": "yellow"
       }
     },
     "codeTerminalActions": [
@@ -9965,18 +10537,11 @@
       "hourly",
       "daily"
     ],
-    "defaults": [
+    "defaults": [],
+    "phoneDefaults": [
       {
         "id": "needs",
         "kind": "needs"
-      },
-      {
-        "id": "today",
-        "kind": "today"
-      },
-      {
-        "id": "todos",
-        "kind": "todos"
       }
     ],
     "usageCorners": [
@@ -12279,7 +12844,7 @@
     "navigation": {
       "min": 220,
       "max": 480,
-      "default": 320
+      "default": 400
     },
     "details": {
       "min": 300,
@@ -12295,7 +12860,6 @@
       "row": 46,
       "gap": 16,
       "wide": 752,
-      "widest": 1200,
       "eye": {
         "least": 96,
         "most": 228,
@@ -12306,7 +12870,7 @@
       }
     },
     "page": 1080,
-    "pageWide": 1320,
+    "pageWide": 1520,
     "asideBreakpoint": 1000,
     "jiraColumn": 240,
     "selectionShare": 0.27

@@ -3,7 +3,7 @@ import * as z from 'zod/mini';
 export type SidebarSide = 'navigation' | 'details';
 
 export const SIDEBAR_LIMITS = {
-  navigation: { min: 220, max: 480, default: 320 },
+  navigation: { min: 220, max: 480, default: 400 },
   details: { min: 300, max: 640, default: 380 },
 };
 

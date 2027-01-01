@@ -47,7 +47,7 @@ const sheetWidth = (page: Page, selector: string) =>
 test('resizes both dividers by pointer and the live keymap', async ({ page, resize }) => {
   const { drag } = resize;
 
-  await drag('navigation', 40);
+  await drag('navigation', -40);
   await waitWidth(page, 'navigation', 360);
   await drag('details', -65);
   await waitWidth(page, 'details', 445);
@@ -89,7 +89,7 @@ test('resizes both dividers by pointer and the live keymap', async ({ page, resi
 test('shares dragged sheet widths with desktop, storage and reloads', async ({ page, resize }) => {
   const { drag, state } = resize;
 
-  await drag('navigation', -76);
+  await drag('navigation', -156);
   await drag('details', -185);
   await toggleZen(page);
   await openSheet(page, 'navigation');
@@ -133,7 +133,7 @@ test('keeps the stored navigation width while collapsed, including in zen', asyn
   const box = (selector: string) =>
     page.locator(selector).evaluate((element) => element.getBoundingClientRect().width);
 
-  await resize.drag('navigation', 40);
+  await resize.drag('navigation', -40);
   await waitWidth(page, 'navigation', 360);
   await collapse.click();
   await expect.poll(() => box('.desktop-ticket-sidebar')).toBe(60);
@@ -153,7 +153,7 @@ test('fits desktop details around the conversation and hides them when too narro
 }) => {
   const { drag } = resize;
 
-  await drag('navigation', -76);
+  await drag('navigation', -156);
   await waitWidth(page, 'navigation', 244);
   await drag('details', -185);
   await waitWidth(page, 'details', 565);
@@ -224,13 +224,13 @@ test('prefers saved appearance, migrates local widths and accepts linked refresh
   expect(state.appearance.sidebarWidths).toEqual({ navigation: 352, details: 416 });
   await waitSaved(page);
   await resetAndSave();
-  await waitWidth(page, 'navigation', 320);
+  await waitWidth(page, 'navigation', 400);
   await resetAndSave();
   await refreshAppearance(378);
   await waitWidth(page, 'navigation', 378);
 });
 
-for (const newerWidth of [320, 220]) {
+for (const newerWidth of [400, 220]) {
   test(`preserves a newer width of ${newerWidth} while an older save settles`, async ({
     page,
     resize,
@@ -249,7 +249,7 @@ for (const newerWidth of [320, 220]) {
       await expect.poll(() => state.requests).toBe(requestsBefore + 1);
       state.saveBarrier = newer.promise;
 
-      if (newerWidth === 320) await resetNavigation(page);
+      if (newerWidth === 400) await resetNavigation(page);
       else {
         await focus(page, 'navigation');
         await page.keyboard.press('Home');
@@ -258,7 +258,7 @@ for (const newerWidth of [320, 220]) {
       await waitWidth(page, 'navigation', newerWidth);
       older.resolve();
       await expect.poll(() => state.requests).toBe(requestsBefore + 2);
-      await refreshAppearance(400);
+      await refreshAppearance(360);
       expect(await width(page, 'navigation')).toBe(newerWidth);
       newer.resolve();
       await waitSaved(page);

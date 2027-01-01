@@ -3,21 +3,12 @@ import type { KeyAction } from '@visor/shared/navigation/keybindings';
 import type { Command } from '@visor/ui/commands/registry';
 import { chordMatches, isMac, keysFor } from '@visor/ui/keys/keymap';
 import type { KeyPress } from '@visor/ui/keys/keymap';
-import { chainLook, shortcutLook } from '@visor/ui/vim/key-looks';
+import { chainLook, leaderLook } from '@visor/ui/vim/key-looks';
 import type { KeyLook } from '@visor/ui/vim/key-looks';
 
-import { LEADER, leaderCommand, offered } from './useLeaderKeys';
+import { LEADER, offered } from './useLeaderKeys';
 
 type Entry = { action: KeyAction; key: string; label: string; look?: KeyLook; leads?: boolean };
-
-const entryLook = (action: KeyAction, commands: readonly Command[]): KeyLook | undefined => {
-  const chain = chainLook(definition(action).chain);
-  const icon = leaderCommand(action, commands)?.icon;
-
-  if (!icon) return chain ?? shortcutLook(definition(action).runs);
-
-  return { icon, color: chain?.color ?? 'var(--info)' };
-};
 
 export const leaderEntries = (
   pressed: readonly KeyPress[],
@@ -38,7 +29,7 @@ export const leaderEntries = (
       const { label, chain } = definition(action);
       const leads = chords.length > pressed.length + 1;
 
-      if (!leads) entries.push({ action, key, label, look: entryLook(action, commands) });
+      if (!leads) entries.push({ action, key, label, look: leaderLook(action) });
       else if (!entries.some((entry) => entry.key === key)) {
         entries.push({ action, key, label: chain ?? label, look: chainLook(chain), leads: true });
       }

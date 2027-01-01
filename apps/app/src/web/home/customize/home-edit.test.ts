@@ -2,7 +2,6 @@ import { expect, test } from 'bun:test';
 
 import { overlapping } from '@visor/shared/grid/grid';
 import {
-  DEFAULT_HOME_CARDS,
   HOME_CARD_KINDS,
   HOME_CARDS_MAX,
   HOME_GRID,
@@ -51,7 +50,12 @@ const placed = (id: string) => {
 };
 
 test("the first edit of a layout saved without boxes writes every card's box", () => {
-  const saved: HomeCard[] = [...DEFAULT_HOME_CARDS, { id: 'clock', kind: 'clock' }];
+  const saved: HomeCard[] = [
+    { id: 'needs', kind: 'needs' },
+    { id: 'today', kind: 'today' },
+    { id: 'todos', kind: 'todos' },
+    { id: 'clock', kind: 'clock' },
+  ];
 
   expect(boxes(sizeCard(saved, 'today', 'small'))).toEqual([
     'needs 0,0 4x6',

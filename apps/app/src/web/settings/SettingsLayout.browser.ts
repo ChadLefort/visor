@@ -216,12 +216,12 @@ test('Settings shares sidebar resize, limits, collapse and persisted width', asy
   openFixture,
 }) => {
   await openSettingsLayout(page, openFixture, 'editor');
-  await expect(page.locator('.sidebar-resize')).toHaveAttribute('aria-valuenow', '320');
-  await resizeBy(page, 80);
-  await expect.poll(() => sidebarWidth(page)).toBe(400);
-  await expect.poll(() => savedWidths(page)).toEqual([400, 400]);
+  await expect(page.locator('.sidebar-resize')).toHaveAttribute('aria-valuenow', '400');
+  await resizeBy(page, -40);
+  await expect.poll(() => sidebarWidth(page)).toBe(360);
+  await expect.poll(() => savedWidths(page)).toEqual([360, 360]);
   await page.reload();
-  await expect.poll(() => sidebarWidth(page)).toBe(400);
+  await expect.poll(() => sidebarWidth(page)).toBe(360);
   await expect(page.locator('.settings-section-page')).toBeAttached();
 
   const centered = await page.evaluate(() => {
@@ -238,7 +238,7 @@ test('Settings shares sidebar resize, limits, collapse and persisted width', asy
   await expect.poll(() => sidebarWidth(page)).toBe(60);
   await expect(page.locator('.sidebar-resize')).toHaveCSS('display', 'none');
   await page.reload();
-  await expect.poll(() => sidebarWidth(page)).toBe(400);
+  await expect.poll(() => sidebarWidth(page)).toBe(360);
   await checkResizeKeys(page);
   await enableVim(page);
   await page.locator('.settings-rows a').first().focus();

@@ -95,11 +95,9 @@ export const HomeCardsSchema = z.array(HomeCardSchema).check(
   ),
 );
 
-export const DEFAULT_HOME_CARDS: HomeCard[] = [
-  { id: 'needs', kind: 'needs' },
-  { id: 'today', kind: 'today' },
-  { id: 'todos', kind: 'todos' },
-];
+export const DEFAULT_HOME_CARDS: HomeCard[] = [];
+
+export const DEFAULT_PHONE_HOME_CARDS: HomeCard[] = [{ id: 'needs', kind: 'needs' }];
 
 export const storedHomeCards = (list: readonly unknown[]): HomeCard[] => {
   const ids = new Set<string>();

@@ -151,7 +151,7 @@ export const test = base.extend<{
     await fakeBackend(page, handleRequest, '**/fixture-appearance');
     await viewport(page, 1440);
     await openFixture(new URL('./SidebarResize.fixture.tsx', import.meta.url));
-    await waitWidth(page, 'navigation', 320);
+    await waitWidth(page, 'navigation', 400);
     await use({ state, ...resizeControls(page, state) });
   },
 });

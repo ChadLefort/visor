@@ -1,7 +1,3 @@
-.servers-view.page-wide {
-  width: min(100%, 1520px);
-}
-
 .servers-view .page-title-detail {
   margin: 0;
 }

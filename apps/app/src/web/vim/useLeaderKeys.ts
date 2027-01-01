@@ -28,7 +28,7 @@ import { listenForKeys } from './key-order';
 
 export const LEADER = keyActions().filter((action) => definition(action).group === 'leader');
 
-export const leaderCommand = (action: KeyAction, commands: readonly Command[]) => {
+const leaderCommand = (action: KeyAction, commands: readonly Command[]) => {
   const target = definition(action).runs;
 
   return commands.find(

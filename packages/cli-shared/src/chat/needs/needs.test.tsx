@@ -124,18 +124,18 @@ test('enter in the menu of a row dismissed elsewhere does not send your draft', 
   expect(wasSent('messages')).toBe(false);
 });
 
-test('shows seven, and the rest once asked', async () => {
+test('shows five, and the rest once asked', async () => {
   const many = Array.from({ length: 9 }, (_, index) => need(mergeNeed(index + 1)));
   const { press, sees, click, frame } = await open(many);
 
   await sees('9 need you');
   await press('e', { ctrl: true });
-  await sees('Show 2 more');
-  expect(await frame()).not.toContain('Change 8');
-  await click('Show 2 more');
+  await sees('Show 4 more');
+  expect(await frame()).not.toContain('Change 6');
+  await click('Show 4 more');
   await sees('Change 9');
   await click('Show fewer');
-  await sees('Show 2 more');
+  await sees('Show 4 more');
 });
 
 test('a chat that starts waiting stays in the list until Visor counts it', async () => {

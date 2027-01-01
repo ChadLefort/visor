@@ -172,6 +172,7 @@ const assertItemNavigation = async (sidebar: Sidebar) => {
 
   await sidebar.navigate('Calendar', '/calendar');
   expect(current()).toHaveLength(0);
+  await sidebar.showMore();
   expect(
     one(`${NEEDS_YOU} [aria-label="Remote approval on Linked fixture"]`).hasAttribute(
       'aria-current',
@@ -221,8 +222,8 @@ it('lists handoffs, failing PRs and review requests after agent rows and opens t
 
   await waitFor(() =>
     expect(attention()).toMatchObject({
-      rows: [...expectedRows, 'Merge PR Merge fixture'],
-      more: 'Show 4 more',
+      rows: expectedRows,
+      more: 'Show 6 more',
     }),
   );
   await sidebar.showMore();
@@ -259,7 +260,7 @@ it('lists handoffs, failing PRs and review requests after agent rows and opens t
   await assertGithubSidebar(sidebar);
 });
 
-it('leads Needs you with a meeting starting soon and a due todo, in seven rows', async () => {
+it('leads Needs you with a meeting starting soon and a due todo, in five rows', async () => {
   const sidebar = await openSidebar('?handoffs&calendar');
 
   await waitFor(() => expect(attention().rows[0]).toBe('In 10 min Dentist'));
@@ -270,10 +271,8 @@ it('leads Needs you with a meeting starting soon and a due todo, in seven rows',
       'Approve implementation',
       'Resolve blocker',
       'Waiting for direction',
-      'Standup',
-      'Project response',
     ],
-    more: 'Show 6 more',
+    more: 'Show 8 more',
   });
   await sidebar.openRow('Dentist', '/calendar');
   await sidebar.openRow('Water the plants', '/todos');

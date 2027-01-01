@@ -11,7 +11,7 @@ import { compareAscii } from '../order/order';
 import { calendarNeedPath, calendarNeeds, CalendarNeedTargetSchema } from './needs-you-calendar';
 import type { CalendarNeedsInput } from './needs-you-calendar';
 
-export const NEEDS_YOU_SHOWN = 7;
+export const NEEDS_YOU_SHOWN = 5;
 
 const STATES = [
   'upcoming',

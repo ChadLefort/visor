@@ -248,6 +248,12 @@ const KEY_ACTIONS = {
   'nav.page-up': { group: 'navigation', label: 'Page up', keys: ['Ctrl+b'] },
   'nav.next-section': { group: 'navigation', label: 'Next section', keys: ['}'] },
   'nav.previous-section': { group: 'navigation', label: 'Previous section', keys: ['{'] },
+  'nav.peek': {
+    group: 'navigation',
+    label: 'Peek at the sidebar’s row',
+    keys: ['K'],
+    macOnly: true,
+  },
   'nav.next-tab': { group: 'navigation', label: 'Next tab, or forward without tabs', keys: ['L'] },
   'nav.previous-tab': {
     group: 'navigation',

@@ -1,3 +1,5 @@
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import { DEFAULT_HOME_CARDS, homeCardsOf, HomeCardsSchema } from '@visor/shared/home/home-cards';
 import { objectKeys } from '@visor/shared/object-keys';
 import { latest, persistedStore } from '@visor/ui/state/persisted';
 import { useEffect } from 'react';
@@ -9,13 +11,14 @@ export const MOST_LINES = 3;
 const HomeShapeSchema = z.object({
   weather: z.boolean(),
   summary: z.int().check(z.nonnegative(), z.lte(MOST_LINES)),
+  cards: HomeCardsSchema,
 });
 
 type HomeShape = z.infer<typeof HomeShapeSchema>;
 
 const shape = persistedStore<HomeShape>({
   key: 'visor:home:shape',
-  defaults: { weather: false, summary: 1 },
+  defaults: { weather: false, summary: 1, cards: DEFAULT_HOME_CARDS },
   schema: z.partial(HomeShapeSchema),
 });
 
@@ -33,6 +36,12 @@ export const useRememberWeather = (shown: boolean | undefined) => {
   useEffect(() => {
     if (shown !== undefined) remember({ weather: shown });
   }, [shown]);
+};
+
+export const useRememberCards = (home: Dashboard['home']) => {
+  useEffect(() => {
+    if (home) remember({ cards: homeCardsOf(home.cards) });
+  }, [home]);
 };
 
 export const useRememberNoSummary = (empty: boolean) => {

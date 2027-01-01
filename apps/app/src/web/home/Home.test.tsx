@@ -13,7 +13,7 @@ import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 import { seedNeeds } from '~/web/tickets/needs-backend.fixture';
 
-import { homeBackend, MINUTE, noonZone, SERVERS } from './home-backend.fixture';
+import { homeBackend, MINUTE, noonZone, SERVERS, THREE_CARDS } from './home-backend.fixture';
 import { HomeProviders, homeRoutes, HomeShell } from './Home.fixture';
 
 type Options = NonNullable<Parameters<typeof homeBackend>[0]> & {
@@ -27,7 +27,7 @@ const open = async ({ cached = false, ...options }: Options = {}) => {
 
   queryClient.setQueryData(SETTINGS_KEY, {
     ...settingsFixture,
-    settings: { ...settingsFixture.settings, homeCards: options.cards },
+    settings: { ...settingsFixture.settings, homeCards: options.cards ?? THREE_CARDS },
   });
 
   if (cached) await seedNeeds(queryClient, { dashboard: backend.current(), linked: [] });

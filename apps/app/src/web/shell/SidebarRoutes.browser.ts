@@ -70,7 +70,7 @@ const workList = (page: Page) => page.locator('.side-sheet-overlay .sidebar-work
 const assertNarrowAttention = async (page: Page) => {
   await navigate(page, 'Jira', '/jira');
   expect(await page.evaluate(() => innerWidth)).toBe(390);
-  expect(await attention(page)).toMatchObject({ more: 'Show 26 more' });
+  expect(await attention(page)).toMatchObject({ more: 'Show 28 more' });
   await showMore(page);
   expect(
     await workList(page).evaluate((list) => {

@@ -1,6 +1,7 @@
 import { ArrowRight } from 'lucide-react';
 import type { FC } from 'react';
 
+import { toneColor } from './key-looks';
 import type { KeyLook } from './key-looks';
 import './assets/vim.css';
 
@@ -24,7 +25,7 @@ export const WhichKey: FC<WhichKeyProps> = ({ entries }) => (
             <li key={id}>
               <kbd>{key}</kbd>
               <ArrowRight className="which-key-arrow" size={12} aria-hidden="true" />
-              <span className="which-key-icon" style={{ color: look?.color }}>
+              <span className="which-key-icon" style={look && { color: toneColor(look.tone) }}>
                 {look && <look.icon size={14} aria-hidden="true" />}
               </span>
               <span className={leads ? 'which-key-leads' : undefined}>

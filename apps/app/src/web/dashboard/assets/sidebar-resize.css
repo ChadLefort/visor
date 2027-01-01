@@ -56,7 +56,7 @@
     position: sticky;
     top: 0;
     height: 100dvh;
-    width: clamp(220px, var(--navigation-width, 320px), min(480px, calc(100vw - 480px)));
+    width: clamp(220px, var(--navigation-width), min(480px, calc(100vw - 480px)));
   }
 
   .app-shell > .desktop-ticket-sidebar:has(.sidebar[data-collapsed='true']),

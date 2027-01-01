@@ -234,6 +234,12 @@ const forecastFixture = (now: number): FrameForecast => ({
   })),
 });
 
+export const THREE_CARDS: HomeCard[] = [
+  { id: 'needs', kind: 'needs' },
+  { id: 'today', kind: 'today' },
+  { id: 'todos', kind: 'todos' },
+];
+
 export const homeBackend = ({
   homeAssistant = false,
   weather = true,
@@ -244,7 +250,7 @@ export const homeBackend = ({
   quiet = false,
   linked = false,
   reading = false,
-  cards,
+  cards = THREE_CARDS,
   working = false,
   digest = false,
   off,
@@ -290,7 +296,7 @@ export const homeBackend = ({
           ],
         }
       : {}),
-    ...(cards ? { home: { cards } } : {}),
+    home: { cards },
     ...(off ? { sidebar: { off } } : {}),
     upcoming,
   };

@@ -87,7 +87,7 @@ export const expandedAttention = {
   headings: 1,
   lists: 1,
   rows: expectedRows,
-  more: '',
+  more: 'Show 1 more',
   expanded: 'true',
   hidden: false,
   display: 'block',
