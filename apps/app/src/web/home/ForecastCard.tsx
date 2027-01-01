@@ -93,10 +93,15 @@ export const ForecastCard: FC<ForecastCardProps> = ({ shows, connected, info, sk
   const waiting = connected && isPending;
   const parts = partsFor(size.h === 1 ? 0 : roomIn(size));
 
+  const width = cardBox(size).width - 40;
+  const hours = hoursShown(size);
+
   const many =
     shows === 'hourly'
-      ? hoursShown(size)
-      : Math.min(7, Math.max(2, Math.floor((cardBox(size).width - 40) / 72)));
+      ? parts.stacked
+        ? hours
+        : Math.min(hours, Math.max(3, Math.floor(width / 64)))
+      : Math.min(7, Math.max(2, Math.floor(width / 72)));
 
   return (
     <HomeCard title={title} icon={icon} busy={waiting} reading>

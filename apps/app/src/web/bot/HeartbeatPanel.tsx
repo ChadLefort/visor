@@ -514,7 +514,7 @@ const RowBones: FC = () => (
       <span className="field-label">Days</span>
       <div className="day-picker">
         {range(7).map((day) => (
-          <Bone key={day} height={34} className="bone-box" />
+          <Bone key={day} height="var(--control-height)" className="bone-box" />
         ))}
       </div>
     </div>
@@ -541,7 +541,7 @@ const RowBones: FC = () => (
         <span>{label}</span>
         <div>
           {widths.map((width) => (
-            <Bone key={width} width={width} height={34} className="bone-box" />
+            <Bone key={width} width={width} height="var(--control-height)" className="bone-box" />
           ))}
         </div>
       </div>

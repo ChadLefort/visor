@@ -16,6 +16,13 @@ type PageFilterProps = {
   onChange: (value: Record<string, string[]>) => void;
 };
 
+const withChosen = (options: readonly MenuOption[], value: readonly string[]) => [
+  ...options,
+  ...value
+    .filter((id) => !options.some((option) => option.id === id))
+    .map((id) => ({ id, label: id })),
+];
+
 export const PageFilter: FC<PageFilterProps> = ({ label, groups, onChange }) => {
   const inGroup = (key: string) => (id: string) => `${key}:${id}`;
 
@@ -23,18 +30,23 @@ export const PageFilter: FC<PageFilterProps> = ({ label, groups, onChange }) => 
     <FilterMenu
       iconOnly
       label={label}
-      options={groups.flatMap(({ key, title, options }) =>
-        options.map((option) => ({ ...option, id: inGroup(key)(option.id), group: title })),
+      options={groups.flatMap(({ key, title, options, value }) =>
+        withChosen(options, value).map((option) => ({
+          ...option,
+          id: inGroup(key)(option.id),
+          group: title,
+        })),
       )}
       value={groups.flatMap(({ key, value }) => value.map(inGroup(key)))}
       onChange={(next) =>
         onChange(
           Object.fromEntries(
-            groups.map(({ key, value, options }) => {
-              const ids = new Set([...options.map((option) => option.id), ...value]);
-
-              return [key, [...ids].filter((id) => next.includes(inGroup(key)(id)))];
-            }),
+            groups.map(({ key, value, options }) => [
+              key,
+              withChosen(options, value)
+                .map(({ id }) => id)
+                .filter((id) => next.includes(inGroup(key)(id))),
+            ]),
           ),
         )
       }

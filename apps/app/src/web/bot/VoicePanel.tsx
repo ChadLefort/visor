@@ -223,7 +223,10 @@ const VoiceSkeleton: FC = () => {
             <Bone height="var(--control-height)" className="bone-field" />
           </div>
           <Bone width="40%" />
-          <Bone width="56%" className="voice-download" />
+          <span className="voice-download skeleton-stack">
+            <Bone width="56%" />
+            <Bone width="30%" className="bot-phone-line" />
+          </span>
         </div>
         <Bone width={118} height={23} className="bone-box" />
       </div>

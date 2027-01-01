@@ -36,7 +36,7 @@ import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 import { showBacklog, useBacklogShown } from './board-choice';
 import { useRereadBoard } from './board-queries';
-import { boardKey, FIRST_BOARD, rememberBoard, useBoardShape } from './board-shape';
+import { boardKey, FIRST_BOARD, rememberBoard, UNASSIGNED, useBoardShape } from './board-shape';
 import type { BoardShape } from './board-shape';
 import { BoardColumn, BoardColumns } from './BoardColumn';
 import { BoardPicker } from './BoardPicker';
@@ -55,7 +55,6 @@ import '~/web/panels/assets/panels.css';
 import './assets/jira.css';
 
 const ROUTE = '/_workspace/jira/';
-const UNASSIGNED = 'Unassigned';
 
 const columnsOf = (board: BoardConfig, hidden?: string): JiraBoardColumn[] =>
   boardColumns(board).flatMap(({ name, lanes }) =>

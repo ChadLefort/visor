@@ -18,7 +18,6 @@ export type HomeCardSize = Required<CardSize> & {
 
 export const cardHeight = ({ h }: Pick<CardSize, 'h'>) => h * HOME_ROW + (h - 1) * HOME_GAP;
 
-// Lines of the card's 14 px and 12 px text, at the body's 1.55.
 const LINE = 21.7;
 const SMALL_LINE = 18.6;
 // A card's 1 px border and 20 px padding each side, its header's line and the 12 px under it.
@@ -28,7 +27,7 @@ export const roomIn = (size: Pick<CardSize, 'h'>) => Math.max(0, cardHeight(size
 
 const TOUCH = coarsePointer() ? 44 : 0;
 
-const ROWS = { line: 12 + LINE, detail: 12 + LINE + SMALL_LINE, todo: 38 };
+const ROWS = { line: 12 + LINE, detail: 12 + LINE + SMALL_LINE, todo: 12 + LINE };
 
 export type HomeRowKind = keyof typeof ROWS;
 

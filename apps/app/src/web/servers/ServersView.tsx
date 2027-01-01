@@ -244,7 +244,6 @@ const ServersSkeleton: FC<Shape> = ({ systems, notices }) => (
     </p>
     {notices > 0 && (
       <div className="notice servers-notice" aria-hidden="true" data-skeleton>
-        <Bone width={18} height={18} className="bone-icon" />
         <ul>
           {range(notices).map((index) => (
             <li key={index}>
@@ -460,7 +459,7 @@ export const ServersView: FC = () => {
         actions={
           <>
             {overview.isPending && (
-              <Bone width={158} height="var(--control-height)" className="bone-box" />
+              <Bone width={154} height="var(--control-height)" className="bone-box" />
             )}
             {overview.data?.url && <OpenBeszel url={overview.data.url} />}
           </>

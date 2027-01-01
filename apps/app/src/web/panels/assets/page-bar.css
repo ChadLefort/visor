@@ -34,6 +34,7 @@
 .topbar-page {
   display: flex;
   flex: 1;
+  align-self: stretch;
   min-width: 0;
   margin-right: var(--space-4);
 }

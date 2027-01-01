@@ -59,14 +59,14 @@
 
 .usage-total-value {
   overflow: hidden;
-  font: 700 var(--text-xl) / 1 var(--mono);
+  font: 700 var(--text-xl) / 1.725rem var(--mono);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .usage-total-value[data-words] {
   font:
-    600 1.5rem / 1.15 Roboto,
+    600 1.5rem / 1.725rem Roboto,
     sans-serif;
 }
 

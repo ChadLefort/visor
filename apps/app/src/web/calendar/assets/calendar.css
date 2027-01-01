@@ -360,7 +360,7 @@
 }
 
 .calendar-day-item .calendar-day-title {
-  min-width: 4ch;
+  min-width: 1.5rem;
 }
 
 .calendar-day-item .calendar-reminder {

@@ -5,7 +5,7 @@ import type { CSSProperties, FC, ReactNode } from 'react';
 import { CountBone } from '~/web/panels/PageSkeletons';
 import { heightOf, useRememberedHeights } from '~/web/shared/remembered-heights';
 
-import { cardHeights } from './board-shape';
+import { cardHeights, UNASSIGNED } from './board-shape';
 import type { BoardShape } from './board-shape';
 import './assets/board.css';
 import '~/web/panels/assets/panels.css';
@@ -81,14 +81,18 @@ export const JiraBoardSkeleton: FC<JiraBoardSkeletonProps> = ({ board, columns, 
 );
 
 export const AssigneeBones: FC<{ names: readonly string[] }> = ({ names }) =>
-  names.map((name, index) => (
-    <span key={index} className="filter-chip filter-chip-person" aria-hidden="true">
-      <Bone width={20} height={20} className="bone-round" />
-      <span className="filter-chip-name">
-        <TextBone text={name} />
+  names.map((name, index) => {
+    const size = name === UNASSIGNED ? 14 : 20;
+
+    return (
+      <span key={index} className="filter-chip filter-chip-person" aria-hidden="true">
+        <Bone width={size} height={size} className="bone-round" />
+        <span className="filter-chip-name">
+          <TextBone text={name} />
+        </span>
       </span>
-    </span>
-  ));
+    );
+  });
 
 const RESULTS = 3;
 
