@@ -7,10 +7,10 @@ import type { Dashboard } from '@visor/shared/home/dashboard';
 import { assignedEmptyText, boardStatuses, orList } from '@visor/shared/jira/jira-panel';
 import { QUERY_TIMING } from '@visor/shared/streams/query-timing';
 import { call, errorText } from '@visor/ui/api';
-import { IconButton, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
+import { IconButton, RefreshIcon, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { LoadingRing } from '@visor/ui/feedback/LoadingRing';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { Play, RefreshCw, Ticket as TicketIcon } from 'lucide-react';
+import { Play, Ticket as TicketIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from 'react-aria-components';
 
@@ -88,7 +88,7 @@ const RefreshAssigned = ({ assigned, onRefresh }: RefreshAssignedProps) => (
       onPress={onRefresh}
       isDisabled={assigned.isFetching}
     >
-      <RefreshCw size={17} className={assigned.isFetching ? 'spin' : undefined} />
+      <RefreshIcon size={17} busy={assigned.isFetching} />
     </Button>
     <Tooltip placement="bottom">Refresh assigned tickets</Tooltip>
   </TooltipTrigger>

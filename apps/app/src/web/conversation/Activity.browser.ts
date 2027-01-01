@@ -101,13 +101,13 @@ const checkOneClock = async (page: Page) => {
   await expect
     .poll(() =>
       page.evaluate(() =>
-        [...document.querySelectorAll('.loading-ring')]
+        [...document.querySelectorAll('.loading-ring, .stop-button')]
           .flatMap((ring) => ring.getAnimations({ subtree: true }))
-          .map(({ startTime }) => startTime)
-          .filter((start, at, starts) => starts.indexOf(start) === at),
+          .map(({ startTime, effect }) => [startTime, effect?.getTiming().duration].join(' '))
+          .filter((time, at, times) => times.indexOf(time) === at),
       ),
     )
-    .toEqual([0]);
+    .toEqual(['0 2000']);
 };
 
 const checkReducedMotion = async (page: Page) => {

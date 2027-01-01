@@ -4,9 +4,10 @@ import { DiffSkeleton } from '@visor/editor/code-view/DiffSkeleton';
 import { DEFAULT_SCOPE, isNamedScope, scopeLabels } from '@visor/shared/git/diff-scopes';
 import type { DiffScope, NamedDiffScope } from '@visor/shared/git/diff-scopes';
 import { displayTime } from '@visor/shared/time/display-time';
+import { RefreshIcon } from '@visor/ui/controls/controls';
 import { Bone } from '@visor/ui/feedback/Skeleton';
 import { toast } from '@visor/ui/toasts/toast';
-import { GitBranch, RefreshCw } from 'lucide-react';
+import { GitBranch } from 'lucide-react';
 import { useState } from 'react';
 import type { FC, ReactNode } from 'react';
 import { Button } from 'react-aria-components';
@@ -213,7 +214,7 @@ const DiffScopeControls: FC<DiffScopeControlsProps> = ({ query, picker }) => (
       isDisabled={query.isFetching}
       aria-label="Refresh diff"
     >
-      <RefreshCw size={17} className={query.isFetching ? 'spin' : undefined} />
+      <RefreshIcon size={17} busy={query.isFetching} />
       <span className="diff-label">Refresh</span>
     </Button>
   </>

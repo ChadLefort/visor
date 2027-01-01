@@ -11,7 +11,7 @@ struct StageSummary: View {
           if step.passed {
             Image(systemName: "checkmark").font(.system(size: 10, weight: .semibold)).foregroundStyle(Palette.green)
           } else if step.isCurrent, ticket.status == .running {
-            LoadingRing(size: .mini, calm: true)
+            LoadingRing(size: .mini)
           }
 
           Text(step.stage.name)

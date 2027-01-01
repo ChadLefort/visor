@@ -1,6 +1,7 @@
 import { IconButton } from '@visor/ui/controls/controls';
 import { useTabFocus } from '@visor/ui/controls/tab-focus';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { LoadingRing } from '@visor/ui/feedback/LoadingRing';
 import { MascotMark } from '@visor/ui/marks/MascotMark';
 import {
   ArrowRight,
@@ -8,7 +9,6 @@ import {
   CircleCheck,
   Globe,
   Info,
-  LoaderCircle,
   Monitor,
   MonitorOff,
   MousePointer2,
@@ -168,7 +168,7 @@ const CaptureDestination: FC<CaptureDestinationProps> = ({ capture, pairedOrigin
       </div>
       {finding && !conversations && (
         <p className="pending" role="status">
-          <LoaderCircle size={16} className="spin" aria-hidden="true" />
+          <LoadingRing />
           Finding conversations…
         </p>
       )}
@@ -276,7 +276,7 @@ export const CapturePopup: FC = () => {
       </header>
       {pairing.isPending && (
         <p className="pending capture-body" role="status">
-          <LoaderCircle size={16} className="spin" aria-hidden="true" />
+          <LoadingRing />
           Connecting to desktop…
         </p>
       )}

@@ -1,6 +1,8 @@
 package com.visor.frame.logic
 
 import com.visor.frame.data.Phase
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.floor
 
 object Motion {
@@ -20,7 +22,10 @@ object Motion {
 
   fun caret(t: Long, reduced: Boolean) = reduced || t % 1000 < 500
 
-  fun spin(t: Long, reduced: Boolean) = if (reduced) 0f else (t % 1000) * 0.36f
+  fun spin(t: Long, reduced: Boolean): Float {
+    val turned = if (reduced) 0.0 else (t % 2000 / 1000.0).coerceAtMost(1.0)
+    return (180 * (1 - cos(PI * turned))).toFloat()
+  }
 
   fun word(index: Int, t: Long, reduced: Boolean): Float {
     if (reduced) return 1f

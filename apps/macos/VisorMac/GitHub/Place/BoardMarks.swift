@@ -8,7 +8,7 @@ struct CheckGlyph: View {
   var body: some View {
     Group {
       if state == .running {
-        LoadingRing(size: size <= 13 ? .mini : .small, tint: Palette.check(state), calm: true)
+        LoadingRing(size: size <= 13 ? .mini : .small, tint: Palette.check(state))
       } else {
         Image(systemName: symbol).font(.system(size: size))
       }

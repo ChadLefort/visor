@@ -140,7 +140,7 @@ struct JiraBoardSection: View {
         HStack(spacing: Space.xs) {
           Image(systemName: "arrow.clockwise")
             .font(.system(size: 12.5, weight: .medium))
-            .symbolEffect(.rotate, isActive: refreshing)
+            .turning(refreshing)
           Text("Refresh boards")
         }
       }

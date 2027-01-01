@@ -229,7 +229,7 @@ struct TodoLine: View {
           .frame(width: Self.mark, height: Self.mark)
           .background(Palette.accent, in: shape)
       } else if todo.working {
-        LoadingRing(size: .mini, calm: true).frame(width: Self.mark, height: Self.mark)
+        LoadingRing(size: .mini).frame(width: Self.mark, height: Self.mark)
       } else {
         shape.strokeBorder(Palette.text.opacity(0.28), lineWidth: 1.5).frame(width: Self.mark, height: Self.mark)
       }
@@ -246,7 +246,7 @@ struct AgentLine: View {
     HStack(spacing: Space.sm) {
       Group {
         if agent.running {
-          LoadingRing(size: .mini, tint: Palette.named(agent.tone), calm: true)
+          LoadingRing(size: .mini, tint: Palette.named(agent.tone))
         } else {
           SubagentIcon(icon: agent.icon, role: agent.role, color: agent.color, size: 15)
         }

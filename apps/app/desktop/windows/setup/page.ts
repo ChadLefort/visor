@@ -73,8 +73,8 @@ input[type=radio]{outline:none;cursor:pointer;accent-color:${accent}}
 const motion = `.spinner{display:grid;place-items:center;color:${accent}}
 .primary .spinner,.plain .spinner{color:inherit}
 .spinner svg{stroke-width:2.5}
-@media (prefers-reduced-motion:no-preference){.spinner svg{animation:spin 1s linear infinite}}
-@keyframes spin{to{rotate:1turn}}
+@media (prefers-reduced-motion:no-preference){.spinner svg{animation:spin 2s ease-in-out infinite}}
+@keyframes spin{50%,to{rotate:1turn}}
 .opening{display:grid;place-items:center;width:100%;height:100vh;overflow:hidden}
 @media (max-height:560px){#screen{padding-bottom:24px}}
 @media (max-width:560px){.body{padding:28px 24px 20px}footer{padding:12px 24px}.row{grid-template-columns:20px 1fr}.row>:nth-child(3){grid-column:2;justify-self:start}}`;

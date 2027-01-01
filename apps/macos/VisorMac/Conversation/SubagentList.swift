@@ -76,7 +76,7 @@ struct SubagentStatusMark: View {
 
   var body: some View {
     if agent.running {
-      LoadingRing(size: .small, tint: Palette.named(agent.tone), calm: true)
+      LoadingRing(size: .small, tint: Palette.named(agent.tone))
     } else if agent.blocked {
       Image(systemName: "exclamationmark.circle")
         .font(.system(size: 14, weight: .medium))

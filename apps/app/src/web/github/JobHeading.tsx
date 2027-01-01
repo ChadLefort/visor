@@ -1,5 +1,5 @@
 import type { GithubCheckState } from '@visor/shared/github/github';
-import { RefreshCw } from 'lucide-react';
+import { RefreshIcon } from '@visor/ui/controls/controls';
 import type * as React from 'react';
 import { Button } from 'react-aria-components';
 
@@ -30,7 +30,7 @@ export const JobHeading: React.FC<JobHeadingProps> = ({
     </div>
     <div className="checks-job-actions">
       <Button className="button button-quiet" isDisabled={refreshing} onPress={onRefresh}>
-        <RefreshCw size={16} className={refreshing ? 'spin' : undefined} aria-hidden="true" />
+        <RefreshIcon busy={refreshing} />
         Refresh log
       </Button>
       {children}

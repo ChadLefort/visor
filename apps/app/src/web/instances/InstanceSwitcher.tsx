@@ -1,8 +1,8 @@
-import { keepTime } from '@visor/ui/feedback/keep-time';
+import { LoadingRing } from '@visor/ui/feedback/LoadingRing';
 import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { toast } from '@visor/ui/toasts/toast';
-import { ChevronsUpDown, Loader2 } from 'lucide-react';
+import { ChevronsUpDown } from 'lucide-react';
 import type { FC } from 'react';
 import { Button, Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
@@ -115,16 +115,7 @@ export const InstanceSwitcher: FC = () => {
       >
         <InstanceBadge {...current} />
         <span className="instance-switcher-name">{current.name}</span>
-        {switching ? (
-          <Loader2
-            size={14}
-            className="instance-switcher-spin"
-            onAnimationStart={keepTime}
-            aria-hidden="true"
-          />
-        ) : (
-          <ChevronsUpDown size={14} aria-hidden="true" />
-        )}
+        {switching ? <LoadingRing size={14} /> : <ChevronsUpDown size={14} aria-hidden="true" />}
       </Button>
       <ResponsivePopover
         title="Instances"

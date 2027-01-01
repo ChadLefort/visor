@@ -40,7 +40,7 @@ const Stages: FC<{ ticket: Ticket }> = ({ ticket }) => (
     {lifecycleSteps(ticket).map(({ id, label, state, current }) => (
       <li key={id} data-state={state} aria-current={current ? 'step' : undefined}>
         {state === 'completed' && <Check size={13} aria-hidden="true" />}
-        {state === 'running' && <LoadingRing size={12} calm />}
+        {state === 'running' && <LoadingRing size={12} />}
         {label}
       </li>
     ))}

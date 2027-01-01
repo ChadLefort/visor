@@ -12,16 +12,8 @@
   color: inherit;
 }
 
-.loading-ring-turn {
-  animation: loading-ring-turn var(--ring-turn) linear infinite;
-}
-
-.loading-ring-orbit {
-  animation: loading-ring-turn var(--ring-orbit) linear infinite;
-}
-
-.loading-ring[data-calm] :is(.loading-ring-turn, .loading-ring-orbit) {
-  animation: loading-ring-beat var(--ring-beat) ease-in-out infinite;
+:is(.loading-ring-turn, .loading-ring-orbit) {
+  animation: spin var(--spin-beat) ease-in-out infinite;
 }
 
 .loading-ring-pupil {
@@ -48,19 +40,6 @@
   /* oxlint-disable-next-line visor/comments -- styles.css stops every animation with !important under reduced motion; the arc's pulse is the still form */
   .loading-ring:not([data-progress]) .loading-ring-turn {
     animation: loading-ring-pulse var(--ring-pulse) ease-in-out infinite alternate !important;
-  }
-}
-
-@keyframes loading-ring-turn {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes loading-ring-beat {
-  50%,
-  100% {
-    transform: rotate(360deg);
   }
 }
 

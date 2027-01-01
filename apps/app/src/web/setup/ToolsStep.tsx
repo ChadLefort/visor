@@ -2,17 +2,10 @@ import type { LinkedTool, ToolCheck } from '@visor/shared/setup/setup';
 import { LINK_CLI, SETUP_TOOL_COPY } from '@visor/shared/setup/tool-copy';
 import { neededText, neededTools, toolState } from '@visor/shared/setup/tool-state';
 import type { ToolTone } from '@visor/shared/setup/tool-state';
-import { CopyButton } from '@visor/ui/controls/controls';
+import { CopyButton, RefreshIcon } from '@visor/ui/controls/controls';
 import { SegmentedMeter } from '@visor/ui/feedback/SegmentedBar';
 import { Loading } from '@visor/ui/feedback/ui';
-import {
-  CircleAlert,
-  CircleCheck,
-  CircleMinus,
-  CircleX,
-  RefreshCw,
-  TerminalSquare,
-} from 'lucide-react';
+import { CircleAlert, CircleCheck, CircleMinus, CircleX, TerminalSquare } from 'lucide-react';
 import type { FC } from 'react';
 import { Button } from 'react-aria-components';
 
@@ -164,11 +157,7 @@ export const ToolsStep: FC = () => {
           )}
         </span>
         <Button className="button button-quiet" onPress={checkAgain} isDisabled={tools.isFetching}>
-          <RefreshCw
-            size={16}
-            aria-hidden="true"
-            className={tools.isFetching ? 'spin' : undefined}
-          />
+          <RefreshIcon busy={tools.isFetching} />
           Check again
         </Button>
       </div>

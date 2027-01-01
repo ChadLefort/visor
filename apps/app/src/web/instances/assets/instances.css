@@ -84,16 +84,6 @@
   color: var(--warning);
 }
 
-.instance-switcher-spin {
-  animation: instance-spin 900ms linear infinite;
-}
-
-@keyframes instance-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 .instance-frames {
   position: fixed;
   top: 0;

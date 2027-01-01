@@ -16,7 +16,7 @@ import {
   settleHeight,
 } from '@visor/ui/controls/disclosure-motion';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
-import { keepTime } from '@visor/ui/feedback/keep-time';
+import { keepTime, spinBeat } from '@visor/ui/feedback/keep-time';
 import { matchesAction, matchingChord } from '@visor/ui/keys/keymap';
 import { coarsePointer } from '@visor/ui/responsive/media-query';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
@@ -841,6 +841,7 @@ const StopButton = ({ working }: StopButtonProps) => (
     <Button
       className="send-button stop-button"
       onAnimationStart={keepTime}
+      style={spinBeat}
       aria-label={working.stopLabel}
       isDisabled={working.isStopping}
       onPress={working.onStop}

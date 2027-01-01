@@ -24,7 +24,7 @@ struct StatusIcon: View {
   var body: some View {
     Group {
       if status == .running {
-        LoadingRing(size: .small, calm: true)
+        LoadingRing(size: .small)
       } else {
         Image(systemName: symbol).foregroundStyle(color)
       }

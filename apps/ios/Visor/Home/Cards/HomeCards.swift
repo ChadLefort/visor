@@ -257,7 +257,7 @@ struct WorkingCard: View {
         ForEach(running.prefix(3)) { item in
           NavigationLink(value: Route.conversation(item.key)) {
             HomeRow(
-              leading: { LoadingRing(size: .small, calm: true) }, title: item.summary,
+              leading: { LoadingRing(size: .small) }, title: item.summary,
               detail: item.runningDetail)
           }
           .buttonStyle(.plain)

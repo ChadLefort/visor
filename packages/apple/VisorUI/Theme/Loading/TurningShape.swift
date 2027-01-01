@@ -1,19 +1,9 @@
 import SwiftUI
+import VisorKit
 
 #if os(macOS)
   import AppKit
 #endif
-
-enum TurnPace: Equatable {
-  case steady(Double)
-  case beat(Double)
-
-  var period: Double {
-    switch self {
-    case .steady(let period), .beat(let period): period
-    }
-  }
-}
 
 struct TurningShape<Outline: Shape>: View {
   struct Pulse: Equatable {
@@ -24,7 +14,6 @@ struct TurningShape<Outline: Shape>: View {
   let outline: Outline
   var stroke: StrokeStyle?
   let tint: Color
-  let turn: TurnPace
   var pulse: Pulse?
   var moves = true
   @Environment(\.accessibilityReduceMotion) private var still
@@ -44,7 +33,7 @@ struct TurningShape<Outline: Shape>: View {
     private var motion: TurningMotion {
       guard moving else { return .still }
 
-      return still ? pulse.map { .pulsing($0.opacity, $0.duration) } ?? .still : .turning(turn)
+      return still ? pulse.map { .pulsing($0.opacity, $0.duration) } ?? .still : .turning
     }
   #else
     var body: some View {
@@ -62,12 +51,10 @@ struct TurningShape<Outline: Shape>: View {
     }
 
     private func angle(at date: Date) -> Angle {
-      let share = date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: turn.period) / turn.period
+      let beat = LoadingRingRules.shared.beat
+      let share = date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: beat) / beat
 
-      return switch turn {
-      case .steady: .degrees(360 * share)
-      case .beat: .degrees(360 * UnitCurve.easeInOut.value(at: min(1, share * 2)))
-      }
+      return .degrees(360 * UnitCurve.easeInOut.value(at: min(1, share * 2)))
     }
   #endif
 
@@ -79,7 +66,7 @@ struct TurningShape<Outline: Shape>: View {
 #if os(macOS)
   private enum TurningMotion: Equatable {
     case still
-    case turning(TurnPace)
+    case turning
     case pulsing(Double, Double)
   }
 
@@ -171,17 +158,13 @@ struct TurningShape<Outline: Shape>: View {
     private var animation: CAAnimation? {
       switch motion {
       case .still: return nil
-      case .turning(let pace):
+      case .turning:
         let turn = CAKeyframeAnimation(keyPath: "transform.rotation.z")
 
-        turn.duration = pace.period
-        turn.values = [0, -2 * Double.pi]
-
-        if case .beat = pace {
-          turn.values = [0, -2 * Double.pi, -2 * Double.pi]
-          turn.keyTimes = [0, 0.5, 1]
-          turn.timingFunctions = [CAMediaTimingFunction(name: .easeInEaseOut), CAMediaTimingFunction(name: .linear)]
-        }
+        turn.duration = LoadingRingRules.shared.beat
+        turn.values = [0, -2 * Double.pi, -2 * Double.pi]
+        turn.keyTimes = [0, 0.5, 1]
+        turn.timingFunctions = [CAMediaTimingFunction(name: .easeInEaseOut), CAMediaTimingFunction(name: .linear)]
 
         return turn
       case .pulsing(let opacity, let half):

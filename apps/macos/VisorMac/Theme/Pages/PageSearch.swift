@@ -140,7 +140,7 @@ struct RefreshButton: View {
         running = false
       }
     } label: {
-      Label("Refresh", systemImage: "arrow.triangle.2.circlepath").symbolEffect(.rotate, isActive: running)
+      Label("Refresh", systemImage: "arrow.triangle.2.circlepath").turning(running)
     }
     .disabled(running)
     .keyboardShortcut(shown ? KeyboardShortcut("r", modifiers: .command) : nil)

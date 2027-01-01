@@ -3,6 +3,7 @@ import { boardWarnings, savedBoard } from '@visor/shared/jira/jira-boards';
 import { linkedProjectKeys, orList } from '@visor/shared/jira/jira-panel';
 import type { JiraBoard } from '@visor/shared/jira/jira-panel';
 import { errorText } from '@visor/ui/api';
+import { RefreshIcon } from '@visor/ui/controls/controls';
 import { SelectField } from '@visor/ui/controls/SelectField';
 import { SelectMenu } from '@visor/ui/controls/SelectMenu';
 import { relativeTime } from '@visor/ui/display-time';
@@ -10,7 +11,6 @@ import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { Bone, skeleton } from '@visor/ui/feedback/Skeleton';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { toast } from '@visor/ui/toasts/toast';
-import { RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
 import { Button, Label, ListBoxItem, Select, SelectValue, Text } from 'react-aria-components';
@@ -176,11 +176,7 @@ const RefreshBoards: FC<{ unsaved: boolean }> = ({ unsaved }) => {
           isDisabled={refresh.isPending || unsaved || !connected}
           onPress={() => refresh.mutate()}
         >
-          <RefreshCw
-            size={16}
-            aria-hidden="true"
-            className={refresh.isPending ? 'spin' : undefined}
-          />
+          <RefreshIcon busy={refresh.isPending} />
           Refresh boards
         </Button>
       </div>

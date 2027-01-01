@@ -59,7 +59,7 @@ struct MascotView: View {
             .foregroundStyle(model.heard.isEmpty ? Palette.muted : Palette.text)
         case .thinking:
           Text(model.heard).font(.title3).foregroundStyle(Palette.muted)
-          Label("Thinking", systemImage: "circle.dotted").foregroundStyle(Palette.muted).symbolEffect(.rotate)
+          Label("Thinking", systemImage: "circle.dotted").foregroundStyle(Palette.muted).turning(true)
         case .speaking:
           Text(model.reply).font(.title3.weight(.medium)).foregroundStyle(Palette.text)
         case .failed(let message):

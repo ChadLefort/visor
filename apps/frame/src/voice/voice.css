@@ -162,7 +162,7 @@
 }
 
 .is-thinking .voice-spin {
-  animation: voice-spin 1s linear infinite;
+  animation: voice-spin 2s ease-in-out infinite;
 }
 
 .is-speaking .voice-bar {
@@ -216,6 +216,7 @@
 }
 
 @keyframes voice-spin {
+  50%,
   to {
     transform: rotate(360deg);
   }

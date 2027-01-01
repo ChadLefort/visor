@@ -302,10 +302,11 @@ code {
 }
 
 .spin {
-  animation: spin 1.4s linear infinite;
+  animation: spin var(--spin-beat) ease-in-out infinite;
 }
 
 @keyframes spin {
+  50%,
   to {
     transform: rotate(360deg);
   }

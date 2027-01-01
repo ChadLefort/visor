@@ -10,8 +10,6 @@ export const LOADING_RING = {
   minRim: 0.75,
   pupilShare: 0.2,
   pupilReach: 0.25,
-  turnMs: 900,
-  orbitMs: 3000,
   beatMs: 2000,
   pulseMs: 1000,
   pulseOpacity: 0.4,

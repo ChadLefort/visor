@@ -18,14 +18,11 @@ struct LoadingRing: View {
   var size = Size.regular
   var tint = Palette.accent
   var progress: Double?
-  var calm = false
   @Environment(\.accessibilityReduceMotion) private var still
 
   private let ring = LoadingRingRules.shared
 
   private var moving: Bool { progress == nil }
-
-  private func turn(_ period: Double) -> TurnPace { calm ? .beat(ring.beat) : .steady(period) }
 
   var body: some View {
     let diameter = size.diameter
@@ -37,7 +34,7 @@ struct LoadingRing: View {
       TurningShape(
         outline: Circle().inset(by: line / 2).trim(from: 0, to: progress.map { min(1, max(0, $0)) } ?? ring.arc)
           .rotation(.degrees(-90)),
-        stroke: StrokeStyle(lineWidth: line, lineCap: .round), tint: tint, turn: turn(ring.turn),
+        stroke: StrokeStyle(lineWidth: line, lineCap: .round), tint: tint,
         pulse: .init(opacity: ring.pulseOpacity, duration: ring.pulse), moves: moving)
 
       if diameter >= ring.lensFrom { lens(diameter: diameter) }
@@ -65,8 +62,14 @@ struct LoadingRing: View {
         TurningShape(
           outline: Circle().size(width: pupil, height: pupil)
             .offset(x: (lens - pupil) / 2 + reach, y: (lens - pupil) / 2),
-          tint: lit ? tint : tint.mix(with: .black, by: 0.5), turn: turn(ring.orbit), moves: moving)
+          tint: lit ? tint : tint.mix(with: .black, by: 0.5), moves: moving)
       }
+  }
+}
+
+extension View {
+  func turning(_ active: Bool) -> some View {
+    symbolEffect(.rotate, options: .repeat(.periodic(delay: LoadingRingRules.shared.beat / 2)), isActive: active)
   }
 }
 

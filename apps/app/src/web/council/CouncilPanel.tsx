@@ -41,7 +41,7 @@ const MemberIcon: FC<{ state: CouncilMember['state'] }> = ({ state }) => {
   if (state === 'running') {
     return (
       <span className="council-member-icon" data-state={state}>
-        <LoadingRing label={STATE_WORDS[state]} calm />
+        <LoadingRing label={STATE_WORDS[state]} />
       </span>
     );
   }

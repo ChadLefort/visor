@@ -24,7 +24,7 @@ struct AgentRow: View {
       Spacer(minLength: 0)
 
       if agent.running {
-        LoadingRing(size: .small, tint: Palette.named(agent.tone), calm: true)
+        LoadingRing(size: .small, tint: Palette.named(agent.tone))
       } else {
         Image(systemName: agent.blocked ? "exclamationmark.circle" : "checkmark")
           .foregroundStyle(agent.blocked ? Palette.red : Palette.accent)

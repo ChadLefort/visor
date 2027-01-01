@@ -332,7 +332,7 @@ struct StopButton: View {
       } else {
         TurningShape(
           outline: Circle().trim(from: 0, to: 0.28), stroke: StrokeStyle(lineWidth: 2, lineCap: .round),
-          tint: Palette.accent, turn: .steady(LoadingRingRules.shared.turn)
+          tint: Palette.accent
         )
         .padding(-2)
       }

@@ -25,6 +25,8 @@ import type {
   TooltipTriggerComponentProps,
 } from 'react-aria-components';
 
+import { spinBeat } from '../feedback/keep-time';
+
 import './assets/tooltip.css';
 
 import { useTextFieldVim } from '../vim/useTextFieldVim';
@@ -164,11 +166,22 @@ export const CopyButton: FC<CopyButtonProps> = ({ label, value, icon }) => {
   );
 };
 
+type RefreshIconProps = { size?: number; busy: boolean };
+
+export const RefreshIcon: FC<RefreshIconProps> = ({ size = 16, busy }) => (
+  <RefreshCw
+    size={size}
+    className={busy ? 'spin' : undefined}
+    style={spinBeat}
+    aria-hidden="true"
+  />
+);
+
 type RefreshButtonProps = { label: string; fetching: boolean; onRefresh: () => void };
 
 export const RefreshButton: FC<RefreshButtonProps> = ({ label, fetching, onRefresh }) => (
   <IconButton label={label} isDisabled={fetching} onPress={onRefresh}>
-    <RefreshCw size={16} className={fetching ? 'spin' : undefined} />
+    <RefreshIcon busy={fetching} />
   </IconButton>
 );
 

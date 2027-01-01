@@ -33,4 +33,4 @@ export const useFrame = () => {
   return useFrameStore((state) => state.frame);
 };
 
-export const spinnerAt = (frame: number) => SPINNER[frame % SPINNER.length] ?? '';
+export const spinnerAt = (frame: number) => SPINNER[frame % (SPINNER.length * 2)] ?? SPINNER[0];

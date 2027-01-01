@@ -199,7 +199,7 @@
   border: 2px solid transparent;
   border-top-color: var(--accent);
   border-radius: 50%;
-  animation: spin 900ms linear infinite;
+  animation: spin var(--spin-beat) ease-in-out infinite;
   content: '';
 }
 

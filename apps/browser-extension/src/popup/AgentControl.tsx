@@ -2,7 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { QueryKey } from '@tanstack/react-query';
 import { Switch } from '@visor/ui/controls/Switch';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
-import { LoaderCircle, TriangleAlert } from 'lucide-react';
+import { LoadingRing } from '@visor/ui/feedback/LoadingRing';
+import { TriangleAlert } from 'lucide-react';
 import type { FC } from 'react';
 
 import type { ControlState } from '../protocol';
@@ -41,7 +42,7 @@ const ControlOn: FC<ControlOnProps> = ({ conversation, host, working }) => (
     </p>
     {working && (
       <p className="pending" role="status">
-        <LoaderCircle size={16} className="spin" aria-hidden="true" />
+        <LoadingRing />
         Agent is using this tab…
       </p>
     )}
@@ -71,7 +72,7 @@ export const AgentControl: FC<AgentControlProps> = ({ tabId, queryKey, state, ..
       </Switch>
       {changing && (
         <p className="pending" role="status">
-          <LoaderCircle size={16} className="spin" aria-hidden="true" />
+          <LoadingRing />
           {enabled ? 'Connecting agent…' : 'Disconnecting agent…'}
         </p>
       )}

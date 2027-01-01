@@ -6,7 +6,7 @@ import type * as React from 'react';
 
 import './assets/ci-status.css';
 
-const RunningRing: React.FC<{ size: number }> = ({ size }) => <LoadingRing size={size} calm />;
+const RunningRing: React.FC<{ size: number }> = ({ size }) => <LoadingRing size={size} />;
 
 const ICONS: Record<GithubCheckState, React.FC<{ size: number }>> = {
   running: RunningRing,
