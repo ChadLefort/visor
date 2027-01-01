@@ -92,6 +92,7 @@ export const Modal: FC<ModalOverlayProps & { ref?: Ref<HTMLDivElement> }> = (pro
 
 type IconButtonProps = Omit<ButtonProps, 'aria-label' | 'children' | 'className'> & {
   label: string;
+  hint?: string;
   children: ReactNode;
   className?: string;
   placement?: TooltipProps['placement'];
@@ -99,6 +100,7 @@ type IconButtonProps = Omit<ButtonProps, 'aria-label' | 'children' | 'className'
 
 export const IconButton: FC<IconButtonProps> = ({
   label,
+  hint,
   children,
   className,
   placement = 'bottom',
@@ -112,7 +114,7 @@ export const IconButton: FC<IconButtonProps> = ({
     >
       {children}
     </Button>
-    <Tooltip placement={placement}>{label}</Tooltip>
+    <Tooltip placement={placement}>{hint ? `${label} ${hint}` : label}</Tooltip>
   </TooltipTrigger>
 );
 

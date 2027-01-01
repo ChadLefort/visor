@@ -1,6 +1,8 @@
 import { useNavigate, useRouter, useSearch } from '@tanstack/react-router';
 import { CodeBrowser } from '@visor/editor/browser/CodeBrowser';
+import { use } from 'react';
 
+import { PaneContext } from '~/web/panes/window/pane-window';
 import { useMacHost } from '~/web/phone-host/phone-host';
 import { useTerminalLayout } from '~/web/router/workspace-state';
 
@@ -33,6 +35,7 @@ export const CodeRoute = () => {
       docked={Boolean(docked)}
       closeDocked={() => setDocked(undefined)}
       embedded={mac}
+      paned={use(PaneContext)?.tiled}
     />
   );
 };

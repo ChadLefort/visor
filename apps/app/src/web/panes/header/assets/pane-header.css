@@ -47,18 +47,11 @@
   flex: none;
   gap: 2px;
   margin-left: auto;
-  opacity: 0;
-  transition: opacity var(--motion-fast);
 }
 
-.pane-header:hover > .pane-header-actions,
-.pane-header:has(:focus-visible) > .pane-header-actions {
-  opacity: 1;
-}
-
-@media (hover: none) {
-  .pane-header > .pane-header-actions {
-    opacity: 1;
+@media (hover: hover) {
+  .pane-header:not(:hover, :has(:focus-visible)) .pane-header-actions > :not(:last-child) {
+    opacity: 0;
   }
 }
 
@@ -66,6 +59,7 @@
   min-width: 28px;
   min-height: 28px;
   padding: var(--space-1);
+  transition: opacity var(--motion-fast);
 }
 
 .pane-header > .pane-header-back {

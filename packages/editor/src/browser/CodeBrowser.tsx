@@ -9,7 +9,7 @@ import { IconButton } from '@visor/ui/controls/controls';
 import { slidePanel } from '@visor/ui/controls/disclosure-motion';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { Empty } from '@visor/ui/feedback/ui';
-import { KeyHint } from '@visor/ui/keys/KeyHint';
+import { useKeyLabel } from '@visor/ui/keys/keymap';
 import { useNavigationSheet } from '@visor/ui/responsive/navigation-sheet';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { toast } from '@visor/ui/toasts/toast';
@@ -94,53 +94,47 @@ const CodeToolbar: FC<CodeToolbarProps> = ({ showTree, onToggleTree, children })
       {showTree ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}
     </Button>
     {children}
-    <div className="code-search-buttons">
-      <Button className="button button-quiet" onPress={() => runCommand(FIND_FILES)}>
-        <FileSearch size={17} />
-        <span className="code-toolbar-label">Find file</span>
-        <KeyHint action="app.find-files" />
-      </Button>
-      <Button className="button button-quiet" onPress={() => runCommand(SEARCH_CODE)}>
-        <TextSearch size={17} />
-        <span className="code-toolbar-label">Search</span>
-        <KeyHint action="app.search-code" />
-      </Button>
-    </div>
   </div>
 );
 
-type DirectoryControlsProps = {
-  directories: CodeDirectory[];
+type CodeToolsProps = {
   directory: string;
-  onDirectory: (directory: string) => void;
   git: CodeViewSearch['git'];
   onGit: (() => void) | undefined;
+  tree?: ReactNode;
 };
 
-const DirectoryControls: FC<DirectoryControlsProps> = ({
-  directories,
-  directory,
-  onDirectory,
-  git,
-  onGit,
-}) => {
+const CodeTools: FC<CodeToolsProps> = ({ directory, git, onGit, tree }) => {
   const { SideChats } = useEditorHost();
+  const find = useKeyLabel('app.find-files');
+  const search = useKeyLabel('app.search-code');
 
   return (
-    <>
-      <DirectoryPicker directories={directories} value={directory} onChange={onDirectory} />
+    <div
+      className="tool-capsule code-tools"
+      role="toolbar"
+      aria-label="Code"
+      {...{ [VIM.pane]: true, [VIM.controls]: true }}
+    >
+      {tree}
       <OpenInEditor folder={directory} compact />
       <SideChats folder={directory} />
+      <IconButton label="Find file" hint={find} onPress={() => runCommand(FIND_FILES)}>
+        <FileSearch size={16} />
+      </IconButton>
+      <IconButton label="Search" hint={search} onPress={() => runCommand(SEARCH_CODE)}>
+        <TextSearch size={16} />
+      </IconButton>
       {onGit && (
         <IconButton
           label={git ? 'Hide Git' : 'Show Git'}
           aria-pressed={Boolean(git)}
           onPress={onGit}
         >
-          <GitBranch size={18} />
+          <GitBranch size={16} />
         </IconButton>
       )}
-    </>
+    </div>
   );
 };
 
@@ -358,6 +352,7 @@ type CodeBrowserProps = {
   docked: boolean;
   closeDocked: () => void;
   embedded?: boolean;
+  paned?: boolean;
 };
 
 const useMissingWorktreeRedirect = (
@@ -522,16 +517,27 @@ export const CodeBrowser: FC<CodeBrowserProps> = (props) => {
   );
 };
 
+type CodeDirectoryPickerProps = { code: CodeBrowserState; directory: string };
+
+const CodeDirectoryPicker: FC<CodeDirectoryPickerProps> = ({ code, directory }) => (
+  <DirectoryPicker
+    directories={code.directories.data ?? []}
+    value={directory}
+    onChange={(next) => code.show({ folder: next, file: undefined })}
+  />
+);
+
 type CodeBrowserBodyProps = {
   code: CodeBrowserState;
   panes: ReturnType<typeof usePaneFocus>;
 };
 
 const CodeBrowserBody: FC<CodeBrowserBodyProps> = ({ code, panes }) => {
-  const { directory, directories, showTree, show } = code;
+  const { directory, directories, showTree } = code;
 
   const toolbar = (controls: ReactNode) =>
-    !code.embedded && (
+    !code.embedded &&
+    !code.paned && (
       <CodeToolbar showTree={showTree} onToggleTree={() => toggleFileTree(showTree)}>
         {controls}
       </CodeToolbar>
@@ -575,13 +581,10 @@ const CodeBrowserBody: FC<CodeBrowserBodyProps> = ({ code, panes }) => {
         directories.isPending ? (
           <DirectoryPickerBone />
         ) : (
-          <DirectoryControls
-            directories={directories.data ?? []}
-            directory={directory}
-            onDirectory={(next) => show({ folder: next, file: undefined })}
-            git={code.gitTab}
-            onGit={code.toggleGit}
-          />
+          <>
+            <CodeDirectoryPicker code={code} directory={directory} />
+            <CodeTools directory={directory} git={code.gitTab} onGit={code.toggleGit} />
+          </>
         ),
       )}
       <CodeDirectoryContent code={code} panes={panes} folder={directory} />
@@ -677,7 +680,24 @@ const CodeFilePane: FC<CodeContentProps> = ({ code, directory, data, pane, codeP
         beside={code.panes.besideFile}
         onClosed={(next) => code.panes.showFile(next)}
         onReveal={code.revealInTree}
-      />
+      >
+        {code.paned && (
+          <CodeTools
+            directory={directory}
+            git={code.gitTab}
+            onGit={code.toggleGit}
+            tree={
+              <IconButton
+                label={code.showTree ? 'Hide file tree' : 'Show file tree'}
+                aria-pressed={code.showTree}
+                onPress={() => toggleFileTree(code.showTree)}
+              >
+                <PanelLeft size={16} />
+              </IconButton>
+            }
+          />
+        )}
+      </EditorTabs>
       <FilePickers directory={directory} tree={data} file={file} editable={inApp} onOpen={open} />
       <CodePanes
         directory={directory}
@@ -742,6 +762,7 @@ const CodeContent: FC<CodeContentProps> = ({ code, directory, data, pane, codePa
       >
         {showTree && (
           <CodeSidebar>
+            {code.paned && <CodeDirectoryPicker code={code} directory={directory} />}
             {sidebar.view && sidebar.git && (
               <Suspense fallback={null}>
                 <sidebar.git.Files

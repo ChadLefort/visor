@@ -137,7 +137,7 @@ export const BrowserPane: FC<BrowserPaneProps> = ({
       resizeLabel="Resize browser"
       split={!url}
     >
-      {tabs.tabs.length > 1 && <BrowserTabs tabs={tabs} {...bar} />}
+      {tabs.tabs.length > 1 && <BrowserTabs tabs={tabs} folded={folded} {...bar} />}
       <div ref={toolbar} className="browser-toolbar" {...bar}>
         {url ? (
           <BrowserAddress

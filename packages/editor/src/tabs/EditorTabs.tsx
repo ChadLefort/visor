@@ -17,7 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import type { FC } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import { draftKey, isDraftDirty, isDraftReviewing, useDirtyDrafts } from '../file-editor/drafts';
 import type { HeldEdits } from '../file-editor/hand-over';
@@ -65,6 +65,7 @@ type EditorTabsProps = {
   onOpen: (path: string, line?: number) => void;
   onClosed: (next: string | undefined) => void;
   onReveal: (path: string) => void;
+  children?: ReactNode;
 };
 
 const goneFiles = async (client: QueryClient, directory: string, paths: string[]) => {
@@ -488,7 +489,7 @@ const useNativeTabs = ({
 };
 
 export const EditorTabs: FC<EditorTabsProps> = (props) => {
-  const { directory, file, onOpen } = props;
+  const { directory, file, onOpen, children } = props;
   const { paths } = useDirectoryTabs(directory);
   const nativeTabs = useEditorHost().surface?.tabs;
   const closing = useTabClosing(props);
@@ -516,7 +517,7 @@ export const EditorTabs: FC<EditorTabsProps> = (props) => {
       ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [file]);
 
-  if (!paths.length) return null;
+  if (!paths.length && !children) return null;
 
   const dialogs = (
     <TabDialogs
@@ -534,10 +535,13 @@ export const EditorTabs: FC<EditorTabsProps> = (props) => {
       {nativeTabs ? (
         dialogs
       ) : (
-        <nav ref={bar} className="code-tabs" aria-label="Open files">
-          <TabRow {...props} paths={paths} closing={closing} />
-          {dialogs}
-        </nav>
+        <div className="code-tab-bar">
+          <nav ref={bar} className="code-tabs" aria-label="Open files">
+            <TabRow {...props} paths={paths} closing={closing} />
+            {dialogs}
+          </nav>
+          {children}
+        </div>
       )}
       <TabProblem text={problem} onDismiss={clearProblem} />
     </>

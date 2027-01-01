@@ -19,16 +19,8 @@
   border-bottom: 1px solid var(--border);
 }
 
-.code-search-buttons {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
+.code-toolbar > .code-tools {
   margin-left: auto;
-}
-
-.code-search-buttons kbd {
-  color: var(--dim);
-  font: var(--text-tag) var(--mono);
 }
 
 .code-tree-pane {
@@ -252,12 +244,25 @@
   white-space: nowrap;
 }
 
-.code-tabs {
+.code-tab-bar {
+  display: flex;
   flex-shrink: 0;
-  overflow-x: auto;
   border-bottom: 1px solid var(--border);
   background: var(--sidebar);
+}
+
+.code-tabs {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
   scrollbar-width: none;
+}
+
+.code-tab-bar > .code-tools {
+  height: auto;
+  min-height: 36px;
+  border-width: 0 0 0 1px;
+  border-radius: 0;
 }
 
 .code-tabs ul {
@@ -505,10 +510,6 @@
 }
 
 @media (--phone) {
-  .code-search-buttons kbd {
-    display: none;
-  }
-
   .code-toolbar {
     gap: var(--space-2);
   }
@@ -521,20 +522,6 @@
 
   .code-toolbar .code-folder-trigger {
     width: 100%;
-  }
-
-  .code-search-buttons {
-    flex-shrink: 0;
-    gap: 0;
-  }
-
-  .code-toolbar-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 
   .code-toolbar .diff-tree-toggle {

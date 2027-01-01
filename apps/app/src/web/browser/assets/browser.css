@@ -8,74 +8,31 @@
 
 .browser-tabs {
   display: flex;
-  align-items: flex-end;
-  min-width: 0;
-  padding: 6px 8px 0;
-  overflow-x: auto;
-  background: linear-gradient(to top, var(--border-subtle) 1px, transparent 1px);
-  scrollbar-width: none;
-}
-
-.browser-tab-list {
-  display: contents;
-}
-
-.browser-tab-open {
-  display: flex;
-  flex: 0 1 176px;
   align-items: center;
-  gap: 6px;
-  min-width: 72px;
-  height: 30px;
-  padding: 0 4px 0 10px;
-  border: 1px solid transparent;
-  border-right: 0;
-  border-bottom: 0;
-  border-radius: var(--radius-sm) 0 0 0;
-  background: none;
-  color: var(--muted);
-  font-size: var(--text-xs);
-  cursor: default;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: 6px 12px 0;
+  background: var(--panel);
 }
 
-.browser-tab-open span {
-  overflow: hidden;
-  text-overflow: ellipsis;
+.browser-tab-menu {
+  flex: 1;
+  justify-content: flex-start;
+  min-width: 0;
+  border: 1px solid var(--border);
+  background: var(--panel-dark);
+}
+
+.browser-tab-menu > .pane-tab-name {
+  flex: 1;
+  max-width: none;
+  text-align: left;
   white-space: nowrap;
 }
 
-.browser-tabs .browser-tab-close {
-  flex-shrink: 0;
-  width: 26px;
-  min-width: 26px;
-  height: 30px;
-  min-height: 30px;
-  margin-right: 2px;
-  border: 1px solid transparent;
-  border-left: 0;
-  border-bottom: 0;
-  border-radius: 0 var(--radius-sm) 0 0;
+.browser-tab-count {
   color: var(--dim);
-}
-
-.browser-tab-open[data-hovered] {
-  color: var(--text);
-}
-
-.browser-tab-open[data-selected],
-.browser-tabs .browser-tab-close[data-active] {
-  border-color: var(--border-subtle);
-  background: var(--panel);
-  color: var(--text);
-}
-
-.browser-tab-open:not([data-selected]) .browser-favicon {
-  opacity: 0.75;
-}
-
-.browser-tab-open[data-focus-visible] {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
+  font-size: var(--text-tag);
 }
 
 .browser-history {
@@ -170,7 +127,7 @@
   min-height: var(--control-height);
   padding: 6px 10px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   background: var(--bg);
   color: var(--text);
   font-size: var(--input-text);

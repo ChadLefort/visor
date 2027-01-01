@@ -14,15 +14,17 @@ import './assets/code.css';
 import '../tree/assets/directory-picker.css';
 
 const TabsSkeleton: FC = () => (
-  <div className="code-tabs" aria-hidden="true">
-    <ul>
-      <li data-active>
-        <span className="code-tab">
-          <Bone width={14} height={14} className="bone-icon" />
-          <Bone width="10ch" />
-        </span>
-      </li>
-    </ul>
+  <div className="code-tab-bar" aria-hidden="true">
+    <div className="code-tabs">
+      <ul>
+        <li data-active>
+          <span className="code-tab">
+            <Bone width={14} height={14} className="bone-icon" />
+            <Bone width="10ch" />
+          </span>
+        </li>
+      </ul>
+    </div>
   </div>
 );
 

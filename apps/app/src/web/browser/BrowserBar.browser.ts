@@ -49,6 +49,17 @@ test('tabs get their own row once a second one is open', async ({ page, openFixt
   await fakeBackend(page, newTabBackend().handleRequest);
   await openFixture(FIXTURE, { search: '?pages=2' });
   await expect(page.getByRole('radio', { name: 'Chamber 1' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Close Chamber 1' })).toBeAttached();
+  await page.getByRole('radio', { name: 'Chamber 1' }).hover();
+  await expect(page.getByRole('button', { name: 'Close Chamber 1' })).toBeVisible();
   await keepScreen(page, 'browser-bar-tabs');
+});
+
+test('tabs fold into one menu in a narrow pane', async ({ page, openFixture }) => {
+  await fakeBackend(page, newTabBackend().handleRequest);
+  await page.setViewportSize({ width: 420, height: 700 });
+  await openFixture(FIXTURE, { search: '?pages=2' });
+
+  await page.getByRole('button', { name: 'Browser tabs' }).click();
+  await expect(page.getByRole('menuitemradio', { name: 'Chamber 1' })).toBeVisible();
+  await keepScreen(page, 'browser-bar-tab-menu');
 });
