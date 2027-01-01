@@ -1,6 +1,6 @@
 import { afterEach, expect, spyOn, test } from 'bun:test';
 import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { fixMessage, parseReport, reportFindings } from '@visor/shared/agents/council-findings';
 import { eventually } from '@visor/testing/eventually.fixture';
@@ -8,7 +8,8 @@ import * as z from 'zod/mini';
 
 import { parseNewChat } from '~/server/chats/actions';
 
-import { git } from '../workspace';
+import { TURRETS } from '../projects/project-looks';
+import { createSideRepository, git, TURRET_FILES } from '../workspace';
 import { openStory } from './story-app.fixture';
 
 const cleanups: (() => Promise<void>)[] = [];
@@ -99,6 +100,43 @@ test('a split over two machines and this one brings every branch back', async ()
   for (const part of ['e2e-every-browser', 'load-test-visitors', 'fix-try-the-oven-again']) {
     expect(branches).toContain(part);
   }
+}, 30_000);
+
+test('the open day split has runs that work, hand back and wait for an answer', async () => {
+  const { app, repository, stories, answer } = await play('--runs-story', '--sealed');
+
+  const turretProject = join(dirname(repository), TURRETS);
+
+  await createSideRepository(turretProject, TURRET_FILES);
+  await app.projects.addProjects({ paths: [turretProject] });
+  await stories.settle(app);
+
+  const key = (await app.dashboard()).chats?.find(({ summary }) => summary === 'Open day')?.key;
+
+  if (!key) throw new Error('There is no open day chat.');
+
+  const states = async () =>
+    Object.fromEntries(
+      ((await app.conversations.snapshot(key)).split?.runs ?? []).map((run) => [
+        run.title,
+        run.state,
+      ]),
+    );
+
+  expect(await states()).toEqual({
+    'Signs for visitors': 'handed-back',
+    'Book a tour': 'working',
+    'Map for phones': 'working',
+    'Friendlier turrets': 'waiting',
+    'Cake for everyone': 'working',
+  });
+
+  const turrets = (await app.conversations.snapshot(key)).split?.runs[3]?.key ?? '';
+
+  await answer(key, 'Only hello');
+  await eventually(
+    async () => (await app.conversations.snapshot(turrets)).ticket.status === 'completed',
+  );
 }, 30_000);
 
 test('the failing pull request leaves Needs you once its agent has pushed', async () => {

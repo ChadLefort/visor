@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { dirname, join } from 'node:path';
 
+import { colorProjects } from '../projects/project-looks';
 import { openStory } from '../stories/story-app.fixture';
 import { createSideRepository } from '../workspace';
 
@@ -18,6 +19,7 @@ beforeAll(async () => {
     await app.projects.addProjects({ paths: [path] });
   }
 
+  await colorProjects(app, repository);
   await stories.seed(app);
   await stories.settle(app);
 }, 60_000);

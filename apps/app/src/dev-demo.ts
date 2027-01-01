@@ -169,6 +169,7 @@ try {
     { createDemoResponder, demoScenarios },
     { OPEN_TICKET, OPEN_TICKET_PULL, createBoardPreview, demoScreen },
     { demoStories },
+    { CHAMBERS, colorProjects, TURRETS },
     { createPartMachines },
     { createDemoVmVisors },
     { createDemoBundledSkills, createDemoSkills },
@@ -220,6 +221,7 @@ try {
     import('./demo/script'),
     import('./demo/open-ticket'),
     import('./demo/stories/stories'),
+    import('./demo/projects/project-looks'),
     import('./demo/split-parts/machines'),
     import('./demo/vm-chat/vm-visor'),
     import('./demo/skills'),
@@ -293,7 +295,7 @@ try {
   // oxlint-disable-next-line visor/comments
   // The repository sits in the demo HOME, as the owner's would, outside its hidden directories, where
   // Visor's data and Pi's fork storage live, so it can be a project.
-  const repository = join(home, 'development', 'test-chambers');
+  const repository = join(home, 'development', CHAMBERS);
 
   const stories = demoStories(options, repository);
 
@@ -321,7 +323,7 @@ try {
     if (port) fixtureServers.add(port);
   }
 
-  const turrets = join(home, 'development', 'turret-calibration');
+  const turrets = join(home, 'development', TURRETS);
   const sideProjects: string[] = [];
 
   for (const [name, files] of Object.entries(stories.projects)) {
@@ -681,6 +683,7 @@ try {
 
   const seedDemo = async () => {
     await app.projects.addProjects({ paths: [repository, ...sideProjects] });
+    await colorProjects(app, repository);
 
     await seedTickets();
 

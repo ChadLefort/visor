@@ -66,6 +66,9 @@ Options:
   --sidebar-story
                  Fill the sidebar: a third project, an icon and a color for each, short chat titles,
                  one chat that keeps working and nothing snoozed. Needs --sealed.
+  --runs-story   Add a chat called Open day that split its work into five runs on three models. Three
+                 keep working, one is done and one waits for an answer. Other finished chats are
+                 already read, so it sits near the top of Needs you. Needs --sealed.
   --tokens-per-second N
                  Write the scripted answers at this pace instead of 400, as a model would.
   -h, --help     Show this help.`;
@@ -98,7 +101,8 @@ const portOf = (value: string | undefined, name: string, least: 0 | 1) => {
   return port;
 };
 
-type StoryFlag = 'needs-story' | 'vm-chat' | 'e2e-tests' | 'split-parts' | 'sidebar-story';
+type StoryFlag =
+  'needs-story' | 'vm-chat' | 'e2e-tests' | 'split-parts' | 'sidebar-story' | 'runs-story';
 
 type NeededFlag = 'sealed' | 'linked' | 'open-ticket';
 
@@ -106,6 +110,7 @@ const NEEDED: [flag: StoryFlag, others: NeededFlag[], message: string][] = [
   ['needs-story', ['sealed'], 'The needs story plays its commands, so it needs --sealed.'],
   ['vm-chat', ['sealed'], 'A chat in a VM plays its commands, so it needs --sealed.'],
   ['sidebar-story', ['sealed'], 'The sidebar story plays its commands, so it needs --sealed.'],
+  ['runs-story', ['sealed'], 'The runs story plays its commands, so it needs --sealed.'],
   ['e2e-tests', ['linked'], 'Tests on another machine need --linked.'],
   [
     'split-parts',
@@ -157,6 +162,7 @@ export const demoArguments = (args: string[]) => {
       'e2e-tests': { type: 'boolean' },
       'vm-chat': { type: 'boolean' },
       'sidebar-story': { type: 'boolean' },
+      'runs-story': { type: 'boolean' },
       'tokens-per-second': { type: 'string' },
       'site-port': { type: 'string' },
       help: { type: 'boolean', short: 'h' },

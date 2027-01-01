@@ -7,12 +7,14 @@ import { COUNCIL_STORY } from '../council/council-story';
 import { E2E_STORY } from '../e2e-tests/e2e-tests';
 import { MAC_MINI, PEER } from '../linked';
 import { NEEDS_STORY } from '../needs/needs-story';
+import { openDayStory } from '../open-day/open-day-story';
 import {
   OPEN_TICKET,
   OPEN_TICKET_BOARD,
   OPEN_TICKET_CARDS,
   OPEN_TICKET_FILES,
 } from '../open-ticket';
+import { CHAMBERS, favicon, TURRETS } from '../projects/project-looks';
 import type { PlayCommand } from '../sealed';
 import { SIDEBAR_STORY } from '../sidebar/sidebar-story';
 import { splitPartsStory } from '../split-parts/split-parts-story';
@@ -37,6 +39,7 @@ type Flags = Pick<
   | 'e2e-tests'
   | 'vm-chat'
   | 'sidebar-story'
+  | 'runs-story'
 >;
 
 export const demoStories = (flags: Flags, repository: string) => {
@@ -49,12 +52,15 @@ export const demoStories = (flags: Flags, repository: string) => {
     ...(flags['e2e-tests'] ? [E2E_STORY] : []),
     ...(flags['vm-chat'] ? [VM_STORY] : []),
     ...(flags['sidebar-story'] ? [SIDEBAR_STORY] : []),
+    ...(flags['runs-story'] ? [openDayStory(repository)] : []),
   ];
 
   const machines = [PEER, ...told.flatMap((story) => story.machines ?? [])];
   const settings: Partial<SettingsValues> = {};
 
-  const projects: Record<string, Files> = { 'turret-calibration': TURRET_FILES };
+  const projects: Record<string, Files> = {
+    [TURRETS]: { ...TURRET_FILES, ...favicon(TURRETS) },
+  };
 
   for (const story of told) {
     Object.assign(settings, story.settings);
@@ -65,7 +71,10 @@ export const demoStories = (flags: Flags, repository: string) => {
   }
 
   return {
-    files: Object.fromEntries(told.flatMap((story) => Object.entries(story.files ?? {}))),
+    files: {
+      ...favicon(CHAMBERS),
+      ...Object.fromEntries(told.flatMap((story) => Object.entries(story.files ?? {}))),
+    },
     projects,
     settings,
     cards: told.flatMap((story) => story.cards ?? []),

@@ -1,13 +1,11 @@
-import { readFileSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
-
-import type { ProjectColor } from '@visor/shared/projects/projects';
+import { dirname, join } from 'node:path';
 
 import { parseNewChat } from '~/server/chats/actions';
 import type { Application } from '~/server/runtime/application';
 
 import { demoIdle, demoUntil } from '../idle';
 import type { DemoCard } from '../jira/issues';
+import { colorProject, favicon, TURRETS } from '../projects/project-looks';
 import { callTool, reply } from '../replies/replies';
 import type { ChatReply } from '../replies/replies';
 import type { PlayCommand } from '../sealed';
@@ -16,13 +14,6 @@ import type { Story } from '../stories/story';
 const WORKING_MS = 60 * 60_000;
 
 const BAKERY = 'cake-bakery';
-const TURRETS = 'turret-calibration';
-
-const COLORS: [project: string, color: ProjectColor][] = [
-  ['test-chambers', 'blue'],
-  [TURRETS, 'red'],
-  [BAKERY, 'yellow'],
-];
 
 const QUIETER = { key: 'TEST-471', title: 'Quieter turrets' };
 
@@ -116,10 +107,6 @@ const playSorting: PlayCommand = (command) =>
     ? { output: 'Reading 212 photos\n', done: Bun.sleep(WORKING_MS) }
     : undefined;
 
-const favicon = (project: string) => ({
-  'favicon.png': readFileSync(join(import.meta.dir, 'icons', `${project}.png`)),
-});
-
 const startChat = async (
   app: Application,
   repository: string,
@@ -139,12 +126,7 @@ const startChat = async (
 };
 
 const seedSidebar = async (app: Application, repository: string) => {
-  for (const [project, color] of COLORS) {
-    const path = join(dirname(repository), project);
-
-    await app.projects.editProject({ path, name: basename(path), color, icon: 'auto' });
-  }
-
+  await colorProject(app, repository, BAKERY, 'yellow');
   await app.projects.moveProject({
     path: join(dirname(repository), BAKERY),
     target: join(dirname(repository), TURRETS),
@@ -174,9 +156,7 @@ const settleSidebar = async (app: Application, repository: string) => {
 };
 
 export const SIDEBAR_STORY = {
-  files: favicon('test-chambers'),
   projects: {
-    [TURRETS]: favicon(TURRETS),
     [BAKERY]: {
       'README.md': '# Cake bakery\n\nRecipes, labels and oven times for the chamber cakes.\n',
       ...favicon(BAKERY),
