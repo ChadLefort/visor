@@ -91,10 +91,8 @@ const listsBackend = (lists: Lists, held?: Promise<void>) => async (request: Req
 };
 
 const PARTS = [
-  '.page-header',
-  '.page-title',
   '.page-tabs',
-  '.page-filters',
+  '.page-bar',
   '.page-card',
   '.page-rows > li',
   '.pull-stack-timeline > li',
@@ -186,11 +184,11 @@ for (const width of [1280, 390]) {
     }) => {
       const { loading, loaded } = await loadHeld(page, openFixture, 'all', FULL);
 
-      for (const part of ['.page-header', '.page-tabs'] as const) {
+      for (const part of ['.page-bar', '.page-tabs'] as const) {
+        expect(loading[part]).toHaveLength(1);
         expect(loaded[part]).toEqual(loading[part]);
       }
 
-      expect(loaded['.page-filters']).toEqual(loading['.page-filters']);
       expect(loaded['.page-card'][0]?.slice(0, 3)).toEqual(loading['.page-card'][0]?.slice(0, 3));
     });
   });

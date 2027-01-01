@@ -156,12 +156,14 @@ const usePageSections = ({
 
 type BrowserToolsProps = PageToolsProps & {
   onNewTab: () => void;
+  onCloseTab: () => void;
   expanded: boolean;
   onExpandedChange: (expanded: boolean) => void;
 };
 
 export const BrowserTools: FC<BrowserToolsProps> = ({
   onNewTab,
+  onCloseTab,
   expanded,
   onExpandedChange,
   ...tools
@@ -180,7 +182,10 @@ export const BrowserTools: FC<BrowserToolsProps> = ({
         label="More browser actions"
         title="Browser"
         sections={[
-          [{ id: 'new-tab', label: 'New tab', icon: Plus, onAction: onNewTab }],
+          [
+            { id: 'new-tab', label: 'New tab', icon: Plus, onAction: onNewTab },
+            { id: 'close-tab', label: 'Close tab', icon: X, onAction: onCloseTab },
+          ],
           ...pageSections,
           [
             {

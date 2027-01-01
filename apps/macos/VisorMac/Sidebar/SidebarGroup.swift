@@ -225,7 +225,7 @@ struct SidebarGroup: Identifiable {
     let finished: Int
 
     init(_ chats: [Ticket]) {
-      waiting = chats.count { $0.question != nil || [.approval, .blocked].contains($0.status) }
+      waiting = chats.count { $0.waitsOnOwner && $0.unseenCompletion != true }
       working = chats.count { $0.status == .running }
       finished = chats.count { $0.unseenCompletion == true }
     }

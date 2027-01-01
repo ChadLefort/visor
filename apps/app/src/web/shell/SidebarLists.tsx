@@ -6,7 +6,6 @@ import { NEEDS_YOU_SHOWN } from '@visor/shared/needs-you/needs-you';
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
 import { sectionItems } from '@visor/shared/sections/section-items';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { List } from 'lucide-react';
 import { useRef, useState } from 'react';
 
 import { ArchivedList } from '~/web/archive/ArchivedList';
@@ -140,7 +139,7 @@ export const SidebarWorkList = ({ contentId, ...props }: SidebarWorkListProps) =
 
   const dashboard = needs.answered ? props.dashboard : undefined;
 
-  const jump = usePaneJump({ leader: 'leader.go-sidebar', icon: List });
+  const jump = usePaneJump({ leader: 'leader.go-sidebar' });
   const list = useRef<HTMLDivElement>(null);
   const pull = usePullRefresh(list);
 

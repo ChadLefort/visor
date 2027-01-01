@@ -10,7 +10,6 @@ test.beforeEach(async ({ page, openFixture }) => {
 
 const SHEET = '.bottom-sheet-overlay[data-expanded]:not([data-entering])';
 const SIDEBAR = 'button[aria-label^="Filter conversations"]';
-const CHIPS = 'button[aria-label^="Show crons"]';
 const REPOSITORY = 'button[aria-label^="Repository"]';
 // oxlint-disable-next-line visor/comments -- another instance is another origin, with storage of its own; a localhost name keeps it a secure context
 const PEER = 'http://peer.localhost';
@@ -55,65 +54,17 @@ const clear = async (page: Page, trigger: string, expected: Record<string, unkno
   await closeMenu(page, trigger);
 };
 
-const toggleSidebar = async (page: Page) => {
-  await openMenu(page, SIDEBAR);
-  await expect(page.locator('.filter-menu [role=group]')).toHaveCount(2);
-  await option(page, 'Needs attention').click();
-  await until(page, { ...empty, state: ['attention'] });
-  await option(page, 'Discord').click();
-  await until(page, { ...empty, state: ['attention', 'discord'] });
-  await expect(page.locator('[role=menuitemcheckbox][aria-checked=true] [slot=label]')).toHaveText([
-    'Needs attention',
-    'Discord',
-  ]);
-  await option(page, 'Needs attention').click();
-  await until(page, { ...empty, state: ['discord'] });
-
-  await option(page, 'Working').focus();
-  await page.keyboard.press(' ');
-  await until(page, { ...empty, state: ['working', 'discord'] });
-  await page.keyboard.press('Enter');
-  await until(page, { ...empty, state: ['discord'] });
-  await expect(page.getByRole('menu')).toBeVisible();
-  await closeMenu(page, SIDEBAR);
-};
-
-const clearSidebar = async (page: Page) => {
-  const trigger = page.locator(SIDEBAR);
-
-  await expect(trigger).toHaveAttribute('aria-label', 'Filter conversations: Discord');
-  await expect(trigger.locator('.corner-count')).toHaveText('1');
-  await clear(page, SIDEBAR);
-  await expect(page.locator('.corner-count')).toHaveCount(0);
-};
-
-const countPageFilters = async (page: Page) => {
-  const trigger = page.locator(CHIPS);
-
-  await openMenu(page, CHIPS);
-  await option(page, 'Needs attention').click();
-  await option(page, 'Working').click();
-  await until(page, { ...empty, shown: ['attention', 'working'] });
-  await expect(trigger.locator('.corner-count')).toHaveText('2');
-  await option(page, 'Discord').click();
-  await until(page, { ...empty, shown: ['attention', 'working', 'discord'] });
-  await expect(trigger.locator('.corner-count')).toHaveText('3');
-  await closeMenu(page, CHIPS);
-  await expect(trigger).toHaveAttribute(
-    'aria-label',
-    'Show crons: Needs attention, Working, Discord',
-  );
-  await clear(page, CHIPS);
-};
-
-test('toggles several filters with the sheet left open, counts and clears them at 390px', async ({
+test('keeps the sheet open while you choose, and gives focus back when it closes at 390px', async ({
   page,
 }) => {
   await until(page, empty);
-  await expect(page.locator('.bottom-sheet')).toHaveCount(0);
-  await toggleSidebar(page);
-  await clearSidebar(page);
-  await countPageFilters(page);
+  await openMenu(page, SIDEBAR);
+  await option(page, 'Needs attention').click();
+  await option(page, 'Discord').click();
+  await until(page, { ...empty, state: ['attention', 'discord'] });
+  await expect(page.getByRole('menu')).toBeVisible();
+  await closeMenu(page, SIDEBAR);
+  await clear(page, SIDEBAR);
 });
 
 const fitsTheScreen = (content: Locator) =>

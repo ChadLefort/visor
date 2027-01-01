@@ -18,7 +18,7 @@ struct WorkView: View {
     let listed = app.dashboard.map {
       WorkListing(
         rows.shown($0), query: query, chosen: chosen, waiting: app.live.needs.rows.compactMap(\.conversation),
-        order: moves.order($0.projects ?? []), foldsRuns: true)
+        order: moves.order($0.projects ?? []), foldsRuns: app.selecting != .work)
     }
     let board = listed?.board
 

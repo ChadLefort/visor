@@ -8,7 +8,7 @@ import { GENERAL_SCOPE } from '@visor/shared/tasks/scopes';
 import { displayClock, displayTime } from '@visor/shared/time/display-time';
 import { IconButton } from '@visor/ui/controls/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { PanelRight, Plus, TriangleAlert } from 'lucide-react';
+import { Plus, TriangleAlert } from 'lucide-react';
 import type { FC } from 'react';
 import { DialogTrigger } from 'react-aria-components';
 
@@ -140,7 +140,7 @@ type EvidencePanelProps = { snapshot: ConversationSnapshot; dashboard?: Dashboar
 export const EvidencePanel: FC<EvidencePanelProps> = ({ snapshot, dashboard }) => {
   const { ticket } = snapshot;
   const chat = isChat(ticket);
-  const jump = usePaneJump({ leader: 'leader.go-details', icon: PanelRight });
+  const jump = usePaneJump({ leader: 'leader.go-details' });
 
   return (
     <aside

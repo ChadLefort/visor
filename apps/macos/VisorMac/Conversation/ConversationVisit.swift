@@ -30,15 +30,12 @@ final class ConversationVisit {
 
   var model: ConversationModel { chat.model }
 
-  var reviewAwaited: Bool { model.ticket?.awaitsReview == true && model.ticket?.status != .blocked }
-
-  var showsReview: Bool {
-    guard model.instance == nil, model.ticket?.checkout != nil, !readingTranscript, reviewing == nil else {
-      return false
-    }
-
-    return reviewAwaited
+  var reviewAwaited: Bool {
+    model.instance == nil && model.ticket?.checkout != nil && model.ticket?.awaitsReview == true
+      && model.ticket?.status != .blocked
   }
+
+  var showsReview: Bool { reviewAwaited && !readingTranscript && reviewing == nil }
 
   var showsDiff: Bool { showsReview || reviewing != nil }
 

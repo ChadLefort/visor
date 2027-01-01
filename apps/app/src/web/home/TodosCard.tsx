@@ -65,15 +65,7 @@ export const TodosCard: FC<{ todos: Dashboard['todos'] }> = ({ todos }) => {
           ))}
         </ul>
       ) : (
-        <HomeEmpty
-          icon={ListChecks}
-          title="Nothing to do"
-          detail={
-            capture
-              ? 'Add one below when something comes up.'
-              : 'Todos you add show up here, soonest first.'
-          }
-        />
+        <HomeEmpty icon={ListChecks} title="Nothing to do" />
       )}
       <CompletionStatus message={status} />
       {capture && <QuickCapture />}

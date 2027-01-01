@@ -444,7 +444,7 @@ export const ComposerForm: FC<ComposerFormProps> = (props) => {
   const { compact, layout } = useComposerLayout(props, open || isBusy(props, composer, dictating));
   const box = useHeightMotion('data-slim' in layout);
 
-  const jump = usePaneJump({ leader: 'leader.go-composer', icon: TextCursorInput });
+  const jump = usePaneJump({ leader: 'leader.go-composer' });
   const parts = { props, composer, field, dictating };
 
   return (

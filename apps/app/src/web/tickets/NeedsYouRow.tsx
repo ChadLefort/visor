@@ -1,4 +1,5 @@
 import { useLocation } from '@tanstack/react-router';
+import { pullId } from '@visor/shared/github/github';
 import { needPage, NEEDS_YOU_TONES } from '@visor/shared/needs-you/needs-you';
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
 import type { NeedDismissalMode } from '@visor/shared/needs-you/needs-you-dismissals';
@@ -27,7 +28,7 @@ const needPeek = ({ target, instance }: NeedsYouItem) => {
 
   if (target.kind === 'jira') return peeks('issue', target.key);
 
-  if (target.kind === 'pull') return peeks('pull', `${target.repository}#${target.number}`);
+  if (target.kind === 'pull') return peeks('pull', pullId(target));
 };
 
 type NeedsYouRowProps = {

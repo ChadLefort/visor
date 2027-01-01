@@ -21,6 +21,8 @@ struct ConversationBar: View {
     .vimControls(.runHeader)
 
     HStack(spacing: Space.xs) {
+      if fit != .narrow, visit.reviewAwaited { ReviewSwitch(visit: visit) }
+
       if fit != .narrow, let ticket = model.ticket, ticket.kind.hasStages { ModeMenu(ticket: ticket) }
 
       if model.working { TurnStopButton().barCapsule() }
@@ -32,6 +34,10 @@ struct ConversationBar: View {
       }
 
       ConversationMore(visit: visit) {
+        if fit == .narrow, visit.reviewAwaited {
+          Button("Review", systemImage: "checkmark.shield") { visit.readingTranscript = false }
+        }
+
         if fit == .narrow, let ticket = model.ticket, ticket.kind.hasStages {
           Section("Mode") {
             mode(.manual, "Manual", symbol: "hand.raised", on: ticket)
@@ -66,6 +72,17 @@ struct ConversationBar: View {
 
   private func tools(_ shown: [RunTool]) -> some View {
     RunButtons(shown: shown, pane: pane, drawerOpen: $drawerOpen, toggleChanges: toggleChanges)
+  }
+}
+
+struct ReviewSwitch: View {
+  @Bindable var visit: ConversationVisit
+
+  var body: some View {
+    DeskSegments(
+      label: "Show", selection: $visit.readingTranscript, choices: [(false, "Review"), (true, "Conversation")]
+    )
+    .help("The branch's diff for review, or the conversation")
   }
 }
 
@@ -254,17 +271,13 @@ struct RunButtons: View {
   let toggleChanges: () -> Void
   @Environment(ConversationModel.self) private var model
   @Environment(PaneStore.self) private var store
-  @Environment(Keyboard.self) private var keyboard
-
-  private var keys: KeyMap { keyboard.preferences.keys }
 
   var body: some View {
     if shown.contains(.changes), model.ticket?.checkout != nil { changes }
 
     if model.instance == nil {
       if shown.contains(.browser) {
-        linked(.browser, "Browser", symbol: "globe").shortcut("app.browser", in: keys)
-          .hint("Browser", action: "app.browser")
+        linked(.browser, "Browser", symbol: "globe").hint("Browser", action: "app.browser")
       }
 
       if shown.contains(.device) { linked(.device, "Device", symbol: "iphone").hint("Device") }
@@ -286,7 +299,6 @@ struct RunButtons: View {
         Image.gitBranch
       }
     }
-    .shortcut("app.diff", in: keys)
     .hint("Changes", action: "app.diff")
   }
 

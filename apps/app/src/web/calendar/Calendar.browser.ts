@@ -402,7 +402,7 @@ test('the phone agenda shows its first event without scrolling past empty days',
 const calendarBoxes = (page: Page) =>
   page.evaluate(() =>
     [
-      '.calendar-header',
+      '.page-bar',
       '[aria-label="Calendar view"]',
       '.calendar-content',
       '.calendar-month',

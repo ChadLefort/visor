@@ -11,6 +11,7 @@ struct BrowserPaneView: View {
   @Environment(\.paneFocused) private var focused
   @Environment(\.vimCovered) private var covered
   @Environment(\.paneModel) private var holder
+  @Environment(PaneStore.self) private var store
   @Environment(\.accessibilityReduceMotion) private var still
   @State private var room = BarRoom(width: 800, adding: false)
 
@@ -19,6 +20,10 @@ struct BrowserPaneView: View {
 
   var body: some View {
     VStack(spacing: 0) {
+      if showsTabs, pane.map(store.floats) ?? true || session.shown == nil, let client = app.client {
+        BrowserTabStrip(session: session, client: client, inPane: false).vimControls(.browserBar)
+      }
+
       if let paneModel, let tab = session.shown {
         PaneBar(model: paneModel) { fit, _ in
           Group {
@@ -41,11 +46,7 @@ struct BrowserPaneView: View {
         LinkedConversationBanner(conversation: conversation, pane: pane, kind: "browser")
       }
 
-      if let client = app.client {
-        if showsTabs, pane == nil || session.shown == nil {
-          BrowserTabStrip(session: session, client: client, inPane: false).vimControls(.browserBar)
-        }
-
+      if app.client != nil {
         if let tab = session.shown {
           if pane == nil {
             BrowserBar(session: session, tab: tab, room: room)

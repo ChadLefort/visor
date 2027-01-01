@@ -465,10 +465,6 @@
   max-width: 100%;
 }
 
-.filter-control > .filter-clear {
-  flex-shrink: 0;
-}
-
 .filter-menu-trigger {
   min-width: 0;
   max-width: 260px;

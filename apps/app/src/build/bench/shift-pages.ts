@@ -74,12 +74,10 @@ const SHELL = {
   ...nth('side head', '.sidebar-work-list .ticket-heading', 3),
 };
 
-const PAGE_HEADER = {
-  header: '.page-header',
-  title: '.page-title',
-  actions: '.page-actions',
+const PAGE_BAR = {
+  bar: '.page-bar',
+  'bar actions': '.page-bar-actions',
   tabs: '.page-tabs',
-  toolbar: '.page-toolbar',
 };
 
 const CONVERSATION = {
@@ -171,9 +169,7 @@ const PAGES: PageDefinition[] = [
     'jira board',
     '/jira',
     {
-      ...PAGE_HEADER,
-      'jira toolbar': '.jira-toolbar',
-      filters: '.jira-filters',
+      ...PAGE_BAR,
       columns: '.board-columns',
       ...nth('column', '.board-column', 3),
       ...BOARD_CARDS,
@@ -181,8 +177,7 @@ const PAGES: PageDefinition[] = [
     { rows: same('.board-card-list > .board-card-row') },
   ),
   workspace('jira search', '/jira?tab=search', {
-    ...PAGE_HEADER,
-    'jira toolbar': '.jira-toolbar',
+    ...PAGE_BAR,
     ...blocks('.jira-page', 4),
   }),
   workspace('jira issue', '/jira/TEST-436', {
@@ -209,8 +204,7 @@ const PAGES: PageDefinition[] = [
       name,
       path,
       {
-        ...PAGE_HEADER,
-        filters: '.page-filters',
+        ...PAGE_BAR,
         ...nth('card', '.page-card', 2),
         ...nth('row', '.page-rows > li', 3),
       },
@@ -260,7 +254,8 @@ const PAGES: PageDefinition[] = [
     'to-dos',
     '/todos',
     {
-      capture: '.todos-heading',
+      bar: '.page-bar',
+      capture: '.todos-capture',
       list: '.todos-list',
       ...nth('group', '.todos-list > .todo-group', 3),
       ...nth('row', '.todo-row', 3),
@@ -268,9 +263,9 @@ const PAGES: PageDefinition[] = [
     { rows: same('.todo-row') },
   ),
   workspace('calendar', '/calendar', {
-    header: '.calendar-header',
+    bar: '.page-bar',
     title: '.calendar-title',
-    'new event': '.calendar-new',
+    'new event': '.page-bar-actions .button-primary',
     month: '.calendar-month',
     agenda: '.calendar-agenda',
     'agenda day': '.calendar-agenda-day',
@@ -279,7 +274,7 @@ const PAGES: PageDefinition[] = [
     'usage',
     '/usage',
     {
-      heading: '.usage-heading',
+      bar: '.page-bar',
       ...blocks('.usage-view', 3),
       cards: '.usage-cards',
       ...nth('card', '.usage-card', 2),
@@ -296,7 +291,7 @@ const PAGES: PageDefinition[] = [
     'servers',
     '/servers',
     {
-      ...PAGE_HEADER,
+      ...PAGE_BAR,
       ...blocks('.servers-view', 4),
       cards: '.server-cards',
       ...nth('card', '.server-cards > li', 3),
@@ -304,7 +299,6 @@ const PAGES: PageDefinition[] = [
     { rows: same('.server-card') },
   ),
   workspace('server', '/servers/g1ad0s000000001', {
-    back: '.servers-back',
     ...blocks('.servers-view', 5),
     'server title': '.page-header',
     now: '.server-panel',

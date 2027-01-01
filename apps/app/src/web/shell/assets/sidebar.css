@@ -278,11 +278,6 @@
   overflow: visible;
 }
 
-.sidebar .jira-candidates-heading > h2 {
-  margin: 0;
-  font: inherit;
-}
-
 .jira-candidate-link {
   display: flex;
   flex: 1;

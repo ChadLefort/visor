@@ -15,7 +15,7 @@ struct ChatsView: View {
     let listed = app.dashboard.map {
       ChatListing(
         moves.shown($0), query: query, chosen: chosen, waiting: app.live.needs.rows.compactMap(\.conversation),
-        foldsRuns: true)
+        foldsRuns: app.selecting != .chats)
     }
     let sections = listed?.sections
     let empty = sections?.items.isEmpty == true && linkedShown.isEmpty

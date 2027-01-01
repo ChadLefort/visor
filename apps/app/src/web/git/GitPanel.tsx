@@ -3,7 +3,7 @@ import { SHOW_GIT, SHOW_GIT_HISTORY } from '@visor/editor/tab-commands';
 import { AGENT_NOTE } from '@visor/shared/git/action-words';
 import type { GitGraphRow, GitStatus, GitTarget } from '@visor/shared/git/git';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { GitBranch, History, Network } from 'lucide-react';
+import { Network } from 'lucide-react';
 import { useState } from 'react';
 import type { FC, ReactNode } from 'react';
 import { Button, Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
@@ -113,7 +113,6 @@ const HistoryBody: FC<PanelBodyProps> = ({
 }) => {
   const jump = usePaneJump({
     leader: 'leader.git-history',
-    icon: History,
     replaces: SHOW_GIT_HISTORY,
   });
 
@@ -175,7 +174,6 @@ export const GitTab: FC<GitTabProps> = ({
 
   const jump = usePaneJump({
     leader: 'leader.go-git',
-    icon: GitBranch,
     replaces: SHOW_GIT,
     shown: Boolean(status.data),
   });

@@ -1,3 +1,4 @@
+import { waitsOnOwner } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { isPinned } from '@visor/shared/home/pins';
@@ -139,9 +140,7 @@ const ProjectActions: FC<ProjectMenuProps> = (props) => {
 type Tally = Record<'waiting' | 'working' | 'finished', number>;
 
 const tallyOf = (items: readonly Ticket[]): Tally => ({
-  waiting: items.filter(({ status, question }) =>
-    Boolean(question || status === 'approval' || status === 'blocked'),
-  ).length,
+  waiting: items.filter((item) => waitsOnOwner(item) && !item.unseenCompletion).length,
   working: items.filter(({ status }) => status === 'running').length,
   finished: items.filter(({ unseenCompletion }) => unseenCompletion).length,
 });

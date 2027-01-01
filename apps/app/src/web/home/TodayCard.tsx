@@ -65,11 +65,7 @@ export const TodayCard: FC<TodayCardProps> = ({ events, crons, loading = false }
         ))}
       </ul>
       {!events.length && !waiting && (
-        <HomeEmpty
-          icon={CalendarCheck}
-          title="Free for the rest of today"
-          detail="Nothing else on your calendar."
-        />
+        <HomeEmpty icon={CalendarCheck} title="Free for the rest of today" />
       )}
     </HomeCard>
   );

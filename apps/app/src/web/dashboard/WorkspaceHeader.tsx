@@ -3,7 +3,7 @@ import { repositoryName } from '@visor/shared/projects/project-groups';
 import type { Project } from '@visor/shared/projects/projects';
 import { Bone } from '@visor/ui/feedback/Skeleton';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
-import { ChevronDown, PanelTop } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 
 import { useChatProject, useStartNewChat } from '~/web/chats/hooks';
 import { projectStyle } from '~/web/chats/projects/project-style';
@@ -140,7 +140,7 @@ export const WorkspaceHeader = ({ workspace, canLogout, onPageBar, onPageTitle }
   const { header, single, holdsPageBar } = usePageBarSpace();
   const { project, projectPath } = useHeaderProject(workspace);
 
-  const jump = usePaneJump({ leader: 'leader.go-top-bar', icon: PanelTop });
+  const jump = usePaneJump({ leader: 'leader.go-top-bar' });
 
   return (
     <header

@@ -623,7 +623,6 @@ extension KeyMonitor {
     return false
   }
 
-  // oxlint-disable-next-line visor/comments -- NSMenu.performKeyEquivalent flashes the menu bar and validates before it dispatches, so the sidebar toggles directly on keyDown
   fileprivate func escapes() -> Bool {
     if let dictation = Dictation.listening {
       dictation.cancel()
@@ -638,6 +637,7 @@ extension KeyMonitor {
     return true
   }
 
+  // oxlint-disable-next-line visor/comments -- NSMenu.performKeyEquivalent flashes the menu bar and validates before it dispatches, so the sidebar toggles directly on keyDown
   fileprivate func handleSidebarKey(_ event: NSEvent) -> Answer? {
     guard let commands, !commands.app.signedOut,
       !commands.app.localBackend.starting, !commands.app.localBackend.stopped,

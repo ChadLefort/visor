@@ -2,7 +2,6 @@ import SwiftUI
 
 // oxlint-disable-next-line visor/comments -- SwiftUI's clip would cut a swiped row at the card's edge, so each row draws its own share and the rows beside it round corners
 struct SwipeCard<Content: View>: View {
-  var color = Palette.panel
   var inset: CGFloat = 52
   @ViewBuilder let content: Content
   @State private var swiped: Subview.ID?
@@ -17,7 +16,7 @@ struct SwipeCard<Content: View>: View {
           let corners = corners(first: above == nil || above == swiped, last: below == nil || below == swiped)
 
           if let above {
-            Divider().overlay(Palette.border).padding(.leading, inset).background(color)
+            Divider().overlay(Palette.border).padding(.leading, inset).background(Palette.panel)
               .opacity(swiped == above || swiped == row.id ? 0 : 1)
           }
 
@@ -31,12 +30,11 @@ struct SwipeCard<Content: View>: View {
               }
             }
             .backgroundPreferenceValue(SwipeOpenKey.self) { open in
-              if !open { UnevenRoundedRectangle(cornerRadii: corners).fill(color) }
+              if !open { UnevenRoundedRectangle(cornerRadii: corners).fill(Palette.panel) }
             }
         }
       }
     }
-    .environment(\.cardColor, color)
     .animation(.snappy, value: swiped)
     .padding(.top, 20)
   }
@@ -58,7 +56,6 @@ struct CardRowStyle: ButtonStyle {
 
 private struct CardRowSurface: ViewModifier {
   let pressed: Bool
-  @Environment(\.cardColor) private var color
 
   func body(content: Content) -> some View {
     content
@@ -66,7 +63,7 @@ private struct CardRowSurface: ViewModifier {
       .padding(.horizontal, 16)
       .padding(.vertical, 11)
       .frame(minHeight: 52)
-      .background(SwipeRowPanel(color: pressed ? Palette.active : color))
+      .background(SwipeRowPanel(color: pressed ? Palette.active : Palette.panel))
       .contentShape(.rect)
       .contextMenuShape(.rect(cornerRadius: Space.cardRadius))
       .contentShape(.dragPreview, .rect(cornerRadius: Space.cardRadius))
@@ -90,8 +87,4 @@ extension View {
   func cardFooter() -> some View {
     font(.footnote).foregroundStyle(Palette.muted).padding(.horizontal, 16).padding(.top, 8)
   }
-}
-
-extension EnvironmentValues {
-  @Entry fileprivate var cardColor = Palette.panel
 }

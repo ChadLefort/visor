@@ -7,20 +7,24 @@ import { createStore, useStore } from 'zustand';
 import { chordMatches, isMac, keysFor } from '../keys/keymap';
 import { KEY_OVERLAY, MODAL } from '../vim/dom';
 
-export type Command = {
+type Shared = {
   id: string;
   label: string;
-  icon: LucideIcon;
   keys?: KeyAction;
   leader?: LeaderAction;
   replaces?: string | readonly string[];
-  palette?: false;
   // oxlint-disable-next-line visor/comments -- its keys do nothing in a dialog, which would go with what they change
   underDialogs?: false;
   // oxlint-disable-next-line visor/comments -- its keys come before what the page does with them, as rows and editors take arrows and Enter whatever else is held
   early?: true;
   run: () => void;
 };
+
+type Listed = { palette?: undefined; icon: LucideIcon };
+
+type Unlisted = { palette: false; icon?: LucideIcon };
+
+export type Command = Shared & (Listed | Unlisted);
 
 const commands = new Map<string, Command>();
 const listed = createStore<{ commands: Command[] }>()(() => ({ commands: [] }));

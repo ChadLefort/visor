@@ -66,6 +66,8 @@ struct VisorCommands: Commands {
       item(keyboard.focusing ? "Leave Focus" : "Focus Conversation", "app.focus", commands)
       item("Search Conversations", "app.filter", commands)
       item("Toggle Run Details", "app.details", commands)
+      item("Toggle Changes", "app.diff", commands)
+      item("Toggle Browser", "app.browser", commands)
       item("Toggle Checklist", "mac.checklist", commands)
       item("Dictate", "app.dictate", commands)
       item("Open Terminal", "app.terminal", commands)

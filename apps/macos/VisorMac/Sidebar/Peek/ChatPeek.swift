@@ -6,6 +6,7 @@ struct ChatPeek: View {
   let row: SidebarRow
   let seen: Ticket
   var need: NeedRow?
+  @State private var sending = false
 
   var body: some View {
     let ticket = app.dashboard?.conversation(seen.key) ?? seen
@@ -23,16 +24,19 @@ struct ChatPeek: View {
 
       if let chat {
         if let request = chat.permission {
-          asked(request.title, options: request.options.map(\.label)) { at in
+          asked(request.title, options: request.options.map(\.label) + [PermissionRequest.decline]) { at in
             send("Couldn't answer") {
-              try await $0.answerPermission(request.id, option: request.options[at].id, in: ticket.key)
+              try await $0.answerPermission(
+                request.id, option: at < request.options.count ? request.options[at].id : nil, in: ticket.key)
             }
           }
         } else if let question {
           asked(question.question, command: question.command, options: question.options.map(\.label)) { at in
-            send("Couldn't send") { try await $0.sendMessage(question.options[at].label, to: ticket.key) }
+            send("Couldn't send") {
+              try await $0.sendMessage(question.options[at].label, to: ticket.key, inVm: ticket.vm != nil)
+            }
           }
-        } else if let said = said(chat) {
+        } else if let said = chat.lastReply {
           PeekText(text: said)
         }
       } else {
@@ -45,10 +49,11 @@ struct ChatPeek: View {
 
       if !ticket.isArchived {
         PeekReply(chat: ticket.key, prompt: prompt(ticket, asks: question != nil)) { text in
-          send("Couldn't send") { try await $0.sendMessage(text, to: ticket.key) }
+          send("Couldn't send") { try await $0.sendMessage(text, to: ticket.key, inVm: ticket.vm != nil) }
         }
       }
     }
+    .disabled(sending)
     .task(id: ticket.updatedAt) {
       await read.refresh()
     }
@@ -56,12 +61,6 @@ struct ChatPeek: View {
 
   private func prompt(_ ticket: Ticket, asks: Bool) -> String {
     asks ? "Or write an answer" : ticket.status == .running ? "Add something while it works" : "Reply"
-  }
-
-  private func said(_ chat: ConversationSnapshot) -> String? {
-    if !chat.partial.isEmpty { return String(chat.partial.suffix(400)) }
-
-    return chat.messages.last { $0.role == .assistant && !$0.text.isEmpty }?.text
   }
 
   @ViewBuilder
@@ -111,9 +110,21 @@ struct ChatPeek: View {
   }
 
   private func send(_ failure: String, _ action: @escaping @Sendable (VisorClient) async throws -> Void) {
-    app.perform(failure, action)
-    SidebarPeek.shared.drafts[seen.key] = nil
-    SidebarPeek.shared.close()
+    sending = true
+
+    Task {
+      let sent: Void? = await app.attempt(failure, action)
+
+      sending = false
+
+      guard sent != nil else { return }
+
+      let peek = SidebarPeek.shared
+
+      peek.drafts[seen.key] = nil
+
+      if peek.shown?.id == row.id { peek.close() }
+    }
   }
 }
 

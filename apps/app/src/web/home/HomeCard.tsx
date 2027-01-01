@@ -85,7 +85,7 @@ export const ConversationLink: FC<ConversationLinkProps> = ({ item, view, childr
 type HomeEmptyProps = {
   icon: LucideIcon;
   title: string;
-  detail: ReactNode;
+  detail?: ReactNode;
   ref?: Ref<HTMLDivElement>;
 };
 
@@ -95,6 +95,6 @@ export const HomeEmpty: FC<HomeEmptyProps> = ({ icon: Icon, title, detail, ref }
       <Icon size={26} />
     </span>
     <strong>{title}</strong>
-    <span>{detail}</span>
+    {detail && <span>{detail}</span>}
   </div>
 );

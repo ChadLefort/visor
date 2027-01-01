@@ -23,11 +23,6 @@
   background: color-mix(in srgb, var(--project-color) 12%, var(--sidebar));
 }
 
-.global-chat-result-project .project-icon {
-  margin-right: var(--space-2);
-  vertical-align: middle;
-}
-
 .project-row[data-colored] {
   border-radius: var(--radius-sm);
 }

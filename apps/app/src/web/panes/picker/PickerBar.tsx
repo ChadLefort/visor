@@ -29,7 +29,9 @@ export const PickerBar = ({ id }: { id: string }) => {
     return axis && SPLITS[axis];
   });
 
-  const origin = useRegisteredCommands().find((command) => command.id === from);
+  const origin = useRegisteredCommands()
+    .filter((command) => command.palette !== false)
+    .find(({ id }) => id === from);
 
   if (!origin) return null;
 

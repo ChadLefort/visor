@@ -147,7 +147,8 @@ export const GITHUB_MERGEABLE: Record<string, GithubPull['mergeable']> = {
   CONFLICTING: 'conflicting',
 };
 
-export const pullId = (pull: GithubPull) => `${pull.repository}#${pull.number}`;
+export const pullId = (pull: Pick<GithubPull, 'repository' | 'number'>) =>
+  `${pull.repository}#${pull.number}`;
 
 export const uniquePulls = (pulls: GithubPull[]) =>
   [...new Map(pulls.map((pull) => [pullId(pull), pull])).values()].sort((a, b) =>

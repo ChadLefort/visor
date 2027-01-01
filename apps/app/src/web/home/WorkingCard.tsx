@@ -63,11 +63,7 @@ export const WorkingCard: FC<{ dashboard: Dashboard }> = ({ dashboard }) => {
           ))}
         </ul>
       ) : (
-        <HomeEmpty
-          icon={icon}
-          title="Nothing running"
-          detail="Agents show here while they work, with the crons that run next."
-        />
+        <HomeEmpty icon={icon} title="Nothing running" />
       )}
     </HomeCard>
   );

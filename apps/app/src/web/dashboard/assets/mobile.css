@@ -318,7 +318,7 @@
     display: inline-flex;
   }
 
-  .app-shell .topbar :is(.connection-state, .focus-toggle) {
+  .app-shell .topbar .focus-toggle {
     display: none;
   }
 

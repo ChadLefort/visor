@@ -163,6 +163,7 @@ export const BrowserPane: FC<BrowserPaneProps> = ({
           folded={folded}
           onForward={onForward}
           onNewTab={() => tabs.add()}
+          onCloseTab={() => tabs.close(tabs.active)}
           expanded={expanded}
           onExpandedChange={onExpandedChange}
         />

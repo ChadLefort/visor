@@ -238,12 +238,7 @@ export const NeedsYouCard: FC<NeedsYouCardProps> = ({
       ) : waiting ? (
         <NeedsYouBones alone rows={rows} />
       ) : (
-        <HomeEmpty
-          ref={empty}
-          icon={ShieldCheck}
-          title="All clear"
-          detail="Nothing needs you right now."
-        />
+        <HomeEmpty ref={empty} icon={ShieldCheck} title="All clear" />
       )}
     </HomeCard>
   );

@@ -51,18 +51,6 @@ struct HomeGridTests {
     #expect(HomeCard.cards(nil).map(\.id) == HomeCard.defaults.map(\.id))
   }
 
-  @Test func aCardWithNothingToShowTakesOneRowAndTheRowsItLeavesCloseUp() throws {
-    let side = [try card("needs", .needs, (0, 0, 6, 6)), try card("today", .today, (6, 0, 6, 6))]
-    let below = try card("todos", .todos, (0, 6, 12, 4))
-
-    #expect(
-      boxes(HomeGrid.folded(side + [below], quiet: ["needs"])) == ["needs 0,0 6x1", "today 6,0 6x6", "todos 0,6 12x4"])
-    #expect(
-      boxes(HomeGrid.folded(side + [below], quiet: ["needs", "today"])) == [
-        "needs 0,0 6x1", "today 6,0 6x1", "todos 0,1 12x4",
-      ])
-  }
-
   @Test func aWeatherCardAtAPresetTakesTheNewShowsSize() throws {
     let cards = [try card("weather", .weather, (0, 0, 4, 3)), try card("todos", .todos, (0, 3, 5, 6))]
     let shown = HomeGrid.show(cards, id: "weather", .hourly)

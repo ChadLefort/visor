@@ -1,6 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { Square } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from 'react-aria-components';
 import { createRoot } from 'react-dom/client';
@@ -19,7 +18,7 @@ setVimMode(true);
 Object.assign(window, { setVimMode });
 
 const Details = () => {
-  const jump = usePaneJump({ leader: 'leader.go-details', icon: Square });
+  const jump = usePaneJump({ leader: 'leader.go-details' });
 
   return (
     <aside id="details" aria-label="Run details" {...jump}>
@@ -33,13 +32,13 @@ const Details = () => {
 };
 
 const usePaneJumps = () => ({
-  rail: usePaneJump({ leader: 'leader.go-rail', icon: Square }),
-  sidebar: usePaneJump({ leader: 'leader.go-sidebar', icon: Square }),
-  topBar: usePaneJump({ leader: 'leader.go-top-bar', icon: Square }),
-  runHeader: usePaneJump({ leader: 'leader.go-run-header', icon: Square }),
-  toolbar: usePaneJump({ leader: 'leader.go-conversation-toolbar', icon: Square }),
-  conversation: usePaneJump({ leader: 'leader.go-conversation', icon: Square }),
-  composer: usePaneJump({ leader: 'leader.go-composer', icon: Square }),
+  rail: usePaneJump({ leader: 'leader.go-rail' }),
+  sidebar: usePaneJump({ leader: 'leader.go-sidebar' }),
+  topBar: usePaneJump({ leader: 'leader.go-top-bar' }),
+  runHeader: usePaneJump({ leader: 'leader.go-run-header' }),
+  toolbar: usePaneJump({ leader: 'leader.go-conversation-toolbar' }),
+  conversation: usePaneJump({ leader: 'leader.go-conversation' }),
+  composer: usePaneJump({ leader: 'leader.go-composer' }),
 });
 
 const App = () => {

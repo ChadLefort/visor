@@ -157,6 +157,20 @@ for (const [name, vim, key] of [
   });
 }
 
+test('answering with the keyboard gives the row its focus back', async ({ page, openFixture }) => {
+  const sent = await open(page, openFixture);
+
+  await row(page, 'Waiting for direction').focus();
+  await page.keyboard.press('Shift+K');
+  await expect(peek(page)).toContainText('Ship it today?');
+  await page.keyboard.press('Tab');
+  await expect(peek(page).getByRole('button', { name: 'Today' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(peek(page)).toHaveCount(0);
+  expect(sent).toMatchObject([{ to: 'local-waiting', content: 'Today' }]);
+  await expect(row(page, 'Waiting for direction')).toBeFocused();
+});
+
 test('a row at the bottom keeps its whole card on screen', async ({ page, openFixture }) => {
   await open(page, openFixture);
   await page.setViewportSize({ width: 1280, height: 340 });

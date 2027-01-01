@@ -76,11 +76,14 @@ private struct RailPlaces: View {
   }
 
   private func count(_ place: Place) -> Int? {
-    switch place {
-    case .todos: TodoGroups(app.dashboard?.todos ?? []).today.count
-    case .github: app.live.needs.rows.count { $0.needMark == .github }
-    default: nil
-    }
+    let count =
+      switch place {
+      case .todos: TodoGroups(app.dashboard?.todos ?? []).today.count
+      case .github: app.live.needs.rows.count { $0.needMark == .github }
+      default: 0
+      }
+
+    return count > 0 ? count : nil
   }
 
   @ViewBuilder

@@ -9,7 +9,7 @@ description: Home, Needs you, the Chats and Work views, handoffs, pinning, snooz
 
 In the web app, new chats outside a project open on Home. Above the cards, Home shows a greeting, current weather from Home Assistant's first `weather.*` entity, read at most every 10 minutes, and a summary of items needing you plus your next meeting. Empty header lines collapse.
 
-Home lays cards onto a 12-column grid up to 1200px wide with 46px rows, stacking vertically below 752px. It starts without cards on the Mac and the web, and with Needs you on iPhone. Use [Customize Home](#customize-home) to add the ones you want. On the Mac, a Needs you, Today, Todos or Working card with nothing to show folds to one line:
+Home lays cards onto a 12-column grid up to 1200px wide with 46px rows, stacking vertically below 752px. It starts without cards on the Mac and the web, and with Needs you on iPhone. Use [Customize Home](#customize-home) to add the ones you want. On the Mac and the web, a Needs you, Today, Todos or Working card with nothing to show folds to one line:
 
 - **Needs you.** Sidebar Needs you rows scaled to card height, with inline approvals and **All** to view the rest.
 - **Today.** Remaining today events and up to two crons finished today, scaled to card height.
@@ -24,11 +24,11 @@ Turning off Calendar or Todos in [Settings, Sidebar](/docs/settings/settings/#si
 
 ### Customize Home
 
-Click the pencil icon on Home to open **Customize Home**. On the Mac, an empty Home also has **Add cards** under the greeting, until you add a card or close it. Changes save immediately and sync across devices.
+Click the pencil icon on Home to open **Customize Home**. On the Mac and the web, an empty Home also has **Add cards** under the greeting, until you add a card or close it. Changes save immediately and sync across devices.
 
 - Add cards by clicking them in the catalog, or by dragging them from it in the web app; card types can appear more than once.
 - Drag cards to reposition, shifting overlapping cards down, drag corners or use the panel to resize, or use the keyboard with arrow keys to move, Shift+arrow to resize, and Delete to remove.
-- **Usage ring** puts your tightest model limit at the top left or top right of Home, or turns it off. With more than one provider, the Mac and iPhone apps show a ring for each of the three fullest, in that provider's color, fullest on the outside.
+- **Usage ring** puts your tightest model limit at the top left or top right of Home, or turns it off. With more than one provider, it shows a ring for each of the three fullest, in that provider's color, fullest on the outside.
 - **Reset** brings back the cards Home started with and the ring at the top right. Removals, reorders, and resets offer **Undo** in the web app. In the Mac app, undo them with ⌘Z.
 - **Done** at the top right closes the page, and so does Esc in the Mac app.
 
@@ -66,7 +66,7 @@ The paths are the web app's. No page in the rail has a key of its own until you 
 
 Needs you, Working, Pinned, Snoozed and Archived look the same in both views. A row shows in one place only. While a chat or ticket sits in Needs you, Working, Pinned or Snoozed, it leaves its section, and it comes back to its old spot afterwards.
 
-Unsorted holds tickets with no repository, such as a todo started as a [projectless local task](/docs/using/projects-and-worktrees/#work-in-the-directory-or-a-worktree), and only shows when it has some. Each project's section holds its tickets and chats in one list, under a header with the project's icon and color, a **+** for a new chat in it, and its menu. Ticket rows show their stage, and a folded project counts what's running beside its name. A chat in a directory that isn't a project gets a section of its own while it has rows, with no menu.
+Unsorted holds tickets with no repository, such as a todo started as a [projectless local task](/docs/using/projects-and-worktrees/#work-in-the-directory-or-a-worktree), and only shows when it has some. Each project's section holds its tickets and chats in one list, under a header with the project's icon and color, a **+** for a new chat in it, and its menu. Ticket rows show their stage, and a folded project counts what waits on you, what's running and what's finished beside its name. A chat in a directory that isn't a project gets a section of its own while it has rows, with no menu.
 
 In the web app, opening Work with nothing selected opens the newest ticket. With no tickets at all it shows a card per project with its chats and tickets, plus **Add a project**. In the Mac app, Work opens as a page with the sidebar's sections. **Search work** is the magnifying glass at the top right, next to the filter button.
 

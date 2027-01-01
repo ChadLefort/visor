@@ -20,7 +20,7 @@ type Watched = {
 type Opener = ReturnType<typeof createOpener>;
 
 const createOpener = ({ sidebar, card, show }: Watched) => {
-  let open: { row: HTMLElement; held: boolean } | undefined;
+  let open: { row: HTMLElement; held: boolean; from?: HTMLElement } | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const cancel = () => clearTimeout(timer);
@@ -30,12 +30,22 @@ const createOpener = ({ sidebar, card, show }: Watched) => {
     timer = setTimeout(act, delay);
   };
 
+  const inCard = (target: EventTarget | null) =>
+    target instanceof Node && Boolean(card()?.contains(target));
+
   const close = () => {
     cancel();
 
     if (!open) return;
 
+    const { from } = open;
+
     open = undefined;
+
+    if (from && (inCard(document.activeElement) || document.activeElement === document.body)) {
+      from.focus();
+    }
+
     show();
   };
 
@@ -60,14 +70,22 @@ const createOpener = ({ sidebar, card, show }: Watched) => {
     close,
     openAt,
     current: () => open,
-    inCard: (target: EventTarget | null) =>
-      target instanceof Node && Boolean(card()?.contains(target)),
+    inCard,
+    entered: (from: EventTarget | null) => {
+      if (open && !inCard(from)) open.from = from instanceof HTMLElement ? from : open.row;
+    },
     rowAt: (target: EventTarget | null) =>
       (target instanceof Element &&
         sidebar.contains(target) &&
         target.closest<HTMLElement>(`[${PEEK}]`)) ||
       undefined,
-    enterCard: () => card()?.querySelector<HTMLElement>(PRESSABLE)?.focus(),
+    enterCard: () => {
+      const first = card()?.querySelector<HTMLElement>(PRESSABLE);
+
+      first?.focus();
+
+      return Boolean(first);
+    },
   };
 };
 
@@ -93,7 +111,7 @@ const pointer = ({ after, cancel, close, openAt, current, inCard, rowAt }: Opene
 };
 
 const keyboard =
-  ({ close, openAt, current, inCard, rowAt, enterCard }: Opener, vim: boolean) =>
+  ({ close, openAt, current, rowAt, enterCard }: Opener, vim: boolean) =>
   (event: KeyboardEvent) => {
     const { target, key } = event;
     const open = current();
@@ -111,13 +129,9 @@ const keyboard =
 
     if (open && key === 'Escape') {
       claim();
-
-      if (inCard(target)) open.row.focus();
-
       close();
     } else if (open?.held && row && key === 'Tab' && !event.shiftKey) {
-      claim();
-      enterCard();
+      if (enterCard()) claim();
     } else if (open && row && key === 'Enter') close();
     else if (row && toggles()) {
       claim();
@@ -128,9 +142,11 @@ const keyboard =
   };
 
 const follower =
-  ({ close, openAt, current, inCard, rowAt }: Opener) =>
-  (target: EventTarget | null) => {
+  ({ close, openAt, current, inCard, entered, rowAt }: Opener) =>
+  ({ target, relatedTarget }: FocusEvent) => {
     const open = current();
+
+    if (inCard(target)) entered(relatedTarget);
 
     if (!open?.held || inCard(target)) return;
 
@@ -162,7 +178,7 @@ export const watchRows = ({ vim, ...watched }: Watched & { vim: boolean }) => {
   document.addEventListener('pointerdown', outside, capture);
   document.addEventListener('wheel', outside, { ...capture, passive: true });
   document.addEventListener('keydown', keyboard(opener, vim), capture);
-  document.addEventListener('focusin', ({ target }) => follow(target), capture);
+  document.addEventListener('focusin', follow, capture);
 
   return {
     close: opener.close,

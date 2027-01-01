@@ -86,7 +86,7 @@ extension Ticket {
   }
 
   // oxlint-disable-next-line visor/comments -- ports `waitsOnOwner` in packages/shared/src/chats/ticket.ts; completion-views.fixtures.json holds both to it
-  var waitsOnOwner: Bool {
+  public var waitsOnOwner: Bool {
     remoteWaiting != nil || runsWaiting?.isEmpty == false || unseenCompletion == true || question?.isEmpty == false
       || status == .approval || status == .blocked || (!isChat && status == .waiting)
   }

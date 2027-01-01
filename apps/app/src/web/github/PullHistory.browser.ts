@@ -3,7 +3,7 @@ import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixtur
 
 import { pullHistoryBackend } from './pull-history-data.fixture';
 
-const STATE_TRIGGER = 'button[aria-label^="Pull request state"]';
+const STATE_TRIGGER = 'button[aria-label^="GitHub filters"]';
 
 const rows = (page: Page, titles: string[]) =>
   expect(page.locator('.page-row-title')).toHaveText(titles);
@@ -16,7 +16,7 @@ const openStates = async (page: Page) => {
       page.evaluate(() =>
         Boolean(
           document
-            .querySelector('[role="menuitemcheckbox"][data-key="closed"]')
+            .querySelector('[role="menuitemcheckbox"][data-key="show:closed"]')
             ?.closest('.filter-popover, .bottom-sheet')
             ?.contains(document.activeElement),
         ),
@@ -26,7 +26,7 @@ const openStates = async (page: Page) => {
 };
 
 const chooseState = async (page: Page, state: string) => {
-  await page.locator(`[role="menuitemcheckbox"][data-key="${state}"]`).focus();
+  await page.locator(`[role="menuitemcheckbox"][data-key="show:${state}"]`).focus();
   await page.keyboard.press(' ');
 };
 

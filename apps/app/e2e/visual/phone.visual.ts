@@ -100,7 +100,7 @@ test.describe('on a phone', () => {
     await visit(page, '/work/TEST-428');
     await page.getByRole('button', { name: 'Open run details' }).tap();
 
-    await expect(page.getByText('Ticket details', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Progress' })).toBeVisible();
     await captureDialog(page, 'phone-development-details.png');
   });
 

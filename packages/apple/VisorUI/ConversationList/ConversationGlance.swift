@@ -17,7 +17,7 @@ struct ConversationGlance: View {
       if item.kind.hasStages, !item.stages.isEmpty { StageSummary(ticket: item).font(.footnote) }
 
       PeekText(
-        text: read.value?.permission?.title ?? question?.question ?? item.question ?? said(read.value)
+        text: read.value?.permission?.title ?? question?.question ?? item.question ?? read.value?.lastReply
           ?? item.statusLine)
 
       if !options.isEmpty {
@@ -80,9 +80,5 @@ struct ConversationGlance: View {
       }
       .font(.subheadline)
     }
-  }
-
-  private func said(_ chat: ConversationSnapshot?) -> String? {
-    chat?.messages.last { $0.role == .assistant && !$0.text.isEmpty }?.text
   }
 }

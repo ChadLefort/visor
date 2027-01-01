@@ -5,7 +5,7 @@ import { Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { MascotMark } from '@visor/ui/marks/MascotMark';
 import { coarsePointer } from '@visor/ui/responsive/media-query';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { PanelLeft, Settings } from 'lucide-react';
+import { Settings } from 'lucide-react';
 import { Fragment } from 'react';
 import type { DragEvent } from 'react';
 import { mergeProps } from 'react-aria';
@@ -131,7 +131,7 @@ const SidebarRailContent = ({
 }: SidebarRailContentProps) => {
   const [view] = useDashboardView();
   const tiled = useTiled();
-  const jump = usePaneJump({ leader: 'leader.go-rail', icon: PanelLeft });
+  const jump = usePaneJump({ leader: 'leader.go-rail' });
 
   return (
     <div className="sidebar-rail" {...{ [VIM.pane]: true, [VIM.controls]: true }} {...jump}>

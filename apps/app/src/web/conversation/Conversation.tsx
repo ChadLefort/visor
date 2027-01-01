@@ -17,7 +17,7 @@ import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { LiveMascot } from '@visor/ui/marks/LiveMascot';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { scrollDistance } from '@visor/ui/vim/scroll-distance';
-import { Clock3, MessageSquare, SendHorizontal, X } from 'lucide-react';
+import { Clock3, SendHorizontal, X } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import { Button } from 'react-aria-components';
@@ -220,7 +220,7 @@ const TimelineRegion = ({
   const anchorPrefix = useId();
   const outline = conversationOutline(activity, snapshot.ticket.stages);
 
-  const jump = usePaneJump({ leader: 'leader.go-conversation', icon: MessageSquare });
+  const jump = usePaneJump({ leader: 'leader.go-conversation' });
 
   return (
     <div className="timeline-region" {...{ [VIM.pane]: true }} {...jump}>

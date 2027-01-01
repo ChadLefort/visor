@@ -510,6 +510,10 @@ public struct ConversationSnapshot: Decodable, Sendable, Hashable {
 
   public var responding: Bool { responseActivity != nil || !partial.isEmpty || !tools.isEmpty }
 
+  public var lastReply: String? {
+    partial.isEmpty ? messages.last { $0.role == .assistant && !$0.text.isEmpty }?.text : String(partial.suffix(400))
+  }
+
   public var helpers: [StageAgent] { (agents ?? []).filter { $0.council == nil } }
 
   public var latestClaudeArtifacts: [String: ClaudeArtifact] {

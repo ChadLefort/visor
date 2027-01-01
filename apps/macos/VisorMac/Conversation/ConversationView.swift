@@ -194,13 +194,9 @@ private struct ConversationPage: View {
       }
     }
 
-    if model.instance == nil, visit.reviewAwaited, model.ticket?.checkout != nil, visit.reviewing == nil {
+    if visit.reviewAwaited, visit.reviewing == nil {
       PageTool(.leading) {
-        DeskSegments(
-          label: "Show", selection: $visit.readingTranscript, choices: [(false, "Review"), (true, "Conversation")]
-        )
-        .id(visit.id)
-        .help("The branch's diff for review, or the conversation")
+        ReviewSwitch(visit: visit).id(visit.id)
       }
     }
 

@@ -2,7 +2,7 @@ import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import { PUSH_HOLD } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { ConversationTodo } from '@visor/shared/todos/todos';
-import { ChevronDown, Hand, Heading, SlidersHorizontal } from 'lucide-react';
+import { ChevronDown, Hand } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 
@@ -86,11 +86,10 @@ type RunHeaderProps = RunLinksProps & {
 };
 
 export const RunHeader: FC<RunHeaderProps> = ({ navigation, switcher, children, ...links }) => {
-  const jump = usePaneJump({ leader: 'leader.go-run-header', icon: Heading });
+  const jump = usePaneJump({ leader: 'leader.go-run-header' });
 
   const toolbarJump = usePaneJump({
     leader: 'leader.go-conversation-toolbar',
-    icon: SlidersHorizontal,
   });
 
   return (
