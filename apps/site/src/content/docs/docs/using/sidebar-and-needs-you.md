@@ -5,7 +5,7 @@ description: Home, Needs you, the Chats and Work views, handoffs, pinning, snooz
 
 ## Home
 
-![Home, with the greeting, the Needs you, Today and Todos cards above the composer, and the Needs you list in the sidebar](../../../../assets/screenshots/needs-you.webp)
+![Home, with the greeting, how many things need you, Add cards and the composer, and the Needs you list in the sidebar](../../../../assets/screenshots/needs-you.webp)
 
 In the web app, new chats outside a project open on Home. Above the cards, Home shows a greeting, current weather from Home Assistant's first `weather.*` entity, read at most every 10 minutes, and a summary of items needing you plus your next meeting. Empty header lines collapse.
 

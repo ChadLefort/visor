@@ -5,7 +5,7 @@ description: Start a chat, pick a model, work in a project and run a ticket or t
 
 This guide assumes you finished [setup](/docs/install/first-launch/) and connected at least one [model provider](/docs/connect/models/).
 
-![Home, with the greeting, the Needs you, Today and Todos cards above the composer, and the Needs you list in the sidebar](../../../../assets/screenshots/needs-you.webp)
+![Home, with the greeting, how many things need you, Add cards and the composer, and the Needs you list in the sidebar](../../../../assets/screenshots/needs-you.webp)
 
 ## Ask something
 

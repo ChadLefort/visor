@@ -117,7 +117,7 @@ If a directory exceeds Visor's scan limit, the list notes it below that director
 
 ## Paths and ports
 
-![Settings, Projects, with the project list and Add a project, and the visor CLI panel](../../../../assets/screenshots/settings-projects.webp)
+![Settings, Projects, with the project list, Add a project and Clone directory](../../../../assets/screenshots/settings-projects.webp)
 
 | Setting                                            | Used for                                                                                |
 | -------------------------------------------------- | --------------------------------------------------------------------------------------- |
