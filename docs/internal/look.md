@@ -31,7 +31,7 @@ A control may be larger than 28 in two places: the send button, and the single m
 Every page on every platform follows these.
 
 - **The eye talks.** The eye at the top of the sidebar opens **Talk to Visor**, and it's the only one in the window's bars. The house icon goes Home.
-- **Home starts clean.** It opens with the eye and the greeting, **Add cards** under them until someone adds one or closes it, and the message box at the bottom. A card with nothing to show folds to one line.
+- **Home starts clean.** It opens with the eye and the greeting, **Add cards** under them until someone adds one or closes it, and the message box at the bottom. A card keeps the size it has in **Customize Home**, even with nothing to show.
 - **A new chat is a page.** It has the eye, the greeting and the message box, in a project or not. It never floats over another chat. On Home, **New chat** goes to the message box already there.
 - **Main pages have no title.** The sidebar already shows where you are. Home, Work, Jira, GitHub, Code and the others put their controls on the window's top row, beside the window's own buttons. In a narrow window or a pane, the controls move to a row of their own above the content. The calendar names its month among its controls.
 - **A page about one thing has a title.** A chat, pull request, ticket or run keeps its name on the top row, and its controls go in the row below, so a long name never moves them.

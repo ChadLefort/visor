@@ -58,9 +58,7 @@ struct HomeView: View {
   private var overview: some View {
     let cards = edits.cards(app)
     let order = HomeGrid.shown(cards, off: app.viewsOff).map(\.id)
-    let shown = HomeGrid.folded(
-      HomeGrid.shown(HomeGrid.arranged(cards, as: reorder.arranged(order, id: \.self)), off: app.viewsOff),
-      quiet: Set(cards.filter { app.homeQuiet($0.kind) != nil }.map(\.id)))
+    let shown = HomeGrid.shown(HomeGrid.arranged(cards, as: reorder.arranged(order, id: \.self)), off: app.viewsOff)
 
     return GeometryReader { pane in
       let width = HomeGridLayout.width(in: pane.size.width)

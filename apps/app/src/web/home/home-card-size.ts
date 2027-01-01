@@ -27,7 +27,7 @@ export const roomIn = (size: Pick<CardSize, 'h'>) => Math.max(0, cardHeight(size
 
 const TOUCH = coarsePointer() ? 44 : 0;
 
-const ROWS = { line: 12 + LINE, detail: 12 + LINE + SMALL_LINE, todo: 12 + LINE };
+const ROWS = { line: 12 + LINE, detail: 12 + LINE + SMALL_LINE };
 
 export type HomeRowKind = keyof typeof ROWS;
 
@@ -47,7 +47,7 @@ const CAPTURE = 48 + 12;
 export const todosRoom = (room: number) => {
   const capture = room >= CAPTURE - 12;
 
-  return { capture, rows: rowsIn(capture ? room - CAPTURE : room, 'todo') };
+  return { capture, rows: rowsIn(capture ? room - CAPTURE : room, 'line') };
 };
 
 const WIDEST = homeCell(HOME_WIDEST);

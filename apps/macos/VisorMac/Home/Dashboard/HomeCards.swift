@@ -180,7 +180,8 @@ private struct TodayCard: View {
 
   private func rows(_ left: [Occurrence], archived: [String], now: Date) -> some View {
     let fits = HomeRoom.fits(HomeRoom.row, in: room)
-    let crons = app.finishedCrons(in: dashboard, archived: archived, now: now)
+    let found = ChatsService.archived(keys: archived).flatMap { app.queries[$0].value ?? [] }
+    let crons = (dashboard?.finishedCrons(archived: found, now: now) ?? [])
       .prefix(max(0, min(Self.mostCrons, left.isEmpty ? fits : fits - 1)))
 
     return VStack(spacing: HomeRoom.gap) {

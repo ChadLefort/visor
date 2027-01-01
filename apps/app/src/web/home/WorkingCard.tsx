@@ -10,7 +10,6 @@ import { useWorking } from '~/web/tickets/attention';
 
 import { HOME_CARD_INFO } from './home-card-kinds';
 import { rowsThatFit, useHomeCardSize } from './home-card-size';
-import { nextCrons } from './home-quiet';
 import { HomeCard, HomeEmpty } from './HomeCard';
 import { AttentionRow } from './NeedsYouCard';
 
@@ -20,6 +19,11 @@ const runLabel = (at: string, now: number) =>
   new Date(at).toDateString() === new Date(now).toDateString()
     ? clock.format(new Date(at))
     : displayTime(at);
+
+const nextCrons = (crons: readonly Cron[] | undefined, now: number) =>
+  (crons ?? [])
+    .filter((cron) => cron.enabled && cron.nextRunAt && Date.parse(cron.nextRunAt) > now)
+    .toSorted((a, b) => (a.nextRunAt ?? '').localeCompare(b.nextRunAt ?? ''));
 
 const CronRow: FC<{ cron: Cron; now: number }> = ({ cron, now }) => (
   <li>

@@ -4,7 +4,6 @@ import type { FC } from 'react';
 import { useDashboard } from '~/web/data/dashboard';
 
 import { useShownHomeCards } from './home-layout';
-import { useQuietCards } from './home-quiet';
 import {
   rememberSummaryLines,
   useHomeShape,
@@ -77,7 +76,7 @@ export const HomeOverview: FC = () => {
   const sources = useHomeSources(data);
   const { needs, today } = sources;
   const { shown, hidden } = useShownHomeCards();
-  const cards = { cards: shown, hidden, quiet: useQuietCards(shown, data, sources) };
+  const cards = { cards: shown, hidden };
 
   if (isPending) return <HomeSkeleton {...cards} />;
 

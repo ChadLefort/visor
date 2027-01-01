@@ -132,16 +132,24 @@ export const placeHomeCards = <Card extends HomeCard>(
   });
 };
 
-const closeRows = <Card extends HomeCard>(
-  placed: readonly PlacedHomeCard<Card>[],
-  left: readonly HomeBox[],
+export const shownHomeCards = <Card extends HomeCard>(
+  shown: readonly Card[],
+  hidden: readonly HomeCard[],
 ): PlacedHomeCard<Card>[] => {
+  const placed = placeHomeCards(shown);
+
   const empty = new Set(
-    left.flatMap(({ y, h }) =>
-      Array.from({ length: h }, (_, index) => y + index).filter(
+    hidden.flatMap((card) => {
+      const box = homeBoxOf(card);
+
+      if (!box) return [];
+
+      const { y, h } = clampHomeBox(box);
+
+      return Array.from({ length: h }, (_, index) => y + index).filter(
         (row) => !placed.some((other) => row >= other.y && row < other.y + other.h),
-      ),
-    ),
+      );
+    }),
   );
 
   return placed.map((card) => ({
@@ -149,28 +157,6 @@ const closeRows = <Card extends HomeCard>(
     y: card.y - [...empty].filter((gone) => gone < card.y).length,
   }));
 };
-
-export const shownHomeCards = <Card extends HomeCard>(
-  shown: readonly Card[],
-  hidden: readonly HomeCard[],
-): PlacedHomeCard<Card>[] =>
-  closeRows(
-    placeHomeCards(shown),
-    hidden.flatMap((card) => {
-      const box = homeBoxOf(card);
-
-      return box ? [clampHomeBox(box)] : [];
-    }),
-  );
-
-export const foldedHomeCards = <Card extends HomeCard>(
-  cards: readonly PlacedHomeCard<Card>[],
-  quiet: ReadonlySet<string>,
-): PlacedHomeCard<Card>[] =>
-  closeRows(
-    cards.map((card) => (quiet.has(card.id) ? { ...card, h: 1 } : card)),
-    cards,
-  );
 
 export const phoneHeight = (card: PlacedHomeCard) =>
   Math.min(card.h, homeCardPresets(card).medium.h);

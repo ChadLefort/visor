@@ -658,21 +658,29 @@ test('with Vim on, the cards are panes that Ctrl+H and Ctrl+L cross and j and k 
 });
 
 for (const width of [390, 1280]) {
-  test(`empty cards fold to one line that says so, at ${width}px`, async ({
-    page,
-    openFixture,
-  }) => {
+  test(`empty cards say so, centred in the card, at ${width}px`, async ({ page, openFixture }) => {
     await open(page, openFixture, { quiet: true, width });
     await keepScreen(page, `all-clear-${width}`);
 
     for (const [card, title] of [
       ['Needs you', 'All clear'],
+      ['Today', 'Free for the rest of today'],
       ['Todos', 'Nothing to do'],
     ] as const) {
       const section = page.getByRole('region', { name: card });
+      const empty = section.locator('.home-empty-state');
 
-      await expect(section.getByText(title)).toBeVisible();
-      expect((await section.boundingBox())?.height).toBeLessThanOrEqual(46);
+      await expect(empty).toContainText(title);
+
+      const [box, mark] = await Promise.all([
+        section.boundingBox(),
+        empty.locator('.home-empty-state-mark').boundingBox(),
+      ]);
+
+      if (!box || !mark) throw new Error(`${card} or its mark has no box.`);
+
+      expect(Math.abs(mark.x + mark.width / 2 - (box.x + box.width / 2))).toBeLessThan(2);
+      expect(mark.y - box.y).toBeGreaterThan(60);
     }
   });
 }
@@ -956,7 +964,7 @@ test('stacked on a phone, an empty card of every kind still shows what it says',
     );
 
   expect(empty.length).toBeGreaterThanOrEqual(8);
-  expect(empty.filter((height) => height < 20)).toEqual([]);
+  expect(empty.filter((height) => height < 72)).toEqual([]);
   expect(empty.filter((height) => height >= 136).length).toBeGreaterThanOrEqual(3);
   expect(await overflowing(page)).toEqual([]);
 });

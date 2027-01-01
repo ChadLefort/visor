@@ -34,7 +34,6 @@ enum HomeRoom {
 struct HomeCardFrame<Trailing: View, Content: View>: View {
   @Environment(\.homeCardRows) private var rows
   @Environment(\.homeCardEditing) private var editing
-  @Environment(AppModel.self) private var app
   let kind: HomeCard.Kind
   let title: String
   let trailing: Trailing
@@ -61,10 +60,6 @@ struct HomeCardFrame<Trailing: View, Content: View>: View {
         .labelStyle(HomeCardTitleStyle())
         .font(.desk(.body, weight: .semibold))
         .foregroundStyle(Palette.muted)
-
-        if rows == 1, let quiet = app.homeQuiet(kind) {
-          Text(quiet).font(.desk(.body)).foregroundStyle(Palette.dim).lineLimit(1)
-        }
 
         Spacer(minLength: 0)
 

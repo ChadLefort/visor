@@ -6,7 +6,6 @@ import type { HomeCard } from './home-cards';
 import {
   clampHomeBox,
   findSpot,
-  foldedHomeCards,
   homeCardPresets,
   inReadingOrder,
   moveInReadingOrder,
@@ -274,12 +273,6 @@ describe('the layouts the phone shares', () => {
       );
 
       expect(boxes(inReadingOrder(shownHomeCards(shown ?? [], hidden ?? [])))).toEqual(placed);
-    }
-  });
-
-  test('fold the same empty cards here', () => {
-    for (const { cards, quiet, placed } of fixtures.folded) {
-      expect(boxes(foldedHomeCards(placeHomeCards(stored(cards)), new Set(quiet)))).toEqual(placed);
     }
   });
 

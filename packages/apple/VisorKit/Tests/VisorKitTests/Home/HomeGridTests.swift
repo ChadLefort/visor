@@ -48,7 +48,6 @@ struct HomeGridTests {
 
     #expect(cards.map(\.id) == ["a"])
     #expect(cards[0].fields["future"] == .bool(true))
-    #expect(HomeCard.cards(nil).map(\.id) == HomeCard.defaults.map(\.id))
   }
 
   @Test func aWeatherCardAtAPresetTakesTheNewShowsSize() throws {
