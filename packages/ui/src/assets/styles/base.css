@@ -275,17 +275,13 @@ code {
   color: var(--muted);
   display: flex;
   align-items: flex-start;
-  gap: 9px;
-  padding: 12px;
-  border-radius: var(--radius-sm);
-  font-size: 11px;
-  line-height: 1.7;
-  margin-bottom: 14px;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  margin-bottom: var(--space-4);
   overflow-wrap: anywhere;
-}
-
-.notice > svg {
-  margin-top: 2px;
 }
 
 .notice > div {
@@ -303,10 +299,6 @@ code {
   background: var(--warning-soft);
   border-color: var(--warning-border);
   color: var(--warning);
-}
-
-.notice .text-button {
-  margin-top: 2px;
 }
 
 .spin {

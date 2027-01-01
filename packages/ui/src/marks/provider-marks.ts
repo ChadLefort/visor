@@ -28,6 +28,12 @@ export const PROVIDER_MARKS = PROVIDER_RULES.map(({ match, name, tone, sample })
 export const providerMarkName = (provider: string): ProviderMarkName | undefined =>
   PROVIDER_RULES.find(({ match }) => match.test(provider))?.name;
 
+export const providerTone = (provider: string) => {
+  const rule = PROVIDER_RULES.find(({ match }) => match.test(provider));
+
+  return rule && `var(--${rule.tone})`;
+};
+
 export const hasProviderMark = (provider: string) => providerMarkName(provider) !== undefined;
 
 export const sharesProviderIcon = (first: string, second: string) =>

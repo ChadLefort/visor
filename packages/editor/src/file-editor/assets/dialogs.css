@@ -15,7 +15,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 30px;
+  min-height: var(--control-height);
   margin: 0;
   padding: 0 var(--space-3);
   border: 1px solid var(--border);
@@ -44,8 +44,8 @@
   bottom: auto;
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: var(--control-height);
+  height: var(--control-height);
   translate: 0 -50%;
   padding: 0;
   border: 0;

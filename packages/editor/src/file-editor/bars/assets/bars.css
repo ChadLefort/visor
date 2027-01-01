@@ -22,5 +22,5 @@
 }
 
 .file-bar .button {
-  min-height: 30px;
+  min-height: var(--control-height);
 }

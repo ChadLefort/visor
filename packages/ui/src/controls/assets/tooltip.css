@@ -7,6 +7,6 @@
   background: var(--sidebar);
   color: var(--text);
   box-shadow: var(--shadow-popover);
-  font-size: 13px;
+  font-size: var(--text-xs);
   line-height: 1.4;
 }

@@ -1,18 +1,17 @@
 :root {
   font-size: 16px;
-  --body-size: 1rem;
-  --meta-size: 0.875rem;
 }
 
 body {
+  font-size: var(--text-body);
   line-height: 1.55;
 }
 
 .notice {
-  font-size: var(--meta-size);
+  font-size: var(--text-sm);
   line-height: 1.8;
 }
 
 .notice .text-button {
-  font-size: var(--meta-size);
+  font-size: var(--text-sm);
 }

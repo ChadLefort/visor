@@ -11,7 +11,7 @@
 
 .code-tree-filter .search-field {
   width: 100%;
-  height: 40px;
+  height: var(--control-height);
   margin: 0;
   padding-block: 0;
 }

@@ -71,7 +71,7 @@
   border: 0;
   background: none;
   color: var(--text);
-  font-size: var(--text-md);
+  font-size: var(--text-body);
   outline: none;
 }
 

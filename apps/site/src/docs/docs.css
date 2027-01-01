@@ -226,7 +226,7 @@ h1#_top[data-part] {
 }
 
 .site-name {
-  font: 200 var(--text-lg) var(--mono);
+  font: 200 1.125rem var(--mono);
   letter-spacing: 0.14em;
 }
 

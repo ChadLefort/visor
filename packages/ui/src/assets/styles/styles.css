@@ -109,13 +109,13 @@ details[open] > summary > svg:last-child {
 }
 
 .empty-state h2 {
-  font-size: 32px;
+  font-size: var(--text-xl);
   font-weight: 450;
   letter-spacing: -0.6px;
 }
 
 .empty-state > p {
-  font-size: var(--body-size);
+  font-size: var(--text-body);
   color: var(--dim);
   max-width: 520px;
   line-height: 1.9;
@@ -124,7 +124,7 @@ details[open] > summary > svg:last-child {
 
 @media (--phone) {
   .empty-state h2 {
-    font-size: 29px;
+    font-size: var(--text-xl);
   }
 }
 

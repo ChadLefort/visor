@@ -32,7 +32,7 @@
 
 :is(.popover.context-menu, .context-menu-mobile) kbd {
   color: var(--dim);
-  font: var(--text-xs) var(--mono);
+  font: var(--text-tag) var(--mono);
 }
 
 .context-menu-chevron {

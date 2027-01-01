@@ -28,7 +28,7 @@
 
 .confirm-modal h2 {
   margin: 0 0 16px;
-  font-size: 20px;
+  font-size: var(--text-md);
   overflow-wrap: anywhere;
 }
 

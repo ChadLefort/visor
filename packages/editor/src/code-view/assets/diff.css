@@ -73,14 +73,14 @@
 }
 
 .diff-heading h2 {
-  font-size: 20px;
+  font-size: var(--text-md);
   font-weight: 500;
 }
 
 .diff-heading .mono,
 .diff-capture,
 .diff-description {
-  font-size: 14px;
+  font-size: var(--text-sm);
   color: var(--muted);
 }
 
@@ -108,12 +108,12 @@
 .diff-layout-buttons button {
   position: relative;
   isolation: isolate;
-  min-height: 38px;
+  min-height: var(--control-height);
   padding: 7px 11px;
   border-radius: var(--radius-xs);
   background: transparent;
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--text-sm);
   white-space: nowrap;
 }
 
@@ -188,7 +188,7 @@
   overscroll-behavior: contain;
   background: var(--panel);
   --diffs-font-family: var(--mono);
-  --diffs-font-size: 14px;
+  --diffs-font-size: var(--text-sm);
   --diffs-line-height: 23px;
   /* iOS text inflation breaks the virtualizer's row heights; page zoom stays available. */
   -webkit-text-size-adjust: 100%;
@@ -236,7 +236,7 @@ diffs-container.themed-diff {
 
 .diff-file-empty {
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--text-xs);
 }
 
 .diff-file-viewed {
@@ -247,7 +247,7 @@ diffs-container.themed-diff {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--text-xs);
   cursor: pointer;
 }
 
@@ -282,7 +282,7 @@ diffs-container.themed-diff {
 
 .diff-viewed-count {
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--text-sm);
   white-space: nowrap;
 }
 
@@ -329,7 +329,7 @@ diffs-container.themed-diff {
 .diff-notice {
   padding: 24px;
   color: var(--muted);
-  font-size: 16px;
+  font-size: var(--text-body);
   line-height: 1.8;
   overflow: auto;
 }
@@ -337,7 +337,7 @@ diffs-container.themed-diff {
 .diff-notice h3 {
   margin-bottom: 8px;
   color: var(--text);
-  font-size: 18px;
+  font-size: var(--text-md);
   font-weight: 500;
 }
 
@@ -347,7 +347,7 @@ diffs-container.themed-diff {
   padding: 12px 20px;
   border-top: 1px solid var(--border);
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--text-sm);
   line-height: 1.7;
 }
 

@@ -43,7 +43,7 @@ Code and diffs sit on `--panel`. Code defaults to VS Code Dark Plus colors, and 
 
 ### Type, spacing and controls
 
-Use Roboto for UI text and JetBrains Mono for code at a 16px base size. Do not shrink text to cram more on screen.
+Use Roboto for UI text and JetBrains Mono for code. The base size is 14px on a computer and 16px on a phone, and there are only five sizes.
 
 In the Mac app, words take one of five steps from `DeskText`, as in `.font(.desk(.body))` or `.font(.mono(.note))`: `page` for page titles, `heading` for every section and card heading, `body` for text, rows, buttons and fields, `note` for notes, times and supporting text, and `tag` for counts. Only symbols and one-off displays set a size by number. Every button, field and bar control is `ControlHeight.regular` tall. [One look across the apps](docs/internal/look.md) lists the sizes and layout rules for the Mac, web and iPhone.
 

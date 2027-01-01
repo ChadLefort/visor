@@ -84,7 +84,7 @@
   min-width: 0;
   margin: 0;
   overflow-wrap: anywhere;
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
 }
 
 .bottom-sheet-heading .icon-button {

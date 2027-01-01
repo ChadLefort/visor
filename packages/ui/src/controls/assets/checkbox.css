@@ -2,7 +2,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: 36px;
+  min-height: var(--control-height);
   cursor: pointer;
   overflow-wrap: anywhere;
 }
@@ -17,7 +17,7 @@
   border-radius: var(--radius-xs);
   background: var(--panel-dark);
   color: transparent;
-  font-size: 14px;
+  font-size: var(--text-sm);
 }
 
 .checkbox[data-selected] .checkbox-indicator {

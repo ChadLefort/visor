@@ -40,15 +40,15 @@ Visor is dark first. The default theme is Auto: **One Dark**, from the owner's O
 ### Type
 
 - **Roboto** for the interface and **JetBrains Mono** for code, keys, badges and the Vim badge. Both ship with the app as variable woff2 files (Roboto 100 to 900, JetBrains Mono 100 to 800); nothing loads from Google Fonts.
-- The base is **16px** (`body`, line height 1.55). Don't shrink text to fit more on screen. Fields are `text-sm` on desktop and 16px on phones, where iOS would otherwise zoom.
-- Scale: `text-xs` 12px, `text-sm` 14px (labels, buttons, meta), `text-md` 16px (body), `text-lg` 18px (form and sheet headings; a confirm dialog's is 20px), `text-xl` 22px (page titles), `text-2xl` 28px (Settings and setup titles).
+- The base is **14px** on a computer and 16px on a phone (`text-body`, line height 1.55). Fields are `text-sm` on desktop and 16px on phones, where iOS would otherwise zoom.
+- Five sizes: `text-tag` 11px (badges and counts), `text-xs` 13px (meta lines), `text-sm` 14px (body, labels, buttons), `text-md` 16px (dialog, sheet and card headings) and `text-xl` 22px (titles on settings, setup, ticket and pull request pages).
 - Weights: 400 body, 500 labels and buttons, 600 primary buttons, section headings and titles.
 - Sentence case everywhere. No eyebrow labels above headings.
 
 ### Spacing, size and radii
 
 - Space on the 4px steps `space-1` to `space-10` (4, 8, 12, 16, 20, 24, 32, 40). Copy exact values from the source; don't snap.
-- Controls are `control-height` (40px) tall; icon buttons 36px; menu rows 36px; chips 34px; phones raise touch targets to 44px.
+- Controls are `control-height` tall: 28px on a computer, 44px on a phone. Menu rows are 36px. The send button, and the one main button on an empty or setup page, may be larger.
 - Radii are soft and even: `radius-xs` for inline code and keys, `radius-sm` and `radius-md` for controls and rows, `radius-lg` for cards, panels and popovers, `radius-xl` for the composer, the palette and dialogs, `radius-pill` for badges and chips.
 
 ### Borders and shadows

@@ -6,7 +6,7 @@ body {
   width: 400px;
   max-height: 600px;
   overflow: auto;
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
   line-height: 1.5;
 }
 
@@ -35,7 +35,7 @@ p {
 }
 
 h2 {
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
   font-weight: 600;
   line-height: 1.4;
 }
