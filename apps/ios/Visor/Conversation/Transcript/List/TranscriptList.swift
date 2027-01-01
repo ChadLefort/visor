@@ -39,6 +39,7 @@ final class TranscriptController: UIViewController, UICollectionViewDelegate, UI
   private var ids: [String] = []
   private var waiting: (ids: [String], changed: Set<String>)?
   private var following = true
+  private var endWhenTouched: CGFloat = 0
   private var jumping = false
   private var toTop = false
   private let near: CGFloat = 8
@@ -313,7 +314,7 @@ final class TranscriptController: UIViewController, UICollectionViewDelegate, UI
   private func settle() {
     if scroll.userScrolling { scroll.userScrolling = false }
 
-    following = distanceToBottom <= near
+    following = min(bottomEdge, endWhenTouched) - collection.contentOffset.y <= near
 
     if following { pin() }
 
@@ -322,6 +323,7 @@ final class TranscriptController: UIViewController, UICollectionViewDelegate, UI
 
   func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
     following = false
+    endWhenTouched = bottomEdge
     jumping = false
     toTop = false
 

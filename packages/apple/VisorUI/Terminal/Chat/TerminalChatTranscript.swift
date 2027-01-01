@@ -15,43 +15,35 @@ struct TerminalChatTranscript: View {
   let onTap: () -> Void
 
   @State private var place = TerminalChatPlace()
+  @State private var following = true
   @State private var userScrolling = false
 
   private let latest = "terminal-chat-latest"
   private static let gap: CGFloat = 18
   private static let bottom: CGFloat = 12
 
-  private var tailSignature: String {
-    let lastId = model.items.last?.id ?? ""
-    let thinking = model.snapshot?.showsThinking ?? false
-
-    return "\(model.items.count):\(lastId):\(thinking):\(model.snapshot?.queued.count ?? 0)"
-  }
-
   var body: some View {
     ScrollViewReader { proxy in
-      scroller
-        .onChange(of: tailSignature) { _, _ in
-          if place.atLatest && !userScrolling && !model.loadingEarlier {
-            proxy.scrollTo(latest, anchor: .bottom)
-          }
-        }
+      scroller(proxy)
         .overlay(alignment: .bottom) {
           Group {
-            if !place.atLatest {
-              LatestButton { withAnimation(.snappy) { proxy.scrollTo(latest, anchor: .bottom) } }
-                .buttonStyle(.plain)
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                .chatColumn()
-                .padding(.bottom, 12)
+            if !following {
+              LatestButton {
+                following = true
+                withAnimation(.snappy) { proxy.scrollTo(latest, anchor: .bottom) }
+              }
+              .buttonStyle(.plain)
+              .frame(maxWidth: .infinity, alignment: .trailing)
+              .chatColumn()
+              .padding(.bottom, 12)
             }
           }
-          .animation(.snappy, value: place.atLatest)
+          .animation(.snappy, value: following)
         }
     }
   }
 
-  private var scroller: some View {
+  private func scroller(_ proxy: ScrollViewProxy) -> some View {
     ScrollView {
       // Eager VStack avoids SwiftUI's LazyVStack blank-viewport bug when images, keyboards, or
       // attachment trays resize the safe area while new messages arrive, and keeps scrollTo exact.
@@ -69,7 +61,7 @@ struct TerminalChatTranscript: View {
     .id(model.snapshot == nil)
     .defaultScrollAnchor(.bottom, for: .initialOffset)
     .defaultScrollAnchor(.bottom, for: .alignment)
-    .defaultScrollAnchor(place.atLatest ? .bottom : .top, for: .sizeChanges)
+    .defaultScrollAnchor(following ? .bottom : .top, for: .sizeChanges)
     .scrollDismissesKeyboard(.immediately)
     .scrollEdgeFades()
     .overlay {
@@ -79,7 +71,8 @@ struct TerminalChatTranscript: View {
     }
     .simultaneousGesture(TapGesture().onEnded { onTap() })
     .onScrollPhaseChange { _, phase in
-      if phase == .interacting {
+      // oxlint-disable-next-line visor/comments -- a tap on the status bar scrolls to the top as an animation, with no touch on the list
+      if phase == .interacting || (phase == .animating && place.atLatest) {
         userScrolling = true
       } else if phase == .idle {
         userScrolling = false
@@ -87,8 +80,14 @@ struct TerminalChatTranscript: View {
     }
     .onScrollGeometryChange(for: TerminalChatPlace.self) { geometry in
       TerminalChatPlace(geometry, ahead: TerminalChatLimits.server.loadAheadScreens)
-    } action: { _, next in
+    } action: { last, next in
       place = next
+
+      if userScrolling || next.atLatest {
+        following = next.atLatest
+      } else if following && !next.sameSize(as: last) {
+        proxy.scrollTo(latest, anchor: .bottom)
+      }
 
       if next.nearStart { model.loadEarlier() }
     }
@@ -164,6 +163,7 @@ private struct TerminalChatPlace: Equatable {
   private(set) var atLatest = true
   private(set) var nearStart = false
   private var contentHeight: CGFloat = 0
+  private var visibleHeight: CGFloat = 0
 
   init() {}
 
@@ -171,8 +171,13 @@ private struct TerminalChatPlace: Equatable {
     let visible = geometry.visibleRect
 
     contentHeight = geometry.contentSize.height
+    visibleHeight = visible.height
     atLatest = contentHeight <= visible.height + 24 || contentHeight - visible.maxY <= 80
     nearStart = visible.minY <= visible.height * CGFloat(screens)
+  }
+
+  func sameSize(as other: Self) -> Bool {
+    contentHeight == other.contentHeight && visibleHeight == other.visibleHeight
   }
 }
 
