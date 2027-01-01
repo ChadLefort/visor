@@ -131,7 +131,8 @@ final class LayerSlideContainer<Content: View>: NSView {
 
     shownIn = window
 
-    guard window != nil else { return }
+    // oxlint-disable-next-line visor/comments -- SwiftUI runs onAppear before a new view has its window, so a panel can already be sliding here, and that slide settles on its own
+    guard window != nil, layer?.animation(forKey: "layerSlide.x") == nil else { return }
 
     generation &+= 1
     applyImmediate()

@@ -18,10 +18,12 @@ private struct TalkDrawerRoom: ViewModifier {
 
     content
       .padding(.trailing, takes ? TalkDrawer.room : 0)
-      .animation(still ? nil : DeskMotion.easeOut(DeskMotion.drawerDuration), value: takes)
       .overlay(alignment: .trailing) { TalkDrawerHost() }
       .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
-      .onChange(of: takes) { if takes || open { drawers.talkTaken = takes ? TalkDrawer.room : 0 } }
+      .onChange(of: takes) {
+        if !still { drawers.slide.glidePage(from: (takes ? TalkDrawer.room : -TalkDrawer.room) / 2) }
+        if takes || open { drawers.talkTaken = takes ? TalkDrawer.room : 0 }
+      }
   }
 }
 

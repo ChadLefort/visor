@@ -445,6 +445,34 @@ extension SidebarSlide {
     detailWrapper?.layer?.drawn(during: Self.detailAnimationKey).sublayerTransform.m41 ?? 0
   }
 
+  private func slidePage(from start: CGFloat) {
+    let canvas = PaneStore.shared.chrome ? PaneStore.shared.canvas?.layer : nil
+
+    for page in [detailWrapper?.layer, canvas].compactMap(\.self) {
+      page.slide("sublayerTransform.translation.x", from: start, to: 0, key: Self.detailAnimationKey)
+    }
+  }
+
+  func glidePage(from distance: CGFloat) {
+    guard !isMoving, focusAwaitsLayout == nil else { return }
+
+    resolveHierarchy()
+
+    // oxlint-disable-next-line visor/comments -- NSSplitView and its columns clip at the page's new edge, which would cut off a page that is still on its way there
+    let clipping = [splitView, detailWrapper].compactMap(\.self).filter(\.clipsToBounds)
+
+    for view in clipping { view.clipsToBounds = false }
+
+    CATransaction.begin()
+    CATransaction.setCompletionBlock {
+      MainActor.assumeIsolated {
+        for view in clipping { view.clipsToBounds = true }
+      }
+    }
+    slidePage(from: pageOffset + distance)
+    CATransaction.commit()
+  }
+
   private func startFocusSlide() {
     guard let start = focusAwaitsLayout, let sidebarWrapper, let sidebar = sidebarHost?.layer else { return }
     guard abs(sidebarWrapper.frame.width - (focused ? 0 : columnWidth)) < 2 else { return }
@@ -454,8 +482,6 @@ extension SidebarSlide {
     let turn = focusTurn
     let sidebarFrom = sidebar.drawn(during: Self.focusSidebarKey).sublayerTransform.m41
     let sidebarTo = focused ? -columnWidth : 0
-    let pages = [detailWrapper?.layer, PaneStore.shared.chrome ? PaneStore.shared.canvas?.layer : nil].compactMap(
-      \.self)
 
     CATransaction.begin()
     CATransaction.setDisableActions(true)
@@ -471,9 +497,7 @@ extension SidebarSlide {
     sidebar.slide("sublayerTransform.translation.x", from: sidebarFrom, to: sidebarTo, key: Self.focusSidebarKey)
     sidebarMask.slide("position.x", from: sidebarFrom, to: sidebarTo, key: Self.focusSidebarKey)
 
-    for page in pages {
-      page.slide("sublayerTransform.translation.x", from: start(), to: 0, key: Self.detailAnimationKey)
-    }
+    slidePage(from: start())
 
     if let titleBar, let layer = titleBar.layer {
       let from = CGFloat(layer.drawn(during: Self.focusBarKey).opacity)
