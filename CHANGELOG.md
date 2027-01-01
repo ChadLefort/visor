@@ -2,6 +2,58 @@
 
 Each version's section becomes its GitHub release notes, so write it for the people installing it.
 
+## 0.5.1
+
+Visor has a new look. Pages have one row of controls where they had two or three, a thing shows once instead of in three places, and the Mac, web and iPhone apps finally look like the same app.
+
+**Update every computer, your iPhone, the wall frame and the Chrome extension together.** Visor's apps and servers only talk to their own version. Reload any Visor tab you left open in a browser.
+
+### Chats
+
+- **One button for everything linked.** The ticket, the pull request and its checks are icons in the color of their status, right under the title. Click one to open it, or the number for the whole list.
+- **The stage is a button too.** It opens the checklist, and a stage shows its result in place when you click it.
+- **The details panel is flat,** with links and progress first, and no cards inside cards.
+- **A new chat is a page of its own in the Mac app.** It no longer floats over the chat you had open, and it keeps what you typed for each project, even after you quit.
+- **Chats and panes resize with your hand** as you drag a divider, and the text wraps once you let go.
+
+### The sidebar
+
+- **Quick peek.** Rest the pointer on a row to see what it asks, its stages, the last answer and its runs, and answer right there. Press `K` in Vim mode, or `Space` without it.
+- **Every row is one line,** projects show their icon and color, and your next events sit above Needs you.
+- **Needs you lists five,** then **Show more**.
+- **Runs fold into their chat** behind one colored dot for each.
+
+### Pages
+
+- **Home starts clean,** with a greeting and the message box. **Add cards** brings in the ones you want, and a card with nothing to show folds to one line.
+- **A usage ring for each provider** on Home, in the provider's color, for the three fullest.
+- **One search and one filter button** on every page. The filter menu stays open while you choose, and takes several at once.
+- **Jira and the calendar fill the window,** and Jira shows people by photo and first name.
+- **Pages fit narrow windows and panes.** Their controls stay in view.
+- **Code, pane and browser tabs look the same,** and in a narrow pane the browser's tabs fold into one menu.
+- **The Space menu is easier to read,** and Backspace goes back a step.
+
+### iPhone
+
+- **Runs fold into their chat,** and search comes before the filter.
+- **Touch and hold a chat** to see its provider, stages, last answer and runs.
+
+### Fixed
+
+- The wall frame's photos button is no longer cut off.
+- A pane that gets smaller no longer leaves a hole while it moves.
+- A chat you open again from its pull request shows one header, not two.
+
+### Install or upgrade
+
+| For                             | New install                                                                                              | Upgrade                                                                                |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Mac, Apple silicon and macOS 27 | `brew install --cask chadlefort/visor/visor`                                                             | `brew upgrade --cask visor`                                                            |
+| Windows (WSL), x64              | [`Visor-Setup.exe`](https://visor.chadlefort.com/docs/install/windows/) in `Visor-0.5.1-windows-x64.zip` | Choose **Stop Visor and its agents** from the tray, then run the new `Visor-Setup.exe` |
+| The terminal, on a Mac or Linux | `brew install --cask chadlefort/visor/visor-cli`                                                         | `brew upgrade --cask visor-cli && visor durable start`                                 |
+
+Without Homebrew, use the files below: `Visor-0.5.1.dmg` for the Mac app, the `.deb`, `.rpm` or Arch package for Linux on x86-64, a `Visor-Terminal` file for the terminal, and `Visor-Frame-0.5.1.apk` for a photo frame. The [install docs](https://visor.chadlefort.com/docs/install/macos/) have the steps for each. Apple has notarized the Mac files, and every file has a `.sha256` beside it.
+
 ## 0.5.0
 
 This release is about doing less, better. Visor is about 68,000 lines smaller, a few things almost nobody used are gone, and the time went into the Mac app's keyboard and comments, faster lists and pages, and errors that say what happened.
