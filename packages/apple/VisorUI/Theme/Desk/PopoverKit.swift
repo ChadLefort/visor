@@ -32,7 +32,7 @@
     var body: some View {
       // oxlint-disable-next-line visor/comments -- a ScrollView's ideal height is its content's, so the panel hugs short content and scrolls long content
       ScrollView {
-        VStack(alignment: .leading, spacing: 0) { content }.padding(.bottom, 2)
+        VStack(alignment: .leading, spacing: 0) { content }.padding(.vertical, 6)
       }
       .scrollBounceBehavior(.basedOnSize)
       .scrollEdgeFades()
@@ -132,7 +132,7 @@
           }
         }
         .padding(.horizontal, Space.md)
-        .frame(minHeight: detail == nil ? 40 : 50)
+        .frame(minHeight: detail == nil ? 36 : 48)
         .rowHighlight(chosen: selected || highlighted, focused: highlighted && vim?.showsRing == true)
       }
       .buttonStyle(.plain)

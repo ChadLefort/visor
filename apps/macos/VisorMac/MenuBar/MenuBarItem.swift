@@ -112,16 +112,32 @@ final class MenuBarPanel: NSPanel {
     host.sizingOptions = []
     glass.cornerRadius = Self.radius
     glass.contentView = host
-    contentView = glass
+    contentView = rounded(glass)
   }
 
   override var canBecomeKey: Bool { true }
 
   override func cancelOperation(_ sender: Any?) { close() }
 
+  // oxlint-disable-next-line visor/comments -- the window's shadow follows what the content view draws, and the glass alone leaves it squarer corners
+  private func rounded(_ glass: NSView) -> NSView {
+    let mask = NSView(frame: NSRect(origin: .zero, size: frame.size))
+
+    mask.wantsLayer = true
+    mask.layer?.cornerRadius = Self.radius
+    mask.layer?.cornerCurve = .continuous
+    mask.layer?.masksToBounds = true
+    glass.frame = mask.bounds
+    glass.autoresizingMask = [.width, .height]
+    mask.addSubview(glass)
+
+    return mask
+  }
+
   private func fit(_ size: CGSize) {
     let x = min(max(under.minX, area.minX), area.maxX - size.width)
 
     setFrame(NSRect(x: x, y: under.minY - size.height, width: size.width, height: size.height), display: true)
+    invalidateShadow()
   }
 }

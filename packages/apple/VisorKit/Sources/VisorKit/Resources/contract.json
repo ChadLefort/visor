@@ -11323,17 +11323,32 @@
   ],
   "workFilters": [
     {
-      "label": "Project",
-      "from": "section",
+      "label": "Status",
       "options": [
         {
-          "id": "unsorted",
-          "label": "Unsorted",
-          "match": "section",
-          "value": "unsorted",
-          "group": "Project"
+          "id": "attention",
+          "label": "Needs you",
+          "match": "attention",
+          "group": "Status"
+        },
+        {
+          "id": "working",
+          "label": "Working",
+          "match": "running",
+          "group": "Status"
+        },
+        {
+          "id": "done",
+          "label": "Done",
+          "match": "completed",
+          "group": "Status"
         }
       ]
+    },
+    {
+      "label": "Stage",
+      "from": "stage",
+      "options": []
     },
     {
       "label": "Type",
@@ -11349,6 +11364,19 @@
           "label": "Chats",
           "match": "chat",
           "group": "Type"
+        }
+      ]
+    },
+    {
+      "label": "Project",
+      "from": "section",
+      "options": [
+        {
+          "id": "unsorted",
+          "label": "Unsorted",
+          "match": "section",
+          "value": "unsorted",
+          "group": "Project"
         }
       ]
     },
@@ -11372,11 +11400,6 @@
       ]
     },
     {
-      "label": "Stage",
-      "from": "stage",
-      "options": []
-    },
-    {
       "label": "Pull request",
       "options": [
         {
@@ -11384,29 +11407,6 @@
           "label": "Has a pull request or ticket",
           "match": "linked",
           "group": "Pull request"
-        }
-      ]
-    },
-    {
-      "label": "Status",
-      "options": [
-        {
-          "id": "attention",
-          "label": "Needs you",
-          "match": "attention",
-          "group": "Status"
-        },
-        {
-          "id": "working",
-          "label": "Working",
-          "match": "running",
-          "group": "Status"
-        },
-        {
-          "id": "done",
-          "label": "Done",
-          "match": "completed",
-          "group": "Status"
         }
       ]
     }

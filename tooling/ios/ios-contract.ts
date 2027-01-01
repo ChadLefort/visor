@@ -1352,6 +1352,8 @@ const cssPixels = (path: string, rule: RegExp) => {
   return Number(pixels);
 };
 
+const TOKENS_CSS = 'packages/ui/src/assets/styles/tokens.css';
+
 const PANELS_CSS = 'apps/app/src/web/panels/assets/panels.css';
 
 const MESSAGES_CSS = 'apps/app/src/web/conversation/assets/messages.css';
@@ -1361,8 +1363,8 @@ const desktopLayout = () => ({
   mainRoom: MAIN_ROOM,
   conversationRoom: CONVERSATION_ROOM,
   home: { row: HOME_ROW, gap: HOME_GAP, wide: HOME_WIDE, eye: HOME_EYE },
-  page: cssPixels('packages/ui/src/assets/styles/tokens.css', /--content-width: (\d+)px;/),
-  pageWide: cssPixels(PANELS_CSS, /\n\.page-wide \{\s*width: min\(100%, (\d+)px\)/),
+  page: cssPixels(TOKENS_CSS, /--content-width: (\d+)px;/),
+  pageWide: cssPixels(TOKENS_CSS, /--page-width: (\d+)px;/),
   asideBreakpoint: cssPixels(PANELS_CSS, /@media \(max-width: (\d+)px\) \{\s*\.page-columns/),
   jiraColumn: cssPixels(
     'apps/app/src/web/jira/assets/board.css',
@@ -1523,11 +1525,9 @@ const hintContract = () => ({
   maxWidth: cssPixels(TOOLTIP_CSS, /max-width: min\((\d+)px/),
   paddingY: cssPixels(TOOLTIP_CSS, /padding: (\d+)px \d+px;/),
   paddingX: cssPixels(TOOLTIP_CSS, /padding: \d+px (\d+)px;/),
-  fontSize: cssPixels(TOOLTIP_CSS, /font-size: (\d+)px;/),
+  fontSize: cssPixels(TOKENS_CSS, /--text-xs: ([0-9.]+)rem;/) * 16,
   radius: cssPixels('packages/ui/src/assets/styles/tokens.css', /--radius-sm:\s*(\d+)px;/),
 });
-
-const TOKENS_CSS = 'packages/ui/src/assets/styles/tokens.css';
 
 const vimContract = () => ({
   modes: PROMPT_MODES,

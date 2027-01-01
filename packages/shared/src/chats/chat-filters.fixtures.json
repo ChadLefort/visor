@@ -150,6 +150,56 @@
         "shows": true,
         "sections": [
           {
+            "label": "Status",
+            "options": [
+              {
+                "id": "attention",
+                "label": "Needs you",
+                "count": 1
+              },
+              {
+                "id": "working",
+                "label": "Working",
+                "count": 2
+              },
+              {
+                "id": "done",
+                "label": "Done",
+                "count": 2
+              }
+            ]
+          },
+          {
+            "label": "Stage",
+            "options": [
+              {
+                "id": "stage:research",
+                "label": "Research",
+                "count": 2
+              },
+              {
+                "id": "stage:implement",
+                "label": "Implement",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "label": "Type",
+            "options": [
+              {
+                "id": "tickets",
+                "label": "Tickets",
+                "count": 3
+              },
+              {
+                "id": "chats",
+                "label": "Chats",
+                "count": 2
+              }
+            ]
+          },
+          {
             "label": "Project",
             "options": [
               {
@@ -175,21 +225,6 @@
             ]
           },
           {
-            "label": "Type",
-            "options": [
-              {
-                "id": "tickets",
-                "label": "Tickets",
-                "count": 3
-              },
-              {
-                "id": "chats",
-                "label": "Chats",
-                "count": 2
-              }
-            ]
-          },
-          {
             "label": "Source",
             "options": [
               {
@@ -205,46 +240,11 @@
             ]
           },
           {
-            "label": "Stage",
-            "options": [
-              {
-                "id": "stage:research",
-                "label": "Research",
-                "count": 2
-              },
-              {
-                "id": "stage:implement",
-                "label": "Implement",
-                "count": 1
-              }
-            ]
-          },
-          {
             "label": "Pull request",
             "options": [
               {
                 "id": "linked",
                 "label": "Has a pull request or ticket",
-                "count": 2
-              }
-            ]
-          },
-          {
-            "label": "Status",
-            "options": [
-              {
-                "id": "attention",
-                "label": "Needs you",
-                "count": 1
-              },
-              {
-                "id": "working",
-                "label": "Working",
-                "count": 2
-              },
-              {
-                "id": "done",
-                "label": "Done",
                 "count": 2
               }
             ]
@@ -257,6 +257,46 @@
         "chosen": ["project:/work/beta"],
         "shows": true,
         "sections": [
+          {
+            "label": "Status",
+            "options": [
+              {
+                "id": "working",
+                "label": "Working",
+                "count": 1
+              },
+              {
+                "id": "done",
+                "label": "Done",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "label": "Stage",
+            "options": [
+              {
+                "id": "stage:implement",
+                "label": "Implement",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "label": "Type",
+            "options": [
+              {
+                "id": "tickets",
+                "label": "Tickets",
+                "count": 1
+              },
+              {
+                "id": "chats",
+                "label": "Chats",
+                "count": 1
+              }
+            ]
+          },
           {
             "label": "Project",
             "options": [
@@ -273,21 +313,6 @@
             ]
           },
           {
-            "label": "Type",
-            "options": [
-              {
-                "id": "tickets",
-                "label": "Tickets",
-                "count": 1
-              },
-              {
-                "id": "chats",
-                "label": "Chats",
-                "count": 1
-              }
-            ]
-          },
-          {
             "label": "Source",
             "options": [
               {
@@ -298,31 +323,6 @@
               {
                 "id": "local",
                 "label": "Local tasks",
-                "count": 1
-              }
-            ]
-          },
-          {
-            "label": "Stage",
-            "options": [
-              {
-                "id": "stage:implement",
-                "label": "Implement",
-                "count": 1
-              }
-            ]
-          },
-          {
-            "label": "Status",
-            "options": [
-              {
-                "id": "working",
-                "label": "Working",
-                "count": 1
-              },
-              {
-                "id": "done",
-                "label": "Done",
                 "count": 1
               }
             ]
@@ -342,6 +342,61 @@
         "chosen": ["project:/work/gone", "stage:review"],
         "shows": true,
         "sections": [
+          {
+            "label": "Status",
+            "options": [
+              {
+                "id": "attention",
+                "label": "Needs you",
+                "count": 1
+              },
+              {
+                "id": "working",
+                "label": "Working",
+                "count": 2
+              },
+              {
+                "id": "done",
+                "label": "Done",
+                "count": 2
+              }
+            ]
+          },
+          {
+            "label": "Stage",
+            "options": [
+              {
+                "id": "stage:research",
+                "label": "Research",
+                "count": 2
+              },
+              {
+                "id": "stage:implement",
+                "label": "Implement",
+                "count": 1
+              },
+              {
+                "id": "stage:review",
+                "label": "Review",
+                "count": 0
+              }
+            ]
+          },
+          {
+            "label": "Type",
+            "options": [
+              {
+                "id": "tickets",
+                "label": "Tickets",
+                "count": 3
+              },
+              {
+                "id": "chats",
+                "label": "Chats",
+                "count": 2
+              }
+            ]
+          },
           {
             "label": "Project",
             "options": [
@@ -373,21 +428,6 @@
             ]
           },
           {
-            "label": "Type",
-            "options": [
-              {
-                "id": "tickets",
-                "label": "Tickets",
-                "count": 3
-              },
-              {
-                "id": "chats",
-                "label": "Chats",
-                "count": 2
-              }
-            ]
-          },
-          {
             "label": "Source",
             "options": [
               {
@@ -403,51 +443,11 @@
             ]
           },
           {
-            "label": "Stage",
-            "options": [
-              {
-                "id": "stage:research",
-                "label": "Research",
-                "count": 2
-              },
-              {
-                "id": "stage:implement",
-                "label": "Implement",
-                "count": 1
-              },
-              {
-                "id": "stage:review",
-                "label": "Review",
-                "count": 0
-              }
-            ]
-          },
-          {
             "label": "Pull request",
             "options": [
               {
                 "id": "linked",
                 "label": "Has a pull request or ticket",
-                "count": 2
-              }
-            ]
-          },
-          {
-            "label": "Status",
-            "options": [
-              {
-                "id": "attention",
-                "label": "Needs you",
-                "count": 1
-              },
-              {
-                "id": "working",
-                "label": "Working",
-                "count": 2
-              },
-              {
-                "id": "done",
-                "label": "Done",
                 "count": 2
               }
             ]

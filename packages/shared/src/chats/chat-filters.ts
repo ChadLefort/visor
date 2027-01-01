@@ -51,22 +51,22 @@ const attention = { id: 'attention', label: 'Needs you', match: 'attention' } as
 const working = { id: 'working', label: 'Working', match: 'running' } as const;
 
 export const WORK_FILTERS = [
+  group('Status', [attention, working, { id: 'done', label: 'Done', match: 'completed' }]),
+  group('Stage', [], 'stage'),
+  group('Type', [
+    { id: 'tickets', label: 'Tickets', match: 'ticket' },
+    { id: 'chats', label: 'Chats', match: 'chat' },
+  ]),
   group(
     'Project',
     [{ id: 'unsorted', label: 'Unsorted', match: 'section', value: 'unsorted' }],
     'section',
   ),
-  group('Type', [
-    { id: 'tickets', label: 'Tickets', match: 'ticket' },
-    { id: 'chats', label: 'Chats', match: 'chat' },
-  ]),
   group('Source', [
     { id: 'jira', label: 'Jira', match: 'source', value: 'jira' },
     { id: 'local', label: 'Local tasks', match: 'source', value: 'local' },
   ]),
-  group('Stage', [], 'stage'),
   group('Pull request', [{ id: 'linked', label: 'Has a pull request or ticket', match: 'linked' }]),
-  group('Status', [attention, working, { id: 'done', label: 'Done', match: 'completed' }]),
 ];
 
 export const CHAT_FILTERS = [
