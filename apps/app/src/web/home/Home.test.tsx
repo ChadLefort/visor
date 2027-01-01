@@ -210,21 +210,14 @@ it('holds the cards with a skeleton while the dashboard loads, announcing only t
   }
 });
 
-it('says there is nothing to do above the add field when nothing is open, and the first one added replaces it', async () => {
+it('folds Todos to one line that says there is nothing to do, without its add field', async () => {
   const page = await open({ todos: false });
-  const todosCard = () => page.card('Todos');
+  const todosCard = page.card('Todos');
 
-  expect(todosCard()?.querySelector('.home-empty-state')?.textContent).toContain('Nothing to do');
-  expect(todosCard()?.querySelector('.home-rows')).toBeNull();
-  expect(todosCard()?.querySelector('.home-card-link')).toBeNull();
-  expect(todosCard()?.querySelector('input[aria-label="Add a todo"]')).not.toBeNull();
-
-  await page.addTodo('Call the plumber');
-  await waitFor(() =>
-    expect(todosCard()?.querySelector('.home-rows')?.textContent).toContain('Call the plumber'),
-  );
-  expect(todosCard()?.textContent).toContain('All 1');
-  expect(todosCard()?.querySelector('.home-empty-state')).toBeNull();
+  expect(todosCard?.getAttribute('data-rows')).toBe('1');
+  expect(todosCard?.querySelector('.home-empty-state')?.textContent).toContain('Nothing to do');
+  expect(todosCard?.querySelector('.home-rows')).toBeNull();
+  expect(todosCard?.querySelector('input')).toBeNull();
 });
 
 it('holds Needs you on bones, not all clear, until the linked instances answer, then lists theirs', async () => {

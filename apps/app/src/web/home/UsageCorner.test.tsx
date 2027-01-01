@@ -63,13 +63,28 @@ const open = async (providers?: ProviderUsageSnapshot[]) => {
   });
 };
 
-test('the ring follows the tightest limit across providers, in whole percents', async () => {
-  await open([reading('openai-codex', 'Codex', 23), reading('anthropic', 'Anthropic', 86.6)]);
+test('one provider shows its limit in the ring, in whole percents', async () => {
+  await open([reading('anthropic', 'Anthropic', 86.6)]);
 
-  const ring = screen.getByRole('button', { name: /^Usage:/ });
+  const ring = screen.getByRole('button', { name: 'Usage: Anthropic Weekly 86.6% used' });
 
-  expect(ring.getAttribute('aria-label')).toBe('Usage: Anthropic Weekly 86.6% used');
   expect(ring.textContent).toBe('87');
+});
+
+test('more providers get a ring each, three at most and fullest first, without a number', async () => {
+  await open([
+    reading('openai-codex', 'Codex', 23),
+    reading('anthropic', 'Anthropic', 86.6),
+    reading('github-copilot', 'GitHub Copilot', 40),
+    reading('xai', 'xAI', 5),
+  ]);
+
+  const ring = screen.getByRole('button', { name: /^Usage: Anthropic Weekly 86.6% used, / });
+
+  expect(ring.textContent).toBe('');
+  expect(
+    [...ring.querySelectorAll<HTMLElement>('[style]')].map((element) => element.style.color),
+  ).toEqual(['var(--yellow)', 'var(--purple)', 'var(--green)']);
 });
 
 test("the popover lists each provider's tightest limit, fullest first, and opens Usage", async () => {

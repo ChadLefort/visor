@@ -15,12 +15,12 @@ import { Button, DialogTrigger } from 'react-aria-components';
 import { NoModelAccount } from '~/web/runs/model/NoModelAccount';
 import { formatPercent, limitReset } from '~/web/runs/statusline/account-limit-format';
 import { AccountLimit } from '~/web/runs/statusline/AccountLimits';
-import { usageColor } from '~/web/runs/statusline/color';
-import { Ring } from '~/web/runs/statusline/Ring';
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 import { useNow } from '~/web/shared/useNow';
 import { usageQuery } from '~/web/usage/usage-query';
 import { shown, signedIn, successLimits } from '~/web/usage/usage-reading';
+
+import { UsageRings } from './UsageRings';
 
 const useTightestLimits = () => {
   const usage = useQuery(usageQuery);
@@ -97,8 +97,8 @@ const Limits: FC<{ tightest: Tightest }> = ({ tightest }) => {
 
 export const UsageCorner: FC<{ corner: Exclude<HomeUsageCorner, 'off'> }> = ({ corner }) => {
   const tightest = useTightestLimits();
-  const top = tightest.rows[0];
-  const percent = top?.limit.percentage ?? null;
+  const { rows } = tightest;
+  const [top] = rows;
 
   return (
     <DialogTrigger>
@@ -106,16 +106,18 @@ export const UsageCorner: FC<{ corner: Exclude<HomeUsageCorner, 'off'> }> = ({ c
         <Button
           className="home-usage"
           data-corner={corner}
-          aria-label={top ? `Usage: ${rowLabel(top)}` : 'Usage'}
-          style={{ color: usageColor(percent) }}
+          aria-label={top ? `Usage: ${rows.map(rowLabel).join(', ')}` : 'Usage'}
         >
-          <Ring percent={percent} size={22} />
-          <span className="home-usage-percent" aria-hidden="true">
-            {percent === null ? '' : Math.round(percent)}
-          </span>
+          <UsageRings
+            limits={rows.map(({ provider, limit }) => ({ provider, percent: limit.percentage }))}
+          />
         </Button>
         <Tooltip placement="bottom">
-          {top ? `${usageAccountLabel(top.provider)} · ${limitReset(top.limit)}` : 'Usage'}
+          {rows.length > 1
+            ? rows.map((row) => <div key={row.provider}>{rowLabel(row)}</div>)
+            : top
+              ? `${usageAccountLabel(top.provider)} · ${limitReset(top.limit)}`
+              : 'Usage'}
         </Tooltip>
       </TooltipTrigger>
       <ResponsivePopover

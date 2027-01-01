@@ -1,5 +1,10 @@
 import type { HomeCard } from '@visor/shared/home/home-cards';
-import { inReadingOrder, phoneHeight, shownHomeCards } from '@visor/shared/home/home-grid';
+import {
+  foldedHomeCards,
+  inReadingOrder,
+  phoneHeight,
+  shownHomeCards,
+} from '@visor/shared/home/home-grid';
 import { HOME_WIDE, HOME_WIDEST } from '@visor/shared/layout/desktop-layout';
 import type { ComponentProps, FC, ReactNode } from 'react';
 
@@ -8,7 +13,13 @@ import { useElementSize } from '~/web/shared/layout/useElementSize';
 import { homeCell } from './home-card-size';
 import type { HomeCardSize } from './home-card-size';
 
-const homeLayout = (cards: readonly HomeCard[], hidden: readonly HomeCard[], measured: number) => {
+type Arrangement = {
+  cards: readonly HomeCard[];
+  hidden: readonly HomeCard[];
+  quiet: ReadonlySet<string>;
+};
+
+const homeLayout = ({ cards, hidden, quiet }: Arrangement, measured: number) => {
   // oxlint-disable-next-line visor/comments -- before the grid is measured, as in a test without layout, it lays out at Home's widest
   const width = measured || HOME_WIDEST;
   const wide = width >= HOME_WIDE;
@@ -16,7 +27,7 @@ const homeLayout = (cards: readonly HomeCard[], hidden: readonly HomeCard[], mea
 
   return {
     wide,
-    cards: inReadingOrder(shownHomeCards(cards, hidden)).map((card) => ({
+    cards: inReadingOrder(foldedHomeCards(shownHomeCards(cards, hidden), quiet)).map((card) => ({
       card,
       size: (wide
         ? {
@@ -36,15 +47,14 @@ const homeLayout = (cards: readonly HomeCard[], hidden: readonly HomeCard[], mea
   };
 };
 
-type HomeGridProps = Omit<ComponentProps<'div'>, 'children'> & {
-  cards: readonly HomeCard[];
-  hiddenCards?: readonly HomeCard[];
-  children: (card: HomeCard, size: HomeCardSize) => ReactNode;
-};
+type HomeGridProps = Omit<ComponentProps<'div'>, 'children' | 'hidden'> &
+  Arrangement & {
+    children: (card: HomeCard, size: HomeCardSize) => ReactNode;
+  };
 
-export const HomeGrid: FC<HomeGridProps> = ({ cards, hiddenCards = [], children, ...props }) => {
+export const HomeGrid: FC<HomeGridProps> = ({ cards, hidden, quiet, children, ...props }) => {
   const [{ width }, grid] = useElementSize();
-  const layout = homeLayout(cards, hiddenCards, width);
+  const layout = homeLayout({ cards, hidden, quiet }, width);
 
   return (
     <div ref={grid} className="home-cards" data-layout={layout.wide ? 'grid' : 'stack'} {...props}>

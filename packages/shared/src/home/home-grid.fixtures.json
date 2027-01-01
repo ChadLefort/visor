@@ -800,5 +800,98 @@
         }
       ]
     }
+  ],
+  "folded": [
+    {
+      "name": "an empty card folds to one row, and the cards under it move up",
+      "quiet": ["today"],
+      "cards": [
+        {
+          "id": "today",
+          "kind": "today",
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 6
+        },
+        {
+          "id": "todos",
+          "kind": "todos",
+          "x": 0,
+          "y": 6,
+          "w": 12,
+          "h": 6
+        }
+      ],
+      "placed": [
+        {
+          "id": "today",
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 1
+        },
+        {
+          "id": "todos",
+          "x": 0,
+          "y": 1,
+          "w": 12,
+          "h": 6
+        }
+      ]
+    },
+    {
+      "name": "beside a full card, only the empty one gets shorter",
+      "quiet": ["today"],
+      "cards": [
+        {
+          "id": "needs",
+          "kind": "needs",
+          "x": 0,
+          "y": 0,
+          "w": 6,
+          "h": 6
+        },
+        {
+          "id": "today",
+          "kind": "today",
+          "x": 6,
+          "y": 0,
+          "w": 6,
+          "h": 6
+        },
+        {
+          "id": "todos",
+          "kind": "todos",
+          "x": 0,
+          "y": 6,
+          "w": 12,
+          "h": 6
+        }
+      ],
+      "placed": [
+        {
+          "id": "needs",
+          "x": 0,
+          "y": 0,
+          "w": 6,
+          "h": 6
+        },
+        {
+          "id": "today",
+          "x": 6,
+          "y": 0,
+          "w": 6,
+          "h": 1
+        },
+        {
+          "id": "todos",
+          "x": 0,
+          "y": 6,
+          "w": 12,
+          "h": 6
+        }
+      ]
+    }
   ]
 }

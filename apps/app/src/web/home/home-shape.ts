@@ -12,13 +12,14 @@ const HomeShapeSchema = z.object({
   weather: z.boolean(),
   summary: z.int().check(z.nonnegative(), z.lte(MOST_LINES)),
   cards: HomeCardsSchema,
+  quiet: z.array(z.string()),
 });
 
 type HomeShape = z.infer<typeof HomeShapeSchema>;
 
 const shape = persistedStore<HomeShape>({
   key: 'visor:home:shape',
-  defaults: { weather: false, summary: 1, cards: DEFAULT_HOME_CARDS },
+  defaults: { weather: false, summary: 1, cards: DEFAULT_HOME_CARDS, quiet: [] },
   schema: z.partial(HomeShapeSchema),
 });
 
@@ -42,6 +43,14 @@ export const useRememberCards = (home: Dashboard['home']) => {
   useEffect(() => {
     if (home) remember({ cards: homeCardsOf(home.cards) });
   }, [home]);
+};
+
+export const useRememberQuiet = (ids: readonly string[]) => {
+  const quiet = ids.join();
+
+  useEffect(() => {
+    if (quiet !== latest(shape).quiet.join()) remember({ quiet: quiet ? quiet.split(',') : [] });
+  }, [quiet]);
 };
 
 export const useRememberNoSummary = (empty: boolean) => {

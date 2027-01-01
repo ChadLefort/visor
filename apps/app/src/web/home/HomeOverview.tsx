@@ -4,6 +4,7 @@ import type { FC } from 'react';
 import { useDashboard } from '~/web/data/dashboard';
 
 import { useShownHomeCards } from './home-layout';
+import { useQuietCards } from './home-quiet';
 import {
   rememberSummaryLines,
   useHomeShape,
@@ -13,6 +14,7 @@ import {
 import { useHomeSources } from './home-sources';
 import { HomeCardView } from './HomeCardView';
 import { HomeGrid } from './HomeGrid';
+import { HomeInvite } from './HomeInvite';
 import { HomeSkeleton, SummaryBones, WeatherBone } from './HomeSkeleton';
 import { useHomeWeather, weatherCondition } from './weather';
 import './assets/home.css';
@@ -75,8 +77,9 @@ export const HomeOverview: FC = () => {
   const sources = useHomeSources(data);
   const { needs, today } = sources;
   const { shown, hidden } = useShownHomeCards();
+  const cards = { cards: shown, hidden, quiet: useQuietCards(shown, data, sources) };
 
-  if (isPending) return <HomeSkeleton cards={shown} hidden={hidden} />;
+  if (isPending) return <HomeSkeleton {...cards} />;
 
   if (!data) return null;
 
@@ -88,7 +91,8 @@ export const HomeOverview: FC = () => {
         next={today.next?.label}
         loading={needs.loading || today.loading}
       />
-      <HomeGrid cards={shown} hiddenCards={hidden}>
+      {data.home?.cards === undefined && <HomeInvite />}
+      <HomeGrid {...cards}>
         {(card, size) => (
           <HomeCardView key={card.id} card={card} size={size} dashboard={data} sources={sources} />
         )}

@@ -87,7 +87,11 @@ export const SkeletonCard: FC<SkeletonCardProps> = ({ card }) => {
   );
 };
 
-type HomeSkeletonProps = { cards: readonly Card[]; hidden: readonly Card[] };
+type HomeSkeletonProps = {
+  cards: readonly Card[];
+  hidden: readonly Card[];
+  quiet: ReadonlySet<string>;
+};
 
 const SUMMARY_BONES = ['15em', '11em', '9em'] as const satisfies { length: typeof MOST_LINES };
 
@@ -105,14 +109,14 @@ export const SummaryBones: FC = () => {
   );
 };
 
-export const HomeSkeleton: FC<HomeSkeletonProps> = ({ cards, hidden }) => {
+export const HomeSkeleton: FC<HomeSkeletonProps> = (cards) => {
   const { weather } = useHomeShape();
 
   return (
     <>
       {weather && <WeatherBone />}
       <SummaryBones />
-      <HomeGrid cards={cards} hiddenCards={hidden} {...skeleton('Loading Home')}>
+      <HomeGrid {...cards} {...skeleton('Loading Home')}>
         {(card, size) => (
           <HomeCardSizeContext key={card.id} value={size}>
             <SkeletonCard card={card} />
