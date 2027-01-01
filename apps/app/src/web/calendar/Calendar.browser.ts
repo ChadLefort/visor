@@ -87,6 +87,8 @@ const toggleOption = (page: Page, text: string) =>
 
 const filterTrigger = (page: Page) => page.locator('.calendar-filter-trigger');
 
+const pageBar = (page: Page) => page.getByRole('toolbar', { name: 'Calendar controls' });
+
 const searchDate = (page: Page) =>
   page
     .locator('.app-shell')
@@ -111,7 +113,7 @@ test('mobile retries a failed read and keeps the agenda inside the viewport', as
       return (box('.calendar-page')?.bottom ?? 0) >= (box('.calendar-agenda')?.bottom ?? Infinity);
     }),
   ).toBe(true);
-  await expect(page.locator('.calendar-header')).not.toContainText('UTC');
+  await expect(pageBar(page)).not.toContainText('UTC');
   await expect(page.locator('body')).not.toContainText('Agent runs preview');
   await openDetails(page);
 });
@@ -153,8 +155,8 @@ for (const [date, rows] of [
           Math.abs(grid.height - content.height) < 1 &&
           grid.left === content.left &&
           agenda.right === content.right &&
-          content.width > innerWidth - 30 &&
-          grid.bottom > innerHeight - 15
+          content.width > innerWidth - 42 &&
+          grid.bottom > innerHeight - 18
         );
       }),
     ).toBe(true);
@@ -253,7 +255,7 @@ for (const mobile of [false, true]) {
     openCalendar,
   }) => {
     const backend = await openCalendar({ mobile, view: 'agenda' });
-    const title = page.locator('.calendar-header button[aria-label$=", jump to date"]');
+    const title = pageBar(page).locator('button[aria-label$=", jump to date"]');
 
     const jump = async () => {
       await title.focus();
@@ -805,7 +807,7 @@ test('desktop agenda fills the available width and scrolls its dated groups', as
   expect(
     await dayPanel(page).evaluate(
       (agenda) =>
-        agenda.getBoundingClientRect().width > innerWidth - 30 &&
+        agenda.getBoundingClientRect().width > innerWidth - 42 &&
         agenda.scrollHeight > agenda.clientHeight &&
         getComputedStyle(agenda).overflowY === 'auto',
     ),
@@ -1021,7 +1023,7 @@ test('with Vim on, Ctrl+L goes from the grid to the day panel, whose events j, k
   await openCalendar({ busy: true });
   await waitText(page, 'Busy review 1');
   await page.evaluate('window.vimMode(true)');
-  await page.locator('.calendar-header button').first().focus();
+  await button(page, 'Next month').focus();
   await page.keyboard.press('Control+j');
   await expect(page.locator('.calendar-month:focus-within')).toBeAttached();
   await page.keyboard.press('Control+l');

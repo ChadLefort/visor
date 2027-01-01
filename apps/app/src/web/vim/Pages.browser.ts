@@ -56,6 +56,7 @@ const openPage = async (
   page: Page,
   openFixture: (entry: URL, options?: { search?: string }) => Promise<void>,
   route: string,
+  search = '',
 ) => {
   await fakeBackend(page, async (request) => {
     const response = await api.fetch(request);
@@ -65,7 +66,7 @@ const openPage = async (
       : response;
   });
   await openFixture(new URL('./Pages.fixture.tsx', import.meta.url), {
-    search: `?route=${encodeURIComponent(route)}`,
+    search: `?route=${encodeURIComponent(route)}${search}`,
   });
 };
 
@@ -96,7 +97,7 @@ const router = (page: Page, expression: string) =>
 const loadedCard = (page: Page) =>
   expect(page.locator('.board-card-row[role=row]').first()).toBeAttached();
 
-test('the Jira board’s bar and columns are panes, and cards open', async ({
+test('the Jira board’s page bar and columns are panes, and cards open', async ({
   page,
   openFixture,
 }) => {
@@ -135,6 +136,24 @@ test('the Jira board’s bar and columns are panes, and cards open', async ({
   await focusInside(page, '.board-column');
   await page.keyboard.press('Enter');
   await router(page, 'pathname').toMatch(/^\/jira\/TEST-/);
+});
+
+test('a page bar in the top row is a pane beside the top bar’s own buttons', async ({
+  page,
+  openFixture,
+}) => {
+  await openPage(page, openFixture, '/jira/', '&topRow');
+  await loadedCard(page);
+  await expect(page.locator('.topbar .page-bar')).toBeVisible();
+  await focusOn(page, '.board-column[aria-label="To Do"] [role="row"]');
+  await ctrl(page, 'k');
+  await focusInside(page, '.page-bar');
+  await ctrl(page, 'l');
+  await expect(page.locator('#topbar-button')).toBeFocused();
+  await ctrl(page, 'h');
+  await focusInside(page, '.page-bar');
+  await ctrl(page, 'j');
+  await focusInside(page, '.board-column');
 });
 
 test('the Jira issue’s header, feed, comment box and details are panes', async ({
@@ -235,7 +254,7 @@ test('the pull request’s tabs, conversation and details are panes, and H and L
   await router(page, 'search.tab').toBe('checks');
 });
 
-test('the cron rows are a pane, and j steps through the rows’ controls', async ({
+test('the crons page bar and rows are panes, and j steps through the rows’ controls', async ({
   page,
   openFixture,
 }) => {
@@ -243,14 +262,15 @@ test('the cron rows are a pane, and j steps through the rows’ controls', async
   await expect(page.locator('.cron-rows button').first()).toBeAttached();
   await focusOn(page, '#topbar-button');
   await ctrl(page, 'j');
-  await focusInside(page, '.cron-rows');
+  await focusInside(page, '.page-bar');
+  await focusOn(page, '.cron-rows button');
 
   const first = await position(page);
 
   await page.keyboard.press('j');
   await expect.poll(() => position(page)).not.toBe(first);
   await ctrl(page, 'k');
-  await focusInside(page, '.topbar');
+  await focusInside(page, '.page-bar');
 });
 
 test('the Work home steps through its project cards', async ({ page, openFixture }) => {

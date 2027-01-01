@@ -222,7 +222,7 @@ const layout = (page: Page) =>
       card.getBoundingClientRect(),
     );
 
-    const field = rect('.home-card input[aria-label="Add a todo"]');
+    const field = rect('.home-card .todo-capture-form');
     const add = rect('.home-card .todo-capture-submit');
 
     return {
@@ -262,7 +262,7 @@ const boxes = (page: Page): Promise<Boxes> =>
       [...document.querySelectorAll(selector)].map((element) => {
         const { left, top, width, height } = element.getBoundingClientRect();
 
-        return [left, top, width, height].map(Math.round);
+        return [left, top, width, height];
       });
 
     return {
@@ -274,10 +274,19 @@ const boxes = (page: Page): Promise<Boxes> =>
 
 const vertical = (box?: number[]) => box?.slice(1).filter((_, index) => index !== 1);
 
+const expectStill = (loaded: (number[] | undefined)[], loading: (number[] | undefined)[]) => {
+  expect(loaded).toHaveLength(loading.length);
+  loaded.forEach((box, index) =>
+    box?.forEach((value, side) =>
+      expect(Math.abs(value - (loading[index]?.[side] ?? Number.NaN))).toBeLessThan(0.5),
+    ),
+  );
+};
+
 const expectNoShift = (loading: Boxes, loaded: Boxes) => {
-  expect(loaded['.home-weather'].map(vertical)).toEqual(loading['.home-weather'].map(vertical));
-  expect(loaded['.home-summary'].map(vertical)).toEqual(loading['.home-summary'].map(vertical));
-  expect(loaded['.home-card']).toEqual(loading['.home-card']);
+  expectStill(loaded['.home-weather'].map(vertical), loading['.home-weather'].map(vertical));
+  expectStill(loaded['.home-summary'].map(vertical), loading['.home-summary'].map(vertical));
+  expectStill(loaded['.home-card'], loading['.home-card']);
 };
 
 const settle = (page: Page) =>

@@ -24,6 +24,7 @@ const settled = (page: Page) => expect(page.locator('.todos-page[data-settling]'
 
 const search = (page: Page) => page.getByRole('searchbox', { name: 'Search todos' });
 const searchButton = (page: Page) => page.getByRole('button', { name: 'Search todos' });
+const groupBy = (page: Page, name: string) => page.getByRole('radio', { name });
 const filterButton = (page: Page) => page.getByRole('button', { name: /^Filter todos/ });
 
 const grown = (dialog: Locator) =>
@@ -38,7 +39,7 @@ for (const [width, isMobile] of [
   test.describe(`at ${width}px`, () => {
     test.use({ viewport: { width, height: 844 }, isMobile });
 
-    test('the title row names the page over quick capture, whose add button sits inside it', async ({
+    test('the page is named over quick capture, whose add button sits inside it', async ({
       page,
       openFixture,
     }) => {
@@ -429,7 +430,7 @@ test("a long title stays on one line as wide as its column, its details go under
   expect(place).toEqual({ wide: true, under: true, centred: true });
 });
 
-test("a row's Start, menu and handle show on hover or focus, and the keyboard reaches them either way", async ({
+test("a row's Start and menu always show, its handle on hover or focus, and the keyboard reaches them", async ({
   page,
   openFixture,
 }) => {
@@ -437,28 +438,27 @@ test("a row's Start, menu and handle show on hover or focus, and the keyboard re
 
   const row = page.locator('.todo-row').first();
 
-  const controls = [
+  const handle = row.getByRole('button', { name: `Drag ${plain.title}` });
+
+  const actions = [
     row.getByRole('button', { name: 'Start chat' }),
     row.getByRole('button', { name: `More actions for ${plain.title}` }),
-    row.getByRole('button', { name: `Drag ${plain.title}` }),
   ];
 
   await page.mouse.move(0, 0);
 
-  for (const control of controls) await expect(control).toHaveCSS('opacity', '0');
+  await expect(handle).toHaveCSS('opacity', '0');
+
+  for (const action of actions) await expect(action).toHaveCSS('opacity', '1');
 
   await row.hover();
-
-  for (const control of controls) await expect(control).toHaveCSS('opacity', '1');
-
+  await expect(handle).toHaveCSS('opacity', '1');
   await page.locator('.todo-row').nth(1).hover();
-  await expect(controls[0]).toHaveCSS('opacity', '0');
+  await expect(handle).toHaveCSS('opacity', '0');
   await row.focus();
-
-  for (const control of controls) await expect(control).toHaveCSS('opacity', '1');
-
+  await expect(handle).toHaveCSS('opacity', '1');
   await page.keyboard.press('ArrowLeft');
-  await expect(controls[2]).toBeFocused();
+  await expect(handle).toBeFocused();
 });
 
 for (const reducedMotion of ['no-preference', 'reduce'] as const) {
@@ -538,7 +538,7 @@ test('with Vim on, Ctrl+J and Ctrl+K move between quick capture and the list, wh
   await page.keyboard.press('Control+k');
   await expect(capture(page)).toBeFocused();
   await page.keyboard.press('Control+k');
-  await expect(searchButton(page)).toBeFocused();
+  await expect(groupBy(page, 'When')).toBeFocused();
   await page.keyboard.press('Control+j');
   await expect(capture(page)).toHaveAttribute('data-vim', 'normal');
   await page.keyboard.press('Control+j');
@@ -556,7 +556,7 @@ test('with Vim on, Ctrl+J from the top bar past the narrow page lands in it, and
 
   await notifications.focus();
   await page.keyboard.press('Control+j');
-  await expect(page.locator('.todos-heading :focus')).toBeAttached();
+  await expect(page.locator('.page-bar :focus')).toBeAttached();
   await page.keyboard.press('Control+k');
   await expect(notifications).toBeFocused();
 
@@ -605,7 +605,7 @@ test('with Vim on, j and k step through every day, someday and Completed, from q
   await page.keyboard.press('Control+k');
   await expect(capture(page)).toBeFocused();
   await page.keyboard.press('Control+k');
-  await expect(searchButton(page)).toBeFocused();
+  await expect(groupBy(page, 'When')).toBeFocused();
 });
 
 const written = {
@@ -1238,25 +1238,19 @@ test('the search and filter buttons work from the keyboard, and the list follows
   await expect(filterButton(page)).toHaveAttribute('data-active', 'true');
   await expect(page.locator('.todos-hidden')).toHaveText(/^3 open todos hidden by filters\./);
 
-  const when = page.getByRole('radio', { name: 'When' });
-
   await capture(page).focus();
 
-  for (
-    let step = 0;
-    step < 2 && !(await when.evaluate((radio) => radio === document.activeElement));
-    step += 1
-  ) {
-    await page.keyboard.press('Tab');
+  for (const before of [filterButton(page), searchButton(page), groupBy(page, 'When')]) {
+    await page.keyboard.press('Shift+Tab');
+    await expect(before).toBeFocused();
   }
 
-  await expect(when).toBeFocused();
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('radio', { name: 'Project' })).toBeChecked();
+  await expect(groupBy(page, 'Project')).toBeChecked();
   await expect(headings(page)).toHaveText(['site', 'No project']);
 });
 
-test('with Vim on, the search and filter buttons are a pane above quick capture, a row', async ({
+test('with Vim on, the page bar is a pane above quick capture, its controls a row', async ({
   page,
   openFixture,
 }) => {
@@ -1265,6 +1259,8 @@ test('with Vim on, the search and filter buttons are a pane above quick capture,
   await capture(page).focus();
   await page.keyboard.press('Escape');
   await page.keyboard.press('Control+k');
+  await expect(groupBy(page, 'When')).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(searchButton(page)).toBeFocused();
   await page.keyboard.press('l');
   await expect(filterButton(page)).toBeFocused();
@@ -1278,7 +1274,7 @@ test('with Vim on, the search and filter buttons are a pane above quick capture,
   await expect(page.locator('.todo-row').nth(1)).toBeFocused();
   await page.keyboard.press('Control+k');
   await page.keyboard.press('Control+k');
-  await expect(page.locator('.todo-filters :focus')).toBeAttached();
+  await expect(page.locator('.page-bar :focus')).toBeAttached();
 });
 
 test('a filtered view reloads to the same view, from its address or, without one, from the last', async ({
@@ -1293,7 +1289,7 @@ test('a filtered view reloads to the same view, from its address or, without one
   await page.reload();
   await expect(headings(page)).toHaveText(['visor']);
   await expect(filterButton(page)).toHaveAttribute('aria-label', 'Filter todos: Needs you');
-  await expect(page.getByRole('radio', { name: 'Project' })).toBeChecked();
+  await expect(groupBy(page, 'Project')).toBeChecked();
 
   await openFixture(new URL('./Todos.fixture.tsx', import.meta.url));
   await expect(filterButton(page)).toHaveAttribute('aria-label', 'Filter todos: Needs you');
@@ -1308,10 +1304,10 @@ test('a filtered view reloads to the same view, from its address or, without one
   await expect(headings(page)).toHaveText(['No project']);
 });
 
-test.describe('the title row on a phone', () => {
+test.describe('the page bar on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
-  test('keeps the page from scrolling sideways, every control a 44px target', async ({
+  test('keeps the page from scrolling sideways, its switch and its buttons 44px tall', async ({
     page,
     openFixture,
   }) => {
@@ -1319,9 +1315,7 @@ test.describe('the title row on a phone', () => {
     await expect(filterButton(page)).toBeVisible();
     expect(
       await page.evaluate(() => {
-        const controls = [
-          ...document.querySelectorAll('.todos-heading :is(.segment, .icon-button)'),
-        ];
+        const controls = [...document.querySelectorAll('.page-bar :is(.segmented, .tool-capsule)')];
 
         return {
           page: document.documentElement.scrollWidth <= window.innerWidth,
@@ -1329,6 +1323,6 @@ test.describe('the title row on a phone', () => {
           controls: controls.length,
         };
       }),
-    ).toEqual({ page: true, short: 0, controls: 5 });
+    ).toEqual({ page: true, short: 0, controls: 2 });
   });
 });

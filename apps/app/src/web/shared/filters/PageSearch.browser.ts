@@ -28,7 +28,12 @@ const tap = async (page: Page, selector: string) => {
       target.evaluate((element) => {
         if (
           element.closest('[inert]') ||
-          document.getAnimations().some((animation) => animation.playState === 'running')
+          document
+            .getAnimations()
+            .some(
+              (animation) =>
+                animation.timeline instanceof DocumentTimeline && animation.playState === 'running',
+            )
         ) {
           return false;
         }
@@ -89,7 +94,7 @@ const fitsBesideActions = (page: Page) =>
 
     const input = box(document.querySelector(selector));
     const trigger = box(document.querySelector('.conversation-search-trigger'));
-    const actions = box(document.querySelector('.page-actions'));
+    const actions = box(document.querySelector('.page-bar-actions'));
 
     return (
       input.width > 100 &&
@@ -100,17 +105,11 @@ const fitsBesideActions = (page: Page) =>
   }, FIELD);
 
 const FILTERS = {
-  jira: { type: 'Bug', people: ['owner', ''] },
+  jira: { type: 'Bug' },
   github: { repo: 'example/site', label: 'bug', show: 'ready' },
 } as const;
 
-const viewRoute = (view: keyof typeof FILTERS) =>
-  `/${view}/?${new URLSearchParams(
-    Object.entries(FILTERS[view]).map(([key, value]) => [
-      key,
-      typeof value === 'string' ? value : JSON.stringify(value),
-    ]),
-  )}`;
+const viewRoute = (view: keyof typeof FILTERS) => `/${view}/?${new URLSearchParams(FILTERS[view])}`;
 
 const expandAndType = async (page: Page, docked = false) => {
   await expect(field(page)).toHaveCount(0);
@@ -164,8 +163,10 @@ const clearSearchThenFilters = async (page: Page, filters: Record<string, unknow
 };
 
 const clearFilters = async (page: Page) => {
-  await tap(page, '[aria-label="Clear filters"]');
+  await tap(page, '.page-search .conversation-filter-trigger');
+  await tap(page, '[role="menuitem"]:has-text("Clear filters")');
   await untilState(page, { q: 'no matching item' });
+  await closeMenu(page);
 };
 
 const closeAndReopen = async (page: Page) => {
@@ -185,24 +186,24 @@ const closeAndReopen = async (page: Page) => {
   await expect(page.locator('.conversation-search-trigger')).toBeFocused();
 };
 
-const STATUS_MENU = '[aria-label="Status"]';
+const STATUS_MENU = '[aria-label="Result filters"]';
 
 const chooseStatuses = async (page: Page) => {
   const rows = page.locator('.page-rows .page-row');
 
   await tap(page, STATUS_MENU);
-  await tap(page, '[role="menuitemcheckbox"][data-key="In Progress"]');
+  await tap(page, '[role="menuitemcheckbox"][data-key="status:In Progress"]');
   await expect.poll(async () => (await searchState(page)).status).toBe('In Progress');
   await expect(rows).toHaveCount(1);
-  await tap(page, '[role="menuitemcheckbox"][data-key="In Review"]');
+  await tap(page, '[role="menuitemcheckbox"][data-key="status:In Review"]');
   await expect
     .poll(async () => (await searchState(page)).status)
     .toEqual(['In Progress', 'In Review']);
   await expect(rows).toHaveCount(2);
   await closeMenu(page);
-  await expect(page.locator('[aria-label^="Status"]')).toHaveAttribute(
+  await expect(page.locator('[aria-label^="Result filters"]')).toHaveAttribute(
     'aria-label',
-    'Status: In Progress, In Review',
+    'Result filters: In Progress, In Review',
   );
 };
 

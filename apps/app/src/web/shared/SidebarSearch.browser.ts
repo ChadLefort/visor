@@ -87,9 +87,9 @@ for (const ios of [false, true]) {
     await page.keyboard.insertText('5327');
     await ticketResults(page);
     await touch(page, '.conversation-filter-trigger');
-    await touch(page, '[aria-label="Close filter work"]');
     await expect(search(page)).toHaveValue('5327');
-    await touch(page, '[aria-label="Clear filters"]');
+    await touch(page, '[role="menuitem"]:has-text("Clear filters")');
+    await expect(page.locator('.bottom-sheet')).toHaveCount(0);
     await ticketResults(page);
     await expect(search(page)).toHaveValue('5327');
     await expect(page.locator('.conversation-filter-trigger')).toHaveCount(0);

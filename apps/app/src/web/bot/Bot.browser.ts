@@ -155,7 +155,7 @@ const layout = (page: Page, rows: string) =>
       });
 
     return {
-      tabs: boxes('.bot-view > header a'),
+      tabs: boxes('.bot-view .page-bar a'),
       panel: boxes('.bot-panel > :not(:empty)'),
       rows: boxes(rowSelector),
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,

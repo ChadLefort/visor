@@ -62,7 +62,7 @@ test.describe('the board picker', () => {
 
     const [chipBox, popoverBox] = await Promise.all([chip.boundingBox(), popover.boundingBox()]);
 
-    expect(Math.abs((popoverBox?.x ?? 0) - (chipBox?.x ?? 0))).toBeLessThan(2);
+    expect(Math.abs((popoverBox?.x ?? 0) - Math.max(chipBox?.x ?? 0, 12))).toBeLessThan(2);
     expect(popoverBox?.y ?? 0).toBeGreaterThan((chipBox?.y ?? 0) + (chipBox?.height ?? 0));
 
     const setDefault = row(page, 'Gel Kanban').getByRole('button', { name: /as default/ });
@@ -284,33 +284,33 @@ test.describe('the board picker on a phone', () => {
   });
 });
 
-const backlogToggle = (page: Page) =>
-  page.locator('.jira-toolbar').getByRole('button', { name: /^Backlog/ });
+const filterButton = (page: Page) => page.getByRole('button', { name: /^Board filters/ });
+
+const backlogOption = (page: Page) => page.getByRole('menuitemcheckbox', { name: /^Backlog/ });
 
 const firstColumn = (page: Page) => page.locator('.board-column').first();
 
 test.describe('the backlog', () => {
   test.use({ viewport: { width: 1280, height: 860 } });
 
-  test('starts hidden with its count, and the toggle shows it through a reload', async ({
+  test('starts hidden with its count in the filters, which show it through a reload', async ({
     page,
     openFixture,
   }) => {
     const backend = await openJira(page, openFixture);
-    const toggle = backlogToggle(page);
 
     await expect(firstColumn(page)).toHaveAttribute('aria-label', 'To Do');
-    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-    await expect(toggle).toHaveText('Backlog3');
+    await filterButton(page).click();
+    await expect(backlogOption(page)).toHaveAttribute('aria-checked', 'false');
+    await expect(backlogOption(page)).toHaveText('Backlog3');
     await shot(page, 'backlog-hidden-desktop');
 
     const reads = backend.calls.filter((call) => call === 'GET /api/jira/issues/board').length;
 
-    await toggle.click();
+    await backlogOption(page).click();
     await expect(firstColumn(page)).toHaveAttribute('aria-label', 'Backlog');
     await expect(firstColumn(page).getByText('TEST-440')).toBeVisible();
-    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-    await expect(toggle).toHaveText('Backlog');
+    await expect(backlogOption(page)).toHaveAttribute('aria-checked', 'true');
     expect(backend.calls.filter((call) => call === 'GET /api/jira/issues/board')).toHaveLength(
       reads,
     );
@@ -318,7 +318,9 @@ test.describe('the backlog', () => {
 
     await page.reload();
     await expect(firstColumn(page)).toHaveAttribute('aria-label', 'Backlog');
-    await backlogToggle(page).click();
+    await expect(filterButton(page)).toHaveAccessibleName('Board filters: Backlog');
+    await filterButton(page).click();
+    await backlogOption(page).click();
     await expect(firstColumn(page)).toHaveAttribute('aria-label', 'To Do');
   });
 
@@ -332,18 +334,26 @@ test.describe('the backlog', () => {
     const focusedIn = (column: string) =>
       expect(page.locator(`.board-column[aria-label="${column}"]:focus-within`)).toHaveCount(1);
 
-    await backlogToggle(page).focus();
-    await page.keyboard.press('Enter');
-    await expect(backlogToggle(page)).toHaveAttribute('aria-pressed', 'true');
+    const toggle = async (shown: boolean) => {
+      await filterButton(page).focus();
+      await page.keyboard.press('Enter');
+      await backlogOption(page).focus();
+      await page.keyboard.press('Enter');
+      await expect(backlogOption(page)).toHaveAttribute('aria-checked', String(shown));
+      await page.keyboard.press('Escape');
+      await expect(filterButton(page)).toBeFocused();
+    };
+
+    await toggle(true);
+    await page.locator('.jira-board-chip').focus();
     await page.keyboard.press('Control+j');
     await focusedIn('Backlog');
 
     await page.keyboard.press('Control+k');
-    await expect(page.locator('.jira-toolbar :focus')).toHaveCount(1);
-    await backlogToggle(page).focus();
-    await page.keyboard.press('Enter');
-    await expect(backlogToggle(page)).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('.page-bar :focus')).toHaveCount(1);
+    await toggle(false);
     await expect(page.locator('.board-column[aria-label="Backlog"]')).toHaveCount(0);
+    await page.locator('.jira-board-chip').focus();
     await page.keyboard.press('Control+j');
     await focusedIn('To Do');
   });
@@ -352,30 +362,23 @@ test.describe('the backlog', () => {
 test.describe('the backlog on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
-  test('the toggle sits in the toolbar row beside the tabs, and shows the column', async ({
+  test('the filters open as a sheet whose Backlog option shows the column', async ({
     page,
     openFixture,
   }) => {
     await openJira(page, openFixture);
-
-    const toggle = backlogToggle(page);
-    const tabs = page.getByRole('navigation', { name: 'Jira views' });
-
-    await expect(toggle).toBeVisible();
-
-    const [toggleBox, tabsBox] = await Promise.all([toggle.boundingBox(), tabs.boundingBox()]);
-    const middle = (box: typeof toggleBox) => (box?.y ?? 0) + (box?.height ?? 0) / 2;
-
-    expect(Math.abs(middle(toggleBox) - middle(tabsBox))).toBeLessThan(4);
-    expect(toggleBox?.height ?? 0).toBeGreaterThanOrEqual(34);
+    await expect(firstColumn(page)).toHaveAttribute('aria-label', 'To Do');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       390,
     );
-    await expect(firstColumn(page)).toHaveAttribute('aria-label', 'To Do');
     await shot(page, 'backlog-hidden-phone');
 
-    await toggle.tap();
+    await filterButton(page).tap();
+    await sheetSettled(page);
+    await backlogOption(page).tap();
     await expect(firstColumn(page)).toHaveAttribute('aria-label', 'Backlog');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.bottom-sheet')).toHaveCount(0);
     await expect(firstColumn(page)).toBeInViewport();
     await shot(page, 'backlog-shown-phone');
   });
@@ -1125,7 +1128,8 @@ const boardLayout = (page: Page) =>
     const columns = [...document.querySelectorAll('.jira-board > .board-column')];
 
     return {
-      filters: place(document.querySelector('.jira-filters')),
+      bar: place(document.querySelector('.page-bar')),
+      people: [...document.querySelectorAll('.jira-assignees > *')].map(place),
       columns: columns.map((column) => place(column)?.slice(0, 3)),
       cards: columns.map((column) => column.querySelectorAll('.board-card-list > *').length),
       rows: columns.map((column) => [...column.querySelectorAll('.board-card-row')].map(place)),
@@ -1168,7 +1172,6 @@ for (const width of [1280, 390]) {
         },
       });
       await expect(page.getByRole('status', { name: 'Reading Jira' })).toBeAttached();
-      await expect(page.locator('.jira-filters .filter-chip-count .bone')).toHaveCount(1);
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
       const loading = await boardLayout(page);

@@ -42,18 +42,13 @@ const location = (page: Page) =>
 
 const boxes = (page: Page) =>
   page.evaluate(() =>
-    [
-      '.page-header',
-      '.usage-totals',
-      '.usage-chart',
-      '.usage-cards:not(:empty)',
-      '.usage-card',
-    ].map((selector) =>
-      [...document.querySelectorAll(selector)].map((element) => {
-        const { left, top, width, height } = element.getBoundingClientRect();
+    ['.page-bar', '.usage-totals', '.usage-chart', '.usage-cards:not(:empty)', '.usage-card'].map(
+      (selector) =>
+        [...document.querySelectorAll(selector)].map((element) => {
+          const { left, top, width, height } = element.getBoundingClientRect();
 
-        return [left, top, width, height].map(Math.round);
-      }),
+          return [left, top, width, height].map(Math.round);
+        }),
     ),
   );
 
@@ -273,7 +268,7 @@ test("Copilot's page charts the owner's own credits, even with nothing spent her
   ).toBeVisible();
 });
 
-test('Vim reaches the header, totals, chart and cards, and j and k move through the cards', async ({
+test('Vim reaches the page bar, totals, chart and cards, and j and k move through the cards', async ({
   page,
   openFixture,
 }) => {
@@ -282,7 +277,7 @@ test('Vim reaches the header, totals, chart and cards, and j and k move through 
   await page.locator('#topbar-button').focus();
 
   await page.keyboard.press('Control+j');
-  await expect(page.locator('.page-header :focus')).toHaveCount(1);
+  await expect(page.locator('.page-bar :focus')).toHaveCount(1);
   await page.keyboard.press('Control+j');
   await expect(page.locator('.usage-chart :focus, .usage-totals :focus')).toHaveCount(1);
 
@@ -298,11 +293,11 @@ test('Vim reaches the header, totals, chart and cards, and j and k move through 
   await page.keyboard.press('k');
   await expect(page.getByRole('link', { name: 'Anthropic details' })).toBeFocused();
 
-  for (let step = 0; step < 4 && !(await page.locator('.page-header :focus').count()); step++) {
+  for (let step = 0; step < 4 && !(await page.locator('.page-bar :focus').count()); step++) {
     await page.keyboard.press('Control+k');
   }
 
-  await expect(page.locator('.page-header :focus')).toHaveCount(1);
+  await expect(page.locator('.page-bar :focus')).toHaveCount(1);
 });
 
 test("Vim reaches a provider page's breadcrumb, range, charts and where its spend went", async ({

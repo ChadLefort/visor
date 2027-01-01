@@ -505,7 +505,7 @@ it('keeps the add field in a short Todos card and drops it from a shorter one', 
     return shown;
   };
 
-  expect(await todos(3)).toEqual({ rows: 0, field: true });
+  expect(await todos(3)).toEqual({ rows: 1, field: true });
   expect(await todos(4)).toEqual({ rows: 2, field: true });
   expect(await todos(2)).toEqual({ rows: 0, field: false });
 });

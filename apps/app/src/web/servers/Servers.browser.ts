@@ -260,7 +260,7 @@ test('many thermal sensors collapse into hardware zones inside Temperature with 
   ).toBeVisible();
 });
 
-test('Vim reaches the header and the cards, and j and k move through them', async ({
+test('Vim reaches the page bar and the cards, and j and k move through them', async ({
   page,
   openFixture,
 }) => {
@@ -269,7 +269,7 @@ test('Vim reaches the header and the cards, and j and k move through them', asyn
   await page.locator('#topbar-button').focus();
 
   await page.keyboard.press('Control+j');
-  await expect(page.locator('.page-header :focus')).toHaveCount(1);
+  await expect(page.locator('.page-bar :focus')).toHaveCount(1);
   await page.keyboard.press('Control+j');
   await expect(page.getByRole('link', { name: 'Open atlas' })).toBeFocused();
   await page.keyboard.press('Control+j');
@@ -281,7 +281,7 @@ test('Vim reaches the header and the cards, and j and k move through them', asyn
   await page.keyboard.press('Control+k');
   await expect(page.getByRole('link', { name: 'Open atlas' })).toBeFocused();
   await page.keyboard.press('Control+k');
-  await expect(page.locator('.page-header :focus')).toHaveCount(1);
+  await expect(page.locator('.page-bar :focus')).toHaveCount(1);
 });
 
 test("Vim reaches a server page's back link, range and containers", async ({
@@ -385,7 +385,7 @@ const boxes = (page: Page, rows: string) =>
 
     return {
       blocks: place('.servers-view > *'),
-      actions: place('.page-header > *, .page-actions > *'),
+      actions: place('.page-bar > *, .page-bar-actions > *'),
       rows: place(rowSelector),
     };
   }, rows);
