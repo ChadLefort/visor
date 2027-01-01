@@ -55,7 +55,7 @@ Every page on every platform follows these.
 - **Corners follow their container.** A tab in the corner of a rounded container, a highlighted row in a menu and a button in a capsule bend with it, with the same gap all round.
 - **A row lights up inside its edges.** The highlight has rounded corners and a small gap to the sides, and its text and icon sit well inside it. The first and last row of a card follow the card's corners.
 - **A bar you type in to add something looks like the message box.** Same surface, round ends, 14 text and the round button at the end, such as adding a todo.
-- **Messages fill the column.** Your message is as wide as the replies and cards below it, unless messages are set to sit on both sides.
+- **Messages fill the column.** Your message is as wide as the replies and cards below it, unless messages are set to sit on both sides. All four of its corners are round.
 - **Panes show only the close button.** Change content, split, maximize and move to its own window appear when you point at the pane's bar, not at the page under it. They are never inside a **…** menu.
 - **Tabs look the same everywhere.** Pane tabs and browser tabs share one style. In a narrow pane, browser tabs fold into one menu.
 - **The leader menu is in two parts.** After Space, the keys come first and the groups below them under **Groups**, which only shows when there are some. Each row is a key, an icon in its color and the words. The top says where you are, and the bottom says how to go back and close. `packages/ui/src/vim/key-looks.ts` owns the icons and colors.

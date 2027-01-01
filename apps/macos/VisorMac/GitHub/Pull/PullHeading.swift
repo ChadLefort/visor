@@ -76,6 +76,7 @@ struct PullHeading<Status: View, Actions: View>: View {
 struct PullActions: View {
   @Environment(AppModel.self) private var app
   @Environment(\.openURL) private var openURL
+  @Environment(\.toolbarNarrow) private var narrow
   let pull: GithubPull
   var detail: GithubPullDetail?
   var refresh: () async -> Void = {}
@@ -95,7 +96,7 @@ struct PullActions: View {
         asking = false
       }
     }
-    .buttonStyle(ToolbarButtonStyle())
+    .buttonStyle(ToolbarButtonStyle(iconOnly: narrow))
     .hint("Ask Visor")
     .disabled(asking)
 
@@ -109,7 +110,7 @@ struct PullActions: View {
           Image("Brand-Github").renderingMode(.template)
         }
       }
-      .buttonStyle(ToolbarButtonStyle())
+      .buttonStyle(ToolbarButtonStyle(iconOnly: narrow))
       .hint("Open on GitHub")
     }
 

@@ -147,10 +147,18 @@ struct DetailHeading<Facts: View, Actions: View>: View {
   }
 
   private var actionRow: some View {
+    ViewThatFits(in: .horizontal) {
+      actionRow(narrow: false)
+      actionRow(narrow: true)
+    }
+    .font(.desk(.body))
+    .textSelection(.disabled)
+  }
+
+  private func actionRow(narrow: Bool) -> some View {
     HStack(spacing: Space.xs) { actions }
-      .font(.desk(.body))
-      .textSelection(.disabled)
       .fixedSize()
+      .environment(\.toolbarNarrow, narrow)
   }
 }
 
@@ -172,15 +180,15 @@ private struct HeadingWithActions: PlainLayout {
   }
 
   private func frames(_ subviews: Subviews, width: CGFloat) -> (heading: CGRect, actions: CGRect) {
-    let actions = subviews[1].sizeThatFits(.unspecified)
-
     if width < stacksUnder {
+      let actions = subviews[1].sizeThatFits(ProposedViewSize(width: width, height: nil))
       let heading = CGRect(x: 0, y: 0, width: width, height: subviews[0].height(at: width))
       let corner = CGPoint(x: 0, y: heading.maxY + Space.sm)
 
       return (heading, CGRect(origin: corner, size: actions))
     }
 
+    let actions = subviews[1].sizeThatFits(.unspecified)
     let room = max(width - actions.width - Space.md, 0)
     let corner = CGPoint(x: room + Space.md, y: 0)
 

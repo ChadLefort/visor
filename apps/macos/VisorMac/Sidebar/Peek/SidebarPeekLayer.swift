@@ -11,7 +11,7 @@ struct SidebarPeekLayer: View {
     let peek = SidebarPeek.shared
 
     ZStack {
-      if let subject = peek.shown {
+      if !keyboard.treeHidden, let subject = peek.shown {
         PeekPlacement(left: drawers.navigationShown + Space.xs, top: peek.top) {
           PeekCard(subject: subject).id(subject.id)
         }
@@ -20,8 +20,8 @@ struct SidebarPeekLayer: View {
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .ignoresSafeArea(.container, edges: .top)
-    .animation(DeskMotion.hover, value: peek.shown == nil)
-    .onChange(of: keyboard.sidebarShown) { peek.close() }
+    .animation(DeskMotion.hover, value: peek.shown == nil || keyboard.treeHidden)
+    .onChange(of: keyboard.treeHidden) { peek.close() }
     .onChange(of: app.paletteOpen) { peek.close() }
   }
 }

@@ -44,10 +44,7 @@ struct OwnerRow<Content: View>: View {
   }
 
   private func bubble(sides: Bool) -> some View {
-    let radius = ProseLook.toolRadius
-    let shape = UnevenRoundedRectangle(
-      topLeadingRadius: sides ? radius : 0, bottomLeadingRadius: radius, bottomTrailingRadius: radius,
-      topTrailingRadius: sides ? 0 : radius, style: .continuous)
+    let shape = RoundedRectangle(cornerRadius: ProseLook.toolRadius, style: .continuous)
 
     return VStack(alignment: .leading, spacing: Space.xs) {
       if let name = app.owner?.name {
