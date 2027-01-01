@@ -76,7 +76,7 @@ export const TodosCard: FC<{ todos: Dashboard['todos'] }> = ({ todos }) => {
         />
       )}
       <CompletionStatus message={status} />
-      {capture && <QuickCapture inset />}
+      {capture && <QuickCapture />}
     </HomeCard>
   );
 };

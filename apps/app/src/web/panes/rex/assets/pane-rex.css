@@ -21,7 +21,7 @@
 .pane-rex-note h2 {
   margin-top: var(--space-2);
   color: var(--text);
-  font-size: 1.0625rem;
+  font-size: var(--text-md);
   font-weight: 600;
 }
 

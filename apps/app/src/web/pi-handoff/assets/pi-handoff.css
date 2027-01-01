@@ -34,7 +34,7 @@
 
 .pi-fork-heading h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--text-md);
   font-weight: 500;
 }
 
@@ -45,13 +45,13 @@
 
 .pi-fork-help,
 .pi-fork-details {
-  font-size: 14px;
+  font-size: var(--text-sm);
   color: var(--muted);
 }
 
 .pi-fork-warning {
   color: var(--yellow);
-  font-size: 14px;
+  font-size: var(--text-sm);
 }
 
 .pi-fork-details > summary {

@@ -11,8 +11,9 @@ import { useRememberedFilter } from '~/web/router/remembered-search';
 import { VimKeys } from '~/web/vim/VimKeys.fixture';
 
 import { SidebarFilters, SidebarSearch } from '../SidebarSearch';
-import { FilterBar } from './FilterChips';
 import { FilterMenu } from './FilterMenu';
+import { PageFilter } from './PageFilter';
+import { PageSearch } from './PageSearch';
 
 const OPTIONS = [
   { id: 'attention', label: 'Needs attention', count: 2 },
@@ -53,12 +54,18 @@ export const FilterMenuFixture = () => {
         </SidebarSearch>
       </section>
       <section aria-label="List controls" className="filter-bar">
-        <FilterBar
-          what="crons"
-          filter={query}
-          onFilter={setQuery}
-          chips={{ options: OPTIONS, total: 5, value: shown, onChange: setShown }}
-        />
+        <PageSearch
+          label="Filter crons"
+          placeholder="Filter crons"
+          value={query}
+          onChange={setQuery}
+        >
+          <PageFilter
+            label="Show crons"
+            groups={[{ key: 'show', title: 'Show', options: OPTIONS, value: shown }]}
+            onChange={({ show = [] }) => setShown(show)}
+          />
+        </PageSearch>
         <FilterMenu
           label="Repository"
           placeholder="All repositories"

@@ -10,7 +10,7 @@
   padding-inline: 4px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  font-size: 1rem;
+  font-size: var(--text-body);
   line-height: 1.4;
 }
 
@@ -47,7 +47,7 @@
   gap: var(--space-1);
   margin: 0 0 2px;
   color: var(--blue);
-  font-size: 1rem;
+  font-size: var(--text-md);
   font-weight: 500;
 }
 
@@ -71,7 +71,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 32px;
+  min-height: var(--control-height);
   margin-inline: -4px;
   padding: 0 4px;
   border-radius: var(--radius-sm);

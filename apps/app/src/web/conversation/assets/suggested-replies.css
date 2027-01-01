@@ -59,7 +59,7 @@
 }
 
 .suggested-reply {
-  min-height: 36px;
+  min-height: var(--control-height);
   padding: 6px var(--space-3);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);

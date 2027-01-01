@@ -16,7 +16,6 @@ import type { FC } from 'react';
 import type { GithubImagesApp } from '~/server/github/route';
 import '~/web/shared/assets/stage.css';
 import { PhotoAvatar } from '~/web/shared/PhotoAvatar';
-import { StatusMark } from '~/web/shared/StatusMark';
 
 import { PULL_STATES } from './stage';
 
@@ -58,7 +57,6 @@ export const PullStatus: FC<{ pull: PullLike }> = ({ pull }) => {
 
   return (
     <span className="status-label" data-stage={stage}>
-      <StatusMark stage={stage} />
       {pullStatusLabel(pull)}
     </span>
   );

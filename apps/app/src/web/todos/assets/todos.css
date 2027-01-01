@@ -4,40 +4,13 @@
   flex-direction: column;
   flex: 1;
   gap: var(--space-5);
-  width: min(100%, var(--content-width));
+  width: min(100%, var(--page-width));
   min-width: 0;
   min-height: 0;
   margin: 0 auto;
   overflow: auto;
 }
 
-.todos-heading {
-  display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr) auto;
-  grid-template-areas:
-    'title count filters group'
-    'capture capture capture capture';
-  align-items: center;
-  gap: var(--space-4) var(--space-4);
-}
-
-.todos-heading h1 {
-  grid-area: title;
-  margin: 0;
-  font-size: var(--text-xl);
-  font-weight: 700;
-}
-
-.todos-open-count {
-  grid-area: count;
-  color: var(--muted);
-}
-
-.todos-capture {
-  grid-area: capture;
-}
-
-.todos-heading > .todos-empty,
 .todo-group-empty {
   margin: 0;
   padding: var(--space-2) var(--space-3);
@@ -53,32 +26,6 @@
   margin-inline: auto;
 }
 
-.todo-filters {
-  grid-area: filters;
-  justify-self: end;
-  width: 100%;
-  max-width: 320px;
-  min-width: 0;
-}
-
-.todos-heading > .todo-group-by {
-  grid-area: group;
-}
-
-@media (--phone) {
-  .todos-heading {
-    grid-template-columns: auto auto minmax(0, 1fr);
-    grid-template-areas:
-      'title count filters'
-      'group group group'
-      'capture capture capture';
-  }
-
-  .todos-heading > .todo-group-by {
-    justify-self: start;
-  }
-}
-
 .todos-filtered-empty {
   padding-block: var(--space-6);
   justify-content: center;
@@ -92,99 +39,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
-}
-
-.todo-capture-form {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.todo-capture-form > .field {
-  flex: 1;
-  min-width: 0;
-}
-
-.todo-capture {
-  --capture-height: 48px;
-}
-
-.todo-capture-form input {
-  min-height: var(--capture-height);
-  font-size: var(--text-md);
-}
-
-.todo-capture-submit {
-  width: var(--capture-height);
-  min-width: var(--capture-height);
-  height: var(--capture-height);
-}
-
-.todo-capture-bone {
-  height: var(--capture-height);
-  margin-block: 0;
-}
-
-.todo-capture[data-links] .todo-capture-form {
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-2);
-  min-height: var(--capture-height);
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--sidebar);
-}
-
-.todo-capture[data-links] .todo-capture-form:focus-within {
-  border-color: var(--accent);
-}
-
-.todo-capture[data-links] .todo-capture-submit {
-  order: -1;
-  width: 36px;
-  min-width: 36px;
-  height: 36px;
-  color: var(--dim);
-}
-
-.todo-capture[data-links] .todo-capture-form > .field {
-  flex: 1 1 16ch;
-}
-
-.todo-capture[data-links] .todo-capture-form input {
-  min-height: 38px;
-  padding-inline: 0;
-  border: 0;
-  background: transparent;
-}
-
-.todo-capture[data-links]
-  .todo-capture-form
-  input:not([data-vim]):is(:focus-visible, [data-focus-visible]) {
-  outline: none;
-}
-
-.todo-capture[data-links] .link-chips {
-  flex: 0 1 auto;
-  justify-content: flex-end;
-  min-width: 0;
-}
-
-.todo-capture[data-inset] .todo-capture-form {
-  position: relative;
-}
-
-.todo-capture[data-inset] .todo-capture-form input {
-  padding-inline-end: var(--capture-height);
-}
-
-.todo-capture[data-inset] .todo-capture-submit {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: calc(var(--capture-height) - 8px);
-  min-width: calc(var(--capture-height) - 8px);
-  height: calc(var(--capture-height) - 8px);
 }
 
 .todo-capture [role='alert'] {
@@ -588,7 +442,7 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-.todo-row :is(.todo-start, .todo-more, .todo-drag) {
+.todo-row .todo-drag {
   opacity: 0;
   transition: opacity var(--motion-fast) var(--ease-out);
 }
@@ -600,31 +454,18 @@
     [data-open],
     :has([aria-expanded='true'])
   )
-  :is(.todo-start, .todo-more, .todo-drag) {
+  .todo-drag {
   opacity: 1;
 }
 
 @media (hover: none) {
-  .todo-row :is(.todo-start, .todo-more, .todo-drag) {
+  .todo-row .todo-drag {
     opacity: 1;
   }
 }
 
-.todo-row:is(
-    [data-hovered],
-    [data-focus-visible],
-    :focus-within,
-    [data-open],
-    :has([aria-expanded='true'])
-  )
-  .todo-start[aria-disabled='true'] {
+.todo-row .todo-start[aria-disabled='true'] {
   opacity: 0.5;
-}
-
-@media (hover: none) {
-  .todo-row .todo-start[aria-disabled='true'] {
-    opacity: 0.5;
-  }
 }
 
 .todo-drop-indicator {
@@ -793,18 +634,6 @@
 }
 
 @container pane (max-width: 480px) {
-  .todos-heading {
-    grid-template-columns: auto auto minmax(0, 1fr);
-    grid-template-areas:
-      'title count filters'
-      'group group group'
-      'capture capture capture';
-  }
-
-  .todos-heading > .todo-group-by {
-    justify-self: start;
-  }
-
   .todo-row {
     gap: 0 var(--space-3);
     padding-inline-end: var(--space-2);
@@ -1119,7 +948,7 @@
   background: var(--panel-dark);
   color: var(--muted);
   font: inherit;
-  font-size: var(--text-md);
+  font-size: var(--text-body);
   font-weight: 400;
   overflow: hidden;
   text-align: left;
@@ -1154,4 +983,71 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+}
+
+.todo-capture {
+  --capture-height: 48px;
+}
+
+.todo-capture-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-height: var(--capture-height);
+  padding: var(--space-1) 7px var(--space-1) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--panel);
+  box-shadow: var(--shadow-raised);
+}
+
+.todo-capture-form > .field {
+  flex: 1 1 16ch;
+  min-width: 0;
+}
+
+.todo-capture-form input {
+  min-height: 36px;
+  padding-inline: 0;
+  border: 0;
+  background: transparent;
+  font-size: var(--text-body);
+}
+
+.todo-capture-form input:not([data-vim]):is(:focus-visible, [data-focus-visible]) {
+  outline: none;
+}
+
+.todo-capture-form .link-chips {
+  flex: 0 1 auto;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.todo-capture-submit {
+  flex: none;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.todo-capture-submit[data-hovered] {
+  background: var(--accent-hover);
+  color: var(--on-accent);
+}
+
+.todo-capture-submit[data-disabled] {
+  background: var(--panel-light);
+  color: var(--dim);
+  opacity: 1;
+}
+
+.todo-capture-bone {
+  height: var(--capture-height);
+  margin-block: 0;
+  border-radius: var(--radius-xl);
 }

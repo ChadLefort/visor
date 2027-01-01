@@ -300,7 +300,6 @@ const useVm = (ticket: Ticket): LinkedItem[] => {
       status:
         running === undefined ? undefined : (
           <span className="status-label" data-stage={running ? 'approved' : 'new'}>
-            <span className="status-label-dot" aria-hidden="true" />
             {running ? 'Running' : 'Stopped'}
           </span>
         ),

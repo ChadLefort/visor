@@ -5,7 +5,7 @@ import { useId, useState } from 'react';
 
 import type { TodosSearch } from './todos-search';
 
-const CLEARED = { state: undefined, projects: undefined, show: undefined, q: undefined };
+const NO_CHOICES = { state: undefined, projects: undefined, show: undefined };
 
 /**
  * Search text led by the address. The router commits each write a few ticks after the keystroke,
@@ -69,9 +69,10 @@ export const useTodoFilters = () => {
     setProjects: (projects: string[]) => change({ projects: listValue(projects), show: undefined }),
     setGeneral: (on: boolean) => change({ show: on ? 'general' : undefined, projects: undefined }),
     search: typed.change,
+    clearChoices: () => change(NO_CHOICES),
     clear: () => {
       typed.change('');
-      change(CLEARED);
+      change({ ...NO_CHOICES, q: undefined });
       (
         document.getElementById(searchId) ??
         document.querySelector<HTMLElement>(

@@ -33,7 +33,7 @@
 }
 
 .pane-header-title {
-  font-size: 13px;
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 

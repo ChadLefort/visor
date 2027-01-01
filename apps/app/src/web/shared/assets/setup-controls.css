@@ -101,7 +101,7 @@ p.setup-muted {
   border-radius: var(--radius-pill);
   background: var(--accent-soft);
   color: var(--accent);
-  font: 600 var(--text-xs) / 1 var(--mono);
+  font: 600 var(--text-tag) / 1 var(--mono);
 }
 
 .setup-login-steps li > * {
@@ -203,7 +203,7 @@ p.setup-muted {
 
 .provider-group-heading h2 {
   margin: 0;
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
   font-weight: 600;
 }
 
@@ -239,7 +239,7 @@ p.setup-muted {
   border-radius: var(--radius-sm);
   background: var(--panel-light);
   color: var(--text);
-  font-size: var(--text-lg);
+  font-size: 1.125rem;
   font-weight: 700;
 }
 
@@ -363,7 +363,7 @@ p.setup-muted {
 .provider-sheet-dialog > header h2 {
   flex: 1;
   margin: 0;
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
   font-weight: 600;
 }
 

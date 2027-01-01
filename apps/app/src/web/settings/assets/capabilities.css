@@ -161,7 +161,7 @@
 
 .capability-group-tokens .mono {
   color: var(--text);
-  font-size: var(--text-md);
+  font-size: var(--text-body);
   font-weight: 500;
 }
 
@@ -274,7 +274,7 @@
 .capability-detail-description {
   max-width: 60ch;
   margin: 0;
-  font-size: var(--text-md);
+  font-size: var(--text-body);
   line-height: 1.6;
   overflow-wrap: anywhere;
 }

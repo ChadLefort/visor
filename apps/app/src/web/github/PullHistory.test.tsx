@@ -29,14 +29,14 @@ const waitRows = (expected: string[]) => waitFor(() => expect(titles()).toEqual(
 const readSearch = () => JSON.parse(document.querySelector('[data-route]')?.textContent ?? 'null');
 
 const stateTrigger = () => {
-  const trigger = document.querySelector('button[aria-label^="Pull request state"]');
+  const trigger = document.querySelector('button[aria-label^="GitHub filters"]');
 
   return [trigger?.getAttribute('aria-label'), trigger?.textContent];
 };
 
 const stateItem = (state: string) => {
   const item = document.querySelector<HTMLElement>(
-    `[role="menuitemcheckbox"][data-key="${state}"]`,
+    `[role="menuitemcheckbox"][data-key="show:${state}"]`,
   );
 
   if (!item) throw new Error(`The ${state} state is missing.`);
@@ -44,11 +44,9 @@ const stateItem = (state: string) => {
   return item;
 };
 
-const clearFilters = () => screen.getByRole('button', { name: 'Clear filters' });
-
 const historyStates = (user: Awaited<ReturnType<typeof openPage>>['user']) => ({
   open: async () => {
-    const trigger = document.querySelector<HTMLElement>('button[aria-label^="Pull request state"]');
+    const trigger = document.querySelector<HTMLElement>('button[aria-label^="GitHub filters"]');
 
     act(() => trigger?.focus());
     await user.keyboard('{Enter}');
@@ -62,6 +60,10 @@ const historyStates = (user: Awaited<ReturnType<typeof openPage>>['user']) => ({
     act(() => stateItem(state).focus());
     await user.keyboard(' ');
   },
+  clear: async () => {
+    act(() => screen.getByRole('menuitem', { name: 'Clear filters' }).focus());
+    await user.keyboard(' ');
+  },
   close: async () => {
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
@@ -69,8 +71,8 @@ const historyStates = (user: Awaited<ReturnType<typeof openPage>>['user']) => ({
 });
 
 const counts = () =>
-  [...document.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]')].map((item) => ({
-    state: item.dataset.key,
+  [...document.querySelectorAll<HTMLElement>('[data-key^="show:"]')].map((item) => ({
+    state: item.dataset.key?.replace('show:', ''),
     count: item.querySelector('.filter-chip-count')?.textContent ?? null,
   }));
 
@@ -109,7 +111,7 @@ it('owner PR history fetches only when chosen, combines, counts and clears state
   ]);
   expect(readSearch()).toEqual({ tab: 'all', show: ['ready', 'merged', 'closed'] });
   await states.close();
-  expect(stateTrigger()).toEqual(['Pull request state: Ready, Merged, Closed', '3 selected']);
+  expect(stateTrigger()).toEqual(['GitHub filters: Ready, Merged, Closed', '3']);
   expect(document.querySelector('.panel-muted')?.textContent).toBe(
     'The 100 most recently updated merged and closed pull requests.',
   );
@@ -134,16 +136,23 @@ it('owner PR history fetches only when chosen, combines, counts and clears state
   await waitRows(['closed change 6']);
   await states.close();
   expect(readSearch()).toEqual({ show: 'closed' });
-  expect(stateTrigger()).toEqual(['Pull request state: Closed', 'Closed']);
+  expect(stateTrigger()).toEqual(['GitHub filters: Closed', '1']);
   expect(document.querySelector('.page-card-heading .subtle-count')?.textContent).toBe('1');
-  await page.user.click(clearFilters());
+  await states.open();
+  await states.clear();
+  await states.close();
   await waitRows(['open change 1', 'open change 2']);
   expect(readSearch()).toEqual({});
 
   page = await openPage(backend, '/github/?tab=all&show=closed&repo=example/site&label=bug', page);
   await waitRows(['closed change 6']);
   expect(readSearch()).toEqual({ tab: 'all', show: 'closed', repo: 'example/site', label: 'bug' });
-  await page.user.click(clearFilters());
+
+  const filters = historyStates(page.user);
+
+  await filters.open();
+  await filters.clear();
+  await filters.close();
   await waitRows(['open change 1', 'open change 2', 'open change 3', 'open change 7']);
   expect(readSearch()).toEqual({ tab: 'all' });
 
@@ -151,7 +160,7 @@ it('owner PR history fetches only when chosen, combines, counts and clears state
   await openPage(backend, '/github/?tab=review&show=merged', page);
   await waitRows(['open change 3']);
   expect(backend.requests).toEqual(['open']);
-  expect(document.querySelector('[aria-label="Pull request state: Merged"]')).toBeNull();
+  expect(document.querySelector('[aria-label="GitHub filters: Merged"]')).toBeNull();
 });
 
 it('a history read failure shows an error rather than open rows, and refresh recovers', async () => {

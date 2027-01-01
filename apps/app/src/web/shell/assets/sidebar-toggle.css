@@ -1,9 +1,9 @@
 .sidebar-toggle {
   display: grid;
   place-items: center;
-  width: 36px;
-  min-width: 36px;
-  height: 36px;
+  width: var(--control-height);
+  min-width: var(--control-height);
+  height: var(--control-height);
   border-radius: var(--radius-sm);
   color: var(--muted);
   background: transparent;

@@ -63,19 +63,15 @@ it('toggles several sidebar filters with the menu left open, then clears them', 
   await waitFor(() => expect(document.activeElement).toBe(trigger));
 
   expect(trigger.getAttribute('aria-label')).toBe('Filter conversations: Discord');
-  expect(trigger.querySelector('.filter-trigger-count')?.textContent).toBe('1');
+  expect(trigger.querySelector('.corner-count')?.textContent).toBe('1');
 
-  const search = trigger.closest('.sidebar-search');
-
-  if (!(search instanceof HTMLElement)) throw new Error('The sidebar search is missing.');
-
-  await user.click(within(search).getByRole('button', { name: 'Clear filters' }));
+  await sidebar.open();
+  await user.click(screen.getByRole('menuitem', { name: 'Clear filters' }));
   expect(output()).toEqual(empty);
-  expect(document.activeElement).toBe(trigger);
-  expect(trigger.querySelector('.filter-trigger-count')).toBeNull();
+  expect(trigger.querySelector('.corner-count')).toBeNull();
 });
 
-it('summarizes the chips it shows and clears them without touching the sidebar', async () => {
+it("counts a page's filters and clears them without touching the sidebar", async () => {
   const { user, menu, toggle } = setup();
   const trigger = screen.getByRole('button', { name: /^Show crons/ });
   const chips = menu(trigger);
@@ -84,19 +80,58 @@ it('summarizes the chips it shows and clears them without touching the sidebar',
   await toggle(chips, 'Needs attention');
   await toggle(chips, 'Working');
   expect(output()).toEqual({ ...empty, shown: ['attention', 'working'] });
-  expect(trigger.textContent).toBe('Needs attention, Working');
+  expect(trigger.textContent).toBe('2');
   await toggle(chips, 'Discord');
   expect(output()).toEqual({ ...empty, shown: ['attention', 'working', 'discord'] });
-  expect(trigger.textContent).toBe('3 selected');
-  await chips.close();
+  expect(trigger.textContent).toBe('3');
   expect(trigger.getAttribute('aria-label')).toBe('Show crons: Needs attention, Working, Discord');
 
-  const control = trigger.closest('.filter-control');
-
-  if (!(control instanceof HTMLElement)) throw new Error('The chips control is missing.');
-
-  await user.click(within(control).getByRole('button', { name: 'Clear filters' }));
+  await user.click(screen.getByRole('menuitem', { name: 'Clear filters' }));
   expect(output()).toEqual(empty);
+});
+
+it('folds a long list of groups and opens one at a time', async () => {
+  const numbered = (group: string) =>
+    Array.from({ length: 5 }, (_, index) => ({
+      id: `${group}-${index}`,
+      label: `${group} ${index}`,
+      group,
+    }));
+
+  const { user } = renderComponent(
+    <FilterMenu
+      label="Filter work"
+      options={[...numbered('Status'), ...numbered('Project')]}
+      value={['Project-2']}
+      onChange={() => {}}
+      iconOnly
+    />,
+    { wrapper: PreferencesProvider },
+  );
+
+  const labels = () =>
+    [...document.querySelectorAll('[role^="menuitem"]')].map(
+      (item) => item.querySelector('span')?.textContent,
+    );
+
+  await user.click(screen.getByRole('button', { name: /^Filter work/ }));
+
+  const project = ['Project 0', 'Project 1', 'Project 2', 'Project 3', 'Project 4'];
+
+  expect(labels()).toEqual(['Status', 'Project', ...project, 'Clear filters']);
+  expect(screen.getByRole('menuitem', { name: 'Project, open, Project 2' })).toBeDefined();
+
+  await user.click(screen.getByRole('menuitem', { name: 'Status, closed' }));
+  expect(labels()).toEqual([
+    'Status',
+    'Status 0',
+    'Status 1',
+    'Status 2',
+    'Status 3',
+    'Status 4',
+    'Project',
+    'Clear filters',
+  ]);
 });
 
 it('lists a disabled choice without letting it be picked', async () => {

@@ -64,7 +64,7 @@ const openSearch = async (route: string, stack?: string) => {
 
   const statusMenu = () =>
     view.aria.createTester('Menu', {
-      root: element('[aria-label^="Status"]'),
+      root: element('[aria-label^="Result filters"]'),
       interactionType: 'mouse',
     });
 
@@ -74,7 +74,7 @@ const openSearch = async (route: string, stack?: string) => {
     if (!menu.getMenu()) await menu.open();
 
     await menu.toggleOptionSelection({
-      option: element(`[role="menuitemcheckbox"][data-key="${status}"]`),
+      option: element(`[role="menuitemcheckbox"][data-key="status:${status}"]`),
       menuSelectionMode: 'multiple',
       closesOnSelect: false,
     });
@@ -109,17 +109,10 @@ type Page = Awaited<ReturnType<typeof openSearch>>;
 
 for (const view of ['jira', 'github']) {
   it(`${view} search keeps filters and clears independently`, async () => {
-    const filters =
-      view === 'jira'
-        ? { type: 'Bug', people: ['owner', ''] }
-        : { repo: 'example/site', label: 'bug', show: 'ready' };
+    const filters: Record<string, string> =
+      view === 'jira' ? { type: 'Bug' } : { repo: 'example/site', label: 'bug', show: 'ready' };
 
-    const query = new URLSearchParams(
-      Object.entries(filters).map(([key, value]) => [
-        key,
-        typeof value === 'string' ? value : JSON.stringify(value),
-      ]),
-    );
+    const query = new URLSearchParams(filters);
 
     const page = await openSearch(`/${view}/?${query}`);
     const { user, input, element, search, focused, text } = page;
@@ -142,7 +135,9 @@ for (const view of ['jira', 'github']) {
       expect(text()).not.toContain('Repair dialog');
       expect(text()).not.toContain('Repair keyboard');
     });
-    await user.click(element('[aria-label="Clear filters"]'));
+    await user.click(element('.search-tools .conversation-filter-trigger'));
+    await user.click(screen.getByRole('menuitem', { name: 'Clear filters' }));
+    await page.closeMenu();
     await waitFor(() => expect(search()).toEqual({ q: 'no matching item' }));
     await act(async () => input().focus());
     await user.keyboard('{Escape}');
@@ -157,6 +152,7 @@ for (const view of ['jira', 'github']) {
     expect(document.activeElement?.matches('.conversation-search-trigger')).toBe(true);
     await user.keyboard(isMac() ? '{Meta>}f{/Meta}' : '{Control>}f{/Control}');
     await focused();
+    await user.tab();
     await user.tab();
     await user.tab();
     await waitFor(() => expect(page.field()).toBeNull());
@@ -189,8 +185,8 @@ it('Jira search keeps the submitted query and status until Enter or clear', asyn
   await waitFor(() => expect(search().status).toEqual(['In Progress', 'In Review']));
   await waitFor(() => expect(rows()).toHaveLength(2));
   await page.closeMenu();
-  expect(element('[aria-label^="Status"]').getAttribute('aria-label')).toBe(
-    'Status: In Progress, In Review',
+  expect(element('[aria-label^="Result filters"]').getAttribute('aria-label')).toBe(
+    'Result filters: In Progress, In Review',
   );
   expect(input().value).toBe('keyboard');
   await user.click(element('[aria-label="Clear search"]'));

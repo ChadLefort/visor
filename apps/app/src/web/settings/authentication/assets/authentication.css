@@ -19,7 +19,7 @@
 
 .authentication-metadata dt {
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--text-sm);
 }
 
 .authentication-metadata dd {

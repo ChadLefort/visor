@@ -179,7 +179,7 @@ button.setup-step[data-focus-visible] {
 
 .setup-heading h1 {
   margin: 0;
-  font-size: 2rem;
+  font-size: var(--text-xl);
   line-height: 1.15;
   letter-spacing: -0.01em;
   text-wrap: balance;
@@ -297,7 +297,7 @@ button.setup-step[data-focus-visible] {
   width: 88px;
   height: 88px;
   border-radius: var(--radius-lg);
-  font-size: var(--text-2xl);
+  font-size: 1.75rem;
 }
 
 .setup-option {
@@ -672,7 +672,7 @@ button.setup-step[data-focus-visible] {
   }
 
   .setup-heading h1 {
-    font-size: var(--text-2xl);
+    font-size: var(--text-xl);
   }
 
   .setup-actions {

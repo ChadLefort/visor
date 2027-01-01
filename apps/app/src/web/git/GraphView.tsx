@@ -6,7 +6,6 @@ import type { FC, ReactNode } from 'react';
 import { Button, ToggleButton } from 'react-aria-components';
 
 import { ToolbarEnd } from '~/web/diff/toolbar-end';
-import { ClearFilters } from '~/web/shared/filters/FilterMenu';
 
 import { AuthorAvatar } from './AuthorAvatar';
 import { AuthorPicker } from './AuthorPicker';
@@ -89,14 +88,16 @@ const ActiveFilters: FC<ActiveFiltersProps> = ({ graph }) => {
           onRemove={() => graph.setAuthors(graph.authors.filter((other) => other !== author))}
         />
       ))}
-      <ClearFilters
-        active
-        onClear={() => {
+      <Button
+        className="text-button"
+        onPress={() => {
           graph.setFocus([]);
           graph.setAuthors([]);
           graph.setHide(false);
         }}
-      />
+      >
+        Clear filters
+      </Button>
     </div>
   );
 };

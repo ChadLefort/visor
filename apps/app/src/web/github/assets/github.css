@@ -148,32 +148,6 @@
 }
 
 @media (--phone) {
-  .app-shell .page-header .page-title:has(#github-title) {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip-path: none;
-    white-space: normal;
-  }
-
-  .app-shell .page-header .page-title:has(#github-title) > h1 {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .app-shell .page-header:has(#github-title) > .page-actions {
-    width: auto;
-    flex: 1;
-    justify-content: flex-end;
-  }
-}
-
-@media (--phone) {
   .pull-files .diff-toolbar {
     flex-wrap: nowrap;
   }
@@ -435,7 +409,7 @@
 }
 
 .pull-merge .field .select-trigger {
-  min-height: 34px;
+  min-height: var(--control-height);
   font-size: var(--text-sm);
 }
 
@@ -698,7 +672,7 @@
   background: var(--panel-solid);
   color: var(--muted);
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: var(--text-tag);
 }
 
 .pull-stack-timeline > li > .ticket-item,

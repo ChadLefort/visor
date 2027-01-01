@@ -148,10 +148,12 @@ it('keeps contextual counts and project navigation while a search narrows the li
   expect(sidebar.scoped()[0]?.getAttribute('aria-label')).toContain('Morning briefing');
   sidebar.expectSharedAttention();
 
-  await sidebar.user.click(screen.getByRole('button', { name: 'Clear filters' }));
+  await sidebar.filters().open();
+  await sidebar.user.click(screen.getByRole('menuitem', { name: 'Clear filters' }));
   await waitFor(() =>
     expect(sidebar.trigger().getAttribute('aria-label')).toBe('Filter cron conversations'),
   );
+  await sidebar.user.keyboard('{Escape}');
   await sidebar.expectRows(3, 1);
   expect(screen.getByRole<HTMLInputElement>('searchbox').value).toBe('morning');
 

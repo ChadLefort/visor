@@ -46,18 +46,6 @@
   list-style: none;
 }
 
-.crons-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.crons-toolbar > .button-primary {
-  margin-left: auto;
-}
-
 .cron-rows {
   margin: 0;
   padding: 0;
@@ -179,39 +167,6 @@
   justify-content: flex-end;
 }
 
-@media (--phone) {
-  .crons-toolbar {
-    flex-wrap: nowrap;
-    gap: var(--space-2);
-  }
-
-  .crons-toolbar .filter-bar {
-    flex: 1;
-    flex-wrap: nowrap;
-    gap: var(--space-2);
-    min-width: 0;
-  }
-
-  .crons-toolbar .search-field {
-    flex: 1;
-    min-width: 0;
-    margin: 0;
-  }
-
-  .crons-toolbar .filter-control > .icon-button {
-    flex-shrink: 0;
-    width: var(--control-height);
-    min-width: var(--control-height);
-    height: var(--control-height);
-    min-height: var(--control-height);
-    padding: 0;
-  }
-
-  .crons-toolbar > .button-primary {
-    flex-shrink: 0;
-  }
-}
-
 @container bot (max-width: 900px) {
   .cron-row {
     grid-template:
@@ -265,7 +220,7 @@
 
 .cron-card-header h3 {
   margin: 0;
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
   font-weight: 600;
   overflow-wrap: anywhere;
 }

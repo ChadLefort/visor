@@ -92,7 +92,7 @@
 .pane-picker-list header {
   padding-bottom: var(--space-2);
   color: var(--dim);
-  font-size: 0.8125rem;
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 
@@ -145,7 +145,7 @@
 }
 
 .pane-picker-list kbd {
-  font-size: var(--text-xs);
+  font-size: var(--text-tag);
 }
 
 @container pane-picker (width >= 400px) {
@@ -186,7 +186,7 @@
   .pane-picker-list .pane-picker-tiles [slot='label'] {
     flex: none;
     max-width: 100%;
-    font-size: 0.8125rem;
+    font-size: var(--text-xs);
     font-weight: 500;
   }
 
@@ -213,7 +213,7 @@
   padding-inline: var(--space-4);
   border-top: 1px solid var(--border-subtle);
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-xs);
 }
 
 .pane-picker-bar > svg {
@@ -252,7 +252,7 @@
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-xs);
   background: var(--surface-active);
-  font-size: var(--text-xs);
+  font-size: var(--text-tag);
   text-align: center;
 }
 

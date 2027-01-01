@@ -1,6 +1,5 @@
 import type { AuthenticationMetadata } from '@visor/shared/auth/auth';
 import { Checkbox } from '@visor/ui/controls/Checkbox';
-import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
 import { Button, Form } from 'react-aria-components';
@@ -27,13 +26,11 @@ const LocalTrustNotices: FC<LocalTrustNoticesProps> = ({ metadata, reading }) =>
   <>
     {metadata?.passwordConfigured === false && (
       <div className="notice notice-warning" role="note">
-        <TriangleAlert size={17} aria-hidden="true" />
         <div>{ACCESS_WARNING}</div>
       </div>
     )}
     {reading && (
       <div className="notice notice-warning">
-        <TriangleAlert size={17} aria-hidden="true" />
         <div>
           <TextBones text={ACCESS_WARNING} />
         </div>

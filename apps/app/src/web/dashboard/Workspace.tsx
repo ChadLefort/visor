@@ -6,6 +6,7 @@ import { useConversationRow } from '~/web/archive/archive';
 import { HostedCodeFinder } from '~/web/code/HostedCodeFinder';
 import { BulkActions } from '~/web/conversation-actions/BulkActions';
 import { useOpenGit } from '~/web/git/open-git';
+import { PageBarSlot } from '~/web/panels/page-bar-slot';
 import { usePaneWindow, useTiled } from '~/web/panes/window/pane-window';
 import { PaneArea } from '~/web/panes/window/PaneArea';
 import { useMacHost } from '~/web/phone-host/phone-host';
@@ -84,6 +85,7 @@ export const Workspace = ({ canLogout }: { canLogout: boolean }) => {
   const { dashboard, view, selected, select, zen, terminal } = workspace;
   const { ticketsOpen, setTicketsOpen } = workspace;
   const isMobile = useIsMobile();
+  const [pageBar, setPageBar] = useState<HTMLElement | null>(null);
   const tiled = useTiled();
 
   useEffect(() => {
@@ -126,9 +128,13 @@ export const Workspace = ({ canLogout }: { canLogout: boolean }) => {
             </DockedSidebar>
           )}
           <div className="workspace-main" ref={holdWorkspaceMain}>
-            {!mac && <WorkspaceHeader workspace={workspace} canLogout={canLogout} />}
+            {!mac && (
+              <WorkspaceHeader workspace={workspace} canLogout={canLogout} onPageBar={setPageBar} />
+            )}
             {!mac && <ConnectionPill />}
-            <PaneArea tickets={{ open: ticketsOpen, setOpen: setTicketsOpen }} />
+            <PageBarSlot value={pageBar}>
+              <PaneArea tickets={{ open: ticketsOpen, setOpen: setTicketsOpen }} />
+            </PageBarSlot>
             {terminal && <WorkspaceTerminal workspace={workspace} />}
           </div>
         </div>

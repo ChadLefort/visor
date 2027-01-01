@@ -185,7 +185,7 @@ it('Today shows only while today is out of view, and hands focus to the title', 
   const page = await openCalendar({ date: new Date().toISOString().slice(0, 10) });
 
   const today = () =>
-    [...document.querySelectorAll<HTMLElement>('.calendar-header button')].find(
+    [...document.querySelectorAll<HTMLElement>('.page-bar button')].find(
       (button) => button.textContent?.trim() === 'Today',
     );
 
@@ -233,12 +233,14 @@ it('failed event saves retain the draft and retry without starting an agent', as
 it('the new event form opens in the shared modal and gives focus back on close', async () => {
   const page = await openCalendar();
 
-  page.focus('button[aria-label="New event"]');
-  await page.clickText('New event');
+  const create = screen.getByRole('button', { name: 'New event' });
+
+  act(() => create.focus());
+  await page.press('Enter');
   await waitFor(() => expect(document.querySelector('.form-modal.item-modal')).not.toBeNull());
   await page.clickText('Close');
   await waitFor(() => expect(document.querySelector('.form-modal')).toBeNull());
-  await waitFor(() => expect(document.activeElement?.getAttribute('aria-label')).toBe('New event'));
+  await waitFor(() => expect(document.activeElement).toBe(create));
   expect(page.saved).toEqual([]);
 });
 
@@ -397,14 +399,12 @@ it('Home Assistant events show in the month with their own kind and open read-on
       (chip) =>
         `${chip.closest('.calendar-month-cell')?.querySelector('.calendar-day-number')?.textContent} ${chip.querySelector('.calendar-day-title')?.textContent}`,
     ),
-    legend: [...document.querySelectorAll('.calendar-legend li')].map((item) => item.textContent),
     kind: dentist?.style.getPropertyValue('--calendar-kind'),
     tip: dentist?.title,
     notice: document.body.textContent?.includes("Couldn't read Work from Home Assistant."),
     agenda: one('.calendar-agenda-item[data-kind="home"]').textContent,
   }).toEqual({
     days: ['16 Dentist', '17 Lake trip', '18 Lake trip'],
-    legend: ['Event', 'Due todo', 'Wakes', 'Agent run'],
     kind: 'var(--cyan)',
     tip: '2:00 PM · Dentist · Family',
     notice: true,

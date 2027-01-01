@@ -71,11 +71,11 @@ const clearSidebar = async (page: Page) => {
   const trigger = page.locator(SIDEBAR);
 
   await expect(trigger).toHaveAttribute('aria-label', 'Filter conversations: Discord');
-  await expect(trigger.locator('.filter-trigger-count')).toHaveText('1');
+  await expect(trigger.locator('.corner-count')).toHaveText('1');
   await page.locator('.sidebar-search').getByRole('button', { name: 'Clear filters' }).click();
   await until(page, empty);
   await expect(trigger).toBeFocused();
-  await expect(page.locator('.filter-trigger-count')).toHaveCount(0);
+  await expect(page.locator('.corner-count')).toHaveCount(0);
 };
 
 const summarizeChips = async (page: Page) => {

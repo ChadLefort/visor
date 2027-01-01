@@ -1,6 +1,5 @@
 import type { Unavailable } from '@visor/shared/models/model-availability';
 import { errorText } from '@visor/ui/api';
-import { TriangleAlert } from 'lucide-react';
 import type { FC } from 'react';
 import { Button } from 'react-aria-components';
 
@@ -36,7 +35,6 @@ type ModelUnavailableProps = {
 
 export const ModelUnavailable: FC<ModelUnavailableProps> = ({ model, unavailable, meanwhile }) => (
   <div className="notice notice-warning model-unavailable" role="note">
-    <TriangleAlert size={17} aria-hidden="true" />
     <div>
       <p>
         <strong>{model.name} is unavailable:</strong> {unavailable.reason}. Pick another model.

@@ -11,7 +11,7 @@
   border-radius: var(--radius-pill);
   background: var(--accent-soft);
   color: var(--accent);
-  font: var(--text-xs) / 1.4 var(--mono);
+  font: var(--text-tag) / 1.4 var(--mono);
   text-align: center;
 }
 

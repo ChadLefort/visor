@@ -4,7 +4,6 @@ import { JIRA_END_STAGES, JIRA_WORK_STAGES } from '@visor/shared/jira/jira-panel
 import type { JiraBoard, JiraMapping } from '@visor/shared/jira/jira-panel';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { TriangleAlert } from 'lucide-react';
 import { useEffect, useId, useRef } from 'react';
 import type { FC } from 'react';
 
@@ -22,7 +21,6 @@ const MappingWarnings: FC<{ warnings: BoardWarning[] }> = ({ warnings }) => {
           key={warning.kind === 'unmapped' ? warning.column : warning.stage}
           className="notice notice-warning"
         >
-          <TriangleAlert size={16} aria-hidden="true" />
           <span>{warningText(warning)}</span>
         </p>
       ))}

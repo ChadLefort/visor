@@ -19,7 +19,7 @@ import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { range, skeleton } from '@visor/ui/feedback/Skeleton';
 import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/forms/form';
 import { PasswordField } from '@visor/ui/forms/PasswordField';
-import { Check, Copy, KeyRound, Trash2, TriangleAlert } from 'lucide-react';
+import { Check, Copy, KeyRound, Trash2 } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { FC } from 'react';
 import {
@@ -91,7 +91,6 @@ const TokenPanel: FC<TokenPanelProps> = ({ created, endpoint, onDone }) => {
     <section className="mcp-client-token" aria-labelledby={title}>
       <h3 id={title}>Token for {created.client.name}</h3>
       <div className="notice notice-warning" role="note">
-        <TriangleAlert size={17} aria-hidden="true" />
         <div>Copy this token now. It will not be shown again.</div>
       </div>
       <dl className="mcp-client-connect">

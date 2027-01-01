@@ -26,7 +26,7 @@ import { useScopedFileMentions } from '~/web/conversation/file-mentions/useScope
 import { useMentionSources } from '~/web/conversation/mentions/useMentionSources';
 import { SESSION_KEY } from '~/web/data/query-keys';
 import { useHomeUsageCorner } from '~/web/home/home-layout';
-import { HomeCorners } from '~/web/home/HomeCorners';
+import { HomeBar } from '~/web/home/HomeBar';
 import { useWorkspaceSearch } from '~/web/router/workspace-state';
 import { ModelPickerOpener, useModelPickerOpener } from '~/web/runs/model/model-picker-opener';
 import { capabilitiesOptions } from '~/web/settings/data';
@@ -291,7 +291,7 @@ export const NewChat: FC<NewChatProps> = (props) => {
 
   return (
     <section ref={watchTyping(look, greets)} className="new-chat" aria-labelledby="new-chat-title">
-      {!project && !started && <HomeCorners usageCorner={usageCorner} />}
+      {!project && !started && <HomeBar usageCorner={usageCorner} />}
       {started ? (
         <NewChatStarting
           content={started.content}

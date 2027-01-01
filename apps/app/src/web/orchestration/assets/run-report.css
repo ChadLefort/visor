@@ -14,7 +14,7 @@
 .run-report-open {
   display: inline-flex;
   align-items: center;
-  min-height: 32px;
+  min-height: var(--control-height);
   color: var(--accent);
   font-size: var(--text-sm);
   cursor: pointer;

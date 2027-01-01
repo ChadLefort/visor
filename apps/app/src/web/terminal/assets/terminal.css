@@ -109,7 +109,7 @@
 
 .terminal-skeleton {
   padding: var(--space-2) var(--space-3);
-  font: 14px/1.4 var(--mono);
+  font: var(--text-sm)/1.4 var(--mono);
 }
 
 /* ghostty-web makes the host contenteditable; the terminal draws its own cursor. */

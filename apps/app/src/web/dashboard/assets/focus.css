@@ -5,8 +5,7 @@
   overflow: clip;
 }
 
-.zen-mode .desktop-ticket-sidebar,
-.zen-mode .jira-watcher {
+.zen-mode .desktop-ticket-sidebar {
   display: none;
 }
 

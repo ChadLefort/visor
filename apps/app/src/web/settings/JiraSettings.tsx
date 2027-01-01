@@ -10,7 +10,7 @@ import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { Bone, skeleton } from '@visor/ui/feedback/Skeleton';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { toast } from '@visor/ui/toasts/toast';
-import { RefreshCw, TriangleAlert } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
 import { Button, Label, ListBoxItem, Select, SelectValue, Text } from 'react-aria-components';
@@ -189,7 +189,6 @@ const RefreshBoards: FC<{ unsaved: boolean }> = ({ unsaved }) => {
       )}
       {refresh.data?.failed && (
         <p className="notice notice-warning" role="status">
-          <TriangleAlert size={16} aria-hidden="true" />
           <span>
             Jira didn't answer for {orList(refresh.data.failed)}, so{' '}
             {refresh.data.failed.length === 1 ? 'it keeps' : 'they keep'} the columns read before.
@@ -225,7 +224,6 @@ const BoardSection: FC<SectionProps & { onMap: () => void }> = ({ onMap, ...prop
       <RefreshBoards unsaved={props.unsaved} />
       {unmapped.map((item) => (
         <p key={item.column} className="notice notice-warning" role="status">
-          <TriangleAlert size={16} aria-hidden="true" />
           <span>
             {value.jiraBoard.name} has a new column, {item.column}, with no Visor stage.{' '}
             <a className="text-button" href="#jira-workflow" onClick={onMap}>

@@ -8,12 +8,12 @@
 }
 
 .message-heading strong {
-  font-size: 11px;
+  font-size: var(--text-tag);
   font-weight: 500;
 }
 
 .message-heading > span:where(:not(.loading-ring)) {
-  font-size: 9px;
+  font-size: var(--text-tag);
   color: var(--dim);
 }
 
@@ -36,7 +36,7 @@
   display: flex;
   gap: 8px;
   align-items: flex-start;
-  font: 9px/1.8 var(--mono);
+  font: var(--text-tag)/1.8 var(--mono);
   color: var(--dim);
   margin: 0 0 20px 38px;
   white-space: pre-wrap;
@@ -73,13 +73,13 @@
 }
 
 .conversation-welcome h3 {
-  font-size: 16px;
+  font-size: var(--text-md);
   font-weight: 450;
   margin-bottom: 9px;
 }
 
 .conversation-welcome p {
-  font-size: 11px;
+  font-size: var(--text-tag);
   line-height: 1.8;
   color: var(--dim);
   max-width: 300px;
@@ -88,11 +88,11 @@
 
 @media (--phone) {
   .message-heading strong {
-    font-size: 10px;
+    font-size: var(--text-tag);
   }
 
   .message-heading > span {
-    font-size: 8px;
+    font-size: var(--text-tag);
   }
 }
 
@@ -117,16 +117,16 @@
 }
 
 .system-message {
-  font-size: var(--meta-size);
+  font-size: var(--text-sm);
   margin-left: 42px;
 }
 
 .conversation-welcome h3 {
-  font-size: 23px;
+  font-size: var(--text-xl);
 }
 
 .conversation-welcome p {
-  font-size: var(--body-size);
+  font-size: var(--text-body);
   max-width: 370px;
 }
 

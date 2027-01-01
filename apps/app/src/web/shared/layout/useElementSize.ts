@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 
-export const useElementSize = () => {
-  const element = useRef<HTMLDivElement>(null);
+export const useElementSize = <T extends HTMLElement = HTMLDivElement>() => {
+  const element = useRef<T>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
 
   useLayoutEffect(() => {

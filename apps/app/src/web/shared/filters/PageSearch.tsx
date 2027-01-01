@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import { SidebarSearchSlot } from '~/web/shared/sidebar-search-slot';
 import { SidebarSearch } from '~/web/shared/SidebarSearch';
@@ -12,12 +12,14 @@ type PageSearchProps = {
   onChange: (value: string) => void;
   onSubmit?: (value: string) => void;
   onClear?: () => void;
+  inputId?: string;
+  children?: ReactNode;
 };
 
 export const PageSearch: FC<PageSearchProps> = (props) => (
   <div className="page-search">
     <SidebarSearchSlot value={null}>
-      <SidebarSearch {...props} shortcut={props.label} />
+      <SidebarSearch {...props} capsule shortcut={props.label} />
     </SidebarSearchSlot>
   </div>
 );

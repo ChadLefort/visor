@@ -13,7 +13,7 @@ import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { draftForm, onDraftSubmit, resetDraft, submitDraft } from '@visor/ui/forms/form';
 import { PasswordField } from '@visor/ui/forms/PasswordField';
-import { Check, Copy, ShieldCheck, TriangleAlert } from 'lucide-react';
+import { Check, Copy, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
 import { Button, Form, Label, TextField } from 'react-aria-components';
@@ -66,7 +66,6 @@ const BackupCodesPanel: FC<BackupCodesPanelProps> = ({ codes, onDone }) => {
   return (
     <div className="two-factor-backup-panel">
       <div className="notice notice-warning" role="note">
-        <TriangleAlert size={17} aria-hidden="true" />
         <div>
           Save these backup codes somewhere safe. Each code works once and they will not be shown
           again.

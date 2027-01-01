@@ -15,6 +15,7 @@ import type { FC } from 'react';
 import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
+import { PageBar } from '~/web/panels/PageBar';
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 import {
   heightOf,
@@ -25,7 +26,7 @@ import {
 import { formatAxisCost, spendTotal, totalTokens } from './format';
 import { ProviderCard } from './ProviderCard';
 import { RangePicker } from './RangePicker';
-import { outsideToneAt, toneAt } from './tones';
+import { outsideTone, spendTone } from './tones';
 import { usageHistoryQuery, usageQuery, useRefreshUsage } from './usage-query';
 import { firstRead, shown, signedIn } from './usage-reading';
 import { DailyChart, DailyChartSkeleton } from './UsageCharts';
@@ -254,7 +255,7 @@ const cardsOf = (
       provider,
       ...(usage ? { usage } : {}),
       ...(spend ? { spend } : {}),
-      tone: toneAt(Math.max(0, spent)),
+      tone: spendTone(provider, Math.max(0, spent)),
     };
   });
 };
@@ -295,7 +296,11 @@ const seriesOf = ({ providers, series }: UsageHistory) =>
   series.map(({ provider, name, outside, dailyCost }) => {
     const index = providers.findIndex((item) => item.provider === provider);
 
-    return { name, tone: outside ? outsideToneAt(index) : toneAt(index), values: dailyCost };
+    return {
+      name,
+      tone: outside ? outsideTone(provider, index) : spendTone(provider, index),
+      values: dailyCost,
+    };
   });
 
 const NOTE_BONE = 'From one instance and another.';
@@ -385,27 +390,27 @@ export const UsageView: FC = () => {
 
   return (
     <section className="page page-wide usage-view" aria-labelledby="usage-title">
-      <header className="page-header">
-        <div className="page-title">
-          <h1 id="usage-title">Usage</h1>
-        </div>
-        <div className="page-actions">
-          <RangePicker
-            value={range}
-            onChange={(next) =>
-              void navigate({
-                to: '/usage',
-                search: next === DEFAULT_USAGE_RANGE ? {} : { span: next },
-              })
-            }
-          />
+      <PageBar
+        title="Usage"
+        titleId="usage-title"
+        actions={
           <RefreshButton
             label="Refresh usage"
             fetching={fetching}
             onRefresh={() => refresh.mutate()}
           />
-        </div>
-      </header>
+        }
+      >
+        <RangePicker
+          value={range}
+          onChange={(next) =>
+            void navigate({
+              to: '/usage',
+              search: next === DEFAULT_USAGE_RANGE ? {} : { span: next },
+            })
+          }
+        />
+      </PageBar>
       {limits.error && <QueryErrorNotice query={limits} />}
       <Overview history={history} range={range} />
       <section className="usage-providers" aria-labelledby="usage-providers-title">

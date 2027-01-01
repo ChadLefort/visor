@@ -1,8 +1,11 @@
 import { Link, Outlet, useLocation } from '@tanstack/react-router';
 import { AlertCircle, ArrowLeft } from 'lucide-react';
+import { useState } from 'react';
 import type { FC } from 'react';
 
 import { useConnectorProblems } from '~/web/connectors/connector-hooks';
+import { PageActionsSlot } from '~/web/panels/page-bar-slot';
+import { PageBar } from '~/web/panels/PageBar';
 import { PageTabs } from '~/web/panels/PageTabs';
 import type { DashboardSearch } from '~/web/router/search';
 
@@ -65,15 +68,22 @@ const BackToBot: FC = () => {
   );
 };
 
-export const BotLayout: FC = () => (
-  <section className="page bot-view" aria-labelledby="bot-title">
-    <header className="page-header">
-      <div className="page-title">
-        <h1 id="bot-title">Bot</h1>
-      </div>
-      <BackToBot />
-      <BotTabs />
-    </header>
-    <Outlet />
-  </section>
-);
+export const BotLayout: FC = () => {
+  const [actions, setActions] = useState<HTMLElement | null>(null);
+
+  return (
+    <section className="page page-wide bot-view" aria-labelledby="bot-title">
+      <PageBar
+        title="Bot"
+        titleId="bot-title"
+        actions={<div ref={setActions} className="page-bar-actions" />}
+      >
+        <BackToBot />
+        <BotTabs />
+      </PageBar>
+      <PageActionsSlot value={actions}>
+        <Outlet />
+      </PageActionsSlot>
+    </section>
+  );
+};

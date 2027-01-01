@@ -58,7 +58,18 @@ const columns = () =>
     column.getAttribute('aria-label'),
   );
 
-const toggle = () => screen.getByRole('button', { name: /^Backlog/ });
+const filters = () => screen.getByRole('button', { name: /^Board filters/ });
+
+type User = Awaited<ReturnType<typeof open>>['user'];
+
+const inFilters = async (user: User, act: (backlog: HTMLElement) => Promise<void> | void) => {
+  await user.click(filters());
+  await act(await screen.findByRole('menuitemcheckbox', { name: /^Backlog/ }));
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+};
+
+const toggleBacklog = (user: User) => inFilters(user, (backlog) => user.click(backlog));
 
 const BOARD_KEY = 'visor:jira:board';
 
@@ -68,15 +79,17 @@ const storeBacklogs = (backlogs: string[]) => {
   window.dispatchEvent(new StorageEvent('storage', { key: BOARD_KEY }));
 };
 
-test('the hidden count follows the board filters, which leave out who is only in the backlog', async () => {
+test('the backlog’s count follows the board filters, which leave out who is only in the backlog', async () => {
   const jira = await open();
 
   expect(screen.queryByRole('button', { name: 'Rick Adventure' })).toBeNull();
 
   await jira.user.click(screen.getByRole('button', { name: 'Unassigned' }));
-  await waitFor(() => expect(toggle().getAttribute('aria-label')).toBe('Backlog, 2 hidden'));
+  await inFilters(jira.user, (backlog) =>
+    expect(backlog.querySelector('.filter-chip-count')?.textContent).toBe('2'),
+  );
 
-  await jira.user.click(toggle());
+  await toggleBacklog(jira.user);
   expect(await screen.findByRole('button', { name: 'Rick Adventure' })).toBeDefined();
 });
 
@@ -84,9 +97,9 @@ test('someone chosen whose tickets are all in the backlog keeps their chip once 
   const jira = await open();
   const rick = () => screen.getByRole('button', { name: 'Rick Adventure' });
 
-  await jira.user.click(toggle());
+  await toggleBacklog(jira.user);
   await jira.user.click(await screen.findByRole('button', { name: 'Rick Adventure' }));
-  await jira.user.click(toggle());
+  await toggleBacklog(jira.user);
   await waitFor(() => expect(columns()).not.toContain('Backlog'));
   expect(rick().getAttribute('aria-pressed')).toBe('true');
 
@@ -108,18 +121,23 @@ test('a device that showed the backlog keeps it shown, for that board only', asy
   await open();
 
   expect(columns()[0]).toBe('Backlog');
-  expect(toggle().getAttribute('aria-pressed')).toBe('true');
+  expect(filters().getAttribute('aria-label')).toBe('Board filters: Backlog');
 
   storeBacklogs(['3']);
   await waitFor(() => expect(columns()).not.toContain('Backlog'));
 });
 
-test('a board without a backlog has no toggle', async () => {
-  await open(jiraBackend({ jiraBoard: { ...DEMO_JIRA_BOARD, id: 5, name: 'Core Ops' } }));
+test('a board without a backlog has no filter for it', async () => {
+  const jira = await open(
+    jiraBackend({ jiraBoard: { ...DEMO_JIRA_BOARD, id: 5, name: 'Core Ops' } }),
+  );
+
   await screen.findByRole('region', { name: 'Doing' });
 
   expect(columns()[0]).toBe('To Do');
-  expect(screen.queryByRole('button', { name: /^Backlog/ })).toBeNull();
+
+  await jira.user.click(filters());
+  expect(screen.queryByRole('menuitemcheckbox', { name: /^Backlog/ })).toBeNull();
 });
 
 const card = (key: string) => document.querySelector(`[data-board-card="${key}"]`);

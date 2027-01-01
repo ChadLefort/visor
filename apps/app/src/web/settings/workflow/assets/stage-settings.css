@@ -210,7 +210,7 @@
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-xs);
   color: var(--muted);
-  font: 400 var(--text-xs) / 1.4 var(--mono);
+  font: 400 var(--text-tag) / 1.4 var(--mono);
 }
 
 .stage-list-tag[data-kind='worktree'] {
@@ -263,7 +263,7 @@
 .stage-form-title h2 {
   margin: 0;
   overflow-wrap: anywhere;
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
 }
 
 .stage-form-title span {

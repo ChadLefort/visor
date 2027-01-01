@@ -1,35 +1,6 @@
 @import '@visor/ui/assets/styles/media.css';
-.jira-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3) var(--space-4);
-}
-
-.jira-filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.jira-filters-divider {
-  width: 1px;
-  height: 24px;
-  background: var(--border);
-}
-
-.filter-chip-person {
-  padding-left: 4px;
-}
-
-.filter-chip-person .avatar-initials {
-  width: 26px;
-  height: 26px;
-}
 
 .page.jira-page {
-  padding-top: var(--space-6);
   width: 100%;
 }
 
@@ -75,48 +46,10 @@
     padding: var(--space-3) var(--space-4) max(var(--space-4), var(--safe-bottom));
   }
 
-  .jira-toolbar {
-    flex-wrap: nowrap;
-    gap: var(--space-2);
-  }
-
-  .jira-toolbar .page-tabs {
-    flex-shrink: 0;
-    align-self: center;
-  }
-
-  .jira-filters {
-    flex: 1;
-    flex-wrap: nowrap;
-    min-width: 0;
-    margin-right: calc(-1 * var(--space-4));
-    padding: var(--space-1) var(--space-4) var(--space-1) 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .jira-filters > * {
-    flex-shrink: 0;
-  }
-
   .jira-page-board > .board-columns {
     margin-inline: calc(-1 * var(--space-4));
     padding-inline: var(--space-4);
     scroll-padding-inline: var(--space-4);
-  }
-}
-
-@container pane (max-width: 480px) {
-  .jira-filters {
-    flex: 1;
-    flex-wrap: nowrap;
-    min-width: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .jira-filters > * {
-    flex-shrink: 0;
   }
 }
 
@@ -332,4 +265,25 @@
 
 .feed-card-heading .feed-card-action {
   font-size: var(--text-xs);
+}
+
+.jira-assignees {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 130px;
+  overflow: hidden;
+  contain: inline-size;
+}
+
+.filter-chip-person {
+  flex: none;
+  gap: 6px;
+  padding: 0 10px 0 3px;
+}
+
+.filter-chip-person .avatar-initials {
+  width: 20px;
+  height: 20px;
 }

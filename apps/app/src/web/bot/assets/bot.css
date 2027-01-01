@@ -180,7 +180,7 @@
 }
 
 .heartbeat-window .date-input {
-  min-height: 32px;
+  min-height: var(--control-height);
   padding-inline: var(--space-1);
   border: 0;
   background: transparent;
@@ -294,8 +294,7 @@
     padding: var(--space-4);
   }
 
-  .bot-view .page-tabs,
-  .bot-view > .page-header:not(:has(> .bot-back)) {
+  .bot-view .page-tabs {
     display: none;
   }
 

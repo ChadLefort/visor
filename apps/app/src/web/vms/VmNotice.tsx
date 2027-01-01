@@ -6,7 +6,6 @@ import { VM_SETUP_WORDS } from '@visor/shared/vms/vm-setup';
 import { VM_WORDS } from '@visor/shared/vms/vm-words';
 import { ApiError, errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
-import { Server } from 'lucide-react';
 import { useEffect } from 'react';
 import type { FC } from 'react';
 import { Button } from 'react-aria-components';
@@ -16,7 +15,6 @@ import { isVmStopped } from './vm-stopped';
 
 export const VmStep: FC<{ step: VmSetupStep }> = ({ step }) => (
   <p className="notice" role="status">
-    <Server size={15} aria-hidden="true" />
     {VM_SETUP_WORDS[step]}
   </p>
 );
@@ -28,7 +26,6 @@ const StoppedVm: FC<StoppedVmProps> = ({ chatKey, onStarted }) => {
 
   return (
     <div className="notice" role="status">
-      <Server size={15} aria-hidden="true" />
       <p>
         {VM_WORDS.stopped}{' '}
         <Button

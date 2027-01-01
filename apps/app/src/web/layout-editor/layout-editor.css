@@ -47,7 +47,7 @@
 
 .se-bar h1 {
   margin: 0;
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
   font-weight: 600;
 }
 
@@ -89,7 +89,7 @@
 
 .se-picked h2 {
   margin: 2px 0 0;
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
   font-weight: 600;
 }
 

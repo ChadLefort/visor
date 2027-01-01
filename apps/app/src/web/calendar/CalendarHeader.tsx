@@ -11,8 +11,10 @@ import { useRef } from 'react';
 import type { FC } from 'react';
 import { Button } from 'react-aria-components';
 
+import { PageBar } from '~/web/panels/PageBar';
+
 import { CalendarDateJump } from './CalendarDateJump';
-import { CalendarLegend } from './CalendarLegend';
+import { CalendarFilterButton } from './CalendarFilterButton';
 
 const MONTH = { id: 'month', label: 'Month' } as const;
 const AGENDA = { id: 'agenda', label: 'Agenda' } as const;
@@ -67,56 +69,53 @@ export const CalendarHeader: FC<CalendarHeaderProps> = ({
     onDate(date.add(view === 'month' ? { months: direction } : { days: 7 * direction }).toString());
 
   return (
-    <header className="calendar-header">
-      <h1 className="sr-only">Calendar</h1>
+    <PageBar
+      title="Calendar"
+      titleId="calendar-title"
+      actions={
+        <>
+          <CalendarFilterButton calendars={calendars} schedules={schedules} />
+          {dayHidden !== undefined && view !== 'agenda' && (
+            <IconButton
+              label={dayHidden ? 'Show day panel' : 'Hide day panel'}
+              className="calendar-day-toggle"
+              aria-expanded={!dayHidden}
+              onPress={() => onDayHidden(!dayHidden)}
+            >
+              {dayHidden ? <PanelRightOpen size={18} /> : <PanelRightClose size={18} />}
+            </IconButton>
+          )}
+          <Button className="button button-primary" aria-haspopup="dialog" onPress={onCreate}>
+            <Plus size={16} aria-hidden="true" />
+            New event
+          </Button>
+        </>
+      }
+    >
+      <CalendarViewSelection view={view} onView={onView} mobile={mobile} />
+      <CalendarDateJump ref={title} date={date} label={label} onDate={onDate} />
+      <div className="tool-capsule">
+        <IconButton label={`Previous ${period}`} onPress={() => move(-1)}>
+          <ChevronLeft size={18} />
+        </IconButton>
+        <IconButton label={`Next ${period}`} onPress={() => move(1)}>
+          <ChevronRight size={18} />
+        </IconButton>
+      </div>
+      {!showsDay(now, date, view) && (
+        <Button
+          className="button button-quiet"
+          onPress={() => {
+            title.current?.focus();
+            onDate(now.toString());
+          }}
+        >
+          Today
+        </Button>
+      )}
       <span className="sr-only" aria-live="polite">
         {label}
       </span>
-      <CalendarDateJump ref={title} date={date} label={label} onDate={onDate} />
-      <IconButton
-        label={`Previous ${period}`}
-        className="calendar-previous"
-        onPress={() => move(-1)}
-      >
-        <ChevronLeft size={19} />
-      </IconButton>
-      <IconButton label={`Next ${period}`} className="calendar-next" onPress={() => move(1)}>
-        <ChevronRight size={19} />
-      </IconButton>
-      <div className="calendar-header-tools">
-        {!showsDay(now, date, view) && (
-          <Button
-            className="button button-quiet"
-            onPress={() => {
-              title.current?.focus();
-              onDate(now.toString());
-            }}
-          >
-            Today
-          </Button>
-        )}
-        <CalendarLegend calendars={calendars} schedules={schedules} />
-      </div>
-      <CalendarViewSelection view={view} onView={onView} mobile={mobile} />
-      {dayHidden !== undefined && (
-        <IconButton
-          label={dayHidden ? 'Show day panel' : 'Hide day panel'}
-          className="calendar-day-toggle"
-          data-unused={view === 'agenda' || undefined}
-          aria-expanded={!dayHidden}
-          onPress={() => onDayHidden(!dayHidden)}
-        >
-          {dayHidden ? <PanelRightOpen size={19} /> : <PanelRightClose size={19} />}
-        </IconButton>
-      )}
-      <IconButton
-        label="New event"
-        className="calendar-new"
-        aria-haspopup="dialog"
-        onPress={onCreate}
-      >
-        <Plus size={20} aria-hidden="true" />
-      </IconButton>
-    </header>
+    </PageBar>
   );
 };

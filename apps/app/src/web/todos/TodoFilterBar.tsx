@@ -1,14 +1,13 @@
 import type { Project } from '@visor/shared/projects/projects';
 import type { WorkState } from '@visor/shared/todos/todo-filters';
 import { Segmented } from '@visor/ui/controls/Segmented';
-import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import type { ComponentType, FC } from 'react';
 
 import { ProjectIcon } from '~/web/chats/projects/ProjectIcon';
 import { useDashboardPart } from '~/web/data/dashboard';
 import { FilterMenu } from '~/web/shared/filters/FilterMenu';
 import type { MenuOption } from '~/web/shared/filters/FilterMenu';
-import { SidebarSearch } from '~/web/shared/SidebarSearch';
+import { PageSearch } from '~/web/shared/filters/PageSearch';
 
 import type { TodoFilterControls } from './useTodoFilters';
 
@@ -95,6 +94,12 @@ const chosenIds = ({ filters }: TodoFilterControls) => [
 ];
 
 const applyChoice = (controls: TodoFilterControls, before: readonly string[], next: string[]) => {
+  if (!next.length) {
+    controls.clearChoices();
+
+    return;
+  }
+
   const toggled =
     next.find((id) => !before.includes(id)) ?? before.find((id) => !next.includes(id));
 
@@ -138,12 +143,10 @@ export const TodoFilterBar: FC<BarProps> = ({ controls, counts }) => {
       data-filters={controls.searchId}
       role="group"
       aria-label="Filter todos"
-      {...{ [VIM.pane]: true, [VIM.controls]: true }}
     >
-      <SidebarSearch
+      <PageSearch
         label="Search todos"
         placeholder="Search todos…"
-        shortcut="Search todos"
         inputId={controls.searchId}
         value={controls.filters.q ?? ''}
         onChange={controls.search}
@@ -155,7 +158,7 @@ export const TodoFilterBar: FC<BarProps> = ({ controls, counts }) => {
           onChange={(next) => applyChoice(controls, chosen, next)}
           iconOnly
         />
-      </SidebarSearch>
+      </PageSearch>
     </div>
   );
 };

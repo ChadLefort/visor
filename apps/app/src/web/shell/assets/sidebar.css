@@ -73,22 +73,8 @@
   cursor: pointer;
 }
 
-.sidebar .workspace-nav:has(> .workspace-nav-count) {
+.sidebar .workspace-nav:has(> .corner-count) {
   position: relative;
-}
-
-.workspace-nav-count {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-sm);
-  background: var(--accent);
-  color: var(--on-accent);
-  font: 600 var(--text-xs) / 16px var(--mono);
-  text-align: center;
 }
 
 .workspace-nav[data-hovered],
@@ -233,9 +219,9 @@
 }
 
 .ticket-refresh {
-  width: 36px;
-  min-width: 36px;
-  height: 36px;
+  width: var(--control-height);
+  min-width: var(--control-height);
+  height: var(--control-height);
 }
 
 .sidebar .ticket-heading-toggle {

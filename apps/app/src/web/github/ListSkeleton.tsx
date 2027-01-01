@@ -2,9 +2,9 @@ import { Bone, lineWidth, skeleton, TextBone, wave } from '@visor/ui/feedback/Sk
 import { ChevronRight } from 'lucide-react';
 import type { FC } from 'react';
 
-import { CountBone, MenuTriggerBone } from '~/web/panels/PageSkeletons';
+import { CountBone } from '~/web/panels/PageSkeletons';
 
-import type { EntryShape, FilterSlot, ListShape, RowShape, StackShape } from './list-shapes';
+import type { EntryShape, ListShape, RowShape, StackShape } from './list-shapes';
 import '~/web/panels/assets/panels.css';
 import './assets/github.css';
 
@@ -148,15 +148,4 @@ export const ListSkeleton: FC<ListSkeletonProps> = ({ label, shape, pull }) => (
       </section>
     ))}
   </div>
-);
-
-const FILTER_TEXT: Record<FilterSlot, (pull: boolean) => string> = {
-  state: (pull) => (pull ? 'Pull request state' : 'Run state'),
-  repo: () => 'All repositories',
-  label: () => 'All labels',
-  workflow: () => 'All workflows',
-};
-
-export const FilterBone: FC<{ slot: FilterSlot; pull: boolean }> = ({ slot, pull }) => (
-  <MenuTriggerBone text={FILTER_TEXT[slot](pull)} />
 );

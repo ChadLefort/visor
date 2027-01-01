@@ -19,6 +19,7 @@ import { createStore, useStore } from 'zustand';
 import { useArchivedLookup } from '~/web/archive/archive';
 import { useDashboard, useDashboardPart } from '~/web/data/dashboard';
 import { typedTicketKey } from '~/web/link-picker/typed-ticket';
+import { PageBar } from '~/web/panels/PageBar';
 import { useSelectedTicket } from '~/web/router/workspace-state';
 import { SectionToggle } from '~/web/shared/SectionToggle';
 
@@ -394,23 +395,28 @@ const TodosHeading: FC<TodoGroupsProps> = ({ page }) => {
   const wasEmpty = useOutline().includes('empty');
 
   return (
-    <header className="todos-heading">
-      <h1>Todos</h1>
-      <span className="todos-open-count">{page.loaded && `${page.view.counts.open} open`}</span>
+    <>
+      <PageBar
+        title="Todos"
+        titleId="todos-title"
+        actions={
+          !(page.loaded ? page.empty : wasEmpty) && (
+            <TodoFilterBar
+              controls={page.controls}
+              counts={page.loaded ? page.view.counts : undefined}
+            />
+          )
+        }
+      >
+        <GroupBy controls={page.controls} />
+      </PageBar>
       <div className="todos-capture" {...{ [VIM.pane]: true }}>
         <QuickCapture
           Links={CaptureLinks}
           ticketIn={(title) => typedTicketKey(title, ticketProjects)}
         />
       </div>
-      <GroupBy controls={page.controls} />
-      {!(page.loaded ? page.empty : wasEmpty) && (
-        <TodoFilterBar
-          controls={page.controls}
-          counts={page.loaded ? page.view.counts : undefined}
-        />
-      )}
-    </header>
+    </>
   );
 };
 
@@ -428,7 +434,7 @@ export const TodosPage: FC = () => {
   const page = useTodosPage();
 
   return (
-    <section className="todos-page" aria-label="Todos" ref={watchPage}>
+    <section className="todos-page" aria-labelledby="todos-title" ref={watchPage}>
       <TodosHeading page={page} />
       {page.loaded ? (
         <div

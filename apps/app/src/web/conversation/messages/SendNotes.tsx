@@ -6,7 +6,6 @@ import type { SendOutcome } from '@visor/shared/chats/transcript';
 import type { ModelChoice } from '@visor/shared/models/model-options';
 import { call } from '@visor/ui/api';
 import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
-import { AlertCircle } from 'lucide-react';
 import type { FC } from 'react';
 import { Button } from 'react-aria-components';
 
@@ -80,7 +79,6 @@ const FailedHandOff: FC<FailedHandOffProps> = ({ ticketKey, handOff }) => {
 
   return (
     <div className="notice notice-error hand-off-failed" role="alert">
-      <AlertCircle size={17} aria-hidden="true" />
       <div>
         <p>
           {couldNotStartOn(handOff)}{' '}

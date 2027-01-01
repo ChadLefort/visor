@@ -30,7 +30,7 @@
   padding: 16px;
   outline: none;
   font:
-    14px/1.5 Roboto,
+    var(--text-sm)/1.5 Roboto,
     sans-serif;
   overflow-wrap: anywhere;
 }
@@ -46,7 +46,7 @@
   align-items: center;
   gap: var(--space-2);
   margin: 0;
-  font-size: 16px;
+  font-size: var(--text-md);
   font-weight: 500;
 }
 
@@ -57,7 +57,7 @@
 
 .limits-stale {
   color: var(--yellow);
-  font-size: 13px;
+  font-size: var(--text-xs);
 }
 
 .limits-account {
@@ -86,7 +86,7 @@
 
 .limits-window-row strong {
   color: inherit;
-  font-size: 14px;
+  font-size: var(--text-sm);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
@@ -116,18 +116,18 @@
 .limits-dialog .limits-reset {
   margin-top: 5px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--text-xs);
 }
 
 .limits-dialog .limits-amount {
   margin: 2px 0 0;
   color: var(--muted);
-  font: 13px var(--mono);
+  font: var(--text-xs) var(--mono);
 }
 
 .limits-banked {
   color: var(--muted);
-  font: 13px var(--mono);
+  font: var(--text-xs) var(--mono);
 }
 
 .limits-provider {
@@ -149,7 +149,7 @@
   display: grid;
   gap: 4px;
   margin: 0;
-  font: 13px var(--mono);
+  font: var(--text-xs) var(--mono);
 }
 
 .limits-readings div {

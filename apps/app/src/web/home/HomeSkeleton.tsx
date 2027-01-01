@@ -55,7 +55,7 @@ const TodosBones: FC = () => {
           </span>
         }
       />
-      {capture && <QuickCaptureBone inset />}
+      {capture && <QuickCaptureBone />}
     </>
   );
 };

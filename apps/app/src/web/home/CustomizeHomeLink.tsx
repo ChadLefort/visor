@@ -8,7 +8,7 @@ export const CustomizeHomeLink: FC = () => (
   <TooltipTrigger>
     <Focusable>
       <Link to="/settings/home" className="icon-button home-customize" aria-label="Customize Home">
-        <Pencil size={18} aria-hidden="true" />
+        <Pencil size={16} aria-hidden="true" />
       </Link>
     </Focusable>
     <Tooltip placement="bottom">Customize Home</Tooltip>

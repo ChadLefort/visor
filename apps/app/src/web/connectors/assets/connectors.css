@@ -92,36 +92,17 @@
 }
 
 .connector-status {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
   min-width: 0;
   color: var(--muted);
   font-size: var(--text-sm);
 }
 
 .connector-row .connector-status {
-  flex: 0 0 180px;
+  flex: none;
 }
 
 .connector-status[data-state='error'] {
   color: var(--danger);
-}
-
-.connector-dot {
-  flex-shrink: 0;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--dim);
-}
-
-.connector-status[data-state='on'] .connector-dot {
-  background: var(--accent);
-}
-
-.connector-status[data-state='error'] .connector-dot {
-  background: var(--danger);
 }
 
 .connector-chevron {

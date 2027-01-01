@@ -63,13 +63,13 @@
 .run-toolbar .button,
 .run-toolbar .icon-button,
 .run-toolbar .mobile-sheet-trigger {
-  min-height: 36px;
+  min-height: var(--control-height);
   margin: 0;
 }
 
 .run-toolbar .button {
   padding: 6px 10px;
-  font-size: 13px;
+  font-size: var(--text-xs);
 }
 
 .run-toolbar .mobile-sheet-trigger {

@@ -15,7 +15,7 @@
   overflow: auto;
   overscroll-behavior: contain;
   white-space: pre;
-  font: 14px/1.6 var(--mono);
+  font: var(--text-sm)/1.6 var(--mono);
   font-variant-ligatures: none;
   tab-size: 2;
 }

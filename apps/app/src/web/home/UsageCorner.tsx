@@ -109,7 +109,7 @@ export const UsageCorner: FC<{ corner: Exclude<HomeUsageCorner, 'off'> }> = ({ c
           aria-label={top ? `Usage: ${rowLabel(top)}` : 'Usage'}
           style={{ color: usageColor(percent) }}
         >
-          <Ring percent={percent} size={34} />
+          <Ring percent={percent} size={22} />
           <span className="home-usage-percent" aria-hidden="true">
             {percent === null ? '' : Math.round(percent)}
           </span>

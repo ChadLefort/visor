@@ -84,7 +84,7 @@ const useLiveDashboard = (paused: boolean, dashboard: Dashboard | undefined) => 
   useAgentCount(dashboard);
   useTellAppInstances();
 
-  return useDashboardStream(paused, desktopBrowser);
+  useDashboardStream(paused, desktopBrowser);
 };
 
 export const useWorkspace = () => {
@@ -95,7 +95,8 @@ export const useWorkspace = () => {
   useInvalidateOnChange(dashboard.data?.archivedCount, ARCHIVED_KEY);
   useInvalidateOnChange(dashboard.data?.doneTodos, TODOS_KEY);
 
-  const connection = useLiveDashboard(paused, dashboard.data);
+  useLiveDashboard(paused, dashboard.data);
+
   const logout = useSignOut();
 
   useLeaveGuard();
@@ -109,7 +110,6 @@ export const useWorkspace = () => {
 
   return {
     ...page,
-    connection,
     logout,
     codeTerminal,
     ticketsOpen,

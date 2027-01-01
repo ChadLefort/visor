@@ -10,7 +10,7 @@ import { call, errorText } from '@visor/ui/api';
 import { IconButton, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { LoadingRing } from '@visor/ui/feedback/LoadingRing';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { Info, Play, RefreshCw } from 'lucide-react';
+import { Play, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from 'react-aria-components';
 
@@ -131,7 +131,6 @@ export const JiraCandidates = ({ dashboard, onSelect, onNavigate }: JiraCandidat
         )}
         {read && !assigned.error && candidates.length === 0 && (
           <p className="notice jira-candidates-empty" role="status">
-            <Info size={15} aria-hidden="true" />
             {assignedEmptyText(board)}
           </p>
         )}

@@ -5,7 +5,7 @@ import { Bone } from '@visor/ui/feedback/Skeleton';
 import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/forms/form';
 import { toast } from '@visor/ui/toasts/toast';
 import { useTextFieldVim } from '@visor/ui/vim/useTextFieldVim';
-import { Plus } from 'lucide-react';
+import { ArrowUp } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { FC } from 'react';
 import { FieldError, Form, TextField } from 'react-aria-components';
@@ -59,33 +59,25 @@ const useQuickCapture = (ticketIn: TicketIn) => {
 };
 
 type QuickCaptureProps = {
-  inset?: boolean;
   ticketIn?: TicketIn;
   Links?: FC<CaptureLinksProps>;
 };
 
-export const QuickCaptureBone: FC<QuickCaptureProps> = ({ inset }) => (
-  <div className="todo-capture" data-inset={inset || undefined} aria-hidden="true">
+export const QuickCaptureBone: FC = () => (
+  <div className="todo-capture" aria-hidden="true">
     <Bone className="bone-field todo-capture-bone" />
   </div>
 );
 
 const NO_TICKET: TicketIn = () => undefined;
 
-export const QuickCapture: FC<QuickCaptureProps> = ({ inset, ticketIn = NO_TICKET, Links }) => {
+export const QuickCapture: FC<QuickCaptureProps> = ({ ticketIn = NO_TICKET, Links }) => {
   const { form, input, vim, saved, pending, canSubmit, ticket, links, setLinks } =
     useQuickCapture(ticketIn);
 
   return (
-    <div
-      className="todo-capture"
-      data-inset={inset || undefined}
-      data-links={Links ? true : undefined}
-    >
-      <Form
-        className={Links ? 'todo-capture-form field-ring' : 'todo-capture-form'}
-        onSubmit={onDraftSubmit(form)}
-      >
+    <div className="todo-capture">
+      <Form className="todo-capture-form field-ring" onSubmit={onDraftSubmit(form)}>
         <form.Field name="title">
           {(field) => (
             <TextField
@@ -103,22 +95,18 @@ export const QuickCapture: FC<QuickCaptureProps> = ({ inset, ticketIn = NO_TICKE
             </TextField>
           )}
         </form.Field>
+        {Links && <Links links={links} typed={ticket} disabled={pending} onChange={setLinks} />}
         <TooltipTrigger>
           <IconButton
             label={pending ? 'Adding todo' : 'Add todo'}
-            className={
-              Links
-                ? 'icon-button todo-capture-submit'
-                : 'button button-approve todo-capture-submit'
-            }
+            className="icon-button todo-capture-submit"
             type="submit"
             isDisabled={!canSubmit || pending}
           >
-            <Plus size={18} aria-hidden="true" />
+            <ArrowUp size={18} aria-hidden="true" />
           </IconButton>
           <Tooltip>Add todo</Tooltip>
         </TooltipTrigger>
-        {Links && <Links links={links} typed={ticket} disabled={pending} onChange={setLinks} />}
       </Form>
       {ticket && !Links && <p className="todo-capture-ticket">Links {ticket}</p>}
       <span className="sr-only" role="status">

@@ -30,7 +30,7 @@ const dueBadge = (page: Page) =>
   sidebarRoot(page)
     .getByRole('button', { name: 'Todos, 1 due today' })
     .evaluate((button) => {
-      const badge = button.querySelector('.workspace-nav-count');
+      const badge = button.querySelector('.corner-count');
       const outer = button.getBoundingClientRect();
       const inner = badge?.getBoundingClientRect();
 

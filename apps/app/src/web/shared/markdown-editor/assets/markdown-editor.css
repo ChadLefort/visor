@@ -160,10 +160,10 @@
 }
 
 .markdown-toolbar .icon-button {
-  width: 32px;
-  min-width: 32px;
-  height: 32px;
-  min-height: 32px;
+  width: var(--control-height);
+  min-width: var(--control-height);
+  height: var(--control-height);
+  min-height: var(--control-height);
   color: var(--muted);
 }
 

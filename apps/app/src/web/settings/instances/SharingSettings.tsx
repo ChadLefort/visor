@@ -15,15 +15,7 @@ import { Switch } from '@visor/ui/controls/Switch';
 import { useCopy } from '@visor/ui/controls/useCopy';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { toast } from '@visor/ui/toasts/toast';
-import {
-  Check,
-  ChevronRight,
-  CircleCheck,
-  Copy,
-  Network,
-  ShieldAlert,
-  Smartphone,
-} from 'lucide-react';
+import { Check, ChevronRight, CircleCheck, Copy, Smartphone } from 'lucide-react';
 import { use, useId, useState } from 'react';
 import type { FC } from 'react';
 import { Button, Disclosure, DisclosurePanel, Label, Text, TextField } from 'react-aria-components';
@@ -221,7 +213,6 @@ const AuthorityChangeNotice: FC<{ change: AuthorityChange }> = ({ change }) => {
 
   return (
     <div className="notice notice-warning settings-trust-notice" role="note">
-      <ShieldAlert size={18} aria-hidden="true" />
       <div>
         <p>
           {before?.replace('{holder}', () => holder)}
@@ -318,7 +309,6 @@ const Phones: FC<{ view: SharingView }> = ({ view }) => {
 
 const WslNotice: FC<{ onConnect: () => void }> = ({ onConnect }) => (
   <div className="notice notice-warning settings-trust-notice" role="note">
-    <Network size={18} aria-hidden="true" />
     <div>
       <p>Other devices can't reach this Visor yet, because it runs in WSL.</p>
       <p>Visor can connect WSL to your network.</p>
@@ -361,7 +351,6 @@ const TrustNotice: FC = () => {
 
   return (
     <div className="notice notice-warning settings-trust-notice" role="note">
-      <ShieldAlert size={18} aria-hidden="true" />
       <div>
         <p>Browsers on this Mac warn about Visor's addresses until it trusts them.</p>
         <p>macOS asks for your password or Touch ID once.</p>

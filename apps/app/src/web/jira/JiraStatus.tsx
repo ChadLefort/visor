@@ -27,7 +27,6 @@ export const JiraStatus: FC<JiraStatusProps & { inline?: boolean }> = ({
 
   return (
     <span className={inline ? 'status-label' : 'badge status-label'} data-stage={stage}>
-      <StatusMark stage={stage} />
       {status}
     </span>
   );

@@ -8,8 +8,6 @@ const RememberedBoardSchema = z.object({
   key: z.string(),
   columns: z.record(z.string(), z.number()),
   people: z.array(z.string()),
-  types: z.boolean(),
-  backlog: z.number(),
 });
 
 export type BoardShape = Omit<z.infer<typeof RememberedBoardSchema>, 'key'>;
@@ -17,8 +15,6 @@ export type BoardShape = Omit<z.infer<typeof RememberedBoardSchema>, 'key'>;
 export const FIRST_BOARD: BoardShape = {
   columns: {},
   people: ['Unassigned', 'Alex', 'Chris', 'Dana', 'Sam'],
-  types: true,
-  backlog: 0,
 };
 
 const boardShapes = recentShapes('visor:jira:board-shapes', RememberedBoardSchema);

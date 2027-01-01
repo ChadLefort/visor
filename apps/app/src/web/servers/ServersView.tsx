@@ -21,7 +21,7 @@ import { Bone, range, skeleton, wave } from '@visor/ui/feedback/Skeleton';
 import { Empty } from '@visor/ui/feedback/ui';
 import { BeszelIcon } from '@visor/ui/marks/BrandIcons';
 import { persistedStore } from '@visor/ui/state/persisted';
-import { ExternalLink, TriangleAlert } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import type { FC } from 'react';
 import { Button } from 'react-aria-components';
@@ -29,6 +29,7 @@ import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
 import { ConnectorDialog } from '~/web/connectors/ConnectorDialog';
+import { PageBar } from '~/web/panels/PageBar';
 import { Sparkline } from '~/web/shared/charts/Sparkline';
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 import { useNow } from '~/web/shared/useNow';
@@ -147,7 +148,6 @@ const Notices: FC<{ overview: ServersOverview }> = ({ overview }) => {
 
   return (
     <div className="notice notice-warning servers-notice" role="status" data-vim-pane>
-      <TriangleAlert size={18} aria-hidden="true" />
       <ul>
         {overview.notices.map((notice) => (
           <li key={notice.text}>
@@ -454,40 +454,42 @@ export const ServersView: FC = () => {
 
   return (
     <section className="page page-wide servers-view" aria-labelledby={titleId}>
-      <header className="page-header">
-        <div className="page-title">
-          <h1 id={titleId}>Servers</h1>
-        </div>
-        <div className="page-actions">
-          <Segmented
-            aria-label="Servers view"
-            options={VIEW_OPTIONS}
-            value={view}
+      <PageBar
+        title="Servers"
+        titleId={titleId}
+        actions={
+          <>
+            {overview.isPending && (
+              <Bone width={158} height="var(--control-height)" className="bone-box" />
+            )}
+            {overview.data?.url && <OpenBeszel url={overview.data.url} />}
+          </>
+        }
+      >
+        <Segmented
+          aria-label="Servers view"
+          options={VIEW_OPTIONS}
+          value={view}
+          onChange={(next) =>
+            void navigate({
+              to: '/servers',
+              search: {
+                ...(range !== '1h' ? { range } : {}),
+                ...(next === 'containers' ? { view: next } : {}),
+              },
+            })
+          }
+        />
+        {view === 'systems' && (
+          <RangePicker
+            ranges={OVERVIEW_RANGES}
+            value={range}
             onChange={(next) =>
-              void navigate({
-                to: '/servers',
-                search: {
-                  ...(range !== '1h' ? { range } : {}),
-                  ...(next === 'containers' ? { view: next } : {}),
-                },
-              })
+              void navigate({ to: '/servers', search: next === '1h' ? {} : { range: next } })
             }
           />
-          {view === 'systems' && (
-            <RangePicker
-              ranges={OVERVIEW_RANGES}
-              value={range}
-              onChange={(next) =>
-                void navigate({ to: '/servers', search: next === '1h' ? {} : { range: next } })
-              }
-            />
-          )}
-          {overview.isPending && (
-            <Bone width={158} height="var(--control-height)" className="bone-box" />
-          )}
-          {overview.data?.url && <OpenBeszel url={overview.data.url} />}
-        </div>
-      </header>
+        )}
+      </PageBar>
       {view === 'containers' ? (
         <FleetContainers />
       ) : (

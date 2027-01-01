@@ -37,7 +37,7 @@
   /* The class twice keeps the weight this rule needs over the Jira and new chat layouts. */
   .app-shell:not(.zen-mode, .code-mode) .main-content.main-content {
     max-width: none;
-    padding: 12px 20px 16px;
+    padding: var(--space-4) 20px;
   }
 
   .app-shell:not(.zen-mode) .main-content:has(> .active-run) {
@@ -45,10 +45,6 @@
     flex-direction: column;
     height: calc(100dvh - var(--bar-height));
     min-height: 0;
-  }
-
-  .app-shell:not(.zen-mode) .jira-watcher {
-    flex-shrink: 0;
   }
 
   .app-shell:not(.zen-mode) .active-run {

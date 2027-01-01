@@ -6,8 +6,7 @@ import type { GithubPull, GithubPulls, GithubRun } from '@visor/shared/github/gi
 import { GITHUB_LIST_FILTERS, narrowList } from '@visor/shared/github/pull-lists';
 import { RefreshButton } from '@visor/ui/controls/controls';
 import { relativeTime } from '@visor/ui/display-time';
-import { Bone, TextBone } from '@visor/ui/feedback/Skeleton';
-import { GithubIcon } from '@visor/ui/marks/BrandIcons';
+import { TextBone } from '@visor/ui/feedback/Skeleton';
 import { listOf, listValue } from '@visor/ui/search-params';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { BookMarked, Link2 } from 'lucide-react';
@@ -17,13 +16,14 @@ import type { FC, ReactNode } from 'react';
 import { useInstalledTools } from '~/web/data/installed-tools';
 import { DeploySkeleton } from '~/web/deploy/DeploySkeleton';
 import { DeployView } from '~/web/deploy/DeployView';
+import { PageBar } from '~/web/panels/PageBar';
 import { CountBone } from '~/web/panels/PageSkeletons';
 import { PageTabs } from '~/web/panels/PageTabs';
-import { FilterChips, FilteredEmpty, FilterSelect } from '~/web/shared/filters/FilterChips';
-import { ClearFilters, FilterMenu } from '~/web/shared/filters/FilterMenu';
+import { FilteredEmpty } from '~/web/shared/filters/FilteredEmpty';
 import type { MenuOption } from '~/web/shared/filters/FilterMenu';
-import { includesText, shownChips, showsSelect } from '~/web/shared/filters/filters';
+import { includesText, worthChoosing } from '~/web/shared/filters/filters';
 import type { FilterDef, FilterOption } from '~/web/shared/filters/filters';
+import { PageFilter } from '~/web/shared/filters/PageFilter';
 import { PageSearch } from '~/web/shared/filters/PageSearch';
 import { useTypedFilter } from '~/web/shared/filters/useTypedFilter';
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
@@ -32,8 +32,8 @@ import { CiStatusIcon } from './CiStatusIcon';
 import { isPullHistory } from './filters';
 import type { GithubSearch } from './filters';
 import { FIRST_SHAPES, isListTab, rememberShapes, useListShapes } from './list-shapes';
-import type { EntryShape, FilterSlot, ListShape, RowShape } from './list-shapes';
-import { FilterBone, ListSkeleton } from './ListSkeleton';
+import type { EntryShape, ListShape, RowShape } from './list-shapes';
+import { ListSkeleton } from './ListSkeleton';
 import { LabelPill, PullStateIcon, ReviewBadge, StackPlace } from './parts';
 import { everyPullOptions, pullHistoryOptions, pullsOptions, runsOptions } from './queries';
 import { pullRoute, runRoute } from './route-params';
@@ -150,52 +150,6 @@ const TAB_LABELS: Record<GithubTab, string> = {
   actions: 'Actions',
   deploy: 'Deploy',
 };
-
-type GithubHeaderProps = {
-  login?: string;
-  readingLogin?: string | null;
-  tab: GithubTab;
-  filter: string;
-  onFilter: (filter: string) => void;
-  fetching: boolean;
-  onRefresh: () => void;
-};
-
-const LoginBone: FC<{ login: string | null }> = ({ login }) => (
-  <span className="page-title-detail">
-    {login ? <TextBone text={`@${login}`} /> : <Bone width={70} />}
-  </span>
-);
-
-const GithubHeader: FC<GithubHeaderProps> = ({
-  login,
-  readingLogin,
-  tab,
-  filter,
-  onFilter,
-  fetching,
-  onRefresh,
-}) => (
-  <header className="page-header" {...{ [VIM.pane]: true, [VIM.controls]: true }}>
-    <div className="page-title">
-      <GithubIcon size={24} />
-      <h1 id="github-title">GitHub</h1>
-      {login && <span className="page-title-detail">@{login}</span>}
-      {!login && readingLogin !== undefined && <LoginBone login={readingLogin} />}
-    </div>
-    {tab !== 'deploy' && (
-      <div className="page-actions">
-        <PageSearch
-          label="Filter"
-          value={filter}
-          onChange={onFilter}
-          placeholder={tab === 'actions' ? 'Filter runs' : 'Filter pull requests'}
-        />
-        <RefreshButton label="Refresh" fetching={fetching} onRefresh={onRefresh} />
-      </div>
-    )}
-  </header>
-);
 
 type GithubTabsProps = {
   tab: GithubTab;
@@ -400,7 +354,6 @@ const usePullLists = (tab: GithubTab, show: readonly string[]) => {
   const source = tab === 'all' ? all : tab === 'review' ? open.data?.reviewing : authored;
 
   return {
-    login: open.data?.login,
     reading: open.isPending || (tab === 'all' && everyOpen.isPending),
     pulls: together(tab === 'all' ? [...read, ...everyRead] : read),
     source,
@@ -418,8 +371,10 @@ const usePullLists = (tab: GithubTab, show: readonly string[]) => {
 };
 
 const useGithubLists = (tab: GithubTab, filter: string, search: GithubSearch) => {
-  const { login, reading, pulls, source, ownerView, history, fetched, counts, states } =
-    usePullLists(tab, listOf(search.show));
+  const { reading, pulls, source, ownerView, history, fetched, counts, states } = usePullLists(
+    tab,
+    listOf(search.show),
+  );
 
   const runQuery = useQuery({ ...runsOptions, enabled: tab === 'actions' });
   const runs = together([runQuery]);
@@ -454,137 +409,81 @@ const useGithubLists = (tab: GithubTab, filter: string, search: GithubSearch) =>
     isPullHistory(chip.id) && !fetched[chip.id] ? chip : { ...chip, count },
   );
 
+  const narrowed = tab === 'actions' ? narrowedRuns : narrowedPulls;
+
   return {
-    login,
     reading,
     query: tab === 'actions' ? runs : pulls,
     history,
     counts,
-    narrowed: tab === 'actions' ? narrowedRuns : narrowedPulls,
-    stateOptions: ownerView ? stateOptions : undefined,
+    narrowed,
+    stateOptions: ownerView ? stateOptions : narrowed.chips,
     shownPulls: narrowedPulls.shown,
     shownRuns: narrowedRuns.shown,
   };
 };
 
+const known = (show: GithubSearch['show'], options: readonly MenuOption[]) =>
+  listOf(show).filter((id) => options.some((option) => option.id === id));
+
 type GithubFiltersProps = {
   tab: GithubTab;
   search: GithubSearch;
   narrowed: Narrowed<unknown>;
-  stateOptions?: MenuOption[];
-  reading?: readonly FilterSlot[];
+  stateOptions: MenuOption[];
   onChange: (changes: Partial<GithubSearch>) => void;
 };
 
-const known = (show: GithubSearch['show'], options: readonly MenuOption[]) =>
-  listOf(show).filter((id) => options.some((option) => option.id === id));
-
-const shownFilters = ({
-  tab,
-  search,
-  narrowed,
-  stateOptions,
-}: Omit<GithubFiltersProps, 'onChange' | 'reading'>): FilterSlot[] => {
-  const chips = shownChips(narrowed.chips, narrowed.total, known(search.show, narrowed.chips));
-
-  const shown: Record<FilterSlot, boolean> = {
-    state: Boolean(stateOptions) || chips !== undefined,
-    repo: showsSelect(narrowed.repositories, listOf(search.repo)),
-    label: tab !== 'actions' && showsSelect(narrowed.labels, listOf(search.label)),
-    workflow: tab === 'actions' && showsSelect(narrowed.workflows, listOf(search.workflow)),
-  };
-
-  return (['state', 'repo', 'label', 'workflow'] as const).filter((slot) => shown[slot]);
-};
-
-const GithubFilters: FC<GithubFiltersProps> = ({ reading, ...props }) => {
-  const shown = new Set(shownFilters(props));
-  const bone = (slot: FilterSlot) => !shown.has(slot) && reading?.includes(slot);
-  const pull = props.tab !== 'actions';
-
-  return (
-    <div className="page-filters" role="group" aria-label="GitHub filters">
-      {(['state', 'repo', 'label', 'workflow'] as const).map((slot) =>
-        bone(slot) ? (
-          <FilterBone key={slot} slot={slot} pull={pull} />
-        ) : (
-          <FilterControl key={slot} slot={slot} {...props} />
-        ),
-      )}
-      <ClearFilters
-        active={filtersList(props.search)}
-        onClear={() => props.onChange(NO_LIST_FILTERS)}
-      />
-    </div>
-  );
-};
-
-const FilterControl: FC<Omit<GithubFiltersProps, 'reading'> & { slot: FilterSlot }> = ({
-  slot,
+const GithubFilters: FC<GithubFiltersProps> = ({
   tab,
   search,
   narrowed,
   stateOptions,
   onChange,
-}) => {
-  const change = (field: 'show' | 'label' | 'workflow') => (value: string[]) =>
-    onChange({ [field]: listValue(value) });
-
-  if (slot === 'state') {
-    return stateOptions ? (
-      <FilterMenu
-        label="Pull request state"
-        options={stateOptions}
-        value={known(search.show, stateOptions)}
-        onChange={change('show')}
-        clearable={false}
-      />
-    ) : (
-      <FilterChips
-        label={tab === 'actions' ? 'Run state' : 'Pull request state'}
-        options={narrowed.chips}
-        total={narrowed.total}
-        value={known(search.show, narrowed.chips)}
-        onChange={change('show')}
-        clearable={false}
-      />
-    );
-  }
-
-  if (slot === 'repo') {
-    return (
-      <FilterSelect
-        label="Repository"
-        all="All repositories"
-        options={narrowed.repositories}
-        value={listOf(search.repo)}
-        onChange={(repo) => onChange({ repo: listValue(repo), workflow: undefined })}
-      />
-    );
-  }
-
-  if (slot === 'label') {
-    return tab === 'actions' ? null : (
-      <FilterSelect
-        label="Label"
-        all="All labels"
-        options={narrowed.labels}
-        value={listOf(search.label)}
-        onChange={change('label')}
-      />
-    );
-  }
-
-  return tab === 'actions' ? (
-    <FilterSelect
-      label="Workflow"
-      all="All workflows"
-      options={narrowed.workflows}
-      value={listOf(search.workflow)}
-      onChange={change('workflow')}
-    />
-  ) : null;
-};
+}) => (
+  <PageFilter
+    label="GitHub filters"
+    groups={[
+      {
+        key: 'show',
+        title: 'State',
+        options: stateOptions,
+        value: known(search.show, stateOptions),
+      },
+      {
+        key: 'repo',
+        title: 'Repositories',
+        options: worthChoosing(narrowed.repositories, listOf(search.repo)),
+        value: listOf(search.repo),
+      },
+      ...(tab === 'actions'
+        ? [
+            {
+              key: 'workflow',
+              title: 'Workflows',
+              options: worthChoosing(narrowed.workflows, listOf(search.workflow)),
+              value: listOf(search.workflow),
+            },
+          ]
+        : [
+            {
+              key: 'label',
+              title: 'Labels',
+              options: worthChoosing(narrowed.labels, listOf(search.label)),
+              value: listOf(search.label),
+            },
+          ]),
+    ]}
+    onChange={({ show = [], repo = [], workflow = [], label = [] }) =>
+      onChange({
+        show: listValue(show),
+        repo: listValue(repo),
+        workflow: listValue(repo) === search.repo ? listValue(workflow) : undefined,
+        label: listValue(label),
+      })
+    }
+  />
+);
 
 const rowShape = (pull: GithubPull): RowShape => ({
   labels: pull.labels.length > 0,
@@ -659,17 +558,15 @@ const GithubLists: FC<GithubListsProps> = ({ tab, lists, filtered, shape, deploy
 type Remembered = {
   tab: GithubTab;
   lists: ReturnType<typeof useGithubLists>;
-  filters: FilterSlot[];
   deploys: boolean | undefined;
 };
 
-const useRememberShapes = ({ tab, lists, filters, deploys }: Remembered) => {
-  const { login, counts, query } = lists;
+const useRememberShapes = ({ tab, lists, deploys }: Remembered) => {
+  const { counts, query } = lists;
 
   const list: ListShape | undefined = query.loaded
     ? {
         groups: tab === 'actions' ? runShape(lists.shownRuns) : pullShape(lists.shownPulls),
-        filters,
       }
     : undefined;
 
@@ -681,7 +578,7 @@ const useRememberShapes = ({ tab, lists, filters, deploys }: Remembered) => {
       : undefined;
 
   useEffect(() => {
-    rememberShapes({ tab, login, counts: known, deploys, list });
+    rememberShapes({ tab, counts: known, deploys, list });
   });
 };
 
@@ -710,46 +607,49 @@ export const GithubView: FC = () => {
   const filtered = Boolean(filter) || filtersList(search);
   const shape = isListTab(shown) ? (remembered.lists[shown] ?? FIRST_SHAPES[shown]) : undefined;
 
-  const narrowing = {
-    tab: shown,
-    search,
-    narrowed: lists.narrowed,
-    stateOptions: lists.stateOptions,
-  };
-
-  const reading = lists.reading;
-
-  useRememberShapes({ tab: shown, lists, filters: shownFilters(narrowing), deploys });
+  useRememberShapes({ tab: shown, lists, deploys });
 
   return (
-    <section className="page" aria-labelledby="github-title" {...{ [VIM.list]: true }}>
-      <GithubHeader
-        login={lists.login}
-        readingLogin={reading ? remembered.login : undefined}
-        tab={shown}
-        filter={filter}
-        onFilter={typed.change}
-        fetching={query.isFetching}
-        onRefresh={() => {
-          void query.refetch();
-        }}
-      />
-      <div className="page-toolbar">
+    <section className="page page-wide" aria-labelledby="github-title" {...{ [VIM.list]: true }}>
+      <PageBar
+        title="GitHub"
+        titleId="github-title"
+        actions={
+          shown !== 'deploy' && (
+            <>
+              <PageSearch
+                label="Filter"
+                value={filter}
+                onChange={typed.change}
+                placeholder={shown === 'actions' ? 'Filter runs' : 'Filter pull requests'}
+              >
+                <GithubFilters
+                  tab={shown}
+                  search={search}
+                  narrowed={lists.narrowed}
+                  stateOptions={lists.stateOptions}
+                  onChange={change}
+                />
+              </PageSearch>
+              <RefreshButton
+                label="Refresh"
+                fetching={query.isFetching}
+                onRefresh={() => {
+                  void query.refetch();
+                }}
+              />
+            </>
+          )
+        }
+      >
         <GithubTabs
           tab={shown}
           counts={counts}
-          readingCounts={reading ? remembered.counts : undefined}
+          readingCounts={lists.reading ? remembered.counts : undefined}
           deploys={deploys}
           deployed={remembered.deploys ?? true}
         />
-        {shown !== 'deploy' && (
-          <GithubFilters
-            {...narrowing}
-            reading={query.isPending ? shape?.filters : undefined}
-            onChange={change}
-          />
-        )}
-      </div>
+      </PageBar>
       <GithubLists tab={shown} lists={lists} filtered={filtered} shape={shape} deploys={deploys} />
     </section>
   );

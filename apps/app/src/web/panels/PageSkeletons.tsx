@@ -7,7 +7,6 @@ import {
   TextBone,
   wave,
 } from '@visor/ui/feedback/Skeleton';
-import { ChevronDown } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 
 import { EditorBarBones, ToolbarBones } from '~/web/shared/markdown-editor/EditorBones';
@@ -15,15 +14,6 @@ import './assets/panels.css';
 import '~/web/shared/markdown-editor/assets/markdown-editor.css';
 import '~/web/shared/markdown/assets/markdown.css';
 import './assets/page-skeletons.css';
-
-export const MenuTriggerBone: FC<{ text: string }> = ({ text }) => (
-  <span className="filter-control">
-    <span className="button button-quiet filter-menu-trigger" aria-hidden="true">
-      <TextBone text={text} />
-      <ChevronDown size={15} aria-hidden="true" />
-    </span>
-  </span>
-);
 
 export const CountBone: FC<{ count?: number }> = ({ count = 0 }) => (
   <span className="subtle-count">

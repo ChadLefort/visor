@@ -8,9 +8,9 @@ import type { FC, FocusEvent, Ref } from 'react';
 import { Button, SearchField } from 'react-aria-components';
 import { createPortal } from 'react-dom';
 
+import { FILTER_COMMAND } from './filters/filter-command';
 import { FilterMenu } from './filters/FilterMenu';
 import type { FilterOption } from './filters/filters';
-import { FILTER_COMMAND } from './filters/useFilterShortcut';
 import { SidebarSearchSlot } from './sidebar-search-slot';
 import './assets/sidebar-search.css';
 
@@ -180,6 +180,7 @@ type SidebarSearchProps = {
   onClear?: () => void;
   shortcut?: string;
   inputId?: string;
+  capsule?: boolean;
   children?: React.ReactNode;
 };
 
@@ -193,6 +194,7 @@ export const SidebarSearch: FC<SidebarSearchProps> = ({
   onClear,
   shortcut,
   inputId,
+  capsule,
   children,
 }) => {
   const search = useSearchLayout(value);
@@ -230,17 +232,19 @@ export const SidebarSearch: FC<SidebarSearchProps> = ({
       <div className="conversation-search-input" id={contentId}>
         <FieldPlace search={search}>{field}</FieldPlace>
       </div>
-      <Button
-        ref={trigger}
-        className="icon-button conversation-search-trigger"
-        aria-label={closes ? 'Close search' : label}
-        aria-expanded={shown}
-        aria-controls={contentId}
-        onPress={toggle}
-      >
-        {closes ? <X size={18} aria-hidden="true" /> : <Search size={18} aria-hidden="true" />}
-      </Button>
-      {children}
+      <div className={capsule ? 'search-tools tool-capsule' : 'search-tools'}>
+        <Button
+          ref={trigger}
+          className="icon-button conversation-search-trigger"
+          aria-label={closes ? 'Close search' : label}
+          aria-expanded={shown}
+          aria-controls={contentId}
+          onPress={toggle}
+        >
+          {closes ? <X size={18} aria-hidden="true" /> : <Search size={18} aria-hidden="true" />}
+        </Button>
+        {children}
+      </div>
     </section>
   );
 

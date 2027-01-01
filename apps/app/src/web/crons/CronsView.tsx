@@ -5,18 +5,20 @@ import type { Cron } from '@visor/shared/crons/crons';
 import { localTimeZone } from '@visor/shared/time/time-zone';
 import { Switch } from '@visor/ui/controls/Switch';
 import { Bone, lineWidth, range, skeleton, wave } from '@visor/ui/feedback/Skeleton';
-import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { listOf, listValue } from '@visor/ui/search-params';
 import { toast } from '@visor/ui/toasts/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { Pencil, Plus, Search } from 'lucide-react';
+import { Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
 import { Button } from 'react-aria-components';
 
 import { useDashboardPart } from '~/web/data/dashboard';
-import { FilterBar, FilteredEmpty } from '~/web/shared/filters/FilterChips';
+import { PageActions } from '~/web/panels/PageBar';
+import { FilteredEmpty } from '~/web/shared/filters/FilteredEmpty';
 import { applyFilter, countFilters, includesText } from '~/web/shared/filters/filters';
+import { PageFilter } from '~/web/shared/filters/PageFilter';
+import { PageSearch } from '~/web/shared/filters/PageSearch';
 import { useTypedFilter } from '~/web/shared/filters/useTypedFilter';
 import {
   heightOf,
@@ -137,24 +139,6 @@ const CronRowSkeleton: FC<{ index: number; height?: { blockSize: number } }> = (
   </li>
 );
 
-const FilterBarSkeleton: FC = () => {
-  const iconOnly = useIsMobile();
-
-  return (
-    <div className="filter-bar" aria-hidden="true">
-      <span className="search-field search-field-inline">
-        <Search size={17} />
-        <input placeholder="Filter crons" disabled tabIndex={-1} />
-      </span>
-      <Bone
-        width={iconOnly ? 'var(--control-height)' : 130}
-        height="var(--control-height)"
-        className="bone-box"
-      />
-    </div>
-  );
-};
-
 const CronsSkeleton: FC<{ heights: ReturnType<typeof useRememberedHeights> }> = ({ heights }) => (
   <ul className="cron-rows" {...skeleton('Loading crons')}>
     {range(heights?.length || SKELETON_CRONS).map((index) => (
@@ -195,30 +179,34 @@ type CronsToolbarProps = {
 };
 
 const CronsToolbar: FC<CronsToolbarProps> = ({ crons, loading, filters, onNew }) => {
-  const iconOnly = useIsMobile();
-
   return (
-    <header className="crons-toolbar">
-      {loading && <FilterBarSkeleton />}
-      {crons > 1 && (
-        <FilterBar
-          what="crons"
-          filter={filters.filter}
-          onFilter={filters.setFilter}
-          chips={{
-            options: countFilters(CRON_FILTERS, filters.typed),
-            total: filters.typed.length,
-            value: filters.show,
-            onChange: filters.setShow,
-            iconOnly,
-          }}
-        />
+    <PageActions>
+      {(loading || crons > 1) && (
+        <PageSearch
+          label="Filter crons"
+          placeholder="Filter crons"
+          value={filters.filter}
+          onChange={filters.setFilter}
+        >
+          <PageFilter
+            label="Show crons"
+            groups={[
+              {
+                key: 'show',
+                title: 'Show',
+                options: countFilters(CRON_FILTERS, filters.typed),
+                value: filters.show,
+              },
+            ]}
+            onChange={({ show = [] }) => filters.setShow(show)}
+          />
+        </PageSearch>
       )}
       <Button className="button button-primary" onPress={onNew}>
-        <Plus size={17} aria-hidden="true" />
+        <Plus size={16} aria-hidden="true" />
         New cron
       </Button>
-    </header>
+    </PageActions>
   );
 };
 

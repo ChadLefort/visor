@@ -1,0 +1,50 @@
+@import '@visor/ui/assets/styles/media.css';
+.page-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.page-bar .page-tabs,
+.page-bar .segmented {
+  flex: none;
+  align-self: center;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.page-bar .segment {
+  flex: none;
+  white-space: nowrap;
+}
+
+.page-bar-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  margin-left: auto;
+}
+
+.topbar-page {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  margin-right: var(--space-4);
+}
+
+.topbar-page > .page-bar {
+  flex: 1;
+  flex-wrap: nowrap;
+}
+
+@media (--phone) {
+  .page-bar > :nth-child(n + 2):not(.page-bar-actions) {
+    order: 1;
+  }
+}

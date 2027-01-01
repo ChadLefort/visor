@@ -76,16 +76,13 @@
 
 .new-chat-splash h1 {
   margin: var(--space-2) 0 0;
-  font-size: min(
-    clamp(var(--text-2xl), 3vw, 2.25rem),
-    calc((100vw - 3rem) / (var(--letters) * 0.65))
-  );
+  font-size: min(clamp(1.75rem, 3vw, 2.25rem), calc((100vw - 3rem) / (var(--letters) * 0.65)));
   line-height: 1.2;
 }
 
 @container pane (max-width: 720px) {
   .new-chat-splash h1 {
-    font-size: min(var(--text-2xl), calc((100cqi - 1rem) / (var(--letters) * 0.65)));
+    font-size: min(1.75rem, calc((100cqi - 1rem) / (var(--letters) * 0.65)));
   }
 }
 

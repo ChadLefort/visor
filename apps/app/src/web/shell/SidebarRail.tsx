@@ -74,7 +74,7 @@ const WorkspaceViews = ({ onNavigate }: Pick<SidebarRailProps, 'onNavigate'>) =>
                 >
                   <Icon size={19} />
                   {count !== undefined && (
-                    <b className="workspace-nav-count" aria-hidden="true">
+                    <b className="corner-count" aria-hidden="true">
                       {count > 99 ? '99+' : count}
                     </b>
                   )}

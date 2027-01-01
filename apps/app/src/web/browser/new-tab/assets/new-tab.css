@@ -86,7 +86,7 @@
   outline: none;
   background: none;
   color: var(--text);
-  font-size: 1.0625rem;
+  font-size: var(--text-body);
 }
 
 .new-tab-says {
@@ -219,7 +219,7 @@
 }
 
 .new-tab-tile .new-tab-name {
-  font-size: 0.8125rem;
+  font-size: var(--text-xs);
 }
 
 .new-tab-tile .new-tab-remove {
@@ -254,13 +254,13 @@
 .new-tab-key {
   color: var(--dim);
   font-family: var(--mono);
-  font-size: 0.8125rem;
+  font-size: var(--text-xs);
 }
 
 .new-tab-card h3 {
   margin: 0;
   overflow-wrap: anywhere;
-  font-size: 0.9375rem;
+  font-size: var(--text-sm);
   font-weight: 500;
 }
 
@@ -272,7 +272,7 @@
 }
 
 .new-tab-card .button {
-  min-height: 34px;
+  min-height: var(--control-height);
   border-radius: var(--radius-pill);
   background: var(--surface-active);
 }
@@ -324,7 +324,7 @@
 }
 
 .new-tab-row .new-tab-name {
-  font-size: 0.9375rem;
+  font-size: var(--text-sm);
 }
 
 .new-tab-address {

@@ -59,7 +59,7 @@
 
 .usage-total-value {
   overflow: hidden;
-  font: 700 1.75rem / 1 var(--mono);
+  font: 700 var(--text-xl) / 1 var(--mono);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -365,7 +365,7 @@ a.usage-card-link:hover {
 .usage-limits.limits-dialog {
   gap: var(--space-4);
   padding: 18px var(--space-5);
-  font-size: var(--text-md);
+  font-size: var(--text-body);
 }
 
 .usage-limits .limits-window-row {
@@ -528,11 +528,11 @@ a.usage-card-link:hover {
   }
 
   .usage-total-value {
-    font-size: 1.375rem;
+    font-size: var(--text-xl);
   }
 
   .usage-total-value[data-words] {
-    font-size: 1.1875rem;
+    font-size: var(--text-md);
   }
 }
 
@@ -547,11 +547,11 @@ a.usage-card-link:hover {
   }
 
   .usage-total-value {
-    font-size: 1.375rem;
+    font-size: var(--text-xl);
   }
 
   .usage-total-value[data-words] {
-    font-size: 1.1875rem;
+    font-size: var(--text-md);
   }
 
   .usage-legend {

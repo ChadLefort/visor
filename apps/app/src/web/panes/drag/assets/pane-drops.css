@@ -19,7 +19,7 @@
   border-radius: var(--radius-sm);
   background: var(--panel-solid);
   box-shadow: var(--shadow-popover);
-  font-size: 13px;
+  font-size: var(--text-xs);
 }
 
 .pane-drag-chip {

@@ -15,7 +15,6 @@ import { call } from '@visor/ui/api';
 import { Checkbox } from '@visor/ui/controls/Checkbox';
 import { SelectField } from '@visor/ui/controls/SelectField';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
-import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
 import { Button } from 'react-aria-components';
@@ -149,7 +148,6 @@ const MergeConfirmation: FC<MergeConfirmationProps> = ({
       )}
       {warning && (
         <div className="notice notice-warning" role="note">
-          <TriangleAlert size={17} aria-hidden="true" />
           <div>{warning}</div>
         </div>
       )}

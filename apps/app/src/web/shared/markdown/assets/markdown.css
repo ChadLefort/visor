@@ -3,7 +3,7 @@
   max-width: 100%;
   white-space: normal;
   overflow-wrap: anywhere;
-  font-size: 16px;
+  font-size: var(--text-body);
   line-height: 1.7;
 }
 
@@ -89,7 +89,7 @@
 
 .review-markdown.markdown-body :is(h2, h3) {
   margin: 16px 0 8px;
-  font-size: 16px;
+  font-size: var(--text-md);
   font-weight: 500;
 }
 
@@ -152,7 +152,7 @@
 .markdown-body pre code {
   padding: 0;
   background: transparent;
-  font-size: 14px;
+  font-size: var(--text-sm);
 }
 
 .markdown-table {
@@ -164,7 +164,7 @@
   border-collapse: collapse;
   width: max-content;
   min-width: 100%;
-  font-size: 14px;
+  font-size: var(--text-sm);
 }
 
 .markdown-body th,
@@ -186,7 +186,7 @@
 
 .markdown-image {
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--text-sm);
 }
 
 .markdown-local-image {
@@ -210,7 +210,7 @@
   min-width: 0;
   max-width: 100%;
   margin-top: 10px;
-  font-size: 14px;
+  font-size: var(--text-sm);
 }
 
 .payload-details > summary {
@@ -255,7 +255,7 @@
   background: var(--bg-solid);
   border-radius: var(--radius-sm);
   font:
-    14px/1.6 'Nerd Glyphs',
+    var(--text-sm)/1.6 'Nerd Glyphs',
     var(--mono);
 }
 

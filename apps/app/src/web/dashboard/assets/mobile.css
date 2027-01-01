@@ -3,18 +3,6 @@
   container: workspace-header / inline-size;
 }
 
-@container workspace-header (max-width: 1040px) {
-  .jira-watcher time {
-    display: none;
-  }
-}
-
-@container workspace-header (max-width: 910px) {
-  .jira-watcher {
-    display: none;
-  }
-}
-
 /* A 36px button holds an 18px icon, so the last one overhangs to put its icon on the content's edge. */
 .app-shell .topbar-actions,
 .run-toolbar-overflow {
@@ -105,7 +93,7 @@
 }
 
 .side-sheet-heading h2 {
-  font-size: 20px;
+  font-size: var(--text-md);
   font-weight: 500;
   line-height: 1.5;
 }
@@ -289,8 +277,7 @@
   }
 
   .app-shell .desktop-ticket-sidebar,
-  .app-shell .desktop-run-details,
-  .app-shell .jira-watcher {
+  .app-shell .desktop-run-details {
     display: none;
   }
 
@@ -317,7 +304,7 @@
   .app-shell .breadcrumbs > strong {
     min-width: 0;
     overflow: hidden;
-    font-size: 14px;
+    font-size: var(--text-sm);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -331,39 +318,12 @@
     display: inline-flex;
   }
 
-  .app-shell .page-filters {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .app-shell .page-filters > * {
-    flex-shrink: 0;
-  }
-
   .app-shell .topbar :is(.connection-state, .focus-toggle) {
     display: none;
   }
 
   .app-shell .connection-pill {
-    position: fixed;
     top: calc(var(--safe-top) + 72px);
-    left: 50%;
-    z-index: 70;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-1) var(--space-3);
-    border: 1px solid var(--warning-border);
-    border-radius: 999px;
-    background: var(--panel);
-    box-shadow: var(--shadow-popover);
-    color: var(--warning);
-    font-size: var(--text-sm);
-    white-space: nowrap;
-    transform: translateX(-50%);
-    pointer-events: none;
-    animation: connection-pill-in 160ms ease-out;
   }
 
   /* iOS paints the status bar with the page background, so it matches the header below it. */
@@ -428,7 +388,7 @@
   .app-shell .main-content > .notice {
     flex-shrink: 0;
     margin: 6px 10px;
-    font-size: 14px;
+    font-size: var(--text-sm);
   }
 
   .app-shell .active-run {
@@ -479,7 +439,7 @@
   .app-shell .pending-messages {
     padding: 6px 4px 4px 9px;
     margin-bottom: 7px;
-    font-size: 14px;
+    font-size: var(--text-sm);
   }
 
   .app-shell .pending-cancel {

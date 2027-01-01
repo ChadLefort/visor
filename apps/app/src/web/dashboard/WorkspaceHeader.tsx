@@ -8,16 +8,23 @@ import { useChatProject, useStartNewChat } from '~/web/chats/hooks';
 import { projectStyle } from '~/web/chats/projects/project-style';
 import { ProjectSwitcher } from '~/web/chats/projects/ProjectSwitcher';
 import { PaneTabs } from '~/web/panes/window/load-stage';
-import { useTabbed } from '~/web/panes/window/pane-window';
+import { useTabbed, useTiled } from '~/web/panes/window/pane-window';
+import { useElementSize } from '~/web/shared/layout/useElementSize';
 import { useProjectMenuShape, useRememberProjectMenu } from '~/web/shell/sidebar-shape';
 import { usePaneJump } from '~/web/vim/usePaneJump';
 
 import { FocusToggle } from './FocusToggle';
 import { TicketSheet } from './sheet/TicketSheet';
 import type { WorkspaceState } from './useWorkspace';
-import { JiraWatcher, WorkspaceActions } from './WorkspaceStatus';
+import { WorkspaceActions } from './WorkspaceStatus';
 
-type TopbarProps = { workspace: WorkspaceState; canLogout: boolean };
+const PAGE_BAR_WIDTH = 860;
+
+type TopbarProps = {
+  workspace: WorkspaceState;
+  canLogout: boolean;
+  onPageBar: (slot: HTMLElement | null) => void;
+};
 
 const ProjectSwitcherSkeleton = ({ path }: { path: string }) => {
   const menu = useProjectMenuShape();
@@ -40,13 +47,14 @@ const ProjectSwitcherSkeleton = ({ path }: { path: string }) => {
 };
 
 type TopbarTitleProps = {
+  named: boolean;
   view: WorkspaceState['view'];
   project: Project | undefined;
   projects: Project[];
   pendingPath: string | undefined;
 };
 
-const TopbarTitle = ({ view, project, projects, pendingPath }: TopbarTitleProps) => {
+const TopbarTitle = ({ named, view, project, projects, pendingPath }: TopbarTitleProps) => {
   const startNew = useStartNewChat();
 
   useRememberProjectMenu(project ? projects.length > 1 : undefined);
@@ -55,16 +63,19 @@ const TopbarTitle = ({ view, project, projects, pendingPath }: TopbarTitleProps)
 
   if (pendingPath) return <ProjectSwitcherSkeleton path={pendingPath} />;
 
-  return <strong>{viewById(view).title}</strong>;
+  return named && <strong>{viewById(view).title}</strong>;
 };
 
-export const WorkspaceHeader = ({ workspace, canLogout }: TopbarProps) => {
-  const { dashboard, view, selected, select, zen, setZen, ticketsOpen, setTicketsOpen } = workspace;
-  const { connection, logout } = workspace;
-  const projectPath = useChatProject();
+const usePageBarSpace = () => {
   const tabbed = useTabbed();
+  const tiled = useTiled();
+  const [{ width }, header] = useElementSize<HTMLElement>();
 
-  const jump = usePaneJump({ leader: 'leader.go-top-bar', icon: PanelTop });
+  return { header, holdsPageBar: !tabbed && !tiled && width >= PAGE_BAR_WIDTH };
+};
+
+const useHeaderProject = ({ dashboard, view, selected }: WorkspaceState) => {
+  const projectPath = useChatProject();
 
   const repository =
     dashboard.data?.chats?.find((chat) => chat.key === selected)?.repository ?? projectPath;
@@ -74,8 +85,21 @@ export const WorkspaceHeader = ({ workspace, canLogout }: TopbarProps) => {
       ? dashboard.data?.projects?.find((item) => item.path === repository)
       : undefined;
 
+  return { project, projectPath };
+};
+
+export const WorkspaceHeader = ({ workspace, canLogout, onPageBar }: TopbarProps) => {
+  const { dashboard, view, selected, select, zen, setZen, ticketsOpen, setTicketsOpen } = workspace;
+  const { logout } = workspace;
+  const tabbed = useTabbed();
+  const { header, holdsPageBar } = usePageBarSpace();
+  const { project, projectPath } = useHeaderProject(workspace);
+
+  const jump = usePaneJump({ leader: 'leader.go-top-bar', icon: PanelTop });
+
   return (
     <header
+      ref={header}
       className="topbar"
       style={project && projectStyle(project)}
       data-project-colored={Boolean(project?.color && project.color !== 'default') || undefined}
@@ -97,6 +121,7 @@ export const WorkspaceHeader = ({ workspace, canLogout }: TopbarProps) => {
           <PaneTabs />
         ) : (
           <TopbarTitle
+            named={!holdsPageBar}
             view={view}
             project={project}
             projects={dashboard.data?.projects ?? []}
@@ -104,13 +129,8 @@ export const WorkspaceHeader = ({ workspace, canLogout }: TopbarProps) => {
           />
         )}
       </div>
-      {dashboard.data && <JiraWatcher jira={dashboard.data.jira} />}
-      <WorkspaceActions
-        connection={connection}
-        dashboard={dashboard.data}
-        canLogout={canLogout}
-        logout={logout}
-      >
+      {holdsPageBar && <div ref={onPageBar} className="topbar-page" />}
+      <WorkspaceActions dashboard={dashboard.data} canLogout={canLogout} logout={logout}>
         {zen && <FocusToggle zen onChange={setZen} />}
       </WorkspaceActions>
     </header>

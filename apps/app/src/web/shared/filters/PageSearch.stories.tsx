@@ -3,17 +3,9 @@ import { AlertCircle, CheckCircle2, Clock, GitPullRequest } from 'lucide-react';
 import { useState } from 'react';
 import { expect, userEvent, within } from 'storybook/test';
 
-import { FilterChips } from './FilterChips';
 import { FilterMenu } from './FilterMenu';
 import type { MenuOption } from './FilterMenu';
-import type { FilterOption } from './filters';
 import { PageSearch } from './PageSearch';
-
-const TICKET_OPTIONS: FilterOption<'running' | 'approval' | 'blocked'>[] = [
-  { id: 'running', label: 'Running', icon: Clock, count: 4 },
-  { id: 'approval', label: 'Needs approval', icon: GitPullRequest, count: 2 },
-  { id: 'blocked', label: 'Blocked', icon: AlertCircle, count: 1 },
-];
 
 const GROUPED_OPTIONS: MenuOption<'running' | 'blocked' | 'mine' | 'reviewed'>[] = [
   { id: 'running', label: 'Running', icon: Clock, count: 4, group: 'Status' },
@@ -23,40 +15,11 @@ const GROUPED_OPTIONS: MenuOption<'running' | 'blocked' | 'mine' | 'reviewed'>[]
 ];
 
 const meta = {
-  title: 'Controls/FilterChips',
+  title: 'Controls/PageSearch',
 } satisfies Meta;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-export const MultiOptionChips: Story = {
-  render: () => {
-    const [selected, setSelected] = useState<('running' | 'approval' | 'blocked')[]>(['approval']);
-
-    return (
-      <FilterChips
-        label="Filter runs"
-        options={TICKET_OPTIONS}
-        total={7}
-        value={selected}
-        onChange={setSelected}
-      />
-    );
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-
-    await userEvent.click(canvas.getByRole('button', { name: /Filter runs/ }));
-
-    const menu = await within(document.body).findByRole('menu', { name: /Filter runs/ });
-
-    await userEvent.click(within(menu).getByRole('menuitemcheckbox', { name: /Blocked/ }));
-    await expect(within(menu).getByRole('menuitemcheckbox', { name: /Blocked/ })).toHaveAttribute(
-      'aria-checked',
-      'true',
-    );
-  },
-};
 
 export const GroupedFilterMenu: Story = {
   render: () => {

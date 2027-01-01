@@ -163,7 +163,7 @@
   border-radius: var(--radius-md);
   background: var(--panel-dark);
   color: var(--text);
-  font: var(--text-lg) var(--mono);
+  font: 1.125rem var(--mono);
   text-align: center;
   caret-color: transparent;
 }

@@ -22,7 +22,7 @@
   max-height: inherit;
   outline: none;
   color: var(--text);
-  font-size: var(--text-md);
+  font-size: var(--text-body);
   line-height: 1.5;
 }
 
@@ -179,7 +179,7 @@
   flex-shrink: 0;
   align-items: center;
   gap: 6px;
-  min-height: 32px;
+  min-height: var(--control-height);
   padding: 0 var(--space-3);
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
@@ -310,7 +310,7 @@
 
 .model-context {
   color: var(--dim);
-  font: var(--text-xs) var(--mono);
+  font: var(--text-tag) var(--mono);
   text-align: right;
 }
 
