@@ -3,7 +3,6 @@ import VisorKit
 
 struct FoldingSection<Row: View>: View {
   let title: String
-  let symbol: String
   let key: String
   let items: [Ticket]
   var newChat: (label: String, start: () -> Void)?
@@ -14,9 +13,7 @@ struct FoldingSection<Row: View>: View {
   var body: some View {
     GroupHeader(
       title: title, count: items.count, closed: folds.contains(key), fold: { folds.toggle(key) }, newChat: newChat
-    ) {
-      Image(systemName: symbol).font(.subheadline).frame(width: 20)
-    }
+    )
     .listHeader()
     .pinLanding(pinning)
 

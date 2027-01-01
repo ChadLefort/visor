@@ -77,25 +77,6 @@ struct PeekHeading: View {
   }
 }
 
-struct PeekText: View {
-  let text: String
-  var lines = 6
-
-  private var shown: String {
-    text.split(separator: "\n").filter { !$0.hasPrefix("```") }.map { line in
-      if let heading = line.wholeMatch(of: #/\s*#{1,6}\s+(.+)/#) { return "**\(heading.1)**" }
-
-      return String(line.replacing(#/^\s*[-*]\s+/#, with: "• "))
-    }
-    .joined(separator: "\n")
-  }
-
-  var body: some View {
-    Text(InlineMarkdown.read(shown)).font(.desk(.body)).lineSpacing(2).foregroundStyle(Palette.muted).lineLimit(lines)
-      .frame(maxWidth: .infinity, alignment: .leading)
-  }
-}
-
 private struct PeekKeys: View {
   var body: some View {
     HStack(spacing: Space.sm) {

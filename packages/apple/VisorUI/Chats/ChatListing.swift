@@ -16,15 +16,20 @@ struct ChatListing {
   let sections: Sections
   let menu: [ConversationFilters.Heading]
 
-  init(_ dashboard: Dashboard, query: String, chosen: Set<String>, waiting: [String]) {
+  init(_ dashboard: Dashboard, query: String, chosen: Set<String>, waiting: [String], foldsRuns: Bool) {
     let waitingSet = Set(waiting)
     let matches = { (item: Ticket) in
       query.isEmpty || item.summary.localizedStandardContains(query) || item.key.localizedStandardContains(query)
     }
     let sections = { (keep: (Ticket) -> Bool) in Self.sections(dashboard, waiting: waiting, keeping: keep) }
-    let options = ConversationFilters.chats.options(sections { _ in true }.items, chosen: chosen, projects: [])
+    let items = sections { _ in true }.items
+    let options = ConversationFilters.chats.options(items, chosen: chosen, projects: [])
+    let folded =
+      foldsRuns && query.isEmpty && chosen.isEmpty ? dashboard.runsFolded(under: Set(items.map(\.key))) : []
 
-    self.sections = sections { matches($0) && options.keeps($0, chosen: chosen, waiting: waitingSet) }
+    self.sections = sections {
+      matches($0) && options.keeps($0, chosen: chosen, waiting: waitingSet) && !folded.contains($0.key)
+    }
     menu = options.menu(sections(matches).items, chosen: chosen, waiting: waitingSet)
   }
 

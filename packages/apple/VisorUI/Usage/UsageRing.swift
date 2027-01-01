@@ -3,7 +3,7 @@ import VisorKit
 
 struct UsageRingFace: View {
   let limits: [HomeUsageLimit]
-  var size: CGFloat = 28
+  let size: CGFloat
 
   var body: some View {
     let shown = limits.prefix(3)

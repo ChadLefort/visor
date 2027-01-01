@@ -71,6 +71,7 @@ private struct LocalConversationMenu: ViewModifier {
 }
 
 private struct ConversationMenuBody: ViewModifier {
+  @Environment(AppModel.self) private var app
   let item: Ticket
   let swipes: ConversationList?
   let steps: [RowStep]
@@ -93,7 +94,8 @@ private struct ConversationMenuBody: ViewModifier {
       #endif
       ConversationActionItems(item: item, steps: steps, ask: ask)
     } preview: {
-      ConversationGlance(item: item)
+      // oxlint-disable-next-line visor/comments -- iOS draws a context menu's preview outside the view tree, so it gets no environment from the row
+      ConversationGlance(item: item).environment(app)
     }
   }
 }
@@ -215,23 +217,6 @@ private struct ConversationActionLabel: View {
       Label(action.label, systemImage: symbol)
     } else {
       Text(action.label)
-    }
-  }
-}
-
-struct ConversationGlance: View {
-  let item: Ticket
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      HStack(spacing: 8) {
-        StatusIcon(ticket: item)
-        if let key = item.shownKey { Text(key).font(.mono(13)).foregroundStyle(Palette.dim) }
-      }
-
-      Text(item.summary).font(.headline).foregroundStyle(Palette.text).lineLimit(3)
-
-      Text(item.question ?? item.statusLine).font(.subheadline).foregroundStyle(Palette.muted).lineLimit(4)
     }
   }
 }

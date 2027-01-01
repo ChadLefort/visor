@@ -9,7 +9,7 @@ struct HomeRingButton: View {
     let limits = HomeUsageLimit.tightest(app)
 
     // oxlint-disable-next-line visor/comments -- a toolbar button would draw this as a one-color symbol; a plain view keeps its number
-    UsageRingFace(limits: limits)
+    UsageRingFace(limits: limits, size: 36)
       .frame(width: 44, height: 44)
       .controlGlass(in: .circle)
       .contentShape(.circle)

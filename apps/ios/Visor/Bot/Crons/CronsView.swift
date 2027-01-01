@@ -43,7 +43,7 @@ struct CronsView: View {
     .toggleStyle(.switch)
     .toolbar {
       ToolbarItem(placement: .barTrailing) {
-        Button("New cron", systemImage: "plus") { creating = true }.tint(Palette.text)
+        Button("New cron", systemImage: "plus") { creating = true }
       }
     }
     .overlay {

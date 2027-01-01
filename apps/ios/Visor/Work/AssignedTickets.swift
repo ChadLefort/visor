@@ -12,9 +12,7 @@ struct AssignedTickets: View {
     GroupHeader(
       title: "Assigned", count: candidates.count, counting: "tickets", closed: folds.contains(Self.key),
       fold: { folds.toggle(Self.key) }
-    ) {
-      BrandMark.jira.image.resizable().scaledToFit().frame(width: 18, height: 18).accessibilityHidden(true)
-    }
+    )
     .listHeader()
 
     if !folds.contains(Self.key) {

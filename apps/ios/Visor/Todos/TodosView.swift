@@ -40,7 +40,6 @@ struct TodosView: View {
     }
     .animation(still ? nil : .snappy, value: kept.map(\.id))
     .pageTitle("Todos")
-    .searchable(text: $filter.text, prompt: "Search todos")
     .ringRefreshable {
       await app.refresh()
       app.queries.invalidate(TodosService.root)
@@ -63,9 +62,10 @@ struct TodosView: View {
         TodoFilterMenu(filter: $filter, open: todos.filter { !$0.done }, work: work, jiraProjects: jira)
       }
       ToolbarItem(placement: .topBarTrailing) {
-        Button("Add a todo", systemImage: "plus") { app.addingTodo = true }.tint(Palette.text)
+        Button("Add a todo", systemImage: "plus") { app.addingTodo = true }
       }
     }
+    .searchInBar("Search todos", text: $filter.text)
     .sheet(item: $editing) { TodoEditor(todo: $0) { editing = nil }.drawer().failureAlert() }
   }
 
@@ -120,7 +120,7 @@ struct TodosView: View {
         withAnimation(still ? nil : .snappy) { showsDone.toggle() }
       } label: {
         CountHeading(title: "Completed", count: todos.count, counting: Self.counting(todos.count)) {
-          Image(systemName: "chevron.right").font(.caption.weight(.bold)).rotationEffect(.degrees(showsDone ? 90 : 0))
+          FoldChevron(open: showsDone)
         }
         .contentShape(.rect)
       }

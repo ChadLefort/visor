@@ -20,7 +20,7 @@ struct WorkView: View {
     let listed = dashboard.map {
       WorkListing(
         rows.shown($0), query: query, chosen: chosen, waiting: app.live.needs.rows.compactMap(\.conversation),
-        order: moves.order($0.projects ?? []))
+        order: moves.order($0.projects ?? []), foldsRuns: false)
     }
     let board = listed?.board
     let places = board.map { board in
@@ -180,7 +180,7 @@ private struct WorkGroupsGhost: View {
 
     let board = WorkListing(
       dashboard, query: "", chosen: [], waiting: app.live.needs.rows.compactMap(\.conversation),
-      order: (dashboard.projects ?? []).map(\.path)
+      order: (dashboard.projects ?? []).map(\.path), foldsRuns: false
     ).board
     let known = [
       GhostGroup(needs: board.needs, folds: folds),

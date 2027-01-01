@@ -1,16 +1,6 @@
 #if os(macOS)
   import SwiftUI
 
-  struct FoldChevron: View {
-    let open: Bool
-
-    var body: some View {
-      Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
-        .rotationEffect(.degrees(open ? 90 : 0))
-        .accessibilityHidden(true)
-    }
-  }
-
   extension View {
     // oxlint-disable-next-line visor/comments -- goes on each group: set above a sidebar's list, it also brings back the arrow `collapsible(false)` hides on its sections
     func foldsFromLabel() -> some View { disclosureGroupStyle(FoldStyle()) }

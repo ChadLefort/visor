@@ -12,9 +12,7 @@ struct NeedsYouSection<Row: View>: View {
       GroupHeader(
         title: "Needs you", count: items.count, closed: folds.contains(Folds.needs),
         fold: { folds.toggle(Folds.needs) }
-      ) {
-        Image(systemName: Place.needs.symbol).font(.subheadline).frame(width: 20)
-      }
+      )
       .listHeader()
 
       if !folds.contains(Folds.needs) {

@@ -209,10 +209,10 @@ final class ConversationTests: DemoTestCase {
     let reply = try XCTUnwrap(lowest(start))
     let right = app.windows.firstMatch.frame.maxX
 
-    // oxlint-disable-next-line visor/comments -- SwiftUI frames the bubble's element around its text and the avatar, not the drawn bubble, so this checks its side, not its edge
+    // oxlint-disable-next-line visor/comments -- SwiftUI frames the bubble's element around its text and the avatar, not the drawn bubble
     XCTAssertTrue(
-      mine.minX < reply.minX + 40 && right - mine.maxX > 80,
-      "Off, the owner's message didn't sit on the reply's side: \(mine) \(reply)")
+      mine.minX < reply.minX + 40 && right - mine.maxX < 40,
+      "Off, the owner's message didn't fill the column from the reply's side: \(mine) \(reply)")
 
     addTeardownBlock {
       let restored: Dashboard.Appearance = try await DemoAPI.post("/api/appearance", JSONValue.object(appearance))

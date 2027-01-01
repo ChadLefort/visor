@@ -1,7 +1,7 @@
 import SwiftUI
 
 extension View {
-  func panel(radius: CGFloat = 16) -> some View {
+  func panel(radius: CGFloat = Space.cardRadius) -> some View {
     background(Palette.panel, in: .rect(cornerRadius: radius))
   }
 

@@ -18,7 +18,7 @@ struct WorkView: View {
     let listed = app.dashboard.map {
       WorkListing(
         rows.shown($0), query: query, chosen: chosen, waiting: app.live.needs.rows.compactMap(\.conversation),
-        order: moves.order($0.projects ?? []))
+        order: moves.order($0.projects ?? []), foldsRuns: true)
     }
     let board = listed?.board
 
@@ -33,7 +33,7 @@ struct WorkView: View {
 
         if !board.pinned.isEmpty || places.pinning {
           FoldingSection(
-            title: "Pinned", symbol: "pin", key: Folds.pinned, items: board.pinned, pinning: places, folds: folds
+            title: "Pinned", key: Folds.pinned, items: board.pinned, pinning: places, folds: folds
           ) {
             row($0, places: places)
           }
@@ -41,7 +41,7 @@ struct WorkView: View {
 
         if !board.unsorted.isEmpty {
           FoldingSection(
-            title: "Unsorted", symbol: "tray", key: WorkListing.unsortedKey, items: board.unsorted, folds: folds
+            title: "Unsorted", key: WorkListing.unsortedKey, items: board.unsorted, folds: folds
           ) {
             row($0, places: places)
           }
@@ -55,7 +55,7 @@ struct WorkView: View {
           .listHeader()
 
           if !folds.contains(section.project.path) && !section.rows.isEmpty {
-            RowGroup(color: section.project.rowBackground, inset: ConversationRow.inset) {
+            RowGroup(inset: ConversationRow.inset) {
               ForEach(section.rows) { row($0, places: places) }
             }
           }
@@ -79,7 +79,7 @@ struct WorkView: View {
       }
 
       if let board, !board.snoozed.isEmpty {
-        FoldingSection(title: "Snoozed", symbol: "alarm", key: Folds.snoozed, items: board.snoozed, folds: folds) {
+        FoldingSection(title: "Snoozed", key: Folds.snoozed, items: board.snoozed, folds: folds) {
           row($0, trailing: $0.snoozed.map(ConversationRow.when), icon: "alarm")
         }
       }
@@ -115,7 +115,6 @@ struct WorkView: View {
     .onChange(of: app.dashboard?.projects) { moves.settle() }
     .onChange(of: app.dashboard.map(RowMoves.Ordering.init)) { rows.settle($1) }
     .conversationSelection(.work, shown: listed?.shown(folds, showAll: showAll) ?? [], picked: $picked)
-    .searchInBar("Search work", text: $query, enabled: app.selecting != .work)
     .toolbar {
       if app.selecting != .work, (listed?.menu ?? []).showsMenu(chosen: chosen) {
         ToolbarItem(placement: .barTrailing) {
@@ -123,6 +122,7 @@ struct WorkView: View {
         }
       }
     }
+    .searchInBar("Search work", text: $query, enabled: app.selecting != .work)
   }
 
   private var showsAssigned: Bool { !searching && app.dashboard?.jira?.panel == true }
@@ -134,7 +134,7 @@ struct WorkView: View {
   )
     -> some View
   {
-    ConversationCardRow(item: item, list: .work, picked: $picked, places: places) {
+    ConversationCardRow(item: item, list: .work, picked: $picked, places: places, nests: !searching) {
       label(item, trailing: trailing, icon: icon)
     }
   }

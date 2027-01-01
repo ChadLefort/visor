@@ -10,6 +10,19 @@ public struct StageStep: Sendable, Hashable, Identifiable {
   public let state: State
 
   public var id: String { stage.id }
+
+  public var isCurrent: Bool {
+    if case .current = state { return true }
+
+    return false
+  }
+
+  public var passed: Bool {
+    switch state {
+    case .completed, .skipped: true
+    default: false
+    }
+  }
 }
 
 extension Ticket {

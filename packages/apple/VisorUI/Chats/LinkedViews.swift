@@ -9,11 +9,11 @@ struct LinkedItemRow: View {
       StatusIcon(
         status: item.status, question: item.question != nil, unseen: item.unseenCompletion == true, chat: item.isChat)
 
-      if let key = item.shownKey { Text(key).font(.mono(14)).foregroundStyle(Palette.dim) }
-
       Text(item.summary).foregroundStyle(Palette.text).lineLimit(1)
 
       Spacer(minLength: 0)
+
+      if let key = item.shownKey { Text(key).font(.mono(13)).foregroundStyle(Palette.dim).fixedSize() }
     }
   }
 }

@@ -3,10 +3,8 @@ import VisorKit
 
 private enum WaitingLook {
   #if os(macOS)
-    static let fills = true
     static let radius = ProseLook.toolRadius
   #else
-    static let fills = false
     static let radius: CGFloat = 18
   #endif
 }
@@ -16,7 +14,7 @@ struct PendingText: View {
   let content: MessagePick.Split
 
   var body: some View {
-    let fills = WaitingLook.fills && app.dashboard?.messageSides != true
+    let fills = app.dashboard?.messageSides != true
 
     VStack(alignment: .leading, spacing: 10) { OwnerMessageContent(content: content) }
       .foregroundStyle(Palette.muted)
@@ -43,7 +41,7 @@ struct WaitingMessage<Message: View, Actions: View>: View {
         .buttonStyle(.plain)
     }
     .padding(.leading, sides ? OwnerPhoto.room : AssistantMark.size + AssistantMark.gap)
-    .padding(.trailing, sides ? photo : WaitingLook.fills ? 0 : OwnerPhoto.room)
+    .padding(.trailing, sides ? photo : 0)
     .frame(maxWidth: .infinity, alignment: sides ? .trailing : .leading)
   }
 }

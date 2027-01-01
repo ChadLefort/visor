@@ -23,10 +23,6 @@ struct ConversationRow: View {
         StatusIcon(ticket: item)
       }
 
-      if let key = item.shownKey {
-        Text(key).font(.mono(14)).foregroundStyle(Palette.dim)
-      }
-
       Text(item.summary).foregroundStyle(Palette.text).lineLimit(1)
 
       Spacer(minLength: 0)
@@ -35,6 +31,8 @@ struct ConversationRow: View {
 
       if let trailing {
         Text(trailing).font(.subheadline).foregroundStyle(Palette.dim)
+      } else if let key = item.shownKey {
+        Text(key).font(.mono(13)).foregroundStyle(Palette.dim).fixedSize()
       }
     }
   }

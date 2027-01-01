@@ -6,8 +6,6 @@ The Mac and web apps should look almost the same, so someone who uses both never
 
 ## Sizes
 
-The Mac column is what the Mac app does today. The web column is the target.
-
 | What                          | Mac                     | Web on a computer                    | iPhone                           |
 | ----------------------------- | ----------------------- | ------------------------------------ | -------------------------------- |
 | Page title                    | 22, `.page`             | 22, `--text-xl`                      | Navigation title                 |
@@ -21,8 +19,8 @@ The Mac column is what the Mac app does today. The web column is the target.
 | Buttons, fields, bar controls | 28, `ControlHeight`     | 28, `--control-height`               | 44, and 44 on web phones         |
 | Sidebar when first opened     | 400, `SIDEBAR_LIMITS`   | 400, `SIDEBAR_LIMITS`                | No sidebar                       |
 | Widest page                   | 1520, `PageColumn`      | 1520, `.page-wide`                   | The screen                       |
-| Card corners                  | 18, `Space.cardRadius`  | 18, `--radius-lg`                    | 16, `panel(radius:)`             |
-| Spacing                       | 4 to 40, `Space`        | 4 to 40, `--space-1` to `--space-10` | No shared names yet              |
+| Card corners                  | 18, `Space.cardRadius`  | 18, `--radius-lg`                    | 22, `Space.cardRadius`           |
+| Spacing                       | 4 to 40, `Space`        | 4 to 40, `--space-1` to `--space-10` | 4 to 40, `Space`                 |
 
 Five text sizes are enough. Before adding a size, use the nearest one. Only symbols and one-off displays, such as the greeting on Home, set a size by number.
 
@@ -44,13 +42,14 @@ Every page on every platform follows these.
 - **Say it once.** A status shows in one place on a page. The details panel of a chat or ticket is the exception. It shows everything about the work, each part kept small.
 - **A status label has no dot.** Its words and color already say it. A dot is only for a status with no words beside it, such as a container's health in a table.
 - **The sidebar reads the same on every page.** One status icon at the start of a row, then the title, so every title starts at the same spot. The ticket number, project icon and runs sit at the end, and numbers hide when the sidebar is narrow. Runs sit under their chat beside a thin line from its icon that fades at both ends, and show their model but no stage. Needs you lists five rows, then **Show more**. Headings are 14 semibold with a plain count and the arrow after them. A folded project counts what waits, works and is finished. The next meeting sits on its own line at the top.
-- **Every sidebar row has a quick peek.** Rest the pointer on a row, or press `K` in Vim mode and `Space` without it. The card shows its provider and model, what it asks, how far it is and its runs, and takes an answer without opening it.
+- **Runs fold into their chat.** A chat with runs ends in a pill with a colored dot for each one. Click it to show or hide them.
+- **Every sidebar row has a quick peek.** Rest the pointer on a row, or press `K` in Vim mode and `Space` without it. The card shows its provider and model, what it asks, how far it is and its runs, and takes an answer without opening it. On the iPhone, touching and holding a chat shows the same things.
 - **Nothing takes up room until it's needed.** A bar that asks for something appears when there is something to do.
 - **Things side by side match.** Same height, same shape, same text size. A round mark at the end of a capsule follows the capsule's curve with the same gap all round.
 - **Code keeps its buttons on the file tabs.** In a pane they sit at the right end of the tab bar, so they need no row of their own. The first tab and the buttons touch the pane's edges, with square corners on that side.
 - **One width for every page.** Content and the row of controls fill the window with 20 on each side and stop growing at 1520, so filters, search and tabs stay in the same place from page to page. Jira and the calendar fill the whole window, since their columns can use the room. Chats, Settings, code and changes keep their own width.
-- **Search, then filter, in one capsule.** Search is an icon. Clicking it slides the field open beside the capsule, and the icon turns into a close button. In a narrow panel, such as Git history, the field slides over what shares its row. The page's other icon buttons, such as refresh, come after the filter.
-- **Filters go behind one button.** Its menu stays open while you choose, takes several choices and ends with **Clear filters**. In Jira, people are photos with first names, and fold into one **Assignee** button when there is no room.
+- **Search, then filter, in one capsule.** Search is an icon. On the iPhone the order is the same, and the page's other buttons come after them. Clicking it slides the field open beside the capsule, and the icon turns into a close button. In a narrow panel, such as Git history, the field slides over what shares its row. The page's other icon buttons, such as refresh, come after the filter.
+- **Filters go behind one button.** Its menu stays open while you choose, takes several choices and ends with **Clear filters**. It is one narrow column. Each group folds, **Status** comes first, and opening one closes the other. In Jira, people are photos with first names, and fold into one **Assignee** button when there is no room.
 - **A … menu is our own dropdown.** Every row has an icon, groups have a line between them, and the thing you can't undo comes last in red. Right-click menus stay the system's own.
 - **Buttons on a row always show.** They don't wait for you to point at the row. Only the long file lists in Git keep theirs for pointing.
 - **Corners follow their container.** A tab in the corner of a rounded container, a highlighted row in a menu and a button in a capsule bend with it, with the same gap all round.

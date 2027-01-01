@@ -14,7 +14,8 @@ struct ChatsView: View {
   var body: some View {
     let listed = app.dashboard.map {
       ChatListing(
-        moves.shown($0), query: query, chosen: chosen, waiting: app.live.needs.rows.compactMap(\.conversation))
+        moves.shown($0), query: query, chosen: chosen, waiting: app.live.needs.rows.compactMap(\.conversation),
+        foldsRuns: true)
     }
     let sections = listed?.sections
     let empty = sections?.items.isEmpty == true && linkedShown.isEmpty
@@ -28,7 +29,7 @@ struct ChatsView: View {
 
         if !sections.pinned.isEmpty || places.pinning {
           FoldingSection(
-            title: "Pinned", symbol: "pin", key: Folds.pinned, items: sections.pinned, pinning: places, folds: folds
+            title: "Pinned", key: Folds.pinned, items: sections.pinned, pinning: places, folds: folds
           ) {
             row($0, places: places)
           }
@@ -36,7 +37,7 @@ struct ChatsView: View {
 
         if !sections.chats.isEmpty {
           FoldingSection(
-            title: "Chats", symbol: Place.chats.symbol, key: ChatListing.chatsKey, items: sections.chats,
+            title: "Chats", key: ChatListing.chatsKey, items: sections.chats,
             newChat: ("New chat", { app.compose = NewChatRequest() }), folds: folds
           ) {
             row($0, places: places)
@@ -44,7 +45,7 @@ struct ChatsView: View {
         }
 
         if !sections.snoozed.isEmpty {
-          FoldingSection(title: "Snoozed", symbol: "alarm", key: Folds.snoozed, items: sections.snoozed, folds: folds) {
+          FoldingSection(title: "Snoozed", key: Folds.snoozed, items: sections.snoozed, folds: folds) {
             row($0, trailing: $0.snoozed.map(ConversationRow.when), icon: "alarm")
           }
         }
@@ -122,7 +123,6 @@ struct ChatsView: View {
       }
     }
     .onChange(of: app.dashboard.map(RowMoves.Ordering.init)) { moves.settle($1) }
-    .searchInBar("Search chats", text: $query, enabled: app.selecting != .chats)
     .conversationSelection(.chats, shown: listed?.shown(folds, showAll: showAll) ?? [], picked: $picked)
     .toolbar {
       if app.selecting != .chats {
@@ -135,10 +135,10 @@ struct ChatsView: View {
           Button("New chat", systemImage: "square.and.pencil") {
             app.compose = NewChatRequest()
           }
-          .tint(Palette.text)
         }
       }
     }
+    .searchInBar("Search chats", text: $query, enabled: app.selecting != .chats)
   }
 
   private var open: [Ticket] { (app.dashboard?.conversations ?? []).filter { !$0.isArchived } }
@@ -163,7 +163,9 @@ struct ChatsView: View {
   )
     -> some View
   {
-    ConversationCardRow(item: item, list: .chats, picked: $picked, places: places) {
+    ConversationCardRow(
+      item: item, list: .chats, picked: $picked, places: places, nests: query.isEmpty && chosen.isEmpty
+    ) {
       ConversationRowLabel(item: item, trailing: trailing, icon: icon)
     }
   }

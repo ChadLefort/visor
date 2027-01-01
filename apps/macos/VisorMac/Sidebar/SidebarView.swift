@@ -184,7 +184,7 @@ private struct ConversationGroups: View {
   let selected: String?
   let starting: String?
   @Environment(Keyboard.self) private var keyboard
-  @AppStorage("sidebar.runs") private var runs = SidebarRuns()
+  @AppStorage("sidebar.runs") private var runs = RunFolds()
   @AppStorage("sidebar.folded") private var folded = Folded()
   @AppStorage("sidebar.archived.open") private var archivedOpen = false
   @Environment(\.accessibilityReduceMotion) private var still
@@ -327,7 +327,7 @@ private struct ConversationGroups: View {
   ) -> some View {
     if open || group.project != nil {
       let listed = open ? group.rows : group.rows.filter { $0.shows(selected) }
-      let lines = SidebarRunLine.beside(listed)
+      let lines = NestLine.beside(listed)
 
       ForEach(listed) { row in
         let project = chatProject(row, in: group)
@@ -338,7 +338,7 @@ private struct ConversationGroups: View {
             project: project)
 
           if let pill = row.runs, let key = row.ticket?.key {
-            RunsPill(runs: pill) { DeskMotion.panel { runs[key] = !pill.open } }
+            RunsPill(marks: pill.marks, open: pill.open) { DeskMotion.panel { runs[key] = !pill.open } }
           }
 
           trailing(row, in: group)
@@ -603,7 +603,7 @@ extension View {
 }
 
 extension View {
-  func sidebarRow(chosen: Bool, focused: Bool, raised: Bool = false, line: SidebarRunLine? = nil) -> some View {
+  func sidebarRow(chosen: Bool, focused: Bool, raised: Bool = false, line: NestLine? = nil) -> some View {
     padding(.horizontal, Space.xs)
       .background(raised ? Palette.text.opacity(0.05) : .clear, in: .rect(cornerRadius: Space.sm, style: .continuous))
       .rowHighlight(chosen: chosen, focused: focused, radius: Space.sm)

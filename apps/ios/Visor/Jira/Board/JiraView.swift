@@ -17,10 +17,10 @@ struct JiraView: View {
     content
       .screenBackground()
       .pageTitle("Jira", subtitle: board?.name ?? " ")
-      .searchInBar("Filter, or search Jira", text: $page.narrowing.text)
-      .onSubmit { Task { await page.search(app) } }
       .onChange(of: page.narrowing.text) { if page.narrowing.text.isEmpty { page.results = nil } }
       .toolbar { ToolbarItem(placement: .topBarTrailing) { filters } }
+      .searchInBar("Filter, or search Jira", text: $page.narrowing.text)
+      .onSubmit { Task { await page.search(app) } }
       .overlay {
         JiraBoardStatus(
           page: page, showsBoard: page.results == nil && !page.searching, backlog: showsBacklog, settings: "Connectors")

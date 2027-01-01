@@ -45,17 +45,12 @@ struct StaleReadings: View {
   let retry: () async -> Void
 
   var body: some View {
-    HStack(alignment: .top, spacing: 10) {
-      Image(systemName: "exclamationmark.triangle.fill")
-        .foregroundStyle(Palette.yellow)
-        .accessibilityHidden(true)
-      VStack(alignment: .leading, spacing: 6) {
-        Text("\(error) These are its last readings.")
-          .font(.footnote)
-          .foregroundStyle(Palette.text)
-        Button("Retry") { Task { await retry() } }
-          .font(.footnote.weight(.medium))
-      }
+    VStack(alignment: .leading, spacing: 6) {
+      Text("\(error) These are its last readings.")
+        .font(.footnote)
+        .foregroundStyle(Palette.text)
+      Button("Retry") { Task { await retry() } }
+        .font(.footnote.weight(.medium))
     }
     .padding(.vertical, 2)
   }

@@ -42,8 +42,6 @@ private struct IconSwipeActions<Actions: View>: ViewModifier {
 }
 
 struct SwipeRowPanel: View {
-  static let corner: CGFloat = 22
-
   @Environment(\.swipeOpen) private var open
   @Environment(\.rowCorners) private var corners
   let color: Color

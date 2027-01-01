@@ -278,7 +278,7 @@ struct SidebarGroup: Identifiable {
 
   static func all(
     _ dashboard: Dashboard?, needs: Needs, scope: Scope, projects: [String]? = nil, linked: [SidebarRow] = [],
-    own: [SidebarGroup] = [], unfolded: Set<SidebarTarget.Fold> = [], runs: SidebarRuns = SidebarRuns(),
+    own: [SidebarGroup] = [], unfolded: Set<SidebarTarget.Fold> = [], runs: RunFolds = RunFolds(),
     open: String? = nil
   ) -> [SidebarGroup] {
     var lists = SidebarLists(dashboard, needs: needs, scope: scope, runs: runs, open: open)
@@ -334,13 +334,13 @@ struct SidebarGroup: Identifiable {
 
 private struct SidebarLists {
   private let dashboard: Dashboard?
-  private let runs: SidebarRuns
+  private let runs: RunFolds
   private let open: String?
   private let folded: Set<String>
   private let scope: SidebarGroup.Scope
   private var shown = Set<String>()
 
-  init(_ dashboard: Dashboard?, needs: Needs, scope: SidebarGroup.Scope, runs: SidebarRuns, open: String?) {
+  init(_ dashboard: Dashboard?, needs: Needs, scope: SidebarGroup.Scope, runs: RunFolds, open: String?) {
     self.dashboard = dashboard
     self.scope = scope
     self.runs = runs

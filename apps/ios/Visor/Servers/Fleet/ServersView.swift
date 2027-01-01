@@ -176,17 +176,11 @@ struct ServersView: View {
         Section {
           ForEach(overview.notices) { notice in
             NavigationLink(value: Route.server(notice.system, notice.name)) {
-              Label {
-                Text(notice.text).foregroundStyle(Palette.text)
-              } icon: {
-                Image(systemName: "exclamationmark.triangle.fill")
-                  .foregroundStyle(Palette.yellow)
-                  .accessibilityHidden(true)
-              }
+              Text(notice.text).foregroundStyle(Palette.text)
             }
           }
         }
-        .listRowBackground(Palette.panel)
+        .listRowBackground(Palette.panel.mix(with: Palette.yellow, by: 0.12))
       }
 
       Section {

@@ -251,10 +251,10 @@ struct SidebarRowMark: View {
       switch row.target {
       case .need(let need, _): NeedIcon(row: need)
       case .conversation(let ticket):
-        if let mark = row.mark { RunStandingIcon(mark: mark) } else { StatusIcon(ticket: ticket) }
+        if let mark = row.mark { StatusIcon(mark: mark) } else { StatusIcon(ticket: ticket) }
       case .linked(let item, _):
         StatusIcon(status: item.status, question: item.question != nil, chat: item.isChat)
-      case .run(let run): RunStandingIcon(mark: run.mark)
+      case .run(let run): StatusIcon(mark: run.mark)
       case .pull(let pull): BranchMark(pull: pull, size: 15)
       case .issue(_, let stage):
         BrandMark.jira.image.renderingMode(.template).resizable().scaledToFit().foregroundStyle(Palette.stage(stage))
@@ -268,12 +268,6 @@ struct SidebarRowMark: View {
     }
     .frame(width: Self.width, height: Self.width)
   }
-}
-
-private struct RunStandingIcon: View {
-  let mark: RunStanding
-
-  var body: some View { StatusIcon(status: mark.status, question: mark.asks, unseen: mark.done) }
 }
 
 extension SidebarRow {

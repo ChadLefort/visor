@@ -7,7 +7,8 @@ struct WorkListing {
   let board: WorkBoard
   let menu: [ConversationFilters.Heading]
 
-  init(_ dashboard: Dashboard, query: String, chosen: Set<String>, waiting: [String], order: [String]) {
+  init(_ dashboard: Dashboard, query: String, chosen: Set<String>, waiting: [String], order: [String], foldsRuns: Bool)
+  {
     let waitingSet = Set(waiting)
     let names = Dictionary((dashboard.projects ?? []).map { ($0.path, $0.name) }) { first, _ in first }
     let searched = { (item: Ticket) in item.matches(query) { names[$0] } }
@@ -19,8 +20,13 @@ struct WorkListing {
     let items = all.items
     let options = ConversationFilters.work.options(items, chosen: chosen, projects: dashboard.projects ?? [])
 
-    self.board =
-      narrowed ? board { searched($0) && options.keeps($0, chosen: chosen, waiting: waitingSet) } : all
+    if narrowed {
+      self.board = board { searched($0) && options.keeps($0, chosen: chosen, waiting: waitingSet) }
+    } else {
+      let folded = foldsRuns ? dashboard.runsFolded(under: Set(items.map(\.key))) : []
+
+      self.board = folded.isEmpty ? all : board { !folded.contains($0.key) }
+    }
     menu = options.menu(items.filter(searched), chosen: chosen, waiting: waitingSet)
   }
 

@@ -19,7 +19,7 @@ struct ChatPeek: View {
         provider: chat?.agent.model.provider ?? ticket.provider, model: chat?.agent.model.shortName,
         facts: [row.key, ConversationRow.when(ticket.updated)].compactMap(\.self))
 
-      if ticket.kind.hasStages, !ticket.stages.isEmpty { PeekStages(ticket: ticket) }
+      if ticket.kind.hasStages, !ticket.stages.isEmpty { StageSummary(ticket: ticket).font(.desk(.note)) }
 
       if let chat {
         if let request = chat.permission {
@@ -114,31 +114,6 @@ struct ChatPeek: View {
     app.perform(failure, action)
     SidebarPeek.shared.drafts[seen.key] = nil
     SidebarPeek.shared.close()
-  }
-}
-
-private struct PeekStages: View {
-  let ticket: Ticket
-
-  var body: some View {
-    WrappingRow(spacing: Space.sm) {
-      ForEach(ticket.stageSteps) { step in
-        HStack(spacing: Space.xxs) {
-          if step.passed {
-            Image(systemName: "checkmark").font(.system(size: 10, weight: .semibold)).foregroundStyle(Palette.green)
-          } else if step.isCurrent, ticket.status == .running {
-            LoadingRing(size: .mini, calm: true)
-          }
-
-          Text(step.stage.name)
-            .fontWeight(step.isCurrent ? .semibold : .regular)
-            .foregroundStyle(step.isCurrent ? Palette.text : step.passed ? Palette.muted : Palette.dim)
-        }
-      }
-    }
-    .font(.desk(.note))
-    .accessibilityElement(children: .combine)
-    .accessibilityLabel("Stages")
   }
 }
 

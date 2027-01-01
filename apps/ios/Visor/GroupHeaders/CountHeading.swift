@@ -8,10 +8,8 @@ struct CountHeading<Mark: View>: View {
 
   var body: some View {
     HStack(spacing: 8) {
+      HeadingWords(title: title, count: count)
       mark()
-      Text(title).lineLimit(1)
-      Text("\(count)").font(.caption.weight(.semibold)).padding(.horizontal, 7).padding(.vertical, 2)
-        .background(Palette.panelLight, in: .capsule)
       Spacer(minLength: 0)
     }
     .font(.subheadline.weight(.semibold))
@@ -25,5 +23,15 @@ struct CountHeading<Mark: View>: View {
 extension CountHeading where Mark == EmptyView {
   init(title: String, count: Int, counting: String) {
     self.init(title: title, count: count, counting: counting) { EmptyView() }
+  }
+}
+
+struct HeadingWords: View {
+  let title: String
+  let count: Int
+
+  var body: some View {
+    Text(title).lineLimit(1)
+    Text(count, format: .number).fontWeight(.regular).foregroundStyle(Palette.dim).monospacedDigit()
   }
 }

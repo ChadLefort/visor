@@ -43,9 +43,6 @@ struct UsageScreen: View {
           EmptyView()
         } header: {
           Text("Providers")
-            .font(.headline)
-            .foregroundStyle(Palette.text)
-            .textCase(nil)
         }
 
         ForEach(cards) { card in providerSection(card) }

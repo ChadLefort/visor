@@ -15,7 +15,8 @@ struct ChatsView: View {
   var body: some View {
     let listed = dashboard.map {
       ChatListing(
-        moves.shown($0), query: query, chosen: chosen, waiting: app.live.needs.rows.compactMap(\.conversation))
+        moves.shown($0), query: query, chosen: chosen, waiting: app.live.needs.rows.compactMap(\.conversation),
+        foldsRuns: false)
     }
     let sections = listed?.sections
     let empty = sections?.items.isEmpty == true && linkedShown.isEmpty
@@ -156,7 +157,8 @@ private struct ChatGroupsGhost: View {
     }
 
     let sections = ChatListing(
-      dashboard, query: "", chosen: [], waiting: app.live.needs.rows.compactMap(\.conversation)
+      dashboard, query: "", chosen: [], waiting: app.live.needs.rows.compactMap(\.conversation),
+      foldsRuns: false
     ).sections
 
     return [

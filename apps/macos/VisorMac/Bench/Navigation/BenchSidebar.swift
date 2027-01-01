@@ -12,12 +12,12 @@
     }
 
     private var groups: [SidebarGroup] {
-      let runs = UserDefaults.standard.string(forKey: "sidebar.runs").map(SidebarRuns.init(rawValue:))
+      let runs = UserDefaults.standard.string(forKey: "sidebar.runs").map(RunFolds.init(rawValue:))
       let open: String? =
         if case .conversation(let key)? = PaneStore.shared.sidebar.path.last { key } else { nil }
 
       return SidebarGroup.all(
-        app.dashboard, needs: app.live.needs, scope: .work, runs: runs ?? SidebarRuns(), open: open)
+        app.dashboard, needs: app.live.needs, scope: .work, runs: runs ?? RunFolds(), open: open)
     }
 
     private var tableRows: [SidebarRow?] { groups.flatMap { ($0.id == SidebarGroup.next ? [] : [nil]) + $0.rows } }

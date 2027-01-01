@@ -42,7 +42,7 @@ struct SwipeCard<Content: View>: View {
   }
 
   private func corners(first: Bool, last: Bool) -> RectangleCornerRadii {
-    let corner = SwipeRowPanel.corner
+    let corner = Space.cardRadius
 
     return RectangleCornerRadii(
       topLeading: first ? corner : 0, bottomLeading: last ? corner : 0, bottomTrailing: last ? corner : 0,
@@ -68,8 +68,8 @@ private struct CardRowSurface: ViewModifier {
       .frame(minHeight: 52)
       .background(SwipeRowPanel(color: pressed ? Palette.active : color))
       .contentShape(.rect)
-      .contextMenuShape(.rect(cornerRadius: SwipeRowPanel.corner))
-      .contentShape(.dragPreview, .rect(cornerRadius: SwipeRowPanel.corner))
+      .contextMenuShape(.rect(cornerRadius: Space.cardRadius))
+      .contentShape(.dragPreview, .rect(cornerRadius: Space.cardRadius))
   }
 }
 

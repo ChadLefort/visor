@@ -11,6 +11,7 @@ final class ChatsTests: DemoTestCase {
     XCTAssertTrue(reveal(row))
     row.press(forDuration: 1.5)
     XCTAssertTrue(app.buttons["Pin"].firstMatch.waitForExistence(timeout: 5), "Holding a chat offered no Pin")
+    shot("chat-held")
     app.buttons["Pin"].firstMatch.tap()
 
     let archived = app.staticTexts["Archived"].firstMatch

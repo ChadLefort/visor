@@ -178,21 +178,6 @@ private struct StageMarker: View {
   }
 }
 
-extension StageStep {
-  var isCurrent: Bool {
-    if case .current = state { return true }
-
-    return false
-  }
-
-  var passed: Bool {
-    switch state {
-    case .completed, .skipped: true
-    default: false
-    }
-  }
-}
-
 extension Ticket {
   var stageTint: Color {
     switch status {

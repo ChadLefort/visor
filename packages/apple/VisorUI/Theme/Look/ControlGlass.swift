@@ -44,10 +44,6 @@ import SwiftUI
     @Entry var onGlass = false
   }
 
-  extension Palette {
-    static var borderStrong: Color { border.mix(with: text, by: 0.1) }
-  }
-
   enum WindowLayer {
     static var sidebar: Color { Palette.bg.mix(with: Palette.text, by: 0.045) }
     static var card: Color { Palette.bg.mix(with: Palette.panel, by: 0.92) }
@@ -59,3 +55,7 @@ import SwiftUI
     }
   }
 #endif
+
+extension Palette {
+  static var borderStrong: Color { border.mix(with: text, by: 0.1) }
+}

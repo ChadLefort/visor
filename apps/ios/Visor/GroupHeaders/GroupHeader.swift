@@ -9,12 +9,11 @@ struct ListPage<Content: View>: View {
 }
 
 struct RowGroup<Content: View>: View {
-  var color = Palette.panel
   let inset: CGFloat
   @ViewBuilder let content: Content
 
   var body: some View {
-    SwipeCard(color: color, inset: inset) { content }
+    SwipeCard(inset: inset) { content }
   }
 }
 
@@ -54,13 +53,9 @@ struct GroupHeader<Icon: View>: View {
   var body: some View {
     HStack(spacing: 8) {
       HStack(spacing: 8) {
-        Image(systemName: "chevron.down")
-          .font(.caption.weight(.bold))
-          .rotationEffect(.degrees(closed ? -90 : 0))
         icon()
-        Text(title).lineLimit(1)
-        Text("\(count)").font(.caption.weight(.semibold)).padding(.horizontal, 7).padding(.vertical, 2)
-          .background(tint?.opacity(0.18) ?? Palette.panelLight, in: .capsule)
+        HeadingWords(title: title, count: count)
+        FoldChevron(open: !closed)
         Spacer(minLength: 0)
       }
       // oxlint-disable-next-line visor/comments -- fading a view that holds a SwiftUI Menu ends the hold's touch, so only the label fades
@@ -86,6 +81,12 @@ struct GroupHeader<Icon: View>: View {
     .foregroundStyle(Palette.muted)
     .textCase(nil)
     .headerLanding(landing)
+    .background {
+      if let tint {
+        RoundedRectangle(cornerRadius: Space.md, style: .continuous).fill(tint.opacity(0.14))
+          .padding(.horizontal, -Space.md).padding(.vertical, -Space.headingGap)
+      }
+    }
   }
 
   private func hold(_ state: UIGestureRecognizer.State, at point: CGPoint) {
@@ -114,5 +115,16 @@ struct GroupHeader<Icon: View>: View {
     lift?.moved(nil)
     held = nil
     dragged = false
+  }
+}
+
+extension GroupHeader where Icon == EmptyView {
+  init(
+    title: String, count: Int, counting: String = "chats", closed: Bool, fold: @escaping () -> Void,
+    newChat: (label: String, start: () -> Void)? = nil
+  ) {
+    self.init(title: title, count: count, counting: counting, closed: closed, fold: fold, newChat: newChat) {
+      EmptyView()
+    }
   }
 }
