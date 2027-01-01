@@ -120,7 +120,7 @@ test('a chat that waits on you comes before a long list of pull requests', async
 
   const page = await openHome({ chats: backend.chats, github: githubFixture({ mine }).github });
 
-  await page.sees('3 more');
+  await page.sees('5 more');
   await page.sees('Which page should it open?');
 });
 
@@ -134,16 +134,16 @@ test("another repository's worktrees stay off Home", async () => {
   await page.sees('No managed worktrees running.');
 });
 
-test('needs past the first seven wait behind a row that opens', async () => {
+test('needs past the first five wait behind a row that opens', async () => {
   const mine = Array.from({ length: 9 }, (_, index) =>
     pullFixture(index + 1, `Chamber ${index + 1}`, { checks: 'failed' }),
   );
 
   const page = await openHome({ github: githubFixture({ mine }).github });
 
-  await page.sees('Chamber 7');
-  expect(await page.frame()).not.toContain('Chamber 8');
-  await page.click('2 more');
+  await page.sees('Chamber 5');
+  expect(await page.frame()).not.toContain('Chamber 6');
+  await page.click('4 more');
   await page.sees('Chamber 9');
 });
 

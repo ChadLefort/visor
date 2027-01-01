@@ -34,6 +34,7 @@ it('removes the temp home and waits for Chrome after startup fails', async () =>
           export const startDemoSite = () => Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => new Response() });
           export const startDemoSites = () => ({ servers: [], stop: async () => [] });
           export const demoStories = () => ({});
+          export const CHAMBERS = 'test-chambers';
           export const createDemoRepository = async () => { throw new Error('injected startup failure'); };
         \` }));
       } });
