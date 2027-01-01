@@ -1,7 +1,7 @@
 import { isChat } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { machineOf } from '@visor/shared/link/vm-address';
-import { handoffsOf, isRemote } from '@visor/shared/needs-you/listed-needs';
+import { handoffsOf, isEvent, isRemote } from '@visor/shared/needs-you/listed-needs';
 import type { Need } from '@visor/shared/needs-you/listed-needs';
 import { NEEDS_YOU_SHOWN } from '@visor/shared/needs-you/needs-you';
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
@@ -49,7 +49,6 @@ type GroupProps = {
   rows: Need[];
   limit?: number;
   fold: Extract<LayoutFold, 'priorityCollapsed' | 'workingCollapsed'>;
-  showProjects?: boolean;
 } & Pick<
   PriorityListProps,
   'dismissed' | 'onDismiss' | 'selected' | 'onSelect' | 'onNavigate' | 'pending'
@@ -102,7 +101,6 @@ const Group: FC<GroupProps> = ({
   onDismiss,
   limit,
   fold,
-  showProjects,
   selected,
   onSelect,
   onNavigate,
@@ -134,7 +132,7 @@ const Group: FC<GroupProps> = ({
             key={row.id}
             row={row}
             project={
-              showProjects && row.kind === 'item' && !isRemote(row.item)
+              row.kind === 'item' && !isRemote(row.item)
                 ? projectOf(row.item.repository)
                 : undefined
             }
@@ -199,7 +197,29 @@ export const LocalRow: FC<LocalRowProps> = ({
       onSelect={onSelect}
       trailing={trailing}
       notice={notice}
+      project={project}
     />
+  );
+
+type NextEventsProps = Pick<
+  PriorityListProps,
+  'onDismiss' | 'selected' | 'onSelect' | 'onNavigate'
+> & {
+  rows: Need[];
+};
+
+const NextEvents: FC<NextEventsProps> = ({ rows, ...row }) =>
+  rows.length > 0 && (
+    <ConversationList
+      className="ticket-list next-events"
+      aria-label="Coming up"
+      selected={row.selected}
+      unselectable={rows.map(({ id }) => id)}
+    >
+      {rows.map((need) => (
+        <Row key={need.id} row={need} {...row} />
+      ))}
+    </ConversationList>
   );
 
 const PriorityRow: FC<LocalRowProps> = ({ item, onSelect, ...row }) => {
@@ -247,9 +267,18 @@ export const PriorityList: FC<PriorityListProps> = ({
 }) => (
   <>
     {needs && (
+      <NextEvents
+        rows={needs.filter(isEvent)}
+        onDismiss={onDismiss}
+        selected={selected}
+        onSelect={onSelect}
+        onNavigate={onNavigate}
+      />
+    )}
+    {needs && (
       <Group
         title="Needs you"
-        rows={needs}
+        rows={needs.filter((row) => !isEvent(row))}
         dismissed={dismissed}
         onDismiss={onDismiss}
         limit={NEEDS_YOU_SHOWN}
@@ -265,7 +294,6 @@ export const PriorityList: FC<PriorityListProps> = ({
         title="Working"
         rows={working}
         fold="workingCollapsed"
-        showProjects
         selected={selected}
         onSelect={onSelect}
       />

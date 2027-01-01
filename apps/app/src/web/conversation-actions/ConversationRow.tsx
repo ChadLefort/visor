@@ -2,7 +2,7 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import type { ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import type { CSSProperties, FC, ReactNode } from 'react';
+import type { FC, ReactNode } from 'react';
 import { GridListItem } from 'react-aria-components';
 
 import { currentRow, useRowPress } from '~/web/conversation-list/row';
@@ -18,11 +18,7 @@ type ConversationRowProps = {
   selected: boolean;
   onSelect: (key: string) => void;
   textValue: string;
-  className?: string;
-  style?: CSSProperties;
-  details?: boolean;
   menu: (actions: ReturnType<typeof useConversationRowActions>) => ContextMenuSections;
-  lead?: ReactNode;
   trailing?: ReactNode;
   notice?: ReactNode;
   children: ReactNode;
@@ -33,11 +29,7 @@ export const ConversationRow: FC<ConversationRowProps> = ({
   selected,
   onSelect,
   textValue,
-  className,
-  style,
-  details,
   menu,
-  lead,
   trailing,
   notice,
   children,
@@ -55,13 +47,10 @@ export const ConversationRow: FC<ConversationRowProps> = ({
         id={ticket.key}
         textValue={textValue}
         ref={currentRow(selected)}
-        className={['ticket-item', className, selected && 'selected'].filter(Boolean).join(' ')}
-        style={style}
+        className={selected ? 'ticket-item selected' : 'ticket-item'}
         render={render}
-        data-details={details || undefined}
         {...{ [VIM.item]: true }}
         data-context-menu
-        data-trailing={end ? true : undefined}
         {...actions.prefetch}
         onPress={press}
         onContextMenu={(event) => {
@@ -71,7 +60,6 @@ export const ConversationRow: FC<ConversationRowProps> = ({
           }
         }}
       >
-        {lead}
         {children}
         {end}
         {notice}

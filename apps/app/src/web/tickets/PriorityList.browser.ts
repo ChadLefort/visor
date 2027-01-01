@@ -72,10 +72,10 @@ test("a chat's line about another instance quotes names and titles as they are",
 
   const detail = (text: string) =>
     row(page, text)
-      .locator('.ticket-item-stage')
+      .locator('.row-about')
       .evaluate((element) => (element instanceof HTMLElement ? element.innerText : ''));
 
-  const from = row(page, 'Draft release notes').locator('.ticket-item-stage');
+  const from = row(page, 'Draft release notes').locator('.row-about');
 
   await expect(from.getByRole('img', { name: 'GLaDOS' })).toHaveAttribute('title', 'GLaDOS');
   await expect(from.locator('.instance-mark .mono')).toHaveCount(0);
@@ -97,7 +97,7 @@ for (const [cards, width] of [
     const linked = row(page, 'Show saved carts');
     const mark = linked.getByRole('img', { name: 'On GLaDOS' });
 
-    await expect(linked.locator('.ticket-item-top > .mono')).toHaveCount(0);
+    await expect(linked.locator('.row-note')).toHaveCount(0);
     await expect(mark).toHaveAttribute('title', 'GLaDOS');
 
     const sizes = await linked.evaluate((item) => {
@@ -135,7 +135,7 @@ for (const width of [320, 220]) {
     await open(page, openFixture, `?cards=compact&width=${width}`);
 
     const sizes = await row(page, 'Fix the login redirect').evaluate((item) => {
-      const key = item.querySelector('.ticket-item-top > .mono');
+      const key = item.querySelector('.row-note');
       const title = item.querySelector('.ticket-summary');
 
       return {
@@ -177,9 +177,7 @@ test('an orchestrator on another instance folds its runs under its row, and the 
     orchestrator.getByRole('img', { name: /^Note from this Mac on MacBook asks a question/ }),
   ).toBeVisible();
 
-  await expect(
-    orchestrator.locator('.row-trailing > :is(.instance-mark, button)').first(),
-  ).toHaveAttribute('aria-label', 'On Studio');
+  await expect(orchestrator.getByRole('img', { name: 'On Studio' })).toBeVisible();
 
   await expect(pill).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('.run-row')).toHaveText([
@@ -213,7 +211,7 @@ const parentRow = (page: Page, text: string) =>
     const mark = item.querySelector('.instance-mark > .instance-badge');
 
     return {
-      key: item.querySelector('.ticket-item-top > .mono')?.textContent ?? null,
+      key: item.querySelector('.row-note')?.textContent ?? null,
       badge: mark instanceof HTMLElement && mark.offsetWidth > 0,
       title: item.querySelector('.ticket-summary')?.getBoundingClientRect().width ?? 0,
     };
@@ -292,12 +290,12 @@ test("a narrow ticket on another instance keeps its key and ends with the instan
 
   const ticket = row(page, 'Approve the payments provider');
 
-  await expect(ticket.locator('.ticket-item-top > .mono')).toHaveText('TEST-1042');
+  await expect(ticket.locator('.row-note')).toHaveText('TEST-1042');
   await expect(ticket.getByRole('button', { name: '1 run' })).toBeVisible();
 
   const sizes = await ticket.evaluate((item) => {
     const box = (selector: string) => item.querySelector(selector)?.getBoundingClientRect();
-    const key = item.querySelector('.ticket-item-top > .mono');
+    const key = item.querySelector('.row-note');
     const mark = box('.instance-mark');
     const pill = box('.run-fold-pill');
 

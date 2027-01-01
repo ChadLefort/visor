@@ -44,6 +44,12 @@ const banner = (name: string) => {
   return row;
 };
 
+const tallies = (row: HTMLElement) =>
+  within(row)
+    .queryAllByRole('img')
+    .map((badge) => badge.getAttribute('aria-label'))
+    .filter(Boolean);
+
 type RenderOptions = { selected?: string; excluded?: ReadonlySet<string> };
 
 const renderProjects = (chats: Ticket[], { selected = '', excluded }: RenderOptions = {}) => {
@@ -55,7 +61,7 @@ const renderProjects = (chats: Ticket[], { selected = '', excluded }: RenderOpti
   );
 };
 
-it("counts a folded project's running chats on its banner, those Working lists apart too", async () => {
+it("counts what a folded project's chats are doing on its banner, those Working lists apart too", async () => {
   const chats = [chat('a', site.path), chat('b', site.path), chat('c', site.path, false)];
 
   act(() => setProjectFolded(site.path, true));
@@ -63,11 +69,9 @@ it("counts a folded project's running chats on its banner, those Working lists a
 
   const row = banner('site');
 
-  expect(row.dataset.working).toBe('true');
-  expect(row.querySelector('.project-working')?.textContent).toBe('2 working2 chats working');
-  expect(within(row).getByText('2 chats working').className).toBe('sr-only');
-  expect(row.querySelector('.project-working .loading-ring')).not.toBeNull();
-  expect(row.querySelector('.project-working .working-pet')).toBeNull();
+  expect(tallies(row)).toEqual(['2 working']);
+  expect(row.querySelector('.loading-ring')).not.toBeNull();
+  expect(row.querySelector('.working-pet')).toBeNull();
 });
 
 it('peeks the open row under a folded project', async () => {
@@ -80,14 +84,17 @@ it('peeks the open row under a folded project', async () => {
   expect(group.queryByText('Chat a')).toBeNull();
 });
 
-it('says one chat in the singular', async () => {
+it('tells waiting, working and finished chats apart', async () => {
   act(() => setProjectFolded(site.path, true));
-  await renderProjects([chat('a', site.path), chat('b', plain.path, false)]);
+  await renderProjects([
+    chat('a', site.path),
+    { ...chat('b', site.path, false), question: 'Which one?' },
+    { ...chat('c', site.path, false), unseenCompletion: true },
+    chat('d', plain.path),
+  ]);
 
-  expect(within(banner('site')).getByText('1 chat working')).toBeDefined();
-  expect(banner('site').querySelector('.project-working')?.textContent).toBe(
-    '1 working1 chat working',
-  );
+  expect(tallies(banner('site'))).toEqual(['1 waiting on you', '1 working', '1 finished']);
+  expect(tallies(banner('plain'))).toEqual([]);
 });
 
 const Working = ({ chats }: { chats: Ticket[] }) => {
@@ -112,7 +119,7 @@ const workingRow = (summary: string) => {
   return row;
 };
 
-it("marks each Working chat with its project's icon, and tints those of coloured ones", async () => {
+it("marks each Working chat with its project's icon", async () => {
   const chats = [chat('a', site.path), chat('b', plain.path), chat('c')];
 
   await renderWebComponent(<Working chats={chats} />, {
@@ -129,19 +136,14 @@ it("marks each Working chat with its project's icon, and tints those of coloured
   expect(grid.getByRole('row', { name: 'Chat c' })).toBe(none);
 
   expect(within(coloured).getByRole('img', { name: 'site' })).toBeDefined();
-  expect(coloured.classList.contains('chat-item-tinted')).toBe(true);
   expect(coloured.classList.contains('selected')).toBe(true);
-  expect(coloured.style.getPropertyValue('--project-color')).toBe('var(--blue)');
 
   expect(within(uncoloured).getByRole('img', { name: 'plain' })).toBeDefined();
-  expect(uncoloured.classList.contains('chat-item-tinted')).toBe(false);
 
-  expect(none.querySelector('.chat-project')).toBeNull();
-  expect(none.classList.contains('chat-item-tinted')).toBe(false);
-  expect(none.style.getPropertyValue('--project-color')).toBe('');
+  expect(none.querySelector('.row-project')).toBeNull();
 });
 
-it("keeps the count's words at AA on every banner of every built-in theme", () => {
+it('keeps the name and counts at AA on every banner of every built-in theme', () => {
   const failures = BUILT_IN_THEMES.flatMap((theme) => {
     const palette = readablePalette(theme);
 
@@ -149,7 +151,7 @@ it("keeps the count's words at AA on every banner of every built-in theme", () =
       const banner =
         color === 'default' ? palette.sidebar : mixHex(palette.sidebar, palette[color], 0.12);
 
-      const ratio = contrast(palette.text, mixHex(banner, palette.teal, 0.1));
+      const ratio = contrast(mixHex(palette.muted, palette.text, 0.3), banner);
 
       return ratio >= 4.5 ? [] : [`${theme.id} ${color}: ${ratio.toFixed(2)}`];
     });

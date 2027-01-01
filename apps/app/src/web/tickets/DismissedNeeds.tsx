@@ -94,22 +94,15 @@ const DismissedNeed: FC<DismissedNeedProps> = ({ dismissal, restoreHint, onResto
       }
     >
       <ConversationRowContent
-        header={
-          <>
-            {reference && <span className="mono">{reference}</span>}
-            <span className="ticket-item-marks">
-              <NeedMarkIcon mark={mark} className="needs-you-mark" />
-            </span>
-          </>
-        }
-        summary={
+        mark={<NeedMarkIcon mark={mark} className="needs-you-mark" />}
+        title={
           <>
             <span className="needs-you-action">{lead}</span> {title}
           </>
         }
-        title={status}
-        detailClassName="needs-you-reason"
-        detail={status}
+        tip={status}
+        about={status}
+        note={reference}
       />
     </GridListItem>
   );

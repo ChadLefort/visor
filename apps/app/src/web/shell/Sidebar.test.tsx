@@ -185,7 +185,7 @@ it('shows loading and empty states for Assigned', async () => {
       'No unstarted tickets assigned to you in In Progress. Move one there in Jira, then refresh.',
     ),
   ).toBe(true);
-  expect(screen.getByRole('heading', { name: /^Assigned/ }).textContent).toBe('Assigned0');
+  expect(screen.getByRole('heading', { name: /^Assigned/ }).textContent).toBe('Assigned');
 });
 
 it("says nothing waits after the watcher's clean poll, naming the default board's building lanes", async () => {
@@ -236,7 +236,7 @@ it('opens an assigned Jira item independently of its explicit Start button and s
   const start = button('Start PROJ-5011: Assigned fixture');
 
   expect(link.getAttribute('href')).toBe('/jira/PROJ-5011');
-  expect(link.textContent).toBe('PROJ-5011Assigned fixture');
+  expect(link.textContent).toBe('Assigned fixturePROJ-5011');
   expect(link.contains(start)).toBe(false);
   expect(start.contains(link)).toBe(false);
 

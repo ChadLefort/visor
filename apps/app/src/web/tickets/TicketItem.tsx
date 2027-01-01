@@ -1,15 +1,16 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { stageNameOf } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
+import type { Project } from '@visor/shared/projects/projects';
 import { orchestratorReason, runOfLabel } from '@visor/shared/workflow/runs';
-import { GitBranch } from 'lucide-react';
 import type { ReactNode } from 'react';
 
+import { RowProject } from '~/web/chats/projects/RowProject';
 import { ticketLinksOptions } from '~/web/ci/queries';
 import { ConversationRow } from '~/web/conversation-actions/ConversationRow';
 import { ConversationRowContent } from '~/web/conversation-list/ConversationRowContent';
 import { rowKey } from '~/web/conversation-list/row-key';
-import { RowMarks } from '~/web/conversation-list/RowMarks';
+import { RowStatus, RowVm } from '~/web/conversation-list/RowStatus';
 import { useOpenInPane } from '~/web/panes/picker/useOpenInPane';
 
 import { ticketMenuSections } from './ticket-menu';
@@ -18,9 +19,9 @@ type TicketItemProps = {
   ticket: Ticket;
   selected: boolean;
   onSelect: (key: string) => void;
-  lead?: ReactNode;
   trailing?: ReactNode;
   notice?: ReactNode;
+  project?: Project;
 };
 
 const stageLabel = (ticket: Ticket) =>
@@ -31,9 +32,9 @@ export const TicketItem = ({
   ticket,
   selected,
   onSelect,
-  lead,
   trailing,
   notice,
+  project,
 }: TicketItemProps) => {
   const client = useQueryClient();
   const key = rowKey(ticket.key);
@@ -65,25 +66,18 @@ export const TicketItem = ({
           onRemove: () => actions.setRemoving(true),
         })
       }
-      lead={lead}
       trailing={trailing}
       notice={notice}
     >
       <ConversationRowContent
-        header={
-          <>
-            {key && <span className="mono">{key}</span>}
-            <RowMarks item={ticket} status={ticket.status} />
-          </>
-        }
-        summary={ticket.summary}
-        detail={
-          <>
-            {!ticket.unseenCompletion && <GitBranch size={15} />}
-            {stageLabel(ticket)}
-          </>
-        }
-      />
+        mark={<RowStatus item={ticket} status={ticket.status} />}
+        title={ticket.summary}
+        about={stageLabel(ticket)}
+        note={key}
+      >
+        <RowVm vm={ticket.vm} />
+        <RowProject project={project} />
+      </ConversationRowContent>
     </ConversationRow>
   );
 };

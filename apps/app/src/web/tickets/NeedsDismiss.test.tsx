@@ -62,27 +62,27 @@ it('dismisses a row from its right-click menu, with Undo, and counts it out', as
   const sidebar = await renderNeedsSidebar({ calendar: true });
   const before = count();
 
-  expect(row('Dentist')).toBeDefined();
+  expect(row('Water the plants')).toBeDefined();
 
-  await rightClick(sidebar, 'Dentist');
+  await rightClick(sidebar, 'Water the plants');
   await waitFor(() => expect(menuItems().length).toBeGreaterThan(0));
   expect(menuItems()).toEqual(['Dismiss', "Don't suggest this"]);
   await pressMenuItem(sidebar, 'Dismiss');
-  await waitFor(() => expect(row('Dentist')).toBeUndefined());
+  await waitFor(() => expect(row('Water the plants')).toBeUndefined());
 
   expect(count()).toBe(before - 1);
   expect(sidebar.dismissals()).toMatchObject([
     {
       mode: 'dismiss',
-      key: expect.stringMatching(/^dismiss:event:home-assistant:calendar\.family\|dentist\|1:/),
+      key: expect.stringMatching(/^dismiss:todo:todo-12345678-/),
       until: expect.any(String),
     },
   ]);
   await waitFor(() => expect(toast()).toContain('Dismissed'));
-  expect(toast()).toContain('Dentist');
+  expect(toast()).toContain('Water the plants');
 
   await sidebar.user.click(screen.getByRole('button', { name: 'Undo' }));
-  await waitFor(() => expect(row('Dentist')).toBeDefined());
+  await waitFor(() => expect(row('Water the plants')).toBeDefined());
   expect(count()).toBe(before);
   expect(sidebar.dismissals()).toEqual([]);
   expect(toasts()).toBeNull();
@@ -182,11 +182,14 @@ it('lists a dismissed row as Needs you does, muted, and restores it from its men
   const sidebar = await renderNeedsSidebar();
   const { user } = sidebar;
   const before = count();
+
+  await user.click(within(priority()).getByRole('button', { name: /^Show \d+ more$/ }));
+
   const live = shown('Merge fixture');
 
   const columns = (item: HTMLElement) => ({
-    key: item.querySelector('.ticket-item-top > .mono')?.textContent,
-    marked: Boolean(item.querySelector('.ticket-item-marks svg')),
+    key: item.querySelector('.row-note')?.textContent,
+    marked: Boolean(item.querySelector('.row-mark svg')),
     action: item.querySelector('.ticket-summary .needs-you-action')?.textContent,
   });
 
@@ -205,9 +208,7 @@ it('lists a dismissed row as Needs you does, muted, and restores it from its men
   expect(liveColumns).toMatchObject({ key: 'PROJ-11', marked: true });
   expect(columns(dismissed)).toEqual(liveColumns);
   expect(dismissed.className).toContain('ticket-item');
-  expect(dismissed.querySelector('.needs-you-reason')?.textContent).toBe(
-    'Dismissed until it changes',
-  );
+  expect(dismissed.querySelector('.row-about')?.textContent).toBe('Dismissed until it changes');
   expect(dismissed.querySelector('button')).toBeNull();
   expect(
     within(priority()).getByRole('row', {

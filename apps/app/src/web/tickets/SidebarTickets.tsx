@@ -10,11 +10,12 @@ import { call, errorText } from '@visor/ui/api';
 import { IconButton, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { LoadingRing } from '@visor/ui/feedback/LoadingRing';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { Play, RefreshCw } from 'lucide-react';
+import { Play, RefreshCw, Ticket as TicketIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from 'react-aria-components';
 
 import { ConversationList } from '~/web/conversation-list/ConversationList';
+import { ConversationRowContent } from '~/web/conversation-list/ConversationRowContent';
 import { conversations } from '~/web/data/conversations';
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { updateDashboard } from '~/web/data/update-dashboard';
@@ -106,7 +107,7 @@ export const JiraCandidates = ({ dashboard, onSelect, onNavigate }: JiraCandidat
 
   return (
     <section className="jira-candidates" aria-label={`Assigned Jira tickets in ${building}`}>
-      <div className="jira-candidates-heading">
+      <div className="ticket-heading">
         <h2>
           <SectionToggle
             label="Assigned"
@@ -198,8 +199,11 @@ const JiraCandidate = ({ candidate, onSelect, onNavigate }: JiraCandidateProps) 
         onClick={onNavigate}
         {...{ [VIM.item]: true }}
       >
-        <span className="mono">{candidate.key}</span>
-        <span className="ticket-summary">{candidate.summary}</span>
+        <ConversationRowContent
+          mark={<TicketIcon size={15} aria-hidden="true" />}
+          title={candidate.summary}
+          note={candidate.key}
+        />
       </Link>
       <CompactRunsIn
         place={ticketPlace(candidate.key)}

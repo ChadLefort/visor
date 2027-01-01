@@ -1,5 +1,4 @@
 import { useLocation } from '@tanstack/react-router';
-import type { LinkMember } from '@visor/shared/link/link';
 import { needPage, NEEDS_YOU_TONES } from '@visor/shared/needs-you/needs-you';
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
 import type { NeedDismissalMode } from '@visor/shared/needs-you/needs-you-dismissals';
@@ -38,19 +37,6 @@ const CalendarTooltip: FC<CalendarTooltipProps> = ({ row, open, text }) => (
   </TooltipTrigger>
 );
 
-type PlaceProps = { instance?: LinkMember; unanswered?: string };
-
-const Place: FC<PlaceProps> = ({ instance, unanswered }) => (
-  <>
-    {instance && (
-      <span className="row-trailing">
-        <InstanceMark {...instance} />
-      </span>
-    )}
-    <InstanceUnanswered name={unanswered} />
-  </>
-);
-
 export const NeedsYouRow: FC<NeedsYouRowProps> = ({ item, onNavigate, onDismiss }) => {
   const current = useLocation({ select: (location) => isCurrent(item, location.pathname) });
   const { open, opening, unanswered } = useOpenNeed(onNavigate);
@@ -58,6 +44,7 @@ export const NeedsYouRow: FC<NeedsYouRowProps> = ({ item, onNavigate, onDismiss 
   const row = useRef<HTMLDivElement | null>(null);
   const [hovered, setHovered] = useState(false);
   const { detail, instance } = item;
+  const event = item.kind === 'event';
   const place = instance ? `, on ${instance.name}` : '';
 
   return (
@@ -71,7 +58,6 @@ export const NeedsYouRow: FC<NeedsYouRowProps> = ({ item, onNavigate, onDismiss 
       }}
       className={`ticket-item needs-you-item ${current ? 'selected' : ''}`}
       data-tone={NEEDS_YOU_TONES[item.state]}
-      data-trailing={instance ? true : undefined}
       isDisabled={opening}
       {...{ [VIM.item]: true }}
       data-context-menu={onDismiss ? true : undefined}
@@ -84,23 +70,22 @@ export const NeedsYouRow: FC<NeedsYouRowProps> = ({ item, onNavigate, onDismiss 
       {({ isFocusVisible }) => (
         <>
           <ConversationRowContent
-            header={
-              <>
-                {!detail && <span className="mono">{item.label}</span>}
-                <span className="ticket-item-marks">
-                  <NeedIcon item={item} className="needs-you-mark" />
-                </span>
-              </>
+            mark={<NeedIcon item={item} className="needs-you-mark" />}
+            title={
+              event ? (
+                item.title
+              ) : (
+                <>
+                  <span className="needs-you-action">{item.action}</span> {item.title}
+                </>
+              )
             }
-            summary={
-              <>
-                <span className="needs-you-action">{item.action}</span> {item.title}
-              </>
-            }
-            detailClassName="needs-you-reason"
-            detail={<>{item.reason}</>}
-          />
-          <Place instance={instance} unanswered={unanswered} />
+            about={item.reason}
+            note={event ? item.action : item.label}
+          >
+            {instance && <InstanceMark {...instance} />}
+          </ConversationRowContent>
+          <InstanceUnanswered name={unanswered} />
           {detail && <CalendarTooltip row={row} open={hovered || isFocusVisible} text={detail} />}
         </>
       )}

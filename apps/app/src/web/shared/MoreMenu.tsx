@@ -13,17 +13,10 @@ type MoreMenuProps = {
   title: string;
   sections: ContextMenuSections;
   className: string;
-  onOpenChange?: (open: boolean) => void;
 };
 
-export const MoreMenu: FC<MoreMenuProps> = ({
-  label,
-  title,
-  sections,
-  className,
-  onOpenChange,
-}) => (
-  <MenuTrigger onOpenChange={onOpenChange}>
+export const MoreMenu: FC<MoreMenuProps> = ({ label, title, sections, className }) => (
+  <MenuTrigger>
     <TooltipTrigger>
       <Button className={className} aria-label={label}>
         <Ellipsis size={16} aria-hidden="true" />

@@ -16,7 +16,6 @@ import { SidebarFilters, SidebarSearch } from '~/web/shared/SidebarSearch';
 import { SidebarListSkeleton } from '~/web/shell/SidebarListSkeleton';
 
 import { usePendingIssueChanges } from './issue-changes';
-import { JiraStatus } from './JiraStatus';
 import { useBoardIssuesOptions } from './useBoardIssues';
 import { useJiraBoard } from './useJiraBoard';
 import './assets/status.css';
@@ -92,29 +91,24 @@ const TicketRow: FC<TicketRowProps> = ({ issue, selected, waiting, onNavigate })
     <Link
       to="/jira/$key"
       params={{ key: issue.key }}
-      className={`ticket-item jira-ticket-item ${selected ? 'selected' : ''}`}
+      className={selected ? 'ticket-item selected' : 'ticket-item'}
       aria-current={selected ? 'page' : undefined}
       onClick={onNavigate}
       {...{ [VIM.item]: true }}
     >
       <ConversationRowContent
-        inlineHeader
-        header={
-          <>
-            <span className="mono">{issue.key}</span>
-            <span
-              className="jira-ticket-mark"
-              data-stage={statusStage(issue.status, board, issue.statusCategory)}
-              title={issue.status}
-            >
-              <JiraIcon size={16} />
-            </span>
-            <JiraStatus status={issue.status} category={issue.statusCategory} />
-          </>
+        mark={
+          <span
+            className="jira-ticket-mark"
+            data-stage={statusStage(issue.status, board, issue.statusCategory)}
+            title={issue.status}
+          >
+            <JiraIcon size={16} />
+          </span>
         }
-        summary={issue.summary}
-        detailClassName="jira-waiting"
-        detail={waiting && <>{waiting}</>}
+        title={issue.summary}
+        about={waiting ?? issue.status}
+        note={issue.key}
       />
     </Link>
   );

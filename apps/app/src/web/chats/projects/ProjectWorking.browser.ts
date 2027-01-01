@@ -10,28 +10,16 @@ test.use({ viewport: { width: 1280, height: 900 } });
 const banner = (page: Page, name: string) =>
   page.locator(`.desktop-ticket-sidebar .project-group[aria-label="${name}"] .project-row`);
 
+const tally = (row: Locator) => row.locator('.project-tally');
+
 const layout = (row: Locator) =>
-  row.evaluate((element) => {
-    const box = (selector: string) => element.querySelector(selector)?.getBoundingClientRect();
-    const row = element.getBoundingClientRect();
-    const name = box('.project-name');
-    const badge = box('.project-working');
-
-    const buttons = [...element.querySelectorAll(':scope > .project-new')].map((button) =>
+  row.evaluate((element) => ({
+    overflows: element.scrollWidth > element.clientWidth,
+    name: element.querySelector('.project-name')?.clientWidth ?? 0,
+    buttons: [...element.querySelectorAll(':scope > .project-new')].map((button) =>
       Math.round(button.getBoundingClientRect().width),
-    );
-
-    return {
-      overflows: element.scrollWidth > element.clientWidth,
-      nameBeforeBadge: !badge || !name || name.right <= badge.left + 0.5,
-      badgeInside: !badge || (badge.left >= row.left && badge.right <= row.right + 0.5),
-      badgeWidth: badge ? Math.round(badge.width) : 0,
-      buttons,
-    };
-  });
-
-const announced = (row: Locator) =>
-  row.getByText(/^\d+ chats? working$/).evaluate((element) => element.checkVisibility());
+    ),
+  }));
 
 test.beforeEach(async ({ page, openFixture }) => {
   await fakeBackend(page, sidebarRoutesBackend(QUERY).handleRequest);
@@ -52,76 +40,23 @@ test.beforeEach(async ({ page, openFixture }) => {
   await page.mouse.move(1200, 880);
 });
 
-test("the count fits in the banner in the buttons' place, and they come back on hover", async ({
-  page,
-}) => {
-  const row = banner(page, 'bookshop');
-  const badge = row.locator('.project-working');
+for (const width of [240, 360]) {
+  test(`a folded project shows its count beside its buttons in ${width}px`, async ({ page }) => {
+    await page.locator('.desktop-ticket-sidebar .sidebar').evaluate((sidebar: HTMLElement, to) => {
+      sidebar.style.width = `${to}px`;
+    }, width);
 
-  await expect(badge).toBeVisible();
-  await expect(badge).toContainText('2 working');
-  await expect(banner(page, 'scripts').locator('.project-working')).toContainText('1 working');
+    const row = banner(page, 'bookshop');
 
-  const gap = await badge.locator('.project-working-word').evaluate((word) => {
-    const count = document.createRange();
+    await expect(tally(row)).toHaveAccessibleName('2 working');
+    await expect(tally(banner(page, 'scripts'))).toHaveAccessibleName('1 working');
 
-    count.selectNodeContents(word.previousSibling as Node);
+    const shown = await layout(row);
 
-    const letters = document.createRange();
-
-    letters.setStart(word.firstChild as Node, 1);
-    letters.setEnd(word.firstChild as Node, 2);
-
-    return letters.getBoundingClientRect().left - count.getBoundingClientRect().right;
+    expect(shown).toMatchObject({ overflows: false, buttons: [28, 28] });
+    expect(shown.name).toBeGreaterThan(20);
   });
-
-  expect(gap).toBeGreaterThan(2);
-
-  const counted = await layout(row);
-
-  expect(counted).toMatchObject({ overflows: false, nameBeforeBadge: true, badgeInside: true });
-  expect(counted.badgeWidth).toBeGreaterThan(40);
-  expect(counted.buttons).toEqual([1, 1]);
-
-  await row.locator('.project-name').hover();
-  await expect.poll(async () => (await layout(row)).buttons).toEqual([28, 28]);
-
-  const hovered = await layout(row);
-
-  expect(hovered).toMatchObject({ overflows: false });
-  expect(hovered.badgeWidth).toBeLessThanOrEqual(1);
-  expect(await announced(row)).toBe(true);
-
-  await page.mouse.move(1200, 880);
-  await expect(badge).toBeVisible();
-  expect((await layout(row)).buttons).toEqual([1, 1]);
-});
-
-test('Tab reaches the hidden buttons and shows them, and an open menu keeps them out', async ({
-  page,
-}) => {
-  const row = banner(page, 'bookshop');
-  const more = row.getByRole('button', { name: 'More actions for bookshop' });
-
-  await row.getByRole('button', { name: 'bookshop', exact: true }).focus();
-  await page.keyboard.press('Tab');
-  await expect(row.getByRole('button', { name: 'New chat in bookshop' })).toBeFocused();
-  expect(await layout(row)).toMatchObject({ buttons: [28, 28], badgeWidth: 1 });
-  expect(await announced(row)).toBe(true);
-
-  await page.keyboard.press('Tab');
-  await expect(more).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(page.locator('[role=menu]:focus-within')).toBeAttached();
-  expect((await layout(row)).buttons).toEqual([28, 28]);
-
-  await page.keyboard.press('Escape');
-  await expect(more).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(more).not.toBeFocused();
-  await expect(row.locator('.project-working')).toBeVisible();
-  expect((await layout(row)).buttons).toEqual([1, 1]);
-});
+}
 
 test('opening a project drops its count for its rows, and folding it again counts them', async ({
   page,
@@ -131,83 +66,32 @@ test('opening a project drops its count for its rows, and folding it again count
 
   await row.locator('.project-name').click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-  await expect(row.locator('.project-working')).toHaveCount(0);
+  await expect(tally(row)).toHaveCount(0);
 
   await row.locator('.project-name').click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await expect(toggle).toBeFocused();
-  await page.mouse.move(1200, 880);
-
-  await expect(row.locator('.project-working')).toBeVisible();
-  expect(await layout(row)).toMatchObject({ buttons: [1, 1], overflows: false });
-  expect((await layout(row)).badgeWidth).toBeGreaterThan(40);
-});
-
-test('a narrow sidebar keeps the count to its number so the name still shows', async ({ page }) => {
-  await page.locator('.desktop-ticket-sidebar .sidebar').evaluate((sidebar: HTMLElement) => {
-    sidebar.style.width = '240px';
-  });
-
-  const row = banner(page, 'bookshop');
-
-  await expect(row.locator('.project-working-word')).toBeHidden();
-  await expect(row.locator('.project-working')).toContainText('2');
-  expect(await layout(row)).toMatchObject({ overflows: false, nameBeforeBadge: true });
-  expect(await row.locator('.project-name').evaluate((name) => name.clientWidth)).toBeGreaterThan(
-    20,
-  );
-  expect(await announced(row)).toBe(true);
+  await expect(tally(row)).toBeVisible();
 });
 
 test.describe('on a touch screen', () => {
   test.use({ hasTouch: true, isMobile: true });
 
-  test('the banner shows full-size buttons beside a count without its word, since nothing hovers', async ({
-    page,
-  }) => {
+  test('the banner shows full-size buttons beside its count', async ({ page }) => {
     const row = banner(page, 'bookshop');
-    const shown = await layout(row);
 
-    expect(shown).toMatchObject({ buttons: [44, 44], overflows: false, nameBeforeBadge: true });
-    await expect(row.locator('.project-working-word')).toBeHidden();
-    expect(await announced(row)).toBe(true);
+    await expect(tally(row)).toBeVisible();
+    expect(await layout(row)).toMatchObject({ buttons: [44, 44], overflows: false });
   });
 });
 
-test('Working rows carry their project’s icon and tint, with the selected outline over it', async ({
-  page,
-}) => {
+test('Working rows carry their project’s icon', async ({ page }) => {
   const working = page.locator('.desktop-ticket-sidebar').getByRole('grid', { name: 'Working' });
   const row = working.getByRole('row').filter({ hasText: 'Fix the conflicts' });
   const scripts = working.getByRole('row').filter({ hasText: 'Rotate the backup keys' });
 
   await expect(row.getByRole('img', { name: 'bookshop' })).toBeVisible();
   await expect(scripts.getByRole('img', { name: 'scripts' })).toBeVisible();
-
-  const backgrounds = async () =>
-    Promise.all(
-      [row, scripts].map((item) =>
-        item.evaluate((element) => getComputedStyle(element).backgroundColor),
-      ),
-    );
-
-  const [blue, orange] = await backgrounds();
-
-  expect(blue).not.toBe('rgba(0, 0, 0, 0)');
-  expect(blue).not.toBe(orange);
-
-  await row.click();
-  await expect(row).toHaveClass(/selected/);
-  await page.mouse.move(1200, 880);
-
-  const [outline, selected] = await row.evaluate((element) => {
-    const style = getComputedStyle(element);
-
-    return [style.borderTopColor, style.backgroundColor];
-  });
-
-  expect(outline).not.toBe('rgba(0, 0, 0, 0)');
-  expect(selected).not.toBe(blue);
 });
 
 test('a folded project spins its badge, and its running chats stay in Working alone', async ({
@@ -219,8 +103,8 @@ test('a folded project spins its badge, and its running chats stay in Working al
   const row = banner(page, 'bookshop');
   const workingRow = working.getByRole('row').filter({ hasText: 'Fix the conflicts' });
 
-  await expect(row.locator('.project-working .loading-ring')).toBeVisible();
-  await expect(row.locator('.project-working .working-pet')).toHaveCount(0);
+  await expect(tally(row).locator('.loading-ring')).toBeVisible();
+  await expect(tally(row).locator('.working-pet')).toHaveCount(0);
 
   await workingRow.click();
   await expect(workingRow).toHaveClass(/selected/);

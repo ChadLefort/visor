@@ -1,37 +1,35 @@
-import type { ReactNode, Ref } from 'react';
+import type { FC, ReactNode, Ref } from 'react';
+
+import './assets/row.css';
 
 type ConversationRowContentProps = {
-  header: ReactNode;
-  summary: ReactNode;
-  detail?: ReactNode;
-  detailClassName?: string;
-  title?: string;
-  inlineHeader?: boolean;
-  summaryRef?: Ref<HTMLSpanElement>;
+  mark?: ReactNode;
+  title: ReactNode;
+  titleRef?: Ref<HTMLSpanElement>;
+  tip?: string;
+  about?: ReactNode;
+  note?: ReactNode;
+  children?: ReactNode;
 };
 
-export const ConversationRowContent = ({
-  header,
-  summary,
-  detail,
-  detailClassName,
+export const ConversationRowContent: FC<ConversationRowContentProps> = ({
+  mark,
   title,
-  inlineHeader,
-  summaryRef,
-}: ConversationRowContentProps) => {
-  const Heading = inlineHeader ? 'span' : 'div';
-
-  return (
-    <>
-      <Heading className="ticket-item-top">{header}</Heading>
-      <span ref={summaryRef} className="ticket-summary" title={title}>
-        {summary}
+  titleRef,
+  tip,
+  about,
+  note,
+  children,
+}) => (
+  <>
+    <span className="row-mark">{mark}</span>
+    <span className="row-text">
+      <span ref={titleRef} className="ticket-summary" title={tip}>
+        {title}
       </span>
-      {detail && (
-        <span className={`ticket-item-stage${detailClassName ? ` ${detailClassName}` : ''}`}>
-          {detail}
-        </span>
-      )}
-    </>
-  );
-};
+      {about && <span className="row-about">{about}</span>}
+    </span>
+    {children}
+    {note && <span className="row-note mono">{note}</span>}
+  </>
+);

@@ -15,12 +15,8 @@ export const SkeletonRows: FC<SkeletonRowsProps> = ({ rows, className = 'ticket-
     {range(rows).map((row) => (
       <div key={row} className="ticket-item" style={wave(row)}>
         <ConversationRowContent
-          header={
-            <span className="mono">
-              <Bone width={row % 2 ? 90 : 120} />
-            </span>
-          }
-          summary={<Bone width={lineWidth(row + 2)} />}
+          mark={<Bone width={16} height={16} className="bone-icon" />}
+          title={<Bone width={lineWidth(row + 2)} />}
         />
       </div>
     ))}
@@ -58,8 +54,8 @@ export const SidebarListSkeleton: FC<SidebarListSkeletonProps> = ({
           data-list-toggle
           data-expanded={(open ?? rows > 0) || undefined}
         >
-          <ChevronRight size={14} className="ticket-heading-chevron" aria-hidden="true" />
           {heading}
+          <ChevronRight size={14} className="ticket-heading-chevron" aria-hidden="true" />
         </span>
         {action && (
           <div className="ticket-heading-actions" data-list-actions>

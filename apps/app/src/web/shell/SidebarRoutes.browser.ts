@@ -75,7 +75,7 @@ const assertNarrowAttention = async (page: Page) => {
   expect(
     await workList(page).evaluate((list) => {
       const priority = list.querySelector('.sidebar-priority');
-      const search = list.querySelector('.sidebar-instance .sidebar-search');
+      const search = list.querySelector('.sidebar-search');
 
       return (
         !!priority &&
@@ -234,18 +234,7 @@ test.describe('on a phone', () => {
 
       await project.locator('.project-name').first().click();
 
-      const lantern = project.locator('.project-working');
-
-      await expect(lantern).toBeVisible();
-      await expect(lantern.getByText('12 chats working')).toBeAttached();
-      expect(
-        await lantern.evaluate((pill: HTMLElement) =>
-          [...pill.querySelectorAll<HTMLElement>(':scope > [aria-hidden]')]
-            .map((part) => part.innerText)
-            .join('')
-            .trim(),
-        ),
-      ).toBe('12');
+      await expect(project.locator('.project-tally')).toHaveAccessibleName('12 working');
     });
   }
 });

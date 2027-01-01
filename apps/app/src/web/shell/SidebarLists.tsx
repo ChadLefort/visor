@@ -1,7 +1,7 @@
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { viewById } from '@visor/shared/navigation/views';
 import type { ViewId } from '@visor/shared/navigation/views';
-import { itemNeed } from '@visor/shared/needs-you/listed-needs';
+import { isEvent, itemNeed } from '@visor/shared/needs-you/listed-needs';
 import { NEEDS_YOU_SHOWN } from '@visor/shared/needs-you/needs-you';
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
 import { sectionItems } from '@visor/shared/sections/section-items';
@@ -124,11 +124,13 @@ export const SidebarWorkList = ({ contentId, ...props }: SidebarWorkListProps) =
   const view = useListView(props.view);
   const settled = Boolean(props.dashboard) && !needs.loading;
 
+  const listed = needs.all.filter((row) => !isEvent(row)).length;
+
   useRememberNeeds(
     settled
       ? {
-          rows: Math.min(needs.all.length, NEEDS_YOU_SHOWN),
-          more: needs.all.length > NEEDS_YOU_SHOWN,
+          rows: Math.min(listed, NEEDS_YOU_SHOWN),
+          more: listed > NEEDS_YOU_SHOWN,
           dismissed: dismissed.length > 0,
         }
       : undefined,

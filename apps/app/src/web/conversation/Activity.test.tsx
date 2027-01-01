@@ -65,5 +65,5 @@ it('shows live model status only while Visor works, and each settled state’s c
     expect(sidebar()?.querySelector(`.ticket-status-icon [aria-label="${status}"]`)).not.toBeNull();
   }
 
-  expect(document.querySelector('.chat-item [aria-label="Finished"]')).not.toBeNull();
+  expect(document.querySelector('.ticket-item [aria-label="Finished"]')).not.toBeNull();
 });

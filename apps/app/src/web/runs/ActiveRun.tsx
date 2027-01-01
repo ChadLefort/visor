@@ -411,7 +411,10 @@ const RunBar = ({ ticket, run, ...props }: RunBodyProps) => {
       {snapshot ? (
         <RunControls {...props} ticket={ticket} snapshot={snapshot} run={run} />
       ) : (
-        run.snapshot.isPending && !ticket.starting && <ToolbarSkeleton chat={isChat(ticket)} />
+        <>
+          {run.snapshot.isPending && !ticket.starting && <ToolbarSkeleton chat={isChat(ticket)} />}
+          {run.snapshot.isError && zen && <FocusToggle zen onChange={props.onZenChange} />}
+        </>
       )}
     </RunHeader>
   );

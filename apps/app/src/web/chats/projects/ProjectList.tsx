@@ -55,7 +55,7 @@ type ProjectRowProps = {
   onNew: (path: string) => void;
   onRemove?: (project: Project) => void;
   fold?: { collapsed: boolean; controls: string; onToggle: () => void };
-  working?: number;
+  tally?: Tally;
   drag?: HTMLAttributes<HTMLElement>;
   move?: Step;
 };
@@ -115,15 +115,13 @@ const ProjectName: FC<Pick<ProjectRowProps, 'project' | 'fold'>> = ({ project, f
       onPress={fold.onToggle}
       {...{ [VIM.item]: true }}
     >
-      <ChevronRight size={14} className="ticket-heading-chevron" aria-hidden="true" />
       {name}
+      <ChevronRight size={14} className="ticket-heading-chevron" aria-hidden="true" />
     </Button>
   );
 };
 
-type ProjectActionsProps = ProjectMenuProps & { onOpenChange: (open: boolean) => void };
-
-const ProjectActions: FC<ProjectActionsProps> = ({ onOpenChange, ...props }) => {
+const ProjectActions: FC<ProjectMenuProps> = (props) => {
   const { name } = props.project;
   const sections = useProjectMenu(props);
 
@@ -133,43 +131,49 @@ const ProjectActions: FC<ProjectActionsProps> = ({ onOpenChange, ...props }) => 
       title={`${name} actions`}
       sections={sections}
       className="sidebar-toggle project-new"
-      onOpenChange={onOpenChange}
     />
   );
 };
 
-type WorkingBadgeProps = { count: number };
+type Tally = Record<'waiting' | 'working' | 'finished', number>;
 
-const WorkingBadge: FC<WorkingBadgeProps> = ({ count }) => {
-  if (count === 0) return null;
+const tallyOf = (items: readonly Ticket[]): Tally => ({
+  waiting: items.filter(({ status, question }) =>
+    Boolean(question || status === 'approval' || status === 'blocked'),
+  ).length,
+  working: items.filter(({ status }) => status === 'running').length,
+  finished: items.filter(({ unseenCompletion }) => unseenCompletion).length,
+});
 
-  return (
-    <span className="project-working">
-      <span aria-hidden="true">
-        <StatusGlyph status="running" label="" />
-      </span>
-      <span aria-hidden="true">
-        {count}
-        <span className="project-working-word"> working</span>
-      </span>
-      <span className="sr-only">
-        {count} {count === 1 ? 'chat' : 'chats'} working
-      </span>
+const TALLIES = [
+  { kind: 'waiting', status: 'waiting', words: 'waiting on you' },
+  { kind: 'working', status: 'running', words: 'working' },
+  { kind: 'finished', status: 'completed', words: 'finished' },
+] as const;
+
+const TallyBadges: FC<{ tally: Tally }> = ({ tally }) =>
+  TALLIES.filter(({ kind }) => tally[kind] > 0).map(({ kind, status, words }) => (
+    <span
+      key={kind}
+      className="project-tally mono"
+      role="img"
+      aria-label={`${tally[kind]} ${words}`}
+      title={`${tally[kind]} ${words}`}
+    >
+      <StatusGlyph status={status} label="" />
+      {tally[kind]}
     </span>
-  );
-};
+  ));
 
 export const ProjectRow: FC<ProjectRowProps> = ({
   project,
   onNew,
   onRemove,
   fold,
-  working = 0,
+  tally,
   drag,
   move,
 }) => {
-  const [menuOpen, setMenuOpen] = useState(false);
-
   return (
     <div
       {...drag}
@@ -177,11 +181,9 @@ export const ProjectRow: FC<ProjectRowProps> = ({
       data-list-row
       style={projectStyle(project)}
       data-colored={Boolean(project.color && project.color !== 'default') || undefined}
-      data-working={working > 0 || undefined}
-      data-menu-open={menuOpen || undefined}
     >
       <ProjectName project={project} fold={fold} />
-      <WorkingBadge count={working} />
+      {tally && <TallyBadges tally={tally} />}
       <TooltipTrigger>
         <Button
           className="sidebar-toggle project-new"
@@ -193,13 +195,7 @@ export const ProjectRow: FC<ProjectRowProps> = ({
         <Tooltip placement="bottom">New chat in {project.name}</Tooltip>
       </TooltipTrigger>
       {onRemove && (
-        <ProjectActions
-          project={project}
-          onNew={onNew}
-          onRemove={onRemove}
-          move={move}
-          onOpenChange={setMenuOpen}
-        />
+        <ProjectActions project={project} onNew={onNew} onRemove={onRemove} move={move} />
       )}
     </div>
   );
@@ -223,7 +219,7 @@ const ProjectGroup: FC<ProjectGroupProps> = ({
   onSelect,
   onNew,
   onRemove,
-  working,
+  tally,
   order,
 }) => {
   const openMenu = useContextMenu();
@@ -261,7 +257,7 @@ const ProjectGroup: FC<ProjectGroupProps> = ({
         project={project}
         onNew={onNew}
         onRemove={onRemove}
-        working={collapsed ? working : 0}
+        tally={collapsed ? tally : undefined}
         drag={dragProps}
         move={move}
         fold={{
@@ -316,7 +312,7 @@ const useProjectGroups = (
       project,
       known,
       items: sectionItems(dashboard, id, excluded),
-      working: sectionItems(dashboard, id).filter((item) => item.status === 'running').length,
+      tally: tallyOf(sectionItems(dashboard, id)),
       splits: splits.flatMap(({ row, repository }) => (repository === project.path ? [row] : [])),
     };
   });
@@ -365,13 +361,13 @@ export const ProjectList: FC<ProjectListProps> = ({
           onKeyDownCapture={moveByKeys}
           {...{ [VIM.list]: true }}
         >
-          {groups.map(({ project, known, items, working, splits: shownSplits }) => (
+          {groups.map(({ project, known, items, tally, splits: shownSplits }) => (
             <ProjectGroup
               key={project.path}
               project={project}
               items={items}
               splits={shownSplits}
-              working={working}
+              tally={tally}
               selected={selected}
               active={activeProject === project.path}
               onSelect={onSelect}

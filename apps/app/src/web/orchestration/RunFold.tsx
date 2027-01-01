@@ -1,4 +1,3 @@
-import { worksInVm } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { runRowStatus, runStatus, runTitle } from '@visor/shared/workflow/runs';
 import { reflow } from '@visor/ui/controls/disclosure-motion';
@@ -10,6 +9,9 @@ import { ChevronRight, GitFork } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 import { Button, GridListItem } from 'react-aria-components';
 
+import { RowProject } from '~/web/chats/projects/RowProject';
+import { useProjectOf } from '~/web/chats/projects/useProjectOf';
+import { ConversationRowContent } from '~/web/conversation-list/ConversationRowContent';
 import { currentRow, useRowPress } from '~/web/conversation-list/row';
 import { usePrefetchSnapshot } from '~/web/data/snapshots';
 import { InstanceUnanswered } from '~/web/instances/InstanceUnanswered';
@@ -22,22 +24,41 @@ import './assets/run-fold.css';
 
 type RunFold = ReturnType<typeof useRunFold>;
 
-type RunsPillProps = { fold: RunFold; lead?: ReactNode; children?: ReactNode };
+const DOTS = 5;
 
-export const RunsPill: FC<RunsPillProps> = ({ fold, lead, children }) => {
+const standing = (row: RunFold['rows'][number]) =>
+  'here' in row ? runRowStatus(row.here) : runStatus(row.remote);
+
+const RunDots: FC<{ rows: RunFold['rows'] }> = ({ rows }) =>
+  rows.length > DOTS ? (
+    <>
+      <GitFork size={13} aria-hidden="true" />
+      <span aria-hidden="true">{rows.length}</span>
+    </>
+  ) : (
+    rows.map((row) => (
+      <span
+        key={'here' in row ? row.here.key : row.remote.key}
+        className={`run-dot status-${standing(row).status}`}
+        aria-hidden="true"
+      />
+    ))
+  );
+
+type RunsPillProps = { fold: RunFold; children?: ReactNode };
+
+export const RunsPill: FC<RunsPillProps> = ({ fold, children }) => {
   const { count } = fold;
 
   return (
     <span className="row-trailing run-fold-end">
-      {lead}
       <Button
         className="run-fold-pill"
         aria-label={count === 1 ? '1 run' : `${count} runs`}
         aria-expanded={fold.unfolded}
         onPress={(event) => reflow(event.target.closest('[role="grid"]'), fold.toggle)}
       >
-        <GitFork size={13} aria-hidden="true" />
-        <span aria-hidden="true">{count}</span>
+        <RunDots rows={fold.rows} />
         <ChevronRight size={13} className="run-fold-chevron" aria-hidden="true" />
       </Button>
       {children}
@@ -53,7 +74,7 @@ type RunProviderProps = {
 };
 
 const RunProvider: FC<RunProviderProps> = ({ provider, pet }) =>
-  provider && !pet && <ProviderIcon provider={provider} size={14} />;
+  provider && !pet && <ProviderIcon provider={provider} size={13} />;
 
 const RunPlaceMark: FC<{ instance?: { url: string; name: string } }> = ({ instance }) => {
   const place = useRunPlace(instance);
@@ -73,6 +94,7 @@ const RunRow: FC<RunRowProps> = ({ run, orchestrator, open, onSelect }) => {
   const prefetch = usePrefetchSnapshot(run.key);
   const { status, label } = runRowStatus(run);
   const pet = useWorkingPet(status, run.provider, run.key);
+  const projectOf = useProjectOf();
   const current = open === run.key;
 
   return (
@@ -85,10 +107,19 @@ const RunRow: FC<RunRowProps> = ({ run, orchestrator, open, onSelect }) => {
       {...prefetch}
       onPress={press}
     >
-      <StatusIcon status={status} label={label} pet={{ key: run.key, provider: run.provider }} />
-      <RunProvider provider={run.provider} pet={Boolean(pet)} />
-      <span className="ticket-summary">{run.summary}</span>
-      {!worksInVm(run) && <RunPlaceMark />}
+      <ConversationRowContent
+        mark={
+          <StatusIcon
+            status={status}
+            label={label}
+            pet={{ key: run.key, provider: run.provider }}
+          />
+        }
+        title={run.summary}
+      >
+        <RunProvider provider={run.provider} pet={Boolean(pet)} />
+        <RowProject project={projectOf(run.repository)} />
+      </ConversationRowContent>
     </GridListItem>
   );
 };
@@ -115,10 +146,10 @@ const RemoteRunRow: FC<RemoteRunRowProps> = ({ run, orchestrator }) => {
           : undefined
       }
     >
-      <StatusIcon status={status} label={label} />
-      <RunProvider provider={run.provider} />
-      <span className="ticket-summary">{run.title}</span>
-      <RunPlaceMark instance={instance} />
+      <ConversationRowContent mark={<StatusIcon status={status} label={label} />} title={run.title}>
+        <RunProvider provider={run.provider} />
+        <RunPlaceMark instance={instance} />
+      </ConversationRowContent>
       <InstanceUnanswered name={opener.unanswered} />
     </GridListItem>
   );

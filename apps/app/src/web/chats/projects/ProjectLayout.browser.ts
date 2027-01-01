@@ -14,7 +14,7 @@ for (const width of [390, 1280]) {
     }) => {
       await openFixture(new URL('./ProjectLayout.fixture.tsx', import.meta.url));
 
-      const rows = page.locator('.project-card-chats .chat-item');
+      const rows = page.locator('.project-card-chats .ticket-item');
 
       await expect(rows).toHaveCount(3);
 
@@ -22,19 +22,12 @@ for (const width of [390, 1280]) {
         expect((await row.boundingBox())?.height).toBeLessThanOrEqual(48);
       }
 
-      const [banner, card] = await Promise.all([
-        page.locator('.sidebar .project-row').first().boundingBox(),
-        page.locator('.sidebar .chat-item').first().boundingBox(),
+      const [icon, mark] = await Promise.all([
+        left(page, '.sidebar .project-toggle .project-icon'),
+        left(page, '.sidebar .project-chats .row-mark'),
       ]);
 
-      expect(banner && card && banner.height >= card.height).toBe(true);
-
-      const [section, project] = await Promise.all([
-        left(page, '.projects-heading .ticket-heading-chevron'),
-        left(page, '.project-toggle .ticket-heading-chevron'),
-      ]);
-
-      expect(Math.abs((section ?? Number.NaN) - (project ?? Number.NaN))).toBeLessThan(1);
+      expect(Math.abs((icon ?? Number.NaN) - (mark ?? Number.NaN))).toBeLessThanOrEqual(1);
       expect(
         Math.abs(
           ((await left(page, '.project-row')) ?? Number.NaN) -
@@ -58,7 +51,7 @@ test.describe('on a phone', () => {
     await openFixture(new URL('./ProjectLayout.fixture.tsx', import.meta.url));
 
     const toggle = page.locator('.sidebar .project-toggle');
-    const chats = page.locator('.sidebar .project-chats .chat-item');
+    const chats = page.locator('.sidebar .project-chats .ticket-item');
 
     const [row, button, chevron] = await Promise.all(
       [

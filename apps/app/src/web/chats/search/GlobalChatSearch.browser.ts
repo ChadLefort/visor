@@ -31,12 +31,32 @@ const menuOpen = (page: Page) =>
 const checkbox = (page: Page, text: string) =>
   page.locator('[role="menuitemcheckbox"]').filter({ hasText: new RegExp(`^${text}`) });
 
+const unfold = async (page: Page, text: string) => {
+  const folds = page.locator('.filter-fold');
+
+  for (let at = 0; at < (await folds.count()); at++) {
+    if (await checkbox(page, text).count()) return;
+
+    await folds.nth(at).click();
+  }
+};
+
 const chooseFilter = async (page: Page, ...texts: string[]) => {
   await filterTrigger(page).click();
   await menuOpen(page);
 
-  for (const text of texts) await checkbox(page, text).click();
+  for (const text of texts) {
+    await unfold(page, text);
+    await checkbox(page, text).click();
+  }
 
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toHaveCount(0);
+};
+
+const clearFilters = async (page: Page) => {
+  await filterTrigger(page).click();
+  await page.getByRole('menuitem', { name: 'Clear filters' }).click();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('menu')).toHaveCount(0);
 };
@@ -119,10 +139,9 @@ test.describe('across the app', () => {
     await expect(results(page)).toHaveText(['Shared Jira ticket']);
     await clickText(page, 'Usage');
     await expect(route(page)).toHaveText('/usage');
-    await page.getByRole('button', { name: 'Clear filters' }).click();
+    await clearFilters(page);
     await expect(results(page)).toHaveText(SHARED_MATCHES);
     await expect(searchInput(page)).toHaveValue('shared');
-    await expect(page.locator('[aria-label="Clear filters"]')).toHaveCount(0);
     await chooseFilter(page, 'Jira');
     await expect(results(page)).toHaveText(['Shared Jira ticket']);
     await page.reload();
@@ -149,7 +168,7 @@ test.describe('across the app', () => {
     await page.keyboard.press('Escape');
     await expect(page.getByRole('menu')).toHaveCount(0);
     await expect(filterTrigger(page)).toBeFocused();
-    await page.getByRole('button', { name: 'Clear filters' }).click();
+    await clearFilters(page);
     await expect(filterTrigger(page)).toHaveAttribute('aria-label', 'Filter work');
     await expect(page.locator('.global-chat-results')).toHaveCount(0);
   });
@@ -170,7 +189,7 @@ test.describe('across the app', () => {
       height('.sidebar-search'),
     ]);
 
-    expect(closedHeight).toBe(40);
+    expect(closedHeight).toBe(28);
     expect(
       await page.evaluate(() => {
         const filter = document.querySelector('.conversation-filter-trigger');
@@ -186,7 +205,7 @@ test.describe('across the app', () => {
     await expect(searchInput(page)).toBeFocused();
     expect(await height('.sidebar-search')).toBe(closedHeight);
     expect(await top('aside > p')).toBe(listTop);
-    expect(await height('.search-field')).toBe(40);
+    expect(await height('.search-field')).toBe(28);
     await page.keyboard.insertText('shared');
     await expect(results(page)).toHaveText(SHARED_MATCHES);
     await page.locator('nav button').first().focus();
@@ -295,52 +314,32 @@ test('switches to Jira-only search and status filters without broadening queries
 
 const cardLayout = (row: Locator) =>
   row.evaluate((element) => {
-    const stage = element.querySelector('.ticket-item-stage');
-    const top = element.querySelector('.ticket-item-top');
+    const about = element.querySelector('.row-about');
     const summary = element.querySelector('.ticket-summary');
 
-    if (!stage || !top || !summary) throw new Error('A card is missing a part.');
+    if (!about || !summary) throw new Error('A card is missing a part.');
 
     return {
-      display: getComputedStyle(element).display,
-      stageDisplay: getComputedStyle(stage).display,
-      stage: stage.textContent?.trim(),
-      branch: !!stage.querySelector('.lucide-git-branch'),
-      topBeforeSummary: top.getBoundingClientRect().top < summary.getBoundingClientRect().top,
-      whiteSpace: getComputedStyle(summary).whiteSpace,
-      direction: getComputedStyle(top).flexDirection,
+      about: about.textContent,
+      shown: about.checkVisibility(),
+      wraps: getComputedStyle(summary).whiteSpace === 'normal',
     };
   });
 
-test('preserves comfortable card hierarchy and compact single-line density, including priority rows', async ({
+test('a comfortable card says more under its title, and a compact one is a single line', async ({
   page,
   openFixture,
 }) => {
   await openFixture(SIDEBAR);
-  await expect(page.locator('.ticket-item-stage').first()).toBeAttached();
+  await expect(page.locator('.row-about').first()).toBeAttached();
 
   const idle = page.locator('.ticket-item').filter({ hasText: 'Idle ticket fixture' }).first();
-  const working = page.locator('.priority-list .ticket-item').first();
-  const comfortableHeight = (await idle.boundingBox())?.height ?? 0;
 
-  expect(await cardLayout(idle)).toMatchObject({
-    display: 'grid',
-    stageDisplay: 'flex',
-    stage: 'Research',
-    branch: true,
-    topBeforeSummary: true,
-  });
-  await expect(working).toHaveCSS('display', 'grid');
+  expect(await cardLayout(idle)).toEqual({ about: 'Research', shown: true, wraps: true });
   await openFixture(SIDEBAR, { search: '?density=compact' });
   await expect(page.locator('.sidebar[data-cards=compact]')).toBeAttached();
-  expect(await cardLayout(idle)).toMatchObject({
-    display: 'flex',
-    stageDisplay: 'none',
-    whiteSpace: 'nowrap',
-    direction: 'row-reverse',
-  });
-  await expect(working).toHaveCSS('display', 'flex');
-  expect((await idle.boundingBox())?.height).toBeLessThan(comfortableHeight);
+  expect(await cardLayout(idle)).toEqual({ about: 'Research', shown: false, wraps: false });
+  expect((await idle.boundingBox())?.height).toBe(36);
 });
 
 test('opens assigned Jira details without starting work, leaving Start as a separate explicit action', async ({

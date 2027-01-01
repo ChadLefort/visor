@@ -65,14 +65,9 @@ const PullLink: FC<PullLinkProps> = ({ pull, selected, onNavigate }) => (
     {...{ [VIM.item]: true }}
   >
     <ConversationRowContent
-      inlineHeader
-      header={
-        <>
-          <span className="mono">#{pull.number}</span>
-          <PullStateIcon pull={pull} />
-        </>
-      }
-      summary={pull.title}
+      mark={<PullStateIcon pull={pull} />}
+      title={pull.title}
+      note={`#${pull.number}`}
     />
   </Link>
 );

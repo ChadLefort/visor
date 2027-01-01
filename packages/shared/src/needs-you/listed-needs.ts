@@ -18,6 +18,8 @@ export const isRemote = (item: AttentionItem): item is RemoteItem => 'instance' 
 
 export const linkedRowKey = (item: RemoteItem) => `${item.instance.url}:${item.key}`;
 
+export const isEvent = (row: Need) => row.kind === 'need' && row.need.kind === 'event';
+
 export const itemNeed = (item: AttentionItem): Need => ({
   kind: 'item',
   id: isRemote(item) ? linkedRowKey(item) : item.key,

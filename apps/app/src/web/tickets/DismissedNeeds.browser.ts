@@ -9,7 +9,7 @@ const row = (page: Page, list: string, key: string) =>
   page
     .getByRole('grid', { name: list })
     .getByRole('row')
-    .filter({ has: page.locator('.ticket-item-top > .mono', { hasText: new RegExp(`^${key}$`) }) });
+    .filter({ has: page.locator('.row-note', { hasText: new RegExp(`^${key}$`) }) });
 
 const columns = async (page: Page, row: Locator, other: Locator) => {
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
@@ -21,10 +21,10 @@ const columns = async (page: Page, row: Locator, other: Locator) => {
 
         const [row, key, mark, summary, note] = [
           element.getBoundingClientRect(),
-          box('.ticket-item-top > .mono'),
-          box('.ticket-item-marks svg'),
+          box('.row-note'),
+          box('.row-mark svg'),
           box('.ticket-summary'),
-          box('.ticket-item-stage'),
+          box('.row-about'),
         ];
 
         return {
@@ -50,6 +50,7 @@ test('a dismissed row keeps the icon, key, action and title columns of the rows 
   await openFixture(new URL('../shell/SidebarRoutes.fixture.tsx', import.meta.url), {
     search: QUERY,
   });
+  await page.getByRole('button', { name: /^Show \d+ more$/ }).click();
   await expect(row(page, 'Needs you', 'PROJ-11')).toBeVisible();
   await row(page, 'Needs you', 'PROJ-11').click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Dismiss', exact: true }).click();
@@ -59,8 +60,8 @@ test('a dismissed row keeps the icon, key, action and title columns of the rows 
   const dismissed = row(page, 'Dismissed', 'PROJ-11');
 
   await expect(dismissed).toBeVisible();
-  await expect(dismissed.locator('.ticket-item-top > .mono')).toHaveText('PROJ-11');
-  await expect(dismissed.locator('.ticket-item-stage')).toHaveText('Dismissed until it changes');
+  await expect(dismissed.locator('.row-note')).toHaveText('PROJ-11');
+  await expect(dismissed.locator('.row-about')).toHaveText('Dismissed until it changes');
 
   const [live, shown] = await columns(page, row(page, 'Needs you', 'PROJ-12'), dismissed);
 

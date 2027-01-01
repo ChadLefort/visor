@@ -192,7 +192,7 @@ const handoffRows = () =>
   all(`${NEEDS_YOU} .needs-you-item`).map((row) => [
     one('.mono', row).textContent,
     one('.ticket-summary', row).textContent,
-    one('.needs-you-reason', row).textContent,
+    one('.row-about', row).textContent,
   ]);
 
 const githubRows = () =>
@@ -250,35 +250,35 @@ it('lists handoffs, failing PRs and review requests after agent rows and opens t
   expect(
     all('[aria-label="My Jira tickets"] .ticket-item').map((row) => [
       one('.mono', row).textContent,
-      row.querySelector('.jira-waiting')?.textContent ?? '',
+      row.querySelector('.row-about')?.textContent ?? '',
     ]),
   ).toEqual([
-    ['PROJ-1', ''],
+    ['PROJ-1', 'In Progress'],
     ['PROJ-14', 'Waiting on QA'],
   ]);
 
   await assertGithubSidebar(sidebar);
 });
 
-it('leads Needs you with a meeting starting soon and a due todo, in five rows', async () => {
+it('puts a meeting starting soon above Needs you, and a due todo first in it', async () => {
   const sidebar = await openSidebar('?handoffs&calendar');
 
-  await waitFor(() => expect(attention().rows[0]).toBe('In 10 min Dentist'));
+  await waitFor(() => expect(one('.next-events .ticket-summary').textContent).toBe('Dentist'));
   expect(attention()).toMatchObject({
     rows: [
-      'In 10 min Dentist',
       'Due Water the plants',
       'Approve implementation',
       'Resolve blocker',
       'Waiting for direction',
+      'Standup',
     ],
-    more: 'Show 8 more',
+    more: 'Show 7 more',
   });
   await sidebar.openRow('Dentist', '/calendar');
   await sidebar.openRow('Water the plants', '/todos');
 });
 
-it('gives a calendar row’s title the room, with its time, calendar and reminder on hover', async () => {
+it('ends a meeting’s row with when it starts, and tells its time, calendar and reminder on hover', async () => {
   const sidebar = await openSidebar('?handoffs&calendar');
 
   await waitFor(() => expect(all('.needs-you-item').length).toBeGreaterThan(1));
@@ -287,11 +287,10 @@ it('gives a calendar row’s title the room, with its time, calendar and reminde
 
   if (!meeting || !todo) throw new Error('The calendar rows are missing.');
 
-  expect(meeting.querySelector('.mono')).toBeNull();
+  expect(one('.row-note', meeting).textContent).toBe('In 10 min');
   expect(meeting.getAttribute('aria-label')).toMatch(
     /^In 10 min Dentist, .+ to .+ · Family · Reminder 15 min before$/,
   );
-  expect(todo.querySelector('.mono')).toBeNull();
   expect(todo.getAttribute('aria-label')).toMatch(/^Due Water the plants, Todo due /);
 
   const mark = one('.needs-you-mark', meeting);

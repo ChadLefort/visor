@@ -20,12 +20,14 @@ const ROWS = [
 export const WorkingRows = () => (
   <main style={{ padding: 24, width: 320 }}>
     {ROWS.map((row) => (
-      <div key={row.key} className="ticket-item-top" data-row={row.key}>
-        <span>{row.summary}</span>
-        <span className="ticket-item-marks">
-          <ProviderIcon provider={row.provider} size={14} />
-          <StatusIcon status="running" label="Working" pet={row} />
-        </span>
+      <div
+        key={row.key}
+        data-row={row.key}
+        style={{ display: 'flex', alignItems: 'center', gap: 8 }}
+      >
+        <span style={{ flex: 1 }}>{row.summary}</span>
+        <ProviderIcon provider={row.provider} size={14} />
+        <StatusIcon status="running" label="Working" pet={row} />
       </div>
     ))}
   </main>

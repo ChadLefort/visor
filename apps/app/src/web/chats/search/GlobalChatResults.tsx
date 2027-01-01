@@ -1,6 +1,5 @@
 import { isChat } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
-import { repositoryName } from '@visor/shared/projects/project-groups';
 import type { Project } from '@visor/shared/projects/projects';
 import type { FC } from 'react';
 
@@ -8,11 +7,8 @@ import { ConversationList } from '~/web/conversation-list/ConversationList';
 import { TicketItem } from '~/web/tickets/TicketItem';
 
 import { ChatItem } from '../ChatItem';
-import { ProjectIcon } from '../projects/ProjectIcon';
 import type { useGlobalChatSearch } from './useGlobalChatSearch';
 import '../assets/global-chat-search.css';
-
-const UNPROJECTED_LABELS = { chat: 'Chat', coding: 'Work', general: 'Work' };
 
 type GlobalChatResultsProps = {
   search: ReturnType<typeof useGlobalChatSearch>;
@@ -28,18 +24,15 @@ type ResultRowProps = Omit<GlobalChatResultsProps, 'search'> & {
 const ResultRow: FC<ResultRowProps> = ({ item, projects, selected, onSelect }) => {
   const project = projects.find((candidate) => candidate.path === item.repository);
 
-  const lead = (
-    <span className="global-chat-result-project">
-      {project && <ProjectIcon project={project} />}
-      {project?.name ??
-        (item.repository ? repositoryName(item.repository) : UNPROJECTED_LABELS[item.kind])}
-    </span>
-  );
-
   return isChat(item) ? (
-    <ChatItem chat={item} selected={selected === item.key} onSelect={onSelect} lead={lead} />
+    <ChatItem chat={item} selected={selected === item.key} onSelect={onSelect} project={project} />
   ) : (
-    <TicketItem ticket={item} selected={selected === item.key} onSelect={onSelect} lead={lead} />
+    <TicketItem
+      ticket={item}
+      selected={selected === item.key}
+      onSelect={onSelect}
+      project={project}
+    />
   );
 };
 

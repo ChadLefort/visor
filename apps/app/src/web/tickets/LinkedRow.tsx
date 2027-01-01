@@ -2,9 +2,7 @@ import { linkedRowKey } from '@visor/shared/needs-you/listed-needs';
 import type { RemoteItem } from '@visor/shared/needs-you/priority';
 import { remotePlace } from '@visor/shared/needs-you/remote-place';
 import { StatusIcon } from '@visor/ui/feedback/ui';
-import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
 import { InstanceMark } from '@visor/ui/marks/InstanceMark';
-import { useWorkingPet } from '@visor/ui/pets/useWorkingPet';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import type { FC } from 'react';
 import { GridListItem } from 'react-aria-components';
@@ -24,37 +22,22 @@ type LinkedRowProps = {
   onSelect: (key: string) => void;
 };
 
-const LinkedMarks: FC<{ item: RemoteItem }> = ({ item }) => {
-  const pet = useWorkingPet(
-    item.unseenCompletion ? 'completed' : item.status,
-    item.provider,
-    item.key,
-  );
+const LinkedStatus: FC<{ item: RemoteItem }> = ({ item }) => {
+  if (item.remoteWaiting || item.runsWaiting?.length) return <AttentionIcon item={item} />;
 
-  return (
-    <span className="ticket-item-marks">
-      {item.provider && !pet && <ProviderIcon provider={item.provider} size={14} />}
-      {item.remoteWaiting || item.runsWaiting?.length ? (
-        <AttentionIcon item={item} />
-      ) : item.question ? (
-        <StatusIcon status="waiting" label="Asked you" />
-      ) : item.unseenCompletion ? (
-        <StatusIcon status="completed" label="Finished" />
-      ) : (
-        <StatusIcon status={item.status} pet={{ key: item.key, provider: item.provider }} />
-      )}
-    </span>
-  );
+  if (item.question) return <StatusIcon status="waiting" label="Asked you" />;
+
+  if (item.unseenCompletion) return <StatusIcon status="completed" label="Finished" />;
+
+  return <StatusIcon status={item.status} pet={{ key: item.key, provider: item.provider }} />;
 };
 
 export const LinkedRow: FC<LinkedRowProps> = ({ item, onSelect }) => {
   const { opening, unanswered, open } = useOpenOnInstance();
   const fold = useLinkedRunFold(linkedRowKey(item), item);
   const linked = useIsLinked();
-  const key = rowKey(item.key);
 
   const label = `${item.summary} on ${item.instance.name}${item.snoozedUntil ? `. Open on ${item.instance.name} to unsnooze.` : ''}`;
-  const mark = <InstanceMark {...item.instance} />;
 
   return (
     <>
@@ -63,24 +46,17 @@ export const LinkedRow: FC<LinkedRowProps> = ({ item, onSelect }) => {
         textValue={label}
         className="ticket-item"
         {...{ [VIM.item]: true }}
-        data-trailing
         isDisabled={opening}
         onAction={() => void open(remotePlace(item, linked))}
       >
         <ConversationRowContent
-          header={
-            <>
-              {key && <span className="mono">{key}</span>}
-              <LinkedMarks item={item} />
-            </>
-          }
-          summary={item.summary}
-        />
-        {fold.count > 0 ? (
-          <RunsPill fold={fold} lead={mark} />
-        ) : (
-          <span className="row-trailing">{mark}</span>
-        )}
+          mark={<LinkedStatus item={item} />}
+          title={item.summary}
+          note={rowKey(item.key)}
+        >
+          <InstanceMark {...item.instance} />
+        </ConversationRowContent>
+        {fold.count > 0 && <RunsPill fold={fold} />}
         <InstanceUnanswered name={unanswered} />
       </GridListItem>
       <RunRows orchestrator={item} fold={fold} onSelect={onSelect} />

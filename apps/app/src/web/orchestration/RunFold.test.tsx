@@ -130,7 +130,7 @@ it('opens a run on another instance there, and never picks it', async () => {
   expect(mark.textContent).toBe('T');
   expect(mark.getAttribute('title')).toBe('Tower');
   expect(mark.querySelector('[tabindex]') ?? mark.getAttribute('tabindex')).toBeNull();
-  expect(remote.querySelector('.ticket-summary')?.nextElementSibling).toBe(mark);
+  expect(remote.querySelector('[role=gridcell]')?.lastElementChild).toBe(mark);
 
   await view.user.click(remote);
   await waitFor(() =>
@@ -143,24 +143,14 @@ it('opens a run on another instance there, and never picks it', async () => {
   expect(remote.getAttribute('aria-selected')).not.toBe('true');
 });
 
-const markBeforeTitle = (row: HTMLElement) =>
-  row.querySelector('.ticket-summary')?.previousElementSibling?.tagName.toLowerCase();
-
-it("shows each run's provider and where it runs, this instance included, and no project icon", async () => {
+it("shows each run's provider and project, and an instance only when it runs on another", async () => {
   await renderSidebar('runs');
 
-  const here = await waitFor(() => within(needsYou()).getByRole('row', { name: RUNS[0] }));
-  const elsewhere = within(needsYou()).getByRole('row', { name: RUNS[2] });
+  const here = await waitFor(() => within(needsYou()).getByRole('row', { name: RUNS[2] }));
   const remote = within(needsYou()).getByRole('row', { name: RUNS[3] });
 
-  const mark = await waitFor(() => within(here).getByRole('img', { name: 'On MacBook' }));
-
-  expect(here.querySelector('.ticket-summary')?.nextElementSibling).toBe(mark);
+  expect(within(here).getByRole('img', { name: 'fixtures' })).toBeTruthy();
+  expect(within(here).queryByRole('img', { name: /^On / })).toBeNull();
   expect(within(remote).getByRole('img', { name: 'On Tower' })).toBeTruthy();
-
-  expect(markBeforeTitle(here)).toBe('svg');
-  expect(markBeforeTitle(remote)).toBe('svg');
-  expect(markBeforeTitle(elsewhere)).not.toBe('svg');
-  expect(elsewhere.querySelector('.run-row-project')).toBeNull();
-  expect(within(elsewhere).queryByRole('img', { name: 'fixtures' })).toBeNull();
+  expect(remote.querySelector('.row-text + svg')).not.toBeNull();
 });

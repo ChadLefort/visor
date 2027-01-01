@@ -9,7 +9,7 @@ import { chatMenu } from '~/web/chats/chat-menu';
 import { ConversationRow } from '~/web/conversation-actions/ConversationRow';
 import { ConversationList } from '~/web/conversation-list/ConversationList';
 import { ConversationRowContent } from '~/web/conversation-list/ConversationRowContent';
-import { RowMarks } from '~/web/conversation-list/RowMarks';
+import { RowStatus } from '~/web/conversation-list/RowStatus';
 import { useOpenInPane } from '~/web/panes/picker/useOpenInPane';
 import { useSidebarSearchState } from '~/web/router/sidebar-search-state';
 import { SectionHeading } from '~/web/shared/SectionToggle';
@@ -37,24 +37,20 @@ const CronRow: FC<CronRowProps> = ({ item: { chat, name, run }, selected, onSele
       selected={selected}
       onSelect={onSelect}
       textValue={label}
-      className="chat-item"
-      details
       menu={(actions) => chatMenu(actions, openInPane(chat.key))}
     >
       <ConversationRowContent
-        header={
-          <>
-            <span className="mono">{time}</span>
-            <RowMarks
-              item={chat}
-              status={chat.status === 'waiting' ? 'completed' : chat.status}
-              label={status}
-            />
-          </>
+        mark={
+          <RowStatus
+            item={chat}
+            status={chat.status === 'waiting' ? 'completed' : chat.status}
+            label={status}
+          />
         }
-        summary={name}
-        title={label}
-        detail={status}
+        title={name}
+        tip={label}
+        about={status}
+        note={time}
       />
     </ConversationRow>
   );

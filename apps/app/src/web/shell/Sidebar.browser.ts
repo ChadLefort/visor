@@ -19,7 +19,7 @@ test('a narrow compact sidebar shows the whole of a key longer than two letters'
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
   const row = page.locator('.ticket-item').filter({ hasText: 'Long key fixture' });
-  const key = row.locator('.ticket-item-top > .mono');
+  const key = row.locator('.row-note');
 
   await expect(key).toHaveText('TEST-412');
   expect(await key.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);

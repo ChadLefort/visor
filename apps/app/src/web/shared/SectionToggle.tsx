@@ -27,9 +27,9 @@ export const SectionToggle: FC<SectionToggleProps> = ({
     onPress={() => toggleSection(() => document.getElementById(listId), !collapsed, onToggle)}
     {...{ [VIM.section]: true }}
   >
-    <ChevronRight size={14} className="ticket-heading-chevron" aria-hidden="true" />
     {label}
-    {count !== undefined && <span className="subtle-count">{count}</span>}
+    {count ? <span className="subtle-count">{count}</span> : null}
+    <ChevronRight size={14} className="ticket-heading-chevron" aria-hidden="true" />
   </Button>
 );
 

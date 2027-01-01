@@ -1,0 +1,135 @@
+.ticket-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  margin-bottom: 2px;
+  padding: 0 var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  color: var(--text);
+  text-align: left;
+  text-decoration: none;
+}
+
+.ticket-item.selected {
+  border-color: var(--accent-border);
+  background: var(--panel-light);
+}
+
+@media (hover: hover) {
+  .ticket-item:hover {
+    background: var(--surface-hover);
+  }
+}
+
+.row-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  color: var(--dim);
+}
+
+.row-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.ticket-summary {
+  display: block;
+  overflow: hidden;
+  font-size: var(--text-body);
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-about {
+  display: none;
+}
+
+.row-project {
+  display: inline-flex;
+  flex: none;
+}
+
+.row-vm {
+  flex: none;
+  color: var(--muted);
+}
+
+.row-note {
+  flex: none;
+  color: var(--dim);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.row-trailing {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
+.row-trailing > .icon-button:last-child {
+  margin-right: -6px;
+}
+
+.ticket-item:has(> [role='gridcell'] > .instance-unanswered) {
+  flex-wrap: wrap;
+  padding-bottom: var(--space-1);
+}
+
+.ticket-item .instance-unanswered {
+  flex-basis: 100%;
+}
+
+.sidebar:not([data-cards='compact']) .ticket-item {
+  align-items: flex-start;
+  padding-block: var(--space-2);
+}
+
+.sidebar:not([data-cards='compact']) .row-mark {
+  margin-top: 2px;
+}
+
+.sidebar:not([data-cards='compact']) .ticket-summary {
+  display: -webkit-box;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.sidebar:not([data-cards='compact']) .row-about {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+:is(.sidebar-priority, .sidebar-content) {
+  container: sidebar-rows / inline-size;
+}
+
+@container sidebar-rows (width < 250px) {
+  .row-note {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .ticket-item {
+    min-height: var(--touch-target);
+  }
+}

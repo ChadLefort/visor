@@ -37,8 +37,8 @@ const openSidebar = async (density: 'comfortable' | 'compact') => {
     view.aria.createTester('Menu', { root: trigger(), interactionType: 'mouse' });
 
   const rows = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)];
-  const shared = () => rows('.sidebar-priority .chat-item');
-  const scoped = () => rows('.sidebar-route-content .chat-item');
+  const shared = () => rows('.sidebar-priority .ticket-item');
+  const scoped = () => rows('.sidebar-route-content .ticket-item');
 
   const counts = () =>
     filters()
@@ -56,7 +56,7 @@ const openSidebar = async (density: 'comfortable' | 'compact') => {
 
   const expectSharedAttention = () => {
     expect(shared().map((row) => row.querySelector('.ticket-summary')?.textContent)).toEqual(
-      SHARED,
+      expect.arrayContaining(SHARED),
     );
     expect(screen.getAllByRole('grid', { name: 'Needs you' })).toHaveLength(1);
   };
@@ -65,7 +65,7 @@ const openSidebar = async (density: 'comfortable' | 'compact') => {
     await view.user.click(screen.getByRole('button', { name: 'Search cron conversations' }));
     await waitFor(() => expect(document.activeElement?.matches('input[type=search]')).toBe(true));
     await view.user.keyboard('morning');
-    await expectRows(3, 1);
+    await expectRows(4, 1);
   };
 
   const chooseFilter = async (label: string, scopedRows: number) => {
@@ -79,7 +79,7 @@ const openSidebar = async (density: 'comfortable' | 'compact') => {
       closesOnSelect: false,
     });
     expect(trigger().getAttribute('aria-label')).toBe(`Filter cron conversations: ${label}`);
-    await expectRows(3, scopedRows);
+    await expectRows(4, scopedRows);
     await view.user.keyboard('{Escape}');
     expect(menu.getMenu()).toBeNull();
   };
@@ -87,7 +87,7 @@ const openSidebar = async (density: 'comfortable' | 'compact') => {
   const path = () => view.router.state.location.pathname;
   const row = (text: string) => shared().find((item) => item.textContent?.includes(text));
 
-  await expectRows(3, 3);
+  await expectRows(4, 3);
   await waitFor(() =>
     expect(screen.queryByRole('status', { name: 'Loading Needs you' })).toBeNull(),
   );
@@ -154,7 +154,7 @@ it('keeps contextual counts and project navigation while a search narrows the li
     expect(sidebar.trigger().getAttribute('aria-label')).toBe('Filter cron conversations'),
   );
   await sidebar.user.keyboard('{Escape}');
-  await sidebar.expectRows(3, 1);
+  await sidebar.expectRows(4, 1);
   expect(screen.getByRole<HTMLInputElement>('searchbox').value).toBe('morning');
 
   await sidebar.chooseFilter('Working', 1);

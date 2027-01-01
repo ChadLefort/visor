@@ -42,7 +42,8 @@ const seen = async (page: Page, openFixture: OpenFixture, options: Visit) => {
 const PARTS = {
   'side needs': '.desktop-ticket-sidebar .sidebar-priority',
   'side lists': '.desktop-ticket-sidebar .sidebar-route-content',
-  'side headings': '.desktop-ticket-sidebar .sidebar-work-list .ticket-heading',
+  'side headings':
+    '.desktop-ticket-sidebar .sidebar-work-list .ticket-heading:not(.jira-candidates *)',
   'top title': '.topbar .breadcrumbs',
   topbar: '.topbar',
   run: '.main-content > .active-run',
@@ -172,13 +173,13 @@ for (const first of ['dashboard', 'linked'] as const) {
         await expect(page.locator('.sidebar-priority [role="row"]')).toHaveCount(0);
       }
 
-      await expect(page.locator('.sidebar-priority [aria-busy="true"]')).toBeAttached();
+      await expect(page.locator('.sidebar-priority .bone').first()).toBeAttached();
       expectSame(await boxes(page), loading);
 
       reads[first === 'dashboard' ? 'linked' : 'dashboard'].resolve();
       await settled(page);
       expectSame(await boxes(page), loading);
-      await expect(page.locator('.sidebar-priority [role="row"]')).toHaveCount(6);
+      await expect(page.locator('.sidebar-priority [role="row"]')).toHaveCount(5);
     } finally {
       reads.dashboard.resolve();
       reads.linked.resolve();

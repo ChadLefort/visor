@@ -8,21 +8,20 @@ for (const density of ['comfortable', 'compact']) {
     await openFixture(new URL('./CronSidebarList.fixture.tsx', import.meta.url), {
       search: `?density=${density}`,
     });
-    await expect(page.locator('.chat-item')).toHaveCount(6);
+    await expect(page.locator('.ticket-item')).toHaveCount(7);
     expect(
       await page
-        .locator('.sidebar-route-content .chat-item')
+        .locator('.sidebar-route-content .ticket-item')
         .evaluateAll((rows) =>
           rows.every(
             (row) =>
-              (row.querySelector('.mono')?.getBoundingClientRect().width ?? 0) > 0 &&
               (row.querySelector('.ticket-summary')?.getBoundingClientRect().width ?? 0) > 50,
           ),
         ),
     ).toBe(true);
     expect(
       await page
-        .locator('.sidebar-priority .chat-item .ticket-summary')
+        .locator('.sidebar-priority .ticket-item .ticket-summary')
         .evaluateAll((rows) => rows.every((row) => row.getBoundingClientRect().width > 50)),
     ).toBe(true);
   });
