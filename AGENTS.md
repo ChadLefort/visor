@@ -7,7 +7,7 @@ Visor is an app for working with coding agents side by side, built on Pi Durable
 - [Product contract](docs/internal/north-star.md) and [feature behavior](apps/site/src/content/docs/docs/), the published user docs
 - [Workspace and server conventions](docs/internal/monorepo.md), package READMEs and the [contributor docs](docs/internal/README.md)
 - [Forms, persisted state, and keyboard and Vim navigation](docs/internal/ui.md)
-- [UI design](DESIGN.md) and [the design system](packages/design-system/README.md)
+- [UI design](DESIGN.md), [sizes and layout across the apps](docs/internal/look.md) and [the design system](packages/design-system/README.md)
 - [iOS app](docs/internal/ios-app.md)
 - [Wall frame web](apps/frame/README.md) and [Android frame](apps/frame/android/README.md)
 - [CLI internals](docs/internal/cli.md), [MCP server](docs/internal/mcp.md) and [Chrome extension](docs/internal/browser-extension.md)

@@ -7,9 +7,9 @@ description: Home, Needs you, the Chats and Work views, handoffs, pinning, snooz
 
 ![Home, with the greeting, the Needs you, Today and Todos cards above the composer, and the Needs you list in the sidebar](../../../../assets/screenshots/needs-you.webp)
 
-New chats outside a project open on Home. Above the cards, Home shows a greeting, current weather from Home Assistant's first `weather.*` entity, read at most every 10 minutes, and a summary of items needing you plus your next meeting. Empty header lines collapse.
+In the web app, new chats outside a project open on Home. Above the cards, Home shows a greeting, current weather from Home Assistant's first `weather.*` entity, read at most every 10 minutes, and a summary of items needing you plus your next meeting. Empty header lines collapse.
 
-Home lays cards onto a 12-column grid up to 1200px wide with 46px rows, stacking vertically below 752px. Default cards are Needs you, Today, and Todos; use [Customize Home](#customize-home) to change them:
+Home lays cards onto a 12-column grid up to 1200px wide with 46px rows, stacking vertically below 752px. It starts without cards on the Mac and the web, and with Needs you on iPhone. Use [Customize Home](#customize-home) to add the ones you want. On the Mac, a Needs you, Today, Todos or Working card with nothing to show folds to one line:
 
 - **Needs you.** Sidebar Needs you rows scaled to card height, with inline approvals and **All** to view the rest.
 - **Today.** Remaining today events and up to two crons finished today, scaled to card height.
@@ -24,12 +24,12 @@ Turning off Calendar or Todos in [Settings, Sidebar](/docs/settings/settings/#si
 
 ### Customize Home
 
-Click the pencil icon on Home to open **Customize Home**. Changes save immediately and sync across devices.
+Click the pencil icon on Home to open **Customize Home**. On the Mac, an empty Home also has **Add cards** under the greeting, until you add a card or close it. Changes save immediately and sync across devices.
 
 - Add cards by clicking them in the catalog, or by dragging them from it in the web app; card types can appear more than once.
 - Drag cards to reposition, shifting overlapping cards down, drag corners or use the panel to resize, or use the keyboard with arrow keys to move, Shift+arrow to resize, and Delete to remove.
-- **Usage ring** puts your tightest model limit at the top left or top right of Home, or turns it off.
-- **Reset** restores Needs you, Today, Todos, and the ring at the top right. Removals, reorders, and resets offer **Undo** in the web app. In the Mac app, undo them with ⌘Z.
+- **Usage ring** puts your tightest model limit at the top left or top right of Home, or turns it off. With more than one provider, the Mac and iPhone apps show a ring for each of the three fullest, in that provider's color, fullest on the outside.
+- **Reset** brings back the cards Home started with and the ring at the top right. Removals, reorders, and resets offer **Undo** in the web app. In the Mac app, undo them with ⌘Z.
 - **Done** at the top right closes the page, and so does Esc in the Mac app.
 
 On phones, reordering the stacked list updates the desktop layout to match. The phone composer stays on one row with model, effort, context-usage, and quota rings above it, and hides when you type into a card field like a new todo.
@@ -38,7 +38,7 @@ On phones, reordering the stacked list updates the desktop layout to match. The 
 
 Desktop shows a 60px icon rail beside a collapsible work list. Code, expanded diffs, PR files and checks, terminals, and artifacts keep the rail; only full-screen conversations hide it. Phones use one scrollable drawer.
 
-**Needs you** stays pinned above route-specific lists across every view, remembers its collapsed state, and ignores route search and filters. It displays up to 7 rows with **Show more** in this order:
+**Needs you** stays pinned above route-specific lists across every view, remembers its collapsed state, and ignores route search and filters. It displays up to 5 rows with **Show more** in this order:
 
 1. Upcoming event and due todo [reminders](/docs/using/planning/#reminders-in-needs-you).
 2. Agent rows waiting on you or finished.
@@ -68,7 +68,7 @@ Needs you, Working, Pinned, Snoozed and Archived look the same in both views. A 
 
 Unsorted holds tickets with no repository, such as a todo started as a [projectless local task](/docs/using/projects-and-worktrees/#work-in-the-directory-or-a-worktree), and only shows when it has some. Each project's section holds its tickets and chats in one list, under a header with the project's icon and color, a **+** for a new chat in it, and its menu. Ticket rows show their stage, and a folded project counts what's running beside its name. A chat in a directory that isn't a project gets a section of its own while it has rows, with no menu.
 
-In the web app, opening Work with nothing selected opens the newest ticket. With no tickets at all it shows a card per project with its chats and tickets, plus **Add a project**. In the Mac app, Work opens as a page with the sidebar's sections and a **Search work** field.
+In the web app, opening Work with nothing selected opens the newest ticket. With no tickets at all it shows a card per project with its chats and tickets, plus **Add a project**. In the Mac app, Work opens as a page with the sidebar's sections. **Search work** is the magnifying glass at the top right, next to the filter button.
 
 ### Chats and Work on the iPhone
 
@@ -126,6 +126,12 @@ Use **Show dismissed** at the bottom of Needs you to view and **Restore** hidden
 
 Dismissals persist on the backend across devices. The originating instance clears expired dismissals once the underlying item leaves, after a one-hour grace window while all linked instances answer. Event series rules stay until manually restored, and restores are remembered for 90 days. The `visor` CLI Home view reads GitHub and Jira directly and ignores dismissals.
 
+### Quick peek
+
+In the Mac app, rest the pointer on a sidebar row to see more of it without opening it. A card beside the sidebar shows the provider and model, what the row asks, its stages, the last answer and its runs. A pull request shows its checks. You can pick an answer, allow a command or write a reply right there.
+
+From the keyboard, press `K` on a highlighted row in Vim mode, or `Space` without Vim. The card then stays open and follows the highlight as you move. `Esc` closes it. Looking at a chat this way doesn't mark it as read.
+
 ### Read finished answers
 
 Finished conversations stay in Needs you until the latest answer renders in a visible, focused pane; prefetching and background tabs do not clear them. Viewing an approval or blocker never clears it.
@@ -146,7 +152,7 @@ A chat [started on another instance](/docs/using/conversations/#carry-on-a-chat-
 
 ### Runs
 
-A [split](/docs/using/orchestration/)'s runs fold under their orchestrator's row behind a count pill that excludes archived runs. Runs auto-expand when one is waiting or open, and follow in start order with status, provider mark, and when linked an instance [badge](/docs/settings/instances/#name-and-switch-instances). Search returns the orchestrator instead of its runs, and bulk selection skips remote runs.
+A [split](/docs/using/orchestration/)'s runs fold under their orchestrator's row behind a count that excludes archived runs. In the Mac app, the count comes with one colored dot per run for up to five. Runs auto-expand when one is waiting or open, and follow in start order with status, provider mark, and when linked an instance [badge](/docs/settings/instances/#name-and-switch-instances). Search returns the orchestrator instead of its runs, and bulk selection skips remote runs.
 
 Runs never appear in Needs you or notify on their own. Instead, the orchestrator shows which run is waiting, updates its stage bar, and notifies once per new wait. A proposed split waiting for Start also keeps its conversation in Needs you.
 

@@ -120,7 +120,7 @@ A chip by a new chat's message box shows where it works, such as **In the direct
 
 In a project, if you've [set up VMs](/docs/using/vms/#set-up-devvm), a second chip picks **This computer** or a VM.
 
-In the Mac app, a project's **+** opens a page for a new chat in that project. The menu at the top of the page switches to another project. Each project keeps the message you started there until you send it, even after you quit Visor.
+In the Mac app, a new chat opens on a page of its own. A project's **+** opens it in that project, and the menu at the top switches to another project. The page keeps the message you started, one for each project and one for chats outside a project, until you send it, even after you quit Visor.
 
 On the iPhone, a new chat in a project shows the same chip beside the project's. Tap it to pick **In the directory** for your checkout, **New worktree** branched from the repository's default branch on first edit, or one of the project's existing worktrees. Each worktree shows its branch, when it was last used and its Jira ticket. Picking an existing worktree links its ticket.
 
