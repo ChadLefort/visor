@@ -302,13 +302,11 @@
 .agent-avatar {
   display: grid;
   place-items: center;
-  border: 1px solid var(--border);
-  background: var(--panel);
   color: var(--text);
 }
 
-.agent-avatar > svg {
-  width: 84%;
+.agent-avatar > .mascot-mark {
+  width: 100%;
   height: auto;
 }
 

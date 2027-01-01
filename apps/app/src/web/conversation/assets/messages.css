@@ -133,7 +133,6 @@
 .conversation-welcome > .agent-avatar {
   width: 54px;
   height: 54px;
-  border-radius: var(--radius-md);
 }
 
 @media (--phone) {
