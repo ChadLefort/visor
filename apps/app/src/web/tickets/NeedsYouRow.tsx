@@ -13,6 +13,7 @@ import { GridListItem } from 'react-aria-components';
 import { ConversationRowContent } from '~/web/conversation-list/ConversationRowContent';
 import { currentRow } from '~/web/conversation-list/row';
 import { InstanceUnanswered } from '~/web/instances/InstanceUnanswered';
+import { peeks } from '~/web/peek/subject';
 
 import { needMenu } from './need-dismissals';
 import { NeedIcon } from './NeedIcon';
@@ -20,6 +21,14 @@ import { useOpenNeed } from './needs-you-target';
 
 const isCurrent = ({ target, instance }: NeedsYouItem, pathname: string) =>
   !instance && (target.kind === 'jira' || target.kind === 'pull') && pathname === needPage(target);
+
+const needPeek = ({ target, instance }: NeedsYouItem) => {
+  if (instance) return;
+
+  if (target.kind === 'jira') return peeks('issue', target.key);
+
+  if (target.kind === 'pull') return peeks('pull', `${target.repository}#${target.number}`);
+};
 
 type NeedsYouRowProps = {
   item: NeedsYouItem;
@@ -59,6 +68,7 @@ export const NeedsYouRow: FC<NeedsYouRowProps> = ({ item, onNavigate, onDismiss 
       className={`ticket-item needs-you-item ${current ? 'selected' : ''}`}
       data-tone={NEEDS_YOU_TONES[item.state]}
       isDisabled={opening}
+      {...needPeek(item)}
       {...{ [VIM.item]: true }}
       data-context-menu={onDismiss ? true : undefined}
       onContextMenu={(event) => {

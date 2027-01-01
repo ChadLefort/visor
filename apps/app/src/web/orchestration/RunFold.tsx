@@ -16,6 +16,7 @@ import { currentRow, useRowPress } from '~/web/conversation-list/row';
 import { usePrefetchSnapshot } from '~/web/data/snapshots';
 import { InstanceUnanswered } from '~/web/instances/InstanceUnanswered';
 import { LinkedInstanceMark } from '~/web/instances/LinkedInstanceMark';
+import { peeks } from '~/web/peek/subject';
 
 import { useRunPlace } from './instances';
 import { useOpenRun } from './useOpenRun';
@@ -104,6 +105,7 @@ const RunRow: FC<RunRowProps> = ({ run, orchestrator, open, onSelect }) => {
       ref={currentRow(current)}
       className={current ? 'ticket-item run-row selected' : 'ticket-item run-row'}
       {...{ [VIM.item]: true }}
+      {...peeks('chat', run.key)}
       {...prefetch}
       onPress={press}
     >

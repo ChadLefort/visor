@@ -124,7 +124,7 @@ export const Workspace = ({ canLogout }: { canLogout: boolean }) => {
             Skip to main content
           </a>
           {!mac && (
-            <DockedSidebar>
+            <DockedSidebar onSelect={select}>
               <Sidebar dashboard={dashboard.data} selected={selected} onSelect={select} />
             </DockedSidebar>
           )}

@@ -8,6 +8,7 @@ import { GridListItem } from 'react-aria-components';
 import { currentRow, useRowPress } from '~/web/conversation-list/row';
 import { RunRows, RunsPill } from '~/web/orchestration/RunFold';
 import { useRunFold } from '~/web/orchestration/useRunFold';
+import { peeks } from '~/web/peek/subject';
 import { useRowDrag } from '~/web/sections/row-drag';
 
 import { ConversationRowDialogs } from './ConversationRowDialogs';
@@ -51,6 +52,7 @@ export const ConversationRow: FC<ConversationRowProps> = ({
         render={render}
         {...{ [VIM.item]: true }}
         data-context-menu
+        {...peeks('chat', ticket.key)}
         {...actions.prefetch}
         onPress={press}
         onContextMenu={(event) => {

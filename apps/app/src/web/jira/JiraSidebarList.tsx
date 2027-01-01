@@ -10,6 +10,7 @@ import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import type { FC } from 'react';
 
 import { ConversationRowContent } from '~/web/conversation-list/ConversationRowContent';
+import { peeks } from '~/web/peek/subject';
 import { useSidebarSearchState } from '~/web/router/sidebar-search-state';
 import { valueOptions } from '~/web/shared/filters/filters';
 import { SidebarFilters, SidebarSearch } from '~/web/shared/SidebarSearch';
@@ -94,6 +95,7 @@ const TicketRow: FC<TicketRowProps> = ({ issue, selected, waiting, onNavigate })
       className={selected ? 'ticket-item selected' : 'ticket-item'}
       aria-current={selected ? 'page' : undefined}
       onClick={onNavigate}
+      {...peeks('issue', issue.key)}
       {...{ [VIM.item]: true }}
     >
       <ConversationRowContent

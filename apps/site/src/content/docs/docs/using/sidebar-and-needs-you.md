@@ -128,7 +128,7 @@ Dismissals persist on the backend across devices. The originating instance clear
 
 ### Quick peek
 
-In the Mac app, rest the pointer on a sidebar row to see more of it without opening it. A card beside the sidebar shows the provider and model, what the row asks, its stages, the last answer and its runs. A pull request shows its checks. You can pick an answer, allow a command or write a reply right there.
+On a computer, rest the pointer on a sidebar row to see more of it without opening it. A card beside the sidebar shows the provider and model, what the row asks, its stages, the last answer and its runs. A pull request shows its checks. You can pick an answer, allow a command or write a reply right there.
 
 From the keyboard, press `K` on a highlighted row in Vim mode, or `Space` without Vim. The card then stays open and follows the highlight as you move. `Esc` closes it. Looking at a chat this way doesn't mark it as read.
 
@@ -152,7 +152,7 @@ A chat [started on another instance](/docs/using/conversations/#carry-on-a-chat-
 
 ### Runs
 
-A [split](/docs/using/orchestration/)'s runs fold under their orchestrator's row behind a count that excludes archived runs. In the Mac app, the count comes with one colored dot per run for up to five. Runs auto-expand when one is waiting or open, and follow in start order with status, provider mark, and when linked an instance [badge](/docs/settings/instances/#name-and-switch-instances). Search returns the orchestrator instead of its runs, and bulk selection skips remote runs.
+A [split](/docs/using/orchestration/)'s runs fold under their orchestrator's row behind a count that excludes archived runs. On a computer, the count is one colored dot per run for up to five. Runs auto-expand when one is waiting or open, and follow in start order with status, provider mark, and when linked an instance [badge](/docs/settings/instances/#name-and-switch-instances). Search returns the orchestrator instead of its runs, and bulk selection skips remote runs.
 
 Runs never appear in Needs you or notify on their own. Instead, the orchestrator shows which run is waiting, updates its stage bar, and notifies once per new wait. A proposed split waiting for Start also keeps its conversation in Needs you.
 

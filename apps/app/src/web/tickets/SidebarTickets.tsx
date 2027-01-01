@@ -22,6 +22,7 @@ import { updateDashboard } from '~/web/data/update-dashboard';
 import { JIRA_ASSIGNED_KEY } from '~/web/jira/queries';
 import { useDefaultJiraBoard } from '~/web/jira/useJiraBoard';
 import { useStartJira } from '~/web/jira/useStartJira';
+import { peeks } from '~/web/peek/subject';
 import { layout, setFold } from '~/web/preferences/layout';
 import { useSectionFold } from '~/web/preferences/useSectionFold';
 import { SectionHeading, SectionToggle } from '~/web/shared/SectionToggle';
@@ -197,6 +198,7 @@ const JiraCandidate = ({ candidate, onSelect, onNavigate }: JiraCandidateProps) 
         className="jira-candidate-link"
         aria-label={`Open ${candidate.key}: ${candidate.summary}`}
         onClick={onNavigate}
+        {...peeks('issue', candidate.key)}
         {...{ [VIM.item]: true }}
       >
         <ConversationRowContent

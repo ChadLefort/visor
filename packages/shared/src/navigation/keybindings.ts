@@ -252,7 +252,6 @@ const KEY_ACTIONS = {
     group: 'navigation',
     label: 'Peek at the sidebar’s row',
     keys: ['K'],
-    macOnly: true,
   },
   'nav.next-tab': { group: 'navigation', label: 'Next tab, or forward without tabs', keys: ['L'] },
   'nav.previous-tab': {

@@ -8,12 +8,12 @@ import type { FC, ReactNode } from 'react';
 
 import { ConversationRow } from '~/web/conversation-actions/ConversationRow';
 import { ConversationRowContent } from '~/web/conversation-list/ConversationRowContent';
-import { RowStatus, RowVm } from '~/web/conversation-list/RowStatus';
-import { waitingOn } from '~/web/conversation-list/waiting-on';
+import { RowVm } from '~/web/conversation-list/RowStatus';
 import { LinkedInstanceMark } from '~/web/instances/LinkedInstanceMark';
 import { useOpenInPane } from '~/web/panes/picker/useOpenInPane';
 
 import { chatMenu } from './chat-menu';
+import { ChatStatus } from './ChatStatus';
 import { RowProject } from './projects/RowProject';
 import { RenameChat } from './RenameChat';
 
@@ -24,18 +24,6 @@ type ChatItemProps = {
   trailing?: ReactNode;
   notice?: ReactNode;
   project?: Project;
-};
-
-const ChatStatus: FC<{ chat: Ticket }> = ({ chat }) => {
-  if (chat.status === 'running') return <RowStatus item={chat} status="running" label="Working" />;
-
-  const waiting = waitingOn(chat);
-
-  if (waiting) return <RowStatus item={chat} status="waiting" label={waiting} />;
-
-  if (chat.unseenCompletion) return <RowStatus item={chat} status="completed" label="Finished" />;
-
-  return <RowStatus item={chat} />;
 };
 
 const linkedAbout = (chat: Ticket): ReactNode => {

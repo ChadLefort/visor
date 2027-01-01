@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
+import { pullId } from '@visor/shared/github/github';
 import type { GithubPull } from '@visor/shared/github/github';
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
 import { Bone, skeleton, wave } from '@visor/ui/feedback/Skeleton';
@@ -8,6 +9,7 @@ import { useState } from 'react';
 import type { FC } from 'react';
 
 import { ConversationRowContent } from '~/web/conversation-list/ConversationRowContent';
+import { peeks } from '~/web/peek/subject';
 import { useSidebarSearchState } from '~/web/router/sidebar-search-state';
 import { SidebarFilters, SidebarSearch } from '~/web/shared/SidebarSearch';
 import { readHeadedSections, useListsShape, useRememberLists } from '~/web/shell/sidebar-shape';
@@ -62,6 +64,7 @@ const PullLink: FC<PullLinkProps> = ({ pull, selected, onNavigate }) => (
     data-list-row
     aria-current={selected ? 'page' : undefined}
     onClick={onNavigate}
+    {...peeks('pull', pullId(pull))}
     {...{ [VIM.item]: true }}
   >
     <ConversationRowContent

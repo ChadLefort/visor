@@ -24,6 +24,7 @@ import { useDashboardPart } from '~/web/data/dashboard';
 import type { ProjectSplit } from '~/web/orchestration/fold';
 import { moveMenuItems, useMoveKeys, useOrderDrag } from '~/web/order/order-drag';
 import type { Step } from '~/web/order/order-drag';
+import { peeks } from '~/web/peek/subject';
 import { pinMenuItem, useSetPin } from '~/web/pins/hooks';
 import { layout, setProjectFolded } from '~/web/preferences/layout';
 import { useSectionFold } from '~/web/preferences/useSectionFold';
@@ -179,6 +180,7 @@ export const ProjectRow: FC<ProjectRowProps> = ({
       {...drag}
       className="project-row"
       data-list-row
+      {...(fold?.collapsed && peeks('project', project.path))}
       style={projectStyle(project)}
       data-colored={Boolean(project.color && project.color !== 'default') || undefined}
     >

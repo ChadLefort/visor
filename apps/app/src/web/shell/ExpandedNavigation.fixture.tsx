@@ -134,7 +134,7 @@ const Fixture = () => {
         style={{ '--navigation-width': `${width}px` } as CSSProperties}
         data-app-shell
       >
-        <DockedSidebar>
+        <DockedSidebar onSelect={() => {}}>
           <Sidebar dashboard={dashboard} selected="" onSelect={() => {}} />
         </DockedSidebar>
         <main style={{ flex: 1, minWidth: 0 }}>

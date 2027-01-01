@@ -1,7 +1,5 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { PERMISSION_DECLINE } from '@visor/shared/agents/agent-access';
 import type { PermissionRequest } from '@visor/shared/agents/agent-access';
-import { call } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ShieldQuestion } from 'lucide-react';
@@ -9,9 +7,7 @@ import { useId } from 'react';
 import type { ReactNode } from 'react';
 import { ListBox, ListBoxItem } from 'react-aria-components';
 
-import { conversation, keyed } from '~/web/data/conversations';
-import { refreshDashboard } from '~/web/data/update-dashboard';
-
+import { useAnswerPermission } from './useAnswerPermission';
 import './assets/question.css';
 
 const DECLINE_KEY = 'decline';
@@ -25,18 +21,7 @@ export const PermissionPrompt = ({
   children,
 }: PromptProps & { permission: PermissionRequest }) => {
   const heading = useId();
-  const client = useQueryClient();
-
-  const answer = useMutation({
-    mutationFn: (optionId?: string) =>
-      call(
-        conversation.permission.$post({
-          ...keyed(ticketKey),
-          json: { id: permission.id, ...(optionId ? { optionId } : {}) },
-        }),
-      ),
-    onSettled: () => refreshDashboard(client, { conversation: ticketKey, streamed: true }),
-  });
+  const answer = useAnswerPermission(ticketKey, permission.id);
 
   const options = [
     ...permission.options.map(({ id, label }) => ({ id: `${OPTION_PREFIX}${id}`, label })),
