@@ -426,9 +426,11 @@ const EditorBar: FC<EditorBarProps> = ({ label, labelId, mode, focus, save, chil
 const landing = (previewing: boolean) => (previewing ? { [VIM.paneFocus]: true } : {});
 
 const EditorTabs: FC<{ label: string; previewing: boolean }> = ({ label, previewing }) => (
-  <TabList aria-label={`${label} view`} className="markdown-editor-tabs">
-    <SegmentTab id="write">Write</SegmentTab>
-    <SegmentTab id="preview" {...landing(previewing)}>
+  <TabList aria-label={`${label} view`} className="segmented markdown-editor-tabs">
+    <SegmentTab id="write" className="segment">
+      Write
+    </SegmentTab>
+    <SegmentTab id="preview" className="segment" {...landing(previewing)}>
       Preview
     </SegmentTab>
   </TabList>
@@ -452,7 +454,7 @@ const PlainTabs: FC<{
   onPreview: (previewing: boolean) => void;
 }> = ({ label, previewing, onPreview }) => (
   <ToggleButtonGroup
-    className="markdown-editor-tabs"
+    className="segmented markdown-editor-tabs"
     aria-label={`${label} view`}
     selectionMode="single"
     disallowEmptySelection
@@ -463,10 +465,10 @@ const PlainTabs: FC<{
       if (key !== undefined) onPreview(key === 'preview');
     }}
   >
-    <ToggleButton id="write" className="markdown-editor-tab">
+    <ToggleButton id="write" className="segment">
       Write
     </ToggleButton>
-    <ToggleButton id="preview" className="markdown-editor-tab" {...landing(previewing)}>
+    <ToggleButton id="preview" className="segment" {...landing(previewing)}>
       Preview
     </ToggleButton>
   </ToggleButtonGroup>
@@ -543,7 +545,7 @@ const startsWriting = (event: KeyboardEvent, vim: boolean) =>
   !event.shiftKey &&
   (event.key === 'Enter' || (vim && event.key === 'i')) &&
   event.target instanceof Element &&
-  event.target.matches('[role="tab"], .markdown-editor-tab, .markdown-editor-preview');
+  event.target.matches('.markdown-editor-tabs > *, .markdown-editor-preview');
 
 type PreviewingOptions = Pick<
   EditorLayoutProps,

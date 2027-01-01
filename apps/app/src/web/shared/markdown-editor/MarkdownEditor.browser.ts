@@ -126,7 +126,7 @@ for (const compact of [false, true]) {
   }) => {
     if (compact) {
       await page.evaluate('window.setMarkdownCompact(true)');
-      await expect(page.locator('.markdown-editor-tab').first()).toBeAttached();
+      await expect(page.locator('.markdown-editor-tabs > *').first()).toBeAttached();
     }
 
     await vimAt(page, 'one two');

@@ -18,11 +18,11 @@ export const EditorBarBones: FC<EditorBarBonesProps> = ({
   <div className="markdown-editor-bar">
     <span className="markdown-editor-label">{label}</span>
     <div className="markdown-editor-controls">
-      <div className="markdown-editor-tabs">
-        <span className="markdown-editor-tab" data-selected={!previewing || undefined}>
+      <div className="segmented markdown-editor-tabs">
+        <span className="segment" data-selected={!previewing || undefined}>
           {tabs[0]}
         </span>
-        <span className="markdown-editor-tab" data-selected={previewing || undefined}>
+        <span className="segment" data-selected={previewing || undefined}>
           {tabs[1]}
         </span>
       </div>

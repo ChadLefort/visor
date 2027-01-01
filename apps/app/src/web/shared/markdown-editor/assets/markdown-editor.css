@@ -23,50 +23,6 @@
   font-weight: 500;
 }
 
-.markdown-editor-tabs {
-  display: flex;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--bg);
-}
-
-.markdown-editor-tabs [role='tab'],
-.markdown-editor-tab {
-  padding: 3px var(--space-3);
-  border-radius: var(--radius-xs);
-  color: var(--muted);
-  font-size: var(--text-sm);
-  outline: none;
-  cursor: pointer;
-}
-
-.markdown-editor-tabs [role='tab'][data-selected],
-.markdown-editor-tab[data-selected] {
-  background: var(--panel-light);
-  color: var(--text);
-}
-
-.markdown-editor-tabs [role='tab'] {
-  position: relative;
-  isolation: isolate;
-}
-
-.markdown-editor-tabs [role='tab'][data-selected]:has(> .segment-indicator) {
-  background: none;
-}
-
-.markdown-editor-tabs .segment-indicator {
-  box-shadow: none;
-}
-
-.markdown-editor-tabs [role='tab'][data-focus-visible],
-.markdown-editor-tab[data-focus-visible] {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
-
 .markdown-editor-panel {
   position: relative;
   display: flex;
@@ -288,22 +244,12 @@
 }
 
 @media (pointer: coarse) {
-  .markdown-editor-tabs [role='tab'],
-  .markdown-editor-tab {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--touch-target);
-  }
-
   .markdown-toolbar .icon-button {
     min-width: var(--touch-target);
     min-height: var(--touch-target);
   }
 
   /* The tabs are 44px here, with the box's 6px around them. */
-  .markdown-editor-controls {
-    --markdown-control: 50px;
-  }
 }
 
 .markdown-editor-field .cm-vimCursorLayer .cm-fat-cursor {
@@ -351,17 +297,11 @@
   margin-inline-start: 0;
 }
 
-/* As tall as Write and Preview's box: its small text's line, the tabs' 3px of padding, and the box's
-   2px of padding and 1px border, each side. The focus test checks they match. */
-.markdown-editor-controls {
-  --markdown-control: 28px;
-}
-
 .markdown-editor-controls > .icon-button {
   position: relative;
-  width: var(--markdown-control);
+  width: var(--control-height);
   min-width: 0;
-  height: var(--markdown-control);
+  height: var(--control-height);
   min-height: 0;
   padding: 0;
 }

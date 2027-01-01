@@ -49,8 +49,22 @@
     --git-graph-columns: max(var(--git-graph-width), 3rem) minmax(0, 1fr) 1.5rem 3.5rem 4.5rem;
   }
 
-  .git-graph-author > .git-graph-name,
+  .git-graph-author > .git-graph-name {
+    display: none;
+  }
+
   .git-graph-columns > :nth-child(3) {
+    visibility: hidden;
+  }
+}
+
+@container git-graph-view (max-width: 420px) {
+  .git-graph[data-variant='table'] {
+    --git-graph-columns: max(var(--git-graph-width), 3rem) minmax(0, 1fr);
+  }
+
+  .git-graph[data-variant='table'] :is(.git-graph-author, .git-graph-author ~ *),
+  .git-graph-columns > :nth-child(n + 3) {
     display: none;
   }
 }

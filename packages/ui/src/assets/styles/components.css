@@ -620,17 +620,21 @@ details[open] > .disclosure-summary::before {
   display: inline-flex;
   justify-self: start;
   gap: 2px;
+  max-width: 100%;
   min-height: var(--control-height);
   padding: 2px;
+  overflow-x: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
   background: var(--bg);
+  scrollbar-width: none;
 }
 
 .segment {
   position: relative;
   isolation: isolate;
   display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
   padding: 0 var(--space-3);
@@ -638,6 +642,7 @@ details[open] > .disclosure-summary::before {
   color: var(--muted);
   font-size: var(--text-sm);
   font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -768,8 +773,10 @@ details[open] > .disclosure-summary::before {
 }
 
 @media (pointer: coarse) {
-  .segment {
-    min-height: var(--touch-target);
+  .segment::after {
+    position: absolute;
+    inset: -2px 0;
+    content: '';
   }
 }
 

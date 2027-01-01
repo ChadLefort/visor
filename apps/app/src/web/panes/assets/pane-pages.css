@@ -1,4 +1,11 @@
+@media (--wider-than-phone) {
+  .app-shell .main-content {
+    container: pane / inline-size;
+  }
+}
+
 .panes > .pane.app-shell > .main-content {
+  --topbar-height: calc(-1 * var(--space-4));
   container: pane / size;
 }
 

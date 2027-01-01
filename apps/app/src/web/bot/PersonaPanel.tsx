@@ -66,7 +66,7 @@ const PersonaEditor: FC<PersonaEditorProps> = ({ saved, save, defaultPreview, on
           Discard
         </Button>
         <Button className="button button-primary" isDisabled={!saving.canSave} onPress={saving.run}>
-          {saving.pending ? 'Saving...' : 'Save persona'}
+          {saving.pending ? 'Saving...' : 'Save'}
         </Button>
       </footer>
     </div>
@@ -99,7 +99,7 @@ export const PersonaPanel: FC = () => {
               Discard
             </Button>
             <Button className="button button-primary" isDisabled>
-              Save persona
+              Save
             </Button>
           </footer>
         </div>

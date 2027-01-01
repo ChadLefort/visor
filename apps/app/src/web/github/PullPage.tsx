@@ -57,7 +57,7 @@ import { ExpandedRail } from '~/web/shell/ExpandedNavigation';
 import { ChecksSkeleton } from './ChecksSkeleton';
 import { CiStatusIcon } from './CiStatusIcon';
 import { mergeFact } from './merge-fact';
-import { Avatar, DiffStat, PullStateIcon, StackPlace } from './parts';
+import { Avatar, DiffStat, StackPlace } from './parts';
 import { usePullChat } from './pull-chat';
 import type { PullChat } from './pull-chat';
 import { pullKey, useRememberPull } from './pull-shape';
@@ -578,13 +578,6 @@ const PullTabs: FC<PullTabsProps> = ({ route, tab, data, files }) => {
       data-stuck={stuck || undefined}
       {...{ [VIM.tabs]: true }}
     >
-      {data && (
-        <span className="pull-tabs-title" aria-hidden="true">
-          <PullStateIcon pull={data.pull} size={16} />
-          <span className="pull-number">#{data.pull.number}</span>
-          <span className="pull-tabs-name">{data.pull.title}</span>
-        </span>
-      )}
       {tabs.map((item) => {
         const Icon = item.icon;
 

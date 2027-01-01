@@ -239,7 +239,7 @@ for (const width of [1280, 390]) {
 }
 
 for (const [tab, route, text, save] of [
-  ['Persona', '/bot/persona', 'Never pads an answer.', 'Save persona'],
+  ['Persona', '/bot/persona', 'Never pads an answer.', 'Save'],
   ['Heartbeat', '/bot/heartbeat', 'Stay quiet otherwise.', 'Save'],
 ] as const) {
   test(`${tab} opens its saved text on Preview, Enter goes to Write, and a save stays there`, async ({

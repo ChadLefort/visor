@@ -17,11 +17,6 @@
   scrollbar-width: none;
 }
 
-.page-bar .segment {
-  flex: none;
-  white-space: nowrap;
-}
-
 .page-bar-actions {
   display: flex;
   flex: none;
@@ -110,7 +105,7 @@
 
 .topbar-title .page-crumbs > .mono:not(:last-child) {
   flex: 0 1 auto;
-  min-width: 0;
+  min-width: 10ch;
   overflow: hidden;
   text-overflow: ellipsis;
 }

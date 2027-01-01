@@ -43,7 +43,7 @@
 
 .usage-total-value[data-words] {
   font:
-    600 1.5rem / 1.725rem Roboto,
+    600 var(--text-xl) / 1.725rem Roboto,
     sans-serif;
 }
 

@@ -338,7 +338,7 @@ test('a comment previews its Markdown and goes back to what was written', async 
 
   const pressTab = (name: string) =>
     page
-      .locator('.file-editor-comment .markdown-editor-tab')
+      .locator('.file-editor-comment .markdown-editor-tabs > *')
       .getByText(name, { exact: true })
       .click();
 

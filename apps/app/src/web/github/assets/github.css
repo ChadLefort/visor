@@ -512,10 +512,6 @@
   border-top: 1px solid var(--border-subtle);
 }
 
-.pull-tabs-title {
-  display: none;
-}
-
 @media (--wider-than-phone) {
   .pull-page {
     --pull-tabs-height: 48px;
@@ -548,24 +544,6 @@
   :root[data-window-translucent] .pull-tabs[data-stuck] {
     -webkit-backdrop-filter: var(--pinned-blur);
     backdrop-filter: var(--pinned-blur);
-  }
-
-  .pull-tabs[data-stuck] .pull-tabs-title {
-    display: inline-flex;
-    flex: 0 1 auto;
-    align-items: center;
-    gap: var(--space-2);
-    min-width: 0;
-    max-width: 40%;
-    margin-right: var(--space-3);
-    font-size: var(--text-sm);
-    font-weight: 600;
-  }
-
-  .pull-tabs-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 }
 

@@ -148,10 +148,7 @@ const colors = (element: Element) => {
   return drawn;
 };
 
-test('conflicts with the base branch read in the danger color, in the Merge section and the state icon', async ({
-  page,
-  openFixture,
-}) => {
+test('conflicts with the base branch read in the danger color', async ({ page, openFixture }) => {
   await fixture(page, openFixture, [], {
     reviewDecision: 'APPROVED',
     mergeable: 'CONFLICTING',
@@ -160,16 +157,10 @@ test('conflicts with the base branch read in the danger color, in the Merge sect
   await expect(page.getByText('Resolve the conflicts with the base branch first.')).toBeVisible();
 
   const status = page.locator('.pull-merge-status', { hasText: 'Conflicts with the base branch' });
-  const icon = page.locator('.pull-tabs-title .pull-state-icon');
+  const [color, danger, text] = await status.evaluate(colors);
 
-  await expect(icon).toHaveAttribute('aria-label', 'Open, conflicts with the base branch');
-
-  for (const element of [status, icon]) {
-    const [color, danger, text] = await element.evaluate(colors);
-
-    expect(color).toBe(danger);
-    expect(color).not.toBe(text);
-  }
+  expect(color).toBe(danger);
+  expect(color).not.toBe(text);
 });
 
 for (const width of [1280, 390]) {

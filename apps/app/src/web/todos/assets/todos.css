@@ -596,6 +596,13 @@
     max-width: 45vw;
   }
 
+  .todo-row-title {
+    display: -webkit-box;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
   .todo-row-main .todo-chip + .todo-chip::before {
     content: none;
   }
