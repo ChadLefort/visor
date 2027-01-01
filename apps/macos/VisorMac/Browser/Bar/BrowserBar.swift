@@ -265,8 +265,8 @@ struct BrowserBar: View {
 }
 
 extension View {
-  func barCapsule() -> some View {
-    buttonStyle(BarButtonStyle()).padding(BarButtonStyle.inset).controlGlass(in: .capsule)
+  func barCapsule(in shape: some Shape = .capsule) -> some View {
+    buttonStyle(BarButtonStyle()).padding(BarButtonStyle.inset).controlGlass(in: shape)
   }
 }
 

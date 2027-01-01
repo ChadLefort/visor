@@ -128,14 +128,14 @@ struct PageToolGroup<Content: View>: PageTools {
 }
 
 extension View {
-  func pageToolGroup() -> some View {
+  func pageToolGroup(in shape: some Shape = .capsule) -> some View {
     accessibilityElement(children: .contain)
       .labelStyle(.iconOnly)
       .toggleStyle(PageToolToggle())
       .menuStyle(.button)
       .font(.desk(.body))
       .foregroundStyle(Palette.text)
-      .barCapsule()
+      .barCapsule(in: shape)
   }
 }
 

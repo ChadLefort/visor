@@ -49,10 +49,14 @@ private struct CodeEditor: View {
 
       VStack(spacing: 0) {
         if editor.ready, !pushed, pane != nil || !(editor.tabsReported && editor.tabs.isEmpty) {
-          EditorHeader(session: session, flush: pane != nil && usesWindowSidebar) {
+          EditorHeader(session: session, flush: pane == nil ? [] : usesWindowSidebar ? .horizontal : .trailing) {
             if pane != nil, !usesWindowSidebar { treeToggle.bar(.leading) }
           } trailing: {
-            if pane != nil { tools(editor).bar(.trailing) }
+            if pane != nil {
+              HStack(spacing: 0) { toolButtons(editor) }
+                .pageToolGroup(in: EditorTabLook.shape(flush: .trailing))
+                .vimControls(.pageTools)
+            }
           }
         }
 
@@ -89,7 +93,7 @@ private struct CodeEditor: View {
     .pageTools(column: .full) {
       if !pushed, pane == nil {
         if !usesWindowSidebar { treeToggle }
-        if editor.ready || session.git != nil { tools(editor) }
+        if editor.ready || session.git != nil { PageToolGroup { toolButtons(editor) } }
       }
     }
     .placeTitle(.code, session.directory?.name)
@@ -191,30 +195,28 @@ private struct CodeEditor: View {
     }
   }
 
-  private func tools(_ editor: EditorBridge) -> some PageTools {
-    PageToolGroup {
-      if editor.ready {
-        finderTool(.files, command: .findFiles)
-        finderTool(.grep, command: .search)
+  @ViewBuilder private func toolButtons(_ editor: EditorBridge) -> some View {
+    if editor.ready {
+      finderTool(.files, command: .findFiles)
+      finderTool(.grep, command: .search)
 
-        if !editor.threads.isEmpty {
-          Button("Comments", systemImage: "text.bubble") { editor.listing = true }
-            .hint(editor.threads.open > 0 ? "Comments, \(editor.threads.open) open" : "Comments")
+      if !editor.threads.isEmpty {
+        Button("Comments", systemImage: "text.bubble") { editor.listing = true }
+          .hint(editor.threads.open > 0 ? "Comments, \(editor.threads.open) open" : "Comments")
+      }
+    }
+
+    if session.git != nil {
+      Button {
+        session.gitOpen.toggle()
+      } label: {
+        Label {
+          Text("Changes")
+        } icon: {
+          Image.gitBranch
         }
       }
-
-      if session.git != nil {
-        Button {
-          session.gitOpen.toggle()
-        } label: {
-          Label {
-            Text("Changes")
-          } icon: {
-            Image.gitBranch
-          }
-        }
-        .modifier(CodeGitHint(session: session))
-      }
+      .modifier(CodeGitHint(session: session))
     }
   }
 
@@ -262,9 +264,8 @@ struct CodeGhost: View {
 }
 
 extension View {
-  func editorTabStrip(flush: Bool) -> some View {
-    padding(.leading, flush ? 0 : EditorTabLook.inset)
-      .padding(.trailing, EditorTabLook.inset)
+  func editorTabStrip(flush: Edge.Set) -> some View {
+    padding(Edge.Set.horizontal.subtracting(flush), EditorTabLook.inset)
       .frame(maxWidth: .infinity, alignment: .leading)
       .frame(height: EditorTabLook.height + EditorTabLook.inset * 2)
       .windowSurface(Palette.named("sidebar"), in: .rect)
@@ -297,17 +298,22 @@ enum EditorTabLook {
 
   private static let radius: CGFloat = 8
 
-  static func shape(flush: Bool) -> AnyShape {
-    flush
-      ? AnyShape(
-        UnevenRoundedRectangle(bottomTrailingRadius: radius, topTrailingRadius: radius, style: .continuous))
-      : AnyShape(ConcentricRectangle(corners: .concentric(minimum: .fixed(radius))))
+  static func shape(flush: HorizontalEdge?) -> AnyShape {
+    guard let flush else { return AnyShape(ConcentricRectangle(corners: .concentric(minimum: .fixed(radius)))) }
+
+    let left = flush == .leading ? 0 : radius
+    let right = flush == .leading ? radius : 0
+
+    return AnyShape(
+      UnevenRoundedRectangle(
+        topLeadingRadius: left, bottomLeadingRadius: left, bottomTrailingRadius: right, topTrailingRadius: right,
+        style: .continuous))
   }
 }
 
 private struct EditorHeader<Leading: View, Trailing: View>: View {
   let session: CodeSession
-  let flush: Bool
+  let flush: Edge.Set
   @ViewBuilder let leading: Leading
   @ViewBuilder let trailing: Trailing
 
@@ -321,7 +327,7 @@ private struct EditorHeader<Leading: View, Trailing: View>: View {
         ScrollView(.horizontal) {
           HStack(spacing: Space.xxs) {
             ForEach(editor.tabs) { tab in
-              EditorTab(tab: tab, editor: editor, flush: flush && tab.id == editor.tabs.first?.id)
+              EditorTab(tab: tab, editor: editor, flush: flush.contains(.leading) && tab.id == editor.tabs.first?.id)
                 .paneLiftable(
                   tab.path, name: tab.name, landed: { CodeSession.of($0).take(tab.path, from: session) },
                   pages: { session.pages(at: tab.path) })
@@ -378,7 +384,9 @@ private struct EditorTab: View {
     .padding(.leading, Space.sm)
     .padding(.trailing, Space.xs)
     .frame(height: EditorTabLook.height)
-    .background(Palette.text.opacity(active ? 0.09 : hovered ? 0.05 : 0), in: EditorTabLook.shape(flush: flush))
+    .background(
+      Palette.text.opacity(active ? 0.09 : hovered ? 0.05 : 0), in: EditorTabLook.shape(flush: flush ? .leading : nil)
+    )
     .onHover { hovered = $0 }
     .help(tab.folder.map { "\($0)/\(tab.name)" } ?? tab.path)
     .itemActions {

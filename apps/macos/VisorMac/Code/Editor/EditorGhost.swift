@@ -12,9 +12,9 @@ struct EditorGhost: View {
       }
       .padding(.horizontal, Space.sm)
       .frame(height: EditorTabLook.height)
-      .background(Palette.text.opacity(0.06), in: EditorTabLook.shape(flush: pane != nil))
+      .background(Palette.text.opacity(0.06), in: EditorTabLook.shape(flush: pane == nil ? nil : .leading))
       .ghost(0, label: "Loading the editor")
-      .editorTabStrip(flush: pane != nil)
+      .editorTabStrip(flush: pane == nil ? [] : .horizontal)
 
       bar(height: 26, fill: Palette.panel) {
         Text("src")
