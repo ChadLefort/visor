@@ -2,6 +2,8 @@ import SwiftUI
 import VisorKit
 
 struct EditorGhost: View {
+  @Environment(\.paneModel) private var pane
+
   var body: some View {
     VStack(spacing: 0) {
       HStack(spacing: Space.xs) {
@@ -10,9 +12,9 @@ struct EditorGhost: View {
       }
       .padding(.horizontal, Space.sm)
       .frame(height: EditorTabLook.height)
-      .background(Palette.text.opacity(0.06), in: EditorTabLook.shape)
+      .background(Palette.text.opacity(0.06), in: EditorTabLook.shape(flush: pane != nil))
       .ghost(0, label: "Loading the editor")
-      .editorTabStrip()
+      .editorTabStrip(flush: pane != nil)
 
       bar(height: 26, fill: Palette.panel) {
         Text("src")

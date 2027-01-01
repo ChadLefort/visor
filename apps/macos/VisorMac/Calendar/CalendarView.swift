@@ -68,7 +68,7 @@ struct CalendarView: View {
     .calendarOpening($opened, feed: feed)
     .environment(feed)
     .toggleStyle(.switch)
-    .pageTools {
+    .pageTools(column: .full) {
       steps
       modes
       named(period)
@@ -229,7 +229,7 @@ struct CalendarGhost: View {
       .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
     }
     .calendarPage()
-    .pageToolsGhost()
+    .pageToolsGhost(column: .full)
   }
 
   @ViewBuilder private func board(listsDay: Bool) -> some View {
@@ -251,7 +251,7 @@ struct CalendarGhost: View {
 
 extension View {
   fileprivate func calendarPage() -> some View {
-    pageColumnWidth().padding(.top, Space.xs).padding(.bottom, Space.sm)
+    pageColumnWidth(.infinity, side: Space.lg).padding(.top, Space.xs).padding(.bottom, Space.sm)
   }
 }
 

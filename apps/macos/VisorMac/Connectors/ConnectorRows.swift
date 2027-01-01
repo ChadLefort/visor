@@ -81,7 +81,7 @@ private struct ConnectorRow: View {
         .frame(width: 290, alignment: .leading)
     }
 
-    ConnectorStatus(connection: connection).frame(width: wide ? 170 : nil, alignment: .leading)
+    ConnectorStatus(connection: connection).frame(width: wide ? 170 : nil, alignment: .trailing)
 
     Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.dim)
       .accessibilityHidden(true)

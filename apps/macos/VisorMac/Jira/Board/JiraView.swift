@@ -35,7 +35,7 @@ struct JiraView: View {
   var body: some View {
     Group { content }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
-      .pageTools { tools }
+      .pageTools(column: .full) { tools }
       .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
       .placeTitle(.jira, subtitle: subtitle)
       .onChange(of: page.narrowing.text) { if page.narrowing.text.isEmpty { page.results = nil } }

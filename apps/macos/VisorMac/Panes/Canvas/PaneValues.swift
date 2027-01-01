@@ -18,8 +18,8 @@ extension View {
     modifier(PageToolbar(column: column, tools: tools()))
   }
 
-  func pageToolsGhost() -> some View {
-    pageTools { PageTool { Color.clear.frame(width: 1).accessibilityHidden(true) } }
+  func pageToolsGhost(column: PageColumnSpec = .page) -> some View {
+    pageTools(column: column) { PageTool { Color.clear.frame(width: 1).accessibilityHidden(true) } }
   }
 }
 

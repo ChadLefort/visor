@@ -48,7 +48,13 @@ private struct CodeEditor: View {
       }
 
       VStack(spacing: 0) {
-        if editor.ready, !pushed, !(editor.tabsReported && editor.tabs.isEmpty) { EditorHeader(session: session) }
+        if editor.ready, !pushed, pane != nil || !(editor.tabsReported && editor.tabs.isEmpty) {
+          EditorHeader(session: session, flush: pane != nil && usesWindowSidebar) {
+            if pane != nil, !usesWindowSidebar { treeToggle.bar(.leading) }
+          } trailing: {
+            if pane != nil { tools(editor).bar(.trailing) }
+          }
+        }
 
         editorBody(editor)
       }
@@ -81,7 +87,7 @@ private struct CodeEditor: View {
     .onChange(of: ObjectIdentifier(editor), initial: true) { editor.reveal = showInTree }
     .paneValue(\.pageHistory, pushed ? nil : fileHistory(editor))
     .pageTools(column: .full) {
-      if !pushed {
+      if !pushed, pane == nil {
         if !usesWindowSidebar { treeToggle }
         if editor.ready || session.git != nil { tools(editor) }
       }
@@ -256,8 +262,9 @@ struct CodeGhost: View {
 }
 
 extension View {
-  func editorTabStrip() -> some View {
-    padding(.horizontal, EditorTabLook.inset)
+  func editorTabStrip(flush: Bool) -> some View {
+    padding(.leading, flush ? 0 : EditorTabLook.inset)
+      .padding(.trailing, EditorTabLook.inset)
       .frame(maxWidth: .infinity, alignment: .leading)
       .frame(height: EditorTabLook.height + EditorTabLook.inset * 2)
       .windowSurface(Palette.named("sidebar"), in: .rect)
@@ -288,41 +295,58 @@ enum EditorTabLook {
   static let height: CGFloat = 28
   static let inset: CGFloat = 5
 
-  static var shape: ConcentricRectangle { ConcentricRectangle(corners: .concentric(minimum: 8)) }
+  private static let radius: CGFloat = 8
+
+  static func shape(flush: Bool) -> AnyShape {
+    flush
+      ? AnyShape(
+        UnevenRoundedRectangle(bottomTrailingRadius: radius, topTrailingRadius: radius, style: .continuous))
+      : AnyShape(ConcentricRectangle(corners: .concentric(minimum: .fixed(radius))))
+  }
 }
 
-private struct EditorHeader: View {
+private struct EditorHeader<Leading: View, Trailing: View>: View {
   let session: CodeSession
+  let flush: Bool
+  @ViewBuilder let leading: Leading
+  @ViewBuilder let trailing: Trailing
 
   var body: some View {
     let editor = session.editor
 
-    ScrollViewReader { strip in
-      ScrollView(.horizontal) {
-        HStack(spacing: Space.xxs) {
-          ForEach(editor.tabs) { tab in
-            EditorTab(tab: tab, editor: editor)
-              .paneLiftable(
-                tab.path, name: tab.name, landed: { CodeSession.of($0).take(tab.path, from: session) },
-                pages: { session.pages(at: tab.path) })
+    HStack(spacing: Space.xs) {
+      leading
+
+      ScrollViewReader { strip in
+        ScrollView(.horizontal) {
+          HStack(spacing: Space.xxs) {
+            ForEach(editor.tabs) { tab in
+              EditorTab(tab: tab, editor: editor, flush: flush && tab.id == editor.tabs.first?.id)
+                .paneLiftable(
+                  tab.path, name: tab.name, landed: { CodeSession.of($0).take(tab.path, from: session) },
+                  pages: { session.pages(at: tab.path) })
+            }
           }
         }
-      }
-      .scrollIndicators(.hidden)
-      .scrollEdgeFades(.horizontal)
-      .onChange(of: editor.active.map { [$0] + editor.tabs.map(\.id) }, initial: true) {
-        guard let active = editor.active else { return }
+        .scrollIndicators(.hidden)
+        .scrollEdgeFades(.horizontal)
+        .onChange(of: editor.active.map { [$0] + editor.tabs.map(\.id) }, initial: true) {
+          guard let active = editor.active else { return }
 
-        Task { strip.scrollTo(active) }
+          Task { strip.scrollTo(active) }
+        }
       }
+
+      trailing.fixedSize()
     }
-    .editorTabStrip()
+    .editorTabStrip(flush: flush)
   }
 }
 
 private struct EditorTab: View {
   let tab: EditorTabsReport.Tab
   let editor: EditorBridge
+  let flush: Bool
   @State private var hovered = false
 
   var body: some View {
@@ -354,7 +378,7 @@ private struct EditorTab: View {
     .padding(.leading, Space.sm)
     .padding(.trailing, Space.xs)
     .frame(height: EditorTabLook.height)
-    .background(Palette.text.opacity(active ? 0.09 : hovered ? 0.05 : 0), in: EditorTabLook.shape)
+    .background(Palette.text.opacity(active ? 0.09 : hovered ? 0.05 : 0), in: EditorTabLook.shape(flush: flush))
     .onHover { hovered = $0 }
     .help(tab.folder.map { "\($0)/\(tab.name)" } ?? tab.path)
     .itemActions {

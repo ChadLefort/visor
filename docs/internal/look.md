@@ -6,7 +6,7 @@ The Mac and web apps should look almost the same, so someone who uses both never
 
 ## Sizes
 
-The Mac column is what the Mac app does today. The web column is the target. [Left to do](#left-to-do) lists where the web still differs.
+The Mac column is what the Mac app does today. The web column is the target.
 
 | What                          | Mac                     | Web on a computer                    | iPhone                           |
 | ----------------------------- | ----------------------- | ------------------------------------ | -------------------------------- |
@@ -43,11 +43,11 @@ Every page on every platform follows these.
 - **Results open in place.** In a chat's **Progress**, clicking a stage shows its result under it. No list repeats the stages.
 - **Say it once.** A status shows in one place on a page. The details panel of a chat or ticket is the exception. It shows everything about the work, each part kept small.
 - **A status label has no dot.** Its words and color already say it. A dot is only for a status with no words beside it, such as a container's health in a table.
-- **The sidebar reads the same on every page.** One status icon at the start of a row, then the title, so every title starts at the same spot. The ticket number, project icon and runs sit at the end, and numbers hide when the sidebar is narrow. Runs sit under their chat beside a thin line from its icon, and show their model but no stage. Needs you lists five rows, then **Show more**. Headings are 14 semibold with a plain count and the arrow after them. A folded project counts what waits, works and is finished. The next meeting sits on its own line at the top.
+- **The sidebar reads the same on every page.** One status icon at the start of a row, then the title, so every title starts at the same spot. The ticket number, project icon and runs sit at the end, and numbers hide when the sidebar is narrow. Runs sit under their chat beside a thin line from its icon that fades at both ends, and show their model but no stage. Needs you lists five rows, then **Show more**. Headings are 14 semibold with a plain count and the arrow after them. A folded project counts what waits, works and is finished. The next meeting sits on its own line at the top.
 - **Every sidebar row has a quick peek.** Rest the pointer on a row, or press `K` in Vim mode and `Space` without it. The card shows its provider and model, what it asks, how far it is and its runs, and takes an answer without opening it.
 - **Nothing takes up room until it's needed.** A bar that asks for something appears when there is something to do.
 - **Things side by side match.** Same height, same shape, same text size. A round mark at the end of a capsule follows the capsule's curve with the same gap all round.
-- **One width for every page.** Content and the row of controls fill the window with 20 on each side and stop growing at 1520, so filters, search and tabs stay in the same place from page to page. Chats, Settings, code and changes keep their own width.
+- **One width for every page.** Content and the row of controls fill the window with 20 on each side and stop growing at 1520, so filters, search and tabs stay in the same place from page to page. Jira and the calendar fill the whole window, since their columns can use the room. Chats, Settings, code and changes keep their own width.
 - **Search, then filter, in one capsule.** Search is an icon. Clicking it slides the field open beside the capsule, and the icon turns into a close button. In a narrow panel, such as Git history, the field slides over what shares its row. The page's other icon buttons, such as refresh, come after the filter.
 - **Filters go behind one button.** Its menu stays open while you choose, takes several choices and ends with **Clear filters**. In Jira, people are photos with first names, and fold into one **Assignee** button when there is no room.
 - **A … menu is our own dropdown.** Every row has an icon, groups have a line between them, and the thing you can't undo comes last in red. Right-click menus stay the system's own.
@@ -70,41 +70,3 @@ Check a changed bar in the real app at a narrow, a normal and a wide window, bes
 - **The iPhone has no sidebar**, so its chats keep the **Needs you** and **Active** buttons that the Mac and web leave out.
 - **Glass** is for controls on the Mac and iPhone. The web uses flat surfaces.
 - **Fonts.** The Mac and iPhone use Apple's system font, the web uses Roboto. Code is JetBrains Mono on all three.
-
-## Left to do
-
-Remove a line when it's done.
-
-### Web
-
-- `--control-height` is 40 on computers. Many buttons set their own height, from 20 to 48.
-- `--text-xs` is 12 and becomes 13. Tags have no 11 token yet.
-- Chat messages are 16 with 1.7 line height in `markdown.css`.
-- About 100 rules set a font size by number.
-- A chat's title and close button go on the top row, with its buttons on the row of linked items.
-- Browser tabs sit on top of the pane and fold when it's narrow.
-- Pane headers show only the close button until you point at them.
-- Jira and GitHub get the single filter button, and every page gets the search and filter capsule.
-- Pages on `.page` (1080) and Home (1200) move to the shared width, `.page-wide`, with their controls lined up.
-- Your message in a chat fills the column (`.message-user .message-body` in `messages.css`).
-- Rows light up inside their edges, and their buttons always show.
-- The bar that adds a todo looks like the message box.
-- **…** menus use the same dropdown, with an icon on every row.
-- The editor's buttons share one capsule of icons, and its first and last tabs follow the corner.
-- Main pages lose their title, and their controls move to the top row.
-- Stage results open inside the stages (`StageResults.tsx` repeats them below).
-- Git history's search folds into an icon.
-- The model picker gets a round search field and star button, loses the thinking and context columns, and is 400 wide.
-- Alerts lose their icon, and status labels their dot (`StatusMark.tsx` and the other `-dot` classes beside a word).
-- The sidebar gets the Mac's rows, headings and quick peek.
-- Home's usage ring gets a ring per provider, in the same capsule as Customize.
-- Home without cards shows **Add cards** under the greeting, and empty cards fold to one line.
-- A new chat outside a project opens on a page like a project's, not on Home with its cards.
-- The leader menu (`WhichKey.tsx`) gets its two parts, and Backspace steps back.
-- The Usage page takes provider colors from `provider-marks.ts`.
-
-### iPhone
-
-- Check every page against [Layout](#layout).
-- Give spacing shared names, like `Space` on the Mac.
-- Home's usage ring should fill its round button like the Mac's.

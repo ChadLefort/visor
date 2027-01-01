@@ -20,6 +20,33 @@ struct SidebarRuns: RawRepresentable {
   }
 }
 
+struct SidebarRunLine: View {
+  let first: Bool
+  let last: Bool
+
+  var body: some View {
+    LinearGradient(
+      stops: [
+        .init(color: Palette.borderStrong.opacity(first ? 0 : 1), location: 0),
+        .init(color: Palette.borderStrong, location: 0.5),
+        .init(color: Palette.borderStrong.opacity(last ? 0 : 1), location: 1),
+      ], startPoint: .top, endPoint: .bottom
+    )
+    .frame(width: 1)
+  }
+
+  static func beside(_ rows: [SidebarRow]) -> [String: SidebarRunLine] {
+    var lines: [String: SidebarRunLine] = [:]
+
+    for (at, row) in rows.enumerated() where row.nested {
+      lines[row.id] = SidebarRunLine(
+        first: at == 0 || !rows[at - 1].nested, last: at == rows.count - 1 || !rows[at + 1].nested)
+    }
+
+    return lines
+  }
+}
+
 struct RunsPill: View {
   private static let dots = 5
 

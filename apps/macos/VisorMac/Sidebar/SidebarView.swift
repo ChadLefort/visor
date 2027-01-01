@@ -326,7 +326,10 @@ private struct ConversationGroups: View {
     _ group: SidebarGroup, open: Bool, active: String?, ring: Bool, rows: [SidebarRow], arranging: Arranging?
   ) -> some View {
     if open || group.project != nil {
-      ForEach(open ? group.rows : group.rows.filter { $0.shows(selected) }) { row in
+      let listed = open ? group.rows : group.rows.filter { $0.shows(selected) }
+      let lines = SidebarRunLine.beside(listed)
+
+      ForEach(listed) { row in
         let project = chatProject(row, in: group)
         let chosen = row.shows(selected)
         HStack(spacing: Space.xs) {
@@ -341,7 +344,7 @@ private struct ConversationGroups: View {
           trailing(row, in: group)
         }
         .sidebarRow(
-          chosen: chosen, focused: ring && row.id == active, raised: group.id == SidebarGroup.next, nested: row.nested
+          chosen: chosen, focused: ring && row.id == active, raised: group.id == SidebarGroup.next, line: lines[row.id]
         )
         .peeks(SidebarPeek.Subject(row), chosen: chosen)
         .selectionDisabled(row.target == .note)
@@ -600,16 +603,14 @@ extension View {
 }
 
 extension View {
-  func sidebarRow(chosen: Bool, focused: Bool, raised: Bool = false, nested: Bool = false) -> some View {
+  func sidebarRow(chosen: Bool, focused: Bool, raised: Bool = false, line: SidebarRunLine? = nil) -> some View {
     padding(.horizontal, Space.xs)
       .background(raised ? Palette.text.opacity(0.05) : .clear, in: .rect(cornerRadius: Space.sm, style: .continuous))
       .rowHighlight(chosen: chosen, focused: focused, radius: Space.sm)
-      .padding(.leading, nested ? Space.lg : 0)
+      .padding(.leading, line == nil ? 0 : Space.lg)
       .overlay(alignment: .leading) {
-        if nested {
-          Rectangle().fill(Palette.borderStrong).frame(width: 1)
-            .padding(.vertical, -1)
-            .padding(.leading, Space.xs + SidebarRowMark.width / 2)
+        if let line {
+          line.padding(.vertical, -1).padding(.leading, Space.xs + SidebarRowMark.width / 2)
         }
       }
       .listRowInsets(EdgeInsets(top: 1, leading: 0, bottom: 1, trailing: -Space.sm))
