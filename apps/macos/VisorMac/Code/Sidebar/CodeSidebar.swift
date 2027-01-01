@@ -78,15 +78,6 @@ struct CodeSidebar: View {
 
       ForEach(rows) { row in
         CodeTreeRow(row: row, shown: row.path == session.editor.active, selected: row.path == picked, area: area)
-          .contentShape(.rect)
-          .onTapGesture {
-            ListRowClick.handleTap {
-              picked = row.path
-              act(row)
-            }
-          }
-          .accessibilityAddTraits(.isButton)
-          .accessibilityAction(.default) { act(row) }
           .itemActions {
             if row.kind == .directory {
               Button(row.isOpen ? "Collapse" : "Expand", systemImage: "folder") { act(row) }
@@ -105,6 +96,15 @@ struct CodeSidebar: View {
           .paneLiftable(
             row.path, name: row.name, pages: row.kind == .directory ? nil : { session.pages(at: row.path) }
           )
+          .contentShape(.rect)
+          .onTapGesture {
+            ListRowClick.handleTap {
+              picked = row.path
+              act(row)
+            }
+          }
+          .accessibilityAddTraits(.isButton)
+          .accessibilityAction(.default) { act(row) }
           .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
           .listRowSeparator(.hidden)
           .listRowBackground(Color.clear)
