@@ -20,6 +20,10 @@ struct HomeGridTests {
     return try #require(HomeCard(.object(object)))
   }
 
+  private func usual() throws -> [HomeCard] {
+    HomeGrid.phoneOrder([try card("needs", .needs), try card("today", .today), try card("todos", .todos)])
+  }
+
   private func boxes(_ cards: [HomeCard]) -> [String] {
     cards.map { card in card.box.map { "\(card.id) \($0.x),\($0.y) \($0.w)x\($0.h)" } ?? "\(card.id) unplaced" }
   }
@@ -44,7 +48,19 @@ struct HomeGridTests {
 
     #expect(cards.map(\.id) == ["a"])
     #expect(cards[0].fields["future"] == .bool(true))
-    #expect(HomeCard.cards(nil).map(\.id) == ["needs", "today", "todos"])
+    #expect(HomeCard.cards(nil).map(\.id) == HomeCard.defaults.map(\.id))
+  }
+
+  @Test func aCardWithNothingToShowTakesOneRowAndTheRowsItLeavesCloseUp() throws {
+    let side = [try card("needs", .needs, (0, 0, 6, 6)), try card("today", .today, (6, 0, 6, 6))]
+    let below = try card("todos", .todos, (0, 6, 12, 4))
+
+    #expect(
+      boxes(HomeGrid.folded(side + [below], quiet: ["needs"])) == ["needs 0,0 6x1", "today 6,0 6x6", "todos 0,6 12x4"])
+    #expect(
+      boxes(HomeGrid.folded(side + [below], quiet: ["needs", "today"])) == [
+        "needs 0,0 6x1", "today 6,0 6x1", "todos 0,1 12x4",
+      ])
   }
 
   @Test func aWeatherCardAtAPresetTakesTheNewShowsSize() throws {
@@ -55,7 +71,7 @@ struct HomeGridTests {
   }
 
   @Test func cardsAddedOneAfterAnotherEachGetTheirOwnSpot() throws {
-    var cards = HomeGrid.phoneOrder(HomeCard.defaults)
+    var cards = try usual()
 
     for kind: HomeCard.Kind in [.weather, .weather, .weather, .clock, .working, .server, .containers] {
       cards = try #require(HomeGrid.add(cards, kind: kind))
@@ -84,7 +100,7 @@ struct HomeGridTests {
   }
 
   @Test func aCardTurnedOffComesBackWhereItWas() throws {
-    let cards = HomeGrid.phoneOrder(HomeCard.defaults)
+    let cards = try usual()
     let today = try #require(cards.first { $0.id == "today" })
     let off = HomeGrid.remove(cards, id: "today")
 

@@ -47,7 +47,7 @@ struct StatusIcon: View {
     return unseen ? "checkmark" : chat ? "bubble.left" : "circle"
   }
 
-  private var color: Color {
+  var color: Color {
     if status == .stopped { return Palette.red }
 
     if let shared { return SurfaceColors.theme(shared.role) }

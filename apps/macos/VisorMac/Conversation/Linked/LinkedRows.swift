@@ -154,11 +154,8 @@ struct StatusWords: View {
   init(_ status: LinkedStatus) { self.status = status }
 
   var body: some View {
-    HStack(spacing: 6) {
-      Circle().fill(status.color).frame(width: 7, height: 7)
-      Text(status.label).font(.desk(.note)).foregroundStyle(status.color.mix(with: Palette.text, by: 0.3))
-    }
-    .lineLimit(1)
-    .fixedSize()
+    Text(status.label).font(.desk(.note)).foregroundStyle(status.color.mix(with: Palette.text, by: 0.3))
+      .lineLimit(1)
+      .fixedSize()
   }
 }

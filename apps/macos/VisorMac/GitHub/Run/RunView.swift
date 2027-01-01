@@ -66,7 +66,7 @@ struct RunHeading: View {
       Text(run.trigger)
       Text(run.created.ago)
     } actions: {
-      RefreshButton { await refresh() }.buttonStyle(PageIconButtonStyle())
+      RefreshButton { await refresh() }.buttonStyle(ToolbarButtonStyle(iconOnly: true))
 
       if let link = URL(string: run.url) {
         Button {

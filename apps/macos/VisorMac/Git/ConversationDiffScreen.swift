@@ -65,9 +65,11 @@ struct ConversationDiffItems: PageTools {
   @Binding var comparing: Bool
   @Binding var drawerOpen: Bool
 
-  func bar(_ edge: PageToolEdge) -> some View { group.bar(edge) }
+  var isEmpty: Bool { !diff.ready }
 
-  var items: some ToolbarContent { group.items }
+  func bar(_ edge: PageToolEdge) -> some View {
+    if diff.ready { group.bar(edge) }
+  }
 
   private var group: some PageTools {
     PageToolGroup {
@@ -93,6 +95,5 @@ struct ConversationDiffItems: PageTools {
       Toggle("Details", systemImage: "sidebar.right", isOn: $drawerOpen)
         .hint(drawerOpen ? "Hide details" : "Show details", action: "app.details")
     }
-    .hidden(!diff.ready)
   }
 }

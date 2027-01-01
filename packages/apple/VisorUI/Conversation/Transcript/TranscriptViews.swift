@@ -291,10 +291,15 @@ struct NoteMessage: View {
     let isError = message.error == true
 
     VStack(alignment: .leading, spacing: 6) {
-      Label(
-        isError ? "Error" : (message.agent.map { "\($0.prefix(1).uppercased())\($0.dropFirst()) reported" } ?? sender),
-        systemImage: isError ? "exclamationmark.triangle.fill" : (message.isReport ? "person.2" : "info.circle")
-      )
+      Group {
+        if isError {
+          Text("Error")
+        } else {
+          Label(
+            message.agent.map { "\($0.prefix(1).uppercased())\($0.dropFirst()) reported" } ?? sender,
+            systemImage: message.isReport ? "person.2" : "info.circle")
+        }
+      }
       .font(ChatFont.footnote.weight(.semibold))
       .foregroundStyle(isError ? Palette.red : Palette.muted)
 

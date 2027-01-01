@@ -300,7 +300,7 @@ private struct ChecklistAgentRow: View {
       }
       .padding(.horizontal, 8)
       .padding(.vertical, 8)
-      .rowHighlight()
+      .rowHighlight(radius: Space.xs)
     }
     .buttonStyle(.plain)
     .padding(.horizontal, -8)

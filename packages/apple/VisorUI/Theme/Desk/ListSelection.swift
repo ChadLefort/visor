@@ -10,14 +10,14 @@
 
     @ViewBuilder
     func rowHighlight(
-      chosen: Bool = false, focused: Bool? = nil, pressed: Bool = false, radius: CGFloat = 0
+      chosen: Bool = false, focused: Bool? = nil, pressed: Bool = false, radius: CGFloat? = nil
     ) -> some View {
-      if radius > 0 {
+      if let radius {
         rowHighlight(
           chosen: chosen, focused: focused, pressed: pressed,
           in: RoundedRectangle(cornerRadius: radius, style: .continuous))
       } else {
-        rowHighlight(chosen: chosen, focused: focused, pressed: pressed, in: Rectangle())
+        modifier(ShapedRowHighlight(chosen: chosen, focused: focused, pressed: pressed))
       }
     }
 
@@ -25,6 +25,55 @@
       chosen: Bool = false, focused: Bool? = nil, pressed: Bool = false, in shape: S
     ) -> some View {
       modifier(RowHighlight(chosen: chosen, focused: focused, pressed: pressed, shape: shape))
+    }
+  }
+
+  nonisolated struct RowShape: InsettableShape {
+    private static let gap = CGSize(width: Space.xxs, height: 2)
+    private static let inCard = Space.cardRadius - gap.width
+    static let inPopover = PopoverWidth.radius - gap.width
+    var radius = Space.rowRadius
+    var first = false
+    var last = false
+    var amount: CGFloat = 0
+
+    func path(in rect: CGRect) -> Path {
+      let side = Self.gap.width + amount
+      let above = (first ? Self.gap.width : Self.gap.height) + amount
+      let below = (last ? Self.gap.width : Self.gap.height) + amount
+      let top = max((first ? Self.inCard : radius) - amount, 0)
+      let bottom = max((last ? Self.inCard : radius) - amount, 0)
+      let row = CGRect(
+        x: rect.minX + side, y: rect.minY + above,
+        width: max(rect.width - side * 2, 0), height: max(rect.height - above - below, 0))
+
+      return UnevenRoundedRectangle(
+        topLeadingRadius: top, bottomLeadingRadius: bottom, bottomTrailingRadius: bottom, topTrailingRadius: top,
+        style: .continuous
+      )
+      .path(in: row)
+    }
+
+    func inset(by amount: CGFloat) -> RowShape {
+      var shape = self
+      shape.amount += amount
+
+      return shape
+    }
+  }
+
+  extension EnvironmentValues {
+    @Entry var rowRadius = Space.rowRadius
+  }
+
+  private struct ShapedRowHighlight: ViewModifier {
+    let chosen: Bool
+    let focused: Bool?
+    let pressed: Bool
+    @Environment(\.rowRadius) private var radius
+
+    func body(content: Content) -> some View {
+      content.rowHighlight(chosen: chosen, focused: focused, pressed: pressed, in: RowShape(radius: radius))
     }
   }
 
@@ -59,7 +108,7 @@
           .onRestingHover { hovering = $0 }
       } else {
         content
-          .contentShape(shape)
+          .contentShape(.rect)
           .background { shape.fill(fill).animation(DeskMotion.hover, value: hovering) }
           .vimFocusRing(ring, in: shape)
           .onRestingHover { hovering = $0 }

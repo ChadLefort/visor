@@ -132,6 +132,7 @@ struct ConversationListGhost<Groups: View>: View {
       Group { groups }.listSectionSeparator(.hidden)
     }
     .conversationColumn()
+    .pageToolsGhost()
   }
 }
 

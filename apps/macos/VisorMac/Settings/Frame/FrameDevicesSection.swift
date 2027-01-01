@@ -247,18 +247,10 @@ private struct PairedFrameRow: View {
       }
       .frame(maxWidth: .infinity, alignment: .leading)
 
-      Menu {
-        Button("Revoke…", role: .destructive, action: onRevoke)
-      } label: {
-        Image(systemName: "ellipsis")
-          .font(.system(size: 15))
-          .foregroundStyle(Palette.muted)
-          .frame(width: 32, height: 32)
-          .contentShape(.rect)
+      MoreMenu("More for \(device.name)") {
+        Button("Revoke…", systemImage: "trash", role: .destructive, action: onRevoke)
       }
-      .menuStyle(.borderlessButton)
-      .menuIndicator(.hidden)
-      .accessibilityLabel("More for \(device.name)")
+      .headerButton(size: ControlHeight.regular)
     }
     .padding(.horizontal, 16)
     .padding(.vertical, 14)

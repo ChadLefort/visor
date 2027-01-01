@@ -61,9 +61,8 @@ struct JiraCard: View {
           HStack(spacing: 4) {
             if look.checksApproved, stage == "approved" {
               Image(systemName: "checkmark").font(.system(size: 10, weight: .heavy))
-            } else {
-              Circle().fill(Palette.stage(stage)).frame(width: 6, height: 6)
             }
+
             Text(issue.status)
           }
           .font(look.chip)

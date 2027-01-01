@@ -107,17 +107,11 @@ struct BrowserBar: View {
   }
 
   private var customize: some View {
-    let button = Button("Customize", systemImage: "slider.horizontal.3") {
+    Button("Customize", systemImage: "slider.horizontal.3") {
       DeskMotion.panel { tab.start.customizing.toggle() }
     }
-
-    return Group {
-      if pane == nil, room.wide {
-        button.labelStyle(.titleAndIcon).buttonStyle(BoardButtonStyle())
-      } else {
-        button.labelStyle(.iconOnly).barCapsule().hint("Customize")
-      }
-    }
+    .barCapsule()
+    .hint("Customize")
     .accessibilityAddTraits(tab.start.customizing ? .isSelected : [])
   }
 
@@ -215,54 +209,42 @@ struct BrowserBar: View {
   }
 
   private func more(holding rest: [BrowserBarItem]) -> some View {
-    Menu("More", systemImage: "ellipsis") {
+    MoreMenu {
       if pane != nil {
-        Button("New tab", systemImage: "plus") { session.newTab() }
-
-        Divider()
+        Section { Button("New tab", systemImage: "plus") { session.newTab() } }
       }
 
-      if tab.address != nil, !rest.isEmpty {
-        ForEach(rest) { hidden($0) }
-
-        Divider()
+      if tab.address != nil {
+        Section { ForEach(rest) { hidden($0) } }
       }
 
       if let address = tab.address {
-        if let page = tab.page { FavoriteAction(page: page) }
-        Button("Open in your browser", systemImage: "safari") { NSWorkspace.shared.open(address) }
-        Button("Copy address", systemImage: "link") { Clipboard.copy(address.absoluteString) }
+        Section {
+          if let page = tab.page { FavoriteAction(page: page) }
+          Button("Open in your browser", systemImage: "safari") { NSWorkspace.shared.open(address) }
+          Button("Copy address", systemImage: "link") { Clipboard.copy(address.absoluteString) }
+        }
 
         SiteMediaMenu(tab: tab)
-
-        Divider()
       }
 
-      customizeBar
-      Button("Sign out of this browser…", systemImage: "rectangle.portrait.and.arrow.right") { signingOut = true }
+      Section {
+        customizeBar
+        Button("Sign out of this browser…", systemImage: "rectangle.portrait.and.arrow.right") { signingOut = true }
+      }
 
       if let pane { paneItems(pane) }
     }
-    .menuStyle(.button)
-    .menuIndicator(.hidden)
-    .fixedSize()
-    .hint("More")
   }
 
   @ViewBuilder
   private func paneItems(_ pane: PaneID) -> some View {
     if let conversation = paneStore.models[pane]?.linkedConversation {
-      Divider()
-
-      Button("Go to its chat", systemImage: "bubble.left") {
-        paneStore.focusConversation(conversation, from: pane)
+      Section {
+        Button("Go to its chat", systemImage: "bubble.left") {
+          paneStore.focusConversation(conversation, from: pane)
+        }
       }
-    }
-
-    if !paneStore.floats(pane) {
-      Divider()
-
-      PaneMenu(pane: pane)
     }
   }
 
@@ -290,12 +272,15 @@ extension View {
 
 struct BarButtonStyle: ButtonStyle {
   static let inset: CGFloat = 2
+  static let height = ControlHeight.regular - inset * 2
+  var width: CGFloat? = 34
   @State private var hovered = false
   @Environment(\.isEnabled) private var enabled
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .frame(width: 34, height: ControlHeight.regular - Self.inset * 2)
+      .padding(.horizontal, width == nil ? Space.sm : 0)
+      .frame(width: width, height: Self.height)
       .background(Palette.text.opacity(enabled && hovered ? 0.06 : 0), in: .capsule)
       .opacity(enabled ? (configuration.isPressed ? 0.6 : 1) : 0.35)
       .contentShape(.capsule)

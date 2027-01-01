@@ -40,3 +40,11 @@ import Testing
   #expect(keys.saves(on: KeyChord(mod: true, key: "s")))
   #expect(!keys.saves(on: KeyChord(mod: true, key: "Enter")))
 }
+
+@Test func everyKeyIconHasASymbol() {
+  let looks = KeyMap.actions.flatMap { [$0.look, $0.chainLook].compactMap(\.self) }
+
+  #expect(!looks.isEmpty)
+
+  for look in looks { #expect(KeyLook.symbols[look.icon] != nil, "\(look.icon)") }
+}

@@ -263,12 +263,12 @@ struct AgentLine: View {
 
       Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(Palette.muted)
     }
-    .padding(.horizontal, Space.sm)
+    .padding(.horizontal, Space.md)
     .padding(.vertical, Space.xs)
     .frame(minHeight: Space.rowHeight)
-    .background(open ? Palette.accent.opacity(0.14) : .clear)
+    .background { if open { RowShape().fill(Palette.accent.opacity(0.14)) } }
     .rowHighlight()
-    .padding(.horizontal, -Space.sm)
+    .padding(.horizontal, -Space.md)
     .overlay(alignment: .top) { Rectangle().fill(Palette.text.opacity(0.05)).frame(height: 1) }
   }
 

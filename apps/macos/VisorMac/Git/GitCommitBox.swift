@@ -29,8 +29,12 @@ struct GitCommitBox: View {
         .accessibilityIdentifier("git-commit-message")
 
       HStack(spacing: Space.xs) {
-        generate
-        modelMenu
+        HStack(spacing: 0) {
+          generate
+          modelMenu
+        }
+        .pageToolGroup()
+
         Spacer(minLength: 0)
 
         Button("Ask Visor", systemImage: "bubble.left") { Task { await git.askVisor(.commit, client) } }
@@ -71,32 +75,22 @@ struct GitCommitBox: View {
         Image(systemName: "sparkles")
       }
     }
-    .buttonStyle(ToolbarButtonStyle(iconOnly: true))
     .disabled(git.working || (!git.generatingCommitMessage && (git.status.value?.staged.isEmpty ?? true)))
     .hint(git.generatingCommitMessage ? "Cancel commit message generation" : "Generate commit message")
   }
 
   private var modelMenu: some View {
-    ViewThatFits(in: .horizontal) {
-      modelMenu(named: true)
-        .buttonStyle(.plain)
-        .help(
-          model.map { "Commit messages are written by \(name($0))" }
-            ?? "Commit messages are written by the default model")
-
-      modelMenu(named: false)
-        .buttonStyle(ToolbarButtonStyle(iconOnly: true))
-        .hint("Commit message model")
-    }
-  }
-
-  private func modelMenu(named: Bool) -> some View {
     Button {
       pickingModel = true
     } label: {
-      if named { modelChip } else { modelMark(size: 17) }
+      if let model {
+        ProviderMark(provider: model.provider, size: 15)
+      } else {
+        Image(systemName: "cpu")
+      }
     }
     .disabled(git.working || git.generatingCommitMessage)
+    .hint("Commit messages by \(model.map(name) ?? "the default model")")
     .anchoredPopover(isPresented: $pickingModel, arrowEdge: .top) {
       ModelPopover(
         title: "Commit message model",
@@ -113,29 +107,6 @@ struct GitCommitBox: View {
           Task { await git.commitSettings.save(app.queries, now: [.gitCommitModel: .null]) }
         }
       )
-    }
-  }
-
-  private var modelChip: some View {
-    HStack(spacing: Space.xxs + 2) {
-      modelMark(size: 13)
-
-      if let model {
-        Text(name(model)).font(.mono(.note)).lineLimit(1)
-      } else {
-        Text("Default model").lineLimit(1)
-      }
-    }
-    .font(.desk(.note))
-    .chip()
-  }
-
-  @ViewBuilder
-  private func modelMark(size: CGFloat) -> some View {
-    if let model {
-      ProviderMark(provider: model.provider, size: size)
-    } else {
-      Image(systemName: "cpu")
     }
   }
 

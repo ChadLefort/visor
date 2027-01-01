@@ -79,6 +79,8 @@ final class DrawerWidths {
 
   var detailsTaken: Double { openDetails > 0 ? detailsShown : 0 }
 
+  var talkTaken: CGFloat = 0
+
   var leastWindow: Double { navigation.limits.min + details.limits.min + DesktopLayout.shared.conversationRoom }
 
   func holdSlide(for duration: Double = DeskMotion.drawerDuration + 0.04) {

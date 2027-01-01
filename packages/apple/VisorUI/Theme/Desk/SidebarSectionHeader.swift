@@ -1,7 +1,7 @@
 #if os(macOS)
   import SwiftUI
 
-  struct SidebarCountPill: View {
+  struct SidebarCount: View {
     let count: Int
 
     var body: some View {
@@ -9,10 +9,7 @@
         .font(.mono(.note, weight: .medium))
         .contentTransition(.numericText(value: Double(count)))
         .animation(DeskMotion.enter, value: count)
-        .foregroundStyle(Palette.muted)
-        .padding(.horizontal, 6)
-        .frame(minHeight: 19)
-        .background(Palette.text.opacity(0.08), in: .capsule)
+        .foregroundStyle(Palette.dim)
     }
   }
 
@@ -36,15 +33,6 @@
 
     var body: some View {
       HStack(spacing: Space.xs) {
-        if let open {
-          Image(systemName: "chevron.right")
-            .font(.system(size: 10.5, weight: .semibold))
-            .foregroundStyle(accent ? Palette.accent : Palette.muted)
-            .rotationEffect(.degrees(open ? 90 : 0))
-            .animation(DeskMotion.hover, value: open)
-            .frame(width: 14)
-        }
-
         icon
 
         Text(title)
@@ -52,7 +40,13 @@
           .foregroundStyle(accent ? Palette.accent : Palette.muted)
           .lineLimit(1)
 
-        if let count { SidebarCountPill(count: count) }
+        if let count { SidebarCount(count: count) }
+
+        if let open {
+          FoldChevron(open: open)
+            .foregroundStyle(accent ? Palette.accent : Palette.dim)
+            .animation(DeskMotion.hover, value: open)
+        }
       }
     }
   }

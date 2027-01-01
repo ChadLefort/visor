@@ -43,6 +43,7 @@ struct SidebarView: View {
       .background { SidebarWingPanel() }
       .vimArea(.sidebar)
     }
+    .environment(\.sidebarNarrow, openWidth < SidebarPanel.narrow)
     .frame(width: openWidth, alignment: .topLeading)
     .frame(maxHeight: .infinity, alignment: .topLeading)
     .background { SidebarArrival() }
@@ -247,7 +248,17 @@ private struct ConversationGroups: View {
 
       return .handled
     }
+    .onKeyPress(.space) {
+      guard !keyboard.preferences.vim else { return .ignored }
+
+      SidebarPeek.shared.toggle()
+
+      return .handled
+    }
     .onKeyPress(phases: [.down, .repeat]) { _ in move(active, among: arranging?.rows) }
+    .onChange(of: active, initial: true) { _, next in
+      SidebarPeek.shared.cursor(at: rows.first { $0.id == next }.flatMap(SidebarPeek.Subject.init))
+    }
     .onChange(of: selected) { _, next in
       if !vimFocus.holdsCursor(in: .sidebar) { cursor = next }
     }
@@ -289,51 +300,67 @@ private struct ConversationGroups: View {
   ) -> some View {
     let open = folding ?? $folded[open: group.id]
 
-    // oxlint-disable-next-line visor/comments -- AppKit's section chevron trails and shows on hover, so the header folds the rows; Section(isExpanded:) shows it whatever `collapsible` says
-    Section {
-      if open.wrappedValue || group.project != nil {
-        ForEach(open.wrappedValue ? group.rows : group.rows.filter { $0.shows(selected) }) { row in
-          let project = chatProject(row, in: group)
-          let chosen = row.shows(selected)
-          HStack(spacing: Space.xs) {
-            SidebarRowItem(
-              row: row, selected: chosen, places: group.arranges && row.arranges ? arranging?.rows : nil,
-              project: project)
-
-            if let pill = row.runs, let key = row.ticket?.key {
-              RunsPill(runs: pill) { DeskMotion.panel { runs[key] = !pill.open } }
-            }
-
-            trailing(row, in: group)
-          }
-          .sidebarRow(chosen: chosen, focused: ring && row.id == active, wash: found == nil ? project?.wash(0.06) : nil)
-          .selectionDisabled(row.target == .note)
-          .onTapGesture {
-            guard !chosen else { return }
-            ListRowClick.handleTap {
-              cursor = row.id
-              self.open(row.id, rows: rows)
-            }
-          }
-          .tag(row.id)
+    if group.id == SidebarGroup.next {
+      Section { rowList(group, open: true, active: active, ring: ring, rows: rows, arranging: nil) }
+    } else {
+      // oxlint-disable-next-line visor/comments -- AppKit's section chevron trails and shows on hover, so the header folds the rows; Section(isExpanded:) shows it whatever `collapsible` says
+      Section {
+        rowList(group, open: open.wrappedValue, active: active, ring: ring, rows: rows, arranging: arranging)
+      } header: {
+        SidebarHeader(
+          group: group, open: open, order: arranging?.projects, moves: projects,
+          active: group.rows.contains { $0.shows(selected) } || (starting != nil && group.project == starting)
+        )
+        .projectReorderable(group, arranging, projects: projects, held: $heldProject)
+        .pinLanding(group.id == SidebarGroup.pinned ? arranging?.rows : nil)
+        .overlay(alignment: .bottom) {
+          if let arranging, arranging.pinSlot == group.id { PinSlot(places: arranging.rows) }
         }
       }
-    } header: {
-      SidebarHeader(
-        group: group, open: open, ruled: ruled(group, in: groups), order: arranging?.projects, moves: projects,
-        active: group.rows.contains { $0.shows(selected) } || (starting != nil && group.project == starting)
-      )
-      .projectReorderable(group, arranging, projects: projects, held: $heldProject)
-      .pinLanding(group.id == SidebarGroup.pinned ? arranging?.rows : nil)
-      .overlay(alignment: .bottom) {
-        if let arranging, arranging.pinSlot == group.id { PinSlot(places: arranging.rows) }
+      .collapsible(false)
+    }
+  }
+
+  @ViewBuilder
+  private func rowList(
+    _ group: SidebarGroup, open: Bool, active: String?, ring: Bool, rows: [SidebarRow], arranging: Arranging?
+  ) -> some View {
+    if open || group.project != nil {
+      ForEach(open ? group.rows : group.rows.filter { $0.shows(selected) }) { row in
+        let project = chatProject(row, in: group)
+        let chosen = row.shows(selected)
+        HStack(spacing: Space.xs) {
+          SidebarRowItem(
+            row: row, selected: chosen, places: group.arranges && row.arranges ? arranging?.rows : nil,
+            project: project)
+
+          if let pill = row.runs, let key = row.ticket?.key {
+            RunsPill(runs: pill) { DeskMotion.panel { runs[key] = !pill.open } }
+          }
+
+          trailing(row, in: group)
+        }
+        .sidebarRow(
+          chosen: chosen, focused: ring && row.id == active, raised: group.id == SidebarGroup.next, nested: row.nested
+        )
+        .peeks(SidebarPeek.Subject(row), chosen: chosen)
+        .selectionDisabled(row.target == .note)
+        .onTapGesture {
+          guard !chosen else { return }
+          ListRowClick.handleTap {
+            cursor = row.id
+            self.open(row.id, rows: rows)
+          }
+        }
+        .tag(row.id)
       }
     }
-    .collapsible(false)
   }
 
   private func open(_ id: String?, rows: [SidebarRow]) {
     guard let row = rows.first(where: { $0.id == id }) else { return }
+
+    SidebarPeek.shared.close()
 
     switch row.target {
     case .fold(.archived, _): Task { await archivedPages.more() }
@@ -365,13 +392,7 @@ private struct ConversationGroups: View {
 
     if found != nil { return group.id != "needs" && project.hasIcon ? project : nil }
 
-    return group.id == "running" && ticket.isChat ? project : nil
-  }
-
-  private func ruled(_ group: SidebarGroup, in groups: [SidebarGroup]) -> Bool {
-    guard let at = groups.firstIndex(where: { $0.id == group.id }), at > 0 else { return false }
-
-    return groups[at - 1].id == "needs" || group.id == "assigned"
+    return group.project == nil && (project.hasIcon || project.tint != nil) ? project : nil
   }
 
   private var scope: SidebarGroup.Scope { SidebarGroup.Scope(place) }
@@ -448,7 +469,6 @@ private struct SidebarHeader: View {
   @Environment(AppModel.self) private var app
   let group: SidebarGroup
   @Binding var open: Bool
-  let ruled: Bool
   let order: [[String]]?
   let moves: ProjectMoves
   let active: Bool
@@ -457,33 +477,27 @@ private struct SidebarHeader: View {
     let known = group.project.flatMap { path in app.dashboard?.projects?.first { $0.path == path } }
     let project = known ?? group.project.map(Project.init)
 
-    VStack(alignment: .leading, spacing: Space.sm) {
-      if ruled { DeskDivider() }
-
-      Group {
-        if let project {
-          ProjectBar(project: project, known: known != nil, working: open ? 0 : group.working, steps: steps(known)) {
-            title(project)
-          }
-        } else {
-          HStack(spacing: Space.xs) {
-            title(nil)
-
-            Spacer(minLength: Space.xs)
-
-            action
-          }
+    Group {
+      if let project {
+        ProjectBar(project: project, known: known != nil, tally: open ? nil : group.tally, steps: steps(known)) {
+          title(project)
         }
-      }
-      .frame(minHeight: ControlHeight.regular)
-      .padding(.leading, Space.xs)
-      .padding(.trailing, project == nil ? Space.xs : Space.xxs)
-      .background {
-        if let wash = project?.wash(0.12) {
-          RoundedRectangle(cornerRadius: Space.xs, style: .continuous).fill(wash)
+        .peeks(open ? nil : .project(project, group.inside ?? []), chosen: false)
+      } else {
+        HStack(spacing: Space.xs) {
+          title(nil)
+
+          Spacer(minLength: Space.xs)
+
+          if !open, let tally = group.tally { TallyBadges(tally: tally) }
+
+          action
         }
       }
     }
+    .frame(minHeight: project == nil ? ControlHeight.regular : 32)
+    .padding(.horizontal, Space.xs)
+    .background(project?.wash(0.12) ?? .clear, in: .rect(cornerRadius: Space.sm, style: .continuous))
     .padding(.top, project == nil ? Space.sm : 0)
     .padding(.bottom, Space.xxs)
   }
@@ -503,7 +517,7 @@ private struct SidebarHeader: View {
     SidebarSectionLabel(
       project?.name ?? group.title, count: group.count, open: open, accent: project != nil && active
     ) {
-      if let project, project.hasIcon { ProjectIcon(project: project, size: 16) }
+      if let project { ProjectIcon(project: project, size: 16).frame(width: 17) }
     }
     .contentShape(.rect)
     .onTapGesture(perform: toggle)
@@ -520,7 +534,7 @@ private struct SidebarHeader: View {
   @ViewBuilder private var action: some View {
     switch group.id {
     case Dashboard.Section.chats:
-      HeaderButton(title: "New chat", symbol: "plus") { app.compose = NewChatRequest() }
+      HeaderButton(title: "New chat", symbol: "plus") { app.newChat(NewChatRequest()) }
     case SidebarGroup.projectsHeading: AddProjectButton()
     case "assigned": HeaderButton(title: "Refresh", symbol: "arrow.clockwise") { Task { await app.refresh() } }
     default: EmptyView()
@@ -586,10 +600,18 @@ extension View {
 }
 
 extension View {
-  func sidebarRow(chosen: Bool, focused: Bool, wash: Color? = nil) -> some View {
+  func sidebarRow(chosen: Bool, focused: Bool, raised: Bool = false, nested: Bool = false) -> some View {
     padding(.horizontal, Space.xs)
-      .background(wash ?? .clear, in: .rect(cornerRadius: Space.sm, style: .continuous))
+      .background(raised ? Palette.text.opacity(0.05) : .clear, in: .rect(cornerRadius: Space.sm, style: .continuous))
       .rowHighlight(chosen: chosen, focused: focused, radius: Space.sm)
+      .padding(.leading, nested ? Space.lg : 0)
+      .overlay(alignment: .leading) {
+        if nested {
+          Rectangle().fill(Palette.borderStrong).frame(width: 1)
+            .padding(.vertical, -1)
+            .padding(.leading, Space.xs + SidebarRowMark.width / 2)
+        }
+      }
       .listRowInsets(EdgeInsets(top: 1, leading: 0, bottom: 1, trailing: -Space.sm))
       .listRowBackground(Color.clear)
   }

@@ -194,20 +194,12 @@ private struct ConversationActionButton: View {
     case .run(let run): button(run)
     case .ask(let asked): button { ask(asked) }
     case .choose(let note, let choices):
-      Menu {
-        if let note {
-          Section(note) { choose(choices) }
-        } else {
-          choose(choices)
-        }
-      } label: {
+      MenuGroup(note: note) {
+        ForEach(choices) { ConversationActionButton(action: $0, ask: ask) }
+      } name: {
         ConversationActionLabel(action: action)
       }
     }
-  }
-
-  private func choose(_ choices: [ConversationAction]) -> some View {
-    ForEach(choices) { ConversationActionButton(action: $0, ask: ask) }
   }
 
   private func button(_ run: @escaping () -> Void) -> some View {

@@ -10,6 +10,7 @@ struct JiraView: View {
   @Environment(AppModel.self) private var app
   @ShownDashboard private var dashboard
   @Environment(\.desktopLayout) private var desktopLayout
+  @Environment(\.paneModel) private var pane
   @AppStorage(JiraSettings.backlog) private var showsBacklog = false
   @AppStorage("jiraTab") private var shown = Shown.board
   @State private var page = JiraBoardPage()
@@ -18,9 +19,9 @@ struct JiraView: View {
   @State private var width: CGFloat = 0
 
   static let gap = Space.sm
+  private static let windowButtons: CGFloat = 200
 
   static func peopleRoom(_ count: Int) -> CGFloat { 500 + 85 * CGFloat(count) }
-  static func toolbarRoom(people: Int) -> CGFloat { peopleRoom(people) + 250 }
 
   static func laneWidth(in width: CGFloat, count: Int, minWidth: CGFloat = DesktopLayout.shared.jiraColumn) -> CGFloat {
     let count = CGFloat(max(count, 1))
@@ -34,9 +35,9 @@ struct JiraView: View {
   var body: some View {
     Group { content }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
-      .pageTools(room: Self.toolbarRoom(people: people.count)) { tools }
+      .pageTools { tools }
       .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
-      .pageTitle("Jira", subtitle: subtitle)
+      .placeTitle(.jira, subtitle: subtitle)
       .onChange(of: page.narrowing.text) { if page.narrowing.text.isEmpty { page.results = nil } }
       .overlay {
         JiraBoardStatus(page: page, showsBoard: shown == .board, backlog: showsBacklog, settings: "Jira")
@@ -64,20 +65,15 @@ struct JiraView: View {
       DeskSegments(label: "Show", selection: $shown, choices: Shown.allCases.map { ($0, $0.rawValue) }, tabs: true)
     }
 
-    PageGap()
-
     if shown == .board {
       PageTool {
         PeopleFilter(
-          people: people, fits: width >= Self.peopleRoom(people.count), chosen: $page.narrowing.people)
+          people: people, fits: width >= Self.peopleRoom(people.count) + (pane == nil ? Self.windowButtons : 0),
+          chosen: $page.narrowing.people)
       }
-
-      PageTool { filters }
     }
 
     PageTool { search }
-
-    PageTool { RefreshButton { await page.refresh(app) }.buttonStyle(ToolbarButtonStyle(iconOnly: true)) }
   }
 
   private var boardPicker: some View {
@@ -109,13 +105,17 @@ struct JiraView: View {
     if shown == .search {
       PageSearch(prompt: "Search Jira", text: $page.narrowing.text, staysOpen: true) {
         Task { await page.search(app) }
+      } tools: {
+        RefreshButton { await page.refresh(app) }
       }
     } else {
       PageSearch(prompt: "Filter the board", text: $page.narrowing.text) {
         shown = .search
         Task { await page.search(app) }
+      } tools: {
+        filters
+        RefreshButton { await page.refresh(app) }
       }
-      .help("Filter the board, or press Return to search Jira")
     }
   }
 
@@ -248,7 +248,7 @@ private struct PeopleFilter: View {
     if fits {
       HStack(spacing: Space.xs) { ForEach(people) { chip($0) } }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Filter by person")
+        .accessibilityLabel("Filter by assignee")
     } else {
       FilterPill(title: title, active: !chosen.isEmpty, group: FilterGroup(title: nil, rows: people.map(row)))
     }
@@ -257,7 +257,7 @@ private struct PeopleFilter: View {
   private var title: String {
     let picked = people.filter { chosen.contains($0.id) }
 
-    return picked.count == 1 ? picked[0].firstName : picked.isEmpty ? "People" : "\(picked.count) people"
+    return picked.count == 1 ? picked[0].firstName : picked.isEmpty ? "Assignee" : "\(picked.count) assignees"
   }
 
   private func chip(_ item: JiraBoardFilter.Person) -> some View {

@@ -32,7 +32,6 @@ extension GithubList {
 struct GithubView: View {
   @Environment(AppModel.self) private var app
   @Environment(\.windowVisibility) private var window
-  @Environment(\.desktopLayout) private var desktopLayout
   @State private var list = GithubList(remembered: .standard)
   @State private var expandedStacks: [String: Bool] = [:]
   @State private var deploys = false
@@ -59,7 +58,7 @@ struct GithubView: View {
 
   var body: some View {
     rows
-      .pageTitle("GitHub", subtitle: subtitle)
+      .placeTitle(.github)
       .onAppear { offersDeploys(app.queries[DeployService.available].value == true) }
       .task(id: list.historyKey) { await list.watch(app.queries, in: window) }
       .task { offersDeploys((try? await app.queries.fetch(DeployService.available)) ?? false) }
@@ -74,26 +73,6 @@ struct GithubView: View {
 
   private func refresh() async {
     await list.refresh(app.queries)
-  }
-
-  private var subtitle: String {
-    if deploying {
-      return desk.options(app.queries).value.map { "Release tags from \($0.repo)" }
-        ?? "Release tags to your environments"
-    }
-
-    guard list.loaded(app.queries) else { return "Pull requests and runs" }
-
-    if list.tab == .actions {
-      let count = list.narrowedRuns(app.queries).shown.count
-
-      return count == 1 ? "1 run" : "\(count) runs"
-    }
-
-    let count = list.narrowedPulls(app.queries).shown.count
-    let open = list.tab == .review ? "waiting on your review" : list.tab == .mine ? "of yours open" : "open"
-
-    return count == 1 ? "1 pull request \(open)" : "\(count) pull requests \(open)"
   }
 
   private var rows: some View {
@@ -111,7 +90,7 @@ struct GithubView: View {
           .cardPageRow()
       }
     }
-    .githubColumn(width: desktopLayout.page, narrow: $narrow)
+    .githubColumn(narrow: $narrow)
     .githubTools(list, shown: shown, deploys: deploys, app.queries)
     .ringRefreshable { if !deploying { await refresh() } }
     .focusSection()
@@ -152,7 +131,7 @@ extension View {
   fileprivate func githubTools(
     _ list: GithubList, shown: Binding<GithubShown>, deploys: Bool, _ queries: QueryStore
   ) -> some View {
-    pageTools(room: 1160) {
+    pageTools {
       PageTool(.leading) {
         DeskSegments(
           label: "List", selection: shown,
@@ -161,17 +140,16 @@ extension View {
           tabs: true, count: { list.count($0, queries) })
       }
 
-      PageGap()
-
       if shown.wrappedValue != .deploy {
-        if list.tab != .review { PageTool { list.filterMenu(queries) } }
-
         PageTool {
           PageSearch(
-            prompt: list.tab == .actions ? "Filter runs" : "Filter pull requests", text: Bindable(list).filter)
-        }
+            prompt: list.tab == .actions ? "Filter runs" : "Filter pull requests", text: Bindable(list).filter
+          ) {
+            if list.tab != .review { list.filterMenu(queries) }
 
-        PageTool { RefreshButton { await list.refresh(queries) }.buttonStyle(ToolbarButtonStyle(iconOnly: true)) }
+            RefreshButton { await list.refresh(queries) }
+          }
+        }
       }
     }
   }
@@ -328,7 +306,6 @@ private struct RunGroups: View {
 
 struct GithubGhost: View {
   @Environment(AppModel.self) private var app
-  @Environment(\.desktopLayout) private var desktopLayout
   @AppStorage(GithubList.leftOn) private var remembered = ""
   @State private var list = GithubList(remembered: .standard)
   @State private var narrow = false
@@ -344,7 +321,7 @@ struct GithubGhost: View {
         GithubRowsGhost(list: list, narrow: narrow)
       }
     }
-    .githubColumn(width: desktopLayout.page, narrow: $narrow)
+    .githubColumn(narrow: $narrow)
     .githubTools(list, shown: .constant(deploying ? .deploy : .list(list.tab)), deploys: deploys, app.queries)
   }
 }
@@ -416,14 +393,14 @@ extension View {
     if let wave { ghost(wave, label: label) } else { self }
   }
 
-  fileprivate func githubColumn(width: CGFloat, narrow: Binding<Bool>) -> some View {
+  fileprivate func githubColumn(narrow: Binding<Bool>) -> some View {
     cardList()
       .onGeometryChange(for: Bool.self) {
         $0.size.width < 740
       } action: {
         narrow.wrappedValue = $0
       }
-      .pageListColumn(width: width, side: Space.lg)
+      .pageListColumn()
       .contentMargins(.top, Space.xs, for: .scrollContent)
       .contentMargins(.bottom, DesktopPage.bottom, for: .scrollContent)
   }

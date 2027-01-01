@@ -110,7 +110,7 @@ struct JiraColumn: View {
   fileprivate static let radius: CGFloat = 16
   private static let inset = Space.xs
   static let header = JiraColumnHeader.Look(
-    title: .desk(.body, weight: .semibold), dot: 7, countPill: true,
+    title: .desk(.body, weight: .semibold), countPill: true,
     padding: EdgeInsets(top: Space.md, leading: Space.md + 2, bottom: Space.sm, trailing: Space.md))
 }
 

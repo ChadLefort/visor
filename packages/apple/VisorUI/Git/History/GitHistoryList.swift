@@ -50,30 +50,18 @@ struct GitHistoryList: View {
   #if os(macOS)
     private var commits: some View {
       List(selection: $chosen) {
-        Group {
-          if let status = git.status.value {
-            VStack(spacing: 0) {
-              GitBranchRow(git: git, status: status, client: client)
-                .padding(.vertical, Space.xs)
-
-              if !git.history.isEmpty { DeskDivider().padding(.bottom, Space.xs) }
-            }
-            .selectionDisabled()
-          }
-
-          ForEach(git.history) { row in
-            commit(row)
-              .padding(.horizontal, Space.xs)
-              .background(background(row))
-              .rowHighlight(chosen: chosen == row.id || git.opening == .commit(row), radius: Space.sm)
-              .overlay(alignment: .top) {
-                if row != git.history.first {
-                  Color.clear.cardHairline()
-                    .padding(.horizontal, Space.xs)
-                    .padding(.leading, GitHistoryRow.textInset(lanes: git.lanes))
-                }
+        ForEach(git.history) { row in
+          commit(row)
+            .padding(.horizontal, Space.xs)
+            .background(background(row), in: .rect(cornerRadius: Space.sm))
+            .rowHighlight(chosen: chosen == row.id || git.opening == .commit(row), radius: Space.sm)
+            .overlay(alignment: .top) {
+              if row != git.history.first {
+                Color.clear.cardHairline()
+                  .padding(.horizontal, Space.xs)
+                  .padding(.leading, GitHistoryRow.textInset(lanes: git.lanes))
               }
-          }
+            }
         }
         .listRowInsets(EdgeInsets())
         .listRowSeparator(.hidden)

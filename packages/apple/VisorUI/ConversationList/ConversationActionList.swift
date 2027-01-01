@@ -60,7 +60,7 @@ extension AppModel {
   }
 
   private func requesting(
-    _ id: String, _ label: String, symbol: String?, _ request: ClientRequest
+    _ id: String, _ label: String, symbol: String, _ request: ClientRequest
   )
     -> ConversationAction
   {
@@ -69,7 +69,7 @@ extension AppModel {
 
   private func snoozeAction(_ key: String) -> ConversationAction {
     let presets = SnoozePreset.all.map { preset in
-      requesting("snooze-\(preset.id)", preset.label, symbol: nil, .snooze(key, preset: preset))
+      requesting("snooze-\(preset.id)", preset.label, symbol: "clock", .snooze(key, preset: preset))
     }
     let pick = ConversationAction(id: "snooze-pick", label: "Pick a time", symbol: "calendar", perform: .ask(.snooze))
 

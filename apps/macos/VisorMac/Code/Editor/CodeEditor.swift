@@ -80,14 +80,13 @@ private struct CodeEditor: View {
     .commentSheets(editor)
     .onChange(of: ObjectIdentifier(editor), initial: true) { editor.reveal = showInTree }
     .paneValue(\.pageHistory, pushed ? nil : fileHistory(editor))
-    .pageTools {
+    .pageTools(column: .full) {
       if !pushed {
         if !usesWindowSidebar { treeToggle }
-        if editor.ready { tools(editor) }
-        if session.git != nil { gitTool }
+        if editor.ready || session.git != nil { tools(editor) }
       }
     }
-    .pageTitle(session.directory?.name ?? "Code")
+    .placeTitle(.code, session.directory?.name)
     .editorFailureAlert($editorProblem)
     .task(id: app.client?.server.origin) {
       await session.show(directory, file: file, line: line, client: app.client)
@@ -175,22 +174,6 @@ private struct CodeEditor: View {
     }
   }
 
-  private var gitTool: some PageTools {
-    PageTool {
-      Button {
-        session.gitOpen.toggle()
-      } label: {
-        Label {
-          Text("Changes")
-        } icon: {
-          Image.gitBranch
-        }
-      }
-      .buttonStyle(ToolbarButtonStyle())
-      .modifier(CodeGitHint(session: session))
-    }
-  }
-
   private var treeToggle: some PageTools {
     PageTool(.leading) {
       Button(paneTreeOpen ? "Hide file tree" : "Show file tree", systemImage: "sidebar.left") {
@@ -202,21 +185,31 @@ private struct CodeEditor: View {
     }
   }
 
-  @PageToolsBuilder private func tools(_ editor: EditorBridge) -> some PageTools {
-    PageTool { finderTool(.files, command: .findFiles) }
+  private func tools(_ editor: EditorBridge) -> some PageTools {
+    PageToolGroup {
+      if editor.ready {
+        finderTool(.files, command: .findFiles)
+        finderTool(.grep, command: .search)
 
-    PageTool { finderTool(.grep, command: .search) }
-
-    if !editor.threads.isEmpty {
-      PageTool {
-        Button(editor.threads.open > 0 ? "Comments \(editor.threads.open)" : "Comments", systemImage: "text.bubble") {
-          editor.listing = true
+        if !editor.threads.isEmpty {
+          Button("Comments", systemImage: "text.bubble") { editor.listing = true }
+            .hint(editor.threads.open > 0 ? "Comments, \(editor.threads.open) open" : "Comments")
         }
-        .buttonStyle(ToolbarButtonStyle())
-        .help("Comments")
+      }
+
+      if session.git != nil {
+        Button {
+          session.gitOpen.toggle()
+        } label: {
+          Label {
+            Text("Changes")
+          } icon: {
+            Image.gitBranch
+          }
+        }
+        .modifier(CodeGitHint(session: session))
       }
     }
-
   }
 
   private func shortcut(_ command: EditorCommand) -> String? {
@@ -226,22 +219,8 @@ private struct CodeEditor: View {
   }
 
   private func finderTool(_ kind: CodeFinderState.PickerKind, command: EditorCommand) -> some View {
-    let hint = shortcut(command)
-
-    return Button {
-      CodeFinderState.shared.toggle(kind)
-    } label: {
-      Label {
-        HStack(spacing: 6) {
-          Text(command.title)
-          if let hint { Text(hint).foregroundStyle(Palette.dim) }
-        }
-      } icon: {
-        Image(systemName: command.symbol)
-      }
-    }
-    .buttonStyle(ToolbarButtonStyle())
-    .help(command.title)
+    Button(command.title, systemImage: command.symbol) { CodeFinderState.shared.toggle(kind) }
+      .hint(command.title, keys: shortcut(command))
   }
 
   private func openInEditor(_ path: String?) {
@@ -278,7 +257,9 @@ struct CodeGhost: View {
 
 extension View {
   func editorTabStrip() -> some View {
-    frame(height: 37)
+    padding(.horizontal, EditorTabLook.inset)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .frame(height: EditorTabLook.height + EditorTabLook.inset * 2)
       .windowSurface(Palette.named("sidebar"), in: .rect)
       .overlay(alignment: .bottom) { Rectangle().fill(Palette.borderSubtle).frame(height: 1) }
   }
@@ -288,6 +269,7 @@ extension View {
 
     return windowSurface(Palette.panel, in: shape)
       .clipShape(shape)
+      .containerShape(shape)
       .overlay { if docked { shape.strokeBorder(Palette.borderSubtle) } }
       .padding([.horizontal, .bottom], docked ? Space.sm : 0)
       .padding(.top, docked ? Space.sm - ToolbarButtonStyle.itemGap : 0)
@@ -300,6 +282,13 @@ extension View {
 
     Rectangle().fill(Palette.borderSubtle).frame(width: 1)
   }
+}
+
+enum EditorTabLook {
+  static let height: CGFloat = 28
+  static let inset: CGFloat = 5
+
+  static var shape: ConcentricRectangle { ConcentricRectangle(corners: .concentric(minimum: 8)) }
 }
 
 private struct EditorHeader: View {
@@ -318,7 +307,6 @@ private struct EditorHeader: View {
                 pages: { session.pages(at: tab.path) })
           }
         }
-        .padding(.horizontal, Space.sm)
       }
       .scrollIndicators(.hidden)
       .scrollEdgeFades(.horizontal)
@@ -365,8 +353,8 @@ private struct EditorTab: View {
     .foregroundStyle(active ? Palette.text : Palette.muted)
     .padding(.leading, Space.sm)
     .padding(.trailing, Space.xs)
-    .frame(height: 28)
-    .background(Palette.text.opacity(active ? 0.09 : hovered ? 0.05 : 0), in: .rect(cornerRadius: 8))
+    .frame(height: EditorTabLook.height)
+    .background(Palette.text.opacity(active ? 0.09 : hovered ? 0.05 : 0), in: EditorTabLook.shape)
     .onHover { hovered = $0 }
     .help(tab.folder.map { "\($0)/\(tab.name)" } ?? tab.path)
     .itemActions {

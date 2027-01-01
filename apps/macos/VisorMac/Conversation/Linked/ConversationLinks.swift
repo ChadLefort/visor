@@ -14,7 +14,7 @@ struct ConversationFocusRow<Title: View>: View {
       ConversationLinks(external: external, subtitle: nil, work: nil, open: open, toggle: toggle).fixedSize()
     }
     .readingColumn()
-    .padding(.vertical, Space.sm)
+    .padding(.vertical, Space.xl)
   }
 }
 

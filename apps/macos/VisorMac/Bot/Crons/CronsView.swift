@@ -78,32 +78,24 @@ struct CronsView: View {
     }
   }
 
-  private var toolbar: some View {
-    HStack(spacing: Space.sm) {
-      if !crons.isEmpty {
-        ViewThatFits(in: .horizontal) {
-          DeskSearchField(prompt: "Filter crons", text: $query, width: 320)
-          DeskSearchField(prompt: "Filter crons", text: $query, width: 160)
-        }
-        .padding(.horizontal, -ToolbarButtonStyle.itemGap)
+  private var choices: FilterGroup {
+    FilterGroup(
+      title: nil,
+      rows: Showing.allCases.map { choice in
+        FilterRow(id: choice.rawValue, title: choice.rawValue, selected: showing == choice) { showing = choice }
+      })
+  }
 
-        Menu {
-          Picker("Show crons", selection: $showing) {
-            ForEach(Showing.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-          }
-          .pickerStyle(.inline)
-        } label: {
-          HStack(spacing: Space.xxs) {
-            Text(showing == .all ? "Show crons" : showing.rawValue)
-            Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold))
-          }
+  private var toolbar: some View {
+    HStack(spacing: Space.xs) {
+      Spacer(minLength: 0)
+
+      if !crons.isEmpty {
+        PageSearch(prompt: "Search crons", text: $query) {
+          FilterButton(active: showing != .all, groups: [choices])
         }
-        .menuStyle(.button)
-        .buttonStyle(ToolbarButtonStyle())
-        .fixedSize()
       }
 
-      Spacer(minLength: Space.xs)
       Button("New cron", systemImage: "plus") { creating = true }.buttonStyle(BoardButtonStyle(prominent: true))
     }
   }

@@ -11,13 +11,9 @@ struct ModelUnavailableNote: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
-      Label {
-        Text("\(name) is unavailable: \(mark.reason). Pick another model.")
-          .fixedSize(horizontal: false, vertical: true)
-      } icon: {
-        Image(systemName: "exclamationmark.triangle")
-      }
-      .foregroundStyle(Palette.yellow)
+      Text("\(name) is unavailable: \(mark.reason). Pick another model.")
+        .fixedSize(horizontal: false, vertical: true)
+        .foregroundStyle(Palette.yellow)
 
       if mark.kind == .refused {
         Button("Try it again") { Task { await retry() } }

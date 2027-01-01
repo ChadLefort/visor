@@ -30,7 +30,6 @@ struct TodoCapture: View {
   @Environment(AppModel.self) private var app
   @Environment(Keyboard.self) private var keyboard
   var withLinks = false
-  var inset = false
   @State private var text = ""
   @State private var links = TodoLinks()
   @State private var linking = false
@@ -40,13 +39,10 @@ struct TodoCapture: View {
   static let height: CGFloat = 48
 
   var body: some View {
-    let shape = RoundedRectangle(cornerRadius: inset ? 8 : 12)
     let vimMode: PromptMode? = focused && keyboard.preferences.vim ? TextVim.shared.mode : nil
 
-    HStack(spacing: Space.sm) {
-      if withLinks { addButton }
-
-      TextField("What needs doing?", text: $text).textFieldStyle(.plain).font(.desk(.heading)).focused($focused)
+    HStack(spacing: Space.xs) {
+      TextField("What needs doing?", text: $text).textFieldStyle(.plain).font(ComposerText.font).focused($focused)
 
       if withLinks {
         ForEach(linked) { choice in
@@ -62,47 +58,21 @@ struct TodoCapture: View {
         Button {
           linking = true
         } label: {
-          Label("Link", systemImage: "plus").font(.desk(.body)).foregroundStyle(
-            linking ? Palette.text : Palette.muted
-          )
-          .padding(.horizontal, Space.sm)
-          .frame(height: ControlHeight.regular)
-          .overlay {
-            Capsule().strokeBorder(
-              linking ? Palette.text.opacity(0.3) : Palette.border, style: StrokeStyle(dash: [4, 3]))
-          }
-          .contentShape(.capsule)
+          ChipLabel("Link", systemImage: "link", open: linking)
         }
         .buttonStyle(.plain)
         .help("Link a ticket, project, chat or web page")
         .anchoredPopover(isPresented: $linking, arrowEdge: .bottom) { linkPicker }
-      } else {
-        addButton
       }
+
+      SendButton(
+        label: "Add todo", enabled: !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, action: add)
     }
-    .padding(.leading, withLinks ? Space.xs : Space.md)
-    .padding(.trailing, withLinks ? Space.xs : Space.xxs)
-    .frame(maxHeight: .infinity)
-    .background {
-      Color.clear.windowSurface(inset ? Palette.bg : WindowLayer.sidebar, in: shape)
-        .overlay { if vimMode == nil { shape.strokeBorder(focused ? Palette.accent : Palette.border) } }
-    }
-    .vimFieldRing(mode: vimMode, in: shape)
+    .todoCaptureBar()
+    .vimFieldRing(mode: vimMode, in: Capsule())
     .vimTextField(TextVimRegistration(kind: .field, multiline: false, styled: true))
     .onSubmit(add)
     .disabled(sending)
-  }
-
-  private var addButton: some View {
-    Button("Add todo", systemImage: "plus", action: add)
-      .labelStyle(.iconOnly)
-      .buttonStyle(.plain)
-      .font(.system(size: 16))
-      .foregroundStyle(text.isEmpty ? Palette.dim : Palette.accent)
-      .frame(width: 36, height: 36)
-      .contentShape(.rect)
-      .hint("Add todo")
-      .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
   }
 
   private var linkPicker: some View {
@@ -147,21 +117,21 @@ struct TodoCapture: View {
 // oxlint-disable-next-line visor/comments -- AppKit gives a new text field the keys, even for the one frame the skeleton shows, so this is the capture field without one
 struct TodoCaptureGhost: View {
   var body: some View {
-    let shape = RoundedRectangle(cornerRadius: 12)
+    Text("What needs doing?")
+      .font(ComposerText.font)
+      .foregroundStyle(Palette.dim)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .todoCaptureBar()
+      .accessibilityHidden(true)
+  }
+}
 
-    HStack(spacing: Space.sm) {
-      Image(systemName: "plus").frame(width: 36, height: 36)
-      Text("What needs doing?")
-      Spacer(minLength: 0)
-    }
-    .font(.desk(.heading))
-    .foregroundStyle(Palette.dim)
-    .padding(.horizontal, Space.xs)
-    .frame(maxHeight: .infinity)
-    .background {
-      Color.clear.windowSurface(WindowLayer.sidebar, in: shape).overlay { shape.strokeBorder(Palette.border) }
-    }
-    .accessibilityHidden(true)
+extension View {
+  fileprivate func todoCaptureBar() -> some View {
+    padding(.leading, Space.md)
+      .padding(.trailing, Space.xs)
+      .frame(height: TodoCapture.height)
+      .paperGlass(Palette.panel, in: .capsule)
   }
 }
 
@@ -216,7 +186,6 @@ struct TodoMenuItems: View {
     Button(todo.done ? "Reopen" : "Complete", systemImage: todo.done ? "arrow.uturn.backward" : "checkmark") {
       app.toggle(todo)
     }
-    Divider()
-    Button("Delete todo", systemImage: "trash", role: .destructive, action: delete)
+    Section { Button("Delete todo", systemImage: "trash", role: .destructive, action: delete) }
   }
 }

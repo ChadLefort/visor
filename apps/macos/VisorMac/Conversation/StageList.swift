@@ -7,18 +7,83 @@ struct StageList: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Space.xs) {
       ForEach(Array(ticket.stageSteps.enumerated()), id: \.element.id) { index, step in
-        HStack(spacing: 10) {
-          StageMarker(step: step, number: index + 1, ticket: ticket)
-          StageName(step: step).font(.desk(.body))
-          Spacer(minLength: 0)
-          StageBadge(step: step, ticket: ticket)
-        }
-        .frame(minHeight: 26)
+        StageRow(ticket: ticket, step: step, number: index + 1)
       }
     }
     .padding(.leading, 3)
     .accessibilityElement(children: .contain)
     .accessibilityLabel("Stages")
+  }
+}
+
+private struct StageRow: View {
+  private static let gap: CGFloat = 10
+
+  let ticket: Ticket
+  let step: StageStep
+  let number: Int
+  @State private var chosen: Bool?
+
+  var body: some View {
+    let results = ticket.results.filter { $0.stage == step.id }
+    let open = !results.isEmpty && (chosen ?? (step.isCurrent && ticket.status == .blocked))
+
+    VStack(alignment: .leading, spacing: Space.xs) {
+      if results.isEmpty {
+        line(open: nil)
+      } else {
+        Button {
+          DeskMotion.panel { chosen = !open }
+        } label: {
+          line(open: open).contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(open ? "Shown" : "Folded")
+        .help(open ? "Hide the result" : "Show the result")
+      }
+
+      if open {
+        ForEach(Array(results.enumerated()), id: \.offset) { StageResultText(ticket: ticket, result: $1) }
+          .padding(.leading, StepMarker.side + Self.gap)
+          .padding(.bottom, Space.xs)
+      }
+    }
+  }
+
+  private func line(open: Bool?) -> some View {
+    HStack(spacing: Self.gap) {
+      StageMarker(step: step, number: number, ticket: ticket)
+      StageName(step: step).font(.desk(.body))
+      Spacer(minLength: 0)
+      StageBadge(step: step, ticket: ticket)
+      FoldChevron(open: open == true).foregroundStyle(Palette.dim).opacity(open == nil ? 0 : 1)
+    }
+    .frame(minHeight: 26)
+  }
+}
+
+private struct StageResultText: View {
+  let ticket: Ticket
+  let result: StageResult
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: Space.xxs) {
+      if let returned = result.returnedTo {
+        Text("Sent back to \(ticket.stageName(returned))").foregroundStyle(Palette.yellow)
+      }
+
+      Text(InlineMarkdown.read(result.summary.isEmpty ? "Not required for this ticket." : result.summary))
+        .font(.desk(.body)).lineSpacing(2)
+        .foregroundStyle(Palette.muted).textSelection(.enabled)
+
+      ForEach(result.blockers ?? [], id: \.self) { Text($0).font(.desk(.body)).foregroundStyle(Palette.red) }
+
+      if let at = ISO8601.date(result.recordedAt) {
+        Text(at.formatted(date: .abbreviated, time: .shortened)).foregroundStyle(Palette.dim)
+      }
+    }
+    .font(.desk(.note))
+    .frame(maxWidth: .infinity, alignment: .leading)
   }
 }
 
@@ -45,24 +110,10 @@ private struct StageName: View {
 private struct StageBadge: View {
   let step: StageStep
   let ticket: Ticket
-  @State private var showsReason = false
 
   var body: some View {
     switch step.state {
-    case .skipped(let reason):
-      Button("Skipped") { showsReason = true }
-        .buttonStyle(.plain)
-        .modifier(StageBadgeLook(color: Palette.muted))
-        .pointerStyle(.link)
-        .accessibilityLabel("Why \(step.stage.name) was skipped")
-        .anchoredPopover(isPresented: $showsReason, arrowEdge: .bottom) {
-          Text(reason ?? "Not required for this ticket.")
-            .font(.desk(.note))
-            .foregroundStyle(Palette.text)
-            .frame(maxWidth: 300, alignment: .leading)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(Space.sm)
-        }
+    case .skipped: Text("Skipped").modifier(StageBadgeLook(color: Palette.muted))
     case .current:
       if let label = ticket.stageStateLabel { Text(label).modifier(StageBadgeLook(color: ticket.stageTint)) }
     default:
@@ -128,7 +179,7 @@ private struct StageMarker: View {
 }
 
 extension StageStep {
-  fileprivate var isCurrent: Bool {
+  var isCurrent: Bool {
     if case .current = state { return true }
 
     return false

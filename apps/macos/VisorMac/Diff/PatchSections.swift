@@ -41,10 +41,7 @@ struct PatchSections<Lines: View>: View {
             title: "Open in editor", symbol: "chevron.left.forwardslash.chevron.right", action: openEditor)
         }
 
-        Menu("More", systemImage: "ellipsis") { fileActions(file, seen: seen) }
-          .menuIndicator(.hidden)
-          .fixedSize()
-          .hint("More")
+        MoreMenu { fileActions(file, seen: seen) }.headerButton()
       }
     }
     .background(Palette.panel)
@@ -64,8 +61,7 @@ struct PatchSections<Lines: View>: View {
       Button("Open in editor", systemImage: "arrow.up.forward.app", action: openEditor)
     }
 
-    Divider()
-    Button("Copy path", systemImage: "doc.on.doc") { Clipboard.copy(file.path) }
+    Section { Button("Copy path", systemImage: "doc.on.doc") { Clipboard.copy(file.path) } }
   }
 }
 

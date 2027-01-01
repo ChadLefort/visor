@@ -3,7 +3,7 @@
   import SwiftUI
   import VisorKit
 
-  enum PopoverWidth {
+  nonisolated enum PopoverWidth {
     static let short: CGFloat = 300
     static let rich: CGFloat = 400
     // oxlint-disable-next-line visor/comments -- the system popover corner radius on macOS
@@ -32,7 +32,7 @@
     var body: some View {
       // oxlint-disable-next-line visor/comments -- a ScrollView's ideal height is its content's, so the panel hugs short content and scrolls long content
       ScrollView {
-        VStack(alignment: .leading, spacing: 0) { content }.padding(.bottom, Space.xxs)
+        VStack(alignment: .leading, spacing: 0) { content }.padding(.bottom, 2)
       }
       .scrollBounceBehavior(.basedOnSize)
       .scrollEdgeFades()
@@ -53,7 +53,6 @@
 
     var body: some View {
       DeskSearchField(prompt: prompt, text: $text, width: nil, focusRequest: $typing)
-        .environment(\.toolbarItemSpaced, true)
         .padding([.horizontal, .top], Space.xs)
         .padding(.bottom, Space.xxs)
         .frame(width: width)

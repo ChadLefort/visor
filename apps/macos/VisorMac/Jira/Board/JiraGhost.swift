@@ -5,7 +5,7 @@ struct JiraGhost: View {
   @State private var drag = BoardDrag()
 
   var body: some View {
-    JiraBoardGhost(board: nil, drag: drag).pageToolsGhost(room: JiraView.toolbarRoom(people: 5))
+    JiraBoardGhost(board: nil, drag: drag).pageToolsGhost()
   }
 }
 
@@ -42,6 +42,6 @@ struct JiraBoardGhost: View {
 
 extension View {
   func jiraLanesRoom() -> some View {
-    padding(.horizontal, Space.lg).padding(.top, Space.md).padding(.bottom, Space.xl)
+    pageColumnWidth().padding(.top, Space.md).padding(.bottom, Space.xl)
   }
 }

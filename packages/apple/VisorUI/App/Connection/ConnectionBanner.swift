@@ -10,9 +10,6 @@ struct ConnectionBanner: View {
   var body: some View {
     if let trouble {
       HStack(spacing: 12) {
-        Image(systemName: app.connectivity.offline ? "wifi.slash" : "exclamationmark.triangle.fill")
-          .foregroundStyle(Palette.yellow)
-
         VStack(alignment: .leading, spacing: 2) {
           Text(app.connectivity.offline ? VisorError.offline.message : trouble.problem.message)
             .font(.subheadline.weight(.medium))

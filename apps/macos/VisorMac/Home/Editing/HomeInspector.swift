@@ -20,9 +20,13 @@ struct HomeInspector: View {
           if let picked, let box = picked.box {
             settings(picked, box)
           } else {
-            Text("Pick a card to change its size or remove it. Drag a card to move it, or its corner to resize it.")
-              .font(.desk(.note))
-              .foregroundStyle(Palette.muted)
+            Text(
+              cards.isEmpty
+                ? "Home has no cards yet. Add the ones you want below."
+                : "Pick a card to change its size or remove it. Drag a card to move it, or its corner to resize it."
+            )
+            .font(.desk(.note))
+            .foregroundStyle(Palette.muted)
           }
         }
 
@@ -174,7 +178,7 @@ struct HomeInspector: View {
           .padding(.vertical, Space.xs)
           .padding(.horizontal, Space.xs)
         }
-        .buttonStyle(HoverRowStyle())
+        .buttonStyle(HoverRowStyle(radius: Space.xs))
         .disabled(missing != nil || full)
         .opacity(missing != nil || full ? 0.5 : 1)
       }

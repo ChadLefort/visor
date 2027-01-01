@@ -21,7 +21,7 @@ struct ContainerTable: View {
           .frame(maxHeight: ContainersTable.height(rows: shown.count))
       }
     }
-    .frame(maxWidth: ServersLook.widest, maxHeight: .infinity, alignment: .top)
+    .frame(maxWidth: PageColumn.width, maxHeight: .infinity, alignment: .top)
     .padding(.horizontal, ServersLook.side)
     .padding(.top, Space.md)
     .padding(.bottom, Space.pageBottom)
@@ -58,7 +58,7 @@ struct ContainersGhost<Controls: View>: View {
       }
       .padding(.top, ContainersTable.head)
     }
-    .frame(maxWidth: ServersLook.widest, maxHeight: .infinity, alignment: .top)
+    .frame(maxWidth: PageColumn.width, maxHeight: .infinity, alignment: .top)
     .padding(.horizontal, ServersLook.side)
     .padding(.top, Space.md)
     .padding(.bottom, Space.pageBottom)
@@ -129,7 +129,6 @@ struct ContainerControls: View {
       text: $narrowing.query, width: nil
     )
     .verbatimInput()
-    .environment(\.toolbarItemSpaced, true)
     .frame(maxWidth: 340)
   }
 

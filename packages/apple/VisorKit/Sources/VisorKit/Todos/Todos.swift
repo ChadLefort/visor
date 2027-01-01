@@ -44,6 +44,8 @@ public struct TodoGroups: Sendable {
   public var someday: [OwnerTodo] = []
   public var completed: [OwnerTodo] = []
 
+  public var open: [OwnerTodo] { today + upcoming.flatMap(\.todos) + someday }
+
   public init(_ todos: [OwnerTodo], now: Date = .now, calendar: Calendar = .current) {
     let today = calendar.startOfDay(for: now)
     var later: [Date: [OwnerTodo]] = [:]

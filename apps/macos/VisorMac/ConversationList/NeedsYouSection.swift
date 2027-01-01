@@ -10,7 +10,7 @@ struct NeedsYouSection<Row: View>: View {
   var body: some View {
     if !items.isEmpty {
       let open = !folds.contains(Folds.needs)
-      let more = items.count > Folds.needsShown
+      let more = items.count > NeedRow.shownFirst
 
       GroupHeader(
         title: "Needs you", count: items.count, closed: !open, fold: { folds.toggle(Folds.needs) },
@@ -29,7 +29,7 @@ struct NeedsYouSection<Row: View>: View {
 extension GhostGroup {
   init(needs items: [Ticket], folds: Folds) {
     self.init(
-      title: "Needs you", symbol: Place.needs.symbol, items: Array(items.prefix(Folds.needsShown)),
+      title: "Needs you", symbol: Place.needs.symbol, items: Array(items.prefix(NeedRow.shownFirst)),
       open: !folds.contains(Folds.needs))
   }
 }

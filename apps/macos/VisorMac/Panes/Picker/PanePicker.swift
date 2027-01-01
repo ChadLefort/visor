@@ -71,8 +71,7 @@ private struct PanePickerChoices: View {
   @FocusState private var typing: Bool
 
   private var covered: Bool {
-    PaneMap.shared.open || app.paletteOpen || keyboard.guideOpen || app.compose != nil
-      || store.renamingTab != nil
+    PaneMap.shared.open || app.paletteOpen || keyboard.guideOpen || store.renamingTab != nil
   }
 
   var body: some View {
@@ -143,7 +142,7 @@ private struct PanePickerChoices: View {
     .onKeyPress { press in pressed(press, shown, current: current) }
     .background { PickerFieldFocus(active: !covered) { typing = true } }
     .accessibilityAddTraits(.isSearchField)
-    .padding(.horizontal, 18 - ToolbarButtonStyle.itemGap)
+    .padding(.horizontal, 18)
     .padding(.top, 18)
     .padding(.bottom, 10)
   }

@@ -92,7 +92,11 @@ public struct HomeCard: Sendable, Hashable, Identifiable {
       }
   }
 
-  public static let defaults = Contract.shared.home.defaults.compactMap(HomeCard.init)
+  #if os(iOS)
+    public static let defaults = Contract.shared.home.phoneDefaults.compactMap(HomeCard.init)
+  #else
+    public static let defaults = Contract.shared.home.defaults.compactMap(HomeCard.init)
+  #endif
 
   public static func cards(_ saved: [JSONValue]?) -> [HomeCard] {
     guard let saved else { return defaults }
@@ -114,6 +118,7 @@ public enum HomeGrid {
     let views: [String: String]
     let shows: [String]
     let defaults: [JSONValue]
+    let phoneDefaults: [JSONValue]
     let presets: [String: [String: Size]]
     let weather: [String: [String: Size]]
     let usageCorners: [String]
@@ -221,15 +226,27 @@ public enum HomeGrid {
 
   // oxlint-disable-next-line visor/comments -- mirrors the shared `shownHomeCards`
   public static func shown(_ cards: [HomeCard], off: [String]) -> [HomeCard] {
-    let placed = place(cards.filter { !hides($0, off: off) })
-    let filled = Set(placed.compactMap(\.box).flatMap { $0.y..<$0.y + $0.h })
-    let empty = Set(
-      cards.filter { hides($0, off: off) }.compactMap { $0.box.map(clamp) }.flatMap { $0.y..<$0.y + $0.h }
-    )
-    .subtracting(filled)
+    closing(
+      place(cards.filter { !hides($0, off: off) }),
+      left: cards.filter { hides($0, off: off) }.compactMap { $0.box.map(clamp) })
+  }
+
+  public static func folded(_ cards: [HomeCard], quiet: Set<String>) -> [HomeCard] {
+    let folded = cards.map { card in
+      guard quiet.contains(card.id), let box = card.box else { return card }
+
+      return card.placed(HomeBox(x: box.x, y: box.y, w: box.w, h: 1))
+    }
+
+    return closing(folded, left: cards.compactMap(\.box))
+  }
+
+  private static func closing(_ cards: [HomeCard], left: [HomeBox]) -> [HomeCard] {
+    let rows = { (boxes: [HomeBox]) in Set(boxes.flatMap { $0.y..<$0.y + $0.h }) }
+    let empty = rows(left).subtracting(rows(cards.compactMap(\.box)))
 
     return readingOrder(
-      placed.map { card in
+      cards.map { card in
         guard var box = card.box else { return card }
 
         box.y -= empty.count { $0 < box.y }

@@ -39,9 +39,15 @@ private struct SidebarRowActions: ViewModifier {
     return row.pages(app, from: place == .home ? nil : place)
   }
 
+  private var tip: String {
+    guard SidebarPeek.Subject(row) == nil else { return "" }
+
+    return row.detail.isEmpty ? row.title : "\(row.title)\n\(row.detail)"
+  }
+
   @ViewBuilder
   private func item(_ content: Content) -> some View {
-    let label = content.help(row.detail.isEmpty ? row.title : "\(row.title)\n\(row.detail)")
+    let label = content.help(tip)
 
     switch row.target {
     case .need(_, let ticket?): label.conversationMenu(ticket)
@@ -90,10 +96,13 @@ private struct SidebarRowActions: ViewModifier {
     case .stack(_, let open):
       label.accessibilityValue(open ? "Expanded" : "Collapsed")
     case .fold:
-      Text(row.title).font(.desk(.body, weight: .medium)).foregroundStyle(Palette.muted)
-        .padding(.leading, Space.xxs).frame(maxWidth: .infinity, minHeight: SidebarRowLabel.height, alignment: .leading)
-        .contentShape(.rect)
-        .accessibilityAddTraits(.isButton)
+      HStack(spacing: Space.xs) {
+        SidebarRowMark(row: row)
+        Text(row.title).font(.desk(.body, weight: .medium)).foregroundStyle(Palette.muted)
+      }
+      .frame(maxWidth: .infinity, minHeight: SidebarRowLabel.height, alignment: .leading)
+      .contentShape(.rect)
+      .accessibilityAddTraits(.isButton)
     }
   }
 
@@ -125,9 +134,9 @@ private struct PinnedProjectRow: View {
   var body: some View {
     let bar = ProjectBar(project: project, known: true, steps: places?.steps(row.id) ?? []) {
       HStack(spacing: Space.xs) {
-        if project.hasIcon { ProjectIcon(project: project, size: 16) }
+        ProjectIcon(project: project, size: 16).frame(width: 17)
 
-        Text(project.name).font(.desk(.body, weight: .medium)).foregroundStyle(Palette.text).lineLimit(1)
+        Text(project.name).font(.desk(.body)).foregroundStyle(Palette.text).lineLimit(1)
       }
     }
     .frame(minHeight: SidebarRowLabel.height)
@@ -163,6 +172,7 @@ private struct SidebarRowPreview: View {
 struct SidebarRowLabel: View {
   static let height: CGFloat = 36
   @Environment(AppModel.self) private var app
+  @Environment(\.sidebarNarrow) private var narrow
   let row: SidebarRow
   let selected: Bool
   let project: Project?
@@ -173,97 +183,90 @@ struct SidebarRowLabel: View {
 
   private var compact: some View {
     HStack(spacing: Space.xs) {
-      marks
-
-      if let key = row.key { keyLabel(key) }
-
-      if let project { ProjectIcon(project: project, size: 14).help(project.name) }
-
+      SidebarRowMark(row: row)
       title.lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-
-      extras
+      trailing
     }
-    .padding(.leading, row.nested ? Space.md : 0)
     .frame(minHeight: Self.height)
   }
 
   private var comfortable: some View {
-    HStack(spacing: Space.xs) {
+    HStack(alignment: .top, spacing: Space.xs) {
+      SidebarRowMark(row: row)
+
       VStack(alignment: .leading, spacing: Space.xxs) {
-        HStack(spacing: Space.xs) {
-          keyLabel(row.key ?? row.time ?? "")
-          Spacer(minLength: 0)
-          marks
-        }
+        title.lineLimit(3)
 
-        HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
-          if let project { ProjectIcon(project: project, size: 14).help(project.name) }
-          title.lineLimit(3)
-        }
-
-        if let about = row.about {
+        if let about = row.about ?? row.time {
           Text(about).font(.desk(.note)).foregroundStyle(Palette.muted).lineLimit(2)
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
 
-      extras
+      trailing
     }
-    .padding(.leading, row.nested ? Space.md : 0)
     .padding(.vertical, Space.xs)
-  }
-
-  private func keyLabel(_ key: String) -> some View {
-    Text(key).font(.mono(.note)).foregroundStyle(selected ? Palette.accent : Palette.dim).fixedSize()
   }
 
   private var title: some View {
     Text("\(lead)\(row.title)").font(.desk(.body)).foregroundStyle(Palette.text)
   }
 
-  @ViewBuilder private var marks: some View {
-    if !row.unmarked {
-      Group {
-        switch row.target {
-        case .need(let need, _): NeedIcon(row: need)
-        case .conversation(let ticket):
-          if let mark = row.mark { RunStandingIcon(mark: mark) } else { StatusIcon(ticket: ticket) }
-        case .linked(let item, _):
-          StatusIcon(status: item.status, question: item.question != nil, chat: item.isChat)
-        case .run(let run): RunStandingIcon(mark: run.mark)
-        case .pull(let pull): BranchMark(pull: pull, size: 15)
-        case .issue(_, let stage):
-          BrandMark.jira.image.renderingMode(.template).resizable().scaledToFit().foregroundStyle(Palette.stage(stage))
-        case .assigned: Image(systemName: "ticket").font(.system(size: 14)).foregroundStyle(Palette.dim)
-        case .dismissed(let dismissal): NeedIcon(dismissal: dismissal).opacity(0.6)
-        case .stack(_, let open):
-          Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.muted)
-            .rotationEffect(.degrees(open ? 90 : 0))
-        case .fold, .project, .note: EmptyView()
-        }
+  private var trailing: some View {
+    HStack(spacing: Space.xs) {
+      if let instance = row.instance { InstanceBadge(instance: instance, size: 18).help(instance.name) }
+
+      VmMark(vm: row.ticket?.vm)
+
+      if row.nested, let provider = row.provider { ProviderMark(provider: provider, size: 12) }
+
+      if let project { ProjectIcon(project: project, size: 14).help(project.name) }
+
+      if !narrow, let note = row.note { Text(note).font(.mono(.note)).foregroundStyle(Palette.dim).fixedSize() }
+
+      if case .assigned(let candidate) = row.target { AssignedStart(candidate: candidate) }
+
+      if case .stack(let stack, _) = row.target {
+        CheckGlyph(state: stack.pulls.contains { $0.checks == .failed } ? .failed : stack.checks, size: 14)
       }
-      .frame(width: 17, height: 17)
-    }
-
-    if let provider = row.provider { ProviderMark(provider: provider, size: 12) }
-
-    VmMark(vm: row.ticket?.vm)
-  }
-
-  @ViewBuilder private var extras: some View {
-    if let instance = row.instance { InstanceBadge(instance: instance, size: 18).help(instance.name) }
-
-    if case .assigned(let candidate) = row.target { AssignedStart(candidate: candidate) }
-
-    if case .stack(let stack, _) = row.target {
-      CheckGlyph(state: stack.pulls.contains { $0.checks == .failed } ? .failed : stack.checks, size: 14)
     }
   }
 
   private var lead: Text {
-    let action = if case .dismissed(let dismissal) = row.target { dismissal.lead } else { row.need?.needAction }
+    let action =
+      if case .dismissed(let dismissal) = row.target { dismissal.lead } else {
+        row.need.flatMap { $0.need == .event ? nil : $0.needAction }
+      }
 
     return action.map { Text("\($0) ").fontWeight(.semibold) } ?? Text(verbatim: "")
+  }
+}
+
+struct SidebarRowMark: View {
+  static let width: CGFloat = 17
+  let row: SidebarRow
+
+  var body: some View {
+    Group {
+      switch row.target {
+      case .need(let need, _): NeedIcon(row: need)
+      case .conversation(let ticket):
+        if let mark = row.mark { RunStandingIcon(mark: mark) } else { StatusIcon(ticket: ticket) }
+      case .linked(let item, _):
+        StatusIcon(status: item.status, question: item.question != nil, chat: item.isChat)
+      case .run(let run): RunStandingIcon(mark: run.mark)
+      case .pull(let pull): BranchMark(pull: pull, size: 15)
+      case .issue(_, let stage):
+        BrandMark.jira.image.renderingMode(.template).resizable().scaledToFit().foregroundStyle(Palette.stage(stage))
+      case .assigned: Image(systemName: "ticket").font(.system(size: 14)).foregroundStyle(Palette.dim)
+      case .dismissed(let dismissal): NeedIcon(dismissal: dismissal).opacity(0.6)
+      case .stack(_, let open):
+        Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.muted)
+          .rotationEffect(.degrees(open ? 90 : 0))
+      case .fold, .project, .note: Color.clear
+      }
+    }
+    .frame(width: Self.width, height: Self.width)
   }
 }
 
@@ -274,13 +277,13 @@ private struct RunStandingIcon: View {
 }
 
 extension SidebarRow {
-  fileprivate var unmarked: Bool {
-    guard case .conversation(let ticket) = target else { return false }
+  fileprivate var note: String? {
+    if let need, need.need == .event { return need.needAction }
 
-    return ticket.isChat && ticket.provider != nil && mark == nil
+    return key ?? ticket.flatMap { nested || $0.isChat || $0.status != .running ? nil : $0.stageName }
   }
 
-  fileprivate var provider: String? {
+  var provider: String? {
     if case .run(let run) = target { return run.provider }
 
     return ticket?.provider

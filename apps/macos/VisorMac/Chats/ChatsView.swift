@@ -44,7 +44,7 @@ struct ChatsView: View {
         if !sections.chats.isEmpty {
           FoldingSection(
             title: "Chats", symbol: Place.chats.symbol, key: ChatListing.chatsKey, items: sections.chats,
-            newChat: ("New chat", { app.compose = NewChatRequest() }), places: places, folds: folds
+            newChat: ("New chat", { app.newChat(NewChatRequest()) }), places: places, folds: folds
           ) {
             row($0)
           }
@@ -70,7 +70,6 @@ struct ChatsView: View {
       }
     }
     .ringRefreshable { await app.refresh() }
-    .pageTitle("Chats", subtitle: sections.map(Self.subtitle))
     .overlay {
       if empty, !query.isEmpty {
         ContentUnavailableView.search(text: query)
@@ -86,22 +85,18 @@ struct ChatsView: View {
     }
     .onChange(of: dashboard.map(RowMoves.Ordering.init)) { moves.settle($1) }
     .pageTools {
-      // oxlint-disable-next-line visor/comments -- a popover anchored at the toolbar's trailing edge opens past the window, so the filter sits before the search field
-      if (listed?.menu ?? []).showsMenu(chosen: chosen) {
-        PageTool {
-          ConversationFilterMenu(label: "Filter chats", headings: listed?.menu ?? [], chosen: $chosen)
-            .buttonStyle(ToolbarButtonStyle(iconOnly: true))
+      PageTool {
+        PageSearch(prompt: "Search chats", text: $query) {
+          if (listed?.menu ?? []).showsMenu(chosen: chosen) {
+            ConversationFilterMenu(label: "Filter chats", headings: listed?.menu ?? [], chosen: $chosen)
+          }
+
+          Button("New chat", systemImage: "square.and.pencil") { app.newChat(NewChatRequest()) }
+            .hint("New chat", action: "mac.new-chat")
         }
       }
-
-      PageTool { DeskSearchField(prompt: "Search chats", text: $query) }
-
-      PageTool {
-        Button("New chat", systemImage: "square.and.pencil") { app.compose = NewChatRequest() }
-          .buttonStyle(ToolbarButtonStyle(iconOnly: true))
-          .hint("New chat", action: "mac.new-chat")
-      }
     }
+    .placeTitle(.chats, subtitle: sections.map(Self.subtitle))
   }
 
   private static func subtitle(_ sections: ChatListing.Sections) -> String {
@@ -227,7 +222,7 @@ private struct OtherVisorSection: View {
     GroupHeader(
       title: "On \(instance.name)", count: items.count, closed: folds.contains(instance.url),
       fold: { folds.toggle(instance.url) },
-      newChat: ("New chat on \(instance.name)", { app.compose = NewChatRequest(instance: instance) })
+      newChat: ("New chat on \(instance.name)", { app.newChat(NewChatRequest(instance: instance)) })
     ) {
       InstanceBadge(instance: instance, size: 20)
     }
@@ -316,7 +311,7 @@ struct ArchivedView: View {
       await archived.watch()
     }
     .pageTools {
-      PageTool { DeskSearchField(prompt: "Search archived", text: $query) }
+      PageTool { PageSearch(prompt: "Search archived", text: $query) { EmptyView() } }
     }
   }
 }

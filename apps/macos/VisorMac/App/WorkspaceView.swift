@@ -99,6 +99,7 @@ private struct Workspace: View {
     }
     .followsDockedHistorySwipe()
     .paneOverlay()
+    .overlay { SidebarPeekLayer() }
     .environment(settings)
     .windowChrome()
     .receivesExtensionPicks()
@@ -272,13 +273,9 @@ private struct WindowItems: ViewModifier {
             .allowsHitTesting(false)
             .accessibilityHidden(true)
             .toolbar {
-              ToolbarItem(placement: .primaryAction) { TrailingWindowTools().vimControls(.topBar) }
-                .sharedBackgroundVisibility(.hidden)
-                .visibilityPriority(.high)
-
               // oxlint-disable-next-line visor/comments -- AppKit ends the toolbar 4 pt from the window's edge, so this evens the last button's side and top gaps with the rounded corner
               ToolbarItem(placement: .primaryAction) {
-                TalkButton().padding(.trailing, Space.xs / 2).underPaneMap().vimLandingDim(.toolbar)
+                TrailingWindowTools().padding(.trailing, Space.xs / 2).vimControls(.topBar)
               }
               .sharedBackgroundVisibility(.hidden)
               .visibilityPriority(.high)
@@ -301,6 +298,7 @@ private struct WindowBackButton: ViewModifier {
         ToolbarItem(placement: .navigation) {
           Button("Back", systemImage: "chevron.left", action: pop)
             .buttonStyle(ToolbarButtonStyle(iconOnly: true))
+            .toolbarItemGap()
             .underPaneMap()
             .vimLandingDim(.toolbar)
             .hint("Back")
@@ -324,11 +322,12 @@ private struct TrailingWindowTools: View {
     HStack(spacing: 0) {
       if showBell {
         NotificationsBell().buttonStyle(ToolbarButtonStyle(iconOnly: true))
+          .toolbarItemGap()
           .underPaneMap()
           .vimLandingDim(.toolbar)
       }
 
-      NewPaneToolbarButton().underPaneMap().vimLandingDim(.toolbar)
+      NewPaneToolbarButton().toolbarItemGap().underPaneMap().vimLandingDim(.toolbar)
     }
   }
 }

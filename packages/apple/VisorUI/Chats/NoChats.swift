@@ -8,7 +8,7 @@ struct NoChats: View {
   var body: some View {
     MascotEmptyState(
       title: "No chats yet", message: "Ask anything. Pick a project to keep it in Work.",
-      primary: .init(label: "New chat", symbol: "square.and.pencil") { app.compose = NewChatRequest() },
+      primary: .init(label: "New chat", symbol: "square.and.pencil") { app.newChat(NewChatRequest()) },
       link: inWork > 0
         ? .init(label: inWork == 1 ? "1 chat in Work" : "\(inWork) chats in Work") { app.show(Place.work.path) } : nil)
   }

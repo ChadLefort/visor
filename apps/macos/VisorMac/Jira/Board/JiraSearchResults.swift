@@ -31,7 +31,7 @@ struct JiraSearchResults: View {
       }
     }
     .cardList()
-    .pageListColumn(width: .infinity, side: Space.lg)
+    .pageListColumn()
     .contentMargins(.bottom, DesktopPage.bottom, for: .scrollContent)
     .ringRefreshable {
       if page.narrowing.text.isEmpty {

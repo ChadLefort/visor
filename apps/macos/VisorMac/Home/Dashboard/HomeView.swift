@@ -10,12 +10,11 @@ private final class HomeComposerRoom {
 private struct RaisedEye: View {
   let room: HomeComposerRoom
   let sizes: HomeSizes
-  let perked: Bool
   @Environment(AppModel.self) private var app
 
   var body: some View {
     HomeEye(
-      eye: app.homeEye, perked: perked, covered: !app.path.isEmpty, size: sizes.eye,
+      eye: app.homeEye, perked: !app.live.needs.rows.isEmpty, covered: !app.path.isEmpty, size: sizes.eye,
       lift: sizes.lift(over: room.composer))
   }
 }
@@ -38,16 +37,19 @@ struct HomeView: View {
   @State private var room = HomeComposerRoom()
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var inspected: ContainerItem?
+  @AppStorage("home.invite.closed") private var inviteClosed = false
   @Environment(\.undoManager) private var undo
 
   var body: some View {
     Group {
       if customizing { HomeEditor(edits: edits) } else { overview }
     }
-    .pageTitle(customizing ? "Customize Home" : "Home", subtitle: customizing ? editCount : nil)
-    .pageTools {
+    .pageTools(column: customizing ? .full : .page) {
       if customizing { editorTools } else { homeTools }
     }
+    .placeTitle(
+      .home, customizing ? "Customize Home" : nil, subtitle: customizing ? editCount : nil, heads: customizing
+    )
     .followsHomeSources()
   }
 
@@ -56,12 +58,16 @@ struct HomeView: View {
   private var overview: some View {
     let cards = edits.cards(app)
     let order = HomeGrid.shown(cards, off: app.viewsOff).map(\.id)
-    let shown = HomeGrid.shown(HomeGrid.arranged(cards, as: reorder.arranged(order, id: \.self)), off: app.viewsOff)
+    let shown = HomeGrid.folded(
+      HomeGrid.shown(HomeGrid.arranged(cards, as: reorder.arranged(order, id: \.self)), off: app.viewsOff),
+      quiet: Set(cards.filter { app.homeQuiet($0.kind) != nil }.map(\.id)))
 
     return GeometryReader { pane in
       let width = HomeGridLayout.width(in: pane.size.width)
+
+      let taken = inviting ? ControlHeight.regular + HomeSizes.gap : 0
       let sizes = HomeSizes(
-        shown.compactMap(\.box), in: pane.size, width: width,
+        shown.compactMap(\.box), in: CGSize(width: pane.size.width, height: pane.size.height - taken), width: width,
         summary: app.homeSources.weather == nil ? 1 : 2)
 
       VStack(spacing: 0) {
@@ -90,12 +96,21 @@ struct HomeView: View {
   {
     VStack(spacing: HomeSizes.gap) {
       HomeGreeting(gaps: sizes.greeting) {
-        RaisedEye(room: room, sizes: sizes, perked: !app.live.needs.rows.isEmpty)
+        RaisedEye(room: room, sizes: sizes)
       } summary: {
         summary
       }
       .zIndex(app.start.flying ? 1 : 0)
       .onChange(of: sizes.eye, initial: true) { UserDefaults.standard.set(sizes.eye, forKey: HomeSizes.lastEye) }
+
+      if inviting {
+        HomeInvite {
+          customizing = true
+        } close: {
+          inviteClosed = true
+        }
+        .transition(.opacity)
+      }
 
       ForEach(app.homeProblems, id: \.self) { problem in
         Label(problem, systemImage: "exclamationmark.triangle")
@@ -113,7 +128,7 @@ struct HomeView: View {
             .itemActions { actions(card, in: cards) }
         }
       }
-      .animation(DeskMotion.enter, value: cards)
+      .animation(DeskMotion.enter, value: shown)
       .reorderArea(reorder, order: order, axis: HomeGridLayout.axis(shown.compactMap(\.box), width: width)) {
         order in
         save(HomeGrid.arranged(cards, as: order), "Move Card")
@@ -160,39 +175,43 @@ struct HomeView: View {
 
   @ViewBuilder private var leftRing: some View {
     if corner == .topLeft {
-      ring.buttonStyle(HomeCornerButtonStyle())
+      ring().buttonStyle(HomeCornerButtonStyle())
         .padding(.top, Space.belowToolbar)
         .padding(.leading, Space.sm)
     }
   }
 
   @PageToolsBuilder private var homeTools: some PageTools {
-    PageGap()
-
-    PageTool {
-      Button("Customize Home", systemImage: "pencil") { customizing = true }
-        .buttonStyle(ToolbarButtonStyle(iconOnly: true))
-        .hint("Customize Home")
-    }
-
     if corner == .topRight {
-      PageTool { ring.buttonStyle(ToolbarButtonStyle(iconOnly: true)) }
+      PageToolGroup {
+        Group {
+          ring(size: BarButtonStyle.height - 2.5).padding(.trailing, Space.xxs)
+          customize
+        }
+        .buttonStyle(BarButtonStyle(width: BarButtonStyle.height))
+      }
+    } else {
+      PageTool { customize.buttonStyle(ToolbarButtonStyle(iconOnly: true)) }
     }
   }
 
-  private var ring: some View {
-    HomeUsageRing(tightest: HomeUsageLimit.tightest(app).first) { provider in
+  private var inviting: Bool { !inviteClosed && app.homeSources.untouched(app.dashboard) }
+
+  private var customize: some View {
+    Button("Customize Home", systemImage: "pencil") { customizing = true }.hint("Customize Home")
+  }
+
+  private func ring(size: CGFloat = ControlHeight.regular) -> some View {
+    HomeUsageRing(limits: HomeUsageLimit.tightest(app), size: size) { provider in
       UsageSpot.shared.open(provider)
       app.show(Place.usage.path)
     }
   }
 
   @PageToolsBuilder private var editorTools: some PageTools {
-    PageGap()
-
     PageTool {
       Button("Reset") { edits.reset(in: app, undo: undo) }.buttonStyle(ToolbarButtonStyle())
-        .help("Put back the default cards and usage ring")
+        .help("Take every card off Home and put the usage ring back")
     }
 
     PageTool {

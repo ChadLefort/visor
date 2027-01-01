@@ -2,15 +2,6 @@ import SwiftUI
 import VisorKit
 
 extension View {
-  func rowMenu(_ label: String) -> some View {
-    #if os(macOS)
-      menuStyle(.button).buttonStyle(QuietButtonStyle()).menuIndicator(.hidden).fixedSize()
-        .accessibilityLabel(label).hint(label)
-    #else
-      glassButton().buttonBorderShape(.circle).hint(label)
-    #endif
-  }
-
   func combinesRuns(_ runs: Binding<[Run]>) -> some View {
     sheet(isPresented: Binding(get: { !runs.wrappedValue.isEmpty }, set: { if !$0 { runs.wrappedValue = [] } })) {
       CombineSheet(runs: runs.wrappedValue)
@@ -27,5 +18,26 @@ struct TodoAgent: View {
       Text(agent.name).font(.footnote.weight(.semibold)).lineLimit(1)
     }
     .foregroundStyle(Palette.named(agent.tone))
+  }
+}
+
+struct RowMenu<Items: View>: View {
+  let title: String
+  @ViewBuilder let items: () -> Items
+
+  init(_ title: String, @ViewBuilder items: @escaping () -> Items) {
+    self.title = title
+    self.items = items
+  }
+
+  var body: some View {
+    #if os(macOS)
+      MoreMenu(title, items: items).labelStyle(QuietIconLabel()).buttonStyle(QuietButtonStyle())
+    #else
+      Menu(content: items) {
+        Image(systemName: "ellipsis").frame(width: 32, height: 32)
+      }
+      .glassButton().buttonBorderShape(.circle).hint(title)
+    #endif
   }
 }

@@ -6,10 +6,10 @@ struct HomeRingButton: View {
   let open: () -> Void
 
   var body: some View {
-    let tightest = HomeUsageLimit.tightest(app).first
+    let limits = HomeUsageLimit.tightest(app)
 
     // oxlint-disable-next-line visor/comments -- a toolbar button would draw this as a one-color symbol; a plain view keeps its number
-    UsageRingFace(tightest: tightest)
+    UsageRingFace(limits: limits)
       .frame(width: 44, height: 44)
       .controlGlass(in: .circle)
       .contentShape(.circle)
@@ -17,7 +17,7 @@ struct HomeRingButton: View {
       .contextMenu { HomeUsageCornerPicker() }
       .accessibilityElement(children: .combine)
       .accessibilityHint(
-        tightest.map { [$0.label, $0.limit.resetText].compactMap { $0 }.joined(separator: " · ") } ?? ""
+        limits.first.map { [$0.label, $0.limit.resetText].compactMap { $0 }.joined(separator: " · ") } ?? ""
       )
       .accessibilityAddTraits(.isButton)
       .accessibilityAction { open() }

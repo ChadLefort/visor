@@ -3,8 +3,10 @@ import VisorKit
 
 struct SidebarRow: Identifiable, Equatable {
   struct Runs: Hashable {
-    let count: Int
+    let marks: [RunStanding]
     let open: Bool
+
+    var count: Int { marks.count }
   }
 
   private(set) var id: String
@@ -85,7 +87,7 @@ struct SidebarRow: Identifiable, Equatable {
     id = need.instance == nil ? need.conversation ?? "need:\(need.id)" : "need:\(need.id)"
     title = need.title
     detail = need.subtitle
-    key = need.conversation == nil ? nil : ticket?.shownKey ?? need.ref
+    key = need.need == .event ? nil : ticket?.shownKey ?? need.ref
     target = .need(need, need.instance == nil ? ticket : nil)
   }
 
@@ -206,17 +208,33 @@ struct SidebarGroup: Identifiable {
   let rows: [SidebarRow]
   var count: Int?
   var project: String?
-  var working = 0
+  var inside: [Ticket]?
   var isSection = false
 
   var arranges: Bool { isSection || id == Self.pinned }
 
+  var tally: Tally? {
+    arranges ? Tally(inside ?? rows.filter { !$0.nested }.compactMap(\.ticket)) : nil
+  }
+
   var arranged: [String] { rows.filter(\.arranges).map(\.id) }
 
+  struct Tally {
+    let waiting: Int
+    let working: Int
+    let finished: Int
+
+    init(_ chats: [Ticket]) {
+      waiting = chats.count { $0.question != nil || [.approval, .blocked].contains($0.status) }
+      working = chats.count { $0.status == .running }
+      finished = chats.count { $0.unseenCompletion == true }
+    }
+  }
+
+  static let next = "next"
   static let pinned = "pinned"
   static let projectsHeading = "projects"
   static let snoozed = "snoozed"
-  static let needsShown = 7
 
   enum Scope {
     case chats
@@ -264,14 +282,18 @@ struct SidebarGroup: Identifiable {
     open: String? = nil
   ) -> [SidebarGroup] {
     var lists = SidebarLists(dashboard, needs: needs, scope: scope, runs: runs, open: open)
+    let events = needs.rows.filter { $0.need == .event }.map { SidebarRow($0, ticket: nil) }
     let needing = lists.fresh(
-      needs.rows.map { SidebarRow($0, ticket: $0.conversation.flatMap { dashboard?.conversation($0) }) })
+      needs.rows.filter { $0.need != .event }.map {
+        SidebarRow($0, ticket: $0.conversation.flatMap { dashboard?.conversation($0) })
+      })
     let needsRows = needsRows(
       needing, dismissed: needs.dismissed.map(SidebarRow.init), unfolded: unfolded)
+    let next = events.isEmpty ? [] : [SidebarGroup(id: Self.next, title: "", rows: events)]
     let needsYou =
       needsRows.isEmpty
-      ? []
-      : [SidebarGroup(id: "needs", title: "Needs you", rows: lists.withRuns(needsRows), count: needing.count)]
+      ? next
+      : next + [SidebarGroup(id: "needs", title: "Needs you", rows: lists.withRuns(needsRows), count: needing.count)]
 
     guard let dashboard, scope.conversations else { return needsYou + own }
 
@@ -292,11 +314,11 @@ struct SidebarGroup: Identifiable {
     _ needing: [SidebarRow], dismissed: [SidebarRow], unfolded: Set<SidebarTarget.Fold>
   ) -> [SidebarRow] {
     let all = unfolded.contains(.needs)
-    var rows = all ? needing : Array(needing.prefix(needsShown))
+    var rows = all ? needing : Array(needing.prefix(NeedRow.shownFirst))
 
-    if needing.count > needsShown {
+    if needing.count > NeedRow.shownFirst {
       rows.append(
-        SidebarRow(.needs, title: all ? "Show fewer" : "Show \(needing.count - needsShown) more", open: all))
+        SidebarRow(.needs, title: all ? "Show fewer" : "Show \(needing.count - NeedRow.shownFirst) more", open: all))
     }
 
     guard !dismissed.isEmpty else { return rows }
@@ -410,7 +432,7 @@ private struct SidebarLists {
       let unfolded = orchestrator.unfoldsRuns(here, chosen: runs[orchestrator.key], open: open)
       var row = row
 
-      row.runs = SidebarRow.Runs(count: here.count + elsewhere.count, open: unfolded)
+      row.runs = SidebarRow.Runs(marks: here.map(\.runMark) + elsewhere.map(\.mark), open: unfolded)
 
       guard unfolded else { return [row] }
 
@@ -431,13 +453,13 @@ private struct SidebarLists {
       let section = dashboard?.sections?.first { $0.project == project.path }
       let keys = section?.keys ?? []
       let rows = self.section(keys)
+      let inside = keys.compactMap { dashboard?.conversation($0) }.filter { !$0.isArchived }
 
       guard paths.contains(project.path) || !rows.isEmpty else { return nil }
 
       return SidebarGroup(
         id: section?.id ?? "project:\(project.path)", title: project.name, rows: withRuns(rows),
-        project: project.path,
-        working: keys.count { dashboard?.conversation($0)?.status == .running }, isSection: true)
+        project: project.path, inside: inside, isSection: true)
     }
   }
 }

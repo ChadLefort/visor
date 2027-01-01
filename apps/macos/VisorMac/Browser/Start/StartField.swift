@@ -12,10 +12,11 @@ struct StartField: View {
 
     VStack(spacing: Space.sm) {
       HStack(spacing: Space.sm) {
-        Image(systemName: "magnifyingglass").font(.system(size: 17)).foregroundStyle(Palette.dim)
+        Image(systemName: "magnifyingglass").font(.desk(.body)).foregroundStyle(Palette.dim)
 
         BrowserAddressTextField(
-          text: $start.query, focused: $start.typing, placeholder: "Search or enter an address", size: 17,
+          text: $start.query, focused: $start.typing, placeholder: "Search or enter an address",
+          size: DeskText.body.rawValue,
           selectAllToken: start.selectToken, keepFocusToken: keepToken, onEdit: {}, onMoveUp: { false },
           onMoveDown: {
             start.land()
@@ -32,7 +33,7 @@ struct StartField: View {
           Button("Clear", systemImage: "xmark.circle.fill") { start.clear() }
             .labelStyle(.iconOnly)
             .buttonStyle(.plain)
-            .font(.system(size: 15))
+            .font(.desk(.body))
             .foregroundStyle(Palette.dim)
             .hint("Clear")
         }

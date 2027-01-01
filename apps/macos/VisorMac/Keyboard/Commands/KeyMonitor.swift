@@ -49,12 +49,7 @@ final class KeyMonitor {
   fileprivate func answer(_ event: NSEvent) -> Answer {
     if synthesizing { return .pass }
 
-    if event.keyCode == 53, let dictation = Dictation.listening {
-      reset()
-      dictation.cancel()
-
-      return .take
-    }
+    if event.keyCode == 53, escapes() { return .take }
 
     if VimGlide.shared.holds(event) || PaneStore.shared.keyHold.takes(event) { return .take }
 
@@ -354,6 +349,8 @@ final class KeyMonitor {
   private func handleActions(
     _ chord: KeyChord, event: NSEvent, commands: KeyCommands, vim: Bool, web: Bool
   ) -> Answer {
+    if !commands.keyboard.leading.isEmpty, stepsBack(chord, commands: commands) { return .take }
+
     let count = motionReader.unusedCount
     let presses = pressed + [chord]
     let actions = KeyMap.actions.filter {
@@ -395,6 +392,19 @@ final class KeyMonitor {
     }
 
     return .take
+  }
+
+  private func stepsBack(_ chord: KeyChord, commands: KeyCommands) -> Bool {
+    guard !chord.held, chord.key == "Escape" || chord.key == "Backspace" else { return false }
+
+    if chord.key == "Escape" || pressed.count < 2 {
+      reset()
+    } else {
+      pressed.removeLast()
+      commands.keyboard.leading = pressed
+    }
+
+    return true
   }
 
   // oxlint-disable-next-line visor/comments -- AppKit reads Ctrl+I as Tab, so back and forward keep their keys even with nowhere to go, as on the web
@@ -614,6 +624,20 @@ extension KeyMonitor {
   }
 
   // oxlint-disable-next-line visor/comments -- NSMenu.performKeyEquivalent flashes the menu bar and validates before it dispatches, so the sidebar toggles directly on keyDown
+  fileprivate func escapes() -> Bool {
+    if let dictation = Dictation.listening {
+      dictation.cancel()
+    } else if SidebarPeek.shared.shown != nil {
+      SidebarPeek.shared.close()
+    } else {
+      return false
+    }
+
+    reset()
+
+    return true
+  }
+
   fileprivate func handleSidebarKey(_ event: NSEvent) -> Answer? {
     guard let commands, !commands.app.signedOut,
       !commands.app.localBackend.starting, !commands.app.localBackend.stopped,

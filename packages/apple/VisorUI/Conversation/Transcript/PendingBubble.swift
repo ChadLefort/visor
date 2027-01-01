@@ -1,14 +1,28 @@
 import SwiftUI
 import VisorKit
 
+private enum WaitingLook {
+  #if os(macOS)
+    static let fills = true
+    static let radius = ProseLook.toolRadius
+  #else
+    static let fills = false
+    static let radius: CGFloat = 18
+  #endif
+}
+
 struct PendingText: View {
+  @Environment(AppModel.self) private var app
   let content: MessagePick.Split
 
   var body: some View {
+    let fills = WaitingLook.fills && app.dashboard?.messageSides != true
+
     VStack(alignment: .leading, spacing: 10) { OwnerMessageContent(content: content) }
       .foregroundStyle(Palette.muted)
       .padding(.horizontal, 14).padding(.vertical, 10)
-      .background(Palette.panel.opacity(0.6), in: .rect(cornerRadius: 18))
+      .frame(maxWidth: fills ? .infinity : nil, alignment: .leading)
+      .background(Palette.panel.opacity(0.6), in: .rect(cornerRadius: WaitingLook.radius))
   }
 }
 
@@ -23,13 +37,13 @@ struct WaitingMessage<Message: View, Actions: View>: View {
     let photo = app.ownerPhoto == nil ? 0 : OwnerPhoto.size + OwnerPhoto.gap
 
     VStack(alignment: sides ? .trailing : .leading, spacing: 6) {
-      message.frame(maxWidth: widest, alignment: sides ? .trailing : .leading)
+      message.frame(maxWidth: sides ? widest : nil, alignment: sides ? .trailing : .leading)
       HStack(spacing: 14) { actions }
         .font(ChatFont.caption)
         .buttonStyle(.plain)
     }
     .padding(.leading, sides ? OwnerPhoto.room : AssistantMark.size + AssistantMark.gap)
-    .padding(.trailing, sides ? photo : OwnerPhoto.room)
+    .padding(.trailing, sides ? photo : WaitingLook.fills ? 0 : OwnerPhoto.room)
     .frame(maxWidth: .infinity, alignment: sides ? .trailing : .leading)
   }
 }

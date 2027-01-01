@@ -54,7 +54,7 @@ private struct RailPlaces: View {
       .scrollIndicators(.never)
       .scrollEdgeFades()
 
-      SettingsButton(lit: lit).padding(.vertical, Space.sm)
+      SettingsButton(lit: lit).padding(.vertical, SidebarPanel.footerSide)
     }
     .animation(still ? nil : DeskMotion.enter, value: here)
     .frame(width: PlaceRail.width)
@@ -76,11 +76,11 @@ private struct RailPlaces: View {
   }
 
   private func count(_ place: Place) -> Int? {
-    guard place == .todos else { return nil }
-
-    let due = TodoGroups(app.dashboard?.todos ?? []).today.count
-
-    return due > 0 ? due : nil
+    switch place {
+    case .todos: TodoGroups(app.dashboard?.todos ?? []).today.count
+    case .github: app.live.needs.rows.count { $0.needMark == .github }
+    default: nil
+    }
   }
 
   @ViewBuilder
@@ -140,7 +140,7 @@ struct RailTile: View {
     .buttonStyle(RailTileStyle(here: here, lit: lit))
     .countBadge(count)
     .hint(place.title, placement: .beside)
-    .accessibilityValue(count.map { "\($0) due today" } ?? "")
+    .accessibilityValue(count.map { place == .todos ? "\($0) due today" : "\($0) waiting on you" } ?? "")
     .accessibilityAddTraits(here ? .isSelected : [])
   }
 }
@@ -191,7 +191,8 @@ private struct SettingsButton: View {
         app.showSettings()
       }
     } label: {
-      Image(systemName: "gearshape").font(.system(size: 17)).frame(width: 44, height: 44)
+      Image(systemName: "gearshape").font(.system(size: 17))
+        .frame(width: SidebarPanel.footerTile, height: SidebarPanel.footerTile)
     }
     .buttonStyle(RailTileStyle(here: open, lit: lit))
     .hint("Settings", action: "mac.settings", placement: .beside)
@@ -218,19 +219,27 @@ private struct SidebarToggleTile: View {
 
 struct RailMascot: View {
   private static let size: CGFloat = 32
+  @Environment(AppModel.self) private var app
+  @Environment(TalkPanel.self) private var talkPanel
 
   var body: some View {
+    let open = talkPanel.drawer != nil
+
     Button {
-      SidebarGoing.shared.go(Place.home.path)
+      app.toggleTalkDrawer()
     } label: {
       MascotMark(halo: 0)
         .frame(width: Self.size, height: Self.size)
         // oxlint-disable-next-line visor/comments -- mascot cells sit 1/64 above the 64x64 frame centre
         .offset(y: Self.size / 64)
+        .background { if open { Circle().fill(Palette.accent.opacity(0.22)) } }
+        .overlay { if open { Circle().strokeBorder(Palette.accent.opacity(0.5)) } }
         .frame(width: PlaceRail.width, height: SidebarPanel.headerRow)
         .contentShape(.rect)
     }
     .buttonStyle(.plain)
-    .hint("Home", placement: .beside)
+    .accessibilityLabel("Talk to Visor")
+    .accessibilityAddTraits(open ? .isSelected : [])
+    .hint("Talk to Visor", keys: TalkHotKey.label, placement: .beside)
   }
 }

@@ -84,7 +84,7 @@ struct PullActions: View {
   @State private var asking = false
 
   var body: some View {
-    RefreshButton { await refresh() }.buttonStyle(PageIconButtonStyle())
+    RefreshButton { await refresh() }.buttonStyle(ToolbarButtonStyle(iconOnly: true))
 
     Button("Ask Visor", systemImage: "bubble.left") {
       guard let detail else { return }

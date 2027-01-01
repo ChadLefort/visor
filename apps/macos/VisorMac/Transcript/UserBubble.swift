@@ -28,8 +28,7 @@ struct OwnerRow<Content: View>: View {
         if app.ownerPhoto != nil { picture(OwnerPhoto.size).padding(.top, 2) }
       } else {
         picture(AssistantMark.size)
-        bubble(sides: false).frame(maxWidth: widest, alignment: .leading)
-        Spacer(minLength: 0)
+        bubble(sides: false)
       }
     }
   }
@@ -45,9 +44,10 @@ struct OwnerRow<Content: View>: View {
   }
 
   private func bubble(sides: Bool) -> some View {
+    let radius = ProseLook.toolRadius
     let shape = UnevenRoundedRectangle(
-      topLeadingRadius: sides ? 7 : 0, bottomLeadingRadius: 7, bottomTrailingRadius: 7,
-      topTrailingRadius: sides ? 0 : 7, style: .continuous)
+      topLeadingRadius: sides ? radius : 0, bottomLeadingRadius: radius, bottomTrailingRadius: radius,
+      topTrailingRadius: sides ? 0 : radius, style: .continuous)
 
     return VStack(alignment: .leading, spacing: Space.xs) {
       if let name = app.owner?.name {

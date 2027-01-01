@@ -2,6 +2,7 @@ import SwiftUI
 
 struct GhostFirst<Page: View, Ghost: View>: View {
   var title: String?
+  var place: Place?
   var skipped = false
   @ViewBuilder let page: () -> Page
   @ViewBuilder let ghost: () -> Ghost
@@ -21,6 +22,12 @@ struct GhostFirst<Page: View, Ghost: View>: View {
   }
 
   @ViewBuilder private var opening: some View {
-    if let title { ghost().pageTitle(title) } else { ghost() }
+    if let place {
+      ghost().placeTitle(place)
+    } else if let title {
+      ghost().pageTitle(title)
+    } else {
+      ghost()
+    }
   }
 }

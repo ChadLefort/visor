@@ -20,6 +20,8 @@ public struct NeedRow: Decodable, Sendable, Hashable, Identifiable {
     public var isReply: Bool { id.hasPrefix(Contract.shared.needActions.ids.reply) }
   }
 
+  public static var shownFirst: Int { Contract.shared.needsShown }
+
   public let id: String
   public let kind: String
   public let title: String

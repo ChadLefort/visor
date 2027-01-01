@@ -116,12 +116,6 @@ private struct PaneLayer: View {
           .offset(x: area.minX, y: area.minY)
           .blursUnderModal()
       }
-
-      // oxlint-disable-next-line visor/comments -- a navigation stack draws a pushed page above its own overlay, so this sits outside the detail's stack
-      NewChatComposer()
-        .mounted(at: .overlays)
-        .frame(width: area.width, height: area.height)
-        .offset(x: area.minX, y: area.minY)
     }
 
     PaneZones()

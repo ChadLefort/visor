@@ -20,7 +20,7 @@ struct BrowserPaneView: View {
   var body: some View {
     VStack(spacing: 0) {
       if let paneModel, let tab = session.shown {
-        PaneBar(model: paneModel) { fit in
+        PaneBar(model: paneModel) { fit, _ in
           Group {
             if let client = app.client {
               if fit == .narrow {
@@ -30,6 +30,7 @@ struct BrowserPaneView: View {
               }
             }
           }
+          .padding(.trailing, PaneArrangeButtons.width)
           .vimControls(.browserBar)
         } content: { _ in
           BrowserBar(session: session, tab: tab, room: room, pane: paneModel.id).vimControls(.browserBar)

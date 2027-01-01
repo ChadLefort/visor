@@ -4,15 +4,16 @@ import VisorKit
 
 struct PaneHeader: View {
   static let height = 38.0
-  static let buttonsWidth = 2 * PaneHeaderButton.side + 2 + 8
+  static let closeWidth = PaneHeaderButton.side + 8
+  static let buttonsWidth = PaneArrangeButtons.width + 2 + closeWidth
   @MainActor private static let titleFont = NSFont.systemFont(ofSize: DeskText.note.rawValue, weight: .semibold)
   @MainActor private static let subtitleFont = NSFont.systemFont(ofSize: DeskText.note.rawValue)
 
   let model: PaneModel
   let focused: Bool
-  let pointed: Bool
   @Environment(AppModel.self) private var app
   @State private var fit = HeaderFit()
+  @State private var pointed = false
   @FocusState private var keyed: Bool
 
   var body: some View {
@@ -20,7 +21,7 @@ struct PaneHeader: View {
       let _ = HitchMeter.body("PaneHeader")
     #endif
     let face = app.face(of: model)
-    let shown = pointed || focused || keyed
+    let shown = pointed || keyed
     let layout = fit
 
     HStack(spacing: 8) {
@@ -68,12 +69,16 @@ struct PaneHeader: View {
     }
     .lineLimit(1)
     .padding(.leading, Space.lg)
-    .padding(.trailing, shown ? Self.buttonsWidth + 8 : 8)
+    .padding(.trailing, (shown ? Self.buttonsWidth : Self.closeWidth) + 8)
     .frame(height: Self.height)
+    .onPointer { pointed = $0 }
     .paneHandle(model)
     .overlay(alignment: .trailing) {
-      PaneHeaderButtons(pane: model.id).opacity(shown ? 1 : 0).focused($keyed).padding(.trailing, 8)
-        .animation(shown ? DeskMotion.hover : nil, value: shown)
+      HStack(spacing: 2) {
+        PaneArrangeButtons(pane: model.id, shown: shown).focused($keyed)
+        PaneCloseButton(pane: model.id)
+      }
+      .padding(.trailing, 8)
     }
     .overlay(alignment: .bottom) { Palette.text.opacity(0.06).frame(height: 1) }
     .accessibilityElement(children: .contain)
@@ -88,7 +93,7 @@ struct PaneHeader: View {
   private func headerRoom(face: PaneFace, shown: Bool) -> HeaderRoom? {
     guard let subtitle = face.subtitle, !subtitle.isEmpty else { return nil }
 
-    let buttons = shown ? Self.buttonsWidth + 8 : 8
+    let buttons = (shown ? Self.buttonsWidth : Self.closeWidth) + 8
     let back = app.poppable(model) ? 28.0 : 0
     let mark: Double = model.terminalStatus != nil ? 18 : 0
     let chat: Double = model.loneTerminal?.harness != nil ? PaneHeaderButton.side + 8 : 0
@@ -125,21 +130,46 @@ struct MaximizeLook {
   var label: String { on ? "Restore" : "Maximize" }
 }
 
-private struct PaneHeaderButtons: View {
+struct PaneArrangeButtons: View {
+  static let width = 5 * PaneHeaderButton.side + 4 * 2
+
   let pane: PaneID
+  let shown: Bool
+  @Environment(PaneStore.self) private var store
 
   var body: some View {
-    HStack(spacing: 2) {
-      Menu("Pane", systemImage: "ellipsis") { PaneMenu(pane: pane) }
-        .labelStyle(.iconOnly)
-        .menuStyle(.button)
-        .menuIndicator(.hidden)
-        .buttonStyle(PaneHeaderButtonStyle())
-        .fixedSize()
-        .hint("Pane")
+    let maximize = MaximizeLook(on: store.outline.shown.maximized == pane)
+    let canRight = shown && store.canSplit(.right, from: pane)
+    let canDown = shown && store.canSplit(.down, from: pane)
 
-      PaneCloseButton(pane: pane)
+    HStack(spacing: 2) {
+      PaneHeaderButton(symbol: "arrow.left.arrow.right", label: "Change content", key: "panes.change-content") {
+        store.changeContent(pane)
+      }
+      .disabled(!store.canChangeContent(pane))
+
+      PaneHeaderButton(symbol: "rectangle.split.2x1", label: "Split right", key: "panes.split-right") {
+        store.split(.right, from: pane)
+      }
+      .disabled(!canRight)
+
+      PaneHeaderButton(symbol: "rectangle.split.1x2", label: "Split down", key: "panes.split-down") {
+        store.split(.down, from: pane)
+      }
+      .disabled(!canDown)
+
+      PaneHeaderButton(symbol: maximize.symbol, label: maximize.label, key: "panes.maximize") {
+        store.toggleMaximized(pane)
+      }
+      .disabled(store.outline.shown.panes.count == 1)
+
+      PaneHeaderButton(symbol: "macwindow.on.rectangle", label: "Move to its own window", key: "panes.float") {
+        PaneWindows.shared.float(pane)
+      }
+      .disabled(!PaneWindows.shared.room)
     }
+    .opacity(shown ? 1 : 0)
+    .animation(DeskMotion.hover, value: shown)
   }
 }
 

@@ -16,7 +16,7 @@ struct TerminalPane: View {
   var body: some View {
     @Bindable var model = model
     let keyed =
-      active && !PaneMap.shared.open && !app.paletteOpen && !keyboard.guideOpen && app.compose == nil
+      active && !PaneMap.shared.open && !app.paletteOpen && !keyboard.guideOpen
       && paneStore.closing == nil && paneStore.renamingTab == nil
     let chatting = model.showsChat
 

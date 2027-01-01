@@ -243,7 +243,7 @@ struct PaletteResults {
   private var actions: [PaletteEntry] {
     [
       PaletteEntry(id: "new-chat", label: "New chat", mark: .symbol("square.and.pencil")) {
-        app.compose = NewChatRequest()
+        app.newChat(NewChatRequest())
       }
     ] + panes + [
       PaletteEntry(id: "ask-visor", label: "Ask Visor", detail: "Voice", mark: .symbol("waveform")) {

@@ -119,7 +119,7 @@ private struct RunRow: View {
         Button("Carry on") { carrying = true }.font(.footnote.weight(.semibold)).glassButton()
       }
 
-      Menu {
+      RowMenu("More") {
         if run.instance == nil || run.instance?.machine.isEmpty == true {
           Button("Open", systemImage: "arrow.up.right.square") {
             app.path.append(.conversation(run.instance?.key ?? run.key))
@@ -133,11 +133,8 @@ private struct RunRow: View {
         if run.active {
           Button("Stop", systemImage: "stop.fill", role: .destructive) { app.stop(run.key) }
         }
-      } label: {
-        Image(systemName: "ellipsis").frame(width: 32, height: 32)
       }
       .sheet(isPresented: $moving) { MoveRunSheet(run: run) }
-      .rowMenu("More")
     }
     .sheet(isPresented: $carrying) { CarryOnSheet(run: run) }
   }

@@ -1,82 +1,88 @@
 import SwiftUI
 import VisorKit
 
-struct GitHistorySearch: View {
+extension View {
+  func searchesHistory(_ text: String, git: GitModel, client: VisorClient?) -> some View {
+    modifier(HistorySearching(text: text, git: git, client: client))
+  }
+}
+
+private struct HistorySearching: ViewModifier {
+  @Environment(AppModel.self) private var app
+  let text: String
+  let git: GitModel
+  let client: VisorClient?
+
+  func body(content: Content) -> some View {
+    content.task(id: text) {
+      try? await Task.sleep(for: .milliseconds(300))
+
+      if !Task.isCancelled { await git.search(text, client.map { app.queries(for: $0) }) }
+    }
+  }
+}
+
+struct GitHistoryMatches: View {
   @Environment(AppModel.self) private var app
   let git: GitModel
   let client: VisorClient?
-  private var queries: QueryStore? { client.map { app.queries(for: $0) } }
-  @Binding var text: String
-  @State private var pickingAuthors = false
+  let found: GitGraphSearch
 
   var body: some View {
-    searchRow
-      .labelStyle(.iconOnly)
-      .buttonStyle(GitSearchButtonStyle())
-      .task(id: text) {
-        try? await Task.sleep(for: .milliseconds(300))
+    Text(found.total == 0 ? "No matches" : "\(git.matchIndex + 1) of \(found.total)")
+      .monospacedDigit()
+      .foregroundStyle(Palette.muted)
+      .accessibilityIdentifier("git-search-count")
 
-        if !Task.isCancelled { await git.search(text, queries) }
-      }
-      #if !os(macOS)
-        .sheet(isPresented: $pickingAuthors) { GitAuthorsSheet(git: git, client: client) }
-      #endif
+    Button("Previous match", systemImage: "chevron.up") { step(by: -1) }
+      .disabled(found.matches.isEmpty)
+      .hint("Previous match")
+
+    Button("Next match", systemImage: "chevron.down") { step(by: 1) }
+      .disabled(found.matches.isEmpty)
+      .hint("Next match")
   }
 
-  #if os(macOS)
-    private var searchRow: some View {
-      VStack(alignment: .trailing, spacing: Space.xs) {
-        HStack(spacing: Space.xs) {
-          DeskSearchField(
-            prompt: "Search by SHA, message or author", text: $text, width: nil, identifier: "git-history-search"
-          )
-          .environment(\.toolbarItemSpaced, true)
-          .verbatimInput()
-
-          authors
-        }
-
-        if git.found != nil { HStack(spacing: Space.xs) { matches } }
-      }
-      .padding(.top, Space.sm)
-    }
-  #else
-    private var searchRow: some View {
-      SearchField("Search by SHA, message or author", text: $text, identifier: "git-history-search") {
-        matches
-        authors
-      }
-    }
-  #endif
-
-  @ViewBuilder
-  private var matches: some View {
-    if let found = git.found {
-      Text(found.total == 0 ? "No matches" : "\(git.matchIndex + 1) of \(found.total)")
-        .font(.caption.monospacedDigit())
-        .foregroundStyle(Palette.muted)
-        .accessibilityIdentifier("git-search-count")
-
-      Button("Previous match", systemImage: "chevron.up") { step(by: -1) }
-        .disabled(found.matches.isEmpty)
-        .hint("Previous match")
-      Button("Next match", systemImage: "chevron.down") { step(by: 1) }
-        .disabled(found.matches.isEmpty)
-        .hint("Next match")
-    }
+  private func step(by offset: Int) {
+    Task { await git.step(by: offset, client.map { app.queries(for: $0) }) }
   }
+}
 
-  private var authors: some View {
-    Button("Authors", systemImage: git.authors.isEmpty ? "person.2" : "person.2.fill") { pickingAuthors = true }
+struct GitAuthorsButton: View {
+  let git: GitModel
+  let client: VisorClient?
+  @State private var picking = false
+
+  var body: some View {
+    Button("Authors", systemImage: git.authors.isEmpty ? "person.2" : "person.2.fill") { picking = true }
       .accessibilityIdentifier("git-authors")
       .hint("Authors")
       #if os(macOS)
-        .anchoredPopover(isPresented: $pickingAuthors, arrowEdge: .bottom) { GitAuthorsSheet(git: git, client: client) }
+        .anchoredPopover(isPresented: $picking, arrowEdge: .bottom) { GitAuthorsSheet(git: git, client: client) }
+      #else
+        .sheet(isPresented: $picking) { GitAuthorsSheet(git: git, client: client) }
       #endif
   }
-
-  private func step(by offset: Int) { Task { await git.step(by: offset, queries) } }
 }
+
+#if !os(macOS)
+  struct GitHistorySearch: View {
+    let git: GitModel
+    let client: VisorClient?
+    @Binding var text: String
+
+    var body: some View {
+      SearchField("Search by SHA, message or author", text: $text, identifier: "git-history-search") {
+        if let found = git.found { GitHistoryMatches(git: git, client: client, found: found).font(.caption) }
+
+        GitAuthorsButton(git: git, client: client)
+      }
+      .labelStyle(.iconOnly)
+      .buttonStyle(GitSearchButtonStyle())
+      .searchesHistory(text, git: git, client: client)
+    }
+  }
+#endif
 
 struct GitFilterChips: View {
   @Environment(AppModel.self) private var app
@@ -242,18 +248,16 @@ private struct GitChipStyle: ButtonStyle {
   }
 }
 
-private struct GitSearchButtonStyle: ButtonStyle {
-  @Environment(\.isEnabled) private var isEnabled
+#if !os(macOS)
+  private struct GitSearchButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
 
-  func makeBody(configuration: Configuration) -> some View {
-    configuration.label
-      .foregroundStyle(isEnabled ? Palette.accent : Palette.dim)
-      .opacity(configuration.isPressed ? 0.5 : 1)
-      #if os(macOS)
-        .frame(minWidth: 24, minHeight: 24)
-      #else
+    func makeBody(configuration: Configuration) -> some View {
+      configuration.label
+        .foregroundStyle(isEnabled ? Palette.accent : Palette.dim)
+        .opacity(configuration.isPressed ? 0.5 : 1)
         .frame(minWidth: 44, minHeight: 44)
-      #endif
-      .contentShape(.rect)
+        .contentShape(.rect)
+    }
   }
-}
+#endif

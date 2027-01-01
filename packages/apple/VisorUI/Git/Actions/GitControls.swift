@@ -135,7 +135,7 @@ struct GitOperationBanner: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
-      Label(title, systemImage: "exclamationmark.triangle.fill")
+      Text(title)
         .font(.headline).foregroundStyle(Palette.yellow)
 
       if !operation.conflicts.isEmpty {

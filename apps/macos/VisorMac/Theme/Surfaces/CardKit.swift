@@ -100,14 +100,21 @@ struct HeaderButton: View {
   let action: () -> Void
 
   var body: some View {
-    Button(title, systemImage: symbol, action: action)
-      .labelStyle(.iconOnly)
-      .font(.system(size: 13, weight: .medium))
-      .foregroundStyle(Palette.muted)
-      .frame(width: size, height: size)
-      .contentShape(.rect)
-      .buttonStyle(HoverRowStyle(radius: 6))
-      .hint(title)
+    Button(title, systemImage: symbol, action: action).headerButton(size: size).hint(title)
+  }
+}
+
+extension View {
+  func headerButton(size: CGFloat = 22) -> some View {
+    labelStyle(HeaderButtonLabel(size: size)).buttonStyle(HoverRowStyle(radius: 6)).foregroundStyle(Palette.muted)
+  }
+}
+
+private struct HeaderButtonLabel: LabelStyle {
+  let size: CGFloat
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.icon.font(.system(size: 13, weight: .medium)).frame(width: size, height: size)
   }
 }
 
@@ -171,10 +178,7 @@ extension View {
   func pageCardRow(
     chosen: Bool = false, focused: Bool? = nil, hairline: Bool = true, first: Bool = false, last: Bool = false
   ) -> some View {
-    let shape = CardSlice.shape(first: first, last: last)
-
-    return rowHighlight(chosen: chosen, focused: focused, in: shape)
-      .clipShape(shape)
+    rowHighlight(chosen: chosen, focused: focused, in: RowShape(first: first, last: last))
       .cardListRow()
       .listRowBackground(CardSlice(first: first, last: last, hairline: hairline))
   }
@@ -182,9 +186,7 @@ extension View {
   @ViewBuilder
   func highlighted(_ chosen: Bool?, first: Bool, last: Bool) -> some View {
     if let chosen {
-      let shape = CardSlice.shape(first: first, last: last)
-
-      rowHighlight(chosen: chosen, in: shape).clipShape(shape)
+      rowHighlight(chosen: chosen, in: RowShape(first: first, last: last))
     } else {
       self
     }

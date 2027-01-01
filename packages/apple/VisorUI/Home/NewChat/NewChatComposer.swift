@@ -562,7 +562,7 @@ extension NewChatComposer {
     var path = navigation.paths[shown, default: []]
 
     #if os(macOS)
-      if let project, path.last == .newChat(project.path) { path.removeLast() }
+      if path.last == .newChat(project?.path) { path.removeLast() }
     #endif
 
     navigation.paths[shown] = path + [.conversation(key)]
@@ -570,7 +570,7 @@ extension NewChatComposer {
 }
 
 @Observable
-private final class NewChatDock {
+final class NewChatDock {
   static let shared = NewChatDock()
   var shown = 0
 

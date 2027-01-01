@@ -24,13 +24,13 @@ struct TodosView: View {
 
     list(todos: todos, kept: kept, rows: rows, jira: jira)
       .entryDetails(item: $opened, detents: { _ in [] }) { todo in TodoDrawer(todo: todo) { opened = nil } }
-      .pageTools(room: Self.toolbarRoom) {
+      .pageTools {
         PageTool(.leading) { grouping }
-        PageGap()
-        PageTool { filterMenu(work: work, jira: jira).button }
-        PageTool { DeskSearchField(prompt: "Search todos", text: $filter.text) }
+        PageTool {
+          PageSearch(prompt: "Search todos", text: $filter.text) { filterMenu(work: work, jira: jira).button }
+        }
       }
-      .pageTitle("Todos", subtitle: dashboard == nil ? nil : "\(todos.filter { !$0.done }.count) open")
+      .placeTitle(.todos, subtitle: dashboard == nil ? nil : "\(todos.filter { !$0.done }.count) open")
       .task { await TodoProgress.watch(app) }
       .task { await settings.watch() }
   }
@@ -44,10 +44,6 @@ struct TodosView: View {
     let filtered = filter.narrows || !filter.text.isEmpty
     let open = todos.filter { !$0.done }.count
     let shown = kept.filter { !$0.done }.count
-    let pageWidth = PageColumn.width
-    let smallCutoff = PageColumn.narrow
-    let smallSide = Space.md
-    let wideSide = Space.pageMargin
     let narrowRoom = Self.narrowRoom
 
     return List(
@@ -61,7 +57,7 @@ struct TodosView: View {
         }
       }
     ) {
-      TodoCapture(withLinks: true).frame(height: TodoCapture.height).todoPageRow(top: Space.xs)
+      TodoCapture(withLinks: true).todoPageRow(top: Space.xs)
 
       if dashboard == nil {
         TodoRowsGhost(narrow: narrow)
@@ -96,10 +92,8 @@ struct TodosView: View {
     }
     .onGeometryChange(for: Bool.self) { proxy in
       let width = proxy.size.width
-      let side = width > 0 && width < smallCutoff ? smallSide : wideSide
-      let margin = max(side, (width - pageWidth) / 2)
 
-      return width > 0 && width - 2 * margin < narrowRoom
+      return width > 0 && width - 2 * PageColumn.margin(in: width) < narrowRoom
     } action: { _, next in
       narrow = next
     }
@@ -121,7 +115,6 @@ struct TodosView: View {
       filter: $filter, open: (dashboard?.todos ?? []).filter { !$0.done }, work: work, jiraProjects: jira)
   }
 
-  fileprivate static let toolbarRoom: CGFloat = 900
   fileprivate static let narrowRoom: CGFloat = 620
 
   fileprivate static let headingTop = Space.lg
@@ -237,7 +230,7 @@ struct TodosView: View {
   ) -> [(
     path: String, name: String, todos: [OwnerTodo]
   )] {
-    let open = groups.today + groups.upcoming.flatMap(\.todos) + groups.someday
+    let open = groups.open
     let byPath = Dictionary(grouping: open) { TodoFilter.project(of: $0, jiraProjects: jira) ?? "" }
 
     return byPath.map { path, todos in
@@ -260,13 +253,13 @@ struct TodosGhost: View {
     let narrow = width > 0 && width - 2 * PageColumn.margin(in: width) < TodosView.narrowRoom
 
     List {
-      TodoCaptureGhost().frame(height: TodoCapture.height).todoPageRow(top: Space.xs)
+      TodoCaptureGhost().todoPageRow(top: Space.xs)
       TodoRowsGhost(narrow: narrow)
     }
     .environment(\.defaultMinListRowHeight, 0)
     .listPage()
     .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
-    .pageToolsGhost(room: TodosView.toolbarRoom)
+    .pageToolsGhost()
   }
 }
 
@@ -361,7 +354,7 @@ private struct TodoDayRow: View {
 
 private struct NoTodos: View {
   var body: some View {
-    Text("Nothing to do yet. Add a todo above.").font(.desk(.heading)).foregroundStyle(Palette.dim)
+    Text("Nothing to do yet. Add a todo above.").font(.desk(.body)).foregroundStyle(Palette.dim)
       .frame(maxWidth: .infinity)
       .padding(.vertical, Space.xl)
       .todoPageRow(top: TodosView.headingTop)
@@ -370,7 +363,7 @@ private struct NoTodos: View {
 
 private struct NothingToday: View {
   var body: some View {
-    Text("Nothing due today.").font(.desk(.heading)).foregroundStyle(Palette.dim)
+    Text("Nothing due today.").font(.desk(.body)).foregroundStyle(Palette.dim)
       .padding(.vertical, Space.xs)
       .padding(.horizontal, Space.sm)
       .frame(maxWidth: .infinity, alignment: .leading)

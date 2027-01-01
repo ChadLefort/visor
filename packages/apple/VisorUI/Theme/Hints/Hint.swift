@@ -23,14 +23,19 @@ import SwiftUI
     let tip: HintTip
     let shown: Bool
     @State private var hovering = false
+    @Environment(\.openMenu) private var openMenu
 
     func body(content: Content) -> some View {
-      content
-        .accessibilityLabel(tip.label)
-        .onRestingHover { hovering = $0 && shown }
-        .background {
-          if hovering { HintAnchor(tip: tip) }
-        }
+      if openMenu == nil {
+        content
+          .accessibilityLabel(tip.label)
+          .onRestingHover { hovering = $0 && shown }
+          .background {
+            if hovering { HintAnchor(tip: tip) }
+          }
+      } else {
+        content.environment(\.menuRowKeys, tip.keys)
+      }
     }
   }
 

@@ -48,10 +48,13 @@ struct RunDetails: View {
       }
       .buttonStyle(.plain)
       .padding(.top, Space.xxs)
+      .padding(.horizontal, Space.md)
     }
     .contentMargins(.bottom, Space.md, for: .scrollContent)
     .scrollEdgeFades()
     .scrollIndicators(.never)
+    // oxlint-disable-next-line visor/comments -- a scroll view clips at its edges, so it reaches the panel's own and a row's highlight isn't cut off at the text
+    .padding(.horizontal, -Space.md)
   }
 
   private var about: some View {

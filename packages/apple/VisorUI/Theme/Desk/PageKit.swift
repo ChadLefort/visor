@@ -2,25 +2,28 @@
   import SwiftUI
   import VisorKit
 
-  enum PageColumn {
-    static var width: CGFloat { DesktopLayout.shared.page }
+  nonisolated enum PageColumn {
+    static var width: CGFloat { DesktopLayout.shared.pageWide }
 
     static let narrow: CGFloat = 560
 
-    static func side(in pane: CGFloat) -> CGFloat { pane > 0 && pane < narrow ? Space.md : Space.pageMargin }
+    static func side(in pane: CGFloat) -> CGFloat { pane > 0 && pane < narrow ? Space.md : Space.lg }
 
     static func margin(in pane: CGFloat, width: CGFloat = Self.width, side: CGFloat? = nil) -> CGFloat {
       max(side ?? Self.side(in: pane), (pane - width) / 2)
     }
   }
 
-  struct PageColumnSpec: Equatable {
+  nonisolated struct PageColumnSpec: Equatable {
+    static var page: Self { Self(width: PageColumn.width) }
+    static let full = Self(width: .infinity, side: Space.lg)
+
     var width: CGFloat
     var side: CGFloat?
   }
 
   extension EnvironmentValues {
-    @Entry var pageColumnSpec = PageColumnSpec(width: PageColumn.width, side: nil)
+    @Entry var pageColumnSpec = PageColumnSpec.page
     @Entry var pageListInset: CGFloat = 0
     @Entry var paneWidth: Double?
   }
@@ -159,7 +162,7 @@
   }
 
   struct HoverRowStyle: ButtonStyle {
-    var radius: CGFloat = 0
+    var radius: CGFloat?
     var chosen = false
 
     func makeBody(configuration: Configuration) -> some View {
@@ -196,8 +199,8 @@
     var registration = TextVimRegistration(kind: .field, multiline: false, styled: true)
     var focusRequest: Binding<Bool>?
     var identifier = "search"
+    var clears = true
     @Environment(\.vimKeys) private var vim
-    @Environment(\.toolbarItemSpaced) private var spaced
     @Environment(\.toolbarNarrow) private var narrow
     @FocusState private var focused: Bool
 
@@ -210,17 +213,16 @@
           .accessibilityAddTraits(.isSearchField)
           .accessibilityIdentifier(identifier)
 
-        if !text.isEmpty {
+        if clears, !text.isEmpty {
           Button("Clear", systemImage: "xmark.circle.fill") { text = "" }
             .labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(Palette.dim)
             .hint("Clear search")
         }
       }
-      .frame(width: spaced && narrow ? width.map { min($0, 150) } : width)
+      .frame(width: narrow ? width.map { min($0, 150) } : width)
       .searchGlass()
       .vimFieldRing(mode: vimMode, in: Capsule())
       .vimTextField(registration)
-      .padding(.horizontal, spaced ? 0 : ToolbarButtonStyle.itemGap)
       .onChange(of: focusRequest?.wrappedValue == true, initial: true) { _, asked in
         guard asked else { return }
 

@@ -3,7 +3,6 @@ public struct DesktopLayout: Decodable, Sendable {
     public let row: Double
     public let gap: Double
     public let wide: Double
-    public let widest: Double
     public let eye: HomeEyeSize
   }
 

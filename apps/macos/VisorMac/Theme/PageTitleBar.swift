@@ -6,6 +6,7 @@ struct PageTitleBar<TitleMenu: View>: ViewModifier {
   let more: String?
   let subtitle: String?
   let menu: TitleMenu?
+  var place: Place?
   @Environment(\.pageTitled) private var titled
   @Environment(\.paneModel) private var pane
   @Environment(\.placeBehind) private var behind
@@ -22,12 +23,13 @@ struct PageTitleBar<TitleMenu: View>: ViewModifier {
     } else {
       content
         .environment(\.pageTitled, true)
+        .environment(\.topRowRoom, place?.topRowRoom)
         .navigationTitle(behind ? "" : shown)
         .navigationSubtitle(behind ? "" : subtitle ?? "")
         .toolbar(removing: .title)
         .toolbar {
-          if !behind, frames.opened(.toolbar) {
-            ToolbarItem(placement: .navigation) { label(shown).windowLightsClearance() }
+          if !behind, place == nil, frames.opened(.toolbar) {
+            ToolbarItem(placement: .navigation) { label(shown).windowTitle() }
               .sharedBackgroundVisibility(.hidden)
           }
         }
@@ -52,6 +54,21 @@ struct PageTitleBar<TitleMenu: View>: ViewModifier {
   }
 }
 
+extension Place {
+  fileprivate var topRowRoom: CGFloat { self == .github ? 1100 : 1000 }
+}
+
+extension View {
+  func placeTitle(_ place: Place, _ title: String? = nil, subtitle: String? = nil, heads: Bool = false) -> some View {
+    modifier(
+      PageTitleBar(
+        title: title ?? place.title, more: nil, subtitle: subtitle, menu: Optional<EmptyView>.none,
+        place: heads ? nil : place))
+  }
+
+  func windowTitle() -> some View { padding(.leading, Space.md).windowLightsClearance() }
+}
+
 struct PageTitleLabel: View {
   let title: String
   var subtitle: String?
@@ -59,9 +76,9 @@ struct PageTitleLabel: View {
 
   var body: some View {
     // oxlint-disable-next-line visor/comments -- NSToolbar gives an item its ideal width, so a long title would push the window's own buttons into the overflow menu
-    WrappingRow(spacing: 0, widest: narrow ? 240 : 480) {
-      VStack(alignment: .leading, spacing: 1) {
-        Text(title).font(.desk(.body, weight: .semibold)).foregroundStyle(Palette.text)
+    WrappingRow(spacing: 0, widest: narrow ? 380 : 760) {
+      HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
+        Text(title).font(.desk(.heading, weight: .semibold)).foregroundStyle(Palette.text).layoutPriority(1)
 
         if let subtitle, !subtitle.isEmpty {
           Text(subtitle).font(.desk(.note)).foregroundStyle(Palette.dim)
@@ -69,7 +86,7 @@ struct PageTitleLabel: View {
       }
     }
     .lineLimit(1)
-    .padding(.leading, Space.xs)
+    .help(title)
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(.isHeader)
   }
@@ -77,4 +94,5 @@ struct PageTitleLabel: View {
 
 extension EnvironmentValues {
   @Entry var pageTitled = false
+  @Entry var topRowRoom: CGFloat?
 }

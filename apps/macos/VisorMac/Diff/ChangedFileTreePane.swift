@@ -231,11 +231,7 @@ struct ChangedFileTreePane: View {
   private var header: some View {
     VStack(alignment: .leading, spacing: Space.xs) {
       HStack(spacing: Space.xs) {
-        Text("Files").sectionLabel()
-
-        Text("\(files.count)")
-          .font(.mono(.note))
-          .foregroundStyle(Palette.dim)
+        SidebarSectionLabel("Files", count: files.count).accessibilityAddTraits(.isHeader)
 
         Spacer(minLength: Space.xs)
 
@@ -256,7 +252,6 @@ struct ChangedFileTreePane: View {
       }
 
       DeskSearchField(prompt: "Filter files", text: $browsing.query, width: nil)
-        .environment(\.toolbarItemSpaced, true)
         .frame(minWidth: 0, maxWidth: .infinity)
     }
     .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)

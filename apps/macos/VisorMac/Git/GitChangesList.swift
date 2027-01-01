@@ -30,17 +30,9 @@ struct GitChangesList: View {
             DeskMotion.panel { listed.toggle() }
           }
 
-          Menu("More", systemImage: "ellipsis") {
-            GitMenuItems(git: git, client: client, naming: $naming, deleting: $deleting)
-          }
-          .menuStyle(.button)
-          .menuIndicator(.hidden)
-          .labelStyle(.iconOnly)
-          .buttonStyle(HoverRowStyle(radius: 6))
-          .foregroundStyle(Palette.muted)
-          .fixedSize()
-          .hint("More")
-          .gitBranchPrompts(git, client: client, naming: $naming, deleting: $deleting)
+          MoreMenu { GitMenuItems(git: git, client: client, naming: $naming, deleting: $deleting) }
+            .headerButton()
+            .gitBranchPrompts(git, client: client, naming: $naming, deleting: $deleting)
         }
         .padding(.vertical, Space.xs)
 

@@ -9,20 +9,87 @@ struct KeyRules: Decodable, Sendable {
   let menuKeys: Set<String>
   let editing: Set<String>
   let ownPlainKey: [String: String]
-  let groupLooks: [String: KeyGroupLook]
+  let groupLooks: [String: KeyLook]
   let codeTerminalActions: Set<String>
 }
 
-public struct KeyGroupLook: Decodable, Sendable {
+public struct KeyLook: Decodable, Sendable {
   let icon: String
+  public let tone: String
 
   public var systemImage: String { Self.symbols[icon] ?? "keyboard" }
 
-  private static let symbols = [
-    "LayoutGrid": "square.grid.2x2", "SquareTerminal": "apple.terminal", "Compass": "safari",
-    "Keyboard": "keyboard", "ArrowUpDown": "arrow.up.arrow.down", "Search": "magnifyingglass",
-    "PenLine": "pencil.line", "MoveHorizontal": "arrow.left.and.right", "TextCursorInput": "character.cursor.ibeam",
+  static let symbols = [
+    "Archive": "archivebox",
+    "ArrowDown": "arrow.down",
+    "ArrowRightLeft": "arrow.left.arrow.right",
+    "ArrowUp": "arrow.up",
+    "ArrowUpDown": "arrow.up.arrow.down",
+    "Bot": "cpu",
+    "Check": "checkmark",
+    "CheckCheck": "checkmark.circle",
+    "ChevronLeft": "chevron.left",
+    "ChevronRight": "chevron.right",
+    "CodeXml": "chevron.left.forwardslash.chevron.right",
     "Columns2": "rectangle.split.2x1",
+    "Command": "command",
+    "Compass": "safari",
+    "Diff": "plus.forwardslash.minus",
+    "Eye": "eye",
+    "File": "doc",
+    "FileDiff": "doc.text",
+    "FilePlus": "doc.badge.plus",
+    "FileSearch": "doc.text.magnifyingglass",
+    "Files": "doc.on.doc",
+    "FlaskConical": "flask",
+    "FolderOpen": "folder",
+    "Funnel": "line.3.horizontal.decrease",
+    "GitBranch": "arrow.triangle.branch",
+    "Globe": "globe",
+    "Info": "info.circle",
+    "Keyboard": "keyboard",
+    "LayoutGrid": "square.grid.2x2",
+    "LetterH": "textformat.size",
+    "Lightbulb": "lightbulb",
+    "List": "list.bullet",
+    "ListChecks": "checklist",
+    "ListIndentIncrease": "increase.indent",
+    "ListOrdered": "list.number",
+    "ListTree": "list.bullet.indent",
+    "ListX": "xmark.square",
+    "MessageCircleQuestionMark": "questionmark.bubble",
+    "MessageSquare": "bubble.left",
+    "MessageSquarePlus": "plus.bubble",
+    "MessagesSquare": "bubble.left.and.bubble.right",
+    "MoveHorizontal": "arrow.left.and.right",
+    "MoveLeft": "arrow.left.to.line",
+    "MoveRight": "arrow.right.to.line",
+    "Network": "point.3.connected.trianglepath.dotted",
+    "PanelLeft": "sidebar.left",
+    "PanelRight": "sidebar.right",
+    "PanelTop": "rectangle.topthird.inset.filled",
+    "PenLine": "pencil.line",
+    "PencilLine": "pencil.line",
+    "Play": "play",
+    "RefreshCw": "arrow.clockwise",
+    "RotateCcw": "arrow.counterclockwise",
+    "RotateCcwClock": "clock.arrow.circlepath",
+    "Rows2": "rectangle.split.1x2",
+    "Save": "square.and.arrow.down",
+    "Search": "magnifyingglass",
+    "Send": "paperplane",
+    "Shapes": "square.on.circle",
+    "SlidersHorizontal": "slider.horizontal.3",
+    "SquareArrowUpRightExit": "arrow.up.right.square",
+    "SquareTerminal": "apple.terminal",
+    "TextCursorInput": "character.cursor.ibeam",
+    "TextSearch": "text.magnifyingglass",
+    "TextWrap": "text.append",
+    "ToggleRight": "switch.2",
+    "TriangleExclamationPoint": "exclamationmark.triangle",
+    "Undo2": "arrow.uturn.backward",
+    "Wrench": "wrench",
+    "X": "xmark",
   ]
 }
 
@@ -31,7 +98,7 @@ public struct KeyBindings: Equatable, Sendable {
 
   public static var maxKeysPerAction: Int { rules.maxKeysPerAction }
 
-  public static func look(_ group: KeyGroup) -> KeyGroupLook? { rules.groupLooks[group.id] }
+  public static func look(_ group: KeyGroup) -> KeyLook? { rules.groupLooks[group.id] }
   public static func needsCodeTerminal(_ action: KeyAction) -> Bool { rules.codeTerminalActions.contains(action.id) }
   public static var maxChords: Int { rules.maxChords }
   public static var sequenceWait: Duration { .milliseconds(rules.sequenceMs) }

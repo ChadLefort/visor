@@ -48,7 +48,7 @@ struct MenuBarContent: View {
 
       if !unavailable {
         command("New chat", shortcut: keyboard.preferences.keys.labels("mac.new-chat").first ?? "") {
-          app.compose = NewChatRequest()
+          app.newChat(NewChatRequest())
         }
         command("Talk to Visor", shortcut: TalkHotKey.label ?? "", show: false) { app.summonMascot() }
         pauseRuns

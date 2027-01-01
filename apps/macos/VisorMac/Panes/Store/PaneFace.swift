@@ -48,7 +48,7 @@ extension AppModel {
         kind: "Rex")
     case .browser(let browser):
       return PaneFace(
-        icon: Image(systemName: "globe"), title: browser.title, subtitle: browser.subtitle, kind: "Browser")
+        icon: Image(systemName: "globe"), title: browser.title, kind: "Browser")
     case .tools(let tools):
       return PaneFace(
         icon: Image(systemName: "wrench.and.screwdriver"), title: "Developer tools", subtitle: tools.subtitle,
@@ -87,7 +87,9 @@ extension AppModel {
       return name.isEmpty ? nil : PaneTitle(title: name, subtitle: nil)
     case .site(let site, _):
       return PaneTitle(title: site.shownTitle, subtitle: site.address?.host(percentEncoded: false))
-    case .newChat(let path):
+    case .newChat(nil):
+      return PaneTitle(title: "New chat", subtitle: nil)
+    case .newChat(let path?):
       return PaneTitle(title: (project(at: path) ?? Project(path: path)).name, subtitle: "New chat")
     case .editor(_, let path, _):
       return PaneTitle(title: (path as NSString).lastPathComponent, subtitle: nil)

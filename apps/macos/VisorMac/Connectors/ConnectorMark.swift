@@ -28,12 +28,10 @@ struct ConnectorStatus: View {
   let connection: Connection
 
   var body: some View {
-    HStack(spacing: Space.xs) {
-      Circle().fill(tint).frame(width: 8, height: 8).accessibilityHidden(true)
-      Text(connection.state == .on ? "Connected" : connection.text).lineLimit(1)
-    }
-    .font(.desk(.note))
-    .foregroundStyle(connection.state == .error ? Palette.red : Palette.muted)
+    Text(connection.state == .on ? "Connected" : connection.text)
+      .font(.desk(.note))
+      .foregroundStyle(tint)
+      .lineLimit(1)
   }
 
   private var tint: Color {

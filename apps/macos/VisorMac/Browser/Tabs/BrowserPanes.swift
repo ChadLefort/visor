@@ -35,8 +35,6 @@ final class BrowserPaneModel {
 
   var title: String { session.shown?.label ?? "Browser" }
 
-  var subtitle: String? { session.shown?.address?.host(percentEncoded: false) }
-
   func start(_ client: VisorClient) {
     if session.tabs.isEmpty, !restoredURLs.isEmpty {
       let urls = restoredURLs

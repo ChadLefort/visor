@@ -180,8 +180,7 @@ private struct TodayCard: View {
 
   private func rows(_ left: [Occurrence], archived: [String], now: Date) -> some View {
     let fits = HomeRoom.fits(HomeRoom.row, in: room)
-    let found = ChatsService.archived(keys: archived).flatMap { app.queries[$0].value ?? [] }
-    let crons = (dashboard?.finishedCrons(archived: found, now: now) ?? [])
+    let crons = app.finishedCrons(in: dashboard, archived: archived, now: now)
       .prefix(max(0, min(Self.mostCrons, left.isEmpty ? fits : fits - 1)))
 
     return VStack(spacing: HomeRoom.gap) {
@@ -233,16 +232,14 @@ private struct TodosCard: View {
   @ShownDashboard private var dashboard
   @Environment(\.homeCardRoom) private var room
 
-  private static let capture: CGFloat = 48
-
   var body: some View {
     let groups = TodoGroups(dashboard?.todos ?? [])
-    let open = groups.today + groups.upcoming.flatMap(\.todos) + groups.someday
-    let captures = room >= Self.capture
-    let fits = HomeRoom.fits(HomeRoom.todo, in: captures ? room - Self.capture - HomeRoom.space : room)
+    let open = groups.open
+    let captures = room >= TodoCapture.height
+    let fits = HomeRoom.fits(HomeRoom.todo, in: captures ? room - TodoCapture.height - HomeRoom.space : room)
 
     HomeCardFrame(kind: .todos) {
-      if !open.isEmpty { HomeCardLink(label: "All \(open.count)", route: .todos) }
+      HomeCardLink(label: open.isEmpty ? "Add a todo" : "All \(open.count)", route: .todos)
     } content: {
       VStack(alignment: .leading, spacing: HomeRoom.space) {
         if dashboard == nil {
@@ -264,7 +261,7 @@ private struct TodosCard: View {
         }
 
         Spacer(minLength: 0)
-        if captures { TodoCapture(inset: true).frame(height: Self.capture) }
+        if captures { TodoCapture() }
       }
     }
   }

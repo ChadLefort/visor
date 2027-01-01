@@ -100,7 +100,7 @@ private struct KeyBindingsList: View {
 
   private func keys(_ bindings: KeyBindings) -> some View {
     HStack(spacing: Space.md) {
-      DeskSearchField(prompt: "Filter keys", text: $filter, width: nil).environment(\.toolbarItemSpaced, true)
+      DeskSearchField(prompt: "Filter keys", text: $filter, width: nil)
 
       Text(bindings.changedCount == 0 ? "All defaults" : "\(bindings.changedCount) changed")
         .font(.desk(.note))

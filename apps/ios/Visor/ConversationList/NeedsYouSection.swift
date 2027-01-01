@@ -20,8 +20,8 @@ struct NeedsYouSection<Row: View>: View {
       if !folds.contains(Folds.needs) {
         RowGroup(inset: ConversationRow.inset) { ForEach(folds.needs(items, showAll: showAll)) { row($0) } }
 
-        if items.count > Folds.needsShown && !showAll {
-          Button("Show \(items.count - Folds.needsShown) more") { withAnimation { showAll = true } }
+        if items.count > NeedRow.shownFirst && !showAll {
+          Button("Show \(items.count - NeedRow.shownFirst) more") { withAnimation { showAll = true } }
             .buttonStyle(.borderless)
             .foregroundStyle(Palette.accent)
             .padding(.horizontal, 16)

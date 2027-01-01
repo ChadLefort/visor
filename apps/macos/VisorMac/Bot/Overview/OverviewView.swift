@@ -50,7 +50,7 @@ private struct OverviewScroll<Content: View>: View {
   var body: some View {
     PageScroll(refresh: refresh) {
       VStack(alignment: .leading, spacing: Space.lg) { content }
-        .pageColumn(width: .infinity, side: Space.lg, top: Space.lg)
+        .pageColumn(top: Space.lg)
     }
   }
 }

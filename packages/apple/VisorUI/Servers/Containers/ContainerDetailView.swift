@@ -150,15 +150,12 @@ private struct ContainerPills: View {
     let health = container.health ?? .none
 
     if health != .none {
-      HStack(spacing: 5) {
-        Circle().fill(ServerState.healthColor(health)).frame(width: 7, height: 7)
-        Text(ServerText.containerHealth(health))
-          .font(ServerType.detail.weight(.medium))
-          .foregroundStyle(ServerState.healthColor(health))
-      }
-      .padding(.horizontal, 9)
-      .padding(.vertical, 4)
-      .background(ServerState.healthPillBackground(health), in: Capsule())
+      Text(ServerText.containerHealth(health))
+        .font(ServerType.detail.weight(.medium))
+        .foregroundStyle(ServerState.healthColor(health))
+        .padding(.horizontal, 9)
+        .padding(.vertical, 4)
+        .background(ServerState.healthPillBackground(health), in: Capsule())
     }
 
     if container.updatable == true {

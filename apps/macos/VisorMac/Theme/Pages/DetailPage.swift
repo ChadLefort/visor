@@ -147,7 +147,7 @@ struct DetailHeading<Facts: View, Actions: View>: View {
   }
 
   private var actionRow: some View {
-    HStack(spacing: 0) { actions }
+    HStack(spacing: Space.xs) { actions }
       .font(.desk(.body))
       .textSelection(.disabled)
       .fixedSize()
@@ -176,12 +176,12 @@ private struct HeadingWithActions: PlainLayout {
 
     if width < stacksUnder {
       let heading = CGRect(x: 0, y: 0, width: width, height: subviews[0].height(at: width))
-      let corner = CGPoint(x: -ToolbarButtonStyle.itemGap, y: heading.maxY + Space.sm)
+      let corner = CGPoint(x: 0, y: heading.maxY + Space.sm)
 
       return (heading, CGRect(origin: corner, size: actions))
     }
 
-    let room = max(width - max(actions.width - ToolbarButtonStyle.itemGap, 0) - Space.md, 0)
+    let room = max(width - actions.width - Space.md, 0)
     let corner = CGPoint(x: room + Space.md, y: 0)
 
     return (

@@ -40,7 +40,6 @@ struct McpServersView: View {
           if part.lists { search(width: nil) }
         }
       }
-      .environment(\.toolbarItemSpaced, true)
       .padding(.top, Space.md)
       .padding(.bottom, Space.sm)
       .pageColumnWidth(column.width, side: column.side)
@@ -202,11 +201,7 @@ struct McpServersView: View {
                 Text(Capabilities.summary(server.description)).font(.desk(.note)).foregroundStyle(Palette.dim)
               }
 
-              HStack(spacing: Space.xs) {
-                Circle().fill(Self.statusColor(server.status)).frame(width: 7, height: 7)
-                Text(server.summary).font(.desk(.note)).foregroundStyle(
-                  server.status == .error ? Palette.red : Palette.muted)
-              }
+              Text(server.summary).font(.desk(.note)).foregroundStyle(Self.statusColor(server.status))
 
               if let error = server.error { Text(error).font(.desk(.note)).foregroundStyle(Palette.red) }
             }

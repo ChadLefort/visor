@@ -52,7 +52,10 @@ struct HomeUsagePopover: View {
     if !providers.isEmpty {
       VStack(alignment: .leading, spacing: Space.sm) {
         ForEach(providers, id: \.entry.provider) { item in
-          ProviderLimitGroup(entry: item.entry, usage: item.usage) { open(item.entry.provider) }
+          ProviderLimitGroup(
+            entry: item.entry, usage: item.usage,
+            mark: providers.count > 1 ? UsageTone.of(item.entry.provider) : Palette.text
+          ) { open(item.entry.provider) }
         }
       }
       .padding(.horizontal, Space.xs)
@@ -113,13 +116,14 @@ struct HomeUsagePopover: View {
 private struct ProviderLimitGroup: View {
   let entry: HomeUsageLimit
   let usage: ProviderUsage
+  let mark: Color
   let open: () -> Void
 
   var body: some View {
     VStack(alignment: .leading, spacing: Space.xs) {
       Button(action: open) {
         HStack(spacing: Space.xs) {
-          ProviderMark(provider: entry.provider, size: 16)
+          ProviderMark(provider: entry.provider, size: 16, color: mark)
           Text(entry.label).font(.desk(.body, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(1)
           Spacer(minLength: Space.xs)
           if let name = usage.account?.accountName {
@@ -130,7 +134,7 @@ private struct ProviderLimitGroup: View {
         .padding(.vertical, Space.xxs)
         .contentShape(.rect)
       }
-      .buttonStyle(HoverRowStyle())
+      .buttonStyle(HoverRowStyle(radius: Space.xs))
       .accessibilityAddTraits(.isHeader)
 
       UsageLimitRows(usage: usage)

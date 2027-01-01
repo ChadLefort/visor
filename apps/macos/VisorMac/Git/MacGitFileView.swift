@@ -48,14 +48,9 @@ struct MacGitFileView: View {
       }
     } actions: {
       if spelledOut {
-        fileActions.buttonStyle(BoardButtonStyle())
+        fileActions.labelStyle(.titleOnly).buttonStyle(BoardButtonStyle())
       } else {
-        Menu("File actions", systemImage: "ellipsis") { fileActions }
-          .menuStyle(.button)
-          .menuIndicator(.hidden)
-          .buttonStyle(PageIconButtonStyle())
-          .fixedSize()
-          .hint("File actions")
+        MoreMenu("File actions") { fileActions }.buttonStyle(PageIconButtonStyle())
       }
     }
   }
@@ -63,11 +58,11 @@ struct MacGitFileView: View {
   @ViewBuilder private var fileActions: some View {
     Group {
       if !isStaged, !conflicted {
-        Button("Discard", role: .destructive) { Task { await git.ask(.discard([path]), client) } }
+        Button("Discard", systemImage: "trash", role: .destructive) { Task { await git.ask(.discard([path]), client) } }
           .accessibilityIdentifier("git-discard-file")
       }
 
-      Button(flipTitle) { Task { await flip() } }
+      Button(flipTitle, systemImage: isStaged ? "minus" : "plus") { Task { await flip() } }
     }
     .disabled(git.working || (isStaged ? staged : unstaged) == nil)
   }

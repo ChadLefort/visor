@@ -15,19 +15,21 @@ struct PageOwnsBar: PaneValue {
 
 enum PaneBarLook {
   static let height = 78.0
-  static let closeWidth = PaneHeaderButton.side + 16
 }
 
 struct PaneBar<Heading: View, Content: View>: View {
   let model: PaneModel
-  @ViewBuilder let heading: (PaneBarFit) -> Heading
+  @ViewBuilder let heading: (PaneBarFit, Bool) -> Heading
   @ViewBuilder let content: (PaneBarFit) -> Content
   @Environment(AppModel.self) private var app
   @Environment(PaneStore.self) private var store
   @State private var fit = PaneBarFit.regular
+  @State private var pointed = false
+  @FocusState private var keyed: Bool
 
   var body: some View {
     let docked = !store.floats(model.id)
+    let shown = pointed || keyed
 
     VStack(alignment: .leading, spacing: 6) {
       if docked {
@@ -36,7 +38,10 @@ struct PaneBar<Heading: View, Content: View>: View {
             PaneHeaderButton(symbol: "chevron.left", label: "Back", key: nil) { app.pop(model) }.padding(.leading, -7)
           }
 
-          heading(fit).frame(maxWidth: .infinity, alignment: .leading)
+          heading(fit, shown).frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(alignment: .trailing) {
+              PaneArrangeButtons(pane: model.id, shown: shown).focused($keyed).padding(.trailing, 2 - Space.xs)
+            }
 
           PaneCloseButton(pane: model.id).padding(.trailing, -7)
         }
@@ -47,22 +52,22 @@ struct PaneBar<Heading: View, Content: View>: View {
     }
     .padding(.horizontal, Space.sm)
     .frame(height: docked ? PaneBarLook.height : 52)
+    .onPointer { pointed = $0 }
     .paneHandle(model, enabled: docked)
     .overlay(alignment: .bottom) { Palette.text.opacity(0.06).frame(height: 1) }
     .accessibilityElement(children: .contain)
-    .onGeometryChange(for: PaneBarFit.self) {
-      PaneBarFit(width: $0.size.width)
-    } action: {
-      fit = $0
-    }
+    .barFit($fit)
   }
 }
 
 private struct PaneBarTitle: View {
   let title: String
   let pane: PaneID
+  let covered: Bool
 
   var body: some View {
+    let end: Double = covered ? 0 : 1
+
     Text(title)
       .font(.desk(.heading, weight: .semibold))
       .foregroundStyle(Palette.text)
@@ -70,6 +75,16 @@ private struct PaneBarTitle: View {
       .accessibilityAddTraits(.isHeader)
       .help(title)
       .maximizes(pane)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .mask {
+        HStack(spacing: 0) {
+          Color.black
+          LinearGradient(colors: [.black, .black.opacity(end)], startPoint: .leading, endPoint: .trailing)
+            .frame(width: 24)
+          Color.black.opacity(end).frame(width: PaneArrangeButtons.width)
+        }
+      }
+      .animation(DeskMotion.hover, value: covered)
   }
 }
 
@@ -139,19 +154,48 @@ private struct PaneBarred<Bar: View>: ViewModifier {
   @Environment(Keyboard.self) private var keyboard
   @Environment(PaneStore.self) private var store
 
-  @ViewBuilder
   func body(content: Content) -> some View {
-    if let pane {
-      VStack(spacing: 0) {
-        if shown, !(keyboard.focusing && store.leads(pane.id)) {
-          PaneBar(model: pane, heading: { _ in PaneBarTitle(title: title, pane: pane.id) }, content: bar)
-        }
+    let bars = shown && store.showsBar(of: pane, focusing: keyboard.focusing)
 
-        content.frame(maxWidth: .infinity, maxHeight: .infinity)
+    VStack(spacing: 0) {
+      if bars {
+        if let pane {
+          PaneBar(
+            model: pane, heading: { _, covered in PaneBarTitle(title: title, pane: pane.id, covered: covered) },
+            content: bar)
+        } else {
+          WindowBar(content: bar)
+        }
       }
-      .paneValue(\.pageBar, shown && !covered ? PageOwnsBar(depth: depth) : nil)
-    } else {
-      content
+
+      content.frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+    .paneValue(\.pageBar, pane != nil && shown && !covered ? PageOwnsBar(depth: depth) : nil)
+  }
+}
+
+private struct WindowBar<Content: View>: View {
+  @ViewBuilder let content: (PaneBarFit) -> Content
+  @State private var fit = PaneBarFit.regular
+
+  var body: some View {
+    HStack(spacing: Space.xs) { content(fit) }
+      .frame(height: ControlHeight.regular)
+      .padding(.horizontal, Space.lg)
+      .padding(.top, Space.xs)
+      .padding(.bottom, Space.sm)
+      .overlay(alignment: .bottom) { Palette.text.opacity(0.06).frame(height: 1) }
+      .accessibilityElement(children: .contain)
+      .barFit($fit)
+  }
+}
+
+extension View {
+  fileprivate func barFit(_ fit: Binding<PaneBarFit>) -> some View {
+    onGeometryChange(for: PaneBarFit.self) {
+      PaneBarFit(width: $0.size.width)
+    } action: {
+      fit.wrappedValue = $0
     }
   }
 }

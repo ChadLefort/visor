@@ -31,7 +31,7 @@ struct VmsSection: View {
             .frame(maxHeight: VmsTable.height(rows: shown.count))
           }
         }
-        .frame(maxWidth: ServersLook.widest, maxHeight: .infinity, alignment: .top)
+        .frame(maxWidth: PageColumn.width, maxHeight: .infinity, alignment: .top)
         .padding(.horizontal, ServersLook.side)
         .padding(.top, Space.md)
         .padding(.bottom, Space.pageBottom)
@@ -66,7 +66,6 @@ private struct VmControls: View {
     HStack(spacing: Space.xs) {
       DeskSearchField(prompt: "Filter VMs, images, folders…", text: $query, width: nil)
         .verbatimInput()
-        .environment(\.toolbarItemSpaced, true)
         .frame(maxWidth: 340)
 
       Spacer(minLength: Space.md)
@@ -178,15 +177,7 @@ private struct VmsTable: View {
           }
 
           if compact {
-            Menu("More", systemImage: "ellipsis") { menu(vm) }
-              .labelStyle(.iconOnly)
-              .menuStyle(.button)
-              .menuIndicator(.hidden)
-              .buttonStyle(HoverRowStyle(radius: 6))
-              .foregroundStyle(Palette.muted)
-              .frame(width: 24, height: 24)
-              .disabled(working)
-              .hint("More")
+            MoreMenu { menu(vm) }.headerButton(size: 24).disabled(working)
           } else {
             actionButton(
               VmRebuild(of: vm).action, symbol: "arrow.trianglehead.2.clockwise.rotate.90", disabled: working
@@ -222,8 +213,7 @@ private struct VmsTable: View {
 
   @ViewBuilder private func menu(_ vm: Vm) -> some View {
     if vm.running {
-      Button("Open SSH terminal", systemImage: "apple.terminal") { openTerminal(vm) }
-      Divider()
+      Section { Button("Open SSH terminal", systemImage: "apple.terminal") { openTerminal(vm) } }
       Button("Stop", systemImage: "stop.fill") { act(.stop, vm) }
       Button("Restart", systemImage: "arrow.clockwise") { act(.restart, vm) }
     } else {
@@ -236,11 +226,13 @@ private struct VmsTable: View {
       words.question == nil ? words.action : "\(words.action)…",
       systemImage: "arrow.trianglehead.2.clockwise.rotate.90"
     ) { rebuild(vm) }
-    Divider()
-    Button("Copy name", systemImage: "doc.on.doc") { Clipboard.copy(vm.name) }
-    Button("Copy folder", systemImage: "doc.on.doc") { Clipboard.copy(vm.folder) }
-    Divider()
-    Button("Delete VM…", systemImage: "trash", role: .destructive) { askRemove(vm) }
+
+    Section {
+      Button("Copy name", systemImage: "doc.on.doc") { Clipboard.copy(vm.name) }
+      Button("Copy folder", systemImage: "folder") { Clipboard.copy(vm.folder) }
+    }
+
+    Section { Button("Delete VM…", systemImage: "trash", role: .destructive) { askRemove(vm) } }
   }
 
   private func actionButton(

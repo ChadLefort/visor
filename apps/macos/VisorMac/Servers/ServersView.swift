@@ -52,7 +52,7 @@ private struct ServersBoard: View {
     .serversTools(mode: $mode, range: $feed.range, beszel: feed.beszel(app), hidden: mode == .systems && covered)
     .onAppear { if chosen != nil { mode = .systems } }
     .containerInspector($inspected)
-    .pageTitle("Servers", subtitle: feed.subtitle(mode, app))
+    .placeTitle(.servers, subtitle: feed.subtitle(mode, app))
     .task(id: feed.range) { await feed.systems(app).watch(seen: window.seen) }
     .onChange(of: feed.range) { detailRange = feed.range }
     .task(id: mode) { if mode == .containers { await feed.fleet(app).watch(seen: window.seen) } }
@@ -141,13 +141,11 @@ extension View {
   fileprivate func serversTools(
     mode: Binding<ServersMode>, range: Binding<String>, beszel: String?, hidden: Bool = false
   ) -> some View {
-    pageTools(room: 960) {
+    pageTools {
       if !hidden {
         PageTool(.leading) {
           DeskSegments(label: "View", selection: mode, choices: ServersMode.allCases.map { ($0, $0.title) }, tabs: true)
         }
-
-        PageGap()
 
         if mode.wrappedValue == .systems {
           PageTool {
@@ -241,7 +239,7 @@ private struct SystemsGhost: View {
           }
         }
       }
-      .frame(maxWidth: ServersLook.widest)
+      .frame(maxWidth: PageColumn.width)
       .padding(ServersLook.side)
       .frame(maxWidth: .infinity)
     }
@@ -258,7 +256,6 @@ private struct FleetGhost: View {
 }
 
 enum ServersLook {
-  static let widest: CGFloat = 1520
   static let side = Space.lg
 }
 
@@ -291,9 +288,7 @@ private struct SystemsGrid: View {
             chosen = notice.system
           } label: {
             HStack(spacing: Space.sm) {
-              Label(notice.text, systemImage: "exclamationmark.triangle")
-                .labelStyle(TintedIconLabel(tint: Palette.yellow))
-                .foregroundStyle(Palette.text)
+              Text(notice.text).foregroundStyle(Palette.text)
 
               Text("Open \(notice.name)").foregroundStyle(Palette.accent)
             }
@@ -314,7 +309,7 @@ private struct SystemsGrid: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
       }
-      .frame(maxWidth: ServersLook.widest)
+      .frame(maxWidth: PageColumn.width)
       .padding(.horizontal, ServersLook.side)
       .padding(.top, Space.pageTop)
       .padding(.bottom, Space.pageBottom)

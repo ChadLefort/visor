@@ -106,7 +106,6 @@ struct WorkView: View {
         }
       }
     }
-    .pageTitle("Work", subtitle: listed.map { Self.subtitle($0.board) })
     .ringRefreshable {
       async let assignedRead: Void = app.refreshAssigned(panel: dashboard?.jira?.panel)
 
@@ -120,7 +119,7 @@ struct WorkView: View {
       } else if board?.isEmpty == true, !showsAssigned {
         MascotEmptyState(
           title: "No work yet", message: "Tickets and chats in your projects show here.",
-          primary: .init(label: "New chat", symbol: "square.and.pencil") { app.compose = NewChatRequest() })
+          primary: .init(label: "New chat", symbol: "square.and.pencil") { app.newChat(NewChatRequest()) })
       }
     }
     .overlay {
@@ -136,16 +135,15 @@ struct WorkView: View {
     .onChange(of: dashboard?.projects) { moves.settle() }
     .onChange(of: dashboard.map(RowMoves.Ordering.init)) { rows.settle($1) }
     .pageTools {
-      // oxlint-disable-next-line visor/comments -- before the search field, so its popover opens inside the window rather than past its edge
-      if (listed?.menu ?? []).showsMenu(chosen: chosen) {
-        PageTool {
-          ConversationFilterMenu(label: "Filter work", headings: listed?.menu ?? [], chosen: $chosen)
-            .buttonStyle(ToolbarButtonStyle(iconOnly: true))
+      PageTool {
+        PageSearch(prompt: "Search work", text: $query) {
+          if (listed?.menu ?? []).showsMenu(chosen: chosen) {
+            ConversationFilterMenu(label: "Filter work", headings: listed?.menu ?? [], chosen: $chosen)
+          }
         }
       }
-
-      PageTool { DeskSearchField(prompt: "Search work", text: $query) }
     }
+    .placeTitle(.work, subtitle: listed.map { Self.subtitle($0.board) })
   }
 
   private static func subtitle(_ board: WorkBoard) -> String {

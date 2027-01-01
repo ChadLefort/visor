@@ -202,7 +202,7 @@ struct JobSteps: View {
       .contentShape(.rect)
     }
     .buttonStyle(.plain)
-    .rowHighlight(chosen: false, radius: 0)
+    .rowHighlight()
     .accessibilityValue(shown ? "Expanded" : "Collapsed")
 
     if shown { log(of: lines) }

@@ -29,11 +29,9 @@ struct SettingsSidebar: View {
     return ScrollView {
       VStack(alignment: .leading, spacing: 2) {
         ForEach(shownGroups, id: \.0.id) { group, rows in
-          Text(group.title)
-            .font(.desk(.note, weight: .medium))
-            .foregroundStyle(Palette.dim)
+          SidebarSectionLabel(group.title)
             .accessibilityAddTraits(.isHeader)
-            .padding(.horizontal, Space.sm)
+            .padding(.horizontal, Space.xs)
             .padding(.top, group.id == shownGroups.first?.0.id ? 0 : Space.lg)
             .padding(.bottom, Space.xs)
 
@@ -84,20 +82,20 @@ private struct SectionLabel: View {
   let chosen: Bool
 
   var body: some View {
-    HStack(spacing: 11) {
+    HStack(spacing: Space.xs) {
       if let brandMark = row.brandMark {
         Image(brandMark)
           .renderingMode(.template)
           .resizable()
           .scaledToFit()
-          .foregroundStyle(chosen ? Palette.accent : Palette.dim)
-          .frame(width: 14, height: 14)
-          .frame(width: 18)
+          .foregroundStyle(Palette.muted)
+          .frame(width: 15, height: 15)
+          .frame(width: 17)
       } else {
         Image(systemName: row.icon)
-          .font(.system(size: 13.5, weight: .light))
-          .foregroundStyle(chosen ? Palette.accent : Palette.dim)
-          .frame(width: 18)
+          .font(.system(size: 14))
+          .foregroundStyle(Palette.muted)
+          .frame(width: 17)
       }
 
       if row.value.isEmpty {
@@ -115,12 +113,12 @@ private struct SectionLabel: View {
       }
     }
     .lineLimit(1)
-    .padding(.horizontal, Space.sm)
-    .frame(maxWidth: .infinity, minHeight: 38, alignment: .leading)
+    .padding(.horizontal, Space.xs)
+    .frame(maxWidth: .infinity, minHeight: SidebarRowLabel.height, alignment: .leading)
     .rowHighlight(chosen: chosen, radius: Space.sm)
   }
 
   private var title: some View {
-    Text(row.title).font(.desk(.body)).foregroundStyle(chosen ? Palette.accent : Palette.muted)
+    Text(row.title).font(.desk(.body)).foregroundStyle(Palette.text)
   }
 }

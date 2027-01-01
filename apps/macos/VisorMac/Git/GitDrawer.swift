@@ -63,7 +63,25 @@ struct GitHistoryTab: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      GitHistorySearch(git: git, client: client, text: $query)
+      VStack(alignment: .trailing, spacing: Space.xs) {
+        PageSearch(prompt: "Search commits", text: $query, identifier: "git-history-search") {
+          GitAuthorsButton(git: git, client: client)
+        } covering: {
+          if let status = git.status.value { GitBranchRow(git: git, status: status, client: client) }
+        }
+
+        if let found = git.found {
+          HStack(spacing: Space.xs) { GitHistoryMatches(git: git, client: client, found: found) }
+            .font(.desk(.note))
+            .labelStyle(.iconOnly)
+            .buttonStyle(BarButtonStyle())
+        }
+      }
+      .padding(.vertical, Space.xs)
+      .searchesHistory(query, git: git, client: client)
+
+      if !git.history.isEmpty { DeskDivider().padding(.bottom, Space.xs) }
+
       GitHistoryList(git: git, client: client, compare: compare, query: query, open: open)
     }
   }

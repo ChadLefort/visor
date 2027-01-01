@@ -10,6 +10,7 @@
 
   struct RowButton<Face: View>: View {
     let configuration: PrimitiveButtonStyleConfiguration
+    var before: () -> Void = {}
     @ViewBuilder let face: (PrimitiveButtonStyleConfiguration.Label, Bool) -> Face
     @Environment(\.isEnabled) private var enabled
     @State private var pressed = false
@@ -21,6 +22,7 @@
         ._onButtonGesture {
           pressed = $0
         } perform: {
+          before()
           configuration.trigger()
         }
     }

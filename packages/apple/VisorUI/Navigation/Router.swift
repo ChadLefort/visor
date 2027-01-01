@@ -33,7 +33,7 @@ enum Route: Hashable {
   case usage
   #if os(macOS)
     case bot
-    case newChat(String)
+    case newChat(String?)
   #endif
 
   var hidesTabBar: Bool {
@@ -81,6 +81,14 @@ enum Route: Hashable {
     }
   }
 }
+
+#if os(macOS)
+  extension Route {
+    static func newChatPages(in project: String?) -> [Route] {
+      (project == nil ? Place.chats : .work).path + [.newChat(project)]
+    }
+  }
+#endif
 
 extension DeepLink {
   var routes: [Route]? {
@@ -189,7 +197,7 @@ extension AppModel {
     switch link {
     case .search: paletteOpen = true
     case .chat(let key): showConversation(key)
-    case .newChat: if compose == nil { compose = NewChatRequest() }
+    case .newChat: newChat(NewChatRequest())
     case .mascot: openMascot()
     case .editor(let directory, let file):
       path.append(.editor(CodeDirectory(path: directory, name: (directory as NSString).lastPathComponent), file))
@@ -210,7 +218,7 @@ extension AppModel {
     compose = request
 
     #if os(macOS)
-      if let page = request.page { show(Place.work.path + [.newChat(page)]) }
+      if request.page != nil || !NewChatDock.shared.answers { show(Route.newChatPages(in: request.page)) }
     #endif
   }
 

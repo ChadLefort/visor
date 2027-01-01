@@ -71,12 +71,10 @@ struct StatusMappingCardView: View {
   let drag: JiraStatusDrag
   let onMove: (String) -> Void
 
-  @State private var hovered = false
   @GestureState private var gestureActive = false
   @FocusState private var focused: Bool
 
   private var held: Bool { drag.active?.id == card.id }
-  private var showsMore: Bool { !disabled && !drag.isDragging && (hovered || focused) }
 
   var body: some View {
     ZStack(alignment: .topTrailing) {
@@ -115,7 +113,6 @@ struct StatusMappingCardView: View {
 
       moveButton
     }
-    .onHover { hovered = $0 }
     .focusable(!disabled)
     .focusEffectDisabled()
     .focused($focused)
@@ -131,12 +128,15 @@ struct StatusMappingCardView: View {
     .accessibilityHint("Drag to another stage, or use the Move menu.")
   }
 
+  private var places: [(place: String, title: String)] {
+    JiraMappingRules.shared.mappings.map {
+      ($0, $0 == "ignore" ? "Ignore" : JiraMappingRules.shared.copy(for: $0).name)
+    }
+  }
+
   @ViewBuilder
   private var moveMenuItems: some View {
-    ForEach(JiraMappingRules.shared.mappings, id: \.self) { place in
-      let copy = JiraMappingRules.shared.copy(for: place)
-      let title = place == "ignore" ? "Ignore" : copy.name
-
+    ForEach(places, id: \.place) { place, title in
       Button {
         onMove(place)
       } label: {
@@ -151,24 +151,22 @@ struct StatusMappingCardView: View {
   }
 
   private var moveButton: some View {
-    Menu {
-      moveMenuItems
-    } label: {
-      Image(systemName: "ellipsis")
-        .font(.system(size: 12, weight: .semibold))
-        .foregroundStyle(Palette.muted)
-        .frame(width: 24, height: 24)
-        .background(Palette.panel, in: .rect(cornerRadius: 5))
-        .contentShape(.rect(cornerRadius: 5))
+    MoreMenu("Move \(card.name)") {
+      Section("Move to") {
+        ForEach(places, id: \.place) { place, title in
+          Toggle(
+            title, systemImage: "arrow.right",
+            isOn: Binding {
+              card.place == place
+            } set: { _ in
+              onMove(place)
+            })
+        }
+      }
     }
-    .menuStyle(.borderlessButton)
-    .menuIndicator(.hidden)
-    .fixedSize()
-    .padding(4)
-    .opacity(showsMore ? 1 : 0)
-    .allowsHitTesting(showsMore)
+    .headerButton()
+    .background(Palette.panel, in: .rect(cornerRadius: 6))
+    .padding(Space.xxs)
     .disabled(disabled)
-    .accessibilityLabel("Move \(card.name)")
-    .help("Move to")
   }
 }

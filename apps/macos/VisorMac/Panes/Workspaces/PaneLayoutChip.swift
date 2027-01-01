@@ -31,7 +31,7 @@ struct PaneLayoutChip: View {
     .onHover { hovered = $0 }
     .animation(DeskMotion.hover, value: hovered)
     .fixedSize()
-    .padding(.horizontal, ToolbarButtonStyle.itemGap)
+    .toolbarItemGap()
     .underPaneMap()
     .help("\(tip), \(store.countLine)")
     .accessibilityLabel("\(tip), \(store.countLine)")

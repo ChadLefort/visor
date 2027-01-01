@@ -3,11 +3,10 @@ import VisorKit
 
 struct ConversationBar: View {
   @Environment(ConversationModel.self) private var model
-  @Environment(PaneStore.self) private var store
   @Bindable var visit: ConversationVisit
   let subtitle: String
   let external: TicketLinks?
-  let pane: PaneID
+  let pane: PaneID?
   let fit: PaneBarFit
   @Binding var drawerOpen: Bool
   let toggleChecklist: () -> Void
@@ -33,22 +32,17 @@ struct ConversationBar: View {
       }
 
       ConversationMore(visit: visit) {
-        if fit != .wide {
-          tools(fit == .narrow ? RunTool.allCases : RunTool.folded)
-
-          Divider()
-        }
-
         if fit == .narrow, let ticket = model.ticket, ticket.kind.hasStages {
-          ModePicker(ticket: ticket).pickerStyle(.menu)
+          Section("Mode") {
+            mode(.manual, "Manual", symbol: "hand.raised", on: ticket)
+            mode(.auto, "Auto", symbol: "forward", on: ticket)
+          }
         }
 
-        Button("Checklist", systemImage: "checklist", action: toggleChecklist)
+        Section {
+          if fit != .wide { tools(fit == .narrow ? RunTool.allCases : RunTool.folded) }
 
-        if !store.floats(pane) {
-          Divider()
-
-          PaneMenu(pane: pane)
+          Button("Checklist", systemImage: "checklist", action: toggleChecklist)
         }
       }
       .barCapsule()
@@ -60,40 +54,18 @@ struct ConversationBar: View {
     .vimControls(.pageTools)
   }
 
+  private func mode(_ mode: WorkflowMode, _ name: String, symbol: String, on ticket: Ticket) -> some View {
+    Toggle(
+      name, systemImage: symbol,
+      isOn: Binding {
+        ticket.mode == mode
+      } set: { _ in
+        model.setMode(mode)
+      })
+  }
+
   private func tools(_ shown: [RunTool]) -> some View {
     RunButtons(shown: shown, pane: pane, drawerOpen: $drawerOpen, toggleChanges: toggleChanges)
-  }
-}
-
-struct ConversationTitle: View {
-  let title: String
-  let subtitle: String
-  let external: TicketLinks?
-  let open: Bool
-  let toggle: () -> Void
-  @Environment(ConversationModel.self) private var model
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 3) {
-      Text(title)
-        .font(.desk(.body, weight: .semibold))
-        .foregroundStyle(Palette.text)
-        .lineLimit(1)
-        .accessibilityAddTraits(.isHeader)
-        .help(title)
-
-      ConversationLinks(
-        external: external, subtitle: subtitle, work: model.listedWork, open: open, toggle: toggle)
-    }
-  }
-}
-
-struct ToolbarTitle<Title: View>: View {
-  @ViewBuilder let title: () -> Title
-  @Environment(DrawerWidths.self) private var drawers
-
-  var body: some View {
-    title().frame(width: min(560, max(220, drawers.window - 740)), alignment: .leading).padding(.leading, Space.xs)
   }
 }
 
@@ -183,24 +155,17 @@ struct ProgressButton: View {
   }
 }
 
-struct ModePicker: View {
+struct ModeMenu: View {
   let ticket: Ticket
   @Environment(ConversationModel.self) private var model
 
   var body: some View {
-    Picker("Mode", selection: Binding(get: { ticket.mode }, set: { model.setMode($0) })) {
-      Text("Manual").tag(WorkflowMode.manual)
-      Text("Auto").tag(WorkflowMode.auto)
-    }
-  }
-}
-
-struct ModeMenu: View {
-  let ticket: Ticket
-
-  var body: some View {
     Menu {
-      ModePicker(ticket: ticket).pickerStyle(.inline)
+      Picker("Mode", selection: Binding(get: { ticket.mode }, set: { model.setMode($0) })) {
+        Text("Manual").tag(WorkflowMode.manual)
+        Text("Auto").tag(WorkflowMode.auto)
+      }
+      .pickerStyle(.inline)
     } label: {
       HStack(spacing: 6) {
         Text(ticket.mode == .auto ? "Auto" : "Manual").font(.desk(.note, weight: .medium))
@@ -238,19 +203,19 @@ struct ConversationMore<Extra: View>: View {
   var body: some View {
     let ticket = model.instance == nil ? model.ticket : nil
 
-    Menu("More", systemImage: "ellipsis") {
-      if let ticket {
-        MoreActions(visit: visit, ticket: ticket)
-
-        Divider()
-      }
-
+    MoreMenu {
       extra()
+
+      if let ticket {
+        Section {
+          if ticket.isChat { Button("Link a ticket or page…", systemImage: "link") { visit.linking = true } }
+
+          if ticket.canForkToPi { Button("Fork to Pi", systemImage: "arrow.up.forward.app") { visit.forking = true } }
+        }
+
+        ConversationActionItems(item: ticket) { visit.prompt = $0 }
+      }
     }
-    .menuStyle(.button)
-    .menuIndicator(.hidden)
-    .menuChoices()
-    .hint("More")
     .background {
       if let ticket {
         Color.clear
@@ -261,26 +226,6 @@ struct ConversationMore<Extra: View>: View {
           .modifier(LeavingPrompts(ticket: ticket, prompt: $visit.prompt))
       }
     }
-  }
-}
-
-// oxlint-disable-next-line visor/comments -- SwiftUI makes an NSMenu of these for the overflow menu each time they update, so in a view of their own only their chat updates them
-private struct MoreActions: View {
-  let visit: ConversationVisit
-  let ticket: Ticket
-
-  var body: some View {
-    if ticket.isChat {
-      Button("Link a ticket or page…", systemImage: "link") { visit.linking = true }
-        .help("Link a ticket, pull request, todo or event")
-    }
-
-    if ticket.canForkToPi {
-      Button("Fork to Pi", systemImage: "arrow.up.forward.app") { visit.forking = true }
-        .help("Copy this conversation into the Pi CLI")
-    }
-
-    ConversationActionItems(item: ticket) { visit.prompt = $0 }
   }
 }
 

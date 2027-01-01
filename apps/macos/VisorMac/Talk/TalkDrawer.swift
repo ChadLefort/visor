@@ -13,39 +13,72 @@ private struct TalkDrawerRoom: ViewModifier {
   @State private var width: CGFloat = 0
 
   func body(content: Content) -> some View {
-    let room = TalkDrawer.width + TalkDrawer.inset
-    let takes = talkPanel.drawer != nil && width - room >= drawers.leastWindow
+    let open = talkPanel.drawer != nil
+    let takes = open && width - TalkDrawer.room >= drawers.leastWindow
 
     content
-      .padding(.trailing, takes ? room : 0)
-      .animation(still ? nil : DeskMotion.panel, value: takes)
+      .padding(.trailing, takes ? TalkDrawer.room : 0)
+      .animation(still ? nil : DeskMotion.easeOut(DeskMotion.drawerDuration), value: takes)
       .overlay(alignment: .trailing) { TalkDrawerHost() }
       .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
+      .onChange(of: takes) { if takes || open { drawers.talkTaken = takes ? TalkDrawer.room : 0 } }
   }
 }
 
 private struct TalkDrawerHost: View {
   @Environment(TalkPanel.self) private var talkPanel
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(DrawerWidths.self) private var drawers
+  @Environment(\.accessibilityReduceMotion) private var still
+  @State private var shown: MascotRequest?
+  @State private var slidIn = false
+  @State private var settled = false
 
   var body: some View {
-    let request = talkPanel.drawer
+    let open = talkPanel.drawer != nil
 
     ZStack(alignment: .trailing) {
-      if let request {
-        TalkDrawer(request: request)
-          .transition(DeskMotion.sheet(from: .trailing, still: reduceMotion))
+      if let shown {
+        LayerSlide(
+          width: TalkDrawer.room, offsetX: still || slidIn ? 0 : TalkDrawer.room, opacity: still && !slidIn ? 0 : 1,
+          animated: !still, interactive: slidIn, syncContent: true, onSettled: settle
+        ) {
+          TalkDrawer(request: shown, settled: settled)
+            .padding(.top, Space.belowToolbar)
+            .padding([.bottom, .trailing], TalkDrawer.inset)
+        }
+        .frame(width: TalkDrawer.room)
+        .frame(maxHeight: .infinity)
+        .allowsHitTesting(open)
+        .accessibilityHidden(!open)
+        .onAppear { slidIn = open }
       }
     }
-    .padding(.top, Space.belowToolbar)
-    .padding([.bottom, .trailing], TalkDrawer.inset)
     .frame(maxHeight: .infinity)
-    .animation(DeskMotion.fade, value: request == nil)
+    .onChange(of: talkPanel.drawer, initial: true) { _, next in
+      if let next {
+        slidIn = shown != nil
+        shown = next
+      } else {
+        slidIn = false
+      }
+    }
+  }
+
+  private func settle(_ open: Bool) {
+    guard open == (talkPanel.drawer != nil) else { return }
+
+    settled = open
+
+    if !open {
+      shown = nil
+      drawers.talkTaken = 0
+    }
   }
 }
 
 private struct TalkDrawer: View {
   let request: MascotRequest
+  let settled: Bool
   @Environment(AppModel.self) private var app
   @AppStorage(VoiceSettings.handsFree) private var handsFree = VoiceSettings.defaultHandsFree
   @State private var model = MascotModel()
@@ -57,6 +90,7 @@ private struct TalkDrawer: View {
 
   static let width: CGFloat = 640
   static let inset: CGFloat = 10
+  static let room = width + inset
   private static let radius: CGFloat = 24
   private static let eye: CGFloat = 124
 
@@ -77,7 +111,8 @@ private struct TalkDrawer: View {
     .glassPanel(radius: Self.radius).focusSection()
     .accessibilityElement(children: .contain)
     .accessibilityLabel("Talk to Visor")
-    .task { start() }
+    // oxlint-disable-next-line visor/comments -- AVAudioEngine blocks the main thread while it starts and stops, so the microphone waits for the slide to end
+    .onChange(of: settled, initial: true) { if settled { start() } }
     .onChange(of: request.ask) { model.summoned() }
     .onChange(of: handsFree) { start() }
     .onChange(of: model.phase) { _, phase in

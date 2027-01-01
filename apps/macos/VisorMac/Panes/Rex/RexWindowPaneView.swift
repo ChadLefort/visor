@@ -155,7 +155,6 @@ private struct RexPaneTrouble: View {
 
   var body: some View {
     HStack(spacing: 6) {
-      Circle().fill(Palette.yellow).frame(width: 7, height: 7)
       Text(text)
       Spacer(minLength: 0)
     }

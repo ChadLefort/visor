@@ -24,8 +24,7 @@ struct JiraMoves: View {
           PopoverRow(move.status, detail: note(move), highlighted: keyed == move.id) {
             Task { await take(move) }
           } lead: {
-            Circle().fill(Palette.stage(board.stage(move.status, move.statusCategory, app.queries))).frame(
-              width: 9, height: 9)
+            EmptyView()
           } trailing: {
             if moving == move.id { LoadingRing(size: .small) }
           }

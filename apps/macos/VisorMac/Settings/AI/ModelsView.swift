@@ -70,7 +70,7 @@ struct ModelsView: View {
   @ViewBuilder
   private var pickerModels: some View {
     Section {
-      DeskSearchField(prompt: "Find a model", text: $picker.filter, width: nil).environment(\.toolbarItemSpaced, true)
+      DeskSearchField(prompt: "Find a model", text: $picker.filter, width: nil)
     } header: {
       Text("Models in the picker")
     } footer: {

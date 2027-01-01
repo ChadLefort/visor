@@ -142,12 +142,7 @@ struct AuthenticationView: View {
 
       Spacer(minLength: Space.md)
 
-      Menu("Actions", systemImage: "ellipsis.circle") { passkeyActions(passkey) }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
-        .labelStyle(.iconOnly)
-        .fixedSize()
-        .hint("Actions")
+      MoreMenu { passkeyActions(passkey) }.headerButton(size: ControlHeight.regular)
     }
     .padding(.vertical, Space.xxs)
     .contextMenu { passkeyActions(passkey) }
@@ -155,11 +150,11 @@ struct AuthenticationView: View {
 
   @ViewBuilder
   private func passkeyActions(_ passkey: PasskeySummary) -> some View {
-    Button("Rename…") {
+    Button("Rename…", systemImage: "pencil") {
       newName = passkey.name ?? ""
       renaming = passkey
     }
-    Button("Remove…", role: .destructive) { removing = passkey }
+    Button("Remove…", systemImage: "trash", role: .destructive) { removing = passkey }
   }
 
   private func singleSignOnSection(_ oidc: SingleSignOnStatus) -> some View {

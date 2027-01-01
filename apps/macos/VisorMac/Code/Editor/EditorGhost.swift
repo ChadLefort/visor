@@ -9,11 +9,9 @@ struct EditorGhost: View {
         Text("README.md").font(.desk(.note, weight: .medium))
       }
       .padding(.horizontal, Space.sm)
-      .frame(height: 28)
-      .background(Palette.text.opacity(0.06), in: .rect(cornerRadius: Space.xs))
+      .frame(height: EditorTabLook.height)
+      .background(Palette.text.opacity(0.06), in: EditorTabLook.shape)
       .ghost(0, label: "Loading the editor")
-      .padding(.horizontal, Space.sm)
-      .frame(maxWidth: .infinity, alignment: .leading)
       .editorTabStrip()
 
       bar(height: 26, fill: Palette.panel) {

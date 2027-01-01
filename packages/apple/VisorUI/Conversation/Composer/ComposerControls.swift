@@ -147,7 +147,7 @@ private struct ComposerTextField: View {
     let text = source.text
     let revealing = dictation.heard.flatMap { $0.text == text ? $0 : nil }
     let commandToken = ComposerLook.commandToken && !mode.isShell && SlashMatching.isQuery(text)
-    let font: Font = commandToken ? .mono(16) : mono ? .mono(15) : ComposerText.font
+    let font: Font = commandToken || mono ? ComposerText.mono : ComposerText.font
 
     #if os(macOS)
       let editorMode: MarkdownEditorMode =
@@ -286,6 +286,7 @@ enum ComposerGlyph: View {
 }
 
 struct SendButton: View {
+  var label = "Send"
   let enabled: Bool
   let action: () -> Void
   @State private var sent = 0
@@ -305,7 +306,7 @@ struct SendButton: View {
     .disabled(!enabled)
     .id(enabled)
     .sensoryFeedback(.impact(weight: .light), trigger: sent)
-    .hint("Send")
+    .hint(label)
   }
 }
 

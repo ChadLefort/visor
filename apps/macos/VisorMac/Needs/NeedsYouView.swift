@@ -103,7 +103,7 @@ struct NeedsYouView: View {
 
       return .handled
     }
-    .pageTitle("Needs you", subtitle: app.live.needsLoaded ? Self.count(rows.count) : nil)
+    .placeTitle(.needs, subtitle: app.live.needsLoaded ? Self.count(rows.count) : nil)
     .overlay {
       if let problem = app.live.needsProblem {
         ContentUnavailableView(

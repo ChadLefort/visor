@@ -63,7 +63,7 @@ struct LinkedMenu: View {
     }
 
     if let browser, let page = paneStore.models[browser]?.browserPane {
-      PopoverRow(page.subtitle ?? page.title, detail: "Browser pane") {
+      PopoverRow(page.title, detail: "Browser pane") {
         leave { paneStore.focusPane(browser) }
       } lead: {
         RowSymbol("globe")

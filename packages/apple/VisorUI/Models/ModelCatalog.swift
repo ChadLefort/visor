@@ -28,12 +28,14 @@ final class ModelCatalog {
   private(set) var refreshingUsage = false
   @ObservationIgnored private var client: VisorClient?
   @ObservationIgnored private var cache: [URL: Snapshot] = [:]
+  @ObservationIgnored private var settling: Task<Void, Never>?
 
   func attach(_ client: VisorClient?) {
     if let previous = self.client, previous.server.origin != client?.server.origin {
       cache[previous.server.origin] = Snapshot(choice: choice, usage: usage.value)
     }
 
+    settling?.cancel()
     self.client = client
     problem = nil
     loading = false
@@ -98,17 +100,26 @@ final class ModelCatalog {
     }
   }
 
-  func loadUsage() async { await usage.load(client) { try await $0.usage() } }
+  func loadUsage() async {
+    await usage.load(client) { try await $0.usage() }
+    settling?.cancel()
+    settling = refreshingUsage ? nil : Task { await settleUsage() }
+  }
 
-  // oxlint-disable-next-line visor/comments -- the server answers before the provider reads finish, so this asks again until none is loading or a read fails
   func refreshUsage() async throws {
     guard let client, !refreshingUsage else { return }
 
+    settling?.cancel()
     refreshingUsage = true
 
     defer { refreshingUsage = false }
 
     usage.set(try await client.refreshUsage())
+    await settleUsage()
+  }
+
+  // oxlint-disable-next-line visor/comments -- the server answers before the provider reads finish, so this asks again until none is loading or a read fails
+  private func settleUsage() async {
     await usage.poll(
       client, every: ProviderUsage.loadingPoll,
       while: usage.problem == nil && usage.value?.contains(where: \.loading) == true

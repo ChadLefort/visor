@@ -49,7 +49,7 @@ final class DockMenu: NSObject {
 
   @objc private func startNewChat(_ sender: Any?) {
     MainWindowOpener.show()
-    AppModel.shared.compose = NewChatRequest()
+    AppModel.shared.newChat(NewChatRequest())
   }
 
   @objc private func openChat(_ sender: NSMenuItem) {

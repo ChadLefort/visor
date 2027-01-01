@@ -38,9 +38,11 @@ struct DeployPage: View {
 
       FormHeading("Releases").padding(.top, Space.lg)
 
-      Text("Each app goes out from one tag. Add another tag to ship some apps from a different release.")
-        .deployNote()
-        .padding(.top, Space.xxs)
+      Text(
+        "Each app goes out from one tag of \(options.repo). Add another tag to ship some apps from a different release."
+      )
+      .deployNote()
+      .padding(.top, Space.xxs)
 
       VStack(alignment: .leading, spacing: Space.sm) {
         ForEach($desk.releases) { $release in

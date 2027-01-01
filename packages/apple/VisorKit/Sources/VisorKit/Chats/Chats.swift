@@ -203,8 +203,10 @@ extension VisorClient {
   // oxlint-disable-next-line visor/comments -- the server starts a new read of every account it hasn't asked recently, and answers before they finish
   public func refreshUsage() async throws -> [ProviderUsage] { try await post("/api/usage/refresh") }
 
+  public static func conversationPath(_ key: String) -> String { "/api/tickets/\(escape(key))" }
+
   public static func conversationPath(_ key: String, _ action: String) -> String {
-    "/api/tickets/\(escape(key))/\(action)"
+    "\(conversationPath(key))/\(action)"
   }
 
   public func conversationStream(_ key: String) -> LiveStream {

@@ -5,7 +5,7 @@ struct ProjectBar<Name: View>: View {
   @Environment(AppModel.self) private var app
   let project: Project
   let known: Bool
-  var working = 0
+  var tally: SidebarGroup.Tally?
   let steps: [RowStep]
   @ViewBuilder let name: Name
   @State private var editing = false
@@ -17,25 +17,15 @@ struct ProjectBar<Name: View>: View {
 
       Spacer(minLength: 0)
 
-      if working > 0 { WorkingBadge(count: working) }
+      if let tally { TallyBadges(tally: tally) }
 
       HStack(spacing: Space.xs) {
         HeaderButton(title: "New chat in \(project.name)", symbol: "plus", size: ControlHeight.regular, action: start)
 
         if known {
-          Menu {
-            items
-          } label: {
-            Image(systemName: "ellipsis").font(.system(size: 13, weight: .medium))
-              .frame(width: ControlHeight.regular, height: ControlHeight.regular)
-          }
-          .menuStyle(.button)
-          .buttonStyle(HoverRowStyle(radius: 6))
-          .menuIndicator(.hidden)
-          .foregroundStyle(Palette.muted)
-          .fixedSize()
-          .hint("More for \(project.name)")
-          .anchoredPopover(isPresented: $editing, arrowEdge: .trailing) { ProjectSheet(project: project) }
+          MoreMenu("More for \(project.name)") { items }
+            .headerButton(size: ControlHeight.regular)
+            .anchoredPopover(isPresented: $editing, arrowEdge: .trailing) { ProjectSheet(project: project) }
         }
       }
     }
@@ -70,17 +60,26 @@ struct ProjectBar<Name: View>: View {
   private func start() { app.newChat(NewChatRequest(directory: project)) }
 }
 
-private struct WorkingBadge: View {
-  let count: Int
+struct TallyBadges: View {
+  let tally: SidebarGroup.Tally
 
   var body: some View {
-    let label = count == 1 ? "1 chat working" : "\(count) chats working"
-
-    HStack(spacing: Space.xxs) {
-      LoadingRing(size: .small)
-      Text(count, format: .number).font(.mono(.note, weight: .medium)).foregroundStyle(Palette.muted)
+    HStack(spacing: Space.xs) {
+      badge(tally.waiting, "waiting on you") { StatusIcon(status: .waiting, question: true) }
+      badge(tally.working, "working") { StatusIcon(status: .running) }
+      badge(tally.finished, "finished") { StatusIcon(status: .waiting, unseen: true) }
     }
-    .accessibilityElement(children: .ignore)
-    .hint(label)
+  }
+
+  @ViewBuilder
+  private func badge(_ count: Int, _ what: String, @ViewBuilder icon: () -> some View) -> some View {
+    if count > 0 {
+      HStack(spacing: 2) {
+        icon().scaleEffect(0.85)
+        Text(count, format: .number).font(.mono(.note, weight: .medium)).foregroundStyle(Palette.muted)
+      }
+      .accessibilityElement(children: .ignore)
+      .hint(count == 1 ? "1 chat \(what)" : "\(count) chats \(what)")
+    }
   }
 }

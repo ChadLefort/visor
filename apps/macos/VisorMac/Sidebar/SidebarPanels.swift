@@ -3,15 +3,23 @@ import SwiftUI
 enum SidebarPanel {
   static let inset = Space.floatInset
   static let corner: CGFloat = 20
+  static let narrow: CGFloat = 340
   static let headerTop = Space.sm
   static let headerRow: CGFloat = 44
   static let header = headerTop + headerRow
+  static let footerTile: CGFloat = 44
+  static let footerSide = Space.sm
+  static let footer = footerTile + 2 * footerSide
   static let headerCenter = headerTop + headerRow / 2
   static let railColumn = PlaceRail.width + 2 * inset
   static let railEdge = PlaceRail.width + inset
   static let wing = UnevenRoundedRectangle(
     topLeadingRadius: 0, bottomLeadingRadius: 0, bottomTrailingRadius: corner, topTrailingRadius: corner,
     style: .continuous)
+}
+
+extension EnvironmentValues {
+  @Entry var sidebarNarrow = false
 }
 
 struct SidebarRailPanel: View {

@@ -69,7 +69,7 @@ struct TodoListRow: View {
           VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .top, spacing: Space.xs) {
               title.frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
-              actions(run, shown: near).frame(height: 24)
+              actions(run).frame(height: 24)
             }
 
             if !todo.done, hasStatus(run) {
@@ -99,7 +99,7 @@ struct TodoListRow: View {
               due(compact: false)
             }
 
-            actions(run, shown: near)
+            actions(run)
           }
         }
       }
@@ -183,47 +183,22 @@ struct TodoListRow: View {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- SwiftUI builds a Menu's items and its AppKit button with the view, seen or not, so only the row being pointed at has them
-  private func actions(_ run: TodoRun, shown: Bool) -> some View {
-    let starts = !todo.done && run == .idle
+  private func actions(_ run: TodoRun) -> some View {
+    HStack(spacing: Space.xxs) {
+      if !todo.done, run == .idle {
+        Button("Start chat", systemImage: "play") {
+          let navigation = app.navigation
 
-    return ZStack {
-      if shown {
-        HStack(spacing: TodoActionLabel.gap) {
-          if starts {
-            Button("Start chat", systemImage: "play") {
-              let navigation = app.navigation
-
-              Task { await app.start(todo, in: navigation) }
-            }
-            .buttonStyle(TodoStartStyle())
-            .hint("Start a chat")
-          }
-
-          Menu("More", systemImage: "ellipsis") {
-            TodoMenuItems(todo: todo, open: { rows.open(todo) }) { deleting = true }
-          }
-          .menuStyle(.button)
-          .menuIndicator(.hidden)
-          .buttonStyle(QuietButtonStyle())
-          .hint("More")
+          Task { await app.start(todo, in: navigation) }
         }
-        .labelStyle(TodoActionLabel())
-        .font(.desk(.note))
-        .transition(.opacity)
+        .labelStyle(QuietIconLabel())
+        .buttonStyle(TodoStartStyle())
+        .hint("Start a chat")
       }
+
+      RowMenu("More") { TodoMenuItems(todo: todo, open: { rows.open(todo) }) { deleting = true } }
     }
-    .frame(
-      width: TodoActionLabel.size * (starts ? 2 : 1) + (starts ? TodoActionLabel.gap : 0), height: TodoActionLabel.size)
-  }
-}
-
-private struct TodoActionLabel: LabelStyle {
-  static let size: CGFloat = 32
-  static let gap: CGFloat = 2
-
-  func makeBody(configuration: Configuration) -> some View {
-    configuration.icon.frame(width: Self.size, height: Self.size)
+    .font(.desk(.note))
   }
 }
 

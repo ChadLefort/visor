@@ -5,7 +5,6 @@ struct Folds: DynamicProperty {
   static let pinned = "pinned"
   static let needs = "needs"
   static let snoozed = "snoozed"
-  static let needsShown = 6
 
   @AppStorage("foldedSections") private var keys = ""
 
@@ -18,7 +17,7 @@ struct Folds: DynamicProperty {
   }
 
   func needs(_ items: [Ticket], showAll: Bool) -> [Ticket] {
-    contains(Self.needs) ? [] : showAll ? items : Array(items.prefix(Self.needsShown))
+    contains(Self.needs) ? [] : showAll ? items : Array(items.prefix(NeedRow.shownFirst))
   }
 
   private var folded: Set<String> { Set(keys.split(separator: "\n").map(String.init)) }

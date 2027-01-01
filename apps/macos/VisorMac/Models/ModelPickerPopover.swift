@@ -14,7 +14,6 @@ struct ModelUnset {
 }
 
 struct ModelPopover: View {
-  private static let width: CGFloat = 520
   private static let listMinHeight: CGFloat = 280
   private static let listMaxHeight: CGFloat = 360
 
@@ -38,6 +37,7 @@ struct ModelPopover: View {
   @State private var favoritesOnly = false
   @State private var providerFilter: String?
   @State private var highlighted: String?
+  @State private var asksFocus = false
   @FocusState private var searchFocused: Bool
 
   private var activeReference: ModelReference? {
@@ -98,9 +98,9 @@ struct ModelPopover: View {
 
       DeskDivider()
 
-      footer(snapshot)
+      footer
     }
-    .frame(width: Self.width)
+    .frame(width: PopoverWidth.rich)
     .popoverSurface()
     .vimArea(.popover, dims: false)
     .onKeyPress(.downArrow) { step(1, in: ids) }
@@ -110,7 +110,7 @@ struct ModelPopover: View {
     .onKeyPress(phases: .down) { handleKey($0, in: ids) }
     .onAppear {
       highlighted = activeReference?.rawValue ?? snapshot.filtered.first?.reference
-      searchFocused = true
+      asksFocus = true
     }
     .onChange(of: ids) { _, next in
       if let highlighted, next.contains(highlighted) { return }
@@ -159,54 +159,20 @@ struct ModelPopover: View {
   }
 
   private var searchField: some View {
-    let vimMode: PromptMode? = searchFocused && keyboard.preferences.vim ? TextVim.shared.mode : nil
-    let shape = RoundedRectangle(cornerRadius: Space.xs, style: .continuous)
-
-    return HStack(spacing: Space.xs) {
-      Image(systemName: "magnifyingglass")
-        .font(.system(size: 12.5))
-        .foregroundStyle(Palette.dim)
-
-      TextField("Search models", text: $query, prompt: Text("Search models…"))
-        .textFieldStyle(.plain)
-        .font(.desk(.body))
-        .foregroundStyle(Palette.text)
-        .focused($searchFocused)
-
-      if !query.isEmpty {
-        Button("Clear model search", systemImage: "xmark.circle.fill") { query = "" }
-          .labelStyle(.iconOnly)
-          .buttonStyle(.plain)
-          .foregroundStyle(Palette.dim)
-          .hint("Clear model search")
-      }
-    }
-    .padding(.horizontal, Space.sm)
-    .frame(minHeight: ControlHeight.regular)
-    .background(Palette.panelDark, in: shape)
-    .overlay { shape.strokeBorder(Palette.border, lineWidth: 1) }
-    .vimFieldRing(mode: vimMode, in: shape)
-    .vimTextField(TextVimRegistration(kind: .field, multiline: false, styled: true))
+    DeskSearchField(prompt: "Search models", text: $query, width: nil, focusRequest: $asksFocus)
+      .focused($searchFocused)
   }
 
   private var favoritesToggle: some View {
-    let shape = RoundedRectangle(cornerRadius: Space.xs, style: .continuous)
-
-    return Button {
+    Button {
       favoritesOnly.toggle()
     } label: {
-      Image(systemName: favoritesOnly ? "star.fill" : "star")
-        .font(.system(size: 13.5))
-        .foregroundStyle(favoritesOnly ? Palette.yellow : Palette.muted)
-        .frame(width: ControlHeight.regular, height: ControlHeight.regular)
-        .background(favoritesOnly ? Palette.yellow.opacity(0.14) : Palette.panelDark, in: shape)
-        .overlay {
-          shape.strokeBorder(favoritesOnly ? Palette.yellow.opacity(0.45) : Palette.border, lineWidth: 1)
-        }
+      Label("Favorites", systemImage: favoritesOnly ? "star.fill" : "star")
+        .foregroundStyle(favoritesOnly ? Palette.yellow : Palette.text)
     }
-    .buttonStyle(.plain)
-    .hint(favoritesOnly ? "Show all models" : "Favorites")
     .accessibilityAddTraits(favoritesOnly ? .isSelected : [])
+    .buttonStyle(ToolbarButtonStyle(iconOnly: true))
+    .hint(favoritesOnly ? "Show all models" : "Favorites")
   }
 
   private func providerChips(_ providers: [String]) -> some View {
@@ -321,12 +287,8 @@ struct ModelPopover: View {
     )
   }
 
-  private func footer(_ snapshot: ModelPickerList) -> some View {
+  private var footer: some View {
     HStack(spacing: Space.sm) {
-      Text("\(snapshot.filtered.count) of \(snapshot.models.count) models")
-        .font(.desk(.note).monospacedDigit())
-        .foregroundStyle(Palette.dim)
-
       if showsManageLink {
         Button("Choose models") {
           settings.page = "Models"
@@ -341,19 +303,13 @@ struct ModelPopover: View {
       Spacer(minLength: 0)
 
       if let unset {
-        let shape = RoundedRectangle(cornerRadius: Space.xs, style: .continuous)
-
-        Button(unset.name) {
+        Button {
           unset.pick()
           dismiss()
+        } label: {
+          Text(unset.name).foregroundStyle(unset.chosen ? Palette.accent : Palette.text)
         }
-        .buttonStyle(.plain)
-        .font(.desk(.note))
-        .foregroundStyle(unset.chosen ? Palette.accent : Palette.muted)
-        .padding(.horizontal, Space.sm)
-        .frame(minHeight: 28)
-        .background(Palette.panelDark, in: shape)
-        .overlay { shape.strokeBorder(Palette.border, lineWidth: 1) }
+        .buttonStyle(ToolbarButtonStyle())
       }
     }
     .padding(.horizontal, Space.md)
@@ -493,22 +449,6 @@ private struct ModelPickerRow: View {
           Spacer(minLength: Space.xs)
 
           Color.clear
-            .frame(width: 18, height: 18)
-            .overlay {
-              if option.supportsReasoning {
-                Image(systemName: "brain")
-                  .font(.system(size: 12.5))
-                  .foregroundStyle(Palette.dim)
-                  .help("Supports thinking levels")
-              }
-            }
-
-          Text(option.contextWindowLabel ?? "")
-            .font(.mono(.note))
-            .foregroundStyle(Palette.dim)
-            .frame(width: 44, alignment: .trailing)
-
-          Color.clear
             .frame(width: 16, height: 16)
             .overlay {
               if isCurrent {
@@ -538,7 +478,7 @@ private struct ModelPickerRow: View {
     .padding(.trailing, Space.sm)
     .opacity(selectable ? 1 : 0.55)
     .rowHighlight(
-      chosen: isHighlighted, focused: isHighlighted && vimFocus.showsRing, in: Rectangle()
+      chosen: isHighlighted, focused: isHighlighted && vimFocus.showsRing
     )
     .accessibilityAddTraits(isCurrent ? .isSelected : [])
   }
@@ -568,7 +508,7 @@ private struct ProviderFilterChip: View {
         }
 
         Text(title)
-          .font(.mono(.note))
+          .font(.desk(.note, weight: .medium))
           .lineLimit(1)
       }
       .foregroundStyle(selected ? Palette.accent : hovering ? Palette.text : Palette.muted)

@@ -81,12 +81,7 @@ private struct PullDiffSection: View {
     ) {
       fold()
     } actions: {
-      Menu("More", systemImage: "ellipsis") {
-        Button("Copy path", systemImage: "doc.on.doc") { Clipboard.copy(file.path) }
-      }
-      .menuIndicator(.hidden)
-      .fixedSize()
-      .hint("More")
+      HeaderButton(title: "Copy path", symbol: "doc.on.doc") { Clipboard.copy(file.path) }
     }
     .background(Palette.panel)
     .overlay(alignment: .bottom) {

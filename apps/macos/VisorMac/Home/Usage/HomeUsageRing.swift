@@ -2,7 +2,8 @@ import SwiftUI
 import VisorKit
 
 struct HomeUsageRing: View {
-  let tightest: HomeUsageLimit?
+  let limits: [HomeUsageLimit]
+  let size: CGFloat
   let openPage: (String?) -> Void
   @State private var open = false
 
@@ -10,9 +11,9 @@ struct HomeUsageRing: View {
     Button {
       open.toggle()
     } label: {
-      UsageRingFace(tightest: tightest, size: ControlHeight.regular)
+      UsageRingFace(limits: limits, size: size)
     }
-    .hint(tightest.map { "\($0.label) · \($0.limit.resets)" } ?? "Usage")
+    .hint(limits.isEmpty ? "Usage" : HomeUsageLimit.summary(limits))
     .anchoredPopover(isPresented: $open, arrowEdge: .bottom) {
       HomeUsagePopover { provider in
         open = false

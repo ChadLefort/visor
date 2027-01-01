@@ -3,6 +3,7 @@ import VisorKit
 
 struct NewChatPage: View {
   var project: Project?
+  var draft = ComposerDraft()
   @Environment(AppModel.self) private var app
   @Environment(\.vimCovered) private var covered
   @State private var composer = HomeSizes.restingComposer
@@ -32,7 +33,7 @@ struct NewChatPage: View {
           .homePage(width: width, height: 0)
           .frame(minHeight: 0, maxHeight: .infinity)
 
-        HomeComposer(project: project) { composer = $0 }
+        HomeComposer(project: project, draft: draft) { composer = $0 }
       }
     }
   }

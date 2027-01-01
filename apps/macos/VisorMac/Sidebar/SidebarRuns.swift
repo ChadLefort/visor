@@ -21,6 +21,8 @@ struct SidebarRuns: RawRepresentable {
 }
 
 struct RunsPill: View {
+  private static let dots = 5
+
   let runs: SidebarRow.Runs
   let toggle: () -> Void
 
@@ -28,11 +30,17 @@ struct RunsPill: View {
     let label = runs.count == 1 ? "1 run" : "\(runs.count) runs"
 
     Button(action: toggle) {
-      HStack(spacing: 3) {
-        Image(systemName: "arrow.triangle.branch").font(.system(size: 10, weight: .medium))
-        Text(runs.count, format: .number).font(.mono(.note, weight: .medium))
-        Image(systemName: "chevron.right").font(.system(size: 8.5, weight: .bold))
-          .rotationEffect(.degrees(runs.open ? 90 : 0))
+      HStack(spacing: Space.xxs) {
+        if runs.marks.count <= Self.dots {
+          ForEach(Array(runs.marks.enumerated()), id: \.offset) { _, mark in
+            Circle().fill(mark.dot).frame(width: 7, height: 7)
+          }
+        } else {
+          Image(systemName: "arrow.triangle.branch").font(.system(size: 10, weight: .medium))
+          Text(runs.count, format: .number).font(.mono(.note, weight: .medium))
+        }
+
+        FoldChevron(open: runs.open)
       }
       .foregroundStyle(Palette.muted)
       .padding(.horizontal, 7)
@@ -44,5 +52,11 @@ struct RunsPill: View {
     .hint(runs.open ? "Hide \(label)" : "Show \(label)")
     .accessibilityLabel(label)
     .accessibilityValue(runs.open ? "Expanded" : "Collapsed")
+  }
+}
+
+extension RunStanding {
+  fileprivate var dot: Color {
+    status == .running ? Palette.accent : StatusIcon(status: status, question: asks, unseen: done).color
   }
 }

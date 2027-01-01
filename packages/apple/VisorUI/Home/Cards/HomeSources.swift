@@ -42,6 +42,12 @@ final class HomeSources {
 
   func cards(_ dashboard: Dashboard?) -> [HomeCard] { heldCards?.value ?? HomeCard.cards(dashboard?.home?.cards) }
 
+  func untouched(_ dashboard: Dashboard?) -> Bool {
+    guard let dashboard, heldCards == nil else { return false }
+
+    return dashboard.home?.cards == nil
+  }
+
   func dashboardArrived() {
     if heldCards?.landed == true { heldCards = nil }
     if heldCorner?.landed == true { heldCorner = nil }

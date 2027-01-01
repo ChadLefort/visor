@@ -35,7 +35,7 @@ struct StageBanner: View {
 
   private var activity: some View {
     HStack(spacing: Space.xs) {
-      Label(label, systemImage: ticket.status == .approval ? "pause.circle" : "questionmark.bubble")
+      Text(label)
         .foregroundStyle(Palette.yellow)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityAddTraits(.updatesFrequently)
@@ -57,8 +57,6 @@ struct StageBanner: View {
 
   private func alert(_ title: String, message: String?, detail: String, signIn: Bool = false) -> some View {
     HStack(alignment: .firstTextBaseline, spacing: Space.sm) {
-      Image(systemName: "exclamationmark.triangle").foregroundStyle(Palette.red).accessibilityHidden(true)
-
       VStack(alignment: .leading, spacing: 6) {
         Text(title).fontWeight(.medium).foregroundStyle(Palette.red)
 

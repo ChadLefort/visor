@@ -43,7 +43,9 @@
 
     func glassBand(_ fill: Color) -> some View { modifier(GlassBand(fill: fill)) }
 
-    func popoverSurface() -> some View { modifier(PopoverGlass()) }
+    func popoverSurface() -> some View {
+      modifier(PopoverGlass()).environment(\.rowRadius, RowShape.inPopover)
+    }
   }
 
   private struct FloatingGlass<S: Shape>: ViewModifier {

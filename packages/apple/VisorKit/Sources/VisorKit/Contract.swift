@@ -15,6 +15,7 @@ struct Contract: Decodable, Sendable {
   let events: [String]
   let terminal: TerminalContract
   let needTones: [String: String]
+  let needsShown: Int
   let calendarSources: [CalendarSourceRule]
   let eventPrompt: EventPrompt
   let needActions: NeedActions

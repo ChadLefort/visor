@@ -4,10 +4,11 @@ import VisorKit
 struct ProviderMark: View {
   let provider: String
   var size: CGFloat = 14
+  var color = Palette.text
 
   var body: some View {
     if let image = ProviderMarkRule.image(for: provider) {
-      Image(image).resizable().scaledToFit().frame(width: size, height: size).foregroundStyle(Palette.text)
+      Image(image).resizable().scaledToFit().frame(width: size, height: size).foregroundStyle(color)
     } else {
       Image(systemName: "cpu").font(.system(size: size * 0.85)).foregroundStyle(Palette.muted)
     }
@@ -18,15 +19,16 @@ struct Ring: View {
   let percent: Double?
   let color: Color
   var track = Palette.border
+  var width: CGFloat = 2.5
 
   var body: some View {
     ZStack {
-      Circle().stroke(track, lineWidth: 2.5)
+      Circle().stroke(track, lineWidth: width)
 
       if let percent {
         Circle()
           .trim(from: 0, to: min(percent, 100) / 100)
-          .stroke(color, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+          .stroke(color, style: StrokeStyle(lineWidth: width, lineCap: .round))
           .rotationEffect(.degrees(-90))
       }
     }

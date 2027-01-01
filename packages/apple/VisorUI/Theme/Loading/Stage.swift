@@ -17,10 +17,9 @@ struct StagePill: View {
   var body: some View {
     HStack(spacing: 6) {
       if Look.checksApproved, stage == "approved" {
-        Image(systemName: "checkmark").font(.system(size: Look.dot + 3, weight: .heavy))
-      } else {
-        Circle().fill(Palette.stage(stage)).frame(width: Look.dot, height: Look.dot)
+        Image(systemName: "checkmark").font(.system(size: 10, weight: .heavy))
       }
+
       Text(label).lineLimit(1)
       if chevron { Image(systemName: "chevron.down").font(.caption2.weight(.semibold)) }
     }
@@ -34,13 +33,11 @@ struct StagePill: View {
     #if os(macOS)
       static let font = Font.mono(.note, weight: .medium)
       static let checksApproved = true
-      static let dot: CGFloat = 7
       static let side: CGFloat = 8
       static let top: CGFloat = 4
     #else
       static let font = Font.subheadline.weight(.medium)
       static let checksApproved = false
-      static let dot: CGFloat = 8
       static let side: CGFloat = 10
       static let top: CGFloat = 5
     #endif

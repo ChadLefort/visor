@@ -23,14 +23,14 @@ struct FilterButton: View {
   @State private var open = false
 
   var body: some View {
-    Button("Filter", systemImage: "line.3.horizontal.decrease") { open.toggle() }
-      .buttonStyle(ToolbarButtonStyle(iconOnly: true))
-      .overlay(alignment: .topTrailing) {
-        if active { Circle().fill(Palette.accent).frame(width: 7, height: 7).offset(x: -2, y: 2) }
-      }
-      .hint("Filter")
-      .accessibilityValue(active ? "Narrowed" : "Everything")
-      .anchoredPopover(isPresented: $open, arrowEdge: .bottom) { FilterChoices(groups: groups + clearing) }
+    Button {
+      open.toggle()
+    } label: {
+      FilterLabel(title: "Filter", active: active)
+    }
+    .hint("Filter")
+    .accessibilityValue(active ? "Narrowed" : "Everything")
+    .anchoredPopover(isPresented: $open, arrowEdge: .bottom) { FilterChoices(groups: groups + clearing) }
   }
 
   private var clearing: [FilterGroup] {

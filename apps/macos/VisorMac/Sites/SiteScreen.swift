@@ -13,7 +13,7 @@ struct SiteScreen: View {
           .pageTitle(site.shownTitle)
       } else if let model {
         BrowserPaneView(model: model)
-          .pageTitle(model.title, subtitle: model.subtitle)
+          .pageTitle(model.title)
       } else {
         Color.clear.onAppear {
           model = BrowserPaneModel(urls: site?.address.map { [$0.absoluteString] } ?? [])

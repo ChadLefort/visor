@@ -71,13 +71,22 @@ private struct ConversationPage: View {
         drawer.id(visit.id)
       }
     )
-    .pageTools { if paneModel == nil || showsDiff { toolbar } }
-    .paneBar(!showsDiff, title: summary) { fit in
-      if let paneModel {
-        ConversationBar(
-          visit: visit, subtitle: place, external: links?.value, pane: paneModel.id, fit: fit,
-          drawerOpen: showsDrawer, toggleChecklist: toggleChecklist, toggleChanges: toggleChanges)
+    .toolbar {
+      if paneModel == nil {
+        ToolbarItem(placement: .navigation) {
+          PageTitleLabel(title: title, subtitle: showsDiff ? subtitle : nil).windowTitle()
+        }
+        .sharedBackgroundVisibility(.hidden)
       }
+    }
+    .pageTools(column: .full) { if showsDiff { toolbar } }
+    .paneBar(!showsDiff, title: summary) { fit in
+      ConversationBar(
+        visit: visit, subtitle: place, external: links?.value, pane: paneModel?.id, fit: fit,
+        drawerOpen: showsDrawer, toggleChecklist: toggleChecklist, toggleChanges: toggleChanges
+      )
+      .environment(model)
+      .id(visit.id)
     }
     .shownOnTop(visit.commit == nil)
     .gitDestinations(git, client: model.client)
@@ -177,37 +186,11 @@ private struct ConversationPage: View {
   }
 
   @PageToolsBuilder private var toolbar: some PageTools {
-    if showsDiff {
+    if visit.reviewing != nil {
       PageTool(.leading) {
-        HStack(spacing: Space.xs) {
-          if visit.reviewing != nil {
-            Button("Back to the conversation", systemImage: "chevron.backward") { visit.reviewing = nil }
-              .labelStyle(.iconOnly)
-              .buttonStyle(ToolbarButtonStyle(iconOnly: true))
-              .hint("Back to the conversation")
-          }
-
-          PageTitleLabel(title: title, subtitle: subtitle)
-        }
-        .windowLightsClearance()
-      }
-    } else {
-      PageTool(.leading) {
-        ToolbarTitle {
-          ConversationTitle(
-            title: summary, subtitle: place, external: links?.value, open: visit.showsChecklist,
-            toggle: toggleChecklist)
-        }
-        .vimControls(.runHeader)
-        .environment(model)
-        .id(visit.id)
-        .windowLightsClearance()
-      }
-    }
-
-    if !showsDiff {
-      if let ticket = model.ticket, ticket.kind.hasStages {
-        PageTool { ModeMenu(ticket: ticket).environment(model).id(visit.id) }
+        Button("Back to the conversation", systemImage: "chevron.backward") { visit.reviewing = nil }
+          .buttonStyle(ToolbarButtonStyle(iconOnly: true))
+          .hint("Back to the conversation")
       }
     }
 
@@ -283,21 +266,7 @@ private struct ConversationPage: View {
         git: git, diff: diff, client: model.client, comparing: $visit.comparing, drawerOpen: showsDrawer)
     }
 
-    PageToolGroup { TurnStopButton().environment(model) }
-      .hidden(!model.working)
-
-    if !showsDiff {
-      PageToolGroup {
-        RunButtons(pane: paneModel?.id, drawerOpen: showsDrawer, toggleChanges: toggleChanges).environment(model)
-      }
-
-      PageToolGroup {
-        ConversationMore(visit: visit) {
-          Button("Checklist", systemImage: "checklist", action: toggleChecklist)
-        }
-        .environment(model)
-      }
-    }
+    if model.working { PageToolGroup { TurnStopButton().environment(model) } }
   }
 
   private var showsDrawer: Binding<Bool> {

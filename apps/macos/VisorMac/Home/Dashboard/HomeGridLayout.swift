@@ -10,7 +10,7 @@ struct HomeGridLayout: Layout {
   var row = Self.row
 
   @MainActor static func width(in pane: CGFloat) -> CGFloat {
-    min(DesktopLayout.shared.home.widest, pane - Space.lg * 2)
+    pane - PageColumn.margin(in: pane) * 2
   }
 
   static func height(_ rows: Int) -> CGFloat {

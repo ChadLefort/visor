@@ -27,7 +27,7 @@ struct RouteScreen: View {
         transcript
       }
     case .needsYou:
-      GhostFirst(title: Place.needs.title) {
+      GhostFirst(place: .needs) {
         NeedsYouView()
       } ghost: {
         NeedsYouGhost()
@@ -39,37 +39,37 @@ struct RouteScreen: View {
         ArchivedGhost()
       }
     case .chats:
-      GhostFirst(title: Place.chats.title) {
+      GhostFirst(place: .chats) {
         ChatsView()
       } ghost: {
         ChatsGhost()
       }
     case .todos:
-      GhostFirst(title: Place.todos.title) {
+      GhostFirst(place: .todos) {
         TodosView()
       } ghost: {
         TodosGhost()
       }
     case .calendar:
-      GhostFirst(title: Place.calendar.title) {
+      GhostFirst(place: .calendar) {
         CalendarView()
       } ghost: {
         CalendarGhost()
       }
     case .code:
-      GhostFirst(title: Place.code.title) {
+      GhostFirst(place: .code) {
         CodeView()
       } ghost: {
         CodeGhost()
       }
     case .work:
-      GhostFirst(title: Place.work.title) {
+      GhostFirst(place: .work) {
         WorkView()
       } ghost: {
         WorkGhost()
       }
     case .jira:
-      GhostFirst(title: Place.jira.title) {
+      GhostFirst(place: .jira) {
         JiraView()
       } ghost: {
         JiraGhost()
@@ -81,7 +81,7 @@ struct RouteScreen: View {
         JiraIssueGhost(key: key)
       }
     case .github:
-      GhostFirst(title: Place.github.title) {
+      GhostFirst(place: .github) {
         GithubView()
       } ghost: {
         GithubGhost()
@@ -105,25 +105,25 @@ struct RouteScreen: View {
         RunGhost(repository: repository, id: id)
       }
     case .servers:
-      GhostFirst(title: Place.servers.title) {
+      GhostFirst(place: .servers) {
         ServersView()
       } ghost: {
         ServersGhost()
       }
     case .server(let id, let name):
-      GhostFirst(title: Place.servers.title) {
+      GhostFirst(place: .servers) {
         ServerDetailView(id: id, name: name)
       } ghost: {
         ServersGhost(shown: .systems)
       }
     case .usage:
-      GhostFirst(title: Place.usage.title) {
+      GhostFirst(place: .usage) {
         UsagePage()
       } ghost: {
         UsageGhost()
       }
     case .bot:
-      GhostFirst(title: Place.bot.title) {
+      GhostFirst(place: .bot) {
         BotPage()
       } ghost: {
         BotGhost()
@@ -139,7 +139,7 @@ struct RouteScreen: View {
     case .newPage: SiteScreen(site: nil)
     case .editor(let directory, let path, let line): EditorScreen(directory: directory, path: path, line: line)
     case .terminal, .terminals, .rexTerminal: TerminalRouteScreen(route: route)
-    case .newChat(let project): ProjectNewChat(path: project)
+    case .newChat(let project): NewChatScreen(path: project)
     }
   }
 

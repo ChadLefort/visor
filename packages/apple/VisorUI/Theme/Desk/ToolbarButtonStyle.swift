@@ -3,13 +3,12 @@
 
   // oxlint-disable-next-line visor/comments -- AppKit toolbar glass and item spacing behaviour
   /// Its `ToolbarItem` takes `.sharedBackgroundVisibility(.hidden)`, or AppKit wraps the capsule in a glass one of its own.
-  /// AppKit sets items whose glass is hidden edge to edge, so each keeps `itemGap` either side of its own.
+  /// AppKit sets items whose glass is hidden edge to edge, so each takes `toolbarItemGap()`.
   struct ToolbarButtonStyle: ButtonStyle {
     var prominent = false
     var iconOnly = false
     var diameter = ControlHeight.regular
     @Environment(\.isEnabled) private var enabled
-    @Environment(\.toolbarItemSpaced) private var spaced
 
     func makeBody(configuration: Configuration) -> some View {
       label(configuration)
@@ -20,7 +19,6 @@
         .boardCapsule(prominent: prominent, pressed: configuration.isPressed)
         .vimKeyboardRing(in: Capsule())
         .opacity(enabled ? 1 : 0.5)
-        .padding(.horizontal, spaced ? 0 : Self.itemGap)
     }
 
     nonisolated static let itemGap = Space.sm / 2
@@ -35,8 +33,11 @@
     }
   }
 
+  extension View {
+    func toolbarItemGap() -> some View { padding(.horizontal, ToolbarButtonStyle.itemGap) }
+  }
+
   extension EnvironmentValues {
-    @Entry var toolbarItemSpaced = false
     @Entry var toolbarNarrow = false
   }
 

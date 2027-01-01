@@ -82,10 +82,12 @@ struct KeyCommands {
           app.paletteOpen.toggle()
         })
     case "app.sidebar": KeyCommand(doing: .run { keyboard.toggleSidebar() })
+    case "nav.peek":
+      KeyCommand(doing: .run { SidebarPeek.shared.toggle() }, enabled: VimFocus.shared.focusedArea == .sidebar)
     case "app.filter": KeyCommand(doing: .run { keyboard.search() }, enabled: conversationKeys == nil)
     case "app.focus":
       KeyCommand(doing: .run { keyboard.focus(!keyboard.focusing) }, enabled: conversationKeys != nil)
-    case "mac.new-chat": KeyCommand(doing: .run { app.compose = NewChatRequest() })
+    case "mac.new-chat": KeyCommand(doing: .run { app.newChat(NewChatRequest()) })
     case "mac.settings": KeyCommand(doing: .run { app.showSettings() })
     case "mac.restart-backend":
       KeyCommand(

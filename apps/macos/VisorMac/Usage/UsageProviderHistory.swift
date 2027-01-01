@@ -135,7 +135,7 @@ private struct UsagePlacesCard: View {
           .padding(.vertical, Space.sm)
           .contentShape(.rect)
         }
-        .buttonStyle(HoverRowStyle(radius: 0))
+        .buttonStyle(HoverRowStyle())
         .disabled(place.key == nil)
         .cardHairline()
       }

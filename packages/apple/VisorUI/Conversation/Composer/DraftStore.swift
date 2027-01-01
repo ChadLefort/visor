@@ -115,8 +115,8 @@ final class DraftStore {
     "chat:\(instance ?? "home"):\(key)"
   }
 
-  func newChat(in project: String, on server: URL?) -> ComposerDraft {
-    let key = "new-chat:\(server?.absoluteString ?? ""):\(project)"
+  func newChat(in project: String?, on server: URL?) -> ComposerDraft {
+    let key = "new-chat:\(server?.absoluteString ?? ""):\(project ?? "")"
 
     if let open = newChats[key] { return open }
 

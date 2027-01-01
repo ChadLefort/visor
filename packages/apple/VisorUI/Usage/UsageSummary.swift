@@ -22,7 +22,7 @@ struct UsageCard: Identifiable {
 
       return UsageCard(
         provider: id, usage: limits.first { $0.providerId == id }, spend: spent.map { spending[$0] },
-        tone: UsageTone.at(spent ?? 0))
+        tone: UsageTone.of(id))
     }
   }
 
@@ -52,6 +52,20 @@ extension ProviderUsage {
 }
 
 enum UsageTone {
+  static func of(_ provider: String) -> Color {
+    switch ProviderMarkRule.tone(for: provider) {
+    case .orange: Palette.orange
+    case .yellow: Palette.yellow
+    case .green: Palette.green
+    case .purple: Palette.purple
+    case .blue: Palette.blue
+    case .cyan: Palette.cyan
+    case .teal: Palette.teal
+    case .red: Palette.red
+    case nil: Palette.dim
+    }
+  }
+
   static func at(_ index: Int) -> Color {
     let tones = [
       Palette.orange, Palette.green, Palette.purple, Palette.blue, Palette.teal, Palette.yellow, Palette.cyan,
@@ -150,13 +164,13 @@ extension UsageSeries {
 
   static func providers(_ history: UsageHistory) -> [UsageSeries] {
     guard let series = history.series else {
-      return history.providers.enumerated().map { index, provider in
-        UsageSeries(name: provider.label, tone: UsageTone.at(index), values: provider.dailyCost)
+      return history.providers.map {
+        UsageSeries(name: $0.label, tone: UsageTone.of($0.provider), values: $0.dailyCost)
       }
     }
 
     return series.map { item in
-      let tone = UsageTone.at(history.providers.firstIndex { $0.provider == item.provider } ?? 0)
+      let tone = UsageTone.of(item.provider)
 
       return UsageSeries(name: item.name, tone: item.outside ? tone.opacity(0.45) : tone, values: item.dailyCost)
     }
@@ -173,11 +187,13 @@ extension UsageSeries {
   }
 }
 
-struct HomeUsageLimit {
+struct HomeUsageLimit: Identifiable {
   let provider: String
   let label: String
   let limit: ProviderUsage.Limit
   let percent: Double
+
+  var id: String { provider }
 
   static func tightest(_ app: AppModel) -> [HomeUsageLimit] {
     (app.catalog.usage.value ?? []).compactMap { usage -> HomeUsageLimit? in
@@ -189,5 +205,9 @@ struct HomeUsageLimit {
       return HomeUsageLimit(provider: provider, label: account.label, limit: limit, percent: primary.percentage)
     }
     .sorted { $0.percent > $1.percent }
+  }
+
+  static func summary(_ limits: [HomeUsageLimit]) -> String {
+    limits.map { "\($0.label) \(UsagePercent.text($0.percent))" }.joined(separator: ", ")
   }
 }

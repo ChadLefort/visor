@@ -15,6 +15,12 @@ public enum ChatsService {
       fresh: Contract.shared.queryTiming.conversation.fresh, saved: false)
   }
 
+  public static func snapshot(_ key: String) -> Query<ConversationSnapshot> {
+    .get(
+      conversation(key).appending("snapshot"), VisorClient.conversationPath(key),
+      fresh: Contract.shared.queryTiming.conversation.fresh, saved: false)
+  }
+
   public static func planning(_ key: String) -> Query<LinkedPlanning> {
     .get(
       conversation(key).appending("planning"), "/api/planning/\(VisorClient.escape(key))",

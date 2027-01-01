@@ -58,11 +58,11 @@ enum ProseLook {
     static var assistantNameColor: Color { Palette.text }
     static let toolRadius: CGFloat = 12
     static var toolEdge: Color { Palette.text.opacity(0.06) }
-    static let inlineCode: CGFloat = 13.5
+    static let inlineCode = DeskText.note.rawValue
     static let avatarGap: CGFloat = 16
     static let avatar: CGFloat = 30
     static var text: Color { Palette.muted.mix(with: Palette.text, by: 0.4, in: .device) }
-    nonisolated static let lineSpacing: CGFloat = 7
+    nonisolated static let lineSpacing: CGFloat = 6
     nonisolated static let blockGap: CGFloat = 20
     nonisolated static let itemGap: CGFloat = 8
     nonisolated static let headingGap: (above: CGFloat, below: CGFloat) = (28, 12)
@@ -84,9 +84,9 @@ enum ProseLook {
 
     static func em(_ style: PlatformFont.TextStyle) -> CGFloat {
       switch style {
-      case .title3: 17
-      case .subheadline: 13
-      default: 15
+      case .title3: DeskText.heading.rawValue
+      case .subheadline: DeskText.note.rawValue
+      default: DeskText.body.rawValue
       }
     }
   #endif

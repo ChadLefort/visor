@@ -47,15 +47,12 @@ struct ServerStatusSection: View {
   }
 
   private var pill: some View {
-    HStack(spacing: 6) {
-      Circle().fill(ServerState.color(system.status)).frame(width: 8, height: 8)
-      Text(ServerText.status(system.status, uptime: system.uptime))
-        .font(ServerType.medium)
-        .foregroundStyle(ServerState.color(system.status))
-    }
-    .padding(.horizontal, 10)
-    .padding(.vertical, 4)
-    .background(ServerState.pillBackground(system.status), in: Capsule())
+    Text(ServerText.status(system.status, uptime: system.uptime))
+      .font(ServerType.medium)
+      .foregroundStyle(ServerState.color(system.status))
+      .padding(.horizontal, 10)
+      .padding(.vertical, 4)
+      .background(ServerState.pillBackground(system.status), in: Capsule())
   }
 
   @ViewBuilder private var temperature: some View {

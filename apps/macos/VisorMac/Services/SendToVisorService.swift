@@ -19,6 +19,6 @@ final class SendToVisorService: NSObject {
     }
 
     MainWindowOpener.show()
-    AppModel.shared.compose = NewChatRequest(text: text)
+    AppModel.shared.newChat(NewChatRequest(text: text))
   }
 }

@@ -33,7 +33,7 @@ struct StartingChatBar: View {
   var body: some View {
     if let error = starting.error {
       VStack(alignment: .leading, spacing: 12) {
-        Label(error, systemImage: "exclamationmark.triangle")
+        Text(error)
           .foregroundStyle(Palette.red)
           .textSelection(.enabled)
           .frame(maxWidth: .infinity, alignment: .leading)

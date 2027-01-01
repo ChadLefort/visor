@@ -30,6 +30,11 @@ struct SidebarTools: View {
         ConversationFilterMenu(
           label: found?.label ?? scoped?.label ?? "Filter", headings: menu, chosen: $search.chosen)
       }
+
+      if scope.conversations {
+        Button("New chat", systemImage: "square.and.pencil") { app.newChat(NewChatRequest()) }
+          .hint("New chat", action: "mac.new-chat")
+      }
     }
     .labelStyle(QuietIconLabel())
     .font(.desk(.body))

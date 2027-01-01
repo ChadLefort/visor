@@ -45,7 +45,7 @@ struct UsagePage: View {
         overview
       }
     }
-    .pageTitle("Usage", subtitle: spot.provider == nil ? UsageCard.detail(cards, UsageAccounts(app)) : nil)
+    .placeTitle(.usage, subtitle: spot.provider == nil ? UsageCard.detail(cards, UsageAccounts(app)) : nil)
     .animation(DeskMotion.enter, value: spot.provider)
     .paneValue(\.pageHistory, spot.history)
   }
@@ -97,11 +97,14 @@ struct UsageGhost: View {
   private let spot = UsageSpot.shared
 
   var body: some View {
-    if let provider = spot.provider {
-      UsageProviderGhost(provider: provider, range: spot.range)
-    } else {
-      overview
+    Group {
+      if let provider = spot.provider {
+        UsageProviderGhost(provider: provider, range: spot.range)
+      } else {
+        overview
+      }
     }
+    .pageToolsGhost()
   }
 
   private var overview: some View {
@@ -144,10 +147,8 @@ extension View {
   func usageTools(
     crumbs: UsageCrumbs? = nil, range: Binding<UsageRange>, refresh: UsageRefresh = UsageRefresh()
   ) -> some View {
-    pageTools(room: 760) {
+    pageTools {
       if let crumbs { PageTool(.leading) { crumbs } }
-
-      PageGap()
 
       PageTool {
         DeskSegments(label: "Range", selection: range, choices: UsageRange.all.map { ($0, "\($0.days) days") })
@@ -219,22 +220,5 @@ private struct TrailingIconLabel: LabelStyle {
 }
 
 extension View {
-  func usagePage() -> some View { modifier(UsagePageFrame()) }
-}
-
-private struct UsagePageFrame: ViewModifier {
-  @Environment(\.desktopLayout) private var desktopLayout
-  @State private var pane: CGFloat = 0
-
-  func body(content: Content) -> some View {
-    let width = desktopLayout.pageWide
-
-    content
-      .frame(maxWidth: width)
-      .padding(.horizontal, PageColumn.margin(in: pane, width: width, side: Space.lg))
-      .padding(.top, Space.md)
-      .padding(.bottom, Space.pageBottom)
-      .frame(maxWidth: .infinity)
-      .onGeometryChange(for: CGFloat.self, of: \.size.width) { pane = $0 }
-  }
+  func usagePage() -> some View { pageColumn(top: Space.md) }
 }

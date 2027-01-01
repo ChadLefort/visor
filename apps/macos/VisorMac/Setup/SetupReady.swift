@@ -89,6 +89,6 @@ struct SetupReady: View {
       .frame(height: 48)
       .contentShape(.rect)
     }
-    .buttonStyle(HoverRowStyle(radius: 0))
+    .buttonStyle(HoverRowStyle())
   }
 }

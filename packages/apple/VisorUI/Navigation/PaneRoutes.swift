@@ -36,7 +36,7 @@ enum PaneRoutes {
     switch route {
     case .editor(let directory, let file, _): VisorClient.path(editor, ["folder": directory.path, "file": file])
     #if os(macOS)
-      case .newChat(let project): VisorClient.path(newChat, ["folder": project])
+      case .newChat(let project): project.map { VisorClient.path(newChat, ["folder": $0]) } ?? newChat
     #else
       case .directory(let directory, let changes):
         VisorClient.path(Self.directory, ["folder": directory.path, "changes": "\(changes)"])
@@ -62,7 +62,7 @@ enum PaneRoutes {
       case .site: return [.sites, route]
       case .editor: return [.code, route]
       #if os(macOS)
-        case .newChat: return [.work, route]
+        case .newChat(let project): return Route.newChatPages(in: project)
       #else
         case .directory: return [.code, route]
       #endif
@@ -92,7 +92,7 @@ enum PaneRoutes {
 
       return .editor(CodeDirectory(path: folder, name: (folder as NSString).lastPathComponent), file)
     #if os(macOS)
-      case newChat: return value("folder").map { .newChat($0) }
+      case newChat: return .newChat(value("folder"))
     #else
       case directory:
         return value("folder").map {

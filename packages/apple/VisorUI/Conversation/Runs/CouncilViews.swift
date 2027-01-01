@@ -26,12 +26,9 @@ struct CouncilMenu: View {
 
   var body: some View {
     if run.working {
-      Menu {
+      RowMenu("More for the \(run.council) council") {
         Button("Stop council", systemImage: "stop.fill", role: .destructive) { stopping = true }
-      } label: {
-        Image(systemName: "ellipsis").frame(width: 32, height: 32)
       }
-      .rowMenu("More for the \(run.council) council")
       .confirmationDialog("Stop the \(run.council) council?", isPresented: $stopping, titleVisibility: .visible) {
         Button("Stop council", role: .destructive) {
           model.perform("Couldn't stop the \(run.council) council") { [key = model.key, id = run.id] in

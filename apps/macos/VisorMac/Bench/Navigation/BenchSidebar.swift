@@ -20,7 +20,7 @@
         app.dashboard, needs: app.live.needs, scope: .work, runs: runs ?? SidebarRuns(), open: open)
     }
 
-    private var tableRows: [SidebarRow?] { groups.flatMap { [nil] + $0.rows } }
+    private var tableRows: [SidebarRow?] { groups.flatMap { ($0.id == SidebarGroup.next ? [] : [nil]) + $0.rows } }
 
     var listedChats: [SidebarRow] { tableRows.compactMap(\.self).filter(staysPut) }
 

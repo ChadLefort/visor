@@ -12,9 +12,9 @@ extension View {
     let shape = RoundedRectangle(cornerRadius: ComposerLook.radius, style: .continuous)
 
     return frame(minHeight: ControlHeight.regular)
-      .padding(.vertical, alert ? Space.xs : 6)
+      .padding(.vertical, alert ? Space.md : 6)
       .padding(.leading, Space.md)
-      .padding(.trailing, Space.xs)
+      .padding(.trailing, alert ? Space.md : Space.xs)
       .background(Palette.red.opacity(alert ? 0.06 : 0), in: shape)
       .paperGlass(Palette.panel, in: shape)
       .overlay { if alert { shape.strokeBorder(Palette.red.opacity(0.35)) } }

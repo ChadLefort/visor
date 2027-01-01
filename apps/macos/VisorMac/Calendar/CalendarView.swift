@@ -68,14 +68,14 @@ struct CalendarView: View {
     .calendarOpening($opened, feed: feed)
     .environment(feed)
     .toggleStyle(.switch)
-    .pageTools(room: CalendarRoom.toolbar) {
+    .pageTools {
       steps
       modes
-      PageGap()
+      named(period)
       legend
       viewing
     }
-    .pageTitle("Calendar", subtitle: title(period))
+    .placeTitle(.calendar)
   }
 
   private var room: CalendarRoom { CalendarRoom(width: width, mode: mode) }
@@ -125,28 +125,29 @@ struct CalendarView: View {
     }
   }
 
+  private func named(_ period: DateInterval) -> some PageTools {
+    PageTool(.leading) {
+      Text(title(period)).font(.desk(.heading, weight: .semibold)).foregroundStyle(Palette.text)
+        .lineLimit(1).fixedSize().padding(.leading, Space.xs).accessibilityAddTraits(.isHeader)
+    }
+  }
+
   @PageToolsBuilder private var viewing: some PageTools {
-    PageTool {
+    PageToolGroup {
       Button("Go to a date", systemImage: "calendar") { jumping = true }
-        .buttonStyle(ToolbarButtonStyle(iconOnly: true))
         .hint("Go to a date")
         .anchoredPopover(isPresented: $jumping, arrowEdge: .bottom) {
           PopoverPanel { MonthCalendar(selection: $day) { jumping = false } }
         }
-    }
 
-    PageTool {
       CalendarFilterMenu(
         calendars: feed.reading.value?.calendars.calendars ?? [], schedules: feed.schedules(dashboard),
         hiddenKeys: $hiddenKeys
       )
       .button
-    }
 
-    if room.fitsDayPanel {
-      PageTool {
+      if room.fitsDayPanel {
         Button(dayPanel ? "Hide day panel" : "Show day panel", systemImage: "sidebar.right") { dayPanel.toggle() }
-          .buttonStyle(ToolbarButtonStyle(iconOnly: true))
           .hint(dayPanel ? "Hide day panel" : "Show day panel")
       }
     }
@@ -203,8 +204,6 @@ private struct CalendarRoom {
   let width: CGFloat
   let mode: CalendarMode
 
-  static let toolbar: CGFloat = 1000
-
   var fitsDayPanel: Bool { mode != .agenda && width - CalendarDayList.width(in: width) >= 760 }
 }
 
@@ -230,7 +229,7 @@ struct CalendarGhost: View {
       .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
     }
     .calendarPage()
-    .pageToolsGhost(room: CalendarRoom.toolbar)
+    .pageToolsGhost()
   }
 
   @ViewBuilder private func board(listsDay: Bool) -> some View {
@@ -252,12 +251,11 @@ struct CalendarGhost: View {
 
 extension View {
   fileprivate func calendarPage() -> some View {
-    padding(.horizontal, Space.lg).padding(.top, Space.xs).padding(.bottom, Space.sm)
+    pageColumnWidth().padding(.top, Space.xs).padding(.bottom, Space.sm)
   }
 }
 
 private struct CalendarSteps: View {
-  @Environment(\.toolbarItemSpaced) private var spaced
   let mode: CalendarMode
   @Binding var day: Date
 
@@ -277,7 +275,6 @@ private struct CalendarSteps: View {
     }
     .buttonStyle(CalendarStepStyle())
     .controlGlass(in: .capsule)
-    .padding(.horizontal, spaced ? 0 : ToolbarButtonStyle.itemGap)
   }
 }
 

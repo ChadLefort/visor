@@ -2,20 +2,12 @@ import SwiftUI
 import VisorKit
 
 struct HomeComposer: View {
-  @Environment(AppModel.self) private var app
   var project: Project?
+  var draft = ComposerDraft()
   let measured: (CGFloat) -> Void
 
-  private var composer: NewChatComposer {
-    guard let project else { return NewChatComposer(docked: true) }
-
-    return NewChatComposer(
-      docked: true, project: project,
-      draft: DraftStore.shared.newChat(in: project.path, on: app.client?.server.origin))
-  }
-
   var body: some View {
-    composer
+    NewChatComposer(docked: true, project: project, draft: draft)
       .fixedSize(horizontal: false, vertical: true)
       .onGeometryChange(for: CGFloat.self) {
         $0.size.height.rounded()

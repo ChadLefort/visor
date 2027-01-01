@@ -118,9 +118,17 @@ public enum ProviderName {
 public struct ProviderMarkRule: Decodable, Sendable {
   public let pattern: String
   public let name: String
+  public let tone: Tone
 
-  public static func image(for provider: String) -> String? {
+  public enum Tone: String, Decodable, Sendable {
+    case orange, yellow, green, purple, blue, cyan, teal, red
+  }
+
+  public static func image(for provider: String) -> String? { of(provider).map { "Provider-\($0.name)" } }
+
+  public static func tone(for provider: String) -> Tone? { of(provider)?.tone }
+
+  private static func of(_ provider: String) -> ProviderMarkRule? {
     Contract.shared.providerMarks.first { provider.range(of: $0.pattern, options: .regularExpression) != nil }
-      .map { "Provider-\($0.name)" }
   }
 }

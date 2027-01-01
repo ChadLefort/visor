@@ -14,7 +14,6 @@ struct LinkedPill: View {
         sheet = .menu
       } label: {
         Image(systemName: "link").font(.system(size: 12, weight: .medium)).foregroundStyle(Palette.muted)
-          .padding(.leading, 3)
       }
       .accessibilityLabel("Linked")
       .help("Everything linked to this conversation")
@@ -49,7 +48,6 @@ struct LinkedPill: View {
           Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
         }
         .foregroundStyle(Palette.muted)
-        .padding(.trailing, 3)
       }
       .accessibilityLabel("\(items.count) linked")
     }
@@ -57,8 +55,8 @@ struct LinkedPill: View {
     .font(.desk(.note, weight: .medium))
     .foregroundStyle(Palette.text)
     .lineLimit(1)
+    .padding(BarButtonStyle.inset)
     .frame(height: ControlHeight.regular)
-    .clipShape(.capsule)
     .controlGlass(in: .capsule, tint: sheet == nil ? nil : Palette.accent.opacity(0.3))
     .fixedSize()
     .linkedSheets(items, sheet: $sheet, edge: .bottom)
@@ -138,8 +136,8 @@ private struct PillButtonStyle: ButtonStyle {
       configuration.label
         .padding(.horizontal, 8)
         .frame(maxHeight: .infinity)
-        .background(Palette.text.opacity(configuration.isPressed ? 0.12 : hovering ? 0.07 : 0))
-        .contentShape(.rect)
+        .background(Palette.text.opacity(configuration.isPressed ? 0.12 : hovering ? 0.07 : 0), in: .capsule)
+        .contentShape(.capsule)
         .onHover { hovering = $0 }
     }
   }

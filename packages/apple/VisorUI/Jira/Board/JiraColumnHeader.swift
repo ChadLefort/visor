@@ -14,7 +14,6 @@ struct ShownJiraColumn {
 struct JiraColumnHeader: View {
   struct Look {
     var title: Font = .headline
-    var dot: CGFloat = 8
     var countPill = false
     var padding = EdgeInsets(top: 12, leading: 14, bottom: 12, trailing: 14)
   }
@@ -30,7 +29,6 @@ struct JiraColumnHeader: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 4) {
       HStack(spacing: 8) {
-        Circle().fill(Palette.stage(column.stage(on: board))).frame(width: look.dot, height: look.dot)
         Text(column.name).font(look.title).foregroundStyle(Palette.text).lineLimit(1)
 
         if look.countPill {

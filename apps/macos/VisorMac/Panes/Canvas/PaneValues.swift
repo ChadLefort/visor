@@ -14,13 +14,12 @@ extension View {
     modifier(PaneValued(path: path, value: value))
   }
 
-  // oxlint-disable-next-line visor/comments -- NSToolbar folds what it has no room for into its overflow menu, so a page narrower than `room` has its tools in a row over it
-  func pageTools(room: CGFloat = 0, @PageToolsBuilder _ tools: () -> some PageTools) -> some View {
-    modifier(PageToolbar(room: room, tools: tools()))
+  func pageTools(column: PageColumnSpec = .page, @PageToolsBuilder _ tools: () -> some PageTools) -> some View {
+    modifier(PageToolbar(column: column, tools: tools()))
   }
 
-  func pageToolsGhost(room: CGFloat = 0) -> some View {
-    pageTools(room: room) { PageTool { Color.clear.frame(width: 1).accessibilityHidden(true) } }
+  func pageToolsGhost() -> some View {
+    pageTools { PageTool { Color.clear.frame(width: 1).accessibilityHidden(true) } }
   }
 }
 
@@ -78,15 +77,12 @@ enum PageToolEdge {
   case leading, trailing
 }
 
-// oxlint-disable-next-line visor/comments -- SwiftUI ToolbarContent only draws in a window's toolbar, so a page's controls are said once and also drawn as views in a pane's own bar
 @MainActor
 protocol PageTools {
   associatedtype Bar: View
-  associatedtype Items: ToolbarContent
 
   var isEmpty: Bool { get }
   @ViewBuilder func bar(_ edge: PageToolEdge) -> Bar
-  @ToolbarContentBuilder var items: Items { get }
 }
 
 extension PageTools {
@@ -104,17 +100,6 @@ struct PageTool<Content: View>: PageTools {
 
   func bar(_ edge: PageToolEdge) -> some View {
     if edge == self.edge { content.vimControls(.pageTools) }
-  }
-
-  var items: some ToolbarContent {
-    ToolbarItem(placement: edge == .leading ? .navigation : .primaryAction) {
-      content
-        .vimControls(.pageTools)
-        .environment(\.toolbarItemSpaced, true)
-        .padding(.horizontal, ToolbarButtonStyle.itemGap)
-        .underPaneMap()
-    }
-    .sharedBackgroundVisibility(.hidden)
   }
 }
 
@@ -137,31 +122,21 @@ struct PageToolGroup<Content: View>: PageTools {
 
   func bar(_ edge: PageToolEdge) -> some View {
     if edge == .trailing {
-      HStack(spacing: 0) { content }
-        .accessibilityElement(children: .contain)
-        .vimControls(.pageTools)
-        .labelStyle(.iconOnly)
-        .toggleStyle(PageToolToggle())
-        .menuStyle(.button)
-        .font(.desk(.body))
-        .foregroundStyle(Palette.text)
-        .barCapsule()
-        .padding(.horizontal, ToolbarButtonStyle.itemGap)
+      HStack(spacing: 0) { content }.pageToolGroup().vimControls(.pageTools)
     }
-  }
-
-  var items: some ToolbarContent {
-    ToolbarItem(placement: .primaryAction) { bar(.trailing).underPaneMap() }
-      .sharedBackgroundVisibility(.hidden)
   }
 }
 
-struct PageGap: PageTools {
-  var isEmpty: Bool { true }
-
-  func bar(_ edge: PageToolEdge) -> some View { EmptyView() }
-
-  var items: some ToolbarContent { ToolbarSpacer(.flexible) }
+extension View {
+  func pageToolGroup() -> some View {
+    accessibilityElement(children: .contain)
+      .labelStyle(.iconOnly)
+      .toggleStyle(PageToolToggle())
+      .menuStyle(.button)
+      .font(.desk(.body))
+      .foregroundStyle(Palette.text)
+      .barCapsule()
+  }
 }
 
 struct PageToolPair<First: PageTools, Second: PageTools>: PageTools {
@@ -174,11 +149,6 @@ struct PageToolPair<First: PageTools, Second: PageTools>: PageTools {
     first.bar(edge)
     second.bar(edge)
   }
-
-  var items: some ToolbarContent {
-    first.items
-    second.items
-  }
 }
 
 struct PageToolIf<Wrapped: PageTools>: PageTools {
@@ -189,28 +159,6 @@ struct PageToolIf<Wrapped: PageTools>: PageTools {
   func bar(_ edge: PageToolEdge) -> some View {
     if let wrapped { wrapped.bar(edge) }
   }
-
-  var items: some ToolbarContent {
-    if let wrapped { wrapped.items }
-  }
-}
-
-extension PageTools {
-  // oxlint-disable-next-line visor/comments -- AppKit builds a toolbar item's view anew each time it's added, so tools that come and go stay there hidden; the page's own bar leaves them out
-  func hidden(_ hidden: Bool) -> PageToolHidden<Self> { PageToolHidden(wrapped: self, hidden: hidden) }
-}
-
-struct PageToolHidden<Wrapped: PageTools>: PageTools {
-  let wrapped: Wrapped
-  let hidden: Bool
-
-  var isEmpty: Bool { hidden || wrapped.isEmpty }
-
-  func bar(_ edge: PageToolEdge) -> some View {
-    if !hidden { wrapped.bar(edge) }
-  }
-
-  var items: some ToolbarContent { wrapped.items.hidden(hidden) }
 }
 
 enum PageToolEither<First: PageTools, Second: PageTools>: PageTools {
@@ -228,13 +176,6 @@ enum PageToolEither<First: PageTools, Second: PageTools>: PageTools {
     switch self {
     case .first(let tools): tools.bar(edge)
     case .second(let tools): tools.bar(edge)
-    }
-  }
-
-  var items: some ToolbarContent {
-    switch self {
-    case .first(let tools): tools.items
-    case .second(let tools): tools.items
     }
   }
 }
@@ -262,87 +203,107 @@ enum PageToolsBuilder {
 }
 
 private struct PageToolbar<Tools: PageTools>: ViewModifier {
-  let room: CGFloat
+  let column: PageColumnSpec
   let tools: Tools
-  @State private var tight = false
-  @Environment(\.launchFrames) private var frames
   @Environment(Keyboard.self) private var keyboard
   @Environment(PaneStore.self) private var paneStore
   @Environment(\.paneModel) private var pane
-  @Environment(\.placeBehind) private var behind
+  @Environment(\.topRowRoom) private var topRow
 
-  @ViewBuilder
   func body(content: Content) -> some View {
-    if let pane {
-      row(over: content, shown: !keyboard.focusing || !paneStore.leads(pane.id))
-    } else if room > 0 {
-      row(over: content, shown: tight)
-        .onGeometryChange(for: Bool.self) { [room] in
-          $0.size.width > 0 && $0.size.width < room
-        } action: {
-          tight = $0
-        }
-        .toolbar { if !tight, !behind, frames.opened(.toolbar) { tools.items } }
+    let shown = paneStore.showsBar(of: pane, focusing: keyboard.focusing) && !tools.isEmpty
+
+    if let topRow {
+      content.modifier(TopRow(room: topRow, shown: shown, column: column, tools: tools))
     } else {
-      content.toolbar { if !behind, frames.opened(.toolbar) { tools.items } }
-    }
-  }
+      VStack(spacing: 0) {
+        if shown { PageBar(column: column, leading: tools.bar(.leading), trailing: tools.bar(.trailing)) }
 
-  private func row(over content: Content, shown: Bool) -> some View {
-    VStack(spacing: 0) {
-      if shown, !tools.isEmpty { PageBar(leading: tools.bar(.leading), trailing: tools.bar(.trailing)) }
-
-      content.frame(maxWidth: .infinity, maxHeight: .infinity)
+        content.frame(maxWidth: .infinity, maxHeight: .infinity)
+      }
     }
   }
 }
 
+// oxlint-disable-next-line visor/comments -- NSToolbar moves an item too wide for the window into its overflow menu, so a narrow page keeps its controls in a row of its own
+private struct TopRow<Tools: PageTools>: ViewModifier {
+  private static var windowLights: CGFloat { 160 }
+
+  let room: CGFloat
+  let shown: Bool
+  let column: PageColumnSpec
+  let tools: Tools
+  @Environment(Keyboard.self) private var keyboard
+  @Environment(DrawerWidths.self) private var drawers
+  @Environment(\.placeBehind) private var behind
+  @Environment(\.launchFrames) private var frames
+  @State private var measured: Bool?
+
+  func body(content: Content) -> some View {
+    let least = keyboard.sidebarShown ? room : room + Self.windowLights
+    let fits =
+      measured ?? (drawers.window + drawers.talkTaken - (keyboard.sidebarShown ? drawers.navigationShown : 0) >= least)
+
+    VStack(spacing: 0) {
+      if shown, !fits {
+        PageBar(column: column, leading: tools.bar(.leading), trailing: tools.bar(.trailing))
+      }
+
+      content.frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+    .onGeometryChange(for: Bool.self) { [talk = drawers.talkTaken] in
+      $0.size.width + talk >= least
+    } action: {
+      measured = $0
+    }
+    .toolbar {
+      if shown, fits, !behind, frames.opened(.toolbar) {
+        ToolbarItem(placement: .navigation) {
+          HStack(spacing: Space.xs) { tools.bar(.leading) }.windowTitle().underPaneMap()
+        }
+        .sharedBackgroundVisibility(.hidden)
+
+        ToolbarItem(placement: .primaryAction) {
+          HStack(spacing: Space.xs) { tools.bar(.trailing) }.toolbarItemGap().underPaneMap()
+        }
+        .sharedBackgroundVisibility(.hidden)
+      }
+    }
+  }
+}
+
+extension PaneStore {
+  func showsBar(of pane: PaneModel?, focusing: Bool) -> Bool {
+    !focusing || pane.map { !leads($0.id) } ?? false
+  }
+}
+
 private struct PageBar<Leading: View, Trailing: View>: View {
+  let column: PageColumnSpec
   let leading: Leading
   let trailing: Trailing
-  @State private var barWidth: CGFloat = 0
-  @State private var scrolls = false
+  @State private var width: CGFloat = 0
 
   var body: some View {
-    let limit = barWidth
+    HStack(spacing: Space.sm) {
+      ScrollView(.horizontal) { HStack(spacing: Space.xs) { leading }.frame(height: Self.height) }
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .scrollEdgeFades(.horizontal)
 
-    ScrollView(.horizontal) {
-      row
-        .frame(minWidth: limit)
-        .onGeometryChange(for: Bool.self) {
-          limit > 0 && $0.size.width > limit + 0.5
-        } action: { _, next in
-          scrolls = next
-        }
+      HStack(spacing: Space.xs) { trailing }.fixedSize(horizontal: true, vertical: false)
     }
-    .scrollIndicators(.hidden)
-    .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-    .scrollDisabled(!scrolls)
-    .scrollEdgeFades(.horizontal)
+    .frame(height: Self.height)
+    .padding(.horizontal, PageColumn.margin(in: width, width: column.width, side: column.side))
     .onGeometryChange(for: CGFloat.self) {
       $0.size.width
     } action: { _, next in
-      barWidth = next
+      width = next
     }
-    .scrollClipDisabled()
-    .frame(height: Self.height)
     .padding(.top, Space.sm)
   }
 
   private static var height: CGFloat { ControlHeight.regular + Space.xs }
-
-  private var row: some View {
-    HStack(spacing: Space.xs) {
-      leading
-
-      Spacer(minLength: Space.sm)
-
-      trailing
-    }
-    .environment(\.toolbarItemSpaced, true)
-    .padding(.horizontal, Space.lg)
-    .frame(height: Self.height)
-  }
 }
 
 private struct PaneTitled: ViewModifier {

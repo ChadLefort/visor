@@ -64,6 +64,7 @@ private struct PaneWindowTitle: View {
         Button("Back", systemImage: "chevron.left") { app.pop(model) }
           .buttonStyle(ToolbarButtonStyle(iconOnly: true))
           .hint("Back")
+          .toolbarItemGap()
       }
 
       HStack(spacing: Space.xs) {
@@ -123,5 +124,6 @@ private struct PaneDockButtons: View {
     Button(label, systemImage: symbol, action: run)
       .buttonStyle(ToolbarButtonStyle(iconOnly: true))
       .hint(label, action: key)
+      .toolbarItemGap()
   }
 }

@@ -21,7 +21,7 @@ struct SidebarFooter: View {
     }
     .padding(.leading, switchable ? Space.xs : Space.md)
     .padding(.trailing, Space.sm)
-    .frame(height: 60)
+    .frame(height: SidebarPanel.footer)
   }
 
   @ViewBuilder

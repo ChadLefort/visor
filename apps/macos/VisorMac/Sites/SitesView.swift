@@ -22,7 +22,7 @@ struct SitesView: View {
       let title = model.session.shown?.address == nil ? "Browser" : model.title
 
       BrowserPaneView(model: model, showsTabs: !sidebarListsTabs)
-        .pageTitle(title, subtitle: model.subtitle)
+        .pageTitle(title)
     } else {
       ContentUnavailableView("Not connected", systemImage: "network.slash")
         .pageTitle("Browser")

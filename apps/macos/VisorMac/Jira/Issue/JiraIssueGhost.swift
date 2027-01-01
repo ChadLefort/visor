@@ -12,7 +12,7 @@ struct JiraIssueGhost: View {
     DetailPage {
       if let listed {
         JiraIssueHeading(issue: listed, board: board) {
-          RefreshButton {}.buttonStyle(PageIconButtonStyle())
+          RefreshButton {}.buttonStyle(ToolbarButtonStyle(iconOnly: true))
           JiraLink(issue: listed)
         }
         .allowsHitTesting(false)

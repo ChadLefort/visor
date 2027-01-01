@@ -8,7 +8,6 @@ struct ServerCardRow: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
       HStack(spacing: 10) {
-        Circle().fill(ServerState.color(system.status)).frame(width: 9, height: 9)
         Text(system.name).font(.desk(.heading, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(1)
           .fixedSize()
 

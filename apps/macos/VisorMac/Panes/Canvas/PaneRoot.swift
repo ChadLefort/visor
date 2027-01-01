@@ -50,7 +50,6 @@ private struct PaneFrameView: View {
   @Environment(AppModel.self) private var app
   @Environment(PaneStore.self) private var store
   @Environment(Keyboard.self) private var keyboard
-  @State private var hovering = false
   @State private var width: Double?
   @State private var measured = WidthBox()
 
@@ -62,7 +61,7 @@ private struct PaneFrameView: View {
 
     VStack(spacing: 0) {
       if !floating, !(focused && keyboard.focusing), !app.ownsBar(model) {
-        PaneHeader(model: model, focused: focused, pointed: hovering)
+        PaneHeader(model: model, focused: focused)
       }
 
       PaneBody(model: model, focused: focused, floating: floating)
@@ -79,8 +78,6 @@ private struct PaneFrameView: View {
     .vimArea(.pane(model.id), dims: false)
     .opacity(dragging ? 0.4 : 1)
     .animation(dragging ? DeskMotion.hover : nil, value: dragging)
-    .onPointer { hovering = $0 }
-    .onChange(of: floating) { hovering = false }
     .onGeometryChange(for: Double.self) {
       $0.size.width
     } action: {

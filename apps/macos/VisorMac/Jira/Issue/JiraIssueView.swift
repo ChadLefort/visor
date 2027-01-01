@@ -56,7 +56,7 @@ struct JiraIssueView: View {
 
   @ViewBuilder
   private func actions(_ detail: JiraIssueDetail) -> some View {
-    RefreshButton { await page.refresh(app) }.buttonStyle(PageIconButtonStyle())
+    RefreshButton { await page.refresh(app) }.buttonStyle(ToolbarButtonStyle(iconOnly: true))
 
     JiraLink(issue: detail.issue)
 

@@ -100,12 +100,7 @@ private struct RunRow: View {
       .accessibilityLabel([run.title, run.statusLabel, detail].filter { !$0.isEmpty }.joined(separator: ", "))
       .help(detail)
 
-      Menu {
-        actions
-      } label: {
-        Image(systemName: "ellipsis").frame(width: 28, height: 28)
-      }
-      .rowMenu("More for \(run.title)")
+      RowMenu("More for \(run.title)") { actions }
     }
     .rowHighlight(radius: Space.xs)
     .opacity(run.state == .moved ? 0.6 : 1)
@@ -122,9 +117,7 @@ private struct RunRow: View {
     }
 
     if run.active {
-      Divider()
-
-      Button("Stop", systemImage: "stop.fill", role: .destructive) { app.stop(run.key) }
+      Section { Button("Stop", systemImage: "stop.fill", role: .destructive) { app.stop(run.key) } }
     }
   }
 }

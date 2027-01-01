@@ -31,7 +31,7 @@ struct BotPage: View {
     }
     .readsConnectors(Self.connectors)
     .sheet(item: $connector) { ConnectorSheet(connector: $0) }
-    .pageTitle("Bot")
+    .placeTitle(.bot)
   }
 }
 
@@ -47,7 +47,7 @@ private struct BotFrame<Content: View>: View {
   var body: some View {
     content
       .frame(maxWidth: .infinity, maxHeight: .infinity)
-      .pageTools(room: 960) {
+      .pageTools {
         PageTool(.leading) {
           DeskSegments(
             label: "Bot sections", selection: $tab, choices: BotPage.Tab.allCases.map { (value: $0, title: $0.title) },

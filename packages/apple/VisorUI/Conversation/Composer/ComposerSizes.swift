@@ -5,8 +5,9 @@ import VisorKit
   import AppKit
 
   enum ComposerText {
-    static let size: CGFloat = 16
-    static let font = Font.system(size: size)
+    static let size = DeskText.body.rawValue
+    static let font = Font.desk(.body)
+    static let mono = Font.mono(.body)
     static var platformFont: PlatformFont { .systemFont(ofSize: size) }
     static let lines = 1...8
   }
@@ -52,6 +53,7 @@ import VisorKit
 
   enum ComposerText {
     static let font = Font.body
+    static let mono = Font.mono(15)
     static var platformFont: PlatformFont { .preferredFont(forTextStyle: .body) }
     static let lines = 2...6
   }

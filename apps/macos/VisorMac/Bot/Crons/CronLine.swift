@@ -97,15 +97,7 @@ struct CronLine: View {
     } actions: {
       CronRunButton(cron: cron).labelStyle(QuietIconLabel()).buttonStyle(QuietButtonStyle()).hint("Run now")
 
-      Menu {
-        CronActions(edit: edit, details: details, delete: delete)
-      } label: {
-        Image(systemName: "ellipsis").frame(width: 28, height: 28)
-      }
-      .menuStyle(.button)
-      .buttonStyle(QuietButtonStyle())
-      .menuIndicator(.hidden)
-      .accessibilityLabel("More for \(cron.name)")
+      RowMenu("More for \(cron.name)") { CronActions(edit: edit, details: details, delete: delete) }
     }
     .contextMenu { CronActions(edit: edit, details: details, delete: delete) }
   }
@@ -153,8 +145,7 @@ private struct CronActions: View {
   var body: some View {
     Button("Edit", systemImage: "pencil", action: edit)
     Button("Runs and details", systemImage: "list.bullet", action: details)
-    Divider()
-    Button("Delete", systemImage: "trash", role: .destructive, action: delete)
+    Section { Button("Delete", systemImage: "trash", role: .destructive, action: delete) }
   }
 }
 

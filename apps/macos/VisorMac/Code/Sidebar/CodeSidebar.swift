@@ -16,7 +16,7 @@ struct CodeSidebar: View {
         .padding(.bottom, Space.sm)
 
       HStack(spacing: Space.sm) {
-        Text("Files").sectionLabel()
+        SidebarSectionLabel("Files").accessibilityAddTraits(.isHeader)
         Spacer()
 
         Button("Collapse all", systemImage: "rectangle.compress.vertical") {
@@ -173,10 +173,10 @@ struct CodeSidebarGhost: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      RoundedRectangle(cornerRadius: 14).fill(Palette.text.opacity(0.065)).frame(height: 44)
+      RoundedRectangle(cornerRadius: Space.sm).fill(Palette.text.opacity(0.05)).frame(height: 44)
         .padding(.bottom, Space.sm)
 
-      Text("Files").sectionLabel()
+      SidebarSectionLabel("Files")
         .padding(.horizontal, SidebarSectionInsets.header)
         .padding(.vertical, Space.xs)
 
@@ -231,8 +231,8 @@ private struct DirectorySwitcher: View {
     Button {
       open.toggle()
     } label: {
-      HStack(spacing: 10) {
-        DirectoryMark(directory: session.directory, size: 16)
+      HStack(spacing: Space.xs) {
+        DirectoryMark(directory: session.directory, size: 16).frame(width: 17)
 
         VStack(alignment: .leading, spacing: 1) {
           Text(session.directory.map(app.directoryName) ?? "Choose a directory").font(.desk(.body, weight: .semibold))
@@ -248,14 +248,13 @@ private struct DirectorySwitcher: View {
 
         Image(systemName: "chevron.down").font(.system(size: 9)).foregroundStyle(Palette.dim)
       }
-      .padding(.horizontal, 14)
+      .padding(.horizontal, Space.xs)
       .frame(height: 44)
-      .background(Palette.text.opacity(0.065), in: .rect(cornerRadius: 14))
-      .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Palette.text.opacity(0.1)) }
+      .background(Palette.text.opacity(0.05), in: .rect(cornerRadius: Space.sm, style: .continuous))
       .contentShape(.rect)
     }
     .buttonStyle(.plain)
-    .vimKeyboardRing(radius: 14)
+    .vimKeyboardRing(radius: Space.sm)
     .disabled(directories.isEmpty)
     .help("Open another project or worktree")
     .anchoredPopover(isPresented: $open, arrowEdge: .bottom) {

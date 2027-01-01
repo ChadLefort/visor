@@ -30,7 +30,6 @@ final class PaneMap {
   func show() {
     store.app.paletteOpen = false
     Keyboard.shared.guideOpen = false
-    store.app.compose = nil
     store.canvas?.rememberKeys()
     returnedFloating = store.keyed
     picked = store.keyed ?? store.shown.focused
