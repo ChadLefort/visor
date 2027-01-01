@@ -11,6 +11,7 @@ import { LinkedFromLink } from '~/web/chats/LinkedFromLink';
 import { useLinkedItems } from '~/web/linked/linked-items';
 import { LinkedPill } from '~/web/linked/LinkedPill';
 import { OrchestratorBadge, RunOfLink } from '~/web/orchestration/Marks';
+import { PageTitle } from '~/web/panels/PageBar';
 import type { SidePaneVisibility } from '~/web/runs/side-panes/state';
 import { StageControl } from '~/web/runs/stages/StageControl';
 import { usePaneJump } from '~/web/vim/usePaneJump';
@@ -96,7 +97,9 @@ export const RunHeader: FC<RunHeaderProps> = ({ navigation, switcher, children, 
     <header className="run-header" data-run-shape="header" data-panel-heading>
       <div className="run-header-main" {...runHeaderProps} {...jump}>
         {navigation}
-        <RunTitle ticket={links.ticket} switcher={switcher} />
+        <PageTitle>
+          <RunTitle ticket={links.ticket} switcher={switcher} />
+        </PageTitle>
         <RunLinks {...links} />
       </div>
       <div className="run-header-tools" {...runHeaderProps} {...toolbarJump}>

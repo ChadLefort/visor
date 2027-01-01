@@ -3,6 +3,7 @@ import { BarBone, Bone, Lines, skeleton, wave } from '@visor/ui/feedback/Skeleto
 import { ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 
+import { PageTitle } from '~/web/panels/PageBar';
 import { useRunShape } from '~/web/runs/run-shape';
 import type { DetailsSection, DetailsSectionId } from '~/web/runs/run-shape';
 import { StatuslineSkeleton } from '~/web/runs/statusline/StatuslineSkeleton';
@@ -347,9 +348,11 @@ export const RunSkeleton = ({ label, chat, zen }: RunSkeletonProps) => (
     <header className="run-header" aria-hidden="true" data-panel-heading>
       <div className="run-header-main">
         {zen && <ActionBone className="mobile-sheet-trigger" />}
-        <h1>
-          <Bone width="min(48%, 320px)" />
-        </h1>
+        <PageTitle>
+          <h1 aria-hidden="true">
+            <Bone width={220} />
+          </h1>
+        </PageTitle>
         <LinksSkeleton chat={chat} />
       </div>
       <div className="run-header-tools">

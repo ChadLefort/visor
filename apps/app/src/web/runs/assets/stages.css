@@ -6,10 +6,14 @@
 
 .stage {
   position: relative;
+  min-width: 0;
+  color: var(--dim);
+}
+
+.stage-line {
   display: flex;
   align-items: center;
   min-width: 0;
-  color: var(--dim);
 }
 
 .stage::after {
@@ -110,38 +114,6 @@
   background: currentColor;
 }
 
-.stage-skip-reason {
-  border: 0;
-  text-decoration: underline dotted;
-  text-underline-offset: 3px;
-}
-
-.stage-skip-reason[data-hovered] {
-  color: var(--text);
-}
-
-.stage-skip-reason[data-focus-visible] {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
-
-.stage-reason {
-  z-index: 150;
-  max-width: min(300px, calc(100vw - 24px));
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--panel-dark);
-  color: var(--text);
-  font-size: var(--text-body);
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-
-.stage-reason p {
-  margin: 0;
-}
-
 .stage-list {
   min-width: 0;
 }
@@ -151,14 +123,66 @@
   flex-direction: column;
 }
 
-.stage-list .stage {
+.stage-line {
   gap: var(--space-3);
-  min-height: 36px;
+  min-height: 32px;
+}
+
+summary.stage-line {
+  margin-inline: calc(var(--space-2) * -1);
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-sm);
+  list-style: none;
+  cursor: pointer;
+}
+
+summary.stage-line::-webkit-details-marker {
+  display: none;
+}
+
+@media (hover: hover) {
+  summary.stage-line:hover {
+    background: var(--surface-hover);
+  }
+}
+
+summary.stage-line:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.stage-chevron {
+  flex: none;
+  color: var(--dim);
+}
+
+.stage-result {
+  padding: 0 0 var(--space-3) calc(22px + var(--space-3));
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.stage-result > p {
+  margin: var(--space-1) 0;
+  overflow-wrap: anywhere;
+}
+
+.stage-result-returned {
+  color: var(--warning);
+}
+
+.stage-result-blocker {
+  color: var(--danger);
+}
+
+.stage-result > time {
+  color: var(--dim);
+  font-size: var(--text-xs);
 }
 
 .stage-list .stage::after {
-  top: calc(50% + 11px);
-  bottom: calc(-50% + 11px);
+  top: 27px;
+  bottom: -5px;
   left: 10px;
   width: 1px;
 }

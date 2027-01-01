@@ -110,6 +110,7 @@ const checkGeometry = async (page: Page) => {
   expect(
     await page.evaluate(`(() => {
     const sheet = document.querySelector('.bottom-sheet');
+    const control = matchMedia('(pointer: coarse)').matches ? 44 : 28;
     const heading = document.querySelector('.bottom-sheet-heading h2, .model-picker-heading h2').getBoundingClientRect();
     const search = document.querySelector('.model-search').getBoundingClientRect();
     const favorites = document.querySelector('.model-filter-favorites').getBoundingClientRect();
@@ -117,25 +118,26 @@ const checkGeometry = async (page: Page) => {
     return {
       aligned: rows.every(row => Math.abs(row.querySelector('.model-row-text').getBoundingClientRect().left - heading.left) < 2),
       toolbar: Math.abs(search.top - favorites.top) < 2 && search.right <= favorites.left,
-      favoriteIcon: favorites.width === 44 && document.querySelector('.model-filter-favorites').textContent === '' && document.querySelector('.model-filter-favorites').getAttribute('aria-label') === 'Favorites',
+      favoriteIcon: favorites.width === control && document.querySelector('.model-filter-favorites').textContent === '' && document.querySelector('.model-filter-favorites').getAttribute('aria-label') === 'Favorites',
       namesClamped: rows.every(row => {
         const name = row.querySelector('.model-row-name');
         const style = getComputedStyle(name);
-        return name.getBoundingClientRect().height === 24 && style.whiteSpace === 'nowrap' && style.textOverflow === 'ellipsis' && style.overflow === 'hidden';
+        return name.getBoundingClientRect().height < parseFloat(style.fontSize) * 2 && style.whiteSpace === 'nowrap' && style.textOverflow === 'ellipsis' && style.overflow === 'hidden';
       }),
       fullIdentity: rows.every(row => {
         const name = row.querySelector('.model-row-name');
         const identifier = row.querySelector('.model-row-id');
         return row.getAttribute('aria-label') === name.textContent && identifier.querySelector('.sr-only').textContent.startsWith(name.title);
       }),
-      touchTargets: [...document.querySelectorAll(sheet ? '.model-favorite, .model-filter-favorites, .model-search input' : '.model-filter-favorites, .model-search input')].every(element => element.getBoundingClientRect().height >= 44),
+      controlHeights: [...document.querySelectorAll('.model-filter-favorites, .model-search')].every(element => element.getBoundingClientRect().height === control),
+      starHeights: [...document.querySelectorAll('.model-favorite')].every(element => element.getBoundingClientRect().height === (sheet ? 44 : 28)),
       namesFit: rows.every(row => {
         const text = row.querySelector('.model-row-text');
         const check = row.querySelector('.model-current');
         const star = row.querySelector('.model-favorite');
         return text.scrollWidth <= text.clientWidth && text.getBoundingClientRect().right <= check.getBoundingClientRect().left && check.getBoundingClientRect().right <= star.getBoundingClientRect().left;
       }),
-      readable: rows.every(row => getComputedStyle(row.querySelector('.model-row-name')).fontSize === '16px'),
+      readable: rows.every(row => getComputedStyle(row.querySelector('.model-row-name')).fontSize === (sheet ? '16px' : '14px')),
       contained: !sheet || sheet.scrollWidth <= sheet.clientWidth,
       separateRows: rows.every((row, index) => index === 0 || row.getBoundingClientRect().top >= rows[index - 1].getBoundingClientRect().bottom - 1),
     };
@@ -146,7 +148,8 @@ const checkGeometry = async (page: Page) => {
     favoriteIcon: true,
     namesClamped: true,
     fullIdentity: true,
-    touchTargets: true,
+    controlHeights: true,
+    starHeights: true,
     namesFit: true,
     readable: true,
     contained: true,
@@ -444,11 +447,10 @@ for (const width of [320, 390, 1440]) {
       await page.evaluate(`(() => {
       const rows = [...document.querySelectorAll('.model-row')];
       return {
-        oneLine: rows.every(row => row.querySelector('.model-row-name').getBoundingClientRect().height === 24),
         compact: rows.every(row => row.getBoundingClientRect().height <= 44),
       };
     })()`),
-    ).toEqual({ oneLine: true, compact: true });
+    ).toEqual({ compact: true });
     await keepScreen(page, `model-${width}-realistic-10`);
     await closedWith(page, 'Escape');
   });

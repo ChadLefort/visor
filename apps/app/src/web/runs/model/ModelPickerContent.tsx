@@ -3,18 +3,12 @@ import type { ModelMark, Unavailable } from '@visor/shared/models/model-availabi
 import { markFor } from '@visor/shared/models/model-availability';
 import { modelReference } from '@visor/shared/models/model-options';
 import type { ModelOption } from '@visor/shared/models/model-options';
-import {
-  contextWindowLabel,
-  favoriteKey,
-  filterModels,
-  modelSections,
-  supportsReasoning,
-} from '@visor/shared/models/model-picker';
+import { favoriteKey, filterModels, modelSections } from '@visor/shared/models/model-picker';
 import type { ModelPickerPreferences } from '@visor/shared/models/model-preferences';
 import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
 import { sharesProviderIcon } from '@visor/ui/marks/provider-marks';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
-import { Brain, Check, Star } from 'lucide-react';
+import { Check, Star } from 'lucide-react';
 import type * as React from 'react';
 import { useState } from 'react';
 import {
@@ -389,54 +383,39 @@ const ModelRowText: React.FC<ModelRowTextProps> = ({
   selectable,
   unavailable,
 }) => {
-  const window = contextWindowLabel(model.contextWindow);
   const identity = `${model.provider} · ${model.id}`;
 
   return (
-    <>
-      <span className="model-row-text">
-        <ProviderIcon provider={model.provider} size={16} />
-        <Text className="model-row-name" title={identity}>
-          {model.name}
-        </Text>
-        {hidden && (
-          <span className="badge model-hidden-tag" aria-hidden="true">
-            hidden
-          </span>
-        )}
-        {unavailable && (
-          <span
-            className="badge badge-warning model-unavailable-tag"
-            title={unavailable}
-            aria-hidden="true"
-          >
-            Unavailable
-          </span>
-        )}
-        <Text slot="description" className="model-row-id">
-          {distinction && <span aria-hidden="true">{distinction}</span>}
-          <span className="sr-only">
-            {identity}
-            {current && ' · Current model'}
-            {hidden && ' · Hidden from the picker'}
-            {!selectable && ' · No supported thinking levels'}
-            {unavailable && ` · Unavailable: ${unavailable}`}
-          </span>
-        </Text>
-      </span>
-      <span className="model-capability" title="Supports thinking levels">
-        {supportsReasoning(model) && (
-          <>
-            <Brain size={15} aria-hidden="true" />
-            <span className="sr-only"> · Supports thinking levels</span>
-          </>
-        )}
-      </span>
-      <span className="model-context" title={window && `${model.contextWindow} token context`}>
-        {window}
-        {window && <span className="sr-only"> token context</span>}
-      </span>
-    </>
+    <span className="model-row-text">
+      <ProviderIcon provider={model.provider} size={16} />
+      <Text className="model-row-name" title={identity}>
+        {model.name}
+      </Text>
+      {hidden && (
+        <span className="badge model-hidden-tag" aria-hidden="true">
+          hidden
+        </span>
+      )}
+      {unavailable && (
+        <span
+          className="badge badge-warning model-unavailable-tag"
+          title={unavailable}
+          aria-hidden="true"
+        >
+          Unavailable
+        </span>
+      )}
+      <Text slot="description" className="model-row-id">
+        {distinction && <span aria-hidden="true">{distinction}</span>}
+        <span className="sr-only">
+          {identity}
+          {current && ' · Current model'}
+          {hidden && ' · Hidden from the picker'}
+          {!selectable && ' · No supported thinking levels'}
+          {unavailable && ` · Unavailable: ${unavailable}`}
+        </span>
+      </Text>
+    </span>
   );
 };
 

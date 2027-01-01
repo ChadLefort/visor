@@ -47,7 +47,7 @@
   gap: var(--space-1);
   margin: 0 0 2px;
   color: var(--blue);
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
   font-weight: 500;
 }
 

@@ -25,7 +25,7 @@
   background: color-mix(in srgb, var(--panel), var(--text) 2%);
   padding: 0 12px 12px;
   border: 1px solid color-mix(in srgb, var(--border) 44%, transparent);
-  border-radius: 0 7px 7px;
+  border-radius: var(--radius-md);
 }
 
 .message-user .message-heading {
@@ -155,7 +155,6 @@
 [data-message-sides] .message-user .message-body {
   flex: 0 1 auto;
   max-width: min(78%, 760px);
-  border-radius: 7px 0 7px 7px;
 }
 
 [data-message-sides] .message-user .message-heading {

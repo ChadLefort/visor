@@ -4,7 +4,7 @@
   white-space: normal;
   overflow-wrap: anywhere;
   font-size: var(--text-body);
-  line-height: 1.7;
+  line-height: 1.6;
 }
 
 .markdown-body > :first-child {

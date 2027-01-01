@@ -238,8 +238,10 @@
 
 .breadcrumbs {
   display: flex;
+  flex: 0 1 auto;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
+  min-width: 0;
   color: var(--dim);
   font-size: var(--text-sm);
 }

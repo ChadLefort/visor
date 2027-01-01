@@ -96,7 +96,7 @@ const router = (page: Page, expression: string) =>
 const loadedCard = (page: Page) =>
   expect(page.locator('.board-card-row[role=row]').first()).toBeAttached();
 
-test('the Jira board’s header, toolbar and columns are panes, and cards open', async ({
+test('the Jira board’s bar and columns are panes, and cards open', async ({
   page,
   openFixture,
 }) => {
@@ -104,9 +104,7 @@ test('the Jira board’s header, toolbar and columns are panes, and cards open',
   await loadedCard(page);
   await focusOn(page, '#topbar-button');
   await ctrl(page, 'j');
-  await focusInside(page, '.page-header');
-  await ctrl(page, 'j');
-  await focusInside(page, '.jira-toolbar');
+  await focusInside(page, '.page-bar');
   await ctrl(page, 'j');
   await focusInside(page, '.board-column[aria-label="To Do"]');
   await expect(page.locator(':focus')).toHaveAttribute('role', 'row');
@@ -131,7 +129,7 @@ test('the Jira board’s header, toolbar and columns are panes, and cards open',
   await page.keyboard.press('l');
   await focusInside(page, '[aria-label="Ready to Release issues"]');
   await ctrl(page, 'k');
-  await focusInside(page, '.jira-toolbar');
+  await focusInside(page, '.page-bar');
 
   await ctrl(page, 'j');
   await focusInside(page, '.board-column');
@@ -237,7 +235,7 @@ test('the pull request’s tabs, conversation and details are panes, and H and L
   await router(page, 'search.tab').toBe('checks');
 });
 
-test('the crons toolbar and rows are panes, and j steps through the rows’ controls', async ({
+test('the cron rows are a pane, and j steps through the rows’ controls', async ({
   page,
   openFixture,
 }) => {
@@ -245,15 +243,14 @@ test('the crons toolbar and rows are panes, and j steps through the rows’ cont
   await expect(page.locator('.cron-rows button').first()).toBeAttached();
   await focusOn(page, '#topbar-button');
   await ctrl(page, 'j');
-  await focusInside(page, '.crons-toolbar');
-  await focusOn(page, '.cron-rows button');
+  await focusInside(page, '.cron-rows');
 
   const first = await position(page);
 
   await page.keyboard.press('j');
   await expect.poll(() => position(page)).not.toBe(first);
   await ctrl(page, 'k');
-  await focusInside(page, '.crons-toolbar');
+  await focusInside(page, '.topbar');
 });
 
 test('the Work home steps through its project cards', async ({ page, openFixture }) => {

@@ -3,7 +3,7 @@ import { use } from 'react';
 import type { FC, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
-import { PageActionsSlot, PageBarSlot } from './page-bar-slot';
+import { PageActionsSlot, PageBarSlot, PageTitleSlot } from './page-bar-slot';
 import './assets/page-bar.css';
 
 type PageBarProps = {
@@ -38,6 +38,12 @@ export const PageBar: FC<PageBarProps> = ({ title, titleId, children, actions })
       {slot ? createPortal(bar, slot) : bar}
     </>
   );
+};
+
+export const PageTitle: FC<{ children: ReactNode }> = ({ children }) => {
+  const slot = use(PageTitleSlot);
+
+  return slot ? createPortal(children, slot) : children;
 };
 
 export const PageActions: FC<{ children: ReactNode }> = ({ children }) => {

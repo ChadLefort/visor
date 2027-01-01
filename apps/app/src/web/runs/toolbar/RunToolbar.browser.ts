@@ -300,7 +300,8 @@ const renameBoxOpen = (page: Page) =>
     const box = document.querySelector('.rename-chat-box').getBoundingClientRect();
     const title = document.querySelector('[data-run-title]').getBoundingClientRect();
     return document.activeElement === input && input.selectionStart === 0 &&
-      input.selectionEnd === input.value.length && box.bottom <= title.top &&
+      input.selectionEnd === input.value.length &&
+      (box.bottom <= title.top || box.top >= title.bottom) &&
       box.width >= Math.min(Math.max(320, title.width), innerWidth - 32) - 1 &&
       document.querySelector('.rename-chat-hint').textContent === 'Enter to rename, Esc to cancel';
   })()`,
@@ -316,7 +317,7 @@ const renameClosed = (page: Page) => expect(page.locator('.rename-chat-box')).to
 
 const titleRequests = () => requests.filter((request) => request.endsWith('/title'));
 
-test('renames a chat from More over its title, and Enter saves the trimmed name', async ({
+test('renames a chat from More beside its title, and Enter saves the trimmed name', async ({
   page,
 }) => {
   await clickText(page, 'Chat');

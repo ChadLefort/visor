@@ -82,7 +82,6 @@ test('stage results name their stages, and where the work went back to', async (
     ],
     results: [
       { stage: 'plan', outcome: 'completed', summary: 'Planned.', recordedAt: at },
-      { stage: 'old-step', outcome: 'skipped', summary: 'Removed.', recordedAt: at },
       {
         stage: 'stage-k3x9q2ab',
         outcome: 'returned',
@@ -94,8 +93,7 @@ test('stage results name their stages, and where the work went back to', async (
   });
 
   expect(html).toContain('Plan it');
-  expect(html).toContain('Old step');
-  expect(html).toContain('Accessibility review → Plan it');
+  expect(html).toContain('Sent back to Plan it');
   expect(html).not.toContain('stage-k3x9q2ab');
 });
 

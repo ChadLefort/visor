@@ -25,7 +25,6 @@ import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 import { usePaneJump } from '~/web/vim/usePaneJump';
 
 import { DetailsSection } from './DetailsSection';
-import { StageResults } from './StageResults';
 import { UsageStrip } from './UsageStrip';
 import { WhereSection } from './WhereSection';
 import '../assets/evidence.css';
@@ -92,7 +91,6 @@ const Progress: FC<TicketProps> = ({ ticket }) => {
   return (
     <DetailsSection id="progress" title="Progress" accessory={`${done} of ${total}`}>
       <StageList ticket={ticket} />
-      {ticket.results.length > 0 && <StageResults ticket={ticket} />}
     </DetailsSection>
   );
 };

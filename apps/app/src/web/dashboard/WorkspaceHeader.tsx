@@ -2,6 +2,7 @@ import { viewById } from '@visor/shared/navigation/views';
 import { repositoryName } from '@visor/shared/projects/project-groups';
 import type { Project } from '@visor/shared/projects/projects';
 import { Bone } from '@visor/ui/feedback/Skeleton';
+import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { ChevronDown, PanelTop } from 'lucide-react';
 
 import { useChatProject, useStartNewChat } from '~/web/chats/hooks';
@@ -24,6 +25,7 @@ type TopbarProps = {
   workspace: WorkspaceState;
   canLogout: boolean;
   onPageBar: (slot: HTMLElement | null) => void;
+  onPageTitle: (slot: HTMLElement | null) => void;
 };
 
 const ProjectSwitcherSkeleton = ({ path }: { path: string }) => {
@@ -71,7 +73,9 @@ const usePageBarSpace = () => {
   const tiled = useTiled();
   const [{ width }, header] = useElementSize<HTMLElement>();
 
-  return { header, holdsPageBar: !tabbed && !tiled && width >= PAGE_BAR_WIDTH };
+  const single = !tabbed && !tiled;
+
+  return { header, single, holdsPageBar: single && width >= PAGE_BAR_WIDTH };
 };
 
 const useHeaderProject = ({ dashboard, view, selected }: WorkspaceState) => {
@@ -88,11 +92,52 @@ const useHeaderProject = ({ dashboard, view, selected }: WorkspaceState) => {
   return { project, projectPath };
 };
 
-export const WorkspaceHeader = ({ workspace, canLogout, onPageBar }: TopbarProps) => {
-  const { dashboard, view, selected, select, zen, setZen, ticketsOpen, setTicketsOpen } = workspace;
-  const { logout } = workspace;
+type BreadcrumbsProps = Pick<TopbarProps, 'workspace' | 'onPageTitle'> &
+  ReturnType<typeof useHeaderProject> & { single: boolean; holdsPageBar: boolean };
+
+const Breadcrumbs = ({
+  workspace,
+  onPageTitle,
+  project,
+  projectPath,
+  single,
+  holdsPageBar,
+}: BreadcrumbsProps) => {
+  const { dashboard, view, selected, select, zen, ticketsOpen, setTicketsOpen } = workspace;
   const tabbed = useTabbed();
-  const { header, holdsPageBar } = usePageBarSpace();
+  const isMobile = useIsMobile();
+
+  return (
+    <div className="breadcrumbs">
+      {view !== 'code' && (
+        <TicketSheet
+          dashboard={dashboard.data}
+          selected={selected}
+          onSelect={select}
+          zen={zen}
+          isOpen={selected ? undefined : ticketsOpen}
+          onOpenChange={setTicketsOpen}
+        />
+      )}
+      {tabbed ? (
+        <PaneTabs />
+      ) : (
+        <TopbarTitle
+          named={!holdsPageBar && (isMobile || !selected)}
+          view={view}
+          project={project}
+          projects={dashboard.data?.projects ?? []}
+          pendingPath={view === 'work' && dashboard.isPending ? projectPath : undefined}
+        />
+      )}
+      {single && !zen && !isMobile && <div ref={onPageTitle} className="topbar-title" />}
+    </div>
+  );
+};
+
+export const WorkspaceHeader = ({ workspace, canLogout, onPageBar, onPageTitle }: TopbarProps) => {
+  const { dashboard, zen, setZen, logout } = workspace;
+  const { header, single, holdsPageBar } = usePageBarSpace();
   const { project, projectPath } = useHeaderProject(workspace);
 
   const jump = usePaneJump({ leader: 'leader.go-top-bar', icon: PanelTop });
@@ -106,29 +151,14 @@ export const WorkspaceHeader = ({ workspace, canLogout, onPageBar }: TopbarProps
       data-topbar
       {...jump}
     >
-      <div className="breadcrumbs">
-        {view !== 'code' && (
-          <TicketSheet
-            dashboard={dashboard.data}
-            selected={selected}
-            onSelect={select}
-            zen={zen}
-            isOpen={selected ? undefined : ticketsOpen}
-            onOpenChange={setTicketsOpen}
-          />
-        )}
-        {tabbed ? (
-          <PaneTabs />
-        ) : (
-          <TopbarTitle
-            named={!holdsPageBar}
-            view={view}
-            project={project}
-            projects={dashboard.data?.projects ?? []}
-            pendingPath={view === 'work' && dashboard.isPending ? projectPath : undefined}
-          />
-        )}
-      </div>
+      <Breadcrumbs
+        workspace={workspace}
+        onPageTitle={onPageTitle}
+        project={project}
+        projectPath={projectPath}
+        single={single}
+        holdsPageBar={holdsPageBar}
+      />
       {holdsPageBar && <div ref={onPageBar} className="topbar-page" />}
       <WorkspaceActions dashboard={dashboard.data} canLogout={canLogout} logout={logout}>
         {zen && <FocusToggle zen onChange={setZen} />}
