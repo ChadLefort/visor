@@ -498,7 +498,7 @@ private struct SidebarHeader: View {
         }
       }
     }
-    .frame(minHeight: project == nil ? ControlHeight.regular : 32)
+    .frame(minHeight: project == nil ? ControlHeight.regular : SidebarRowLabel.height)
     .padding(.horizontal, Space.xs)
     .background(project?.wash(0.12) ?? .clear, in: .rect(cornerRadius: Space.sm, style: .continuous))
     .padding(.top, project == nil ? Space.sm : 0)
@@ -613,7 +613,7 @@ extension View {
           line.padding(.vertical, -1).padding(.leading, Space.xs + SidebarRowMark.width / 2)
         }
       }
-      .listRowInsets(EdgeInsets(top: 1, leading: 0, bottom: 1, trailing: -Space.sm))
+      .listRowInsets(EdgeInsets(top: 1, leading: -2, bottom: 1, trailing: -Space.sm - 2))
       .listRowBackground(Color.clear)
   }
 }
