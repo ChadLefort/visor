@@ -35,7 +35,8 @@
 
   --bar-height: 52px;
 
-  --control-height: 28px;
+  --control-height: 36px;
+  --control-height-lg: 48px;
   --touch-target: 44px;
   --field-width-sm: 12rem;
   --field-width-md: 24rem;

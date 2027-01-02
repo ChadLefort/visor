@@ -59,7 +59,8 @@
         Button {
           show { $0.go(to: .now) }
         } label: {
-          Text("Today").font(.desk(.note, weight: .medium)).padding(.horizontal, Space.xs).frame(height: 28)
+          Text("Today").font(.desk(.note, weight: .medium)).padding(.horizontal, Space.xs).frame(
+            height: ControlHeight.regular)
         }
 
         Group {

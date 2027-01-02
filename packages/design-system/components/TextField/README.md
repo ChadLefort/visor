@@ -2,7 +2,7 @@
 
 Storybook: [`packages/ui/src/controls/controls.TextField.stories.tsx`](../../../../packages/ui/src/controls/controls.TextField.stories.tsx) (`bun run storybook`).
 
-A labelled text input: label above, a 28px field on `bg`, optional description and error below.
+A labelled text input: label above, a 36px field on `bg`, optional description and error below.
 
 **Use it** for every single-line or multi-line text entry. Text fields, number fields and selects share the one `.field` shape.
 

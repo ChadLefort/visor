@@ -118,7 +118,7 @@ const BudgetBones: FC<{ heights: Heights }> = ({ heights }) => (
     {[...Object.values(MEMORY_WORDS.budgets), MEMORY_WORDS.entryLength].map((label) => (
       <div key={label} className="field">
         <span className="field-label">{label}</span>
-        <Bone height={28} />
+        <Bone height="var(--control-height)" className="bone-field" />
       </div>
     ))}
   </div>

@@ -118,6 +118,7 @@
           try await script.toggleSidebar()
         },
         BenchStep("chat window resize", prepare: inHeavy) { await script.resize() },
+        BenchStep("message box opens", prepare: inHeavy) { try await script.openMessageBox() },
         BenchStep("streaming", .init(hitch: 450)) { try await script.stream(into: try await script.opened(long)) },
         BenchStep("typing", .init(hitch: 850, time: 150, answers: true), prepare: plain) {
           try await script.type(into: try await script.opened(long))

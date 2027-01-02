@@ -241,7 +241,7 @@
 .peek-reply {
   display: flex;
   align-items: center;
-  height: 32px;
+  height: var(--control-height);
   padding: 0 4px 0 var(--space-3);
   border: 1px solid transparent;
   border-radius: var(--radius-pill);

@@ -8,7 +8,7 @@ struct StartField: View {
   @State private var keepToken = 0
 
   var body: some View {
-    let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+    let shape = Capsule()
 
     VStack(spacing: Space.sm) {
       HStack(spacing: Space.sm) {
@@ -38,8 +38,8 @@ struct StartField: View {
             .hint("Clear")
         }
       }
-      .padding(.horizontal, Space.lg)
-      .frame(height: 54)
+      .padding(.horizontal, Space.md)
+      .frame(height: ControlHeight.large)
       .controlGlass(in: shape, interactive: false)
       .vimFieldChrome(focused: start.typing, in: shape, badge: nil, onLeave: escape)
       .accessibilityElement(children: .contain)

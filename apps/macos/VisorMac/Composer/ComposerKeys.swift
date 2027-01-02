@@ -146,7 +146,10 @@ private struct ComposerKeyboard: ViewModifier {
     let mode: PromptMode? = focused && keyboard.preferences.vim ? TextVim.shared.mode : nil
 
     content
-      .vimFieldRing(mode: mode, shell: focused && shell, in: shape)
+      .overlay {
+        Color.clear.vimFieldRing(mode: mode, shell: focused && shell, in: shape).composerRises(.edge)
+          .allowsHitTesting(false)
+      }
       .overlay {
         shape.strokeBorder(Palette.accent, lineWidth: 2).opacity(dropping ? 1 : 0).allowsHitTesting(false)
       }

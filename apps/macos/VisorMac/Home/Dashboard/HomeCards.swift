@@ -236,8 +236,8 @@ private struct TodosCard: View {
   var body: some View {
     let groups = TodoGroups(dashboard?.todos ?? [])
     let open = groups.open
-    let captures = room >= TodoCapture.height
-    let fits = HomeRoom.fits(HomeRoom.todo, in: captures ? room - TodoCapture.height - HomeRoom.space : room)
+    let captures = room >= ControlHeight.large
+    let fits = HomeRoom.fits(HomeRoom.todo, in: captures ? room - ControlHeight.large - HomeRoom.space : room)
 
     HomeCardFrame(kind: .todos) {
       HomeCardLink(label: open.isEmpty ? "Add a todo" : "All \(open.count)", route: .todos)

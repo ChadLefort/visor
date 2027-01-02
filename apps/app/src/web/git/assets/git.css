@@ -914,10 +914,8 @@ button.git-pill[data-drop-target] {
 
 .git-commit-generate.icon-button {
   flex-shrink: 0;
-  width: 28px;
-  height: 28px;
-  min-width: 28px;
-  min-height: 28px;
+  width: var(--control-height);
+  height: var(--control-height);
   color: var(--muted);
 }
 
@@ -942,8 +940,8 @@ button.git-pill[data-drop-target] {
   gap: var(--space-1);
   min-width: 0;
   max-width: 100%;
-  min-height: 28px;
-  padding: 2px var(--space-1);
+  min-height: var(--control-height);
+  padding: 2px var(--space-2);
   border: 0;
   border-radius: inherit;
   background: transparent;
@@ -974,8 +972,7 @@ button.git-pill[data-drop-target] {
 
 .git-commit-ask.button,
 .git-commit-submit.button {
-  min-height: 28px;
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-3);
   font-size: var(--text-xs);
 }
 

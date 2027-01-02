@@ -68,10 +68,6 @@ final class TranscriptController: NSViewController, TranscriptScrolling {
   @available(*, unavailable)
   required init?(coder: NSCoder) { nil }
 
-  deinit {
-    NotificationCenter.default.removeObserver(self)
-  }
-
   func cleanup() {
     NotificationCenter.default.removeObserver(self)
     pool.removeAll()
@@ -177,8 +173,10 @@ final class TranscriptController: NSViewController, TranscriptScrolling {
     }
   }
 
-  func inset(top: CGFloat, bottom: CGFloat) {
+  func inset(top: CGFloat, bottom: CGFloat, slides: Bool) {
     guard insets != (top, bottom) else { return }
+
+    let risen = bottom - insets.bottom
 
     if !following { owed += top - insets.top }
 
@@ -187,6 +185,8 @@ final class TranscriptController: NSViewController, TranscriptScrolling {
     fadeEdge()
     needsArrange = true
     document.needsLayout = true
+
+    if slides { glide.rise(list, by: risen, in: documentHeight, edge: edge, follows: following && !jumping) }
   }
 
   private func rebuildIndexes() {

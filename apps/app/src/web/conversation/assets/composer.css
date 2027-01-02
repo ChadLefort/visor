@@ -199,6 +199,7 @@
   border: 2px solid transparent;
   border-top-color: var(--accent);
   border-radius: 50%;
+  rotate: 45deg;
   animation: spin var(--spin-beat) ease-in-out infinite;
   content: '';
 }

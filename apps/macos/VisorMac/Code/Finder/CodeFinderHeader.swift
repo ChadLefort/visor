@@ -52,7 +52,7 @@ struct CodeFinderHeader: View {
         .buttonStyle(QuietButtonStyle())
         .font(.system(size: 13, weight: .semibold))
         .foregroundStyle(Palette.muted)
-        .frame(width: 28, height: 28)
+        .frame(width: ControlHeight.regular, height: ControlHeight.regular)
         .help("Close")
     }
     .padding(.horizontal, Space.md)
@@ -73,7 +73,7 @@ struct CodeFinderHeader: View {
             .font(.desk(.note, weight: active ? .semibold : .medium))
             .foregroundStyle(active ? Palette.text : Palette.muted)
             .padding(.horizontal, 10)
-            .frame(height: 26)
+            .frame(height: ControlHeight.regular - 4)
             .background(active ? Palette.text.opacity(0.11) : Color.clear, in: .rect(cornerRadius: 7))
             .contentShape(.rect)
         }
@@ -94,7 +94,7 @@ struct CodeFinderHeader: View {
         .font(.mono(.note, weight: .semibold))
         .underline(underlined)
         .foregroundStyle(active ? Palette.accent : Palette.muted)
-        .frame(width: 28, height: 28)
+        .frame(width: ControlHeight.regular, height: ControlHeight.regular)
         .background(active ? Palette.accent.opacity(0.16) : Palette.text.opacity(0.05), in: .rect(cornerRadius: 8))
         .overlay {
           RoundedRectangle(cornerRadius: 8)
@@ -135,7 +135,7 @@ struct CodeFinderHeader: View {
         .accessibilityLabel("Only in these paths")
     }
     .padding(.horizontal, Space.sm)
-    .frame(width: 210, height: 28)
+    .frame(width: 210, height: ControlHeight.regular)
     .background(Palette.text.opacity(0.05), in: .rect(cornerRadius: 8))
     .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Palette.text.opacity(0.08)) }
   }
@@ -156,7 +156,7 @@ struct CodeFinderHeader: View {
           .foregroundStyle(Palette.dim)
       }
       .padding(.horizontal, 10)
-      .frame(height: 28)
+      .frame(height: ControlHeight.regular)
       .background(Palette.text.opacity(0.06), in: .rect(cornerRadius: 8))
       .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Palette.text.opacity(0.09)) }
       .contentShape(.rect)

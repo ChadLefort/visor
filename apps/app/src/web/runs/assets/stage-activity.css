@@ -31,7 +31,7 @@
 
 .stage-activity[data-state='blocked'] {
   margin-block: 8px;
-  padding: 12px 14px;
+  padding: var(--space-4);
   border: 1px solid color-mix(in srgb, var(--red) 35%, transparent);
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--red) 6%, transparent);
@@ -43,7 +43,7 @@
 
 .stage-activity-error,
 .stage-activity-detail {
-  margin: 6px 0 0 24px;
+  margin: 6px 0 0;
   overflow-wrap: anywhere;
 }
 

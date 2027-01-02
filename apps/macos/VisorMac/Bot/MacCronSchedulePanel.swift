@@ -178,7 +178,7 @@ struct MacCronSchedulePanel: View {
           }
           .font(.desk(.note, weight: .medium))
           .padding(.horizontal, Space.sm)
-          .frame(height: 28)
+          .frame(height: ControlHeight.regular)
           .buttonStyle(QuietButtonStyle())
         }
       }

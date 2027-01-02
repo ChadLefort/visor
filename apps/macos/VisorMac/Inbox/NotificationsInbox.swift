@@ -15,7 +15,7 @@ struct NotificationsBell: View {
       shown.toggle()
     } label: {
       Image(systemName: "bell")
-        .frame(width: 30, height: 30)
+        .frame(width: ControlHeight.regular, height: ControlHeight.regular)
         .overlay(alignment: .topTrailing) {
           if !notices.isEmpty { CountBadge(count: notices.count).fixedSize().offset(x: 4, y: -4) }
         }

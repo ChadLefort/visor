@@ -98,7 +98,7 @@
 .keybind-change {
   display: inline-flex;
   align-items: center;
-  min-height: 28px;
+  min-height: var(--control-height);
   padding: 0 var(--space-1) 0 var(--space-2);
   border: 0;
   border-radius: var(--radius-sm) 0 0 var(--radius-sm);
@@ -117,8 +117,8 @@
 }
 
 .keybind-key .keybind-remove {
-  width: 28px;
-  height: 28px;
+  width: var(--control-height);
+  height: var(--control-height);
 }
 
 .keybind-none {

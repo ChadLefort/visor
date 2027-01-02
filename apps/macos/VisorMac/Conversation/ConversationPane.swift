@@ -51,7 +51,9 @@ struct ConversationPane: View {
       }
       .pinnedBar(.top, inset: false) { ConnectionBanner(trouble: model.trouble) { model.reconnect() } }
       .animation(DeskMotion.enter, value: model.trouble == nil)
-      .safeAreaInset(edge: .bottom) { bottom }
+      .safeAreaInset(edge: .bottom) {
+        ReplyStack(chat: chat, draft: draft, composing: composing, blurComposer: blurComposer, sideChat: $sideChat)
+      }
       .speaksReplies(model, voice: chat.voice)
       .onChange(of: model.sendRevision) { scroll.toLatest() }
       .onChange(of: showsChecklist) { _, open in if open { blurComposer += 1 } }
@@ -69,24 +71,36 @@ struct ConversationPane: View {
       .overlay { UnreachableInstance(model: model) }
       .followsConversation(chat, sideChat: $sideChat)
   }
+}
 
-  private var bottom: some View {
+private struct ReplyStack: View {
+  let chat: OpenChat
+  let draft: ComposerDraft
+  var composing: FocusState<Bool>.Binding
+  let blurComposer: Int
+  @Binding var sideChat: String?
+  @State private var open = false
+
+  private var model: ConversationModel { chat.model }
+
+  var body: some View {
     VStack(spacing: Space.xs) {
-      if let ticket = model.ticket { StageBanner(ticket: ticket) { model.approve() } }
+      if let ticket = model.ticket { StageBanner(ticket: ticket) { model.approve() }.composerRises(.above) }
 
-      ProposalStack(model: model)
+      ProposalStack(model: model).composerRises(.above)
 
       DraftedReply(
         model: model, draft: draft, voice: chat.voice, composing: composing, blurComposer: blurComposer,
-        sideChat: $sideChat)
+        open: $open.transaction(.raisingComposer), sideChat: $sideChat)
     }
     .animation(DeskMotion.enter, value: model.suggestedReplies?.id)
     .animation(DeskMotion.enter, value: bars)
     .animation(DeskMotion.enter, value: model.vmNotice)
     .animation(Motion.handover, value: model.starting == nil)
     .overlay(alignment: .topTrailing) {
-      LatestButtonOverlay(scroll: scroll)
+      LatestButtonOverlay(scroll: chat.scroll).composerRises(.above)
     }
+    .raisesComposer(open)
     .composerColumn()
   }
 
@@ -143,12 +157,11 @@ private struct DraftedReply: View {
   let voice: ReplyVoice
   var composing: FocusState<Bool>.Binding
   let blurComposer: Int
+  @Binding var open: Bool
   @Binding var sideChat: String?
-  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
-  @State private var open = false
 
   var body: some View {
-    if draft.buffer.isEmpty, model.quote == nil { OfferedReplies() }
+    if draft.buffer.isEmpty, model.quote == nil { OfferedReplies().composerRises(.above) }
 
     ConversationReplies(model: model) {
       Composer(

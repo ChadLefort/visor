@@ -3,6 +3,7 @@ import QuartzCore
 
 final class TranscriptGlide {
   private static let quiet: CFTimeInterval = 0.12
+  private static let riseKey = "rise"
   private static var fade: CATransition {
     let fade = CATransition()
 
@@ -19,6 +20,20 @@ final class TranscriptGlide {
 
   init(slideUntil: @escaping () -> CFTimeInterval) {
     self.slideUntil = slideUntil
+  }
+
+  func rise(_ list: NSScrollView, by distance: CGFloat, in height: CGFloat, edge: TranscriptEdgeFade, follows: Bool) {
+    guard !DeskMotion.still else { return }
+
+    edge.slideBottom(by: distance)
+
+    guard follows, let page = list.contentView.layer else { return }
+
+    let past = height - list.contentView.bounds.height
+    let moved = max(past, 0) - max(past - distance, 0)
+    let from = page.drawn(during: Self.riseKey).sublayerTransform.m42 + moved
+
+    page.slide("sublayerTransform.translation.y", from: from, to: CGFloat.zero, key: Self.riseKey)
   }
 
   func take(_ width: CGFloat, after laid: CGFloat, in list: NSView, settled: @escaping () -> Void) {

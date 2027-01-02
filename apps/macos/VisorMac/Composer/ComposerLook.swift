@@ -25,8 +25,7 @@ extension View {
   }
 
   func composerCard() -> some View {
-    paperGlass(Palette.panel, in: RoundedRectangle(cornerRadius: ComposerLook.radius, style: .continuous))
-      .coordinateSpace(.named(ComposerChipLift.space))
+    composerPaper().coordinateSpace(.named(ComposerChipLift.space))
   }
 
   func composerMenuRow(chosen: Bool) -> some View {
@@ -124,7 +123,9 @@ extension View {
 
   func holdsComposer(_ shown: Bool) -> some View { modifier(HoldsComposer(shown: shown)) }
 
-  func composerHandle(shown: Bool) -> some View { overlay(alignment: .top) { if shown { ComposerGrabber() } } }
+  func composerHandle(shown: Bool) -> some View {
+    overlay(alignment: .top) { if shown { ComposerGrabber().composerRises(.above) } }
+  }
 
   func chipPopover<Content: View>(
     isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> Content
@@ -178,12 +179,17 @@ private struct ComposerMenuNameColumn: ViewModifier {
 }
 
 extension EnvironmentValues {
-  @Entry var composerChipLift: CGFloat = 0
+  @Entry fileprivate var composerChipRow: ComposerChipRow?
+}
+
+// oxlint-disable-next-line visor/comments -- the row moves on every frame as the message box opens, and observing that would rebuild each chip, so a popover reads it as it opens
+private final class ComposerChipRow {
+  var lift: CGFloat = 0
 }
 
 struct ComposerChipLift: ViewModifier {
   static let space = "composerCard"
-  @State private var lift: CGFloat = 0
+  @State private var row = ComposerChipRow()
 
   func body(content: Content) -> some View {
     let space = Self.space
@@ -193,16 +199,16 @@ struct ComposerChipLift: ViewModifier {
       .onGeometryChange(for: CGFloat.self) {
         $0.frame(in: .named(space)).minY
       } action: {
-        lift = $0
+        row.lift = $0
       }
-      .environment(\.composerChipLift, lift)
+      .environment(\.composerChipRow, row)
   }
 }
 
 private struct ChipPopover<Popover: View>: ViewModifier {
   @Binding var isPresented: Bool
   let popover: () -> Popover
-  @Environment(\.composerChipLift) private var lift
+  @Environment(\.composerChipRow) private var row
   @State private var width: CGFloat = 0
 
   func body(content: Content) -> some View {
@@ -211,7 +217,7 @@ private struct ChipPopover<Popover: View>: ViewModifier {
       .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
       .anchoredPopover(
         isPresented: $isPresented,
-        attachmentAnchor: .rect(.rect(CGRect(x: width / 2, y: -lift - Space.xs, width: 1, height: 1))),
+        attachmentAnchor: .rect(.rect(CGRect(x: width / 2, y: -(row?.lift ?? 0) - Space.xs, width: 1, height: 1))),
         arrowEdge: .top
       ) {
         popover().composerControls()

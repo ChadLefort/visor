@@ -20,7 +20,7 @@ struct DevicePicker: View {
         Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold)).foregroundStyle(Palette.dim)
       }
       .padding(.horizontal, 14)
-      .frame(height: 30)
+      .frame(height: ControlHeight.regular)
       .boardCapsule(prominent: false, pressed: open)
     }
     .buttonStyle(.plain)

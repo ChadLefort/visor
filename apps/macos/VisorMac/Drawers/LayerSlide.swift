@@ -38,7 +38,7 @@ struct LayerSlide<Content: View>: NSViewRepresentable {
 
 extension CALayer {
   // oxlint-disable-next-line visor/comments -- Core Animation draws the layer's own value again once an animation is over, so the caller sets the value it ends on
-  func slide(_ keyPath: String, from: CGFloat, to: CGFloat, key: String) {
+  func slide(_ keyPath: String, from: Any, to: Any, key: String) {
     let slide = CABasicAnimation(keyPath: keyPath)
 
     slide.fromValue = from

@@ -19,7 +19,7 @@
   flex-shrink: 0;
   align-items: center;
   gap: var(--space-3);
-  min-height: 42px;
+  min-height: var(--control-height-lg);
   margin: var(--space-4) var(--space-4) var(--space-2);
   padding-inline: var(--space-4);
   border: 1px solid var(--border-subtle);

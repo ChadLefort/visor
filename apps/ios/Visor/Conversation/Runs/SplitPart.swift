@@ -227,8 +227,7 @@ extension View {
   fileprivate func splitChip(accent: Bool = false) -> some View {
     font(.footnote)
       .foregroundStyle(accent ? Palette.accent : Palette.muted)
-      .padding(.horizontal, 10)
-      .frame(height: 30)
+      .chipRoom()
       .background(accent ? Palette.accentSoft : Palette.panel, in: .capsule)
   }
 }

@@ -1,6 +1,10 @@
 import SwiftUI
 import VisorKit
 
+enum ComposerPart {
+  case above, edge, text, tools, buttons
+}
+
 #if os(macOS)
   import AppKit
 
@@ -44,7 +48,7 @@ import VisorKit
     // oxlint-disable-next-line visor/comments -- a mention's chip is taller than its line, and NSScrollView would cut it off on the first and last one
     static let chipRoom = EdgeInsets(top: Space.xxs, leading: 0, bottom: Space.xxs, trailing: 0)
     static let restsSlim = true
-    static var opening: Animation { DeskMotion.panel() }
+    static let opening: Animation? = nil
     static let clipsInTray = true
     static var clipChange: Animation { DeskMotion.enter }
   }

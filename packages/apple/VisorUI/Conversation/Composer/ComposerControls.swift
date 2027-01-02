@@ -45,33 +45,42 @@ struct ComposerCard<Chips: View>: View {
 
   var body: some View {
     layout {
-      if let lead, !slim { lead }
+      if let lead, !slim { lead.composerRises(.above) }
 
-      if let tray, !slim { tray.padding(.top, 4) }
+      if let tray, !slim { tray.padding(.top, 4).composerRises(.above) }
 
       ComposerTextField(
         source: textSource, focused: focused, macFocused: macFocusBinding, focusRequest: focusRequest,
         blurRequest: blurRequest + ownBlurRequest, placeholder: placeholder, mode: mode, dictation: dictation,
         slim: slim, trayPresent: tray != nil, mentions: mentions, onShellTrigger: onShellTrigger,
-        caret: caret)
+        caret: caret
+      )
+      .composerRises(.text)
 
       if dictation.active {
         DictationBar(dictation: dictation).transition(Motion.handOff)
       } else {
         HStack(spacing: 2) {
-          if !slim { tools }
-
-          if !slim { ComposerVimBadge(focused: isFocused) }
-
-          if !mode.isShell {
-            icon(.symbol("mic"), "Dictate", tint: Palette.text) { dictation.start(into: textSource.binding) }
+          if !slim {
+            Group {
+              tools
+              ComposerVimBadge(focused: isFocused)
+            }
+            .composerRises(.tools)
           }
 
-          if working && !canSend {
-            StopButton(label: stopLabel, action: stop)
-          } else {
-            SendButton(enabled: canSend, action: send)
+          Group {
+            if !mode.isShell {
+              icon(.symbol("mic"), "Dictate", tint: Palette.text) { dictation.start(into: textSource.binding) }
+            }
+
+            if working && !canSend {
+              StopButton(label: stopLabel, action: stop)
+            } else {
+              SendButton(enabled: canSend, action: send)
+            }
           }
+          .composerRises(.buttons)
         }
         .transition(Motion.handOff)
       }
@@ -331,7 +340,8 @@ struct StopButton: View {
           .padding(-2)
       } else {
         TurningShape(
-          outline: Circle().trim(from: 0, to: 0.28), stroke: StrokeStyle(lineWidth: 2, lineCap: .round),
+          outline: Circle().trim(from: 0, to: LoadingRingRules.shared.arc).rotation(.degrees(-90)),
+          stroke: StrokeStyle(lineWidth: 2, lineCap: .round),
           tint: Palette.accent
         )
         .padding(-2)
@@ -343,22 +353,30 @@ struct StopButton: View {
 
 struct ComposerChips<Content: View>: View {
   @ViewBuilder let content: () -> Content
-  #if !os(macOS)
+  #if os(macOS)
+    @State private var room: CGFloat = .infinity
+    @State private var wanted: CGFloat = 0
+  #else
     @State private var more = (before: false, after: false)
   #endif
 
   var body: some View {
     #if os(macOS)
-      ViewThatFits(in: .horizontal) {
-        HStack(spacing: 6) { content() }.padding(.horizontal, 2)
-
-        ScrollView(.horizontal, showsIndicators: false) {
-          HStack(spacing: 6) { content() }.padding(.horizontal, 2)
+      // oxlint-disable-next-line visor/comments -- ViewThatFits builds and measures every choice again on each frame of the message box's opening
+      Group {
+        if wanted > room {
+          ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) { content() }.padding(.horizontal, 2)
+          }
+          .scrollEdgeFades(.horizontal)
+          .environment(\.composerChipsNarrow, true)
+        } else {
+          HStack(spacing: 6) { content() }.padding(.horizontal, 2).fixedSize(horizontal: true, vertical: false)
+            .onGeometryChange(for: CGFloat.self, of: \.size.width) { wanted = $0 }
         }
-        .scrollEdgeFades(.horizontal)
-        .environment(\.composerChipsNarrow, true)
       }
-      .frame(maxWidth: .infinity, alignment: .leading)
+      .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+      .onGeometryChange(for: CGFloat.self, of: \.size.width) { room = $0 }
     #else
       ScrollView(.horizontal, showsIndicators: false) {
         HStack(spacing: 6) { content() }.padding(.horizontal, 2)

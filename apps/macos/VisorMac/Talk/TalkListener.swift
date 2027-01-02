@@ -116,7 +116,7 @@ struct TalkListener: View {
 
           if app.voiceChat != nil {
             Button("Open") { openChat() }
-              .buttonStyle(TalkPillStyle(kind: .prominent, height: 28))
+              .buttonStyle(TalkPillStyle(kind: .prominent, height: ControlHeight.regular))
               .help("Open the voice chat in Visor")
           }
         }
@@ -128,11 +128,11 @@ struct TalkListener: View {
 
           HStack(spacing: Space.xs) {
             Button("Answer") { model.summoned() }
-              .buttonStyle(TalkPillStyle(kind: .prominent, height: 28))
+              .buttonStyle(TalkPillStyle(kind: .prominent, height: ControlHeight.regular))
               .help("Answer out loud")
 
             Button("Not now") { app.closeMascot() }
-              .buttonStyle(TalkPillStyle(kind: .bordered, height: 28))
+              .buttonStyle(TalkPillStyle(kind: .bordered, height: ControlHeight.regular))
               .help("Leave the question for later")
 
             Spacer(minLength: Space.sm)
@@ -154,7 +154,7 @@ struct TalkListener: View {
 
           if model.phase == .microphoneOff, let settings = VoiceEngine.MicrophoneOff.settings {
             Button("Open System Settings") { NSWorkspace.shared.open(settings) }
-              .buttonStyle(TalkPillStyle(kind: .bordered, height: 28))
+              .buttonStyle(TalkPillStyle(kind: .bordered, height: ControlHeight.regular))
           }
         }
       }

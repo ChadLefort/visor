@@ -206,7 +206,7 @@ private struct KeyBindingsList: View {
       Label(title, systemImage: systemImage)
         .font(.desk(.note, weight: .medium))
         .padding(.horizontal, 10)
-        .frame(height: 28)
+        .frame(height: ControlHeight.regular)
     }
     .buttonStyle(QuietButtonStyle())
   }
@@ -270,7 +270,7 @@ private struct BoundKey: View {
         .lineLimit(1)
         .fixedSize()
         .padding(.horizontal, 12)
-        .frame(height: 28)
+        .frame(height: ControlHeight.regular)
         .background(Palette.text.opacity(hovering ? 0.11 : 0.06), in: .capsule)
         .overlay { Capsule().strokeBorder(Palette.text.opacity(0.08)) }
         .contentShape(.capsule)

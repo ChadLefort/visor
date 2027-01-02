@@ -42,7 +42,7 @@ struct PaletteBar: View {
 
 extension View {
   fileprivate func barButton() -> some View {
-    padding(.leading, Space.sm).padding(.trailing, Space.xxs + 2).frame(height: 28)
+    padding(.leading, Space.sm).padding(.trailing, Space.xxs + 2).frame(height: ControlHeight.regular)
   }
 }
 

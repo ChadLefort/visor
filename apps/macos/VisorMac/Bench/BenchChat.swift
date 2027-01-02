@@ -87,6 +87,19 @@
       return view.subviews.lazy.compactMap(reader).first
     }
 
+    func openMessageBox() async throws -> BenchSample {
+      try leaveMessageBox()
+      try await rest(1)
+
+      let opened = try await frames.timed("", settle: 0.5, act: { _ = try? self.composer() })
+
+      return opened + (try await frames.timed("", settle: 0.5, act: { try? self.leaveMessageBox() }))
+    }
+
+    private func leaveMessageBox() throws {
+      guard window.makeFirstResponder(nil) else { throw BenchFailure("The message box kept the keys.") }
+    }
+
     func toggleDrawer(on tab: ConversationTab) async throws -> BenchSample {
       let defaults = UserDefaults.standard
 

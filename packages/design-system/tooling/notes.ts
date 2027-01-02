@@ -116,6 +116,8 @@ export const RADIUS_NOTES = {
 
 export const SIZE_NOTES = {
   'control-height': 'Minimum height of buttons, fields, selects and radio rows.',
+  'control-height-lg':
+    'The one input a page opens on: a new todo, a new browser tab or a new pane.',
   'content-width': "The widest a page's column gets: the Chats home, Todos and shared pages.",
   'focus-ring-offset':
     'Draws the 2px info focus ring (--focus-ring: 2px solid info) inside its element so it never covers a neighbor.',

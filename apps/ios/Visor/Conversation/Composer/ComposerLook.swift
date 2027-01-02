@@ -29,6 +29,8 @@ extension View {
 
   func composerCard() -> some View { composerSurface() }
 
+  func composerRises(_ part: ComposerPart) -> some View { self }
+
   func composerMenuRow(chosen: Bool) -> some View {
     padding(.horizontal, 12)
       .padding(.vertical, 10)
@@ -41,8 +43,7 @@ extension View {
   }
 
   func chip(open: Bool = false) -> some View {
-    padding(.horizontal, 10)
-      .frame(minHeight: 30)
+    chipRoom()
       .fixedSize()
       .controlGlass(in: .capsule)
       .contentShape(.capsule)

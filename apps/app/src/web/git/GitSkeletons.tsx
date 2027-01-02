@@ -62,12 +62,16 @@ const FooterBones: FC = () => (
       </div>
       <div className="git-commit-toolbar">
         <div className="git-commit-tools">
-          <Bone width={28} height={28} className="bone-icon" />
-          <Bone width={96} height={28} className="bone-field" />
+          <Bone
+            width="var(--control-height)"
+            height="var(--control-height)"
+            className="bone-icon"
+          />
+          <Bone width={96} height="var(--control-height)" className="bone-field" />
         </div>
         <div className="git-commit-buttons">
-          <Bone width={76} height={28} className="bone-box" />
-          <Bone width={68} height={28} className="bone-box" />
+          <Bone width={76} height="var(--control-height)" className="bone-box" />
+          <Bone width={68} height="var(--control-height)" className="bone-box" />
         </div>
       </div>
     </div>

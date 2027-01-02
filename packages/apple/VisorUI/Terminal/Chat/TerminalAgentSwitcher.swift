@@ -71,8 +71,7 @@ struct TerminalAgentSwitcher: View {
     }
     .font(.caption.weight(.semibold))
     .foregroundStyle(Palette.text)
-    .padding(.horizontal, 11)
-    .frame(height: 32)
+    .chipRoom()
     .controlGlass(in: .capsule)
   }
 

@@ -48,7 +48,7 @@ Visor is dark first. The default theme is Auto: **One Dark**, from the owner's O
 ### Spacing, size and radii
 
 - Space on the 4px steps `space-1` to `space-10` (4, 8, 12, 16, 20, 24, 32, 40). Copy exact values from the source; don't snap.
-- Controls are `control-height` tall: 28px on a computer, 44px on a phone. Menu rows are 36px. The send button, and the one main button on an empty or setup page, may be larger.
+- Controls are `control-height` tall: 36px on a computer, 44px on a phone. The one input a page opens on (a new todo, a new browser tab, a new pane) is `control-height-lg`, 48px. Menu rows are 36px. The send button, and the one main button on an empty or setup page, may be larger.
 - Radii are soft and even: `radius-xs` for inline code and keys, `radius-sm` and `radius-md` for controls and rows, `radius-lg` for cards, panels and popovers, `radius-xl` for the composer, the palette and dialogs, `radius-pill` for badges and chips.
 
 ### Borders and shadows

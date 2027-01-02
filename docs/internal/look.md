@@ -16,7 +16,8 @@ The Mac and web apps should look almost the same, so someone who uses both never
 | Code inside a sentence        | 13                      | 13                                   | 15                               |
 | Notes, times, supporting text | 13, `.note`             | 13                                   | `footnote`                       |
 | Counts and tags               | 11, `.tag`              | 11                                   | `caption2`                       |
-| Buttons, fields, bar controls | 28, `ControlHeight`     | 28, `--control-height`               | 44, and 44 on web phones         |
+| Buttons, fields, bar controls | 36, `ControlHeight`     | 36, `--control-height`               | 44, and 44 on web phones         |
+| The input a page opens on     | 48, `.large`            | 48, `--control-height-lg`            | 44 or more                       |
 | Sidebar when first opened     | 400, `SIDEBAR_LIMITS`   | 400, `SIDEBAR_LIMITS`                | No sidebar                       |
 | Widest page                   | 1520, `PageColumn`      | 1520, `.page-wide`                   | The screen                       |
 | Card corners                  | 18, `Space.cardRadius`  | 18, `--radius-lg`                    | 22, `Space.cardRadius`           |
@@ -24,7 +25,7 @@ The Mac and web apps should look almost the same, so someone who uses both never
 
 Five text sizes are enough. Before adding a size, use the nearest one. Only symbols and one-off displays, such as the greeting on Home, set a size by number.
 
-A control may be larger than 28 in two places: the send button, and the single main button on an empty or setup page.
+The large input is for a new todo, a new browser tab and a new pane. Any other control may be larger than 36 in two places: the send button, and the single main button on an empty or setup page.
 
 ## Layout
 

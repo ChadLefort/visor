@@ -334,7 +334,7 @@ struct CodeFinderView: View {
         }
         .padding(.leading, Space.sm)
         .padding(.trailing, Space.xxs + 2)
-        .frame(height: 28)
+        .frame(height: ControlHeight.regular)
       }
       .buttonStyle(QuietButtonStyle())
       .disabled(active == nil)

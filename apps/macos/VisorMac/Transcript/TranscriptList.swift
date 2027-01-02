@@ -58,7 +58,7 @@ where Entry.ID == String {
     controller.prewarm = prewarm
     controller.hasEarlier = hasEarlier
     controller.loadingEarlier = loadingEarlier
-    controller.inset(top: insets.top, bottom: insets.bottom)
+    controller.inset(top: insets.top, bottom: insets.bottom, slides: context.transaction.raisesComposer)
     controller.widen(to: ReadingColumn.widening(focusing: keyboard.focusing))
     controller.show(shown.ids, changed: shown.changed, kinds: shown.kinds, outlineMarks: outlineMarkIDs)
   }

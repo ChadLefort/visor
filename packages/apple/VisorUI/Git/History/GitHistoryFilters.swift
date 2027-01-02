@@ -238,8 +238,7 @@ private struct GitChipStyle: ButtonStyle {
     configuration.label
       .labelStyle(.titleAndIcon)
       .foregroundStyle(selected ? Palette.accent : Palette.text)
-      .padding(.horizontal, 10)
-      .frame(height: 32)
+      .chipRoom()
       .background(Capsule().fill(selected ? Palette.accentSoft : Palette.panel))
       .overlay(Capsule().strokeBorder(selected ? Palette.accent.opacity(0.5) : Palette.border))
       .opacity(configuration.isPressed ? 0.6 : 1)

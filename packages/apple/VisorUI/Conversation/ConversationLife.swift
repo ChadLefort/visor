@@ -30,7 +30,7 @@ struct ConversationReplies<Composer: View>: View {
       }
       .id(request.id)
     } else {
-      ChatVmBar(model: model)
+      ChatVmBar(model: model).composerRises(.above)
 
       composer
     }

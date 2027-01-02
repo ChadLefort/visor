@@ -55,8 +55,7 @@ struct RingChip: View {
 
   var body: some View {
     RingShare(percent: percent, color: color)
-      .padding(.horizontal, 9)
-      .frame(minHeight: 30)
+      .chipRoom()
       .controlGlass(in: .capsule)
   }
 

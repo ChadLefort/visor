@@ -122,8 +122,7 @@ struct ConversationAgentPill: View {
         Image(systemName: trailing).font(ChatFont.caption2.weight(.bold)).foregroundStyle(Palette.muted)
       }
       .font(ChatFont.caption.weight(.semibold))
-      .padding(.horizontal, 11)
-      .frame(height: 32)
+      .chipRoom()
       .controlGlass(in: .capsule)
     }
 

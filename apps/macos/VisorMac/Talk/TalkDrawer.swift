@@ -252,12 +252,12 @@ private struct TalkDrawer: View {
   private var answering: some View {
     HStack(spacing: Space.xs) {
       Button("Answer") { model.summoned() }
-        .buttonStyle(TalkPillStyle(kind: .prominent, height: 28))
+        .buttonStyle(TalkPillStyle(kind: .prominent, height: ControlHeight.regular))
         .help(TalkHotKey.label.map { "Answer out loud (\($0))" } ?? "Answer out loud")
 
       if app.voiceChat != nil {
         Button("Open in Visor") { app.openVoiceChat() }
-          .buttonStyle(TalkPillStyle(kind: .bordered, height: 28))
+          .buttonStyle(TalkPillStyle(kind: .bordered, height: ControlHeight.regular))
           .help("Answer it in the voice chat")
       }
     }

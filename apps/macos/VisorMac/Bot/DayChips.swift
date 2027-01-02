@@ -16,7 +16,7 @@ struct DayChips: View {
         } label: {
           Text(labels[day])
             .font(.desk(.note, weight: .medium))
-            .frame(maxWidth: .infinity, minHeight: 28)
+            .frame(maxWidth: .infinity, minHeight: ControlHeight.regular)
             .foregroundStyle(on ? Palette.text : Palette.muted)
             .background(on ? Palette.accentSoft : Palette.bg, in: .rect(cornerRadius: 7, style: .continuous))
             .overlay {

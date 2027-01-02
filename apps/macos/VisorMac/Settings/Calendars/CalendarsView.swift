@@ -125,7 +125,7 @@ private struct CalendarStylePicker: View {
       pickingColor.toggle()
     } label: {
       Circle().fill(lookColor).frame(width: 18, height: 18)
-        .frame(width: 28, height: 28)
+        .frame(width: ControlHeight.regular, height: ControlHeight.regular)
         .contentShape(.rect)
     }
     .buttonStyle(QuietButtonStyle(selected: pickingColor))
@@ -151,7 +151,7 @@ private struct CalendarStylePicker: View {
       pickingIcon.toggle()
     } label: {
       Image(systemName: lookIcon.symbol).font(.system(size: 15, weight: .medium)).foregroundStyle(lookColor)
-        .frame(width: 28, height: 28)
+        .frame(width: ControlHeight.regular, height: ControlHeight.regular)
         .contentShape(.rect)
     }
     .buttonStyle(QuietButtonStyle(selected: pickingIcon))

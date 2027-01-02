@@ -43,4 +43,13 @@ final class TranscriptEdgeFade {
     layer.locations = stops.map { NSNumber(value: min(max($0, 0), height) / height) }
     CATransaction.commit()
   }
+
+  func slideBottom(by distance: CGFloat) {
+    guard let stops = layer.locations, stops.count == 4, layer.bounds.height > 0 else { return }
+
+    let away = distance / layer.bounds.height
+    let from = stops.enumerated().map { $0.offset < 2 ? $0.element : NSNumber(value: $0.element.doubleValue + away) }
+
+    layer.slide("locations", from: from, to: stops, key: "rise")
+  }
 }

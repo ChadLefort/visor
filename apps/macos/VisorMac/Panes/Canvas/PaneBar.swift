@@ -14,7 +14,10 @@ struct PageOwnsBar: PaneValue {
 }
 
 enum PaneBarLook {
-  static let height = 78.0
+  static let heading = 28.0
+  static let gap = 6.0
+  static let height = heading + gap + bare
+  static let bare = ControlHeight.regular + Space.md
 }
 
 struct PaneBar<Heading: View, Content: View>: View {
@@ -31,7 +34,7 @@ struct PaneBar<Heading: View, Content: View>: View {
     let docked = !store.floats(model.id)
     let shown = pointed || keyed
 
-    VStack(alignment: .leading, spacing: 6) {
+    VStack(alignment: .leading, spacing: PaneBarLook.gap) {
       if docked {
         HStack(spacing: Space.xs) {
           if app.poppable(model) {
@@ -45,13 +48,13 @@ struct PaneBar<Heading: View, Content: View>: View {
 
           PaneCloseButton(pane: model.id).padding(.trailing, -7)
         }
-        .frame(height: ControlHeight.regular)
+        .frame(height: PaneBarLook.heading)
       }
 
       HStack(spacing: Space.xs) { content(fit) }.frame(height: ControlHeight.regular)
     }
     .padding(.horizontal, Space.sm)
-    .frame(height: docked ? PaneBarLook.height : 52)
+    .frame(height: docked ? PaneBarLook.height : PaneBarLook.bare)
     .onPointer { pointed = $0 }
     .paneHandle(model, enabled: docked)
     .overlay(alignment: .bottom) { Palette.text.opacity(0.06).frame(height: 1) }

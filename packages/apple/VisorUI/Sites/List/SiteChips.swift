@@ -17,8 +17,7 @@ struct SiteChips: View {
             Circle().fill(Palette.green).frame(width: 6, height: 6)
             Text(site.name).font(.mono(12)).foregroundStyle(Palette.text).lineLimit(1)
           }
-          .padding(.horizontal, 10)
-          .frame(minHeight: 30)
+          .chipRoom()
           .controlGlass(in: .capsule)
         }
         .buttonStyle(.plain)

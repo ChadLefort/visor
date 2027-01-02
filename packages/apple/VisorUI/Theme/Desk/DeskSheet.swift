@@ -72,7 +72,7 @@
 
           if let subtitle { Text(subtitle).font(.desk(.note)).foregroundStyle(Palette.muted) }
         }
-        .frame(minHeight: 28)
+        .frame(minHeight: ControlHeight.regular)
 
         Spacer(minLength: Space.md)
 

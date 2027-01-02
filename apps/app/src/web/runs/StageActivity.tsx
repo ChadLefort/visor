@@ -2,7 +2,7 @@ import { blockerOf, failureOf, showsStageActivity } from '@visor/shared/chats/st
 import { stageNameOf } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { toast } from '@visor/ui/toasts/toast';
-import { CirclePause, MessageCircleQuestion, Play, TriangleAlert } from 'lucide-react';
+import { CirclePause, MessageCircleQuestion, Play } from 'lucide-react';
 import type * as React from 'react';
 import { Button } from 'react-aria-components';
 
@@ -17,7 +17,6 @@ const activityLabel = (ticket: Ticket) =>
 
 const ICONS: Partial<Record<Ticket['status'], React.FC<{ size: number }>>> = {
   approval: CirclePause,
-  blocked: TriangleAlert,
   waiting: MessageCircleQuestion,
 };
 
@@ -43,7 +42,6 @@ export const StageActivity: React.FC<StageActivityProps> = ({ ticket }) => {
       data-run-shape="stage"
     >
       <div className="stage-activity-label" role="alert">
-        <TriangleAlert size={16} />
         <span>{failed.title}</span>
       </div>
       <p className="stage-activity-error">{failed.message}</p>

@@ -24,7 +24,7 @@
 
   struct QuietIconLabel: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
-      configuration.icon.frame(width: 28, height: 28)
+      configuration.icon.frame(width: ControlHeight.regular, height: ControlHeight.regular)
     }
   }
 #endif

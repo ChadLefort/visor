@@ -196,6 +196,7 @@
     let prompt: String
     @Binding var text: String
     var width: CGFloat? = 240
+    var large = false
     var registration = TextVimRegistration(kind: .field, multiline: false, styled: true)
     var focusRequest: Binding<Bool>?
     var identifier = "search"
@@ -208,7 +209,8 @@
       let vimMode = vim?.mode(typing: focused)
 
       HStack(spacing: Space.sm) {
-        Image(systemName: "magnifyingglass").font(.system(size: 12.5)).foregroundStyle(Palette.dim)
+        Image(systemName: "magnifyingglass").font(.system(size: large ? FieldLook.size : 12.5))
+          .foregroundStyle(Palette.dim)
         TextField(prompt, text: $text).fieldText().focused($focused)
           .accessibilityAddTraits(.isSearchField)
           .accessibilityIdentifier(identifier)
@@ -220,7 +222,7 @@
         }
       }
       .frame(width: narrow ? width.map { min($0, 150) } : width)
-      .searchGlass()
+      .searchGlass(large: large)
       .vimFieldRing(mode: vimMode, in: Capsule())
       .vimTextField(registration)
       .onChange(of: focusRequest?.wrappedValue == true, initial: true) { _, asked in
@@ -233,8 +235,9 @@
   }
 
   extension View {
-    func searchGlass() -> some View {
-      padding(.horizontal, 14).frame(height: ControlHeight.regular).controlGlass(in: .capsule)
+    func searchGlass(large: Bool = false) -> some View {
+      padding(.horizontal, large ? Space.md : 14).frame(height: large ? ControlHeight.large : ControlHeight.regular)
+        .controlGlass(in: .capsule)
     }
   }
 

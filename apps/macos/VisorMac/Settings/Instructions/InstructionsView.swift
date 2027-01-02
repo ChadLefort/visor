@@ -141,7 +141,7 @@ struct InstructionsView: View {
           Text("New").font(.desk(.note, weight: .medium))
         }
         .padding(.horizontal, Space.xs)
-        .frame(height: 28)
+        .frame(height: ControlHeight.regular)
       }
       .buttonStyle(QuietButtonStyle())
       .hint("New \(kind.noun)")

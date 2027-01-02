@@ -158,7 +158,7 @@ extension View {
     font(.desk(.note, weight: .medium))
       .foregroundStyle(on ? tint : Palette.muted)
       .padding(.horizontal, Space.sm)
-      .frame(minHeight: 28)
+      .frame(minHeight: ControlHeight.regular)
       .background(on ? tint.opacity(0.12) : .clear, in: .capsule)
       .overlay { Capsule().strokeBorder(on ? tint.opacity(0.35) : .clear) }
       .contentShape(.capsule)

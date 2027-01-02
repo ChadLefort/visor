@@ -2,6 +2,7 @@
   import SwiftUI
 
   enum ControlHeight {
-    static let regular: CGFloat = 28
+    static let regular: CGFloat = 36
+    static let large: CGFloat = 48
   }
 #endif

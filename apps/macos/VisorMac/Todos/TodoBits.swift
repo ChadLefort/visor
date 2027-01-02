@@ -36,8 +36,6 @@ struct TodoCapture: View {
   @State private var sending = false
   @FocusState private var focused: Bool
 
-  static let height: CGFloat = 48
-
   var body: some View {
     let vimMode: PromptMode? = focused && keyboard.preferences.vim ? TextVim.shared.mode : nil
 
@@ -130,7 +128,7 @@ extension View {
   fileprivate func todoCaptureBar() -> some View {
     padding(.leading, Space.md)
       .padding(.trailing, Space.xs)
-      .frame(height: TodoCapture.height)
+      .frame(height: ControlHeight.large)
       .paperGlass(Palette.panel, in: .capsule)
   }
 }
