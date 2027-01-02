@@ -434,8 +434,7 @@ final class KeyMonitor {
     case .down, .up, .first, .last:
       if !(window?.firstResponder is any KeyedRows) { _ = PaneFocus.focusVisibleTable(in: window) }
 
-      if hit.motion == .first || hit.motion == .last, let table = window?.firstResponder as? any KeyedRows {
-        VimRows.jump(last: hit.motion == .last, in: table)
+      if let table = window?.firstResponder as? any KeyedRows, VimRows.move(hit.motion, count: steps, in: table) {
         return .take
       }
 

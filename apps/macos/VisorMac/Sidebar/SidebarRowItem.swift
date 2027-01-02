@@ -169,6 +169,7 @@ private struct SidebarRowPreview: View {
 
 struct SidebarRowLabel: View {
   static let height: CGFloat = 36
+  static let heading: CGFloat = 28
   @Environment(AppModel.self) private var app
   @Environment(\.sidebarNarrow) private var narrow
   let row: SidebarRow

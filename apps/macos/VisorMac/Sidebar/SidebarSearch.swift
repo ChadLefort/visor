@@ -68,13 +68,21 @@ struct SidebarSearchField: View {
         .fieldText()
         .focused(typing)
         .onKeyPress(.escape) {
-          guard search.active else { return .ignored }
-
-          search.query = ""
-          search.chosen = []
+          if search.active {
+            search.query = ""
+            search.chosen = []
+          } else {
+            goToList()
+          }
 
           return .handled
         }
+        .onKeyPress(.downArrow) {
+          goToList()
+
+          return .handled
+        }
+        .onSubmit(goToList)
         .accessibilityLabel(scope.prompt)
 
       if !search.query.isEmpty {
@@ -90,7 +98,7 @@ struct SidebarSearchField: View {
     }
     .searchGlass()
     .vimFieldRing(mode: vimMode, in: Capsule())
-    .vimTextField(TextVimRegistration(kind: .field, multiline: false, styled: true))
+    .vimTextField(TextVimRegistration(kind: .field, multiline: false, styled: true, onLeave: goToList))
     .task(id: search.query) { if scope.conversations { await search.findArchived(app.client) } }
     .onChange(of: keyboard.searching, initial: true) { _, asked in
       guard asked else { return }
@@ -99,4 +107,5 @@ struct SidebarSearchField: View {
       keyboard.searching = false
     }
   }
+  private func goToList() { PaneFocus.focus(.sidebar) }
 }

@@ -22,6 +22,11 @@ extension TextVim {
       }
     }
 
+    if session.mode == .normal, session.pending.isEmpty, event.keyCode == 53, flags.isEmpty, let leave = reg.onLeave {
+      leave()
+      return true
+    }
+
     guard let send = reg.onSend else { return nil }
 
     if session.mode == .insert, event.specialKey == .carriageReturn || event.specialKey == .enter, flags == .shift {
@@ -62,11 +67,6 @@ extension TextVim {
           scroll(motion)
           return true
         }
-      }
-
-      if event.keyCode == 53, flags.isEmpty, let leave = reg.onLeave {
-        leave()
-        return true
       }
     }
 

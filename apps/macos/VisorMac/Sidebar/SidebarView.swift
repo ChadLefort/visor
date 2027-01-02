@@ -210,6 +210,7 @@ private struct ConversationGroups: View {
     let groups = listed.filter { $0.project == nil || !folded.ids.contains(SidebarGroup.projectsHeading) }
     let archived = archivedGroup(dashboard)
     let rows = (groups + [archived].compactMap(\.self)).flatMap(\.rows)
+    let stops = (groups + [archived].compactMap(\.self)).flatMap(stops)
     let active = cursor ?? selected
     let ring = vimFocus.holdsCursor(in: .sidebar)
 
@@ -237,14 +238,19 @@ private struct ConversationGroups: View {
       }
 
       if let archived {
-        groupSection(archived, active: active, ring: ring, rows: rows, arranging: nil, open: $archivedOpen)
+        groupSection(archived, active: active, ring: ring, rows: rows, arranging: nil)
       }
     }
     .listSelectionHidden()
+    .vimListStops(VimListStops(all: stops, current: { cursor ?? selected }, land: { cursor = $0 }))
     .onKeyPress(.return) {
       guard let active else { return .ignored }
 
-      open(active, rows: rows)
+      if let group = (groups + [archived].compactMap(\.self)).first(where: { heading($0) == active }) {
+        DeskMotion.panel { fold(group).wrappedValue.toggle() }
+      } else {
+        open(active, rows: rows)
+      }
 
       return .handled
     }
@@ -266,7 +272,9 @@ private struct ConversationGroups: View {
       if !showing { cursor = selected }
     }
     .onChange(of: vimFocus.focusedArea) { _, area in
-      if area == .sidebar, cursor == nil { cursor = selected ?? rows.first?.id }
+      guard area == .sidebar, !stops.contains(where: { $0.id == active }) else { return }
+
+      cursor = (stops.first { !$0.heading } ?? stops.first)?.id
     }
     .task(id: archived != nil && archivedOpen) {
       if archived != nil, archivedOpen { await archivedPages.watch() }
@@ -296,9 +304,9 @@ private struct ConversationGroups: View {
   @ViewBuilder
   private func groupSection(
     _ group: SidebarGroup, active: String?, ring: Bool, rows: [SidebarRow],
-    arranging: Arranging?, open folding: Binding<Bool>? = nil
+    arranging: Arranging?
   ) -> some View {
-    let open = folding ?? $folded[open: group.id]
+    let open = fold(group)
 
     if group.id == SidebarGroup.next {
       Section { rowList(group, open: true, active: active, ring: ring, rows: rows, arranging: nil) }
@@ -309,7 +317,8 @@ private struct ConversationGroups: View {
       } header: {
         SidebarHeader(
           group: group, open: open, order: arranging?.projects, moves: projects,
-          active: group.rows.contains { $0.shows(selected) } || (starting != nil && group.project == starting)
+          active: group.rows.contains { $0.shows(selected) } || (starting != nil && group.project == starting),
+          focused: ring && active == heading(group)
         )
         .projectReorderable(group, arranging, projects: projects, held: $heldProject)
         .pinLanding(group.id == SidebarGroup.pinned ? arranging?.rows : nil)
@@ -325,8 +334,9 @@ private struct ConversationGroups: View {
   private func rowList(
     _ group: SidebarGroup, open: Bool, active: String?, ring: Bool, rows: [SidebarRow], arranging: Arranging?
   ) -> some View {
-    if open || group.project != nil {
-      let listed = open ? group.rows : group.rows.filter { $0.shows(selected) }
+    let listed = listed(group, open: open)
+
+    if !listed.isEmpty {
       let lines = NestLine.beside(listed)
 
       ForEach(listed) { row in
@@ -358,6 +368,24 @@ private struct ConversationGroups: View {
         .tag(row.id)
       }
     }
+  }
+
+  private func heading(_ group: SidebarGroup) -> String { "heading:\(group.id)" }
+
+  private func fold(_ group: SidebarGroup) -> Binding<Bool> {
+    found == nil && group.id == Self.archived ? $archivedOpen : $folded[open: group.id]
+  }
+
+  private func listed(_ group: SidebarGroup, open: Bool) -> [SidebarRow] {
+    if open { group.rows } else if group.project != nil { group.rows.filter { $0.shows(selected) } } else { [] }
+  }
+
+  private func stops(_ group: SidebarGroup) -> [VimListStops.Stop] {
+    let titled = group.id != SidebarGroup.next
+    let rows = listed(group, open: !titled || fold(group).wrappedValue).filter { $0.target != .note }
+
+    return (titled ? [VimListStops.Stop(id: heading(group), heading: true)] : [])
+      + rows.map { VimListStops.Stop(id: $0.id) }
   }
 
   private func open(_ id: String?, rows: [SidebarRow]) {
@@ -475,6 +503,7 @@ private struct SidebarHeader: View {
   let order: [[String]]?
   let moves: ProjectMoves
   let active: Bool
+  let focused: Bool
 
   var body: some View {
     let known = group.project.flatMap { path in app.dashboard?.projects?.first { $0.path == path } }
@@ -498,9 +527,10 @@ private struct SidebarHeader: View {
         }
       }
     }
-    .frame(minHeight: project == nil ? ControlHeight.regular : SidebarRowLabel.height)
+    .frame(minHeight: project == nil ? SidebarRowLabel.heading : SidebarRowLabel.height)
     .padding(.horizontal, Space.xs)
     .background(project?.wash(0.12) ?? .clear, in: .rect(cornerRadius: Space.sm, style: .continuous))
+    .background(Palette.text.opacity(focused ? 0.08 : 0), in: .rect(cornerRadius: Space.sm, style: .continuous))
     .padding(.top, project == nil ? Space.sm : 0)
     .padding(.bottom, Space.xxs)
   }
