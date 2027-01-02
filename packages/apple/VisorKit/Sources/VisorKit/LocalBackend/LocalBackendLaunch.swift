@@ -244,12 +244,11 @@ public struct LocalBackendLifecycle: Sendable, Equatable {
   public static func controlsAvailable(
     canLaunch: Bool,
     signedOut: Bool,
-    viewingRemote: Bool,
     server: Server?,
     phase: LocalBackendPhase,
     hasFailure: Bool
   ) -> Bool {
-    guard canLaunch, !signedOut, !viewingRemote else { return false }
+    guard canLaunch, !signedOut else { return false }
 
     return server?.isLoopback == true || phase != .idle || hasFailure
   }

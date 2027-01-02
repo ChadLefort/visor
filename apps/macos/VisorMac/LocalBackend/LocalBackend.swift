@@ -6,6 +6,7 @@ import VisorKit
 @Observable
 final class LocalBackendState {
   private(set) var lifecycle = LocalBackendLifecycle()
+  private(set) var runningCount = 0
   @ObservationIgnored private var task: Task<Void, Never>?
 
   var phase: LocalBackendPhase { lifecycle.phase }
@@ -17,6 +18,11 @@ final class LocalBackendState {
   var confirmingStop: Bool {
     get { lifecycle.confirmingStop }
     set { lifecycle.confirmingStop = newValue }
+  }
+
+  func confirmStop(running: Int) {
+    runningCount = running
+    lifecycle.confirmingStop = true
   }
 
   func begin(_ work: @escaping () async -> Void) {
@@ -261,28 +267,34 @@ extension AppModel {
     LocalBackendLifecycle.controlsAvailable(
       canLaunch: LocalBackend.canLaunch,
       signedOut: signedOut,
-      viewingRemote: viewing != nil,
-      server: server,
+      server: homeClient?.server,
       phase: localBackend.phase,
       hasFailure: localBackend.failure != nil)
   }
 
-  var runningChatCount: Int { dashboard?.running.count ?? 0 }
-
   func requestStopLocalBackend() {
     guard showsLocalBackendControls, !localBackend.busy, !localBackend.stopped else { return }
 
-    switch LocalBackendLifecycle.stopDecision(runningCount: runningChatCount) {
-    case .stopNow:
-      stopLocalBackend()
-    case .confirm:
-      localBackend.confirmingStop = true
+    Task {
+      switch LocalBackendLifecycle.stopDecision(runningCount: await runningHere()) {
+      case .stopNow: stopLocalBackend()
+      case .confirm(let running): localBackend.confirmStop(running: running)
+      }
     }
+  }
+
+  private func runningHere() async -> Int {
+    if viewing == nil { return dashboard?.running.count ?? 0 }
+
+    guard let homeClient else { return 0 }
+
+    return (try? await ChatsService.dashboard.run(on: homeClient))?.running.count ?? 0
   }
 
   func stopLocalBackend() {
     guard showsLocalBackendControls, !localBackend.busy else { return }
 
+    switchHome()
     localBackend.beginStop { [weak self] in
       guard let self else { return }
 
@@ -307,6 +319,8 @@ extension AppModel {
 
   func restartLocalBackend() {
     guard showsLocalBackendControls, !localBackend.busy else { return }
+
+    switchHome()
 
     let previousServer = server
 

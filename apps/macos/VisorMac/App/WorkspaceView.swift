@@ -41,7 +41,7 @@ struct WorkspaceView: View {
     .startQuestion()
     .changingServer()
     .confirmationDialog(
-      LocalBackendLifecycle.stopConfirmationTitle(runningCount: app.runningChatCount),
+      LocalBackendLifecycle.stopConfirmationTitle(runningCount: app.localBackend.runningCount),
       isPresented: Binding {
         app.localBackend.confirmingStop
       } set: {

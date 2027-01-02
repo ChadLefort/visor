@@ -19,7 +19,7 @@ struct VisorCommands: Commands {
 
     CommandGroup(replacing: .appInfo) {
       Button("About Visor") {
-        AboutVisor.show(app.showsLocalBackendControls ? app.dashboard?.newRelease : nil)
+        AboutVisor.show(app.showsLocalBackendControls ? app.ownDashboard?.newRelease : nil)
       }
     }
 
@@ -29,13 +29,15 @@ struct VisorCommands: Commands {
 
     CommandGroup(after: .appSettings) {
       if app.showsLocalBackendControls {
+        let place = app.viewing == nil ? "" : " on This Mac"
+
         Divider()
 
         if app.localBackend.stopped || app.localBackend.failure != nil {
-          backendItem("Start Backend", "mac.start-backend", commands)
+          backendItem("Start Backend\(place)", "mac.start-backend", commands)
         } else {
-          backendItem("Restart Backend", "mac.restart-backend", commands)
-          backendItem("Stop Backend", "mac.stop-backend", commands)
+          backendItem("Restart Backend\(place)", "mac.restart-backend", commands)
+          backendItem("Stop Backend\(place)", "mac.stop-backend", commands)
         }
       }
     }

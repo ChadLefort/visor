@@ -222,22 +222,19 @@ import Testing
 
   #expect(
     LocalBackendLifecycle.controlsAvailable(
-      canLaunch: true, signedOut: false, viewingRemote: false, server: local, phase: .idle, hasFailure: false))
+      canLaunch: true, signedOut: false, server: local, phase: .idle, hasFailure: false))
   #expect(
     !LocalBackendLifecycle.controlsAvailable(
-      canLaunch: true, signedOut: false, viewingRemote: false, server: remote, phase: .idle, hasFailure: false))
+      canLaunch: true, signedOut: false, server: remote, phase: .idle, hasFailure: false))
   #expect(
     !LocalBackendLifecycle.controlsAvailable(
-      canLaunch: true, signedOut: true, viewingRemote: false, server: local, phase: .idle, hasFailure: false))
+      canLaunch: true, signedOut: true, server: local, phase: .idle, hasFailure: false))
   #expect(
     !LocalBackendLifecycle.controlsAvailable(
-      canLaunch: true, signedOut: false, viewingRemote: true, server: local, phase: .idle, hasFailure: false))
-  #expect(
-    !LocalBackendLifecycle.controlsAvailable(
-      canLaunch: false, signedOut: false, viewingRemote: false, server: local, phase: .idle, hasFailure: false))
+      canLaunch: false, signedOut: false, server: local, phase: .idle, hasFailure: false))
   #expect(
     LocalBackendLifecycle.controlsAvailable(
-      canLaunch: true, signedOut: false, viewingRemote: false, server: nil, phase: .stopped, hasFailure: false))
+      canLaunch: true, signedOut: false, server: nil, phase: .stopped, hasFailure: false))
 }
 
 @Test func stopDecisionAsksForConfirmationOnlyWhenChatsAreRunning() {
