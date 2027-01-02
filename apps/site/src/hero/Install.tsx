@@ -72,7 +72,7 @@ export const Install = ({ downloads }: { downloads: Downloads }) => {
             </>
           }
         >
-          <Link href={downloads.windows}>{WINDOWS} ↓</Link>
+          <Copied text="winget install ChadLefort.Visor" />
         </Way>
       )}
       <Way id="linux" note="x86-64. ubuntu 24.04, fedora 42, arch and newer.">

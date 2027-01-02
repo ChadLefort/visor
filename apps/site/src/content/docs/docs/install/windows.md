@@ -20,6 +20,14 @@ The window is a Windows app. Visor itself, your agents, terminals and projects a
 3. Right-click the zip and choose **Extract All**. Setup reads a hidden folder beside it, so it doesn't work from inside the zip or moved out on its own.
 4. Open `Visor-Setup.exe` in the extracted folder. It installs Visor for your Windows user, adds it to the Start menu and the desktop, and opens it.
 
+### Install with WinGet
+
+```powershell
+winget install ChadLefort.Visor
+```
+
+WinGet comes with Windows 11. It checks the download against the release and installs Visor for your Windows user, without opening it. Then open Visor from the Start menu. Microsoft approves each version first, so a new one can take a few days to reach WinGet.
+
 ### Check the download
 
 In PowerShell, in the folder with both files:
@@ -87,7 +95,7 @@ Signing out of Windows or shutting it down stops the distro too. Agents that wer
 
 ## Update and uninstall
 
-When a newer version is out, Settings, Advanced says so ([new versions](/docs/settings/settings/#new-versions)). Press **Update** there. Visor downloads the new version while it keeps running, then its window closes, and it opens again as the new version after a minute or two.
+When a newer version is out, Settings, Advanced says so ([new versions](/docs/settings/settings/#new-versions)). Press **Update** there, also if you installed Visor with WinGet. Visor downloads the new version while it keeps running, then its window closes, and it opens again as the new version after a minute or two.
 
 To update by hand, choose **Stop Visor and its agents** from the tray, then download, check and extract the new version and run its Setup. Setup refuses while Visor is still open. The next time you open Visor, it updates its copy in the distro. Your chats, settings and projects stay as they are.
 
