@@ -590,16 +590,19 @@ extension AppModel {
       signInServer = nil
       signedOutReason = nil
       signedOut = false
-      connect(VisorClient(server: server, cookie: cookie, serverFailed: ErrorReporting.serverFailed))
+
+      let local = VisorClient(server: server, cookie: cookie, serverFailed: ErrorReporting.serverFailed)
+
+      if ownVisor == nil { connect(local) } else { ownVisor = local }
     }
 
     func signOutForLocalPassword(reason: String, server: Server) {
       signOut(reason: reason, pendingTwoFactor: nil, rememberServer: server)
     }
 
-    func disconnectForLocalFailure(_ problem: LocalBackendFailure) {
+    func disconnectLocal() {
+      switchHome()
       show(nil)
-      localBackend.fail(problem)
     }
   #endif
 

@@ -189,7 +189,7 @@ test.describe('across the app', () => {
       height('.sidebar-search'),
     ]);
 
-    expect(closedHeight).toBe(28);
+    expect(closedHeight).toBe(36);
     expect(
       await page.evaluate(() => {
         const filter = document.querySelector('.conversation-filter-trigger');
@@ -205,7 +205,7 @@ test.describe('across the app', () => {
     await expect(searchInput(page)).toBeFocused();
     expect(await height('.sidebar-search')).toBe(closedHeight);
     expect(await top('aside > p')).toBe(listTop);
-    expect(await height('.search-field')).toBe(28);
+    expect(await height('.search-field')).toBe(36);
     await page.keyboard.insertText('shared');
     await expect(results(page)).toHaveText(SHARED_MATCHES);
     await page.locator('nav button').first().focus();

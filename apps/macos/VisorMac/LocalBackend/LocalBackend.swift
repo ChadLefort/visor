@@ -6,7 +6,7 @@ import VisorKit
 @Observable
 final class LocalBackendState {
   private(set) var lifecycle = LocalBackendLifecycle()
-  private(set) var runningCount = 0
+  private(set) var runningCount: Int?
   @ObservationIgnored private var task: Task<Void, Never>?
 
   var phase: LocalBackendPhase { lifecycle.phase }
@@ -20,7 +20,7 @@ final class LocalBackendState {
     set { lifecycle.confirmingStop = newValue }
   }
 
-  func confirmStop(running: Int) {
+  func confirmStop(running: Int?) {
     runningCount = running
     lifecycle.confirmingStop = true
   }
@@ -283,18 +283,17 @@ extension AppModel {
     }
   }
 
-  private func runningHere() async -> Int {
+  private func runningHere() async -> Int? {
     if viewing == nil { return dashboard?.running.count ?? 0 }
 
-    guard let homeClient else { return 0 }
+    guard let homeClient else { return nil }
 
-    return (try? await ChatsService.dashboard.run(on: homeClient))?.running.count ?? 0
+    return (try? await ChatsService.dashboard.run(on: homeClient))?.running.count
   }
 
   func stopLocalBackend() {
     guard showsLocalBackendControls, !localBackend.busy else { return }
 
-    switchHome()
     localBackend.beginStop { [weak self] in
       guard let self else { return }
 
@@ -303,7 +302,7 @@ extension AppModel {
 
         guard !Task.isCancelled else { return }
 
-        show(nil)
+        disconnectLocal()
         localBackend.markStopped()
       } catch is CancellationError {
         return
@@ -320,9 +319,7 @@ extension AppModel {
   func restartLocalBackend() {
     guard showsLocalBackendControls, !localBackend.busy else { return }
 
-    switchHome()
-
-    let previousServer = server
+    let previousServer = homeClient?.server
 
     localBackend.beginRestart { [weak self] in
       guard let self else { return }
@@ -345,7 +342,7 @@ extension AppModel {
       } catch is CancellationError {
         return
       } catch {
-        leaveLocalBackend(after: LocalBackendFailure(error), at: previousServer ?? server)
+        leaveLocalBackend(after: LocalBackendFailure(error), at: previousServer)
       }
     }
   }
@@ -354,7 +351,8 @@ extension AppModel {
     if problem.code == .noClaim, let server {
       signOutForLocalPassword(reason: problem.message, server: server)
     } else {
-      disconnectForLocalFailure(problem)
+      disconnectLocal()
+      localBackend.fail(problem)
     }
   }
 

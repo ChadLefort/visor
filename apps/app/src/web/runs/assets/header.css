@@ -85,6 +85,12 @@
   }
 }
 
+@container run-links (max-width: 260px) {
+  .run-links .stage-control {
+    padding-inline: 10px;
+  }
+}
+
 @container run-links (max-width: 440px) {
   .stage-control-name:has(+ .stage-control-state) {
     display: none;

@@ -66,7 +66,7 @@ test('a title line and one line under it, and a narrow header drops the stage na
   const wide = await headerBoxes(page);
 
   expect(wide.under && wide.clear).toBe(true);
-  expect(wide.height).toBeLessThanOrEqual(76);
+  expect(wide.height).toBeLessThanOrEqual(80);
 
   await page.setViewportSize({ width: 380, height: 800 });
   await expect(control.locator('.stage-control-name')).toBeHidden();

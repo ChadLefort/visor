@@ -152,12 +152,10 @@
   background: var(--sidebar-solid);
 }
 
-.install-line a,
 .install-note a {
   text-decoration: none;
 }
 
-.install-line a:hover,
 .install-note a:hover {
   text-decoration: underline;
   text-underline-offset: 4px;

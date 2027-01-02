@@ -331,7 +331,7 @@ test('mobile project actions retain confirmation and add failures stay open for 
   await sheetClosed(page);
   await expect(page.locator('body')).toContainText('Remove Site?');
   expect(state.removals).toBe(0);
-  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Cancel' }).click();
   await page.locator('[aria-label="Add a project"]').click();
   await sheetSettled(page);
   await page.getByRole('button', { name: /Choose a repository/ }).click();

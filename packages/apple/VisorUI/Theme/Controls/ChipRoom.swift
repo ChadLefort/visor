@@ -5,7 +5,7 @@ extension View {
     #if os(macOS)
       padding(.horizontal, 14).frame(height: ControlHeight.regular)
     #else
-      padding(.horizontal, 10).frame(height: 34)
+      padding(.horizontal, 10).frame(minHeight: 34)
     #endif
   }
 }

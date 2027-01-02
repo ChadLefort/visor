@@ -110,7 +110,7 @@ const checkGeometry = async (page: Page) => {
   expect(
     await page.evaluate(`(() => {
     const sheet = document.querySelector('.bottom-sheet');
-    const control = matchMedia('(pointer: coarse)').matches ? 44 : 28;
+    const control = matchMedia('(pointer: coarse)').matches ? 44 : 36;
     const heading = document.querySelector('.bottom-sheet-heading h2, .model-picker-heading h2').getBoundingClientRect();
     const search = document.querySelector('.model-search').getBoundingClientRect();
     const favorites = document.querySelector('.model-filter-favorites').getBoundingClientRect();

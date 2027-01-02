@@ -577,6 +577,12 @@
   flex-shrink: 0;
 }
 
+@media not (pointer: coarse) {
+  .home-todo .todo-check {
+    margin-block: calc((1lh - var(--control-height)) / 2);
+  }
+}
+
 .home-rows .home-row-bone {
   padding-block: 6px;
 }

@@ -172,7 +172,7 @@ public enum LocalBackendPhase: Sendable, Equatable {
 public struct LocalBackendLifecycle: Sendable, Equatable {
   public enum StopDecision: Sendable, Equatable {
     case stopNow
-    case confirm(runningCount: Int)
+    case confirm(runningCount: Int?)
   }
 
   public var phase: LocalBackendPhase = .idle
@@ -253,14 +253,16 @@ public struct LocalBackendLifecycle: Sendable, Equatable {
     return server?.isLoopback == true || phase != .idle || hasFailure
   }
 
-  public static func stopDecision(runningCount: Int) -> StopDecision {
-    runningCount > 0 ? .confirm(runningCount: runningCount) : .stopNow
+  public static func stopDecision(runningCount: Int?) -> StopDecision {
+    runningCount == 0 ? .stopNow : .confirm(runningCount: runningCount)
   }
 
-  public static func stopConfirmationTitle(runningCount: Int) -> String {
-    runningCount == 1
-      ? "Stop Visor while 1 chat is running?"
-      : "Stop Visor while \(runningCount) chats are running?"
+  public static func stopConfirmationTitle(runningCount: Int?) -> String {
+    switch runningCount {
+    case nil: "Stop Visor on this Mac?"
+    case 1: "Stop Visor while 1 chat is running?"
+    case let count?: "Stop Visor while \(count) chats are running?"
+    }
   }
 
   public static var stopConfirmationMessage: String {

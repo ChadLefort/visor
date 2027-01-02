@@ -237,10 +237,11 @@ import Testing
       canLaunch: true, signedOut: false, server: nil, phase: .stopped, hasFailure: false))
 }
 
-@Test func stopDecisionAsksForConfirmationOnlyWhenChatsAreRunning() {
+@Test func stopDecisionAsksForConfirmationUnlessNoChatsAreRunning() {
   #expect(LocalBackendLifecycle.stopDecision(runningCount: 0) == .stopNow)
   #expect(LocalBackendLifecycle.stopDecision(runningCount: 1) == .confirm(runningCount: 1))
   #expect(LocalBackendLifecycle.stopDecision(runningCount: 3) == .confirm(runningCount: 3))
+  #expect(LocalBackendLifecycle.stopDecision(runningCount: nil) == .confirm(runningCount: nil))
   #expect(LocalBackendLifecycle.stopConfirmationTitle(runningCount: 1) == "Stop Visor while 1 chat is running?")
   #expect(LocalBackendLifecycle.stopConfirmationTitle(runningCount: 3) == "Stop Visor while 3 chats are running?")
 }

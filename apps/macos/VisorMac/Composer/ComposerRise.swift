@@ -3,6 +3,7 @@ import SwiftUI
 // oxlint-disable-next-line visor/comments -- SwiftUI takes two or three screen refreshes to lay out a chat's message box, so it opens in one step and only what is drawn moves into place
 struct ComposerRise: Equatable {
   var open = false
+  var settled = false
   var growth: CGFloat = 60
 
   fileprivate var end: CGFloat { open ? 1 : 0 }
@@ -39,11 +40,19 @@ private nonisolated struct ComposerStand: Equatable {
 
 private struct RaisesComposer: ViewModifier {
   let open: Bool
+  @State private var settled = false
   @State private var growth = ComposerRise().growth
 
   func body(content: Content) -> some View {
     content
-      .environment(\.composerRise, ComposerRise(open: open, growth: growth))
+      .environment(\.composerRise, ComposerRise(open: open, settled: settled, growth: growth))
+      .task(id: open) {
+        settled = false
+
+        guard open, (try? await Task.sleep(for: .seconds(DeskMotion.drawerDuration))) != nil else { return }
+
+        settled = true
+      }
       .onGeometryChange(for: ComposerStand.self) { [open] in
         ComposerStand(open: open, height: $0.size.height)
       } action: { before, now in
@@ -72,7 +81,7 @@ private struct ComposerRising: ViewModifier {
   @State private var arrived = false
 
   func body(content: Content) -> some View {
-    let here = arrived || DeskMotion.still
+    let here = arrived || rise.settled || DeskMotion.still
 
     content
       .animation(DeskMotion.still ? nil : DeskMotion.easeOut(DeskMotion.drawerDuration)) {

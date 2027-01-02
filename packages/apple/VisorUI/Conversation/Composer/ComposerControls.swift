@@ -356,6 +356,7 @@ struct ComposerChips<Content: View>: View {
   #if os(macOS)
     @State private var room: CGFloat = .infinity
     @State private var wanted: CGFloat = 0
+    @State private var narrowed: CGFloat = 0
   #else
     @State private var more = (before: false, after: false)
   #endif
@@ -367,6 +368,11 @@ struct ComposerChips<Content: View>: View {
         if wanted > room {
           ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) { content() }.padding(.horizontal, 2)
+              .onGeometryChange(for: CGFloat.self, of: \.size.width) { width in
+                if narrowed > 0, width != narrowed { wanted = 0 }
+
+                narrowed = width
+              }
           }
           .scrollEdgeFades(.horizontal)
           .environment(\.composerChipsNarrow, true)
