@@ -243,16 +243,15 @@ struct CodeFinderView: View {
                 .padding(.vertical, Space.md)
             } else {
               ForEach(model.rows) { row in
-                Button {
-                  open(row)
-                } label: {
-                  resultRow(row, highlighted: row.id == active?.id)
-                }
-                .buttonStyle(.plain)
-                .paneLiftable(row.id, name: row.name, lift: lifted) {
-                  session.pages(at: row.path, in: directory, line: row.line)
-                }
-                .id(row.id)
+                resultRow(row, highlighted: row.id == active?.id)
+                  .accessibilityElement(children: .combine)
+                  .accessibilityAddTraits(.isButton)
+                  .accessibilityAction(.default) { open(row) }
+                  .paneLiftable(row.id, name: row.name, lift: lifted) {
+                    session.pages(at: row.path, in: directory, line: row.line)
+                  }
+                  .rowClick { open(row) }
+                  .id(row.id)
               }
             }
           }

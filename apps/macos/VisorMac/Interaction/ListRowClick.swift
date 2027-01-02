@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 
 // oxlint-disable-next-line visor/comments -- SwiftUIOutlineListView swallows leftMouseDown on unselected rows to track selection, so cell .onTapGesture misses click 1
 /// Turns a plain single click in a macOS SwiftUI `List(selection:)` into an open action on `leftMouseUp`, preserving
@@ -148,5 +149,12 @@ enum ListRowClick {
 
   private static func movedPastSlop(_ current: Pending, to point: NSPoint) -> Bool {
     hypot(point.x - current.downPoint.x, point.y - current.downPoint.y) > slop
+  }
+}
+
+extension View {
+  // oxlint-disable-next-line visor/comments -- a click inside .draggable takes a trackpad press, so the drag never begins; a mouse still drags. It goes after .paneLiftable, and a List without a selection never passes the click on
+  func rowClick(_ open: @escaping @MainActor () -> Void) -> some View {
+    contentShape(.rect).onTapGesture { ListRowClick.handleTap(open) }
   }
 }

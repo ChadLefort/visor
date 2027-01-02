@@ -64,7 +64,6 @@ struct ReviewCommentsPage: View {
 }
 
 struct ReviewFileLines: View {
-  @Environment(ConversationModel.self) private var model
   let review: ReviewDiff
   let file: PatchFile
   let layout: DiffLayout

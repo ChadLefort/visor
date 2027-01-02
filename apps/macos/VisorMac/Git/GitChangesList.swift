@@ -120,6 +120,7 @@ struct GitChangesList: View {
             open(file, isStaged)
           }
           .paneLiftable(row.path, name: row.name, pages: editorPages(file))
+          .rowClick { open(file, isStaged) }
         }
       }
       .changeRow()
@@ -174,17 +175,15 @@ private struct GitFileRow: View {
   @State private var hovering = false
 
   var body: some View {
-    Button(action: open) {
-      FileTreeLabel(row: row, detail: detail) {
-        HStack(spacing: Space.xs) {
-          if hovering { actions.labelStyle(.iconOnly).buttonStyle(.borderless) }
+    FileTreeLabel(row: row, detail: detail) {
+      HStack(spacing: Space.xs) {
+        if hovering { actions.labelStyle(.iconOnly).buttonStyle(.borderless) }
 
-          GitChangeCounts(file: file)
-        }
+        GitChangeCounts(file: file)
       }
-      .padding(.leading, listed ? -Space.md : 0)
     }
-    .buttonStyle(GitRowStyle(chosen: chosen))
+    .padding(.leading, listed ? -Space.md : 0)
+    .gitRow(chosen: chosen)
     .onRestingHover { hovering = $0 }
     .itemActions { actions }
     .accessibilityElement(children: .ignore)
@@ -220,13 +219,16 @@ private struct GitRowStyle: PrimitiveButtonStyle {
   var chosen = false
 
   func makeBody(configuration: Configuration) -> some View {
-    RowButton(configuration: configuration) { label, pressed in
-      label
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, Space.xs)
-        .padding(.vertical, Space.xxs + 2)
-        .frame(minHeight: Space.xxl)
-        .rowHighlight(chosen: chosen, pressed: pressed, radius: Space.sm)
-    }
+    RowButton(configuration: configuration) { label, pressed in label.gitRow(chosen: chosen, pressed: pressed) }
+  }
+}
+
+extension View {
+  fileprivate func gitRow(chosen: Bool, pressed: Bool = false) -> some View {
+    frame(maxWidth: .infinity, alignment: .leading)
+      .padding(.horizontal, Space.xs)
+      .padding(.vertical, Space.xxs + 2)
+      .frame(minHeight: Space.xxl)
+      .rowHighlight(chosen: chosen, pressed: pressed, radius: Space.sm)
   }
 }

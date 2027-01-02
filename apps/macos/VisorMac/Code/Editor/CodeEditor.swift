@@ -330,7 +330,9 @@ private struct EditorHeader<Leading: View, Trailing: View>: View {
               EditorTab(tab: tab, editor: editor, flush: flush.contains(.leading) && tab.id == editor.tabs.first?.id)
                 .paneLiftable(
                   tab.path, name: tab.name, landed: { CodeSession.of($0).take(tab.path, from: session) },
-                  pages: { session.pages(at: tab.path) })
+                  pages: { session.pages(at: tab.path) }
+                )
+                .rowClick { editor.openTab(tab.path) }
             }
           }
         }
@@ -359,16 +361,13 @@ private struct EditorTab: View {
     let active = tab.path == editor.active
 
     HStack(spacing: Space.xs) {
-      Button {
-        editor.openTab(tab.path)
-      } label: {
-        HStack(spacing: Space.xs) {
-          FileTypeIcon(path: tab.path, size: 13)
-          Text(tab.name).lineLimit(1)
-        }
-        .contentShape(.rect)
+      HStack(spacing: Space.xs) {
+        FileTypeIcon(path: tab.path, size: 13)
+        Text(tab.name).lineLimit(1)
       }
-      .buttonStyle(.plain)
+      .accessibilityElement(children: .combine)
+      .accessibilityAddTraits(.isButton)
+      .accessibilityAction(.default) { editor.openTab(tab.path) }
 
       Button("Close \(tab.name)", systemImage: "xmark") { editor.closeTab(tab.path) }
         .labelStyle(.iconOnly)
