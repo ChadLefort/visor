@@ -2,6 +2,17 @@
 
 Each version's section becomes its GitHub release notes, so write it for the people installing it.
 
+## 0.5.2
+
+**Update every computer, your iPhone, the wall frame and the Chrome extension together.** Visor's apps and servers only talk to their own version. Reload any Visor tab you left open in a browser.
+
+- **Buttons, fields and menus have more room.** They're 36 points tall in the Mac app and on the web, the height Finder uses, instead of 28. The box for a new todo, a new browser tab and a new pane is one larger size. Chips on the iPhone are a little taller too.
+- **The message box opens smoothly in the Mac app.** The chat, the alert above it and the box rise together at your display's full rate.
+- **The stop button's ring turns with the others.** It now points the same way as the loading ring above it.
+- **Vim keys reach folded sections in the Mac sidebar.** `j` and `k` stop on a section's heading, and `Return` folds or unfolds it.
+- **Leave the sidebar's search from the keyboard.** `Esc`, `↓` or `Return` goes to the list.
+- **Stop this Mac's backend from anywhere.** The Visor menu keeps Restart and Stop Backend while you look at another computer, and asks first if chats are running on this Mac.
+
 ## 0.5.1
 
 Visor has a new look. Pages have one row of controls where they had two or three, a thing shows once instead of in three places, and the Mac, web and iPhone apps finally look like the same app.
