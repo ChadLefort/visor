@@ -45,6 +45,26 @@ const fixture = async () => {
   return { root, app, bun, build, metadata };
 };
 
+test('a build that is never notarized asks for no timestamp', async () => {
+  const { app } = await fixture();
+  const stamps = new Set<string | undefined>();
+
+  await signMacRelease(app, {
+    identity: 'FIXTURE',
+    entitlements,
+    host,
+    timestamp: false,
+    run: async (command) => {
+      if (!command.includes('--verify')) {
+        stamps.add(command.find((part) => part.startsWith('--timestamp')));
+      }
+    },
+  });
+
+  // oxlint-disable-next-line visor/comments -- codesign asks Apple for one on its own when a Developer ID signs without the option.
+  expect([...stamps]).toEqual(['--timestamp=none']);
+});
+
 test.each([
   [undefined, ['--sign', '-']],
   [

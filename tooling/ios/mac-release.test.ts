@@ -33,6 +33,18 @@ test('build command reads identity from flag or env and keeps notarization off b
   expect(fromEnv.notarize).toBe(false);
 });
 
+test('only a build that is never notarized skips the timestamps notarization needs', () => {
+  const stamped = (...args: string[]) => {
+    const command = parseMacReleaseArgs(['--identity', 'FIXTURE', ...args], {});
+
+    return command.kind === 'build' && command.timestamp;
+  };
+
+  expect(stamped()).toBe(true);
+  expect(stamped('--notarize')).toBe(true);
+  expect(stamped('--no-notarize')).toBe(false);
+});
+
 test('build command requires an identity unless --ad-hoc is passed and rejects conflicting flags', () => {
   expect(() => parseMacReleaseArgs([], {})).toThrow('Signing identity is required');
   expect(() => parseMacReleaseArgs(['--ad-hoc', '--notarize'], {})).toThrow(

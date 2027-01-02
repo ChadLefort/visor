@@ -23,6 +23,7 @@ export type BuildCommand = {
   output: string;
   derivedData: string;
   payload?: string;
+  timestamp: boolean;
   notarize: boolean;
   notaryProfile?: string;
 };
@@ -111,6 +112,7 @@ const parseBuildArgs = (args: string[], env: NodeJS.ProcessEnv): BuildCommand =>
     output: resolve(values.output),
     derivedData: resolve(values['derived-data'] ?? keptDerivedData('visor-mac-release')),
     payload: payload && resolve(payload),
+    timestamp: !values['no-notarize'],
     notarize,
     notaryProfile: values['notary-profile'] ?? env.APPLE_NOTARY_PROFILE,
   };

@@ -10,7 +10,7 @@ import type { SigningIdentity } from './codesign';
 import { SYSTEM_PATH } from './identity';
 import { LOCAL_SIGNING_NAME } from './local-signing';
 import { notaryCredentials } from './notary-credentials';
-import { signMacRelease } from './release-signing';
+import { signMacRelease, timestampArgument } from './release-signing';
 
 export const runCommand = async (command: string[], cwd?: string) => {
   const child = Bun.spawn(command, { cwd, stdout: 'inherit', stderr: 'inherit' });
@@ -186,18 +186,19 @@ type MacRelease = {
   dmg: string;
   contents: string;
   identity?: string | SigningIdentity;
+  timestamp: boolean;
   notarize: boolean;
   notaryProfile?: string;
 } & Pick<Parameters<typeof signMacRelease>[1], 'entitlements' | 'host'>;
 
 const signAndNotarize = async (app: string, release: MacRelease) => {
-  const { identity, entitlements, host, notarize, notaryProfile } = release;
+  const { identity, entitlements, host, timestamp, notarize, notaryProfile } = release;
 
   const signer = typeof identity === 'string' ? identity : LOCAL_SIGNING_NAME;
 
   console.log(identity ? `Signing as ${signer}...` : 'Signing ad hoc (no VISOR_SIGN_IDENTITY)...');
 
-  await signMacRelease(app, { identity, entitlements, host, run: runCommand });
+  await signMacRelease(app, { identity, entitlements, host, timestamp, run: runCommand });
 
   if (notarize) await notarizeAndStaple(app, { profile: notaryProfile });
 };
@@ -207,7 +208,7 @@ export const packageMacRelease = async (app: string, release: MacRelease) => {
 
   if (!dmgbuild) throw new Error('Building the DMG needs uv: brew install uv.');
 
-  const { title, dmg, contents, identity, notarize, notaryProfile } = release;
+  const { title, dmg, contents, identity, timestamp, notarize, notaryProfile } = release;
 
   if (notarize && !identity) {
     throw new Error('Notarizing requires a signing identity.');
@@ -239,7 +240,12 @@ export const packageMacRelease = async (app: string, release: MacRelease) => {
   ]);
 
   if (identity) {
-    await runCommand(['/usr/bin/codesign', '--timestamp', ...identityArguments(identity), dmg]);
+    await runCommand([
+      '/usr/bin/codesign',
+      timestampArgument(timestamp),
+      ...identityArguments(identity),
+      dmg,
+    ]);
   }
 
   if (notarize) await notarizeAndStaple(dmg, { profile: notaryProfile });

@@ -54,6 +54,8 @@ type SigningOptions = {
   entitlements: string;
   // oxlint-disable-next-line visor/comments -- the native host app gets its own entitlements, while its nested code, like Xcode's extensions, keeps those it was built with
   host: { entitlements: string };
+  // oxlint-disable-next-line visor/comments -- only notarization needs Apple's timestamp, and its server takes seconds for every file
+  timestamp?: boolean;
   run: (command: string[]) => Promise<void>;
 };
 
@@ -69,10 +71,13 @@ const isPayload = (app: string, path: string) => {
   return PAYLOAD_PROGRAMS.has(local) || local.startsWith(`${layout.app}/`);
 };
 
+export const timestampArgument = (timestamp: boolean) =>
+  timestamp ? '--timestamp' : '--timestamp=none';
+
 const codesign = (
   identity: string | SigningIdentity | undefined,
   path: string,
-  entitlements?: string,
+  { entitlements, timestamp = true }: { entitlements?: string; timestamp?: boolean },
 ) => {
   const metadata = entitlements
     ? ['--preserve-metadata=identifier', ...(identity ? ['--entitlements', entitlements] : [])]
@@ -81,7 +86,7 @@ const codesign = (
   return [
     '/usr/bin/codesign',
     '--force',
-    ...(identity ? ['--timestamp', '--options', 'runtime'] : []),
+    ...(identity ? [timestampArgument(timestamp), '--options', 'runtime'] : []),
     ...metadata,
     ...identityArguments(identity),
     path,
@@ -93,13 +98,13 @@ export const signMacFolder = async (
   { identity, entitlements, run }: Pick<SigningOptions, 'identity' | 'entitlements' | 'run'>,
 ) => {
   for (const path of await signables(folder)) {
-    await run(codesign(identity, path, entitlements));
+    await run(codesign(identity, path, { entitlements }));
     await run(['/usr/bin/codesign', '--verify', '--strict', path]);
   }
 };
 
 export const signMacRelease = async (app: string, options: SigningOptions) => {
-  const { identity, entitlements, host, run } = options;
+  const { identity, entitlements, host, timestamp, run } = options;
   const bun = Bun.file(join(app, layout.bun));
   const resources = join(app, layout.resources);
   const runtime = await recordedRuntime(resources);
@@ -109,7 +114,7 @@ export const signMacRelease = async (app: string, options: SigningOptions) => {
   const nestedEntitlements = (path: string) => (isPayload(app, path) ? entitlements : undefined);
 
   for (const path of await signables(app)) {
-    await run(codesign(identity, path, nestedEntitlements(path)));
+    await run(codesign(identity, path, { entitlements: nestedEntitlements(path), timestamp }));
   }
 
   // Signing changes Bun's bytes; record them before the outer signature seals build.json.
@@ -120,7 +125,7 @@ export const signMacRelease = async (app: string, options: SigningOptions) => {
     sha256: sha256(bytes),
     binaryBytes: bytes.length,
   });
-  await run(codesign(identity, app, host.entitlements));
+  await run(codesign(identity, app, { entitlements: host.entitlements, timestamp }));
   await run(['/usr/bin/codesign', '--verify', '--deep', '--strict', app]);
   verifyRuntimeBytes(await bun.bytes(), await recordedRuntime(resources));
 };

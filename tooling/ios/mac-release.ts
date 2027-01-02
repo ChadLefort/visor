@@ -47,7 +47,7 @@ Build options:
   --derived-data <dir>     Xcode DerivedData path (default: ~/Library/Caches/dev.visor.xcode/visor-mac-release)
   --payload <dir>          Reuse an existing backend payload directory
   --notarize               Submit to Apple notarytool and staple (off by default)
-  --no-notarize            Skip notarization (default)
+  --no-notarize            Never notarize this build, and skip the Apple timestamps that needs
   --notary-profile <name>  Keychain profile name for xcrun notarytool (default: APPLE_NOTARY_PROFILE)
   -h, --help               Show this help`;
 
@@ -142,6 +142,7 @@ const runBuildCommand = async (command: BuildCommand) => {
       identity,
       entitlements: BACKEND_ENTITLEMENTS,
       host: { entitlements: HOST_ENTITLEMENTS },
+      timestamp: command.timestamp,
       notarize: command.notarize,
       notaryProfile: command.notaryProfile,
     });
