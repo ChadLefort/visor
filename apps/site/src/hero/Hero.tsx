@@ -10,6 +10,7 @@ import { DitherEye } from '../dither/DitherEye';
 import { Glow } from '../dither/Glow';
 import { DownloadButton } from '../download/DownloadButton';
 import type { Downloads } from '../download/release';
+import { useInstall } from '../download/useInstall';
 import { useNewestDownloads } from '../download/useNewestDownloads';
 import { TOUR } from '../links';
 import { useStill } from '../motion/useStill';
@@ -18,6 +19,7 @@ import { Install } from './Install';
 export const Hero = ({ deployed }: { deployed: Downloads }) => {
   const eye = useRef<HTMLDivElement>(null);
   const downloads = useNewestDownloads(deployed);
+  const install = useInstall(downloads);
   const still = useStill();
 
   return (
@@ -39,9 +41,9 @@ export const Hero = ({ deployed }: { deployed: Downloads }) => {
           <br />
           on the model accounts you already have.
         </p>
-        <Install downloads={downloads} />
+        <Install downloads={downloads} install={install} />
         <div className="opening-links">
-          <DownloadButton downloads={downloads} />
+          {install.way !== 'agent' && <DownloadButton downloads={downloads} file={install.file} />}
           <Link href={TOUR}>watch the tour ↗</Link>
           <Link href={docsUrl('')}>docs ↗</Link>
           <Link href={GITHUB}>github ↗</Link>

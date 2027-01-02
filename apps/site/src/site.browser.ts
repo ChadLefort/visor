@@ -93,15 +93,57 @@ test('loads without script errors and hydrates the hero at once', async ({ page,
   expect(errors).toEqual([]);
 });
 
-test('offers a release that came out after the last deploy', async ({ page, openSite }) => {
-  await openSite(['visor-desktop_9.9.9_amd64.deb']);
+test('the one download button follows the tab and the package picked', async ({
+  page,
+  openSite,
+}) => {
+  await openSite([
+    'visor-desktop_9.9.9_amd64.deb',
+    'visor-desktop-9.9.9-1.x86_64.rpm',
+    'Visor-Terminal-9.9.9-linux-arm64.tar.gz',
+  ]);
   await hydrated(page, '.opening');
-  await page.getByRole('tab', { name: 'linux' }).click();
 
-  await expect(page.getByRole('link', { name: /^ubuntu or debian/ })).toHaveAttribute(
-    'href',
-    'https://example.test/visor-desktop_9.9.9_amd64.deb',
-  );
+  const button = page.locator('.opening-links .button');
+
+  const offers = async (label: string, file: string) => {
+    await expect(button).toHaveText(label);
+    await expect(button).toHaveAttribute('href', `https://example.test/${file}`);
+  };
+
+  await page.getByRole('tab', { name: 'linux' }).click();
+  await page.getByText('ubuntu or debian', { exact: true }).click();
+  await offers('Download for Ubuntu or Debian', 'visor-desktop_9.9.9_amd64.deb');
+  await page.getByText('fedora', { exact: true }).click();
+  await offers('Download for Fedora', 'visor-desktop-9.9.9-1.x86_64.rpm');
+
+  await page.getByRole('tab', { name: 'terminal' }).click();
+  await page.getByText('linux arm64', { exact: true }).click();
+  await offers('Download Terminal for Linux arm64', 'Visor-Terminal-9.9.9-linux-arm64.tar.gz');
+
+  await page.getByRole('tab', { name: 'agent' }).click();
+  await expect(button).toHaveCount(0);
+
+  await page.getByRole('tab', { name: 'linux' }).click();
+  await offers('Download for Fedora', 'visor-desktop-9.9.9-1.x86_64.rpm');
+});
+
+test.describe('on Fedora', () => {
+  test.use({
+    userAgent: 'Mozilla/5.0 (X11; Fedora; Linux x86_64; rv:131.0) Gecko/20100101 Firefox/131.0',
+  });
+
+  test('starts on the Linux tab with its own package', async ({ page, openSite }) => {
+    await openSite(['visor-desktop-9.9.9-1.x86_64.rpm']);
+    await hydrated(page, '.opening');
+
+    await expect(page.getByRole('tab', { name: 'linux' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('radio', { name: 'fedora' })).toBeChecked();
+    await expect(page.getByRole('link', { name: 'Download for Fedora' })).toHaveAttribute(
+      'href',
+      'https://example.test/visor-desktop-9.9.9-1.x86_64.rpm',
+    );
+  });
 });
 
 test.describe('on Windows', () => {
@@ -111,17 +153,20 @@ test.describe('on Windows', () => {
   });
 
   test('offers the Windows app once a release has it', async ({ page, openSite }) => {
-    const file = 'Visor-9.9.9-windows-x64.zip';
-
-    await openSite([file]);
+    await openSite(['Visor-9.9.9-windows-x64.zip', 'Visor-9.9.9.dmg']);
     await hydrated(page, '.opening');
 
-    for (const name of ['Download for Windows (WSL)', /^windows \(wsl\)/]) {
-      await expect(page.getByRole('link', { name }).first()).toHaveAttribute(
-        'href',
-        `https://example.test/${file}`,
-      );
-    }
+    await expect(page.getByRole('link', { name: 'Download for Windows (WSL)' })).toHaveAttribute(
+      'href',
+      'https://example.test/Visor-9.9.9-windows-x64.zip',
+    );
+
+    await page.getByRole('tab', { name: 'mac', exact: true }).click();
+
+    await expect(page.getByRole('link', { name: 'Download for macOS' })).toHaveAttribute(
+      'href',
+      'https://example.test/Visor-9.9.9.dmg',
+    );
 
     await page.setViewportSize({ width: 320, height: 700 });
 

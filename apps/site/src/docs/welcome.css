@@ -57,6 +57,9 @@
 }
 
 .welcome-links .button-primary {
+  min-height: var(--control-height-lg);
+  padding-inline: var(--space-5);
+  font-size: var(--text-body);
   text-decoration: none;
 }
 

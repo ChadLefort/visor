@@ -27,7 +27,7 @@ On Linux, closing the window quits the desktop app because there is no Dock to r
 
 On Windows, closing the window hides it and Visor stays in the tray. [Close, switch and stop](/docs/install/windows/#close-switch-and-stop) says what its menu does.
 
-On Linux, Settings, Background controls **Start Visor when you log in** and lets you stop the backend. On macOS, turn on **Launch Visor at login** in Settings, General, and use **Restart Backend** and **Stop Backend** in the Visor menu. Restarting drains running work and starts a fresh backend. Stopping asks first if chats are running. Once the backend has stopped, the menu has **Start Backend**.
+On Linux, Settings, Background controls **Start Visor when you log in** and lets you stop the backend. On macOS, turn on **Launch Visor at login** in Settings, General, and use **Restart Backend** and **Stop Backend** in the Visor menu. Restarting drains running work and starts a fresh backend. Stopping asks first if chats are running. While you look at a [linked instance](/docs/settings/instances/#link-instances), both stay in the menu and act on this Mac. Once the backend has stopped, the menu has **Start Backend**.
 
 ## Your shell environment
 
