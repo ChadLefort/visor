@@ -234,7 +234,6 @@ private struct ConversationPage: View {
 }
 
 private struct ConversationTitlePill: View {
-  @Environment(\.paneCue) private var paneCue
   let summary: String
   let ticket: Ticket?
   let instanceName: String?
@@ -264,10 +263,7 @@ private struct ConversationTitlePill: View {
         }
       }
     }
-    .padding(.horizontal, paneCue == nil ? 18 : 12)
-    .padding(.vertical, 6)
-    .frame(maxWidth: 250)
-    .controlGlass(in: .capsule)
+    .titlePill()
   }
 
   private func subtitle(_ ticket: Ticket) -> String {

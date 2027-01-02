@@ -40,8 +40,7 @@ struct RexTitle: View {
             .lineLimit(1)
         }
       }
-      .padding(.horizontal, 8)
-      .padding(.vertical, 4)
+      .titlePill()
       .offset(x: nudge)
       .contentShape(.capsule)
     }

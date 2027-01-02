@@ -316,6 +316,7 @@ struct MarkdownBlockView: View {
       .foregroundStyle(color ?? textColor)
       .lineSpacing(ProseLook.lineSpacing)
       .textSelection(.enabled)
+      .fixedSize(horizontal: false, vertical: true)
       .frame(maxWidth: hugs ? nil : .infinity, alignment: .leading)
       .revealed(reveal, em: ProseLook.em(.body))
   }
@@ -325,6 +326,7 @@ struct MarkdownBlockView: View {
       .font(ProseLook.heading(level))
       .foregroundStyle(Palette.text)
       .textSelection(.enabled)
+      .fixedSize(horizontal: false, vertical: true)
       .frame(maxWidth: hugs ? nil : .infinity, alignment: .leading)
       .revealed(reveal, em: ProseLook.em(MarkdownProse.headingStyle(level)))
   }

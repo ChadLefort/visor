@@ -374,6 +374,7 @@ private struct ShellTitle: View {
         Text(directory).font(.caption2).foregroundStyle(Palette.muted).lineLimit(1).truncationMode(.head)
       }
     }
+    .titlePill()
   }
 }
 

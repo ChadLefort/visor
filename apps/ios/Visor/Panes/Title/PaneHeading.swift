@@ -4,6 +4,8 @@ extension View {
   func paneTitle() -> some View { modifier(PaneTitle()) }
 
   func paneHeading() -> some View { modifier(PaneHeading()) }
+
+  func titlePill() -> some View { modifier(TitlePill()) }
 }
 
 private struct PaneTitle: ViewModifier {
@@ -18,6 +20,18 @@ private struct PaneTitle: ViewModifier {
       content.foregroundStyle(cue?.focused == false ? Palette.muted : Palette.text)
     }
     .animation(.snappy, value: cue?.focused)
+  }
+}
+
+private struct TitlePill: ViewModifier {
+  @Environment(\.paneCue) private var cue
+
+  func body(content: Content) -> some View {
+    content
+      .padding(.horizontal, cue == nil ? 18 : 12)
+      .padding(.vertical, 6)
+      .frame(maxWidth: 250, minHeight: 44)
+      .controlGlass(in: .capsule)
   }
 }
 
